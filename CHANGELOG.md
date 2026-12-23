@@ -8,6 +8,29 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — Branch convention and correction cycle
+
+- **Changed** — [CONTRIBUTING.md](CONTRIBUTING.md) sets the branch names
+  `feature/<task-id>-<feature-name>` and `correction/<task-id>-<feature-name>/pr-<id>`,
+  the eight-step correction cycle and the engineering rules the owner asked for
+  in the review of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
+  [AGENTS.md](AGENTS.md) carries the mandatory summary. The context map, the
+  README, the shared engineering rules and the delivery contract point to it.
+  `check_icm.py` checks the links of the new file.
+- **Applied** — this change is the first correction branch,
+  `correction/tg-001-gguf-reader/pr-1`, cut from the feature branch at `83b850a`
+  and proposed as [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2) into
+  `feature/tg-001-gguf-reader`. Commits `2aa5b74` (convention) and `f9c2d55`
+  (link check).
+- **History kept** — the earlier review fixes, `438b286` and `83b850a`, went
+  straight to the feature branch before the convention existed. They are not
+  rewritten.
+- **Evidence** — documentation and one checker line, no Rust change. Registry,
+  ICM and whitespace checks passed locally. The CI run is on pull request 2.
+- **Next** — the owner reviews pull request 2. Then merge it into the feature
+  branch, run the validations of pull request 1 again and merge the feature into
+  `main`. TG-002 starts on its own `feature/tg-002-…` branch after that.
+
 ## 2026-12-23 — TG-001 review fixes: element count bound and WASM32 test run
 
 - **Changed** — the five points of the owner's review of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).

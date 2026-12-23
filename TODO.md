@@ -40,6 +40,10 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [x] Owner's review: bound the element count as upstream does, make the hostile
   fixture independent of the `usize` width, refuse duplicate test names, run the
   core tests as WASM32 under WASI in CI.
+- [x] Owner's review: write the branch names and the correction cycle in
+  [CONTRIBUTING](CONTRIBUTING.md) and AGENTS, proposed as [correction pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2).
+- [ ] Merge the correction into the feature branch, run the validations of pull
+  request 1 again, then merge the feature into `main` (owner's decision).
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.
@@ -93,6 +97,7 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 ## Updating this backlog
 
 Take the highest unblocked task; read its PO and BDD requirements; scope a run
-using [ICM](icm/CONTEXT.md). Check a box only when its acceptance evidence is linked
+using [ICM](icm/CONTEXT.md). Work on a `feature/<task-id>-<feature-name>` branch and
+follow the [correction cycle](CONTRIBUTING.md) when a pull request is refused. Check a box only when its acceptance evidence is linked
 in the agent [changelog](CHANGELOG.md). Record a blocker rather than declaring
 a feature complete. Do not equate synthetic benchmarks with model throughput.
