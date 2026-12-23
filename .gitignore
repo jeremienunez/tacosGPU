@@ -1,0 +1,8 @@
+/target/
+/artifacts/
+*.gguf
+*.bin
+*.safetensors
+.env
+.env.*
+__pycache__/
