@@ -1,6 +1,7 @@
 # TacosGPU · Quelles optimisations essayer sur ARM et dans le navigateur ?
 
-Étude du 23 décembre 2026 · [protocole et reproduction](README.md) ·
+Étude du 23 décembre 2026 · [édition LaTeX et PDF](paper/) ·
+[protocole et reproduction](README.md) ·
 [publications et code examinés](SOURCES.md) · [données](data/)
 
 ## Décision proposée

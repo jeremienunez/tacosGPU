@@ -1,0 +1,117 @@
+"""Generate the LaTeX inputs from the published summaries, without NumPy."""
+import argparse
+import csv
+import json
+from decimal import Decimal, ROUND_HALF_UP
+from pathlib import Path
+from statistics import mean
+
+HERE = Path(__file__).resolve().parent
+DATA = HERE / "data" if (HERE / "data").is_dir() else HERE.parent / "data"
+OUT = HERE / "results.tex"
+MIB = 2**20
+MODES = {
+    "kv16": "FP16", "kv8": "Q8/32", "kv8_g16": "Q8/16", "kv8_g8": "Q8/8",
+    "kv8_g4": "Q8/4", "k16v8": "K16/V8", "k8v16": "K8/V16",
+}
+
+
+def rows(name):
+    with (DATA / name).open(encoding="utf-8", newline="") as stream:
+        return list(csv.DictReader(stream))
+
+
+def fr(number, digits=None):
+    if digits is None:
+        return f"{number:g}".replace(".", ",")
+    rounded = Decimal(str(number)).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
+    return str(rounded).replace(".", ",")
+
+
+def table(name, records):
+    lines = [" & ".join(record) + r" \\" for record in records]
+    return "\\newcommand{\\" + name + "}{%\n" + "\n".join(lines) + "%\n}\n"
+
+
+def performance():
+    samples = ("panels.csv", "repeat.csv")
+    hosts = {"arm": ("Neoverse-V3", "Neoverse-N2"),
+             "chrome": ("Chrome, Xeon 6975P-C", "Chrome, EPYC 7763"),
+             "x86": ("Linux, Xeon 8370C", "Linux, EPYC 9V74")}
+    data = {(r["source"], r["platform"], r["rows"], r["method"]): r
+            for r in rows("summary.csv") if r["k"] == "2048" and r["rounds"] == "16"}
+    timing = []
+    for host, names in hosts.items():
+        for i, sample in enumerate(samples):
+            key = (sample, host, "2048")
+            ref, lut = (data[key + (m,)] for m in ("scalar", "lut8_k128"))
+            times = [fr(float(r["median_us"]) / 1000, 3) for r in (ref, lut)]
+            interval = fr(lut["boot_low"], 2) + "--" + fr(lut["boot_high"], 2)
+            timing.append(["AB"[i], names[i], *times, fr(lut["median_paired_ratio"], 2),
+                           interval])
+    yield table("TimingRows", timing)
+    for i, method in enumerate(("lut8_k128", "panel1024", "lut8")):
+        values = [float(data[s, "chrome", "151669", method]["median_us"]) / 1000
+                  for s in samples]
+        args = [str(2-i), *(str(v) for v in values), *(fr(v, 2) for v in values)]
+        yield r"\newcommand{\head%s}{\pair{%s}}" % ("ABC"[i], "}{".join(args)) + "\n"
+    policies = rows("policies.csv")
+    budget_rows = []
+    for cap in ("8", "16", "768"):
+        selected = [r for r in policies if r["budget_KiB"] == cap]
+        worst = [max(float(r["overhead_pct"]) for r in selected if r["sample"] == s)
+                 for s in ("panels", "repeat")]
+        budget_rows.append([cap, selected[0]["policies"], *[fr(x, 2) for x in worst]])
+    yield table("BudgetRows", budget_rows)
+
+
+def cache():
+    memory = {(r["mode"], int(r["context"])): int(r["kv_bytes"]) / MIB
+              for r in rows("memory.csv")}
+    comparison = []
+    for name in ("refine", "holdout"):
+        probe = json.loads((DATA / (name + ".json")).read_text(encoding="utf-8"))
+        comparison.append({r["mode"]: (sum(r["matches"]), mean(r["mean_kl"]))
+                           for r in probe["quality"]})
+    values, points = [], []
+    for key, label in MODES.items():
+        size = memory[key, 512]
+        row = [label, fr(size)]
+        for split in comparison:
+            matches, kl = split[key]
+            row.extend([str(matches), fr(kl * 1000, 5 if key == "kv16" else 3)])
+        if key == "kv8_g16":
+            row = [r"\textbf{" + x + "}" for x in row]
+        values.append(row)
+        if key.startswith("kv"):
+            points.append(r"\point{%g}{%d}{%s}" % (size, 1024 - comparison[1][key][0], label))
+    yield table("QualityRows", values)
+    yield "\\newcommand{\\QualityPoints}{%\n" + "%\n".join(points) + "%\n}\n"
+    for mode, name in (("kv16", "Full"), ("kv8_g16", "Small"), ("kv8_g8", "Medium")):
+        coords = " ".join(f"({n / 1024:g},{memory[mode, n]:g})"
+                          for n in (512, 1024, 2048, 4096))
+        yield "\\newcommand{\\curve" + name + "}{" + coords + "}\n"
+
+
+def attention():
+    data = {(r["layout"], r["profile"]): 100 * float(r["rel_l2_median"])
+            for r in rows("attention.csv") if r["context"] == "2048"}
+    labels = {"fp16": "FP16", "kv8": "Q8 symétrique par token",
+              "token8": "Q8 asymétrique par token",
+              "channel8": "Q8 asymétrique, K par canal",
+              "kv4": "Q4 symétrique par token"}
+    profiles = ("normal", "persistent_keys", "bursty_values")
+    return table("AttentionRows", [[name, *(fr(data[key, p], 3) for p in profiles)]
+                                   for key, name in labels.items()])
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--check", action="store_true", help="reject stale results.tex")
+    generated = "% Generated by tables.py from ../data. Do not edit by hand.\n"
+    generated += "".join(performance()) + "".join(cache()) + attention()
+    if cli.parse_args().check:
+        if not OUT.exists() or OUT.read_text(encoding="utf-8") != generated:
+            raise SystemExit("Stale results.tex. Run python3 tables.py and review the article.")
+    else:
+        OUT.write_text(generated, encoding="utf-8")

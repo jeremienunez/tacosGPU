@@ -1,0 +1,373 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{mathpazo}
+\usepackage[scale=.91]{tgheros}
+\usepackage{amsmath,booktabs,microtype,fancyhdr,tikz}
+\usepackage[left=24mm,right=24mm,top=26mm,bottom=25mm,headheight=23pt,headsep=13pt,footskip=32pt]{geometry}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{162E42}
+\definecolor{teal}{HTML}{006D69}
+\definecolor{rust}{HTML}{B14824}
+\definecolor{muted}{HTML}{475F71}
+\definecolor{grid}{HTML}{D4DFE4}
+\definecolor{wash}{HTML}{EAF4F2}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,citecolor=teal,
+  pdftitle={TacosGPU | Projections binaires et mémoire du cache KV},
+  pdfsubject={Mesures sur ARM et WebAssembly, simulation numérique sur Bonsai 1.7B},
+  pdfauthor={Projet TacosGPU},pdflang={fr-FR}}
+\newcommand{\archive}{https://github.com/jeremienunez/tacosGPU/tree/f4a318d7310d9923703c9e0668aa0a392c550dd8/research/edge}
+\newcommand{\srcfile}[1]{https://github.com/jeremienunez/tacosGPU/blob/f4a318d7310d9923703c9e0668aa0a392c550dd8/research/edge/#1}
+\newcommand{\runlink}[2]{\href{https://github.com/jeremienunez/tacosGPU/actions/runs/#1}{#2}}
+\newcommand{\Qone}{\texttt{Q1\_0}}
+\newcommand{\smfont}{\sffamily\fontsize{9.5}{12.3}\selectfont}
+\newcommand{\chaptertitle}[2]{\clearpage\pdfbookmark[1]{#2}{sec#1}%
+  {\sffamily\bfseries\fontsize{20}{23}\selectfont\textcolor{teal}{#1}\quad #2\par}\vspace{3pt}}
+\newcommand{\subhead}[1]{\par\addvspace{10pt}{\sffamily\bfseries\large\color{teal}#1\par}\nobreak\vspace{-2pt}}
+\newcommand{\note}[1]{\par\smallskip\begingroup\setlength{\fboxsep}{10pt}%
+  \noindent\colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\sffamily\small #1}}\par\endgroup}
+\newcommand{\captionline}[2]{\par\vspace{1pt}\begingroup\smfont\color{muted}\textbf{\color{teal}#1}\enspace #2\par\endgroup}
+\newcommand{\figinfo}[1]{\refstepcounter{figure}\captionline{Figure \thefigure.}{#1}}
+\newcommand{\tabinfo}[1]{\refstepcounter{table}\captionline{Tableau \thetable.}{#1}}
+\newcommand{\tstyle}{\sffamily\small\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{4pt}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\textbf{\textcolor{teal}{TacosGPU}}\quad\textcolor{muted}{Recherche et développement}}
+\fancyhead[R]{\sffamily\small\textcolor{muted}{Rapport technique\quad / \quad 23 décembre 2026}}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}Projet TacosGPU\quad /\quad\href{\archive}{Données et protocole\enspace f4a318d}}
+\fancyfoot[R]{\sffamily\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{grid}\leaders\hrule height .6pt\hfill}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6.5pt}
+\setlength{\emergencystretch}{1.4em}
+\linespread{1.076}
+\raggedbottom
+\input{results.tex}
+\input{figures.tex}
+\begin{document}
+\color{ink}
+\pdfbookmark[1]{Résumé et choix du prototype}{overview}\vspace*{7pt}
+{\sffamily\bfseries\fontsize{26}{29}\selectfont
+Projections binaires et mémoire\\[2pt]du cache KV\par}
+{\sffamily\large\color{teal}Mesures sur ARM et WebAssembly, simulation sur Bonsai 1.7B\par}
+\vspace{10pt}
+\textbf{Résumé.} Sur un appareil à mémoire limitée, deux choix pèsent sur le coût
+d'un modèle binaire. Comment réutiliser les activations lors du produit
+matrice-vecteur\,? Quelle précision conserver pour les clés et valeurs (KV)
+que l'attention relit à chaque position\,? Nous avons étudié ces deux questions
+séparément pour identifier les prototypes à tester sur téléphone.
+
+Sur deux processeurs ARM de serveur, une table de 16~Kio ramène le temps médian
+d'une projection de \(2\,048\times2\,048\) de 2,741 à 0,178~ms et de 2,613 à
+0,237~ms. Sous Chrome sur deux hôtes x86-64, le rapport médian des temps
+appariés va de \(9{,}27\) à \(11{,}34\) face au même algorithme scalaire Rust.
+
+À 512 positions, un cache de huit bits par valeur avec une échelle par groupe
+de 16 occupe 31,5~Mio contre 56~Mio en FP16. Sur les deux textes de contrôle,
+il conserve le premier choix de la référence à \(1\,009\) positions sur
+\(1\,024\). Un désaccord de plus suffirait à manquer la cible.
+
+\subhead{Combien de mémoire coûte un meilleur accord\,?}
+\qualitychart
+\figinfo{Cache à 512 positions et désaccords de premier choix sur les deux textes de contrôle.
+Q8/\(G\) utilise une échelle FP16 pour \(G\) valeurs. Le trait pointillé marque le maximum
+admis de 15 désaccords. Le critère de divergence est traité en section 4.}
+
+\note{\textbf{Décision pour le prototype.} Tester la table de 16~Kio avec un repli
+scalaire. Conserver FP16 comme référence du cache. Comparer Q8/16 à Q8/8 sur
+d'autres textes et sur appareil. Les 3,5~Mio supplémentaires de Q8/8 ramènent
+ici le nombre de désaccords de 15 à 6.}
+
+{\small\textbf{Portée.} Les temps portent sur un calcul isolé à chaud. Les volumes
+sont calculés. Cette étude interne laisse ouverts le débit de génération, la mémoire
+réellement allouée, l'autonomie et la tenue en charge sur téléphone.\par}
+
+\chaptertitle{1}{Réutiliser les sommes signées}
+Une ligne de poids \Qone{} est divisée en blocs de 18 octets. Chaque bloc
+contient une échelle \(d_{rb}\) en FP16 et 128 bits de signe, lus du bit
+faible au bit fort dans chaque octet. Pour une activation \(x\) de longueur
+\(K\) multiple de 128, la sortie de la ligne \(r\) vaut
+\begin{equation}
+ y_r=\sum_{b=0}^{K/128-1} d_{rb}\sum_{i=0}^{127}(2s_{rbi}-1)x_{128b+i},
+ \qquad s_{rbi}\in\{0,1\}.
+\end{equation}
+Toutes les lignes lisent le même \(x\). Pour un groupe de \(g\) activations,
+on peut donc former ses \(2^g\) sommes signées une seule fois. À partir de
+\(T_0(0)=0\), chaque valeur \(T_j(u)\) donne deux entrées à l'étape suivante,
+pour \(0\leq u<2^j\) et \(x_j\) pris dans le groupe courant.
+\begin{equation}
+ T_{j+1}(u)=T_j(u)-x_j,\qquad T_{j+1}(u+2^j)=T_j(u)+x_j .
+\end{equation}
+Avec \(g=8\), un octet de signes indexe directement une table (LUT8).
+L'expérience s'inspire de T-MAC~\cite{wei2025}. Elle garde l'ordre des
+poids GGUF et stocke les sommes en F32. Elle mesure ainsi le coût de la
+méthode sans réordonner les poids au chargement.
+
+\note{\textbf{Exemple à deux bits.} Pour \(x=(3,5)\), la table vaut
+\((-8,-2,2,8)\). Le motif binaire \(01\) désigne l'entrée 1. Le premier
+signe est positif et le second négatif, d'où \(3-5=-2\).}
+
+\subhead{Le coût fixe change le choix du noyau}
+Pour une tranche de \(K_t\) colonnes, l'espace actif vaut
+\(4(K_t/g)2^g\) octets. À \(g=8\), la table passe de 256~Kio à 16~Kio en
+réduisant \(K_t\) de \(2\,048\) à 128. Si chaque groupe est construit une
+fois pour \(M\) lignes, le nombre approché d'additions et de soustractions vaut
+\begin{equation}
+ A_g(M,K)=\underbrace{2(2^g-1)K/g}_{\text{construction}}
+        +\underbrace{MK/g}_{\text{accumulation}} .
+\end{equation}
+L'égalité \(A_4=A_8\) donne \(M=450\). Ce seuil suppose des opérations
+de même coût et ignore les accès mémoire. À 16 lignes sur Neoverse-V3,
+LUT4 prend 5,79~\(\mu\)s contre 14,00~\(\mu\)s pour LUT8 par bloc.
+Les mesures ne localisent pas précisément le changement de régime.
+
+\subhead{Un choix commun à trois environnements}
+Pour chaque forme \(j\), une règle \(\pi\) choisit l'un des huit noyaux.
+La durée médiane \(t_{dja}\) correspond à l'hôte \(d\), la forme \(j\)
+et le noyau \(a\). On minimise sous contrainte de mémoire le pire rapport
+au meilleur choix disponible par forme et par hôte.
+\begin{equation}
+ \pi^\star=\arg\min_{\pi\,:\,B(\pi)\leq B_{\max}}\;
+ \max_d \frac{\sum_j n_j t_{dj,\pi(j)}}{\sum_j n_j\min_a t_{dja}} .
+\end{equation}
+Les multiplicités \(n=(56,56,56,28,1)\) couvrent respectivement les projections
+Q/O, K/V, gate/up, down et la sortie. L'énumération porte sur
+\(8^5=32\,768\) règles. Le budget \(B(\pi)\) compte la plus grande table active.
+
+\chaptertitle{2}{Mesurer une projection isolée}
+Sur un seul fil d'exécution, les huit variantes Rust traitent les mêmes
+poids synthétiques à chaque tour. Après trois tours de chauffe, l'ordre
+de passage change par rotation pendant 16 tours chronométrés. Le temps inclut la construction des
+tables et les contrôles de valeurs finies. Il exclut les allocations et la
+validation initiale. Chrome exécute WebAssembly sur CPU, GPU désactivé.
+
+{\tstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Série & Hôte & Scalaire (ms) & LUT8 (ms) & Rapport & IC à 95\,\% \\
+\midrule
+\TimingRows
+\bottomrule
+\end{tabular*}\par}
+\tabinfo{Projection de \(2\,048\times2\,048\). Les durées sont des médianes.
+Le rapport est la médiane des quotients scalaire/LUT8 par tour. L'intervalle
+bootstrap repose sur 10\,000 rééchantillonnages des tours appariés.}
+
+La dispersion interne ne décrit ni la variabilité entre téléphones ni
+l'effet d'une baisse de fréquence. La répétition favorise les caches chauds.
+La résolution du chronomètre de Chrome limite la comparaison de petits écarts.
+
+\subhead{La tête de sortie change le classement}
+\headchart
+\figinfo{Projection de \(151\,669\times2\,048\) dans Chrome, en millisecondes.
+La table complète occupe 256~Kio. Les deux autres variantes utilisent 16~Kio.
+Le panneau limite le parcours à 1\,024 lignes avant de reconstruire les tables.}
+
+{\tstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+Budget (Kio) & Règles admissibles & Pire surcoût A (\%) & Pire surcoût B (\%)\\
+\midrule
+\BudgetRows
+\bottomrule
+\end{tabular*}\par}
+\tabinfo{Écart maximal de la somme des durées pondérées au meilleur choix
+par forme sans plafond de mémoire. La règle est optimisée sur A. La lecture
+de B est rétrospective, les deux séries étant déjà connues.}
+
+Avec 16~Kio, le choix commun retient LUT8 par bloc de 128 colonnes sur les
+quatre premières formes et par panneaux sur la sortie. Autoriser 768~Kio ne
+change plus la règle. Cette somme de durées exclut l'attention, les
+normalisations et le partage éventuel d'une table entre Q, K et V.
+
+\chaptertitle{3}{Le coût mémoire du contexte}
+Bonsai 1.7B utilise 28 couches, huit têtes KV par couche et 128 composantes
+par tête. Le vocabulaire et la sortie partagent une matrice de \(151\,669\)
+lignes. Les tenseurs comptés une seule fois occupent \(242\,357\,152\)
+octets, soit 231,13~Mio. Le fichier GGUF contient aussi le vocabulaire
+et des métadonnées.
+
+Chaque position ajoute \(2\times28\times8\times128=57\,344\) valeurs au
+cache. Pour \(S\) positions, une précision de \(b\) bits et une échelle FP16
+par groupe de \(G\) valeurs, le volume en octets est
+\begin{equation}
+ B_{\mathrm{KV}}(S)=57\,344\,S\left(\frac{b}{8}+\frac{2}{G}\right).
+\end{equation}
+Ce calcul suppose que \(G\) divise 128 et exclut le remplissage et les index
+de pages. En FP16, chaque valeur occupe deux octets sans échelle séparée.
+Une échelle F32 pour 32 valeurs Q8, comme dans le code BitGPU étudié,
+coûte autant par valeur qu'une échelle FP16 pour 16 valeurs.
+
+\cachechart
+\figinfo{Volume théorique des clés et valeurs, échelles comprises. Le cache
+atteint le volume des tenseurs dès 2\,114 positions en FP16 et 3\,757 en Q8/16.
+Les courbes traduisent l'équation (5). Elles ne mesurent pas la mémoire du processus.}
+
+\subhead{Ce qui reste à 512 positions}
+L'objectif interne NFR-03 réserve au travail temporaire au plus 25\,\% du
+volume des tenseurs, soit 57,78~Mio. Une fois les 56~Mio du cache FP16
+déduits, il reste 1,78~Mio. Un seul vecteur de logits F32 consomme déjà
+0,58~Mio. Q8/16 porte la marge théorique à 26,28~Mio. Il faudra encore
+compter les activations, les tables, les copies et les allocations réelles.
+
+\subhead{À quel coût la déquantification reste-t-elle utile\,?}
+Soient \(D\) le débit mémoire et \(r\) le nombre de lectures du cache.
+En l'absence de recouvrement, le temps de transfert évité vaut
+\(r(B_{\mathrm{FP16}}-B_{\mathrm{Q8/16}})/D\). Pour une lecture à
+10~Go/s, hypothèse illustrative, les 24,5~Mio gagnés à 512 positions
+représentent 2,57~ms. Au-delà de ce coût supplémentaire de conversion, le
+gain disparaît dans ce modèle. Doubler le débit divise ce seuil par deux.
+
+\chaptertitle{4}{La précision du cache en simulation}
+La sonde NumPy lit les poids \Qone{} de Bonsai après vérification de leur
+empreinte. Elle évalue les 28 couches sur des suites imposées, avec les
+mêmes identifiants pour chaque variante. La référence conserve les activations
+et le cache en F32. Les variantes arrondissent, saturent puis déquantifient
+les valeurs du cache avant le calcul.
+
+Pour chaque position \(i\), \(P_i\) et \(Q_i\) sont les distributions de
+référence et d'essai à température 1. On retient le premier choix
+\(c(P)=\arg\max_v P(v)\) via les logits bruts et la divergence moyenne
+en nats sur les \(151\,669\) entrées du vocabulaire.
+\begin{equation}
+ a=\frac{1}{N}\sum_i \mathbf{1}_{c(P_i)=c(Q_i)},\qquad
+ \overline{D}_{\mathrm{KL}}=\frac{1}{N}\sum_i\sum_v P_i(v)
+                 \log\frac{P_i(v)}{Q_i(v)} .
+\end{equation}
+
+\subhead{Sélection et contrôle sur des documents distincts}
+La \href{\srcfile{criteria.md}}{règle fixée avant la campagne} retient le
+plus petit cache tel que \(a\geq98{,}5\,\%\) et
+\(\overline{D}_{\mathrm{KL}}\leq0{,}002\). Les deux premiers textes,
+\texttt{PO.md} et \texttt{FORMAT.md}, servent à la sélection. Le choix reste
+figé sur \texttt{BDD.md} et \texttt{q1.rs}. Chaque texte fournit 512 positions.
+
+{\tstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{Sélection} & \multicolumn{2}{c}{Contrôle}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Cache & Mio & Accords & KL \(\times 10^3\) & Accords & KL \(\times 10^3\) \\
+\midrule
+\QualityRows
+\bottomrule
+\end{tabular*}\par}
+\tabinfo{Accords sur 1\,024 positions par paire. La KL moyenne est multipliée
+par mille, son seuil vaut donc 2 dans ce tableau. Pour les caches mixtes,
+la partie sur huit bits utilise des groupes de 32.}
+
+\subhead{Le seuil agrégé masque deux échecs individuels}
+Q8/16 conserve 503 et 507 premiers choix en sélection, puis 504 et 505
+en contrôle. Un texte sur deux manque la cible de 505 accords sur 512 dans
+chaque paire. Sur le contrôle agrégé, \(1\,009/1\,024=98{,}54\,\%\) après
+arrondi. C'est le plus petit nombre entier admissible.
+
+Q8/8 réduit le nombre de désaccords, mais sa KL maximale sur le contrôle
+atteint 0,05019 contre 0,02875 pour Q8/16. À volume identique, préserver les
+clés en FP16 donne une KL moyenne environ 53 fois plus faible que préserver
+les valeurs. Ce résultat motive un essai séparé sur d'autres corpus.
+
+\note{\textbf{Limite de validité.} Les positions d'un même texte sont corrélées.
+La segmentation choisit le plus long préfixe du vocabulaire. Il reste à évaluer
+le tokenizer officiel, la conversation et la génération libre.}
+
+\chaptertitle{5}{Origine des erreurs numériques}
+\subhead{Une relecture sur 197 matrices réelles}
+Pour isoler l'effet des arrondis, le programme Rust reprend l'activation
+F32 de référence à la dernière position d'un texte pour chaque projection.
+Sur \(725\,109\) composantes, la plus grande erreur relative
+\(\lVert y-y_{\rm ref}\rVert_2/\lVert y_{\rm ref}\rVert_2\) par projection
+face à NumPy F32 vaut \(1{,}754\times10^{-6}\) pour le scalaire et
+\(5{,}235\times10^{-7}\) pour LUT8. Toutes les variantes désignent le token
+409. Réinjecter les entrées de référence exclut la propagation de l'erreur
+d'une couche à l'autre.
+
+Un cas limite suffit à invalider une équivalence générale. Avec une échelle
+nulle et huit activations au maximum fini de F32, chaque produit par zéro est
+nul. En revanche, précalculer la somme positive peut la faire déborder avant
+l'application de l'échelle. Le noyau devra détecter ce risque et revenir au
+chemin scalaire.
+
+\subhead{Attention calculée par blocs}
+La récurrence de FlashAttention~\cite{dao2022} permet d'accumuler le softmax
+sans stocker la totalité des scores. Partant de \((m,z,u)=(-\infty,0,0)\),
+pour un bloc non vide de scores finis \(s_i\) et de valeurs \(v_i\), on pose
+\begin{equation}
+\begin{aligned}
+ m'&=\max(m,\max_i s_i), & \alpha&=\exp(m-m'), & p_i&=\exp(s_i-m'),\\
+ z'&=\alpha z+\sum_i p_i, & u'&=\alpha u+\sum_i p_i v_i . &&
+\end{aligned}
+\end{equation}
+Le résultat est \(u/z\) après le dernier bloc. Les essais combinent 24 graines,
+trois profils et quatre longueurs (128, 513, 2\,048, 4\,097), soit 288 cas
+et deux requêtes par cas. Avec des blocs de 32 ou 128 sans quantification,
+l'erreur relative \(L_2\) maximale face au calcul dense F64 reste sous
+\(5{,}06\times10^{-7}\) sur cet ensemble.
+
+{\tstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Format & Normal & Canaux K extrêmes & Pics de V\\
+\midrule
+\AttentionRows
+\bottomrule
+\end{tabular*}\par}
+\tabinfo{Erreur relative \(L_2\) médiane de la sortie d'attention, en pourcentage,
+à 2\,048 positions. Les profils extrêmes amplifient par 16 quatre dimensions
+de K ou une ligne de V sur 41, puis rétablissent la moyenne quadratique.}
+
+À coût égal, grouper les clés par canal comme dans KIVI~\cite{liu2024}
+ramène l'erreur médiane de 0,931 à 0,619\,\% sur les canaux extrêmes.
+Les valeurs restent groupées par token, avec deux paramètres FP16 par
+groupe de 32. Cette erreur locale et la divergence de sortie du modèle
+répondent à des questions différentes.
+
+\chaptertitle{6}{Reproduction et prochains essais}
+\subhead{Retrouver les données}
+Les \href{\archive/data}{fichiers de résultats} et le
+\href{\srcfile{README.md}}{protocole complet} sont figés au commit
+\texttt{f4a318d}. Les séries de mesures et la simulation utilisent des
+révisions distinctes, consignées dans ce protocole.
+
+{\tstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lp{73mm}l@{}}
+\toprule
+Expérience & Données & Exécution\\
+\midrule
+Projections A & \texttt{panels.csv} & \runlink{51392661991}{61f8c05}\\
+Projections B & \texttt{repeat.csv} & \runlink{51393436233}{ab57d12}\\
+Qualité, deux paires & \texttt{refine.json}, \texttt{holdout.json} & \runlink{51394689722}{94ccf76}\\
+Relecture des matrices & \texttt{probe512.json} & \runlink{51393436160}{ab57d12}\\
+Attention & \texttt{attention.csv} & \href{\srcfile{attention.py}}{Script Python}\\
+\bottomrule
+\end{tabular*}\par}
+Les mesures emploient Rust 1.100.1 et Chrome 158.0.8127.88 sous Linux.
+SIMD128 est autorisé en WebAssembly. Le nombre d'instructions vectorielles
+n'a pas été relevé. La sonde NumPy 2.3.5 utilise des plages d'octets
+propres au fichier \href{https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/blob/210a9e99f79cb184909d49595906526eb2b3dd9a/Bonsai-1.7B-Q1_0.gguf}{Bonsai-1.7B-Q1\_0.gguf}.
+Le \href{\srcfile{SOURCES.md}}{registre des sources} fournit son empreinte
+SHA-256 et les versions examinées de BitGPU, llama.cpp et T-MAC.
+
+\subhead{Ce qui ferait changer la décision}
+\textbf{Projection.} Après le lecteur GGUF, comparer les noyaux sur des
+activations consécutives du modèle. Écarter la variante si le repli scalaire
+échoue ou si le gain disparaît une fois les données sorties des caches chauds.
+
+\textbf{Cache.} Sur d'autres textes, conserver les seuils et publier les
+résultats par document. Tester la protection des premières positions,
+inspirée de KVQuant~\cite{hooper2024}. Lors de l'essai initial en Q8/32,
+protéger huit positions en FP16 a abaissé la KL moyenne, mais réduit le
+nombre d'accords de 1\,005 à 1\,002.
+
+\textbf{Téléphone.} Sur Android avec 4 à 6~Go, comparer le natif et un
+worker Chrome à 1, 2 et 4 fils d'exécution. Mesurer premier token,
+débit, p95, pic mémoire et, si possible, énergie sur 30 minutes. Comparer
+BitGPU et llama.cpp à poids, entrées et qualité équivalents.
+
+\begingroup
+\renewcommand{\refname}{Articles cités}
+\renewcommand{\section}[2]{\subhead{#2}}
+\small
+\setlength{\parskip}{1pt}
+\bibliographystyle{abbrv}
+\bibliography{references}
+\endgroup
+\end{document}

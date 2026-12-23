@@ -21,6 +21,14 @@ is correctness, bounded memory and measured performance on small ARM devices and
 - Do not commit credentials, model weights, raw prompts or large run artifacts.
 - Do not rewrite unrelated code or introduce dependencies without justification.
 
+## Mathematical and R&D reports
+
+Prefer LaTeX with BibTeX for the full report and a linked Markdown synopsis for
+GitHub. Use the [edge study](research/edge/paper/) as a working example. Include
+a reproducible PDF build, source data for figures and tables, and primary sources.
+Separate device measurements, numerical simulations, assumptions and limitations.
+Keep the PDF as a build artifact and the editable sources in the repository.
+
 ## Before handing off
 
 Run applicable checks in the stage contract. Record commands, results, environment

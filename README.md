@@ -24,7 +24,8 @@ The binary and ternary formats of `PackedMatrix` support synthetic kernel experi
 
 ## Edge experiments
 
-[Study in French](research/edge/RESULTS.fr.md) · [reproduction and data](research/edge/README.md)
+[LaTeX report and PDF build](research/edge/paper/) · [French Markdown edition](research/edge/RESULTS.fr.md)
+· [reproduction and data](research/edge/README.md)
 · [papers and pinned sources](research/edge/SOURCES.md)
 
 The isolated Rust lab benchmarks packed Q1_0 projections on hosted ARM64,

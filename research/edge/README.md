@@ -1,6 +1,6 @@
 # TacosGPU · Étude Q1_0 sur petites configurations
 
-[Résultats et décisions](RESULTS.fr.md) · [Travaux publiés et dépôts](SOURCES.md) ·
+[Rapport LaTeX et compilation du PDF](paper/) · [Résultats et décisions](RESULTS.fr.md) · [Travaux publiés et dépôts](SOURCES.md) ·
 [Mesures brutes](data/) · [Dossier de reprise](../../icm/runs/edge-q1/01-scope.md)
 
 Ces expériences sont séparées du workspace Cargo. Le moteur expérimental

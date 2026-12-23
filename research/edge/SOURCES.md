@@ -61,7 +61,7 @@ et les hypothèses. Les chiffres des auteurs restent attachés à leur matériel
   entrée/sortie du manifeste en donnent 151 669. Le calcul suit ce dernier.
   Révision GGUF `210a9e99f79cb184909d49595906526eb2b3dd9a`, SHA-256
   `3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3`.
-- **BitGPU**, révision `fb2d6c0).
+- **BitGPU**, révision `fb2d6c0`.
   [Manifeste](https://github.com/stfurkan/bitgpu/blob/fb2d6c00a9a6800a1d92722b87af03007c59ab10/models/bonsai-1.7b-gguf/manifest.json) ·
   [référence dense](https://github.com/stfurkan/bitgpu/blob/fb2d6c00a9a6800a1d92722b87af03007c59ab10/tools/reference.py#L99-L163) ·
   [poids et popcount](https://github.com/stfurkan/bitgpu/blob/fb2d6c00a9a6800a1d92722b87af03007c59ab10/shaders/matmul_pop.wgsl) ·

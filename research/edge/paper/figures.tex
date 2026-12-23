@@ -1,0 +1,70 @@
+% Vector figures. Coordinates, marks and timings come from results.tex.
+\tikzset{chart/.style={font=\sffamily\fontsize{9}{10.5}\selectfont,
+  every node/.style={inner sep=2pt,text=ink},line cap=round},
+  guide/.style={grid,line width=.45pt}}
+\newcommand{\point}[3]{%
+  \ifnum#2>15 \def\shadept{rust}\else\def\shadept{teal}\fi
+  \fill[\shadept] (#1,#2) circle (2.7pt);
+  \ifnum#2=0
+    \node[anchor=south east,text=teal] at (#1,#2+.6) {#3\enspace #2};
+  \else
+    \node[anchor=south west,text=\shadept,fill=white,inner sep=1.6pt] at (#1+.23,#2+.12) {#3\enspace #2};
+  \fi}
+\newcommand{\qualitychart}{%
+\noindent\makebox[\linewidth][c]{%
+\begin{tikzpicture}[chart,x=.485cm,y=.202cm]
+  \foreach \y in {0,5,10,15,20}{
+    \draw[guide] (28,\y)--(58,\y);
+    \node[left,text=muted] at (28,\y) {\y};}
+  \foreach \x in {30,35,40,45,50,55}{
+    \draw[muted] (\x,0)--(\x,-.4);
+    \node[below,text=muted] at (\x,-.5) {\x};}
+  \draw[muted] (28,0)--(58,0);
+  \draw[rust,thick,densely dashed] (28,15)--(58,15);
+  \node[anchor=south east,text=rust] at (58,15) {Limite de 15};
+  \node[anchor=south west,text=muted] at (28,21) {Désaccords sur 1\,024 positions};
+  \node[text=muted] at (43,-4.5) {Mémoire du cache KV (Mio)};
+  \QualityPoints
+\end{tikzpicture}}\par}
+\newcommand{\pair}[5]{%
+  \fill[teal] (0,#1+.045) rectangle (#2,#1+.31);
+  \fill[ink!70] (0,#1-.31) rectangle (#3,#1-.045);
+  \node[right,text=teal] at (#2,#1+.18) {#4};
+  \node[right] at (#3,#1-.18) {#5};}
+\newcommand{\headchart}{%
+\noindent\makebox[\linewidth][c]{%
+\begin{tikzpicture}[chart,x=.247cm,y=1.15cm]
+  \foreach \x in {0,10,20,30,40}{
+    \draw[guide] (\x,-.42)--(\x,2.44);
+    \node[below,text=muted] at (\x,-.42) {\x};}
+  \node[anchor=east] at (-.5,2) {Bloc de 128 colonnes};
+  \node[anchor=east] at (-.5,1) {Panneau de 1\,024 lignes};
+  \node[anchor=east] at (-.5,0) {Table complète};
+  \headA\headB\headC
+  \fill[teal] (0,2.65) rectangle (1.3,2.85);
+  \node[anchor=west] at (1.55,2.75) {A\enspace Xeon 6975P-C};
+  \fill[ink!70] (22,2.65) rectangle (23.3,2.85);
+  \node[anchor=west] at (23.55,2.75) {B\enspace EPYC 7763};
+  \node[right,text=muted] at (42,-.57) {ms};
+\end{tikzpicture}}\par}
+\newcommand{\cachechart}{%
+\noindent\makebox[\linewidth][c]{%
+\begin{tikzpicture}[chart,x=3.19cm,y=.0107cm]
+  \foreach \y in {0,100,200,300,400}{
+    \draw[guide] (0,\y)--(4,\y);
+    \node[left,text=muted] at (0,\y) {\y};}
+  \foreach \x/\lab in {0/0,0.5/512,1/1\,024,2/2\,048,3/3\,072,4/4\,096}{
+    \draw[muted] (\x,0)--(\x,-6);
+    \node[below,text=muted] at (\x,-9) {\lab};}
+  \node[anchor=south west,text=muted] at (0,445) {Mémoire (Mio)};
+  \node[below,text=muted] at (2,-48) {Positions conservées};
+  \draw[muted] (0,0)--(4,0);
+  \draw[ink,thick,densely dashed] (0,231.13)--(4,231.13);
+  \node[anchor=south west] at (.03,235) {Poids\enspace 231,13 Mio};
+  \draw[rust,line width=1.25pt] plot[mark=*,mark size=1.8pt] coordinates {(0,0) \curveFull};
+  \draw[muted,line width=1.25pt] plot[mark=square*,mark size=1.8pt] coordinates {(0,0) \curveMedium};
+  \draw[teal,line width=1.45pt] plot[mark=*,mark size=1.8pt] coordinates {(0,0) \curveSmall};
+  \node[right,text=rust] at (4.04,448) {FP16\enspace 448};
+  \node[right,text=muted] at (4.04,289) {Q8/8\enspace 280};
+  \node[right,text=teal] at (4.04,244) {Q8/16\enspace 252};
+\end{tikzpicture}}\par}

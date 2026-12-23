@@ -13,7 +13,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Actual GGML Q1_0 payload | [q1.rs](crates/tacosgpu-core/src/q1.rs), [FORMAT.md](docs/FORMAT.md), [quantization.feature](features/quantization.feature) |
 | Memory budgets and overflow | [memory.rs](crates/tacosgpu-core/src/memory.rs), [memory.feature](features/memory.feature) |
 | Benchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [PO](docs/PO.md) |
-| Q1_0 and KV experiments, model sensitivity, source pins | [Report](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
+| Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
 | Future model, backend and platform behavior | [roadmap.feature](features/roadmap.feature), [PO](docs/PO.md) |
 
