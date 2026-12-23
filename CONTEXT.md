@@ -11,7 +11,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Branch names, correction cycle, review rules and file layout | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | BDD status and mapping | [docs/BDD.md](docs/BDD.md), [features/](features/), [tests/](crates/tacosgpu-core/tests/) |
 | Synthetic binary/ternary formats and kernels | [FORMAT.md](docs/FORMAT.md), [matrix.rs](crates/tacosgpu-core/src/matrix.rs), [quantization.feature](features/quantization.feature) |
-| GGUF v3 directory: metadata, tensor ranges, limits, errors | [GGUF.md](docs/GGUF.md), [gguf.rs](crates/tacosgpu-core/src/gguf.rs), [gguf.feature](features/gguf.feature), [tests/gguf.rs](crates/tacosgpu-core/tests/gguf.rs) |
+| GGUF v3 directory: metadata, tensor ranges, limits, errors | [GGUF.md](docs/GGUF.md), [gguf/](crates/tacosgpu-core/src/gguf/), [gguf.feature](features/gguf.feature), [tests/gguf.rs](crates/tacosgpu-core/tests/gguf.rs) |
 | Actual GGML Q1_0 payload | [q1.rs](crates/tacosgpu-core/src/q1.rs), [FORMAT.md](docs/FORMAT.md), [quantization.feature](features/quantization.feature) |
 | Memory budgets and overflow | [memory.rs](crates/tacosgpu-core/src/memory.rs), [memory.feature](features/memory.feature) |
 | Benchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [PO](docs/PO.md) |

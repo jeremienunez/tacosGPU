@@ -41,14 +41,16 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   fixture independent of the `usize` width, refuse duplicate test names, run the
   core tests as WASM32 under WASI in CI.
 - [x] Owner's review: write the branch names and the correction cycle in
-  [CONTRIBUTING](CONTRIBUTING.md) and AGENTS, proposed as [correction pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2).
+  [CONTRIBUTING](CONTRIBUTING.md) and AGENTS, merged as [correction pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2).
 - [x] Owner's request: file and folder layout rule (plain names, at most 200
   lines per code file, long tests excepted) in CONTRIBUTING and AGENTS, in the
   same correction pull request 2.
-- [ ] Bring the TG-001 code under that limit on `correction/tg-001-gguf-reader/pr-1-02`:
-  `gguf.rs` (761 lines) becomes a folder, `check_oracle.py` (256) is split.
-- [ ] Merge the corrections into the feature branch, run the validations of pull
-  request 1 again, then merge the feature into `main` (owner's decision).
+- [x] Owner's request: no code file over 200 lines. The reader is a folder of
+  eleven files and the oracle is split, proposed as [correction pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3);
+  [check_layout.py](scripts/check_layout.py) refuses a longer file.
+- [x] Run `check_layout.py` in CI: [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307).
+- [ ] Run the validations of pull request 1 again once both corrections are in
+  the feature branch, then merge the feature into `main` (owner's decision).
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.
@@ -69,7 +71,7 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 - [ ] Establish CI regression gates without adding runtime dependencies.
 - [ ] Bring the code that predates the [layout rule](CONTRIBUTING.md) under 200
   lines: `crates/tacosgpu-core/src/matrix.rs` (258), `research/edge/lab.rs` (239),
-  `research/edge/model_probe.py` (267). Consider a check that refuses a longer file.
+  `research/edge/model_probe.py` (267). [check_layout.py](scripts/check_layout.py) holds them at that length meanwhile.
 
 ## Next — P0: reference inference (S2)
 

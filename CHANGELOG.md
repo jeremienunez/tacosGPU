@@ -8,6 +8,37 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — GGUF reader split under the 200-line rule
+
+- **Changed** — the owner asked for at most 200 lines per code file, very long
+  test files excepted, and for names a reader who does not program can follow
+  (rule text in [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2)). The [reader](crates/tacosgpu-core/src/gguf/)
+  was one file of 761 lines; it is now a folder of eleven files of 19 to 153
+  lines, listed in its `mod.rs`. [check_oracle.py](scripts/check_oracle.py)
+  drops from 256 to 91 lines: the GGUF [writer](scripts/oracle_gguf_fixture.py)
+  and [reader](scripts/oracle_gguf.py) each have a file.
+- **Added** — [check_layout.py](scripts/check_layout.py) refuses a code file
+  over 200 lines. Test folders are exempt; `matrix.rs`, `research/edge/lab.rs`
+  and `research/edge/model_probe.py` are held at their length until TG-003.
+- **No change of behavior** — the lines are moved unchanged. Only the
+  visibility the split needs, the imports and one comment differ. `lib.rs`
+  and the tests are untouched.
+- **Applied** — second correction of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1): branch
+  `correction/tg-001-gguf-reader/pr-1-02`, cut from the feature at `83b850a`,
+  proposed as [pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3). Commits `aa54dee` (check, failing first),
+  `9402b46` (reader), `f970e6f` (oracle), `598dfa2` (links and commands).
+- **Evidence** — [CI run 51444651744](https://github.com/jeremienunez/tacosGPU/actions/runs/51444651744) for `598dfa2`: 26 mapped tests on
+  x86-64, on native ARM64 and as WASM32 under WASI. Local runs are in the
+  [validation record](icm/runs/s1-gguf-parser/03-validation.md).
+- **In CI** — the `test` job runs `check_layout.py` since `9e26b6b`;
+  [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307) passed with it on both runners.
+- **Order kept** — pull request 2 was merged into the feature first (`66a7792`)
+  and this branch was brought up to date with it (`2bf78cc`). The conflicts
+  were in this file, the backlog and two TG-001 records, none in code.
+- **Next** — merge pull request 3 into the feature, run the validations of pull
+  request 1 again; the merge into `main` is the owner's decision. Then TG-002
+  on a new feature branch.
+
 ## 2026-12-23 — File and folder layout rule
 
 - **Changed** — the owner added a layout rule to the convention:
@@ -54,7 +85,7 @@ Workspace version: `0.1.0` (development; no release asserted).
 ## 2026-12-23 — TG-001 review fixes: element count bound and WASM32 test run
 
 - **Changed** — the five points of the owner's review of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
-  The [reader](crates/tacosgpu-core/src/gguf.rs) refuses a shape whose element
+  The [reader](crates/tacosgpu-core/src/gguf/) refuses a shape whose element
   count leaves `i64`, as `gguf.cpp` does at `868803eb`. G02 cuts its oversized
   values at the end of a tensor-less directory. [check_bdd.py](scripts/check_bdd.py)
   refuses a test name defined twice. The README counters read 26, 13 and 39.
@@ -95,7 +126,7 @@ Workspace version: `0.1.0` (development; no release asserted).
 
 ## 2026-12-23 — TG-001 bounded GGUF v3 reader (local branch, no CI run yet)
 
-- **Changed** — [reader](crates/tacosgpu-core/src/gguf.rs) and its
+- **Changed** — [reader](crates/tacosgpu-core/src/gguf/) and its
   [contract](docs/GGUF.md). `Gguf::parse` validates a whole file and
   `Gguf::parse_directory` its first bytes. Both take caller-set limits and return
   typed errors. Tensors are found by name and lend their F32, F16 or Q1_0 bytes;

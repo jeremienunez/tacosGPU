@@ -1,0 +1,153 @@
+//! The validation of a whole directory: header, metadata pairs, tensor entries.
+use super::byte_reader::Cursor;
+use super::error::GgufError;
+use super::limits::{GgufLimits, GGUF_DEFAULT_ALIGNMENT, GGUF_MAX_KEY_BYTES, GGUF_VERSION};
+use super::metadata_value::{read_value, GgufValue};
+use super::name_index::sort_by_label;
+use super::tensor_entry::read_entry;
+
+const MAGIC: &[u8] = b"GGUF";
+const ALIGNMENT_KEY: &str = "general.alignment";
+
+/// A validated GGUF directory. `'a` borrows the file, `'i` the caller's index.
+///
+/// ```
+/// use tacosgpu_core::{Gguf, GgufLimits, GgufValue};
+///
+/// // Magic, version 3, no tensor, one pair: `general.alignment` = 64 as a u32.
+/// let mut file = b"GGUF".to_vec();
+/// file.extend_from_slice(&3_u32.to_le_bytes());
+/// file.extend_from_slice(&0_u64.to_le_bytes());
+/// file.extend_from_slice(&1_u64.to_le_bytes());
+/// file.extend_from_slice(&17_u64.to_le_bytes());
+/// file.extend_from_slice(b"general.alignment");
+/// file.extend_from_slice(&4_u32.to_le_bytes());
+/// file.extend_from_slice(&64_u32.to_le_bytes());
+///
+/// let mut index = [0; 1];
+/// let gguf = Gguf::parse(&file, &GgufLimits::default(), &mut index)?;
+/// assert_eq!(gguf.metadata("general.alignment"), Some(GgufValue::U32(64)));
+/// assert_eq!((gguf.alignment(), gguf.tensor_len()), (64, 0));
+/// # Ok::<(), tacosgpu_core::GgufError>(())
+/// ```
+#[derive(Debug, Clone, Copy)]
+pub struct Gguf<'a, 'i> {
+    pub(super) bytes: &'a [u8],
+    /// Positions of the metadata pairs, ordered by key.
+    pub(super) keys: &'i [usize],
+    /// Positions of the tensor entries, ordered by name.
+    pub(super) names: &'i [usize],
+    pub(super) metadata_start: usize,
+    pub(super) tensors_start: usize,
+    pub(super) alignment: usize,
+    pub(super) data_offset: usize,
+    pub(super) data_end: usize,
+    pub(super) tensor_bytes: usize,
+}
+
+impl<'a, 'i> Gguf<'a, 'i> {
+    /// Validate a whole file: the directory, then that `bytes` holds every payload.
+    ///
+    /// `index` needs one entry per metadata pair and per tensor; a shorter one
+    /// yields `IndexTooSmall` with the required length, before any walk.
+    pub fn parse(
+        bytes: &'a [u8],
+        limits: &GgufLimits,
+        index: &'i mut [usize],
+    ) -> Result<Self, GgufError> {
+        let gguf = Self::parse_directory(bytes, limits, index)?;
+        if gguf.data_end > bytes.len() {
+            return Err(GgufError::DataOutOfBounds);
+        }
+        Ok(gguf)
+    }
+
+    /// Validate the directory alone, from a prefix that holds all of it.
+    ///
+    /// Sizes and offsets are those of the complete file. A payload the prefix
+    /// does not contain is reported as `DataOutOfBounds` when it is requested.
+    pub fn parse_directory(
+        prefix: &'a [u8],
+        limits: &GgufLimits,
+        index: &'i mut [usize],
+    ) -> Result<Self, GgufError> {
+        let bytes = prefix;
+        let mut cursor = Cursor { bytes, pos: 0 };
+        if cursor.take(MAGIC.len())? != MAGIC {
+            return Err(GgufError::BadMagic);
+        }
+        let version = cursor.u32()?;
+        if version != GGUF_VERSION {
+            return Err(GgufError::UnsupportedVersion(version));
+        }
+        let tensors = cursor.length(limits.max_tensors, GgufError::TooManyTensors)?;
+        let pairs = cursor.length(limits.max_metadata, GgufError::TooManyMetadata)?;
+        let required = pairs.checked_add(tensors).ok_or(GgufError::SizeOverflow)?;
+        let index = index.get_mut(..required).ok_or(GgufError::IndexTooSmall { required })?;
+        let (keys, names) = index.split_at_mut(pairs);
+
+        let metadata_start = cursor.pos;
+        let mut alignment = GGUF_DEFAULT_ALIGNMENT;
+        for slot in keys.iter_mut() {
+            *slot = cursor.pos;
+            let key = cursor.string(GGUF_MAX_KEY_BYTES, GgufError::InvalidKey)?;
+            if key.is_empty() || key.contains('\0') {
+                return Err(GgufError::InvalidKey);
+            }
+            let value = read_value(&mut cursor, limits)?;
+            if key == ALIGNMENT_KEY {
+                alignment = match value {
+                    GgufValue::U32(stored) if stored.is_power_of_two() => {
+                        usize::try_from(stored).map_err(|_| GgufError::SizeOverflow)?
+                    }
+                    _ => return Err(GgufError::InvalidAlignment),
+                };
+            }
+        }
+        if !sort_by_label(bytes, keys) {
+            return Err(GgufError::DuplicateKey);
+        }
+
+        // Upstream lays tensors out back to back, each padded to the alignment.
+        // Requiring exactly that rules out overlaps, gaps and unaligned payloads.
+        let tensors_start = cursor.pos;
+        let mut next_offset = 0_usize;
+        let mut last_end = 0_usize;
+        let mut tensor_bytes = 0_usize;
+        for slot in names.iter_mut() {
+            *slot = cursor.pos;
+            let entry = read_entry(&mut cursor)?;
+            if u64::try_from(next_offset) != Ok(entry.offset) {
+                return Err(GgufError::InvalidOffset);
+            }
+            last_end = next_offset.checked_add(entry.byte_len).ok_or(GgufError::SizeOverflow)?;
+            next_offset = entry
+                .byte_len
+                .checked_next_multiple_of(alignment)
+                .and_then(|padded| next_offset.checked_add(padded))
+                .ok_or(GgufError::SizeOverflow)?;
+            tensor_bytes =
+                tensor_bytes.checked_add(entry.byte_len).ok_or(GgufError::SizeOverflow)?;
+        }
+        let data_offset = if tensors == 0 {
+            cursor.pos
+        } else {
+            cursor.pos.checked_next_multiple_of(alignment).ok_or(GgufError::SizeOverflow)?
+        };
+        let data_end = data_offset.checked_add(last_end).ok_or(GgufError::SizeOverflow)?;
+        if !sort_by_label(bytes, names) {
+            return Err(GgufError::DuplicateTensor);
+        }
+        Ok(Self {
+            bytes,
+            keys,
+            names,
+            metadata_start,
+            tensors_start,
+            alignment,
+            data_offset,
+            data_end,
+            tensor_bytes,
+        })
+    }
+}

@@ -6,7 +6,7 @@ the owner's decision. Commits: `c870e3f` (reader, tests, contract), `efc96b4`
 and `3ad6c3d` (validation and delivery records), `438b286` (fixes asked by the
 owner's review) and the commit that carries this version of the record.
 
-- Delivered in the branch: the [GGUF v3 directory reader](../../../crates/tacosgpu-core/src/gguf.rs),
+- Delivered in the branch: the [GGUF v3 directory reader](../../../crates/tacosgpu-core/src/gguf/),
   its [contract](../../../docs/GGUF.md), scenarios [G02 to G10](../../../features/gguf.feature)
   with their [tests](../../../crates/tacosgpu-core/tests/gguf.rs), and the
   independent fixture check in the [oracle](../../../scripts/check_oracle.py).
@@ -14,6 +14,9 @@ owner's review) and the commit that carries this version of the record.
   fixture that behaves the same on 32 and 64 bits, a registry that refuses
   duplicate test names, and a CI job that runs the core tests as WASM32 with
   [wasi_runner.mjs](../../../scripts/wasi_runner.mjs).
+- Added by the file layout rule, as [pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3) into the feature
+  branch: the reader as a folder of eleven files, the oracle in three files,
+  and [check_layout.py](../../../scripts/check_layout.py).
 - Evidence: [validation record](03-validation.md) and [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451)
   on x86-64, native ARM64 and WASM32 under WASI.
 - Status updated: [TODO](../../../TODO.md), [BDD matrix](../../../docs/BDD.md),

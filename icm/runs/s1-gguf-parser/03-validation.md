@@ -130,3 +130,48 @@ Local runs on the same tree, Linux x86-64:
 
 No dependency and no `unsafe` were added. The reader gained one checked
 multiplication per dimension.
+
+## Reader split, `9402b46` to `598dfa2`
+
+Second correction of pull request 1, [pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3): the reader and
+the oracle are split to respect the limit of 200 lines per code file.
+
+Failure kept: at `aa54dee`, before the split, `python3 scripts/check_layout.py`
+exited with `code files over 200 lines: ['crates/tacosgpu-core/src/gguf.rs:
+761 lines', 'scripts/check_oracle.py: 256 lines']`.
+
+[CI run 51444651744](https://github.com/jeremienunez/tacosGPU/actions/runs/51444651744) of `Core correctness` passed for `598dfa2` with
+rustc 1.100.1.
+
+| Job | Result |
+|---|---|
+| `test (ubuntu-24.04)`, x86-64 | registry, three oracle sections, ICM, 17 + 9 mapped tests, 1 benchmark test, 1 doctest, release build and both smoke runs passed |
+| `test (ubuntu-24.04-arm)`, native aarch64 | same steps and counts, all passed |
+| `wasm-check` | the core compiled for `wasm32-unknown-unknown` |
+| `wasm-test` | 17 + 9 mapped tests and the doctest passed as `wasm32-wasip1` under Node.js 22.23.5 |
+
+Local runs on the same tree, Linux x86-64, each once:
+
+- `check_layout.py` passed: 40 code files within 200 lines, three older files
+  held at their length, tests exempt. CI does not run this check.
+- Registry, oracle and ICM checks passed.
+- `cargo test --workspace` with cargo 1.95.0 and with 1.81.0: 1 + 17 + 9 tests
+  and the doctest passed. Clippy on all targets gave no warning.
+- Release build and both smoke runs: `"equal":true`.
+- `wasm32-unknown-unknown` compiled. `wasm32-wasip1` tests under Node.js
+  26.15.1: 17 + 9 and the doctest passed.
+- `rustfmt --check` passed on the new files.
+- Every non-blank line of the old `gguf.rs` is in the new files, compared
+  after removing `pub(super)`, except the single `use` line and one comment
+  that named `Gguf::read`, a function that does not exist. The new files add
+  88 lines: file headers, imports, the folder map and the export list.
+
+No test was changed, so the nine GGUF tests exercise the split reader through
+the same public interface as before.
+
+Then pull request 2 was merged into the feature (`66a7792`), the feature was
+merged back into this branch (`2bf78cc`, conflicts in four record files, none
+in code) and `9e26b6b` added `check_layout.py` to the `test` job.
+[CI run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307) passed for `9e26b6b` on the four jobs. Both `test`
+jobs printed `File layout: 40 code files within 200 lines` and passed the same
+17 + 9 mapped tests; `wasm-test` passed them as `wasm32-wasip1`.

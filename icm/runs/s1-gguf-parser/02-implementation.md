@@ -2,7 +2,7 @@
 
 ## Changed
 
-- [gguf.rs](../../../crates/tacosgpu-core/src/gguf.rs), re-exported from
+- [gguf/](../../../crates/tacosgpu-core/src/gguf/), re-exported from
   [lib.rs](../../../crates/tacosgpu-core/src/lib.rs): `Gguf::parse` for a whole
   file, `Gguf::parse_directory` for a prefix, `GgufLimits`, `GgufError`, typed
   metadata values and arrays, tensor entries with `payload(kind)` and
@@ -79,7 +79,7 @@ correction cycle. [CONTRIBUTING.md](../../../CONTRIBUTING.md) and
 [AGENTS.md](../../../AGENTS.md) now state them, and `check_icm.py` checks the
 links of the new file. This change is the first to follow the cycle: branch
 `correction/tg-001-gguf-reader/pr-1`, cut from the feature branch at
-`83b850a`, proposed as [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2) into the feature branch.
+`83b850a`, merged as [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2) into the feature branch.
 The five earlier fixes (`438b286`) were pushed to the feature branch directly,
 before the convention was written, and stay as they are.
 
@@ -89,6 +89,23 @@ per code file, very long test files excepted. It is written in the same two
 files, on the same correction branch. The reader of this run, `gguf.rs`, has
 761 lines and `check_oracle.py` has 256: both are split on a second correction
 branch, `correction/tg-001-gguf-reader/pr-1-02`, without a change of behavior.
+
+That second correction is [pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3). The reader is now the
+folder [gguf/](../../../crates/tacosgpu-core/src/gguf/):
+
+- `mod.rs` lists the files and holds the exports.
+- `limits.rs`, `error.rs` and `byte_reader.rs`: ceilings, refusals, checked reads.
+- `metadata_value.rs` and `metadata_array.rs`: one value, and lists left in place.
+- `tensor_type.rs`, `tensor_entry.rs` and `tensor.rs`: storage sizes, one
+  directory line, one validated tensor.
+- `name_index.rs`: ordered names for duplicates and search.
+- `directory.rs` and `lookup.rs`: the validation, then the questions it answers.
+
+The lines moved unchanged; only visibility (`pub(super)`), imports and one
+comment differ. The GGUF part of the oracle moved the same way to
+[oracle_gguf_fixture.py](../../../scripts/oracle_gguf_fixture.py) and
+[oracle_gguf.py](../../../scripts/oracle_gguf.py). [check_layout.py](../../../scripts/check_layout.py)
+is the regression check: it was committed first and failed on both files.
 
 ## Known limitations
 
