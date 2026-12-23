@@ -61,9 +61,15 @@ def value_text(field):
     return f"{kind.name}\t{int(value)}"
 
 
+def stored_bytes(tensor):
+    """The tensor as stored in the file: a view, copied only if it is not contiguous."""
+    view = memoryview(tensor.data)
+    return view.cast("B") if view.c_contiguous else memoryview(tensor.data.tobytes())
+
+
 def tensor_text(tensor):
     """Name, type, shape, position, size and checksums of one tensor."""
-    payload = tensor.data.tobytes()
+    payload = stored_bytes(tensor)
     require(len(payload) == tensor.n_bytes, f"{tensor.name}: payload size")
     dims = "x".join(str(int(dim)) for dim in tensor.shape)
     line = (f"tensor\t{tensor.name}\t{tensor.tensor_type.name}\t{dims}\t"
@@ -100,7 +106,8 @@ def tokenizer_text(reader, folder):
 def manifest(folder):
     path = folder / MODEL
     reader = GGUFReader(path)
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:  # hashed in pieces, never held whole in memory
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
     pairs = [(name, field) for name, field in reader.fields.items()
              if not name.startswith("GGUF.")]
     sizes = [tensor.n_bytes for tensor in reader.tensors]
