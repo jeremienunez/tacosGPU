@@ -1,0 +1,80 @@
+# TG-001 validation
+
+Tested revision: `c870e3f` on branch `feature/tg-001-gguf-reader`, 2026-12-23.
+Everything below ran on one machine. The branch has not been pushed, so no CI
+run exists for it and native ARM64 is not covered.
+
+## Environment
+
+Linux 6.12 x86-64, Intel Xeon Platinum 8167M, commands pinned to 2 cores.
+rustc and cargo 1.95.0, rustc 1.81.0 for the declared minimum version,
+Python 3.9.25. Offline, locked dependencies.
+
+## Results
+
+| Command | Result |
+|---|---|
+| `python3 scripts/check_bdd.py` | 26 mapped Rust tests, 13 future scenarios, 39 total |
+| `python3 scripts/check_oracle.py` | three sections passed, the GGUF fixture included |
+| `python3 scripts/check_icm.py` | passed with this record in place; next stage 03_validation |
+| `cargo test --workspace --locked --offline` | 17 + 9 mapped tests, 1 benchmark test and 1 doctest passed |
+| `cargo +1.81.0 test --workspace --locked --offline` | same counts, all passed |
+| `cargo clippy --workspace --all-targets --locked --offline` | no warning |
+| `cargo build --workspace --release --locked --offline` | passed |
+| `cargo run --release … -p tacosgpu-bench -- 64 129 5 binary` and `ternary` | both report `"equal":true` |
+| `cargo check … -p tacosgpu-core --target wasm32-unknown-unknown` | passed (compilation only) |
+| `git diff --check` | clean |
+| `rustc` on `lib.rs` as an rlib, then on `research/edge/lab.rs` | the lab still builds against the core (not run) |
+
+The nine GGUF tests are `bdd_g02`, `bdd_g03_gguf_q1_by_name`,
+`bdd_g04_gguf_typed_tensors`, `bdd_g05_gguf_metadata_values`,
+`bdd_g06_gguf_limits`, `bdd_g07_gguf_invalid_names`,
+`bdd_g08_gguf_invalid_ranges`, `bdd_g09_gguf_header_rejects` and
+`bdd_g10_gguf_directory_prefix`.
+
+## Adversarial coverage
+
+- G02 parses every prefix of the 896-byte reference file. The 712 prefixes
+  that cut the directory return `Truncated`; longer ones that miss payload
+  bytes return `DataOutOfBounds`.
+- G02 also alters each of the 712 directory bytes in three ways. Every result
+  is a typed refusal or a directory that the test then walks: lookups by
+  name agree with file order, and each payload is aligned, inside the file
+  and borrowed in place. No panic occurred.
+- The Rust fixture builder and the Python writer agree on the reference file:
+  same length and same FNV-1a-64 digest, `0x7edb0b4e14ca72fc`.
+- 28 single-point alterations of the reader, applied one at a time, each make
+  at least one scenario fail. This was a throwaway script, not part of CI.
+
+## Real directory, informative only
+
+The first 8 MiB of the file pinned in
+[probe.sh](../../../research/edge/probe.sh) were fetched with one ranged
+request and read with the `gguf_directory` example. The prefix was not
+compared against the pinned SHA-256, which needs the whole file.
+
+- 32 metadata pairs, 310 tensors, alignment 32, data offset 5,945,120.
+- 113 F32 tensors (495,616 bytes) and 197 Q1_0 tensors (241,861,536 bytes).
+- Required length 248,302,272 bytes, the size the lab pins for the download.
+- Tensor bytes total 242,357,152 with 197 Q1_0 matrices, the figures the
+  [edge report](../../../research/edge/RESULTS.fr.md) derives from the model
+  dimensions.
+- The 310 names, types, shapes, offsets and sizes equal those of a separate
+  Python walk of the same prefix.
+- The 308 per-layer offsets hard-coded in
+  [model_probe.py](../../../research/edge/model_probe.py), and its embedding
+  offset, are the offsets the reader gives for the tensors of those names.
+- The example read 7,340,032 bytes and exits with status 1 on a prefix, as it
+  does for any file shorter than its directory requires.
+
+This is not G01: no payload was read, no scale or tokenizer was checked, and
+nothing was compared with a reference runtime.
+
+## Gaps
+
+- No native ARM64 run. The scope requires one for core changes.
+- WASM32 is compiled, not executed. No 32-bit target ran the tests, so the
+  `SizeOverflow` paths specific to a 32-bit `usize` are unexecuted.
+- No fuzzing beyond the exhaustive prefix and single-byte sweeps of one file.
+- `cargo fmt --all --check` still reports five files that predate
+  `rustfmt.toml`. The new files and `lib.rs` are clean.

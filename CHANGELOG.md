@@ -8,6 +8,37 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — TG-001 bounded GGUF v3 reader (local branch, no CI run yet)
+
+- **Changed** — [reader](crates/tacosgpu-core/src/gguf.rs) and its
+  [contract](docs/GGUF.md). `Gguf::parse` validates a whole file and
+  `Gguf::parse_directory` its first bytes. Both take caller-set limits and return
+  typed errors. Tensors are found by name and lend their F32, F16 or Q1_0 bytes;
+  a Q1_0 tensor opens as the existing `Q1Matrix`. Scenarios
+  [G02 to G10](features/gguf.feature) run as [nine tests](crates/tacosgpu-core/tests/gguf.rs).
+  The [oracle](scripts/check_oracle.py) rebuilds the reference file with its own writer.
+- **Decisions** — the caller lends the index, one `usize` per pair and per tensor,
+  so the core still allocates nothing. `GgufError` is separate from the kernel
+  `Error`. The accepted subset is narrower than llama.cpp `868803eb`: version 3,
+  UTF-8, rank 1 to 4, three tensor types, payloads laid back to back.
+  [rustfmt.toml](rustfmt.toml) is new and applied to the new files only.
+  [gguf_directory](crates/tacosgpu-core/examples/gguf_directory.rs) is a development
+  example outside the original scope. The oracle now also runs on Python 3.9 and
+  the registry reads every file in `tests/`.
+- **Evidence** — [validation record](icm/runs/s1-gguf-parser/03-validation.md) for
+  `c870e3f` on one Linux x86-64 machine: registry, oracle, 26 mapped tests with
+  cargo 1.95.0 and 1.81.0, Clippy, release build, benchmark smoke runs and WASM32
+  compilation all passed. 28 single-point alterations of the reader each fail a
+  scenario. Read from its first 7 MiB, the pinned Bonsai directory lists 310
+  tensors, requires exactly the pinned file size and agrees with the 308 lab offsets.
+- **Limits** — native ARM64 has not run, so
+  [gate 03](icm/runs/s1-gguf-parser/03-validation.check.md) is `fail` and there is
+  no delivery record. Fixtures are synthetic. G01 stays planned: no payload, scale
+  or tokenizer of the real model was checked. Five older Rust files still differ
+  from `cargo fmt` (TG-003).
+- **Next** — push `feature/tg-001-gguf-reader`, read the x86-64, ARM64 and WASM
+  jobs of its CI run, then update gate 03 and write `04-delivery.md`.
+
 ## 2026-12-23 — LaTeX research reports
 
 - **Changed** — [article sources](research/edge/paper/), figures generated from

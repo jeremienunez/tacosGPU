@@ -24,18 +24,21 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 
 ## Now — P0: complete S0 and S1
 
-### TG-001 · GGUF v3 reader (active)
-[Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G01/G02.
+### TG-001 · GGUF v3 reader (active, validation gate open)
+[Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G02–G10; [reader contract](docs/GGUF.md).
+Boxes checked on x86-64 evidence in the [validation record](icm/runs/s1-gguf-parser/03-validation.md).
 
-- [ ] Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
-- [ ] Read metadata and tensor directory with checked limits, offsets and alignment.
-- [ ] Reject truncation, invalid UTF-8, duplicate names/keys, overlapping ranges,
+- [x] Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
+- [x] Read metadata and tensor directory with checked limits, offsets and alignment.
+- [x] Reject truncation, invalid UTF-8, duplicate names/keys, overlapping ranges,
   invalid dimensions, unsupported types and arithmetic overflow.
-- [ ] Select an actual Q1_0 tensor payload and pass it to the existing Q1Matrix;
+- [x] Select an actual Q1_0 tensor payload and pass it to the existing Q1Matrix;
   support the reference path's required F32/F16 tensors without conflating formats.
-- [ ] Add synthetic valid/adversarial BDD fixtures and independent expectations;
+- [x] Add synthetic valid/adversarial BDD fixtures and independent expectations;
   preserve G01 as planned until a pinned real model is loaded.
 - [ ] Verify on x86-64, ARM64 and WASM compilation; record results in agent handoff.
+  x86-64 tests and WASM32 compilation passed locally. Native ARM64 needs a CI run
+  of the branch; then close gate 03 and write the delivery record.
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.
@@ -44,11 +47,15 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 - [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [ ] Exercise the actual pinned GGUF directory and close G01 only on evidence.
+  A first directory-only read of the pinned file agreed with the lab offsets
+  ([record](icm/runs/s1-gguf-parser/03-validation.md)); scales, tokenizer and a full-file read remain.
 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 
 ### TG-003 · Toolchain hygiene
 - [ ] Check formatting and Clippy on a Rust runner; fix failures separately.
+  Clippy is clean locally at TG-001. `cargo fmt --check` still differs in five
+  files that predate [rustfmt.toml](rustfmt.toml).
 - [ ] Establish CI regression gates without adding runtime dependencies.
 
 ## Next — P0: reference inference (S2)
