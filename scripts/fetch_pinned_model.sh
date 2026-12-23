@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Fetch the pinned Bonsai files into a directory outside the repository.
 # A file is refused unless its size and SHA-256 are the pinned ones.
+# A download is written beside its target and takes its place only once
+# verified: a failed or interrupted download leaves the previous file as it was.
 # The pins are explained in docs/MODEL.md. Nothing fetched here goes into Git.
 set -euo pipefail
 
@@ -12,19 +14,42 @@ case "$dest/" in
 esac
 mkdir -p "$dest"
 
+# The download in progress, removed however the script ends.
+partial=
+trap '[ -z "$partial" ] || rm -f "$partial"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# file, SHA-256
+is_pinned() { echo "$2  $1" | sha256sum --check --status 2>/dev/null; }
+
 # repository, revision, file, bytes, SHA-256
 fetch() {
-  local out="$dest/$3"
-  if ! echo "$5  $out" | sha256sum --check --status 2>/dev/null; then
-    curl --fail --location --silent --show-error --retry 2 --max-time 900 \
-      --max-filesize "$4" --proto '=https' --proto-redir '=https' \
-      "https://huggingface.co/$1/resolve/$2/$3" -o "$out"
+  local out="$dest/$3" received
+  if is_pinned "$out" "$5"; then
+    echo "$out: OK, already there"
+    return
   fi
-  if [ "$(stat -c %s "$out")" != "$4" ]; then
-    echo "$3: expected $4 bytes" >&2
+  partial=$(mktemp "$dest/.$3.partial.XXXXXX")
+  curl --fail --location --silent --show-error --retry 2 --max-time 900 \
+    --max-filesize "$4" --proto '=https' --proto-redir '=https' \
+    "https://huggingface.co/$1/resolve/$2/$3" -o "$partial"
+  received=$(stat -c %s "$partial")
+  if [ "$received" != "$4" ]; then
+    echo "$3: expected $4 bytes, received $received" >&2
     exit 1
   fi
-  echo "$5  $out" | sha256sum --check
+  if ! is_pinned "$partial" "$5"; then
+    echo "$3: the SHA-256 is not the pinned one" >&2
+    exit 1
+  fi
+  # mktemp made the file private; give it the usual permissions, then rename.
+  # A rename inside one directory replaces the target in a single step.
+  chmod "$(printf '%o' $((0666 & ~$(umask))))" "$partial"
+  mv -f "$partial" "$out"
+  partial=
+  echo "$out: OK"
 }
 
 weights=prism-ml/Bonsai-1.7B-gguf
