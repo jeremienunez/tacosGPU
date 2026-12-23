@@ -1,0 +1,26 @@
+name: Core correctness
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustc --version && cargo --version
+      - run: python3 scripts/check_bdd.py
+      - run: python3 scripts/check_oracle.py
+      - run: cargo test --workspace --locked --offline
+      - run: cargo build --workspace --release --locked --offline
+      - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary
+      - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 ternary
+  target-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown
+      - run: cargo check --locked --offline -p tacosgpu-core --target aarch64-unknown-linux-gnu
+      - run: cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
