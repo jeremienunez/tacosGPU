@@ -24,7 +24,7 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 
 ## Now — P0: complete S0 and S1
 
-### TG-001 · GGUF v3 reader (validated, [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) open)
+### TG-001 · GGUF v3 reader (merged, [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1))
 [Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G02–G10; [reader contract](docs/GGUF.md).
 Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451).
 
@@ -50,10 +50,12 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   [check_layout.py](scripts/check_layout.py) refuses a longer file.
 - [x] Run `check_layout.py` in CI: [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307).
 - [x] Test the 200-line limit on tracked and untracked accented filenames in [PR #4](https://github.com/jeremienunez/tacosGPU/pull/4).
-- [ ] Run the validations of pull request 1 again once all corrections are in
-  the feature branch, then merge the feature into `main` (owner's decision).
+- [x] Run the validations of pull request 1 again once all corrections are in
+  the feature branch, then merge the feature into `main`: merged by the owner
+  as `b95dacd`, [CI on main](https://github.com/jeremienunez/tacosGPU/actions/runs/51456720767) green.
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
+[Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
 - [ ] Owner selects project license; document compatible third-party licenses.
 - [x] Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
 - [ ] Pin the official tokenizer, template and independent reference runtime for end-to-end testing.
