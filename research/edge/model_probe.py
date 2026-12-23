@@ -6,13 +6,16 @@ from pathlib import Path
 import re
 import struct
 import sys
+import unicodedata
 
 import numpy as np
 
 MODEL_SHA = "3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3"
 VOCAB, WIDTH, HEAD, GROUP = 151669, 2048, 128, 32
-N, LENGTH = 4, 128
+LENGTH = 128
 MODES = ("f32", "kv16", "kv8", "kv8_first8", "k8v4", "kv4", "a8")
+LONG_MODES = ("f32", "kv16", "kv8", "kv8_first1", "kv8_first8", "k8v4",
+              "k8v4_first8", "kv4", "a8", "a8_kv8_first8")
 # Byte offsets in the pinned GGUF, from the BitGPU manifest at fb2d6c0.
 STEP = 7095296
 OFF = dict(q=50527424, k=49633984, v=51117760, o=49937600, gate=53182144,
@@ -42,6 +45,14 @@ def probes(header):
         " ".join(f"fn step_{i}(x: i32) -> i32 {{ (x * {i+1}) + {i+2} }}" for i in range(12)),
         " ".join(f"{i} + {i+1} = {2*i+1}." for i in range(32)),
     ]
+    if LENGTH == 512:
+        docs = Path(__file__).resolve().parents[2] / "docs"
+        texts = []
+        for name in ("PO.md", "FORMAT.md"):
+            raw = (docs/name).read_bytes()
+            print("CORPUS", name, hashlib.sha256(raw).hexdigest())
+            plain = unicodedata.normalize("NFKD", raw.decode()).encode("ascii", "ignore").decode()
+            texts.append(" ".join(plain.split()))
     rows = []
     for text in texts:
         ids = []
@@ -84,7 +95,9 @@ def qdq(x, bits, half=True):
 def project(x, weight):
     # All conditions go through one batched matrix multiply with the same weights.
     a = x.copy()
-    a[-1] = qdq(a[-1], 8, half=False)
+    for m, name in enumerate(MODES):
+        if name.startswith('a8'):
+            a[m] = qdq(a[m], 8, half=False)
     return (a.reshape(-1, a.shape[-1]) @ weight.T).reshape(*x.shape[:-1], len(weight))
 
 
@@ -115,12 +128,18 @@ def rotate(x, cs):
 def cache(x, key):
     # Each row depends only on its own token. Prefix preservation is causal.
     out = x.copy()
-    out[1] = x[1].astype('e')
-    out[2] = qdq(x[2], 8)
-    out[3] = qdq(x[3], 8)
-    out[3, ..., :8, :] = x[3, ..., :8, :].astype('e')
-    out[4] = qdq(x[4], 8 if key else 4)
-    out[5] = qdq(x[5], 4)
+    for i, name in enumerate(MODES):
+        mode = name.removeprefix('a8_')
+        if mode in ('f32', 'a8'):
+            continue
+        if mode == 'kv16':
+            out[i] = x[i].astype('e')
+            continue
+        bits = 4 if mode == 'kv4' or (mode.startswith('k8v4') and not key) else 8
+        out[i] = qdq(x[i], bits)
+        if '_first' in mode:
+            prefix = int(mode.split('_first')[1])
+            out[i, ..., :prefix, :] = x[i, ..., :prefix, :].astype('e')
     return out
 
 
@@ -137,7 +156,15 @@ def attention(q, k, v):
     return y.reshape(q.shape).swapaxes(-3, -2).reshape(*q.shape[:2], size, WIDTH)
 
 
-def trunk(data, ids):
+def capture(stream, offset, x, y):
+    # One teacher-forced position. Export no prompts, only temporary numerical arrays.
+    if stream is not None:
+        stream.write(struct.pack("<III", offset, len(x), len(y)))
+        stream.write(x.astype('<f4').tobytes())
+        stream.write(y.astype('<f4').tobytes())
+
+
+def trunk(data, ids, stream=None):
     emb = expand(data, 5953312, VOCAB, WIDTH, ids)
     h = np.repeat(emb[None], len(MODES), axis=0)
     cs = angles(ids.shape[1])
@@ -146,7 +173,10 @@ def trunk(data, ids):
             return np.frombuffer(data, '<f4', n, STEP*layer+OFF[key])
 
         def linear(key, x, rows):
-            return project(x, expand(data, STEP*layer+OFF[key], rows, x.shape[-1]))
+            offset = STEP*layer + OFF[key]
+            y = project(x, expand(data, offset, rows, x.shape[-1]))
+            capture(stream, offset, x[0, 0, -1], y[0, 0, -1])
+            return y
 
         x = norm(h, vec('pre'))
         def qk(key, rows):
@@ -188,21 +218,25 @@ def metrics(shards):
     return top, kl
 
 
-def main(path):
+def main(path, stream=None):
     assert path.stat().st_size == 248302272
     with path.open('rb') as f:
         assert hashlib.file_digest(f, 'sha256').hexdigest() == MODEL_SHA
     data = np.memmap(path, mode='r', dtype='u1')
     ids = probes(data[:5945120].tobytes())
     print("PROBE", MODEL_SHA, hashlib.sha256(ids.tobytes()).hexdigest(), np.__version__, flush=True)
-    h = trunk(data, ids)
+    h = trunk(data, ids, stream)
+    last_logits = []
 
     def shards():
         for i in range(0, VOCAB, 2048):
             w = expand(data, 5953312+288*i, min(2048, VOCAB-i), WIDTH)
-            yield project(h, w)
+            block = project(h, w)
+            last_logits.append(block[0, 0, -1].copy())
+            yield block
 
     top, kl = metrics(shards())
+    capture(stream, 5953312, h[0, 0, -1], np.concatenate(last_logits))
     print("TOP_REFERENCE", top[0, :, -1].tolist())
     for i, mode in enumerate(MODES):
         row = dict(mode=mode, matches=(top[i] == top[0]).sum(-1).tolist(),
@@ -212,4 +246,11 @@ def main(path):
 
 
 if __name__ == '__main__':
-    main(Path(sys.argv[1]))
+    if '--long' in sys.argv:
+        LENGTH = 512
+        MODES = LONG_MODES
+    if '--capture' in sys.argv:
+        with Path(sys.argv[sys.argv.index('--capture')+1]).open('wb') as stream:
+            main(Path(sys.argv[1]), stream)
+    else:
+        main(Path(sys.argv[1]))

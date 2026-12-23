@@ -89,17 +89,17 @@ fn lookup<const N: usize>(
     }
 }
 
-struct Case<'a> {
+pub(crate) struct Case<'a> {
     w: &'a [u8],
     view: Q1Matrix<'a>,
     x: Vec<f32>,
-    y: Vec<f32>,
+    pub(crate) y: Vec<f32>,
     t4: Vec<[f32; 16]>,
     t8: Vec<[f32; 256]>,
 }
 
 impl<'a> Case<'a> {
-    fn new(rows: usize, k: usize, w: &'a [u8], x: Vec<f32>) -> Self {
+    pub(crate) fn new(rows: usize, k: usize, w: &'a [u8], x: Vec<f32>) -> Self {
         assert_eq!(x.len(), k);
         Self {
             w, x, view: Q1Matrix::new(rows, k, w).unwrap(), y: vec![0.0; rows],
@@ -108,7 +108,7 @@ impl<'a> Case<'a> {
     }
 
     #[inline(never)]
-    fn project(&mut self, mode: usize) {
+    pub(crate) fn project(&mut self, mode: usize) {
         let x = black_box(self.x.as_slice());
         let y = self.y.as_mut_slice();
         if mode == 0 {
