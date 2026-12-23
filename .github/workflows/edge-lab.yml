@@ -1,0 +1,30 @@
+name: Edge Q1 laboratory
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/edge-q1]
+    paths:
+      - 'research/edge/lab.rs'
+      - 'research/edge/chrome.py'
+      - 'research/edge/run.sh'
+      - '.github/workflows/edge-lab.yml'
+permissions:
+  contents: read
+jobs:
+  projection:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04-arm, mode: native}
+          - {runner: ubuntu-24.04, mode: native}
+          - {runner: ubuntu-24.04, mode: chrome}
+    name: ${{ matrix.runner }} / ${{ matrix.mode }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: lscpu
+      - if: matrix.mode == 'chrome'
+        run: rustup target add wasm32-unknown-unknown
+      - run: bash research/edge/run.sh ${{ matrix.mode }}
