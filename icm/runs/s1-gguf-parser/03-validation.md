@@ -175,3 +175,11 @@ in code) and `9e26b6b` added `check_layout.py` to the `test` job.
 [CI run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307) passed for `9e26b6b` on the four jobs. Both `test`
 jobs printed `File layout: 40 code files within 200 lines` and passed the same
 17 + 9 mapped tests; `wasm-test` passed them as `wasm32-wasip1`.
+
+### Accented paths in [PR #4](https://github.com/jeremienunez/tacosGPU/pull/4) for [PR #1](https://github.com/jeremienunez/tacosGPU/pull/1)
+
+On Linux x86-64 with Python 3.12 and Git 2.56, `python3 scripts/tests/test_layout.py`
+failed at `ed1f6e1`. The checker from `aa54dee` skipped `référence.rs` at 201 lines.
+With `git ls-files -z`, the checker accepts 200 lines and rejects 201 both before
+and after `git add`. BDD, oracle, ICM and layout checks passed. Rust 1.81 passed
+workspace tests, release build, both smoke runs, WASM compilation and WASI tests.

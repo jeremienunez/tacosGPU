@@ -8,6 +8,12 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — Check accented paths against the 200-line limit
+
+[PR #4](https://github.com/jeremienunez/tacosGPU/pull/4) corrects `aa54dee` from [PR #3](https://github.com/jeremienunez/tacosGPU/pull/3).
+The [regression test](scripts/tests/test_layout.py) failed on `ed1f6e1` and passed locally
+with NUL-separated Git paths. Recheck [PR #1](https://github.com/jeremienunez/tacosGPU/pull/1) after merging the correction.
+
 ## 2026-12-23 — GGUF reader split under the 200-line rule
 
 - **Changed** — the owner asked for at most 200 lines per code file, very long

@@ -49,7 +49,8 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   eleven files and the oracle is split, proposed as [correction pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3);
   [check_layout.py](scripts/check_layout.py) refuses a longer file.
 - [x] Run `check_layout.py` in CI: [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307).
-- [ ] Run the validations of pull request 1 again once both corrections are in
+- [x] Test the 200-line limit on tracked and untracked accented filenames in [PR #4](https://github.com/jeremienunez/tacosGPU/pull/4).
+- [ ] Run the validations of pull request 1 again once all corrections are in
   the feature branch, then merge the feature into `main` (owner's decision).
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
