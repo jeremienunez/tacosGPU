@@ -23,15 +23,15 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | M01 | 800-byte plan admitted at exactly 800 | Passed (x86-64 / ARM64) |
 | M02 | 500 bytes refused at budget 499 | Passed (x86-64 / ARM64) |
 | M03 | SizeOverflow | Passed (x86-64 / ARM64) |
-| G02 | hostile GGUF: every truncated prefix, excessive counts, lengths and dimensions, overflow, 712 directory bytes × 3 alterations | Passed (x86-64); ARM64 not run |
-| G03 | Q1_0 tensor by name: 72 bytes borrowed at offset 736, projection [-192, -96] | Passed (x86-64); ARM64 not run |
-| G04 | F32 and F16 ranges of 12 bytes at 832 and 864; TypeMismatch; alignment 32, 64 and default | Passed (x86-64); ARM64 not run |
-| G05 | 16 metadata pairs over the 13 value types, file order, absent key | Passed (x86-64); ARM64 not run |
-| G06 | caller limits exceeded by one; IndexTooSmall with the required size; key and name ceilings | Passed (x86-64); ARM64 not run |
-| G07 | invalid UTF-8, keys, names, rank, dimensions, Q1_0 block and alignment | Passed (x86-64); ARM64 not run |
-| G08 | InvalidOffset / DataOutOfBounds / UnsupportedTensorType; no coerced tensor | Passed (x86-64); ARM64 not run |
-| G09 | BadMagic / UnsupportedVersion / InvalidMetadataType / InvalidBool | Passed (x86-64); ARM64 not run |
-| G10 | directory-only prefix: data offset, required length and tensor total; absent payload refused | Passed (x86-64); ARM64 not run |
+| G02 | hostile GGUF: every truncated prefix, excessive counts, lengths and dimensions, overflow, 712 directory bytes × 3 alterations | Passed (x86-64 / ARM64) |
+| G03 | Q1_0 tensor by name: 72 bytes borrowed at offset 736, projection [-192, -96] | Passed (x86-64 / ARM64) |
+| G04 | F32 and F16 ranges of 12 bytes at 832 and 864; TypeMismatch; alignment 32, 64 and default | Passed (x86-64 / ARM64) |
+| G05 | 16 metadata pairs over the 13 value types, file order, absent key | Passed (x86-64 / ARM64) |
+| G06 | caller limits exceeded by one; IndexTooSmall with the required size; key and name ceilings | Passed (x86-64 / ARM64) |
+| G07 | invalid UTF-8, keys, names, rank, dimensions, Q1_0 block and alignment | Passed (x86-64 / ARM64) |
+| G08 | InvalidOffset / DataOutOfBounds / UnsupportedTensorType; no coerced tensor | Passed (x86-64 / ARM64) |
+| G09 | BadMagic / UnsupportedVersion / InvalidMetadataType / InvalidBool | Passed (x86-64 / ARM64) |
+| G10 | directory-only prefix: data offset, required length and tensor total; absent payload refused | Passed (x86-64 / ARM64) |
 | G01 | actual pinned GGUF and tokenizer agree with the reference | Planned |
 | A01/A02 | ARM inference + throughput/energy comparison | Planned |
 | W01–W05 | WASM fallback, WebGPU limits, BitGPU comparison, offline, cancellation | Planned |
@@ -50,4 +50,4 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 
 [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed at commit `5c45f09`: 17 mapped Rust BDD tests, registry and independent oracle, release builds and binary/ternary benchmark smoke tests on Linux x86-64 and ARM64. WASM32 compilation passed, not browser execution. Format/lint, real-model inference and device performance have no passing evidence yet.
 
-The Q and M rows keep that status. G02 to G10 were added afterwards with the [GGUF reader](GGUF.md). The 26 mapped tests, the registry and the oracle passed on one Linux x86-64 machine, and the core compiled for WASM32: see the [validation record](../icm/runs/s1-gguf-parser/03-validation.md). They have not run on native ARM64, so the TG-001 validation gate is open. All fixtures are synthetic. Thirteen planned scenarios remain unexecuted, G01 included. Subsequent changes require their own checks. See [agent changelog](../CHANGELOG.md) and [active work](../icm/active.md).
+G02 to G10 were added afterwards with the [GGUF reader](GGUF.md). [CI run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015) passed at commit `efc96b4`: the 26 mapped tests, the registry, the oracle, release builds and benchmark smoke tests on Linux x86-64 and native ARM64, and WASM32 compilation. Local runs with the minimum Rust version, Clippy and deliberate alterations of the reader are in the [validation record](../icm/runs/s1-gguf-parser/03-validation.md). All GGUF fixtures are synthetic. Thirteen planned scenarios remain unexecuted, G01 included. Subsequent changes require their own checks. See [agent changelog](../CHANGELOG.md) and [active work](../icm/active.md).

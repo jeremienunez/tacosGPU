@@ -8,6 +8,23 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — TG-001 validated on ARM64, in review as pull request 1
+
+- **Changed** — status only. [Gate 03](icm/runs/s1-gguf-parser/03-validation.check.md)
+  passes and the [delivery record](icm/runs/s1-gguf-parser/04-delivery.md) is
+  written. TODO, BDD matrix, README and development notes follow. No code change
+  since `c870e3f`.
+- **Evidence** — [CI run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015)
+  for `efc96b4`: registry, oracle, ICM, 26 mapped tests, release builds and
+  benchmark smoke runs on x86-64 and native ARM64, and WASM32 compilation.
+- **Limits** — [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) is open,
+  not merged. G01 stays planned. WASM32 is compiled, not executed, and no 32-bit
+  target ran the tests. Five older Rust files still differ from `cargo fmt`.
+- **Next** — scope TG-002's model work as a new run: pin the tokenizer and a
+  reference runtime revision, read the whole pinned file with `Gguf::parse`
+  after its SHA-256 check, and compare shapes, offsets, types and scales with
+  the reference (G01). The owner still has to choose the project license.
+
 ## 2026-12-23 — TG-001 bounded GGUF v3 reader (local branch, no CI run yet)
 
 - **Changed** — [reader](crates/tacosgpu-core/src/gguf.rs) and its

@@ -24,9 +24,9 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 
 ## Now — P0: complete S0 and S1
 
-### TG-001 · GGUF v3 reader (active, validation gate open)
+### TG-001 · GGUF v3 reader (validated, [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) open)
 [Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G02–G10; [reader contract](docs/GGUF.md).
-Boxes checked on x86-64 evidence in the [validation record](icm/runs/s1-gguf-parser/03-validation.md).
+Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015).
 
 - [x] Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
 - [x] Read metadata and tensor directory with checked limits, offsets and alignment.
@@ -36,9 +36,7 @@ Boxes checked on x86-64 evidence in the [validation record](icm/runs/s1-gguf-par
   support the reference path's required F32/F16 tensors without conflating formats.
 - [x] Add synthetic valid/adversarial BDD fixtures and independent expectations;
   preserve G01 as planned until a pinned real model is loaded.
-- [ ] Verify on x86-64, ARM64 and WASM compilation; record results in agent handoff.
-  x86-64 tests and WASM32 compilation passed locally. Native ARM64 needs a CI run
-  of the branch; then close gate 03 and write the delivery record.
+- [x] Verify on x86-64, ARM64 and WASM compilation; record results in agent handoff.
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.

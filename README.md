@@ -86,7 +86,7 @@ The core itself never allocates a GEMV output or scratch buffer.
 
 ## First milestones
 
-1. Connect the Q1_0 view to a bounded GGUF directory parser (implemented; ARM64 run and gates pending).
+1. Connect the Q1_0 view to a bounded GGUF directory parser (implemented; tested on x86-64 and ARM64).
 2. Pin the model and measure reproducible baseline on real ARM and in a browser.
 3. Implement reference Qwen3 dense operators and actual model golden logits.
 4. Benchmark NEON against scalar/popcount; preserve fallbacks.

@@ -1,16 +1,29 @@
 # TG-001 validation
 
-Tested revision: `c870e3f` on branch `feature/tg-001-gguf-reader`, 2026-12-23.
-Everything below ran on one machine. The branch has not been pushed, so no CI
-run exists for it and native ARM64 is not covered.
+Tested revisions, 2026-12-23, branch `feature/tg-001-gguf-reader`: `c870e3f`
+on one local machine, then `efc96b4` on GitHub runners. `efc96b4` adds this
+record and status documents to `c870e3f`. The Rust sources, tests and
+scripts are the same in both.
 
-## Environment
+## CI on native runners
+
+[Run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015) of `Core correctness` passed for `efc96b4` with
+rustc 1.100.1. The [pull-request run](https://github.com/jeremienunez/tacosGPU/actions/runs/51437394222) of the same commit
+also concluded successfully.
+
+| Job | Result |
+|---|---|
+| `test (ubuntu-24.04)`, x86-64 | registry, oracle, ICM, 17 + 9 mapped tests, 1 benchmark test, 1 doctest, release build and both smoke runs passed |
+| `test (ubuntu-24.04-arm)`, native aarch64 | same steps and counts, all passed |
+| `wasm-check` | the core compiled for `wasm32-unknown-unknown` |
+
+## Local environment
 
 Linux 6.12 x86-64, Intel Xeon Platinum 8167M, commands pinned to 2 cores.
 rustc and cargo 1.95.0, rustc 1.81.0 for the declared minimum version,
 Python 3.9.25. Offline, locked dependencies.
 
-## Results
+## Local results
 
 | Command | Result |
 |---|---|
@@ -72,7 +85,6 @@ nothing was compared with a reference runtime.
 
 ## Gaps
 
-- No native ARM64 run. The scope requires one for core changes.
 - WASM32 is compiled, not executed. No 32-bit target ran the tests, so the
   `SizeOverflow` paths specific to a 32-bit `usize` are unexecuted.
 - No fuzzing beyond the exhaustive prefix and single-byte sweeps of one file.

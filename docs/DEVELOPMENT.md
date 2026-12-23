@@ -30,7 +30,7 @@ Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exe
 
 ## Next issues (ordered)
 
-1. Run the GGUF reader on native ARM64 and close TG-001, then actual model tests.
+1. Actual model tests: read the pinned GGUF with the reader and compare it with a reference (G01).
 2. Pin model and reference runtime; establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
 3. Check formatting/lint and keep CI green.
 4. Implement embedding, RMSNorm, RoPE, GQA and SwiGLU with numerical fixtures.
