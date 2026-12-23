@@ -16,6 +16,9 @@ LENGTH = 128
 MODES = ("f32", "kv16", "kv8", "kv8_first8", "k8v4", "kv4", "a8")
 LONG_MODES = ("f32", "kv16", "kv8", "kv8_first1", "kv8_first8", "k8v4",
               "k8v4_first8", "kv4", "a8", "a8_kv8_first8")
+REFINE_MODES = ("f32", "kv16", "kv8", "kv8_g16", "kv8_g8", "kv8_g4", "k16v8", "k8v16")
+CORPUS = ("docs/PO.md", "docs/FORMAT.md")
+HELD_OUT = ("docs/BDD.md", "crates/tacosgpu-core/src/q1.rs")
 # Byte offsets in the pinned GGUF, from the BitGPU manifest at fb2d6c0.
 STEP = 7095296
 OFF = dict(q=50527424, k=49633984, v=51117760, o=49937600, gate=53182144,
@@ -46,10 +49,10 @@ def probes(header):
         " ".join(f"{i} + {i+1} = {2*i+1}." for i in range(32)),
     ]
     if LENGTH == 512:
-        docs = Path(__file__).resolve().parents[2] / "docs"
+        root = Path(__file__).resolve().parents[2]
         texts = []
-        for name in ("PO.md", "FORMAT.md"):
-            raw = (docs/name).read_bytes()
+        for name in CORPUS:
+            raw = (root/name).read_bytes()
             print("CORPUS", name, hashlib.sha256(raw).hexdigest())
             plain = unicodedata.normalize("NFKD", raw.decode()).encode("ascii", "ignore").decode()
             texts.append(" ".join(plain.split()))
@@ -81,9 +84,9 @@ def expand(data, off, rows, cols, ids=None):
     return signs.reshape(*blocks.shape[:-2], cols)
 
 
-def qdq(x, bits, half=True):
-    """Symmetric groups of 32. Quantize with the rounded stored scale."""
-    a = x.reshape(-1, GROUP)
+def qdq(x, bits, half=True, group=GROUP):
+    """Symmetric groups. Quantize with the rounded stored scale."""
+    a = x.reshape(-1, group)
     limit = (1 << (bits-1))-1
     scale = np.max(np.abs(a), axis=-1, keepdims=True) / limit
     if half:
@@ -132,11 +135,12 @@ def cache(x, key):
         mode = name.removeprefix('a8_')
         if mode in ('f32', 'a8'):
             continue
-        if mode == 'kv16':
+        if mode == 'kv16' or (mode == 'k16v8' and key) or (mode == 'k8v16' and not key):
             out[i] = x[i].astype('e')
             continue
         bits = 4 if mode == 'kv4' or (mode.startswith('k8v4') and not key) else 8
-        out[i] = qdq(x[i], bits)
+        group = int(mode.split('_g')[1]) if '_g' in mode else GROUP
+        out[i] = qdq(x[i], bits, group=group)
         if '_first' in mode:
             prefix = int(mode.split('_first')[1])
             out[i, ..., :prefix, :] = x[i, ..., :prefix, :].astype('e')
@@ -219,9 +223,11 @@ def metrics(shards):
 
 
 def main(path, stream=None):
-    assert path.stat().st_size == 248302272
+    if path.stat().st_size != 248302272:
+        raise ValueError("Unexpected GGUF size")
     with path.open('rb') as f:
-        assert hashlib.file_digest(f, 'sha256').hexdigest() == MODEL_SHA
+        if hashlib.file_digest(f, 'sha256').hexdigest() != MODEL_SHA:
+            raise ValueError("Unexpected GGUF digest")
     data = np.memmap(path, mode='r', dtype='u1')
     ids = probes(data[:5945120].tobytes())
     print("PROBE", MODEL_SHA, hashlib.sha256(ids.tobytes()).hexdigest(), np.__version__, flush=True)
@@ -249,6 +255,11 @@ if __name__ == '__main__':
     if '--long' in sys.argv:
         LENGTH = 512
         MODES = LONG_MODES
+    if '--refine' in sys.argv or '--holdout' in sys.argv:
+        LENGTH = 512
+        MODES = REFINE_MODES
+        if '--holdout' in sys.argv:
+            CORPUS = HELD_OUT
     if '--capture' in sys.argv:
         with Path(sys.argv[sys.argv.index('--capture')+1]).open('wb') as stream:
             main(Path(sys.argv[1]), stream)

@@ -11,6 +11,10 @@ permissions:
   contents: read
 jobs:
   sensitivity:
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [refine, holdout]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -20,4 +24,4 @@ jobs:
       - run: |
           python3 --version
           python3 -m pip install --only-binary=:all: --no-deps numpy==2.3.5
-      - run: bash research/edge/probe.sh --long
+      - run: bash research/edge/probe.sh --${{ matrix.dataset }}
