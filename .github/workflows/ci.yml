@@ -18,6 +18,7 @@ jobs:
       - run: rustc --version && cargo --version
       - run: python3 scripts/check_bdd.py
       - run: python3 scripts/check_oracle.py
+      - run: python3 scripts/check_icm.py
       - run: cargo test --workspace --locked --offline
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary

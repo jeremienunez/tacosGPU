@@ -4,25 +4,25 @@ The Gherkin files are in French for the PO. A stable @bdd_* tag identifies each 
 
 We intentionally use dependency-free Rust integration tests with Given/When/Then assertions in the initial slice, not a full Cucumber runtime. scripts/check_bdd.py verifies the one-to-one binding between implemented tags and test functions. Every PR adding a feature must add or update the linked test, or mark the scenario planned and state why.
 
-| Scenario | Expected | Status at initial commit |
+| Scenario | Expected | Status at baseline 5c45f09 |
 |---|---|---|
-| Q01 | [-3.75, 15] | Rust test written |
-| Q02 | [-1] | Rust test written |
-| Q03 | [-255] binary, [-127] ternary | Rust test written |
-| Q04 | InvalidCode | Rust test written |
-| Q05 | InvalidShape / InvalidLength / InvalidPadding / InvalidScale | Rust test written |
-| Q06 | SizeOverflow before allocation | Rust test written |
-| Q07 | InvalidLength; sentinel unchanged | Rust test written |
-| Q08 | NonFiniteInput / NonFiniteOutput / InvalidScale | Rust test written |
-| Q09 | exact parity across 72 matrix configurations | Rust test written |
-| Q10 | 3, 0, -128 on reused workspace | Rust test written |
-| Q11 | Q1_0 signs at indices 0, 7, 8, 127 and projection -60 | Rust test written |
-| Q12 | multi-block projection [-192, -96] | Rust test written |
-| Q13 | reject invalid sizes, FP16 NaNs/infinities, out-of-range rows | Rust test written |
-| Q14 | preserve signed zeros, subnormals and finite extreme scales | Rust test written |
-| M01 | 800-byte plan admitted at exactly 800 | Rust test written |
-| M02 | 500 bytes refused at budget 499 | Rust test written |
-| M03 | SizeOverflow | Rust test written |
+| Q01 | [-3.75, 15] | Passed (x86-64 / ARM64) |
+| Q02 | [-1] | Passed (x86-64 / ARM64) |
+| Q03 | [-255] binary, [-127] ternary | Passed (x86-64 / ARM64) |
+| Q04 | InvalidCode | Passed (x86-64 / ARM64) |
+| Q05 | InvalidShape / InvalidLength / InvalidPadding / InvalidScale | Passed (x86-64 / ARM64) |
+| Q06 | SizeOverflow before allocation | Passed (x86-64 / ARM64) |
+| Q07 | InvalidLength; sentinel unchanged | Passed (x86-64 / ARM64) |
+| Q08 | NonFiniteInput / NonFiniteOutput / InvalidScale | Passed (x86-64 / ARM64) |
+| Q09 | exact parity across 72 matrix configurations | Passed (x86-64 / ARM64) |
+| Q10 | 3, 0, -128 on reused workspace | Passed (x86-64 / ARM64) |
+| Q11 | Q1_0 signs at indices 0, 7, 8, 127 and projection -60 | Passed (x86-64 / ARM64) |
+| Q12 | multi-block projection [-192, -96] | Passed (x86-64 / ARM64) |
+| Q13 | reject invalid sizes, FP16 NaNs/infinities, out-of-range rows | Passed (x86-64 / ARM64) |
+| Q14 | preserve signed zeros, subnormals and finite extreme scales | Passed (x86-64 / ARM64) |
+| M01 | 800-byte plan admitted at exactly 800 | Passed (x86-64 / ARM64) |
+| M02 | 500 bytes refused at budget 499 | Passed (x86-64 / ARM64) |
+| M03 | SizeOverflow | Passed (x86-64 / ARM64) |
 | G01/G02 | actual GGUF valid + malformed reject | Planned |
 | A01/A02 | ARM inference + throughput/energy comparison | Planned |
 | W01–W05 | WASM fallback, WebGPU limits, BitGPU comparison, offline, cancellation | Planned |
@@ -39,4 +39,4 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 
 ## Test evidence
 
-Initial local environment has no cargo/rustc. Registry checker and Python oracle are run separately and the Rust suite is pending until an equipped runner executes it. CI is configured; its presence is not evidence that it passed.
+[CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed at commit `5c45f09`: 17 mapped Rust BDD tests, registry and independent oracle, release builds and binary/ternary benchmark smoke tests on Linux x86-64 and ARM64. WASM32 compilation passed, not browser execution. Fourteen planned scenarios remain unexecuted. Format/lint, real-model inference and device performance have no passing evidence yet. Subsequent changes require their own checks. See [agent changelog](../CHANGELOG.md) and [active work](../icm/active.md).

@@ -1,11 +1,29 @@
-# TacosGPU repository engineering instructions
+# TacosGPU — agent entry point
 
-- Start from docs/PO.md, docs/BDD.md and the matching features/*.feature scenario.
-- Rust-first, edge-first; preserve no_std dependency-free core unless a measured ADR justifies a change.
-- Implement correctness before optimizing. Add a reference implementation or fixture, with deterministic outputs and failure cases.
-- Keep @implemented scenario IDs mapped one-to-one to Rust tests; no dummy assertions. Mark future tests @planned.
-- Before a change is declared verified, run check_bdd.py, check_oracle.py and cargo test. If the toolchain is missing, report that rather than claiming success.
-- For performance, compare on identical device, model, input, dtype, context and quality. Separate microkernel throughput from full-model tok/s. Record memory and energy only where measured.
-- Avoid unsafe unless necessary, with safety invariant and test; avoid hidden allocations, unbounded sizes, and runtime dependencies in core.
-- No model files or credentials in Git. Verify third-party licenses and do not claim GGUF compatibility from internal synthetic layouts.
-- Keep PRs focused and update status and documentation with test evidence.
+TacosGPU is a Rust-first, edge-first language model inference engine. The priority
+is correctness, bounded memory and measured performance on small ARM devices and browsers.
+
+## Before editing
+
+1. Read [CONTEXT.md](CONTEXT.md) for routing and [TODO.md](TODO.md) for priorities.
+2. Read the newest relevant entry in [CHANGELOG.md](CHANGELOG.md) for handoff.
+3. Read [engineering rules](icm/_shared/engineering.md).
+4. Read [ICM workflow](icm/CONTEXT.md) and [active work](icm/active.md).
+5. Load only the relevant requirements, scenario, code and stage contract.
+   The PO is authoritative for scope; Gherkin defines acceptance.
+
+## Working rules
+
+- Use the four ICM stages: scope → implementation → validation → delivery.
+- Keep the dependency-free, allocation-conscious `no_std` core; correctness first.
+- Do not silently mark unexecuted tests, unsupported targets or speedups as verified.
+- Keep scenario IDs stable, tests deterministic and performance comparisons fair.
+- Do not commit credentials, model weights, raw prompts or large run artifacts.
+- Do not rewrite unrelated code or introduce dependencies without justification.
+
+## Before handing off
+
+Run applicable checks in the stage contract. Record commands, results, environment
+and limitations. If unavailable, state that explicitly and leave the gate open.
+Update TODO, BDD status (if affected), and prepend a concise CHANGELOG entry.
+Update the active run and its gate records. Leave the next agent one concrete next action.

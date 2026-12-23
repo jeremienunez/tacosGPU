@@ -1,0 +1,81 @@
+# TacosGPU — executable backlog
+
+Last reviewed: 2026-12-23. Priority is an end-to-end reference model on low-end ARM,
+then measured optimizations and browser/mobile portability. The [PO](docs/PO.md)
+owns requirements; the [BDD matrix](docs/BDD.md) owns acceptance status.
+Completed boxes mean evidence exists, not that the whole sprint is delivered.
+
+## Done — foundation (development baseline, not a release)
+
+- [x] Bootstrap a dependency-free Rust workspace and BDD registry.
+- [x] Synthetic binary/ternary GEMV, scalar reference and portable bit-plane kernel.
+- [x] Checked memory ledger, deterministic tests and independent Python oracle.
+- [x] Borrowed GGML Q1_0 tensor-payload decoder and reference F32 projection.
+- [x] Linux x86-64/ARM64 Rust tests and small release-mode benchmark smoke tests.
+- [x] WASM32 core compilation check (not execution).
+- [x] Agent context map, ICM gates and initial work item.
+
+Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
+commit `5c45f09`. Documentation gates and later code require their own evidence.
+
+## Now — P0: complete S0 and S1
+
+### TG-001 · GGUF v3 reader (active)
+[Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G01/G02.
+
+- [ ] Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
+- [ ] Read metadata and tensor directory with checked limits, offsets and alignment.
+- [ ] Reject truncation, invalid UTF-8, duplicate names/keys, overlapping ranges,
+  invalid dimensions, unsupported types and arithmetic overflow.
+- [ ] Select an actual Q1_0 tensor payload and pass it to the existing Q1Matrix;
+  support the reference path's required F32/F16 tensors without conflating formats.
+- [ ] Add synthetic valid/adversarial BDD fixtures and independent expectations;
+  preserve G01 as planned until a pinned real model is loaded.
+- [ ] Verify on x86-64, ARM64 and WASM compilation; record results in agent handoff.
+
+### TG-002 · Reproducible model / licensing / baseline (S0)
+- [ ] Owner selects project license; document compatible third-party licenses.
+- [ ] Pin Bonsai 1.7B Q1_0 model artifact, SHA-256, tokenizer and reference runtime revision.
+- [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
+- [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
+- [ ] Exercise the actual pinned GGUF directory and close G01 only on evidence.
+
+TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
+
+### TG-003 · Toolchain hygiene
+- [ ] Check formatting and Clippy on a Rust runner; fix failures separately.
+- [ ] Establish CI regression gates without adding runtime dependencies.
+
+## Next — P0: reference inference (S2)
+
+- [ ] TG-004 — embedding, RMSNorm, RoPE, GQA, SwiGLU, softmax and residuals;
+  deterministic operator differential fixtures.
+- [ ] TG-005 — tokenizer, Qwen3 model configuration, bounded KV cache, session and sampler.
+- [ ] TG-006 — CLI and reference generation; reproduce golden logits/tokens and
+  run a model on real ARM for at least 128 generated tokens or EOS (A01).
+- [ ] TG-007 — measure end-to-end cold start, first-token latency, prefill/decode,
+  peak memory and sustained performance; no inference claims before measurement.
+
+## Then — P1: edge optimization and web MVP (S3–S6)
+
+- [ ] TG-008 — ARM NEON, prepacking, tiling and runtime dispatch with scalar fallback;
+  use measured baseline, numerical and memory gates (A02).
+- [ ] TG-009 — bounded scratch arena, KV budget and cancellation; no hidden per-token allocation.
+- [ ] TG-010 — WASM SIMD + worker + typed JS/TS API, scalar fallback and offline operation (W01/W04/W05).
+- [ ] TG-011 — WebGPU WGSL backend with bounded uploads and capability-aware fallback (W02).
+- [ ] TG-012 — compare sustained quality-matched performance against BitGPU;
+  publish reproducible model-level metrics and decide MVP readiness (W03).
+
+## Later — P2: mobile production and additional models (S7+)
+
+- [ ] TG-013 — hybrid/ternary Qwen3.5 support (H01).
+- [ ] TG-014 — Android thermal soak and Eco profile (T01/T02).
+- [ ] TG-015 — paged Q8 KV cache and multi-session isolation (K01/S01).
+- [ ] TG-016 — iOS and optional Vulkan/Metal/NPU/INT4 only if measurement justifies them.
+
+## Updating this backlog
+
+Take the highest unblocked task; read its PO and BDD requirements; scope a run
+using [ICM](icm/CONTEXT.md). Check a box only when its acceptance evidence is linked
+in the agent [changelog](CHANGELOG.md). Record a blocker rather than declaring
+a feature complete. Do not equate synthetic benchmarks with model throughput.

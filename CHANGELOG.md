@@ -1,0 +1,58 @@
+# TacosGPU — agent changelog and handoff
+
+This is an append-only engineering journal (newest entry first), not a marketing
+release log. It gives the next agent the delta, decisions, checks, limitations
+and one actionable next step. [TODO](TODO.md) tracks work; [ICM](icm/CONTEXT.md)
+tracks per-run artifacts and gate status; Git tracks diffs. Do not duplicate
+full requirements or paste large logs here.
+
+Workspace version: `0.1.0` (development; no release asserted).
+
+## 2026-12-23 — Agent workflow and GGUF scope (Unreleased)
+
+- **Task:** establish a persistent project handoff; prepare TG-001.
+- **Changed:** agent entry points, context map, prioritized TODO, ICM stage contracts,
+  initial GGUF scope, ICM consistency check/CI, and corrected README/BDD status.
+- **Decision:** lightweight ICM around the existing Rust crates; no source-tree
+  reorganization or runtime dependency. One active work item; separate validation
+  from implementation. Use the existing Q1_0 payload view, not a new quantization format.
+- **Verified:** TG-001 scope covers G01/G02 and explicitly distinguishes synthetic
+  fixtures from actual model loading. Local `check_icm.py`, `check_bdd.py`,
+  `check_oracle.py` and `git diff --check` passed. Three negative ICM checker
+  cases rejected out-of-order stages, missing outputs and missing evidence.
+  The runtime baseline below is unchanged; cargo/rustc were unavailable locally.
+  See CI for the commit containing this entry for new runner evidence.
+- **Not verified:** no new parser implementation or real-model boot; no device
+  performance claim. The scope pass is not a Rust test pass.
+- **Next:** implement the bounded reader and synthetic fixtures using
+  [TG-001 scope](icm/runs/s1-gguf-parser/01-scope.md) and the
+  [implementation contract](icm/02_implementation/CONTEXT.md).
+
+## 2026-12-23 — Verified development baseline
+
+- **Commits:** [bootstrap 2e845d6](https://github.com/jeremienunez/tacosGPU/commit/2e845d696bc85f791a29b12d0c5827a0628a55db),
+  [ARM64 CI 406ce7e](https://github.com/jeremienunez/tacosGPU/commit/406ce7e01fae7bec8dd81f9dfcddcf08732a4518),
+  [Q1_0 payload 5c45f09](https://github.com/jeremienunez/tacosGPU/commit/5c45f0954a974cd5a6a2d7660c4b03c042cbf4f3).
+- **Changed:** initial scalar and integer binary/ternary GEMV, bit-plane/popcount
+  candidate, memory ledger, median benchmark, BDD registry and mathematical oracle;
+  Q1_0 borrowed block decoder and F32 projection.
+- **Decision:** internal synthetic layouts and actual GGML Q1_0 are distinct;
+  tensor payload dimensions and byte range are supplied by the caller. No claim of
+  file-level GGUF support. Preserve portable reference kernels and avoid unsafe.
+- **Verified:** [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847)
+  is green at `5c45f09`: Rust workspace tests, release build and binary/ternary
+  microbench smoke on Linux x86-64 and ARM64, plus WASM32 compilation. 17 of 31
+  BDD scenarios executed; 14 planned. Python registry and mathematical oracle passed.
+- **Open:** full GGUF parser, pinned real model/hash, approval of project license,
+  formatting/lint results, actual model inference, real hardware measurements,
+  optimized NEON/WASM SIMD/WebGPU and mobile backends.
+- **Next:** TG-001 — bounded GGUF directory parser; retain independent fixtures
+  and do not close real-model acceptance before testing the actual model.
+
+## Entry template
+
+Prepend an entry with date, task ID, commit/PR/evidence link if available,
+changed files or behavior, decisions (and why), commands/results, unverified
+items or blockers, and one next action with path. Use actual measurements only.
+If the commit is being created, link the run artifact and identify the enclosing
+commit instead of inventing a hash. Do not erase existing entries.
