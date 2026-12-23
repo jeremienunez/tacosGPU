@@ -41,6 +41,17 @@ Mandatory. [CONTRIBUTING.md](CONTRIBUTING.md) is the full text.
 - Cross-reference pull requests and commits, and keep the history of
   validations and failures in the ICM records.
 
+## File and folder layout
+
+Mandatory. [CONTRIBUTING.md](CONTRIBUTING.md) is the full text.
+
+- Name folders and files in plain words after what they hold, so that a reader
+  who does not program can find their way: one subject per folder, one role
+  per file.
+- A code file holds at most 200 lines; very long test files are the only
+  exception. Split a longer file by role into a folder named after its subject,
+  and list its files in the folder's entry file.
+
 ## Mathematical and R&D reports
 
 Prefer LaTeX with BibTeX for the full report and a linked Markdown synopsis for

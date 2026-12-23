@@ -1,4 +1,4 @@
-# Contributing — branches and correction cycle
+# Contributing — branches, correction cycle and file layout
 
 These conventions are mandatory for every contributor, people and agents alike.
 [AGENTS.md](AGENTS.md) is the entry point for agents. The
@@ -44,3 +44,18 @@ Follow these steps whenever a pull request is refused or its validations fail.
   the ICM record link both.
 - Keep the history of validations and failures: a failed gate or CI run stays
   recorded next to the run that later passed.
+
+## File and folder layout
+
+- A reader who does not program must be able to find their way through the
+  tree. A folder is named after one subject and a file after the one thing it
+  holds, in plain words: `gguf/tensor.rs`, not `g_tns.rs` or `utils.rs`.
+- A code file holds at most 200 lines. Very long test files are the only
+  exception.
+- A file that would pass the limit becomes a folder named after its subject,
+  split by role. The entry file of that folder says in one line what each
+  file holds.
+- The limit covers code: Rust sources, scripts and workflows. Documents,
+  records and data are not counted.
+- Code that predates the rule is listed in the [TODO](TODO.md) and brought
+  under it in its own task, never inside an unrelated correction.
