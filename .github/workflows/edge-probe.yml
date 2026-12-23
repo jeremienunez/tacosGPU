@@ -1,0 +1,21 @@
+name: Edge model sensitivity
+on:
+  workflow_dispatch:
+  push:
+    branches: [research/edge-q1]
+    paths:
+      - 'research/edge/model_probe.py'
+      - 'research/edge/probe.sh'
+      - '.github/workflows/edge-probe.yml'
+permissions:
+  contents: read
+jobs:
+  sensitivity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 --version && python3 -m pip install --only-binary=:all: --no-deps numpy==2.3.5
+      - run: bash research/edge/probe.sh
