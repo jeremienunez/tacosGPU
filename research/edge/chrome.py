@@ -14,11 +14,11 @@ const shapes = [[16,2048],[1024,2048],[2048,2048],[6144,2048],[2048,6144],[15166
 let result = [];
 for (const [i, [rows,k]] of shapes.entries()) {
   const err = wasm.prepare(i);
-  const n = Math.max(1, Math.floor(8388608 / (rows*k)));
-  for (let r = 0; r < 15; ++r) {
+  const n = Math.ceil(33554432 / (rows*k));
+  for (let r = 0; r < 19; ++r) {
     let us = [];
-    for (let j = 0; j < 6; ++j) {
-      const mode = (j+r) % 6;
+    for (let j = 0; j < 8; ++j) {
+      const mode = (j+r) % 8;
       const start = performance.now();
       if (!Number.isFinite(wasm.batch(mode, n))) throw Error('nonfinite');
       us[mode] = (performance.now()-start)*1000/n;
@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as td:
     if not body.startswith("[["):
         raise ValueError(body[:120])
     result = json.loads(body)
-    assert len(result) == 72
+    assert len(result) == 96
     for rows, k, r, error, us in result:
-        assert len(us) == 6 and min(us) > 0
+        assert len(us) == 8 and min(us) > 0
         print("SAMPLE", rows, k, r, error, us)

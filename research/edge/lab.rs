@@ -8,7 +8,7 @@ use tacosgpu_core::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
 const SHAPES: [(usize, usize); 6] = [
     (16, 2048), (1024, 2048), (2048, 2048), (6144, 2048), (2048, 6144), (151669, 2048),
 ];
-const VARIANTS: usize = 6;
+const VARIANTS: usize = 8;
 
 // Same finite binary16 semantics as the core. The core validates before timing.
 #[inline(always)]
@@ -121,6 +121,15 @@ impl<'a> Case<'a> {
                 3 => lookup(self.w, x, y, &mut self.t4, 512),
                 4 => lookup(self.w, x, y, &mut self.t8, x.len()),
                 5 => lookup(self.w, x, y, &mut self.t8, 128),
+                // Bound the weight working set of the strided K-major sweep.
+                // Rebuild tables within each panel, keeping only 16 KiB live.
+                6 | 7 => {
+                    let panel = if mode == 6 { 256 } else { 1024 };
+                    let bytes = (x.len() / 128) * 18 * panel;
+                    for (w, out) in self.w.chunks(bytes).zip(y.chunks_mut(panel)) {
+                        lookup(w, x, out, &mut self.t8[..16], 128);
+                    }
+                }
                 _ => panic!("unknown mode"),
             }
             assert!(y.iter().all(|v| v.is_finite()));
@@ -213,8 +222,8 @@ pub extern "C" fn batch(mode: usize, repeats: usize) -> f32 {
 fn main() {
     for (i, &(rows, k)) in SHAPES.iter().enumerate() {
         let error = prepare(i);
-        let n = (8_388_608 / (rows*k)).max(1);
-        for r in 0..15 {
+        let n = 33_554_432_usize.div_ceil(rows*k);
+        for r in 0..19 {
             let mut us = [0.0; VARIANTS];
             for j in 0..VARIANTS {
                 let mode = (j + r) % VARIANTS;
