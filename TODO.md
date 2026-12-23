@@ -14,6 +14,8 @@ Completed boxes mean evidence exists, not that the whole sprint is delivered.
 - [x] Linux x86-64/ARM64 Rust tests and small release-mode benchmark smoke tests.
 - [x] WASM32 core compilation check (not execution).
 - [x] Agent context map, ICM gates and initial work item.
+- [x] [Edge study](research/edge/RESULTS.fr.md) for TG-008/009/010/015 with
+  hosted CPU/Chrome microbenchmarks, numerical stress tests and real-weight probes.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
@@ -35,7 +37,8 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.
-- [ ] Pin Bonsai 1.7B Q1_0 model artifact, SHA-256, tokenizer and reference runtime revision.
+- [x] Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
+- [ ] Pin the official tokenizer, template and independent reference runtime for end-to-end testing.
 - [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [ ] Exercise the actual pinned GGUF directory and close G01 only on evidence.
@@ -60,6 +63,8 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 
 - [ ] TG-008 — ARM NEON, prepacking, tiling and runtime dispatch with scalar fallback;
   use measured baseline, numerical and memory gates (A02).
+  Test the [16 KiB LUT8 candidate](research/edge/RESULTS.fr.md) with caller-owned
+  scratch, extreme-input fallback, CPU comparisons and row panels for the head.
 - [ ] TG-009 — bounded scratch arena, KV budget and cancellation; no hidden per-token allocation.
 - [ ] TG-010 — WASM SIMD + worker + typed JS/TS API, scalar fallback and offline operation (W01/W04/W05).
 - [ ] TG-011 — WebGPU WGSL backend with bounded uploads and capability-aware fallback (W02).
@@ -71,6 +76,8 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 - [ ] TG-013 — hybrid/ternary Qwen3.5 support (H01).
 - [ ] TG-014 — Android thermal soak and Eco profile (T01/T02).
 - [ ] TG-015 — paged Q8 KV cache and multi-session isolation (K01/S01).
+  Compare Q8 groups of 16 and 8 against FP16 on independent prompts. Measure
+  page overhead, dequantization, outlier errors and sustained throughput.
 - [ ] TG-016 — iOS and optional Vulkan/Metal/NPU/INT4 only if measurement justifies them.
 
 ## Updating this backlog

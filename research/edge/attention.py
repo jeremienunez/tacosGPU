@@ -7,7 +7,7 @@ from model_probe import qdq
 
 PROFILES = ('normal', 'persistent_keys', 'bursty_values')
 LENGTHS = (128, 513, 2048, 4097)
-MODES = ('fp16', 'kv8', 'k8v4', 'kv4', 'channel8', 'channel4', 'channel2')
+MODES = ('fp16', 'kv8', 'k8v4', 'kv4', 'token8', 'channel8', 'token4', 'channel4', 'token2', 'channel2')
 SEEDS = 24
 
 
@@ -63,13 +63,16 @@ def asymmetric(a, bits):
 def policy(k, v, mode):
     if mode == 'fp16':
         return k.astype('e').astype('f'), v.astype('e').astype('f')
-    if mode.startswith('channel'):
+    if mode.startswith(('channel', 'token')):
         # K groups across completed runs of 32 past tokens, V within each token.
         # The incomplete suffix remains FP16. This variant only simulates the final query.
         bits = int(mode[-1])
         n = len(k)//32*32
         a, b = k.astype('e').astype('f'), v.astype('e').astype('f')
-        a[:n] = asymmetric(k[:n].T, bits).T
+        if mode.startswith('channel'):
+            a[:n] = asymmetric(k[:n].T, bits).T
+        else:
+            a[:n] = asymmetric(k[:n], bits)
         b[:n] = asymmetric(v[:n], bits)
         return a, b
     return qdq(k, 4 if mode == 'kv4' else 8), qdq(v, 8 if mode == 'kv8' else 4)

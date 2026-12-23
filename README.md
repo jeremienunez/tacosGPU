@@ -22,6 +22,16 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 
 The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. Full GGUF loading, language-model generation and mobile measurements remain future work.
 
+## Edge experiments
+
+[Study in French](research/edge/RESULTS.fr.md) · [reproduction and data](research/edge/README.md)
+· [papers and pinned sources](research/edge/SOURCES.md)
+
+The isolated Rust lab benchmarks packed Q1_0 projections on hosted ARM64,
+x86-64 and desktop Chrome/WASM. A separate Python simulation compares cache
+precision on pinned Bonsai weights. These experiments leave the library
+unchanged. Device throughput, energy and model-level generation remain open.
+
 ## Quick start (Rust 1.81+)
 
 Install Rust through official rustup, then from the repository root:

@@ -8,6 +8,25 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — Edge study for TG-002/008/009/010/015
+
+- **Changed** — [isolated lab](research/edge/README.md), [decision report](research/edge/RESULTS.fr.md),
+  experimental workflows, measured data, reproducible simulation and [validation record](icm/runs/edge-q1/03-validation.md).
+  The core and the BDD registry are unchanged.
+- **Decision** — prototype F32 LUT8 with 128-column tiles and 1,024-row
+  panels on the vocabulary head. Treat Q8 groups of 16 as a memory candidate
+  and groups of 8 as a second option. Keep the scalar and FP16 references.
+- **Evidence** — [paired CPU and Chrome runs](https://github.com/jeremienunez/tacosGPU/actions/runs/51393436233),
+  [verified checkpoint and two document splits](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722),
+  10 numerical tests and [green core CI](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689893).
+  Q8/16 reached 1,009 of 1,024 top-1 matches on the second pair, exactly the
+  minimum. Some individual documents fell below target.
+- **Limits** — lab offsets and segmentation are model-specific. Guard against
+  F32 overflow before enabling reordered arithmetic. Mobile, WebGPU, free
+  generation, actual peak memory and energy still require measurement.
+- **Next** — [TG-001](icm/runs/s1-gguf-parser/01-scope.md), implement bounded
+  GGUF directory parsing and adversarial fixtures. Do not copy lab offsets.
+
 ## 2026-12-23 — Agent workflow and GGUF scope (Unreleased)
 
 - **Task:** establish a persistent project handoff; prepare TG-001.
