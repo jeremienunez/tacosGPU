@@ -10,6 +10,7 @@ Fonctionnalité: Lecture bornée du répertoire GGUF v3
     Alors il refuse le fichier sans panic ni allocation excessive
     Et chaque préfixe d'un fichier valide reçoit Truncated puis DataOutOfBounds
     Et chaque octet du répertoire altéré donne un refus ou un répertoire aux plages valides
+    Et une forme dont le nombre d'éléments dépasse int64 est refusée, même si ses octets compactés tiennent en mémoire
 
   @implemented @bdd_g03_gguf_q1_by_name
   Scénario: Résoudre un tenseur Q1_0 par son nom

@@ -88,6 +88,7 @@ pub enum GgufError {
     InvalidDimensions,
     /// Carries the stored GGML type. Only F32 (0), F16 (1) and Q1_0 (41) are read.
     UnsupportedTensorType(u32),
+    /// A size or file position that leaves `usize`, or an element count that leaves `i64`.
     SizeOverflow,
     /// A tensor does not start where the previous one, padded, ends.
     InvalidOffset,
@@ -407,12 +408,16 @@ fn read_entry<'a>(cursor: &mut Cursor<'a>) -> Result<Entry<'a>, GgufError> {
         _ => return Err(GgufError::InvalidRank),
     };
     let mut dims = [1; GGUF_MAX_RANK];
+    // Upstream counts elements as int64 and refuses a shape whose count leaves
+    // it. Packed Q1_0 bytes can fit `usize` when the element count does not.
+    let mut elements = 1_i64;
     for dim in dims.iter_mut().take(rank) {
         // Upstream stores dimensions as int64: the sign bit is not a size.
-        let stored = cursor.u64()?;
-        if stored == 0 || stored > i64::MAX as u64 {
-            return Err(GgufError::InvalidDimensions);
-        }
+        let stored = match i64::try_from(cursor.u64()?) {
+            Ok(stored) if stored > 0 => stored,
+            _ => return Err(GgufError::InvalidDimensions),
+        };
+        elements = elements.checked_mul(stored).ok_or(GgufError::SizeOverflow)?;
         *dim = usize::try_from(stored).map_err(|_| GgufError::SizeOverflow)?;
     }
     let kind = GgufTensorType::from_id(cursor.u32()?)?;

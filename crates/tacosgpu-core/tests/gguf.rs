@@ -276,10 +276,15 @@ fn bdd_g02() {
     let required = many as usize + 3;
     refuses_unlimited(E::IndexTooSmall { required }, |f| f.pair_count = Some(many));
     refuses_unlimited(E::SizeOverflow, |f| f.tensor_count = Some(usize::MAX as u64));
+    // A value that announces 2^30 bytes or elements and stops after its header.
+    // No tensor follows, so no later byte can pass for content on any `usize`.
     let long_value = [&8_u32.to_le_bytes()[..], &many.to_le_bytes()].concat();
-    refuses_unlimited(E::Truncated, |f| f.push(b"k", long_value));
-    refuses_unlimited(E::Truncated, |f| f.push(b"k", array(0, many, &[])));
-    refuses_unlimited(E::Truncated, |f| f.push(b"k", array(8, many, &[])));
+    for value in [long_value, array(0, many, &[]), array(8, many, &[])] {
+        let mut cut = reference();
+        cut.tensors.clear();
+        cut.push(b"k", value);
+        assert_eq!(outcome(&cut.directory(), &PERMISSIVE, &mut [0; 64]), Err(E::Truncated));
+    }
     let wraps = usize::MAX as u64 / 8 + 1;
     refuses_unlimited(E::SizeOverflow, |f| f.push(b"k", array(10, wraps, &[])));
 
@@ -294,6 +299,29 @@ fn bdd_g02() {
     refuses(E::SizeOverflow, |f| f.reshape(2, F16_ID, &[half - 255]));
     // A declared gibibyte is located, never allocated, and found missing.
     refuses(E::DataOutOfBounds, |f| f.reshape(2, F32_ID, &[1 << 28]));
+
+    // Upstream counts elements as int64. A Q1_0 shape can leave that count while
+    // its packed bytes still fit usize: the directory alone must refuse it.
+    let directory = |dims: &[u64]| {
+        let mut fixture = reference();
+        fixture.reshape(2, Q1_ID, dims);
+        let bytes = fixture.directory();
+        Gguf::parse_directory(&bytes, &limits, &mut [0; 64]).map(|gguf| gguf.tensor_bytes())
+    };
+    for dims in
+        [&[128, 1 << 56][..], &[1 << 62, 2], &[1 << 32, 1 << 32], &[128, 1 << 20, 1 << 20, 65536]]
+    {
+        assert_eq!(directory(dims), Err(E::SizeOverflow), "{dims:?}");
+        refuses(E::SizeOverflow, |f| f.reshape(2, Q1_ID, dims));
+    }
+    // One row less stays below i64::MAX. The shape is then accepted wherever
+    // its 18 bytes per row fit usize, and its payload is missing from the file.
+    let rows = (1_u64 << 56) - 1;
+    let packed = |rows: u64| usize::try_from(18 * rows + 84).map_err(|_| E::SizeOverflow);
+    assert_eq!(directory(&[128, rows]), packed(rows));
+    assert_eq!(directory(&[128, 1 << 20, 1 << 20, 65535]), packed(65535 << 40));
+    let missing = packed(rows).map_or(E::SizeOverflow, |_| E::DataOutOfBounds);
+    refuses(missing, |f| f.reshape(2, Q1_ID, &[128, rows]));
 
     // Given: every directory byte altered three ways. Then: no panic, and an
     // accepted file still honours every guarantee of a validated directory.

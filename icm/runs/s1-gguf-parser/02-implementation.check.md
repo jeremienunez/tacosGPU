@@ -17,5 +17,12 @@ Review, 2026-12-23, on Linux x86-64 with the change staged on `68308ca`.
 - The three [deviations](02-implementation.md) are recorded and none widens the
   accepted format.
 
+Review follow-up, 2026-12-23: the five points of the owner's review are
+addressed as the [implementation record](02-implementation.md) describes.
+`python3 scripts/check_bdd.py` still reports 26 mapped tests and now fails on
+a throwaway copy holding 35 definitions for 26 names. `git diff --cached
+--check` is clean. Removing or weakening the new element-count check makes
+G02 fail. No dependency and no `unsafe` were added.
+
 This gate covers structure and review. Compiler, test and platform results
 belong to stage 03.

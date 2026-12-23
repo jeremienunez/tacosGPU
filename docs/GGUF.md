@@ -45,7 +45,7 @@ Anything outside this table is refused with a typed error. Nothing is coerced.
 | `general.alignment` | `u32`, a power of two; 32 when absent | same |
 | Tensor name | 1 to 63 bytes of UTF-8, no NUL, unique | under 64 bytes, no NUL, unique |
 | Rank | 1 to 4 | 0 to 4 |
-| Dimensions | 1 to `i64::MAX` each; byte size must fit `usize` | 0 allowed |
+| Dimensions | 1 to `i64::MAX` each; their product, the element count, must fit `i64`; byte size must fit `usize` | 0 allowed; same `int64` bound on the element count |
 | Tensor types | F32 (0), F16 (1), Q1_0 (41). Q1_0 needs dimension 0 to be a multiple of 128 | every GGML type |
 | Offsets | each tensor starts where the previous one, padded to the alignment, ends; the first at 0 | same |
 | Data section | starts at the directory end rounded up to the alignment. `parse` requires every payload to lie in the bytes given. Padding after the last tensor is optional and trailing bytes are ignored | reads the padded blob when asked to load data |
@@ -67,15 +67,17 @@ The key and name ceilings (65,535 and 63 bytes) and the rank ceiling are fixed b
 
 - Memory: the caller's index, a few words of stack, and in-place sorts. The core has no allocator to call.
 - Time: one forward pass over the directory, with UTF-8 validation of each string, then two sorts of at most `max_metadata` and `max_tensors` positions that compare keys and names. A stored count never drives a loop on its own: fixed-size arrays are bounds-checked in one step, and a string array stops as soon as the bytes run out, since each element takes at least 8 bytes.
-- Arithmetic: every length, product, padding and file position is checked. A size that does not fit `usize` is `SizeOverflow`.
+- Arithmetic: every length, product, padding and file position is checked. A size that does not fit `usize` is `SizeOverflow`. So is an element count that does not fit `i64`: packed Q1_0 bytes can fit `usize` when the count does not, and upstream refuses such a shape.
 - Lookups: a binary search and one entry decode. Reading a string array again walks its elements again.
 
 ## Errors
 
 `GgufError` is `Copy` and comparable. Validation reports the first problem in this order: `BadMagic`, `UnsupportedVersion`, `TooManyTensors`, `TooManyMetadata`, `IndexTooSmall`; then each pair in file order (`InvalidKey`, `InvalidUtf8`, `InvalidMetadataType`, `StringTooLong`, `ArrayTooLong`, `InvalidBool`, `InvalidAlignment`); then `DuplicateKey`; then each tensor in file order (`InvalidTensorName`, `InvalidRank`, `InvalidDimensions`, `UnsupportedTensorType`, `InvalidOffset`); then `DuplicateTensor`; and for `parse` only, `DataOutOfBounds`. `Truncated` means the directory itself ends early and `SizeOverflow` can arise at any size computation. `TypeMismatch`, `InvalidRank`, `DataOutOfBounds` and `Payload(Error)` come from tensor accessors.
 
+A stored count or length that does not fit `usize` is above every limit. On a 32-bit target it gets the limit's error (`TooManyTensors`, `TooManyMetadata`, `StringTooLong`, `ArrayTooLong`) even when the caller set that limit to `usize::MAX`, where a 64-bit target reads on and reports `Truncated`. Under the default limits both report the same error.
+
 ## Evidence and limits of this slice
 
 - Synthetic scenarios G02 to G10 in [gguf.feature](../features/gguf.feature), executed by [tests/gguf.rs](../crates/tacosgpu-core/tests/gguf.rs). The reference fixture is rebuilt by an independent writer and reader in [check_oracle.py](../scripts/check_oracle.py), which pins its length, digest, ranges and projection.
-- Status per platform is in the [BDD matrix](BDD.md). The real-model directory check recorded in the [run](../icm/runs/s1-gguf-parser/03-validation.md) is informative, not G01 acceptance.
+- Status per platform is in the [BDD matrix](BDD.md). CI also runs the scenarios as 32-bit WebAssembly under WASI. The real-model directory check recorded in the [run](../icm/runs/s1-gguf-parser/03-validation.md) is informative, not G01 acceptance.
 - Not covered: big-endian files, GGUF v2, split files, other tensor types, memory mapping, and a tokenizer built from the metadata.

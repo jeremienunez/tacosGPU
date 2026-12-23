@@ -3,6 +3,7 @@
 This deliberately does not pretend to be a full Cucumber parser/runner.
 Rust integration tests execute the Given/When/Then assertions.
 """
+from collections import Counter
 from pathlib import Path
 import re
 root = Path(__file__).resolve().parents[1]
@@ -20,8 +21,14 @@ for path in sorted((root / "features").glob("*.feature")):
             assert ids[0] not in seen, ids[0]
             seen[ids[0]] = status[0]
             tags = []
-rust = "".join(path.read_text() for path in sorted((root / "crates/tacosgpu-core/tests").glob("*.rs")))
+# Each test file is its own binary, so the compiler accepts the same name in two
+# files. Count every definition: a set would hide such a duplicate.
+definitions = Counter()
+for path in sorted((root / "crates/tacosgpu-core/tests").glob("*.rs")):
+    definitions.update(re.findall(r"#\[test\]\s*fn\s+(bdd_\w+)\(", path.read_text()))
+duplicates = sorted(name for name, count in definitions.items() if count > 1)
+assert not duplicates, f"Rust test defined more than once: {duplicates}"
 implemented = {key for key, value in seen.items() if value == "implemented"}
-tests = set(re.findall(r"#\[test\]\s*fn\s+(bdd_\w+)\(", rust))
+tests = set(definitions)
 assert implemented == tests, (implemented - tests, tests - implemented)
 print(f"BDD registry: {len(implemented)} mapped Rust tests, {len(seen)-len(implemented)} future scenarios, {len(seen)} total.")

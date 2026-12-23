@@ -51,6 +51,29 @@
 - `check_oracle.py` used `int.bit_count`, which needs Python 3.10. It now
   counts bits with `bin(...).count("1")`, so the oracle also runs on 3.9.
 
+## Review follow-up
+
+The owner's [review](https://github.com/jeremienunez/tacosGPU/pull/1) of `3ad6c3d` asked for five changes.
+
+- G02 expected `Truncated` for a string array cut after its header, but left
+  the tensor entries behind it. The reader took those bytes for elements and
+  the outcome depended on the width of `usize`: `StringTooLong` on WASM32.
+  The three cut values now end a directory that has no tensor, and the
+  assertion stays strict.
+- `read_entry` now multiplies the validated dimensions in an `i64` with
+  `checked_mul` and returns `SizeOverflow` when the count leaves it, as
+  `gguf.cpp` does at the pinned revision. Before, a Q1_0 shape of 2^63
+  elements or more passed `parse_directory`, because its packed bytes fit.
+  G02 holds the regression cases on both sides of the bound.
+- [check_bdd.py](../../../scripts/check_bdd.py) counts every test definition
+  and refuses a name defined twice. Each test file is its own binary, so the
+  compiler does not catch a name repeated across two files.
+- The README counters read 26 passed, 13 planned, 39 in total.
+- CI gains a `wasm-test` job: the core tests built for `wasm32-wasip1` and run
+  under Node.js by [wasi_runner.mjs](../../../scripts/wasi_runner.mjs). The
+  compilation check for `wasm32-unknown-unknown` is kept. The
+  [validation contract](../../03_validation/CONTEXT.md) lists the new run.
+
 ## Known limitations
 
 No big-endian file, GGUF v2, split file or other tensor type. F32 and F16
@@ -68,5 +91,7 @@ cargo test --workspace --locked --offline
 cargo clippy --workspace --all-targets --locked --offline
 cargo build --workspace --release --locked --offline
 cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
+CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/scripts/wasi_runner.mjs" \
+  cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
 cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
 ```

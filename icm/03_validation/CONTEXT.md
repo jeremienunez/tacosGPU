@@ -25,8 +25,11 @@ python3 scripts/check_icm.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
 cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
+CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/scripts/wasi_runner.mjs" \
+  cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
 ```
-For core changes, confirm x86-64 and native ARM64 tests using actual runners.
+For core changes, confirm x86-64 and native ARM64 tests using actual runners,
+and the WASM32 test run, which covers a 32-bit `usize`.
 Apply all scope-specific gates. Write `03-validation.check.md` with pass only
 if required checks and slice acceptance actually pass. Broader explicitly
 excluded requirements stay planned; missing required checks produce fail.
