@@ -3,13 +3,6 @@ Fonctionnalité: Validation end-to-end Edge-first
   Les scénarios @planned ne sont pas exécutés à ce stade.
   Les chiffres @stretch sont des cibles, jamais des mesures acquises.
 
-  @planned @bdd_g01
-  Scénario: Importer un vrai GGUF Q1_0
-    Étant donné un GGUF Bonsai 1.7B et son tokenizer à hash connu
-    Quand le loader analyse les métadonnées et les tenseurs
-    Alors les formes, offsets, types et échelles concordent avec la référence
-    Et aucun fichier entier supplémentaire n'est conservé inutilement en RAM
-
   @planned @bdd_a01
   Scénario: Génération CPU seul sur ARM64
     Étant donné un appareil ARM64 réel de 4 Go et un Bonsai 1.7B compatible
