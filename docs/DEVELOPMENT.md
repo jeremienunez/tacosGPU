@@ -8,7 +8,7 @@
 - The GGUF reader keeps its own `GgufError`, takes its index from the caller instead of allocating, and requires the back-to-back tensor layout upstream writes. It accepts a restricted subset on purpose: version 3, little-endian, F32, F16 and Q1_0.
 - `rustfmt.toml` sets `use_small_heuristics = "Max"`, the closest to the existing dense style. Only the GGUF files follow it so far; the older files wait for TG-003.
 - CI runs the core tests as `wasm32-wasip1` under Node.js to cover a 32-bit `usize`. [wasi_runner.mjs](../scripts/wasi_runner.mjs) gives the test program no directory and no environment.
-- A code file holds at most 200 lines, very long test files excepted; [check_layout.py](../scripts/check_layout.py) refuses a longer one. The GGUF reader is a folder of eleven files for that reason. Three older files are held at their length until TG-003. CI does not run this check yet.
+- A code file holds at most 200 lines, very long test files excepted; [check_layout.py](../scripts/check_layout.py) refuses a longer one. The GGUF reader is a folder of eleven files for that reason. Three older files are held at their length until TG-003. CI runs the check on both Linux runners.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 

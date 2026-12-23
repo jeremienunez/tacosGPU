@@ -30,11 +30,14 @@ Workspace version: `0.1.0` (development; no release asserted).
 - **Evidence** — [CI run 51444651744](https://github.com/jeremienunez/tacosGPU/actions/runs/51444651744) for `598dfa2`: 26 mapped tests on
   x86-64, on native ARM64 and as WASM32 under WASI. Local runs are in the
   [validation record](icm/runs/s1-gguf-parser/03-validation.md).
-- **Not verified** — CI does not run `check_layout.py` yet: the workflow
-  change needs a token with the `workflow` right.
-- **Next** — the owner reviews pull requests 2 and 3. Merge 2 first, bring this
-  branch up to date with the feature, merge 3, run the validations of pull
-  request 1 again. Then TG-002 on a new feature branch.
+- **In CI** — the `test` job runs `check_layout.py` since `9e26b6b`;
+  [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307) passed with it on both runners.
+- **Order kept** — pull request 2 was merged into the feature first (`66a7792`)
+  and this branch was brought up to date with it (`2bf78cc`). The conflicts
+  were in this file, the backlog and two TG-001 records, none in code.
+- **Next** — merge pull request 3 into the feature, run the validations of pull
+  request 1 again; the merge into `main` is the owner's decision. Then TG-002
+  on a new feature branch.
 
 ## 2026-12-23 — File and folder layout rule
 

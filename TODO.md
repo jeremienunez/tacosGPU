@@ -48,7 +48,7 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [x] Owner's request: no code file over 200 lines. The reader is a folder of
   eleven files and the oracle is split, proposed as [correction pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3);
   [check_layout.py](scripts/check_layout.py) refuses a longer file.
-- [ ] Run `check_layout.py` in CI (needs a token with the `workflow` right).
+- [x] Run `check_layout.py` in CI: [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307).
 - [ ] Run the validations of pull request 1 again once both corrections are in
   the feature branch, then merge the feature into `main` (owner's decision).
 
@@ -71,7 +71,7 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 - [ ] Establish CI regression gates without adding runtime dependencies.
 - [ ] Bring the code that predates the [layout rule](CONTRIBUTING.md) under 200
   lines: `crates/tacosgpu-core/src/matrix.rs` (258), `research/edge/lab.rs` (239),
-  `research/edge/model_probe.py` (267). Consider a check that refuses a longer file.
+  `research/edge/model_probe.py` (267). [check_layout.py](scripts/check_layout.py) holds them at that length meanwhile.
 
 ## Next — P0: reference inference (S2)
 

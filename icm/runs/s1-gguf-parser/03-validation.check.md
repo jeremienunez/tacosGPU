@@ -18,7 +18,8 @@ code file, with no change of behavior. [CI run 51444651744](https://github.com/j
 
 History of this gate, 2026-12-23: `fail` while ARM64 had not run; `pass` for
 `efc96b4` on [run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015); reopened by the review of `3ad6c3d`;
-`pass` for `438b286` on run 51441475451; `pass` again for the split at `598dfa2`.
+`pass` for `438b286` on run 51441475451; `pass` again for the split at `598dfa2`,
+and at `9e26b6b` on run 51454131307 with the layout check in CI.
 
 G01 stays planned. The gaps listed in the record (no browser run, no fuzzing)
 are outside this slice's acceptance.

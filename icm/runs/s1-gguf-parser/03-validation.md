@@ -168,3 +168,10 @@ Local runs on the same tree, Linux x86-64, each once:
 
 No test was changed, so the nine GGUF tests exercise the split reader through
 the same public interface as before.
+
+Then pull request 2 was merged into the feature (`66a7792`), the feature was
+merged back into this branch (`2bf78cc`, conflicts in four record files, none
+in code) and `9e26b6b` added `check_layout.py` to the `test` job.
+[CI run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307) passed for `9e26b6b` on the four jobs. Both `test`
+jobs printed `File layout: 40 code files within 200 lines` and passed the same
+17 + 9 mapped tests; `wasm-test` passed them as `wasm32-wasip1`.
