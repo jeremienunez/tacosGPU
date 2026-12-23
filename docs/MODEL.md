@@ -24,7 +24,7 @@ values and refuses a file whose size or SHA-256 differs.
 The reference is the GGUF reader of another project: `gguf-py` 0.19.0 from
 [llama.cpp](https://github.com/ggml-org/llama.cpp/tree/868803eb50d0c014f8c68a6ab94a877e90920416/gguf-py)
 at revision `868803eb50d0c014f8c68a6ab94a877e90920416`, with NumPy 2.3.5 and
-Python 3.10 or later. That revision lists `Q1_0` as tensor type 41, with
+Python 3.11 or later, the minimum that this NumPy accepts. That revision lists `Q1_0` as tensor type 41, with
 blocks of 128 weights in 18 bytes.
 
 It is a reader, not a runtime: it does not generate text. Running the model in
