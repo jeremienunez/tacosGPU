@@ -38,15 +38,18 @@ Example of the public scalar API:
 
 ```rust
 use tacosgpu_core::{Format, PackedMatrix};
-let bytes = [0x15, 0x0a];
-let matrix = PackedMatrix::new(Format::Binary, 2, 5, &bytes, &[0.5, 2.0])?;
-let mut output = [0.0; 2];
-matrix.gemv_f32(&[1., 2., -3., 4., 0.5], &mut output)?;
-assert_eq!(output, [-3.75, 15.0]);
-# Ok::<(), tacosgpu_core::Error>(())
+
+fn main() -> Result<(), tacosgpu_core::Error> {
+    let bytes = [0x15, 0x0a];
+    let matrix = PackedMatrix::new(Format::Binary, 2, 5, &bytes, &[0.5, 2.0])?;
+    let mut output = [0.0; 2];
+    matrix.gemv_f32(&[1., 2., -3., 4., 0.5], &mut output)?;
+    assert_eq!(output, [-3.75, 15.0]);
+    Ok(())
+}
 ```
 
-In a standalone app, return Result<(), tacosgpu_core::Error> from the enclosing function. The core itself never allocates a GEMV output or scratch buffer.
+The core itself never allocates a GEMV output or scratch buffer.
 
 ## Requirements & verification
 
@@ -55,7 +58,7 @@ In a standalone app, return Result<(), tacosgpu_core::Error> from the enclosing 
 - [Internal format](docs/FORMAT.md) — layouts, numerical contract and validation.
 - [Development notes](docs/DEVELOPMENT.md) — milestones, command list and known limits.
 - [Quantization scenarios](features/quantization.feature), [memory](features/memory.feature), [roadmap](features/roadmap.feature).
-- CI: test on hosted Linux, cross-compile check on ARM64 and WASM. Cross-checking is not native execution.
+- CI runs the Rust tests and benchmark smoke tests on Linux x86-64 and ARM64 runners. A separate job checks the core for wasm32. Phone and browser measurements remain pending.
 
 ## First milestones
 
@@ -65,4 +68,4 @@ In a standalone app, return Result<(), tacosgpu_core::Error> from the enclosing 
 4. Benchmark NEON against scalar/popcount; preserve fallbacks.
 5. WASM SIMD, browser worker, then WebGPU.
 
-Do not upload model weights or personal prompts. No runtime network access in the core. Licensing for a future public release is pending owner approval; no open-source license is granted yet.
+Do not upload model weights or personal prompts. No runtime network access in the core. An open-source license is still pending owner approval.

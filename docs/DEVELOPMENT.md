@@ -2,7 +2,7 @@
 
 ## Milestone 0 — decision log
 
-- Name selected by PO: TacosGPU. Visibility private recommended until licence and publication confirmed.
+- Name selected by PO: TacosGPU. The public repository is jeremienunez/tacosGPU. The project license remains undecided.
 - Rust 1.81+, edition 2021, no runtime dependency for core, no unsafe in initial slice.
 - Internal weight formats intentionally separate from model file formats. Next adapter will follow pinned upstream GGUF and Q1_0 references.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
@@ -22,7 +22,7 @@ cargo check -p tacosgpu-core --target aarch64-unknown-linux-gnu
 cargo check -p tacosgpu-core --target wasm32-unknown-unknown
 ```
 
-Rust checks, fmt and clippy need an installed Rust toolchain. The CI target jobs check compilation only; they do not prove mobile operation. Do not put Rust tests in green status until the actual cargo suite passes. Resolve formatting and lint as part of the first real Rust run.
+Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exercise ARM64 and x86-64. The WASM job checks compilation only. Mobile operation requires device tests. Do not put Rust tests in green status until the actual cargo suite passes. Resolve formatting and lint as part of the first real Rust run.
 
 ## Next issues (ordered)
 

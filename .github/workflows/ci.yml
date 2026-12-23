@@ -7,9 +7,14 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: rustc --version && cargo --version
       - run: python3 scripts/check_bdd.py
       - run: python3 scripts/check_oracle.py
@@ -17,10 +22,10 @@ jobs:
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 ternary
-  target-checks:
-    runs-on: ubuntu-latest
+  wasm-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - run: rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown
-      - run: cargo check --locked --offline -p tacosgpu-core --target aarch64-unknown-linux-gnu
+      - uses: actions/checkout@v5
+      - run: rustup target add wasm32-unknown-unknown
       - run: cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown

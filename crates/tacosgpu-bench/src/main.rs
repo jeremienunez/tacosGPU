@@ -12,7 +12,12 @@ fn parse(arg: Option<String>, default: usize, max: usize) -> usize {
 
 fn median(mut samples: Vec<f64>) -> f64 {
     samples.sort_by(f64::total_cmp);
-    samples[samples.len() / 2]
+    let mid = samples.len() / 2;
+    if samples.len() % 2 == 0 {
+        (samples[mid - 1] + samples[mid]) / 2.0
+    } else {
+        samples[mid]
+    }
 }
 
 fn main() {
@@ -71,4 +76,16 @@ fn main() {
     println!("{{\"benchmark\":\"synthetic_gemv\",\"format\":\"{format:?}\",\"arch\":\"{}\",\"rows\":{rows},\"cols\":{cols},\"iterations\":{iters},\"reference_median_s\":{},\"popcount_median_s\":{},\"weights_bytes\":{},\"scales_bytes\":{},\"activation_workspace_bytes\":{},\"equal\":true}}",
         std::env::consts::ARCH, median(samples_ref), median(samples_pop), packed.len(),
         scales.len() * core::mem::size_of::<f32>(), workspace.len() * core::mem::size_of::<ActivationBlock>());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::median;
+
+    #[test]
+    fn median_of_odd_and_even_samples() {
+        assert_eq!(median(vec![2.0]), 2.0);
+        assert_eq!(median(vec![7.0, 1.0, 3.0]), 3.0);
+        assert_eq!(median(vec![9.0, 4.0, 2.0, 1.0]), 3.0);
+    }
 }
