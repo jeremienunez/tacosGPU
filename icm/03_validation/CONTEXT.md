@@ -22,6 +22,7 @@ Required baseline:
 python3 scripts/check_bdd.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
+python3 scripts/check_layout.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
 cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown

@@ -2,7 +2,7 @@
 
 ## Changed
 
-- [gguf.rs](../../../crates/tacosgpu-core/src/gguf.rs), re-exported from
+- [gguf/](../../../crates/tacosgpu-core/src/gguf/), re-exported from
   [lib.rs](../../../crates/tacosgpu-core/src/lib.rs): `Gguf::parse` for a whole
   file, `Gguf::parse_directory` for a prefix, `GgufLimits`, `GgufError`, typed
   metadata values and arrays, tensor entries with `payload(kind)` and

@@ -6,7 +6,7 @@ the owner's decision. Commits: `c870e3f` (reader, tests, contract), `efc96b4`
 and `3ad6c3d` (validation and delivery records), `438b286` (fixes asked by the
 owner's review) and the commit that carries this version of the record.
 
-- Delivered in the branch: the [GGUF v3 directory reader](../../../crates/tacosgpu-core/src/gguf.rs),
+- Delivered in the branch: the [GGUF v3 directory reader](../../../crates/tacosgpu-core/src/gguf/),
   its [contract](../../../docs/GGUF.md), scenarios [G02 to G10](../../../features/gguf.feature)
   with their [tests](../../../crates/tacosgpu-core/tests/gguf.rs), and the
   independent fixture check in the [oracle](../../../scripts/check_oracle.py).

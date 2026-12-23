@@ -11,7 +11,7 @@ Workspace version: `0.1.0` (development; no release asserted).
 ## 2026-12-23 — TG-001 review fixes: element count bound and WASM32 test run
 
 - **Changed** — the five points of the owner's review of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
-  The [reader](crates/tacosgpu-core/src/gguf.rs) refuses a shape whose element
+  The [reader](crates/tacosgpu-core/src/gguf/) refuses a shape whose element
   count leaves `i64`, as `gguf.cpp` does at `868803eb`. G02 cuts its oversized
   values at the end of a tensor-less directory. [check_bdd.py](scripts/check_bdd.py)
   refuses a test name defined twice. The README counters read 26, 13 and 39.
@@ -52,7 +52,7 @@ Workspace version: `0.1.0` (development; no release asserted).
 
 ## 2026-12-23 — TG-001 bounded GGUF v3 reader (local branch, no CI run yet)
 
-- **Changed** — [reader](crates/tacosgpu-core/src/gguf.rs) and its
+- **Changed** — [reader](crates/tacosgpu-core/src/gguf/) and its
   [contract](docs/GGUF.md). `Gguf::parse` validates a whole file and
   `Gguf::parse_directory` its first bytes. Both take caller-set limits and return
   typed errors. Tensors are found by name and lend their F32, F16 or Q1_0 bytes;

@@ -43,6 +43,7 @@ cargo test --workspace --locked --offline
 python3 scripts/check_bdd.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
+python3 scripts/check_layout.py
 cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 binary
 cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 ternary
 cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
