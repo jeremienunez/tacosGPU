@@ -17,7 +17,10 @@ the downloaded files.
 | `chat_template.jinja` | same repository | same revision | 4,063 | `30a75d10e60b57e2f260420163dd59720dacf9f63b9a8de070d65dd80a7b30f7` |
 
 [fetch_pinned_model.sh](../scripts/fetch_pinned_model.sh) holds the same
-values and refuses a file whose size or SHA-256 differs.
+values and refuses a file whose size or SHA-256 differs. A download is
+written beside its target and takes its place only once size and SHA-256
+match. If it fails or is interrupted, the file that was there before stays
+as it was.
 
 ## Reference reader
 
@@ -26,6 +29,11 @@ The reference is the GGUF reader of another project: `gguf-py` 0.19.0 from
 at revision `868803eb50d0c014f8c68a6ab94a877e90920416`, with NumPy 2.3.5 and
 Python 3.11 or later, the minimum that this NumPy accepts. That revision lists `Q1_0` as tensor type 41, with
 blocks of 128 weights in 18 bytes.
+
+[fetch_reference_reader.sh](../scripts/fetch_reference_reader.sh) fetches it.
+A directory fetched earlier is reused only if it is at that revision with
+`gguf-py` unmodified: an edited, deleted, added or staged file stops the
+script, which changes nothing and leaves the repair to you.
 
 It is a reader, not a runtime: it does not generate text. Running the model in
 llama.cpp to obtain reference tokens and logits is a separate, open item of
