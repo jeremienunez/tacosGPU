@@ -83,6 +83,13 @@ links of the new file. This change is the first to follow the cycle: branch
 The five earlier fixes (`438b286`) were pushed to the feature branch directly,
 before the convention was written, and stay as they are.
 
+The owner then added a file and folder layout rule to the same convention:
+plain names a reader who does not program can follow, and at most 200 lines
+per code file, very long test files excepted. It is written in the same two
+files, on the same correction branch. The reader of this run, `gguf.rs`, has
+761 lines and `check_oracle.py` has 256: both are split on a second correction
+branch, `correction/tg-001-gguf-reader/pr-1-02`, without a change of behavior.
+
 ## Known limitations
 
 No big-endian file, GGUF v2, split file or other tensor type. F32 and F16

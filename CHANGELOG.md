@@ -8,6 +8,26 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — File and folder layout rule
+
+- **Changed** — the owner added a layout rule to the convention:
+  folders and files named in plain words after what they hold, readable by
+  someone who does not program, and at most 200 lines per code file, very long
+  test files excepted. Full text in [CONTRIBUTING.md](CONTRIBUTING.md), summary
+  in [AGENTS.md](AGENTS.md). Same correction branch and same
+  [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2).
+- **Scope chosen** — the limit counts code (Rust sources, scripts, workflows).
+  Documents, records and data are not counted. The owner can widen it.
+- **Not compliant yet** — from TG-001: `crates/tacosgpu-core/src/gguf.rs` (761
+  lines) and `scripts/check_oracle.py` (256), to be split on
+  `correction/tg-001-gguf-reader/pr-1-02`. Older code: `matrix.rs` (258),
+  `research/edge/lab.rs` (239) and `research/edge/model_probe.py` (267), listed
+  under TG-003 in the [TODO](TODO.md).
+- **Evidence** — documentation only. Registry, ICM and whitespace checks passed
+  locally.
+- **Next** — split the GGUF reader into a folder of small files on the second
+  correction branch, without changing its behavior.
+
 ## 2026-12-23 — Branch convention and correction cycle
 
 - **Changed** — [CONTRIBUTING.md](CONTRIBUTING.md) sets the branch names
