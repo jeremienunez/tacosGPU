@@ -12,8 +12,13 @@ independent Q1_0 projection, F32 and F16 size math and typed refusals are all
 covered by G02 to G10 on synthetic files. The element count is bounded as
 upstream bounds it.
 
+The reader was then split into a folder to respect the limit of 200 lines per
+code file, with no change of behavior. [CI run 51444651744](https://github.com/jeremienunez/tacosGPU/actions/runs/51444651744) passed for
+`598dfa2` on the same four jobs, with the same 26 mapped tests.
+
 History of this gate, 2026-12-23: `fail` while ARM64 had not run; `pass` for
-`efc96b4` on [run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015); reopened by the review of `3ad6c3d`.
+`efc96b4` on [run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015); reopened by the review of `3ad6c3d`;
+`pass` for `438b286` on run 51441475451; `pass` again for the split at `598dfa2`.
 
 G01 stays planned. The gaps listed in the record (no browser run, no fuzzing)
 are outside this slice's acceptance.

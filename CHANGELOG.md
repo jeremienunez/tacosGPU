@@ -8,6 +8,34 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — GGUF reader split under the 200-line rule
+
+- **Changed** — the owner asked for at most 200 lines per code file, very long
+  test files excepted, and for names a reader who does not program can follow
+  (rule text in [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2)). The [reader](crates/tacosgpu-core/src/gguf/)
+  was one file of 761 lines; it is now a folder of eleven files of 19 to 153
+  lines, listed in its `mod.rs`. [check_oracle.py](scripts/check_oracle.py)
+  drops from 256 to 91 lines: the GGUF [writer](scripts/oracle_gguf_fixture.py)
+  and [reader](scripts/oracle_gguf.py) each have a file.
+- **Added** — [check_layout.py](scripts/check_layout.py) refuses a code file
+  over 200 lines. Test folders are exempt; `matrix.rs`, `research/edge/lab.rs`
+  and `research/edge/model_probe.py` are held at their length until TG-003.
+- **No change of behavior** — the lines are moved unchanged. Only the
+  visibility the split needs, the imports and one comment differ. `lib.rs`
+  and the tests are untouched.
+- **Applied** — second correction of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1): branch
+  `correction/tg-001-gguf-reader/pr-1-02`, cut from the feature at `83b850a`,
+  proposed as [pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3). Commits `aa54dee` (check, failing first),
+  `9402b46` (reader), `f970e6f` (oracle), `598dfa2` (links and commands).
+- **Evidence** — [CI run 51444651744](https://github.com/jeremienunez/tacosGPU/actions/runs/51444651744) for `598dfa2`: 26 mapped tests on
+  x86-64, on native ARM64 and as WASM32 under WASI. Local runs are in the
+  [validation record](icm/runs/s1-gguf-parser/03-validation.md).
+- **Not verified** — CI does not run `check_layout.py` yet: the workflow
+  change needs a token with the `workflow` right.
+- **Next** — the owner reviews pull requests 2 and 3. Merge 2 first, bring this
+  branch up to date with the feature, merge 3, run the validations of pull
+  request 1 again. Then TG-002 on a new feature branch.
+
 ## 2026-12-23 — TG-001 review fixes: element count bound and WASM32 test run
 
 - **Changed** — the five points of the owner's review of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).

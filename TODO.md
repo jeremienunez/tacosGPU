@@ -40,6 +40,10 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [x] Owner's review: bound the element count as upstream does, make the hostile
   fixture independent of the `usize` width, refuse duplicate test names, run the
   core tests as WASM32 under WASI in CI.
+- [x] Owner's request: no code file over 200 lines. The reader is a folder of
+  eleven files and the oracle is split, proposed as [correction pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3);
+  [check_layout.py](scripts/check_layout.py) refuses a longer file.
+- [ ] Run `check_layout.py` in CI (needs a token with the `workflow` right).
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.

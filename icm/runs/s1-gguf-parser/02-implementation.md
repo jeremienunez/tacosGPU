@@ -74,6 +74,26 @@ The owner's [review](https://github.com/jeremienunez/tacosGPU/pull/1) of `3ad6c3
   compilation check for `wasm32-unknown-unknown` is kept. The
   [validation contract](../../03_validation/CONTEXT.md) lists the new run.
 
+The owner then set a file layout rule: at most 200 lines per code file, very
+long test files excepted, and names a reader who does not program can follow.
+The reader was one file of 761 lines. On the second correction branch,
+`correction/tg-001-gguf-reader/pr-1-02` ([pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3)), it is the
+folder [gguf/](../../../crates/tacosgpu-core/src/gguf/):
+
+- `mod.rs` lists the files and holds the exports.
+- `limits.rs`, `error.rs` and `byte_reader.rs`: ceilings, refusals, checked reads.
+- `metadata_value.rs` and `metadata_array.rs`: one value, and lists left in place.
+- `tensor_type.rs`, `tensor_entry.rs` and `tensor.rs`: storage sizes, one
+  directory line, one validated tensor.
+- `name_index.rs`: ordered names for duplicates and search.
+- `directory.rs` and `lookup.rs`: the validation, then the questions it answers.
+
+The lines moved unchanged; only visibility (`pub(super)`), imports and one
+comment differ. The GGUF part of the oracle moved the same way to
+[oracle_gguf_fixture.py](../../../scripts/oracle_gguf_fixture.py) and
+[oracle_gguf.py](../../../scripts/oracle_gguf.py). [check_layout.py](../../../scripts/check_layout.py)
+is the regression check: it was committed first and failed on both files.
+
 ## Known limitations
 
 No big-endian file, GGUF v2, split file or other tensor type. F32 and F16
