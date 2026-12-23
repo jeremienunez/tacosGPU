@@ -70,7 +70,7 @@ for run in run_dirs:
 
 # Local Markdown links in the context/workflow docs. External URLs are untouched.
 docs = list(ICM.rglob("*.md")) + [
-    ROOT / name for name in ("AGENTS.md", "CONTEXT.md", "TODO.md", "CHANGELOG.md")
+    ROOT / name for name in ("AGENTS.md", "CONTEXT.md", "CONTRIBUTING.md", "TODO.md", "CHANGELOG.md")
 ]
 for path in docs:
     for target in re.findall(r"\[[^\]\n]+\]\(([^)\s]+)\)", read(path)):
