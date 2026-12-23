@@ -8,6 +8,20 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — LaTeX research reports
+
+- **Changed** — [article sources](research/edge/paper/), figures generated from
+  the existing data, BibTeX, a PDF workflow and [agent guidance](AGENTS.md).
+  The full report uses LaTeX. The Markdown edition remains available on GitHub.
+- **Evidence** — [PDF build](https://github.com/jeremienunez/tacosGPU/actions/runs/51401967662),
+  [core CI](https://github.com/jeremienunez/tacosGPU/actions/runs/51401967611)
+  and [archive validation](icm/runs/edge-paper/03-validation.md) for `10012b3`.
+- **Limits** — internal technical report. No new device measurements, code paths
+  or model-quality claims. Regeneration checks the tables and figure inputs.
+  Review the narrative separately if the data change.
+- **Next** — continue [TG-001](icm/runs/s1-gguf-parser/01-scope.md) with bounded
+  GGUF v3 directory parsing and adversarial fixtures.
+
 ## 2026-12-23 — Edge study for TG-002/008/009/010/015
 
 - **Changed** — [isolated lab](research/edge/README.md), [decision report](research/edge/RESULTS.fr.md),

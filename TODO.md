@@ -16,6 +16,8 @@ Completed boxes mean evidence exists, not that the whole sprint is delivered.
 - [x] Agent context map, ICM gates and initial work item.
 - [x] [Edge study](research/edge/RESULTS.fr.md) for TG-008/009/010/015 with
   hosted CPU/Chrome microbenchmarks, numerical stress tests and real-weight probes.
+- [x] [LaTeX edition](research/edge/paper/) and [verified PDF build](https://github.com/jeremienunez/tacosGPU/actions/runs/51401967662)
+  with data-derived figures, BibTeX and a reproducible compilation guide.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
