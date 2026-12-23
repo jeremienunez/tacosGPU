@@ -102,3 +102,52 @@ runners no longer provide. The second run has no such warning.
 - Systems other than Linux: the memory bound is skipped there.
 - No peak-memory figure was recorded in CI; the 245,240 KiB above is local.
 - Nothing beyond the directory: no tokenizer, no inference, no device.
+
+## Review fixes, `2042d98` to `573ef40`
+
+Correction of [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5), proposed as [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
+
+**Failure first.** On the scripts of `a580162`, locally: all 10 cases of
+`test_fetch_pinned_model.py` failed (the previous file was replaced, or a
+partial file was left) and all 7 altered folders of
+`test_fetch_reference_reader.py` were accepted with exit code 0. In CI,
+[run 51466800636](https://github.com/jeremienunez/tacosGPU/actions/runs/51466800636) failed at `0c72ba9` on x86-64 and native
+ARM64 with `(('interrupted', True, 18, ''), 'previous file changed')`. That
+run stopped at the first test: the failure of the second test before its fix
+is local evidence only.
+
+**After the fixes**, at `573ef40`:
+
+| Check | Result |
+|---|---|
+| `python3 scripts/tests/test_fetch_pinned_model.py` | 10 of 10, locally and in [run 51467807753](https://github.com/jeremienunez/tacosGPU/actions/runs/51467807753) on x86-64 and native ARM64 |
+| `python3 scripts/tests/test_fetch_reference_reader.py` | clean reuse accepted, 7 of 7 altered folders refused untouched, same run, both runners |
+| "Core correctness" | [51467807753](https://github.com/jeremienunez/tacosGPU/actions/runs/51467807753), push [51467753226](https://github.com/jeremienunez/tacosGPU/actions/runs/51467753226): four jobs passed |
+| "Real model import" | [51467807791](https://github.com/jeremienunez/tacosGPU/actions/runs/51467807791): passed on x86-64 and native ARM64 |
+
+Read in the logs of "Real model import" on each runner: the three files
+downloaded by the corrected script and reported `OK`; on the second fetch,
+with a `curl` that refuses to download, the three files reported "OK, already
+there"; the reference reader accepted again after the real `pip install`;
+"Reference manifest reproduced: 348 lines identical."; `bdd_g01` failing
+without the file and passing on it.
+
+Local checks on Linux x86-64:
+
+- Each fix weakened three ways makes its test fail: no cleanup, download to
+  the final path, no SHA-256 check; no comparison of changes, Git error
+  ignored, optional locks allowed (the index is then rewritten).
+- The reviewer's two cases on a copy of a real checkout at `868803eb`: an
+  edited `gguf-py/pyproject.toml` is refused with ` M gguf-py/pyproject.toml`
+  and the edit is still there; a deleted one is refused and not restored.
+- A real download of `chat_template.jinja` over a wrong file replaced it,
+  with the usual permissions and no leftover.
+- Reference script on the real file, peak resident memory by stage: after
+  `GGUFReader` 538 MiB before and after the change; after hashing 774 MiB
+  before, 538 MiB after; at the end about 800 MiB in both cases. The hashing
+  copy is gone. The final peak does not move: the index that `gguf-py` builds
+  for the 151,669 tokens and merges takes 538 MiB, and reading every tensor
+  through the memory map counts its 242 MB of pages as resident.
+
+Not run: a process killed outright (SIGKILL), which cannot clean up; the
+fetch scripts on a system other than Linux.

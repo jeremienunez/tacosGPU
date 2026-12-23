@@ -69,6 +69,11 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   [reference manifest](fixtures/bonsai-1.7b/README.md) on x86-64 and native ARM64:
   [run 51463093674](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674), [record](icm/runs/s0-pinned-model/03-validation.md).
   Proposed as [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); merging is the owner's decision.
+- [x] Owner's review of pull request 5: a failed download keeps the previous file, a cached
+  reference reader is verified before reuse, the reference script hashes in pieces and needs
+  Python 3.11. Regression tests first; proposed as [correction pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
+- [ ] Merge correction pull request 6 into the feature, run the validations of pull request 5
+  again, then merge into `main`: the owner's decisions.
 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 
