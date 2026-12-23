@@ -8,6 +8,29 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — G01 passed on the real model, x86-64 and ARM64
+
+- **Published** — branch `feature/tg-002-pinned-model` is [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5)
+  into `main`. Not merged: that is the owner's decision.
+- **Evidence** — workflow "Real model import", runs [51462764724](https://github.com/jeremienunez/tacosGPU/actions/runs/51462764724) at
+  `13b67c0` and [51463093674](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674) at `c5e5e0e`, on Linux x86-64 and native
+  ARM64: pinned files verified by size and SHA-256, committed manifest
+  reproduced by `gguf-py` (348 lines identical), G01 failing without the file
+  and passing on it. "Core correctness" passed on the same commits. Details
+  and quoted log lines: [validation record](icm/runs/s0-pinned-model/03-validation.md).
+- **History kept** — the validation gate first read `fail:` while nothing had
+  run on ARM64 or in CI; that attempt stays in the [gate record](icm/runs/s0-pinned-model/03-validation.check.md).
+- **Changed** — `c5e5e0e` moves the workflow to `actions/setup-python@v7`
+  after a Node.js deprecation warning in the first run.
+- **Status** — G01 is marked passed in the [BDD matrix](docs/BDD.md): 27
+  scenarios with a passing test, 12 planned. G01 covers the directory,
+  checksums, scales and first rows; no tokenizer, inference or device.
+- **Limitations** — G01 does not run as WASM32; the memory bound is checked on
+  Linux only; no reference runtime has run.
+- **Next action** — after review and merge of pull request 5: build llama.cpp
+  at the pinned revision, run it on the pinned files with fixed prompts and
+  record golden tokens and logits (TG-002), on a new branch cut from `main`.
+
 ## 2026-12-23 — TG-002 first slice: pinned real model and G01
 
 - **Context** — [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) is merged into `main` as `b95dacd`

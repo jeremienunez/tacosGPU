@@ -75,7 +75,7 @@ python3 scripts/model_reference.py /path/outside/bonsai \
 The [Real model import](../.github/workflows/model.yml) workflow runs these
 steps on Linux x86-64 and native ARM64. It starts only when the reader, the
 test, the manifest or these scripts change, so that the 248 MB download does
-not happen on every push.
+not happen on every push. [First runs](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674) passed on both.
 
 ## What scenario G01 checks
 

@@ -57,20 +57,48 @@ from llama.cpp at `868803eb50d0c014f8c68a6ab94a877e90920416`.
   2 and created nothing. The reader script refused a non-empty directory with
   exit code 2 and left its content in place.
 
-## Not run
+## First attempt: what had not run
 
-- **Native ARM64.** No run of G01, of the fetch scripts or of the reference
-  script on ARM64.
-- **The workflow "Real model import".** It has never run: the branch is not
-  on GitHub. Whether `actions/setup-python` and the `pip` installation behave
-  on the ARM runner is unknown.
-- **The usual CI** for this branch, for the same reason.
-- G01 as WASM32: the test is ignored there. A 248 MB file is not given to the
-  WASI test program, which receives no directory.
-- Other systems than Linux: the memory bound is skipped there.
+The local attempt above could not pass the gate. At that point nothing had
+run on native ARM64, and neither the workflow "Real model import" nor the
+usual CI had run for the branch, which was not on GitHub. The gate said so
+with `fail:`; its text is kept in the [gate record](03-validation.check.md).
 
-## Evidence still to attach
+## CI runs, 2026-12-23
 
-Links to the two "Real model import" jobs and to the "Core correctness" run
-for the published branch. Until then G01 is not marked passed in the
-[BDD matrix](../../../docs/BDD.md) and stays unticked in [TODO](../../../TODO.md).
+The branch was published and proposed as [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5).
+
+| Commit | Workflow | Run | Result |
+|---|---|---|---|
+| `13b67c0` | Real model import | [51462764724](https://github.com/jeremienunez/tacosGPU/actions/runs/51462764724) | passed on x86-64 and native ARM64 |
+| `13b67c0` | Core correctness | [51462764590](https://github.com/jeremienunez/tacosGPU/actions/runs/51462764590), push [51462708502](https://github.com/jeremienunez/tacosGPU/actions/runs/51462708502) | four jobs passed |
+| `c5e5e0e` | Real model import | [51463093674](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674) | passed on x86-64 and native ARM64 |
+| `c5e5e0e` | Core correctness | [51463093506](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093506), push [51463085773](https://github.com/jeremienunez/tacosGPU/actions/runs/51463085773) | four jobs passed |
+
+Read in the logs of both "Real model import" runs, on each runner
+([x86-64](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674/job/159033127314), [ARM64](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674/job/159033126805)):
+
+- the three pinned files downloaded and reported `OK` by size and SHA-256;
+- "Reference manifest reproduced: 348 lines identical." by `gguf-py` and
+  NumPy 2.3.5 on Python 3.12.16;
+- G01 asked to run without the file: `bdd_g01 ... FAILED` with "set
+  TACOSGPU_BONSAI_GGUF to the pinned Bonsai-1.7B-Q1_0.gguf", which the step requires;
+- G01 on the pinned file: `bdd_g01 ... ok`, about 0.7 s, with rustc 1.100.1.
+  The Linux memory bound is part of that test and held on both runners.
+
+"Core correctness" on both commits: registry with 27 mapped tests, oracle,
+ICM and layout checks, 26 tests and the doctest on x86-64 and native ARM64
+with `bdd_g01` reported as ignored, release build, benchmark smoke, WASM32
+compilation, and the same 26 tests as WASM32 under Node.js.
+
+`c5e5e0e` only moves the workflow from `actions/setup-python@v5` to `v7`:
+the first run passed with a warning that `v5` targets a Node.js version the
+runners no longer provide. The second run has no such warning.
+
+## Still not run
+
+- G01 as WASM32: the test is ignored there. The WASI test program receives
+  no directory, so it cannot be given a 248 MB file.
+- Systems other than Linux: the memory bound is skipped there.
+- No peak-memory figure was recorded in CI; the 245,240 KiB above is local.
+- Nothing beyond the directory: no tokenizer, no inference, no device.

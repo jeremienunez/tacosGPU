@@ -7,9 +7,12 @@ run_id: s0-pinned-model
 - Scope gate: [01-scope.check.md](runs/s0-pinned-model/01-scope.check.md).
 - Implementation: [02-implementation.md](runs/s0-pinned-model/02-implementation.md),
   [gate](runs/s0-pinned-model/02-implementation.check.md).
-- Validation: [03-validation.md](runs/s0-pinned-model/03-validation.md). Its
-  [gate](runs/s0-pinned-model/03-validation.check.md) is failed on purpose until G01
-  has run in CI on x86-64 and native ARM64: the branch must be published first.
+- Validation: [03-validation.md](runs/s0-pinned-model/03-validation.md),
+  [gate](runs/s0-pinned-model/03-validation.check.md): passed at the second attempt,
+  once G01 had run in CI on x86-64 and native ARM64.
+- Delivery: [04-delivery.md](runs/s0-pinned-model/04-delivery.md),
+  [gate](runs/s0-pinned-model/04-delivery.check.md). Proposed as
+  [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5), awaiting the owner's review and merge.
 - Previous item: TG-001, run [s1-gguf-parser](runs/s1-gguf-parser/04-delivery.md),
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 

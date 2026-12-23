@@ -54,7 +54,7 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   the feature branch, then merge the feature into `main`: merged by the owner
   as `b95dacd`, [CI on main](https://github.com/jeremienunez/tacosGPU/actions/runs/51456720767) green.
 
-### TG-002 · Reproducible model / licensing / baseline (S0)
+### TG-002 · Reproducible model / licensing / baseline (S0, first slice in [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5))
 [Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
 - [ ] Owner selects project license; document compatible third-party licenses.
 - [x] Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
@@ -64,11 +64,11 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [ ] Build and run the reference runtime on the pinned files for end-to-end testing.
 - [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
-- [ ] Exercise the actual pinned GGUF directory and close G01 only on evidence.
+- [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.
   The [G01 test](crates/tacosgpu-core/tests/model.rs) reads the whole file and agrees with the
-  [reference manifest](fixtures/bonsai-1.7b/README.md) locally on x86-64
-  ([record](icm/runs/s0-pinned-model/03-validation.md)). The ARM64 and CI runs of the
-  [Real model import](.github/workflows/model.yml) workflow remain: they need the branch published.
+  [reference manifest](fixtures/bonsai-1.7b/README.md) on x86-64 and native ARM64:
+  [run 51463093674](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674), [record](icm/runs/s0-pinned-model/03-validation.md).
+  Proposed as [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); merging is the owner's decision.
 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 

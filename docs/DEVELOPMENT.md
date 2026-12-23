@@ -40,7 +40,7 @@ Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exe
 
 ## Next issues (ordered)
 
-1. Actual model tests: G01 compares the [pinned GGUF](MODEL.md) with a reference; confirm it in CI on x86-64 and ARM64.
+1. Actual model tests: G01 compares the [pinned GGUF](MODEL.md) with a reference on x86-64 and ARM64. Keep its workflow green when the reader changes.
 2. Run the reference runtime on the pinned files for golden tokens and logits; establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
 3. Check formatting/lint and keep CI green.
 4. Implement embedding, RMSNorm, RoPE, GQA and SwiGLU with numerical fixtures.

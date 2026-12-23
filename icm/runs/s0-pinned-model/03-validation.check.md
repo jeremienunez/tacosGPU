@@ -1,17 +1,31 @@
-fail: G01 has not run on native ARM64 nor in CI; the branch is not published yet
+pass
 
-Validation attempt, 2026-12-23, working tree on `cf3328f`, Linux x86-64.
+Second attempt, 2026-12-23, commits `13b67c0` and `c5e5e0e` of [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5).
 
-Passed locally, as the [validation record](03-validation.md) lists: registry,
-oracle and layout checks; workspace tests with Rust 1.95.0 and 1.81.0; Clippy;
-release build and benchmark smoke; WASM32 compilation and the WASM32 test run
-under Node.js; the reference manifest reproduced by the reference reader; and
-`bdd_g01` on the pinned file, with its refusal when the file is not supplied.
+- Required baseline: registry, oracle, ICM and layout checks, workspace tests,
+  release build, WASM32 compilation and the WASM32 test run passed in
+  "Core correctness" on x86-64 and native ARM64, runs [51462764590](https://github.com/jeremienunez/tacosGPU/actions/runs/51462764590)
+  and [51463093506](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093506). The same passed locally with Rust 1.95.0 and 1.81.0.
+- Scope acceptance: "Real model import" passed on x86-64 and native ARM64,
+  runs [51462764724](https://github.com/jeremienunez/tacosGPU/actions/runs/51462764724) and [51463093674](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674). On each runner the fetch
+  script enforced the pins, the reference reader reproduced the committed
+  manifest, G01 failed without the file and passed on it.
+- The logs were read, not only the green marks: the lines are quoted in the
+  [validation record](03-validation.md).
+- Altered manifests are refused inside the test itself, so that part of the
+  acceptance ran on both runners too.
 
-Missing for a pass: the scope requires G01 on x86-64 **and** native ARM64 and
-a manifest reproduced in CI. Neither the "Real model import" workflow nor the
-usual CI has run for this branch.
+Limits of this pass: G01 covers the directory, the payload checksums, the
+scales and the first row of each Q1_0 tensor. It is not evidence of a working
+tokenizer, of inference or of any device. G01 does not run as WASM32.
 
-To repair: publish `feature/tg-002-pinned-model`, open its pull request,
-read the runs, add their links to the validation record, then write this gate
-again from the evidence.
+## History
+
+First attempt, 2026-12-23, working tree on `cf3328f`, Linux x86-64. The gate
+then read:
+
+> fail: G01 has not run on native ARM64 nor in CI; the branch is not published yet
+
+Everything local had passed. The scope requires G01 on x86-64 and native
+ARM64 and a manifest reproduced in CI, and neither workflow had run. The
+repair was to publish the branch, open the pull request and read the runs.
