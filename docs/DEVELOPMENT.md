@@ -4,7 +4,9 @@
 
 - Name selected by PO: TacosGPU. The public repository is jeremienunez/tacosGPU. The project license remains undecided.
 - Rust 1.81+, edition 2021, no runtime dependency for core, no unsafe in initial slice.
-- Internal weight formats intentionally separate from model file formats. Q1Matrix handles the interleaved Q1_0 payload. File-level GGUF parsing remains separate.
+- Internal weight formats intentionally separate from model file formats. Q1Matrix handles the interleaved Q1_0 payload. `Gguf` validates a GGUF v3 directory and locates payloads ([contract](GGUF.md)).
+- The GGUF reader keeps its own `GgufError`, takes its index from the caller instead of allocating, and requires the back-to-back tensor layout upstream writes. It accepts a restricted subset on purpose: version 3, little-endian, F32, F16 and Q1_0.
+- `rustfmt.toml` sets `use_small_heuristics = "Max"`, the closest to the existing dense style. Only the GGUF files follow it so far; the older files wait for TG-003.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -16,6 +18,7 @@ python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
+cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
 cargo fmt --all
 cargo clippy --workspace --all-targets
 rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown
@@ -27,7 +30,7 @@ Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exe
 
 ## Next issues (ordered)
 
-1. Bounded GGUF parsing and Q1_0 payload selection, then actual model tests.
+1. Run the GGUF reader on native ARM64 and close TG-001, then actual model tests.
 2. Pin model and reference runtime; establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
 3. Check formatting/lint and keep CI green.
 4. Implement embedding, RMSNorm, RoPE, GQA and SwiGLU with numerical fixtures.

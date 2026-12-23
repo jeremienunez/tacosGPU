@@ -10,12 +10,6 @@ Fonctionnalité: Validation end-to-end Edge-first
     Alors les formes, offsets, types et échelles concordent avec la référence
     Et aucun fichier entier supplémentaire n'est conservé inutilement en RAM
 
-  @planned @bdd_g02
-  Scénario: Fichier GGUF hostile
-    Étant donné un GGUF tronqué ou des champs numériques excessifs
-    Quand le parser traite le fichier
-    Alors il refuse le fichier sans panic ni allocation excessive
-
   @planned @bdd_a01
   Scénario: Génération CPU seul sur ARM64
     Étant donné un appareil ARM64 réel de 4 Go et un Bonsai 1.7B compatible

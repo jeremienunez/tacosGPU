@@ -20,7 +20,7 @@ for path in sorted((root / "features").glob("*.feature")):
             assert ids[0] not in seen, ids[0]
             seen[ids[0]] = status[0]
             tags = []
-rust = (root / "crates/tacosgpu-core/tests/bdd.rs").read_text()
+rust = "".join(path.read_text() for path in sorted((root / "crates/tacosgpu-core/tests").glob("*.rs")))
 implemented = {key for key, value in seen.items() if value == "implemented"}
 tests = set(re.findall(r"#\[test\]\s*fn\s+(bdd_\w+)\(", rust))
 assert implemented == tests, (implemented - tests, tests - implemented)

@@ -1,0 +1,72 @@
+# TG-001 implementation
+
+## Changed
+
+- [gguf.rs](../../../crates/tacosgpu-core/src/gguf.rs), re-exported from
+  [lib.rs](../../../crates/tacosgpu-core/src/lib.rs): `Gguf::parse` for a whole
+  file, `Gguf::parse_directory` for a prefix, `GgufLimits`, `GgufError`, typed
+  metadata values and arrays, tensor entries with `payload(kind)` and
+  `q1_matrix()`. No dependency, no `unsafe`, no allocation.
+- [tests/gguf.rs](../../../crates/tacosgpu-core/tests/gguf.rs): nine tests for
+  [G02 to G10](../../../features/gguf.feature) on fixtures built in memory.
+  G02 moved from the roadmap file with the same ID. G01 stays planned.
+- [check_oracle.py](../../../scripts/check_oracle.py): a second GGUF writer and
+  reader that share no code with the Rust tests. They pin the reference fixture:
+  896 bytes, FNV-1a-64 `0x7edb0b4e14ca72fc`, directory end 712, data offset 736,
+  three payload ranges, the Q1_0 projection and a variant aligned on 64.
+- [check_bdd.py](../../../scripts/check_bdd.py) reads every file in `tests/`.
+- [Reader contract](../../../docs/GGUF.md), plus the README, context map,
+  format and development notes.
+
+## Design
+
+- Layout and rules were read in `gguf.h`, `gguf.cpp`, `ggml.h` and `ggml.c` of
+  llama.cpp at `868803eb50d0c014f8c68a6ab94a877e90920416` before coding: field
+  widths, booleans stored as one byte, `general.alignment`, names under 64
+  bytes, at most 4 dimensions, Q1_0 as type 41 with 18 bytes per 128 weights,
+  and tensor offsets that must equal the running sum of padded sizes.
+- The caller lends one `usize` per metadata pair and per tensor. The reader
+  stores entry positions there and sorts them by key and by name. Duplicates
+  are found in O(n log n) and lookups use binary search, with no hidden buffer.
+- `GgufError` is separate from the kernel `Error`, which is unchanged and
+  wrapped as `Payload` when the Q1_0 view refuses a payload.
+- The accepted subset is narrower than upstream on purpose: version 3 only,
+  UTF-8 strings, booleans 0 or 1, rank 1 to 4, dimensions of at least 1, and
+  the F32, F16 and Q1_0 types. Everything else gets a typed error.
+- The upstream offset rule covers the scope row on overlapping, unaligned and
+  out-of-file ranges: an overlap, a gap or an unaligned offset is
+  `InvalidOffset`, and a payload past the end is `DataOutOfBounds`.
+- Stored offsets stay `u64` until compared, so 32-bit and 64-bit targets report
+  the same error for the same file.
+- `parse_directory` serves the US-02 dry run: sizes and offsets are known from
+  the first bytes of a file, before the weights are fetched.
+
+## Deviations
+
+- [gguf_directory](../../../crates/tacosgpu-core/examples/gguf_directory.rs) is
+  outside the scoped list. It is a development example that prints a file's
+  directory from its first bytes, added to try the reader on the pinned model.
+- [rustfmt.toml](../../../rustfmt.toml) is new. Only the three new Rust files
+  follow it. The older files are left to TG-003.
+- `check_oracle.py` used `int.bit_count`, which needs Python 3.10. It now
+  counts bits with `bin(...).count("1")`, so the oracle also runs on 3.9.
+
+## Known limitations
+
+No big-endian file, GGUF v2, split file or other tensor type. F32 and F16
+payloads are returned as stored bytes, without a typed view. `q1_matrix` takes
+rank 1 or 2. Reading a string array walks its elements each time. Nothing here
+loads a real model: G01, the tokenizer and inference are later work.
+
+## Validation commands
+
+```sh
+python3 scripts/check_bdd.py
+python3 scripts/check_oracle.py
+python3 scripts/check_icm.py
+cargo test --workspace --locked --offline
+cargo clippy --workspace --all-targets --locked --offline
+cargo build --workspace --release --locked --offline
+cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
+cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
+```

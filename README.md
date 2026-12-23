@@ -16,11 +16,12 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | Gherkin requirements and linked tests | 17 passed on Linux x86-64/ARM64, 14 planned |
 | Independent mathematical oracle and BDD registry check | Executed in Python |
 | GGML Q1_0 tensor payload | Borrowed block decoder and F32 projection tested on Linux x86-64/ARM64 |
-| Full GGUF directory / Bonsai generation | Planned |
+| GGUF v3 directory reader (F32, F16, Q1_0 tensors) | Implemented with synthetic and hostile fixtures; platform status in the [BDD matrix](docs/BDD.md) |
+| Bonsai loading, tokenizer and generation | Planned |
 | WASM32 core compilation | Passed; browser execution not tested |
 | ARM NEON / WASM SIMD / WebGPU / Android / iOS | Planned |
 
-The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. Full GGUF loading, language-model generation and mobile measurements remain future work.
+The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. `Gguf` validates the directory of a GGUF v3 file without allocating and supplies both. Loading the pinned model, language-model generation and mobile measurements remain future work.
 
 ## Edge experiments
 
@@ -44,9 +45,10 @@ python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
 cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 binary
 cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 ternary
+cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
 ```
 
-The benchmark takes rows (≤4096), columns (≤8192), iterations (≤1000), format. It runs both int8 implementations on identical weights, checks equal outputs, alternates measurement order, and reports the median and component bytes in JSON. It measures **synthetic GEMV**, not tokens/s. Record the machine and compare release builds on actual ARM hardware. Neither speedup nor joules/token is established.
+The last command prints the directory of a GGUF file you already have, reading only its start. The benchmark takes rows (≤4096), columns (≤8192), iterations (≤1000), format. It runs both int8 implementations on identical weights, checks equal outputs, alternates measurement order, and reports the median and component bytes in JSON. It measures **synthetic GEMV**, not tokens/s. Record the machine and compare release builds on actual ARM hardware. Neither speedup nor joules/token is established.
 
 Example of the public scalar API:
 
@@ -77,13 +79,14 @@ The core itself never allocates a GEMV output or scratch buffer.
 - [PO](docs/PO.md) — scope, model roadmap, metrics, design, 20 user stories, sprints and references.
 - [BDD matrix](docs/BDD.md) — expected results, scenario status and methodology.
 - [Internal format](docs/FORMAT.md) — layouts, numerical contract and validation.
+- [GGUF reader](docs/GGUF.md) — accepted subset, limits, bounded work and errors.
 - [Development notes](docs/DEVELOPMENT.md) — milestones, command list and known limits.
-- [Quantization scenarios](features/quantization.feature), [memory](features/memory.feature), [roadmap](features/roadmap.feature).
+- [Quantization scenarios](features/quantization.feature), [GGUF](features/gguf.feature), [memory](features/memory.feature), [roadmap](features/roadmap.feature).
 - [Baseline CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed Rust tests, release builds and benchmark smoke tests on Linux x86-64 and ARM64 at commit `5c45f09`. The separate wasm32 job passed compilation only. Phone and browser measurements remain pending.
 
 ## First milestones
 
-1. Connect the Q1_0 view to a bounded GGUF directory parser (active).
+1. Connect the Q1_0 view to a bounded GGUF directory parser (implemented; ARM64 run and gates pending).
 2. Pin the model and measure reproducible baseline on real ARM and in a browser.
 3. Implement reference Qwen3 dense operators and actual model golden logits.
 4. Benchmark NEON against scalar/popcount; preserve fallbacks.
