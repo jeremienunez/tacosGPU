@@ -8,6 +8,41 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — TG-002 first slice: pinned real model and G01
+
+- **Context** — [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) is merged into `main` as `b95dacd`
+  ([CI on main](https://github.com/jeremienunez/tacosGPU/actions/runs/51456720767)). TG-002 starts on branch
+  `feature/tg-002-pinned-model`, run [s0-pinned-model](icm/runs/s0-pinned-model/01-scope.md).
+- **Added** — the [model page](docs/MODEL.md) pins Bonsai 1.7B Q1_0, its
+  tokenizer and its chat template by revision, size and SHA-256, and the
+  reference reader (`gguf-py` of llama.cpp) by revision.
+  [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh) enforces the pins.
+  [model_reference.py](scripts/model_reference.py) writes the
+  [reference manifest](fixtures/bonsai-1.7b/README.md) with that reader and
+  NumPy, and no code of this repository.
+- **Added** — scenario G01 moves from the roadmap to [model.feature](features/model.feature)
+  with test `bdd_g01` in [tests/model.rs](crates/tacosgpu-core/tests/model.rs):
+  the whole file through `Gguf::parse`, 32 pairs and 310 tensors compared with
+  the manifest, scales and first decoded row of the 197 Q1_0 tensors, payloads
+  proven to be views into the file, altered manifests refused by name.
+- **Added** — workflow [Real model import](.github/workflows/model.yml) on
+  x86-64 and native ARM64. It runs only when the reader, the test, the
+  manifest or the scripts change.
+- **No change of behavior** — no file of the library or of the benchmark differs from `main`.
+- **Decisions open to the owner** — the reference is a reader, not a runtime
+  build; "tokenizer with a known hash" is the SHA-256 of the official file
+  plus equality of the vocabulary, merges and template stored in the GGUF;
+  the G01 test is ignored by default and fails when asked to run without the
+  file. The project licence stays the owner's choice.
+- **Evidence** — local, Linux x86-64 only: [validation record](icm/runs/s0-pinned-model/03-validation.md).
+  The registry counts 27 mapped tests and 12 future scenarios.
+- **Not verified** — ARM64, WASM beyond compilation of the ignored test, and
+  the new workflow: none has run for this branch, which is not published.
+  G01 stays unticked in [TODO](TODO.md) and the validation gate stays failed until they have.
+- **Next action** — publish `feature/tg-002-pinned-model`, open its pull
+  request into `main`, read the two runs of "Real model import" and the usual
+  CI, then record them in the validation record and close G01 or correct.
+
 ## 2026-12-23 — Check accented paths against the 200-line limit
 
 [PR #4](https://github.com/jeremienunez/tacosGPU/pull/4) corrects `aa54dee` from [PR #3](https://github.com/jeremienunez/tacosGPU/pull/3).

@@ -9,6 +9,7 @@
 - `rustfmt.toml` sets `use_small_heuristics = "Max"`, the closest to the existing dense style. Only the GGUF files follow it so far; the older files wait for TG-003.
 - CI runs the core tests as `wasm32-wasip1` under Node.js to cover a 32-bit `usize`. [wasi_runner.mjs](../scripts/wasi_runner.mjs) gives the test program no directory and no environment.
 - A code file holds at most 200 lines, very long test files excepted; [check_layout.py](../scripts/check_layout.py) refuses a longer one. The GGUF reader is a folder of eleven files for that reason. Three older files are held at their length until TG-003. CI runs the check on both Linux runners.
+- The real model is [pinned](MODEL.md) by revision, size and SHA-256 and stays outside Git. Its reference is the GGUF reader of llama.cpp (`gguf-py`) at a pinned revision, not a runtime build. The reference writes a small text manifest that is committed; scenario G01 compares the Rust reader with it. The G01 test is ignored by default and run by its own workflow, which downloads the 248 MB file only when the reader, the test, the manifest or the scripts change.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -22,6 +23,9 @@ python3 scripts/check_layout.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
 cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
+bash scripts/fetch_pinned_model.sh /path/outside/bonsai
+TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release --locked --offline -p tacosgpu-core --test model -- --ignored
 cargo fmt --all
 cargo clippy --workspace --all-targets
 rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown
@@ -36,8 +40,8 @@ Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exe
 
 ## Next issues (ordered)
 
-1. Actual model tests: read the pinned GGUF with the reader and compare it with a reference (G01).
-2. Pin model and reference runtime; establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
+1. Actual model tests: G01 compares the [pinned GGUF](MODEL.md) with a reference; confirm it in CI on x86-64 and ARM64.
+2. Run the reference runtime on the pinned files for golden tokens and logits; establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
 3. Check formatting/lint and keep CI green.
 4. Implement embedding, RMSNorm, RoPE, GQA and SwiGLU with numerical fixtures.
 5. Serialize model architecture, validate F32 dense generation against golden logits.

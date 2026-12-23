@@ -13,15 +13,16 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | Synthetic binary and ternary GEMV, scalar F32 and int8 reference | Implemented; Rust tests passed on Linux x86-64/ARM64 |
 | Portable int8 bit-plane/popcount kernel | Implemented; Rust tests passed, performance validation pending |
 | Memory component ledger | Implemented; Rust tests passed on Linux x86-64/ARM64 |
-| Gherkin requirements and linked tests | 26 passed on Linux x86-64/ARM64, 13 planned (39 in total) |
+| Gherkin requirements and linked tests | 26 passed on Linux x86-64/ARM64, 1 real-model test awaiting its CI run (G01), 12 planned (39 in total) |
 | Independent mathematical oracle and BDD registry check | Executed in Python |
 | GGML Q1_0 tensor payload | Borrowed block decoder and F32 projection tested on Linux x86-64/ARM64 |
 | GGUF v3 directory reader (F32, F16, Q1_0 tensors) | Implemented with synthetic and hostile fixtures; platform status in the [BDD matrix](docs/BDD.md) |
-| Bonsai loading, tokenizer and generation | Planned |
+| Pinned Bonsai 1.7B Q1_0 file | [Pins, fetch script and reference manifest](docs/MODEL.md); directory import (G01) passed locally on x86-64, CI run pending |
+| Bonsai tokenizer, inference and generation | Planned |
 | WASM32 core | Compiles; the 26 tests also run as 32-bit WebAssembly under WASI with Node.js; browser execution not tested |
 | ARM NEON / WASM SIMD / WebGPU / Android / iOS | Planned |
 
-The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. `Gguf` validates the directory of a GGUF v3 file without allocating and supplies both. Loading the pinned model, language-model generation and mobile measurements remain future work.
+The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. `Gguf` validates the directory of a GGUF v3 file without allocating and supplies both. The directory of the [pinned Bonsai file](docs/MODEL.md) is compared with an independent reference (G01). Tokenizer, language-model generation and mobile measurements remain future work.
 
 ## Edge experiments
 

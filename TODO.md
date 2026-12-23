@@ -58,12 +58,17 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 [Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
 - [ ] Owner selects project license; document compatible third-party licenses.
 - [x] Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
-- [ ] Pin the official tokenizer, template and independent reference runtime for end-to-end testing.
+- [x] Pin the official tokenizer and chat template by revision, size and SHA-256, and the
+  reference reader (`gguf-py` of llama.cpp) by revision: [model page](docs/MODEL.md),
+  enforced by [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh).
+- [ ] Build and run the reference runtime on the pinned files for end-to-end testing.
 - [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [ ] Exercise the actual pinned GGUF directory and close G01 only on evidence.
-  A first directory-only read of the pinned file agreed with the lab offsets
-  ([record](icm/runs/s1-gguf-parser/03-validation.md)); scales, tokenizer and a full-file read remain.
+  The [G01 test](crates/tacosgpu-core/tests/model.rs) reads the whole file and agrees with the
+  [reference manifest](fixtures/bonsai-1.7b/README.md) locally on x86-64
+  ([record](icm/runs/s0-pinned-model/03-validation.md)). The ARM64 and CI runs of the
+  [Real model import](.github/workflows/model.yml) workflow remain: they need the branch published.
 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 
