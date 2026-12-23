@@ -16,7 +16,7 @@ This is a deliberately small synthetic format for kernel experiments. It is not 
 
 ## Interleaved GGML Q1_0 payload
 
-`Q1Matrix` accepts the exact little-endian payload of one 2D GGML type 41 tensor. The caller must supply the file range and logical shape with GGUF dimension 0 as columns and dimension 1 as rows. File parsing and model execution are separate milestones.
+`Q1Matrix` accepts the exact little-endian payload of one 2D GGML type 41 tensor. The caller must supply the file range and logical shape with GGUF dimension 0 as columns and dimension 1 as rows. The [GGUF directory reader](GGUF.md) provides both from a validated file. Model execution is a separate milestone.
 
 Each contiguous group of 128 columns takes 18 bytes. A binary16 scale precedes 16 sign bytes. Bit 0 of the first sign byte controls column 0. A set bit yields +d and an unset bit yields −d. Rows must be a nonzero multiple of 128 columns wide. The scale can be any finite binary16 value. The implementation rejects NaNs and infinities. A borrowed matrix view retains the single raw layout and validates dimensions, length and scale fields before use.
 

@@ -9,3 +9,4 @@
 - Avoid unsafe unless necessary, with safety invariant and test; avoid hidden allocations, unbounded sizes, and runtime dependencies in core.
 - No model files or credentials in Git. Verify third-party licenses and do not claim GGUF compatibility from internal synthetic layouts.
 - Keep PRs focused and update status and documentation with test evidence.
+- Follow the branch names and the correction cycle in [CONTRIBUTING.md](../../CONTRIBUTING.md): no commit on main, no correction pushed to a feature under review.

@@ -4,7 +4,11 @@
 
 - Name selected by PO: TacosGPU. The public repository is jeremienunez/tacosGPU. The project license remains undecided.
 - Rust 1.81+, edition 2021, no runtime dependency for core, no unsafe in initial slice.
-- Internal weight formats intentionally separate from model file formats. Q1Matrix handles the interleaved Q1_0 payload. File-level GGUF parsing remains separate.
+- Internal weight formats intentionally separate from model file formats. Q1Matrix handles the interleaved Q1_0 payload. `Gguf` validates a GGUF v3 directory and locates payloads ([contract](GGUF.md)).
+- The GGUF reader keeps its own `GgufError`, takes its index from the caller instead of allocating, and requires the back-to-back tensor layout upstream writes. It accepts a restricted subset on purpose: version 3, little-endian, F32, F16 and Q1_0.
+- `rustfmt.toml` sets `use_small_heuristics = "Max"`, the closest to the existing dense style. Only the GGUF files follow it so far; the older files wait for TG-003.
+- CI runs the core tests as `wasm32-wasip1` under Node.js to cover a 32-bit `usize`. [wasi_runner.mjs](../scripts/wasi_runner.mjs) gives the test program no directory and no environment.
+- A code file holds at most 200 lines, very long test files excepted; [check_layout.py](../scripts/check_layout.py) refuses a longer one. The GGUF reader is a folder of eleven files for that reason. Three older files are held at their length until TG-003. CI runs the check on both Linux runners.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -14,20 +18,25 @@
 python3 scripts/check_bdd.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
+python3 scripts/check_layout.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
+cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
 cargo fmt --all
 cargo clippy --workspace --all-targets
 rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown
 cargo check -p tacosgpu-core --target aarch64-unknown-linux-gnu
 cargo check -p tacosgpu-core --target wasm32-unknown-unknown
+rustup target add wasm32-wasip1
+CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/scripts/wasi_runner.mjs" \
+  cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
 ```
 
-Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exercise ARM64 and x86-64. The WASM job checks compilation only. Mobile operation requires device tests. Do not put Rust tests in green status until the actual cargo suite passes. [Baseline CI](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed at `5c45f09`; formatting and lint still need evidence. Follow the [ICM stage gates](../icm/CONTEXT.md) and [agent changelog](../CHANGELOG.md).
+Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exercise ARM64 and x86-64. One WASM job checks compilation for `wasm32-unknown-unknown`. Another runs the core tests as `wasm32-wasip1` under Node.js, outside any browser. Mobile operation requires device tests. Do not put Rust tests in green status until the actual cargo suite passes. [Baseline CI](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed at `5c45f09`; formatting and lint still need evidence. Follow the [ICM stage gates](../icm/CONTEXT.md) and [agent changelog](../CHANGELOG.md).
 
 ## Next issues (ordered)
 
-1. Bounded GGUF parsing and Q1_0 payload selection, then actual model tests.
+1. Actual model tests: read the pinned GGUF with the reader and compare it with a reference (G01).
 2. Pin model and reference runtime; establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
 3. Check formatting/lint and keep CI green.
 4. Implement embedding, RMSNorm, RoPE, GQA and SwiGLU with numerical fixtures.

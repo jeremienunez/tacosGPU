@@ -1,0 +1,2 @@
+# Keep short structures, calls and chains on one line, as the code already does.
+use_small_heuristics = "Max"

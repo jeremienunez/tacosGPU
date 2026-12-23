@@ -13,7 +13,7 @@ def dot_planes(w, a, binary):
     positive = sum((x == 1) << i for i, x in enumerate(w))
     negative = 0 if binary else sum((x == -1) << i for i, x in enumerate(w))
     result = sum(
-        ((plane & positive).bit_count() - (plane & negative).bit_count())
+        (bin(plane & positive).count("1") - bin(plane & negative).count("1"))
         * (-128 if p == 7 else 1 << p)
         for p, plane in enumerate(planes)
     )
@@ -81,3 +81,11 @@ sums = [sum(decode_q1_block(struct.pack("<e", d) + bytes([bits] * 16)))
         for d, bits in [(0.5, 255), (2.0, 0), (1.0, 0), (0.25, 255)]]
 assert [sum(sums[:2]), sum(sums[2:])] == [-192.0, -96.0]
 print("Q1_0 Python oracle: 65,536 FP16 encodings and two projection fixtures passed.")
+
+
+# The GGUF oracle has its own files: oracle_gguf_fixture.py writes the reference
+# file, oracle_gguf.py reads it back and pins the figures. It reuses the block
+# decoder above.
+import oracle_gguf
+
+oracle_gguf.check(decode_q1_block)

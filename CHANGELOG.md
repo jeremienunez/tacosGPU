@@ -8,6 +8,159 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — Check accented paths against the 200-line limit
+
+[PR #4](https://github.com/jeremienunez/tacosGPU/pull/4) corrects `aa54dee` from [PR #3](https://github.com/jeremienunez/tacosGPU/pull/3).
+The [regression test](scripts/tests/test_layout.py) failed on `ed1f6e1` and passed locally
+with NUL-separated Git paths. Recheck [PR #1](https://github.com/jeremienunez/tacosGPU/pull/1) after merging the correction.
+
+## 2026-12-23 — GGUF reader split under the 200-line rule
+
+- **Changed** — the owner asked for at most 200 lines per code file, very long
+  test files excepted, and for names a reader who does not program can follow
+  (rule text in [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2)). The [reader](crates/tacosgpu-core/src/gguf/)
+  was one file of 761 lines; it is now a folder of eleven files of 19 to 153
+  lines, listed in its `mod.rs`. [check_oracle.py](scripts/check_oracle.py)
+  drops from 256 to 91 lines: the GGUF [writer](scripts/oracle_gguf_fixture.py)
+  and [reader](scripts/oracle_gguf.py) each have a file.
+- **Added** — [check_layout.py](scripts/check_layout.py) refuses a code file
+  over 200 lines. Test folders are exempt; `matrix.rs`, `research/edge/lab.rs`
+  and `research/edge/model_probe.py` are held at their length until TG-003.
+- **No change of behavior** — the lines are moved unchanged. Only the
+  visibility the split needs, the imports and one comment differ. `lib.rs`
+  and the tests are untouched.
+- **Applied** — second correction of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1): branch
+  `correction/tg-001-gguf-reader/pr-1-02`, cut from the feature at `83b850a`,
+  proposed as [pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3). Commits `aa54dee` (check, failing first),
+  `9402b46` (reader), `f970e6f` (oracle), `598dfa2` (links and commands).
+- **Evidence** — [CI run 51444651744](https://github.com/jeremienunez/tacosGPU/actions/runs/51444651744) for `598dfa2`: 26 mapped tests on
+  x86-64, on native ARM64 and as WASM32 under WASI. Local runs are in the
+  [validation record](icm/runs/s1-gguf-parser/03-validation.md).
+- **In CI** — the `test` job runs `check_layout.py` since `9e26b6b`;
+  [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307) passed with it on both runners.
+- **Order kept** — pull request 2 was merged into the feature first (`66a7792`)
+  and this branch was brought up to date with it (`2bf78cc`). The conflicts
+  were in this file, the backlog and two TG-001 records, none in code.
+- **Next** — merge pull request 3 into the feature, run the validations of pull
+  request 1 again; the merge into `main` is the owner's decision. Then TG-002
+  on a new feature branch.
+
+## 2026-12-23 — File and folder layout rule
+
+- **Changed** — the owner added a layout rule to the convention:
+  folders and files named in plain words after what they hold, readable by
+  someone who does not program, and at most 200 lines per code file, very long
+  test files excepted. Full text in [CONTRIBUTING.md](CONTRIBUTING.md), summary
+  in [AGENTS.md](AGENTS.md). Same correction branch and same
+  [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2).
+- **Scope chosen** — the limit counts code (Rust sources, scripts, workflows).
+  Documents, records and data are not counted. The owner can widen it.
+- **Not compliant yet** — from TG-001: `crates/tacosgpu-core/src/gguf.rs` (761
+  lines) and `scripts/check_oracle.py` (256), to be split on
+  `correction/tg-001-gguf-reader/pr-1-02`. Older code: `matrix.rs` (258),
+  `research/edge/lab.rs` (239) and `research/edge/model_probe.py` (267), listed
+  under TG-003 in the [TODO](TODO.md).
+- **Evidence** — documentation only. Registry, ICM and whitespace checks passed
+  locally.
+- **Next** — split the GGUF reader into a folder of small files on the second
+  correction branch, without changing its behavior.
+
+## 2026-12-23 — Branch convention and correction cycle
+
+- **Changed** — [CONTRIBUTING.md](CONTRIBUTING.md) sets the branch names
+  `feature/<task-id>-<feature-name>` and `correction/<task-id>-<feature-name>/pr-<id>`,
+  the eight-step correction cycle and the engineering rules the owner asked for
+  in the review of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
+  [AGENTS.md](AGENTS.md) carries the mandatory summary. The context map, the
+  README, the shared engineering rules and the delivery contract point to it.
+  `check_icm.py` checks the links of the new file.
+- **Applied** — this change is the first correction branch,
+  `correction/tg-001-gguf-reader/pr-1`, cut from the feature branch at `83b850a`
+  and proposed as [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2) into
+  `feature/tg-001-gguf-reader`. Commits `2aa5b74` (convention) and `f9c2d55`
+  (link check).
+- **History kept** — the earlier review fixes, `438b286` and `83b850a`, went
+  straight to the feature branch before the convention existed. They are not
+  rewritten.
+- **Evidence** — documentation and one checker line, no Rust change. Registry,
+  ICM and whitespace checks passed locally. The CI run is on pull request 2.
+- **Next** — the owner reviews pull request 2. Then merge it into the feature
+  branch, run the validations of pull request 1 again and merge the feature into
+  `main`. TG-002 starts on its own `feature/tg-002-…` branch after that.
+
+## 2026-12-23 — TG-001 review fixes: element count bound and WASM32 test run
+
+- **Changed** — the five points of the owner's review of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
+  The [reader](crates/tacosgpu-core/src/gguf/) refuses a shape whose element
+  count leaves `i64`, as `gguf.cpp` does at `868803eb`. G02 cuts its oversized
+  values at the end of a tensor-less directory. [check_bdd.py](scripts/check_bdd.py)
+  refuses a test name defined twice. The README counters read 26, 13 and 39.
+  CI gains `wasm-test`, which runs the core tests as `wasm32-wasip1` with
+  [wasi_runner.mjs](scripts/wasi_runner.mjs).
+- **Why** — a Q1_0 shape of 2^63 elements or more passed `parse_directory`,
+  because its packed bytes fit a 64-bit `usize`. One G02 case read the tensor
+  entries as string elements and returned `StringTooLong` on WASM32.
+- **Evidence** — [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451)
+  for `438b286`: 26 mapped tests on x86-64, on native ARM64 and as WASM32 under
+  Node.js, plus the unchanged compilation check. Both defects were reproduced
+  before the fix. Details and local runs, the minimum Rust version included, are
+  in the [validation record](icm/runs/s1-gguf-parser/03-validation.md).
+- **Limits** — the pull request is open, not merged. The WASM32 run is WASI under
+  Node.js, not a browser. With a limit lifted to `usize::MAX`, a 32-bit target
+  reports the limit's error where a 64-bit one reports `Truncated`; the
+  [contract](docs/GGUF.md) says so. G01 stays planned.
+- **Next** — after the merge, cut a new branch from `main` and scope TG-002's
+  model work as a new run (pinned tokenizer and reference runtime, full-file
+  read, G01).
+
+## 2026-12-23 — TG-001 validated on ARM64, in review as pull request 1
+
+- **Changed** — status only. [Gate 03](icm/runs/s1-gguf-parser/03-validation.check.md)
+  passes and the [delivery record](icm/runs/s1-gguf-parser/04-delivery.md) is
+  written. TODO, BDD matrix, README and development notes follow. No code change
+  since `c870e3f`.
+- **Evidence** — [CI run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015)
+  for `efc96b4`: registry, oracle, ICM, 26 mapped tests, release builds and
+  benchmark smoke runs on x86-64 and native ARM64, and WASM32 compilation.
+- **Limits** — [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) is open,
+  not merged. G01 stays planned. WASM32 is compiled, not executed, and no 32-bit
+  target ran the tests. Five older Rust files still differ from `cargo fmt`.
+- **Next** — scope TG-002's model work as a new run: pin the tokenizer and a
+  reference runtime revision, read the whole pinned file with `Gguf::parse`
+  after its SHA-256 check, and compare shapes, offsets, types and scales with
+  the reference (G01). The owner still has to choose the project license.
+
+## 2026-12-23 — TG-001 bounded GGUF v3 reader (local branch, no CI run yet)
+
+- **Changed** — [reader](crates/tacosgpu-core/src/gguf/) and its
+  [contract](docs/GGUF.md). `Gguf::parse` validates a whole file and
+  `Gguf::parse_directory` its first bytes. Both take caller-set limits and return
+  typed errors. Tensors are found by name and lend their F32, F16 or Q1_0 bytes;
+  a Q1_0 tensor opens as the existing `Q1Matrix`. Scenarios
+  [G02 to G10](features/gguf.feature) run as [nine tests](crates/tacosgpu-core/tests/gguf.rs).
+  The [oracle](scripts/check_oracle.py) rebuilds the reference file with its own writer.
+- **Decisions** — the caller lends the index, one `usize` per pair and per tensor,
+  so the core still allocates nothing. `GgufError` is separate from the kernel
+  `Error`. The accepted subset is narrower than llama.cpp `868803eb`: version 3,
+  UTF-8, rank 1 to 4, three tensor types, payloads laid back to back.
+  [rustfmt.toml](rustfmt.toml) is new and applied to the new files only.
+  [gguf_directory](crates/tacosgpu-core/examples/gguf_directory.rs) is a development
+  example outside the original scope. The oracle now also runs on Python 3.9 and
+  the registry reads every file in `tests/`.
+- **Evidence** — [validation record](icm/runs/s1-gguf-parser/03-validation.md) for
+  `c870e3f` on one Linux x86-64 machine: registry, oracle, 26 mapped tests with
+  cargo 1.95.0 and 1.81.0, Clippy, release build, benchmark smoke runs and WASM32
+  compilation all passed. 28 single-point alterations of the reader each fail a
+  scenario. Read from its first 7 MiB, the pinned Bonsai directory lists 310
+  tensors, requires exactly the pinned file size and agrees with the 308 lab offsets.
+- **Limits** — native ARM64 has not run, so
+  [gate 03](icm/runs/s1-gguf-parser/03-validation.check.md) is `fail` and there is
+  no delivery record. Fixtures are synthetic. G01 stays planned: no payload, scale
+  or tokenizer of the real model was checked. Five older Rust files still differ
+  from `cargo fmt` (TG-003).
+- **Next** — push `feature/tg-001-gguf-reader`, read the x86-64, ARM64 and WASM
+  jobs of its CI run, then update gate 03 and write `04-delivery.md`.
+
 ## 2026-12-23 — LaTeX research reports
 
 - **Changed** — [article sources](research/edge/paper/), figures generated from

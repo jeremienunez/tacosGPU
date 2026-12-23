@@ -24,18 +24,34 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 
 ## Now — P0: complete S0 and S1
 
-### TG-001 · GGUF v3 reader (active)
-[Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G01/G02.
+### TG-001 · GGUF v3 reader (validated, [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) open)
+[Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G02–G10; [reader contract](docs/GGUF.md).
+Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451).
 
-- [ ] Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
-- [ ] Read metadata and tensor directory with checked limits, offsets and alignment.
-- [ ] Reject truncation, invalid UTF-8, duplicate names/keys, overlapping ranges,
+- [x] Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
+- [x] Read metadata and tensor directory with checked limits, offsets and alignment.
+- [x] Reject truncation, invalid UTF-8, duplicate names/keys, overlapping ranges,
   invalid dimensions, unsupported types and arithmetic overflow.
-- [ ] Select an actual Q1_0 tensor payload and pass it to the existing Q1Matrix;
+- [x] Select an actual Q1_0 tensor payload and pass it to the existing Q1Matrix;
   support the reference path's required F32/F16 tensors without conflating formats.
-- [ ] Add synthetic valid/adversarial BDD fixtures and independent expectations;
+- [x] Add synthetic valid/adversarial BDD fixtures and independent expectations;
   preserve G01 as planned until a pinned real model is loaded.
-- [ ] Verify on x86-64, ARM64 and WASM compilation; record results in agent handoff.
+- [x] Verify on x86-64, ARM64 and WASM compilation; record results in agent handoff.
+- [x] Owner's review: bound the element count as upstream does, make the hostile
+  fixture independent of the `usize` width, refuse duplicate test names, run the
+  core tests as WASM32 under WASI in CI.
+- [x] Owner's review: write the branch names and the correction cycle in
+  [CONTRIBUTING](CONTRIBUTING.md) and AGENTS, merged as [correction pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2).
+- [x] Owner's request: file and folder layout rule (plain names, at most 200
+  lines per code file, long tests excepted) in CONTRIBUTING and AGENTS, in the
+  same correction pull request 2.
+- [x] Owner's request: no code file over 200 lines. The reader is a folder of
+  eleven files and the oracle is split, proposed as [correction pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3);
+  [check_layout.py](scripts/check_layout.py) refuses a longer file.
+- [x] Run `check_layout.py` in CI: [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307).
+- [x] Test the 200-line limit on tracked and untracked accented filenames in [PR #4](https://github.com/jeremienunez/tacosGPU/pull/4).
+- [ ] Run the validations of pull request 1 again once all corrections are in
+  the feature branch, then merge the feature into `main` (owner's decision).
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.
@@ -44,12 +60,19 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 - [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [ ] Exercise the actual pinned GGUF directory and close G01 only on evidence.
+  A first directory-only read of the pinned file agreed with the lab offsets
+  ([record](icm/runs/s1-gguf-parser/03-validation.md)); scales, tokenizer and a full-file read remain.
 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 
 ### TG-003 · Toolchain hygiene
 - [ ] Check formatting and Clippy on a Rust runner; fix failures separately.
+  Clippy is clean locally at TG-001. `cargo fmt --check` still differs in five
+  files that predate [rustfmt.toml](rustfmt.toml).
 - [ ] Establish CI regression gates without adding runtime dependencies.
+- [ ] Bring the code that predates the [layout rule](CONTRIBUTING.md) under 200
+  lines: `crates/tacosgpu-core/src/matrix.rs` (258), `research/edge/lab.rs` (239),
+  `research/edge/model_probe.py` (267). [check_layout.py](scripts/check_layout.py) holds them at that length meanwhile.
 
 ## Next — P0: reference inference (S2)
 
@@ -85,6 +108,7 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 ## Updating this backlog
 
 Take the highest unblocked task; read its PO and BDD requirements; scope a run
-using [ICM](icm/CONTEXT.md). Check a box only when its acceptance evidence is linked
+using [ICM](icm/CONTEXT.md). Work on a `feature/<task-id>-<feature-name>` branch and
+follow the [correction cycle](CONTRIBUTING.md) when a pull request is refused, and its file layout rule. Check a box only when its acceptance evidence is linked
 in the agent [changelog](CHANGELOG.md). Record a blocker rather than declaring
 a feature complete. Do not equate synthetic benchmarks with model throughput.
