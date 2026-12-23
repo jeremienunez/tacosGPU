@@ -74,6 +74,22 @@ The owner's [review](https://github.com/jeremienunez/tacosGPU/pull/1) of `3ad6c3
   compilation check for `wasm32-unknown-unknown` is kept. The
   [validation contract](../../03_validation/CONTEXT.md) lists the new run.
 
+A sixth item of the same review asked for a branch convention and a
+correction cycle. [CONTRIBUTING.md](../../../CONTRIBUTING.md) and
+[AGENTS.md](../../../AGENTS.md) now state them, and `check_icm.py` checks the
+links of the new file. This change is the first to follow the cycle: branch
+`correction/tg-001-gguf-reader/pr-1`, cut from the feature branch at
+`83b850a`, proposed as [pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2) into the feature branch.
+The five earlier fixes (`438b286`) were pushed to the feature branch directly,
+before the convention was written, and stay as they are.
+
+The owner then added a file and folder layout rule to the same convention:
+plain names a reader who does not program can follow, and at most 200 lines
+per code file, very long test files excepted. It is written in the same two
+files, on the same correction branch. The reader of this run, `gguf.rs`, has
+761 lines and `check_oracle.py` has 256: both are split on a second correction
+branch, `correction/tg-001-gguf-reader/pr-1-02`, without a change of behavior.
+
 ## Known limitations
 
 No big-endian file, GGUF v2, split file or other tensor type. F32 and F16

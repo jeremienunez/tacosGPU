@@ -9,7 +9,7 @@
 Review the diff, update only evidenced status, record decisions and limitations.
 Prepend the agent changelog entry. Link test evidence and the next concrete task.
 Do not declare a release or product milestone without its own gates.
-Publish through the authorized Git workflow; no force push, no credentials.
+Publish through the [branch workflow](../../CONTRIBUTING.md); no force push, no credentials.
 
 ## Outputs
 Updated status documents and `runs/<run-id>/04-delivery.md`.

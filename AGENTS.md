@@ -21,6 +21,37 @@ is correctness, bounded memory and measured performance on small ARM devices and
 - Do not commit credentials, model weights, raw prompts or large run artifacts.
 - Do not rewrite unrelated code or introduce dependencies without justification.
 
+## Branches and correction cycle
+
+Mandatory. [CONTRIBUTING.md](CONTRIBUTING.md) is the full text.
+
+- A feature lives on `feature/<task-id>-<feature-name>`, for example
+  `feature/tg-001-gguf-reader`. Never commit on `main`.
+- Never push a correction to a feature branch that is under review. When a
+  pull request is refused or its validations fail, create
+  `correction/<task-id>-<feature-name>/pr-<id>` from the feature branch, for
+  example `correction/tg-001-gguf-reader/pr-1`. Later rounds end in `-02`, `-03`.
+- Order of work: regression tests that reproduce the problems, then the
+  corrections, then a correction pull request that targets the feature branch.
+  Once its tests and review are validated, merge it into the feature, run the
+  validations of the initial pull request again, and merge the feature into
+  `main` only after complete validation.
+- One branch per logical scope of correction. Atomic Conventional Commits.
+  No refactoring unrelated to the correction.
+- Cross-reference pull requests and commits, and keep the history of
+  validations and failures in the ICM records.
+
+## File and folder layout
+
+Mandatory. [CONTRIBUTING.md](CONTRIBUTING.md) is the full text.
+
+- Name folders and files in plain words after what they hold, so that a reader
+  who does not program can find their way: one subject per folder, one role
+  per file.
+- A code file holds at most 200 lines; very long test files are the only
+  exception. Split a longer file by role into a folder named after its subject,
+  and list its files in the folder's entry file.
+
 ## Mathematical and R&D reports
 
 Prefer LaTeX with BibTeX for the full report and a linked Markdown synopsis for
