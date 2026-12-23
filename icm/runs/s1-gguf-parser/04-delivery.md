@@ -17,6 +17,8 @@ owner's review) and the commit that carries this version of the record.
 - Added by the file layout rule, as [pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3) into the feature
   branch: the reader as a folder of eleven files, the oracle in three files,
   and [check_layout.py](../../../scripts/check_layout.py).
+- [PR #4](https://github.com/jeremienunez/tacosGPU/pull/4) adds the accented path
+  [regression test](../../../scripts/tests/test_layout.py) to both Linux CI jobs.
 - Evidence: [validation record](03-validation.md) and [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451)
   on x86-64, native ARM64 and WASM32 under WASI.
 - Status updated: [TODO](../../../TODO.md), [BDD matrix](../../../docs/BDD.md),

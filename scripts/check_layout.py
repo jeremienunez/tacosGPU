@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Refuse a code file longer than 200 lines; very long test files are exempt."""
+import os
 import pathlib
 import subprocess
 
@@ -24,11 +25,12 @@ def is_test(path):
 
 
 listed = subprocess.run(
-    ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-    cwd=ROOT, check=True, capture_output=True, text=True,
-).stdout.splitlines()
+    ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    cwd=ROOT, check=True, capture_output=True,
+).stdout.split(b"\0")
 checked, too_long = 0, []
-for name in sorted(set(listed)):
+for raw in sorted(set(listed) - {b""}):
+    name = os.fsdecode(raw)
     path = pathlib.Path(name)
     if not (ROOT / path).is_file() or not is_code(path) or is_test(path):
         continue

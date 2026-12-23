@@ -20,6 +20,7 @@ jobs:
       - run: python3 scripts/check_oracle.py
       - run: python3 scripts/check_icm.py
       - run: python3 scripts/check_layout.py
+      - run: python3 scripts/tests/test_layout.py
       - run: cargo test --workspace --locked --offline
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary
