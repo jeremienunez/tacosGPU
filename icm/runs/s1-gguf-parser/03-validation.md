@@ -3,7 +3,8 @@
 Tested revisions, 2026-12-23, branch `feature/tg-001-gguf-reader`: `c870e3f`
 on one local machine, then `efc96b4` on GitHub runners. `efc96b4` adds this
 record and status documents to `c870e3f`. The Rust sources, tests and
-scripts are the same in both.
+scripts are the same in both. The owner's review then asked for changes:
+[the last section](#review-fixes-438b286) covers `438b286`, which carries them.
 
 ## CI on native runners
 
@@ -85,8 +86,47 @@ nothing was compared with a reference runtime.
 
 ## Gaps
 
-- WASM32 is compiled, not executed. No 32-bit target ran the tests, so the
-  `SizeOverflow` paths specific to a 32-bit `usize` are unexecuted.
+- WASM32 runs under WASI with Node.js only. No browser executed the core,
+  and no 32-bit ARM target ran the tests.
 - No fuzzing beyond the exhaustive prefix and single-byte sweeps of one file.
 - `cargo fmt --all --check` still reports five files that predate
   `rustfmt.toml`. The new files and `lib.rs` are clean.
+
+## Review fixes, `438b286`
+
+The [review](https://github.com/jeremienunez/tacosGPU/pull/1) of `3ad6c3d` reported a G02 failure on WASM32 and a missing
+bound on the element count. Both were reproduced before any change:
+
+- Built for `wasm32-wasip1` and run under Node.js, `bdd_g02` failed at the
+  string-array case with `StringTooLong` where the test expected `Truncated`.
+  The 17 older scenarios passed. A panic aborts on that target, so the
+  eight other GGUF tests did not run in that attempt.
+- With the reader of `3ad6c3d` and the new regression cases, on x86-64,
+  `parse_directory` accepted a Q1_0 tensor of shape [128, 2^56], whose 2^63
+  elements leave `int64` while its packed bytes fit a 64-bit `usize`.
+
+[CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451) of `Core correctness` passed for `438b286` with
+rustc 1.100.1, and so did the [pull-request run](https://github.com/jeremienunez/tacosGPU/actions/runs/51441483364).
+
+| Job | Result |
+|---|---|
+| `test (ubuntu-24.04)`, x86-64 | registry, oracle, ICM, 17 + 9 mapped tests, 1 benchmark test, 1 doctest, release build and both smoke runs passed |
+| `test (ubuntu-24.04-arm)`, native aarch64 | same steps and counts, all passed |
+| `wasm-check` | the core compiled for `wasm32-unknown-unknown` |
+| `wasm-test`, new | 17 + 9 mapped tests and the doctest passed as `wasm32-wasip1` under Node.js 22.23.5 |
+
+Local runs on the same tree, Linux x86-64:
+
+- The whole list of the first section again: registry, oracle, ICM, tests
+  with cargo 1.95.0 and with 1.81.0, Clippy without warning, release build,
+  both smoke runs, `wasm32-unknown-unknown` compilation, `git diff --check`.
+- `cargo test -p tacosgpu-core --target wasm32-wasip1` under Node.js 26.15.1:
+  17 + 9 mapped tests and the doctest passed.
+- With the element count multiplied without a check, started at zero, or a
+  zero dimension let through, G02 or G07 fails each time.
+- On a throwaway copy with the nine GGUF tests repeated in a third file, 35
+  definitions for 26 names, `check_bdd.py` now exits with an error that lists
+  the nine names. It also still refuses a test that no scenario maps.
+
+No dependency and no `unsafe` were added. The reader gained one checked
+multiplication per dimension.

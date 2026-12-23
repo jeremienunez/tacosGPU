@@ -8,6 +8,31 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-23 — TG-001 review fixes: element count bound and WASM32 test run
+
+- **Changed** — the five points of the owner's review of [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
+  The [reader](crates/tacosgpu-core/src/gguf.rs) refuses a shape whose element
+  count leaves `i64`, as `gguf.cpp` does at `868803eb`. G02 cuts its oversized
+  values at the end of a tensor-less directory. [check_bdd.py](scripts/check_bdd.py)
+  refuses a test name defined twice. The README counters read 26, 13 and 39.
+  CI gains `wasm-test`, which runs the core tests as `wasm32-wasip1` with
+  [wasi_runner.mjs](scripts/wasi_runner.mjs).
+- **Why** — a Q1_0 shape of 2^63 elements or more passed `parse_directory`,
+  because its packed bytes fit a 64-bit `usize`. One G02 case read the tensor
+  entries as string elements and returned `StringTooLong` on WASM32.
+- **Evidence** — [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451)
+  for `438b286`: 26 mapped tests on x86-64, on native ARM64 and as WASM32 under
+  Node.js, plus the unchanged compilation check. Both defects were reproduced
+  before the fix. Details and local runs, the minimum Rust version included, are
+  in the [validation record](icm/runs/s1-gguf-parser/03-validation.md).
+- **Limits** — the pull request is open, not merged. The WASM32 run is WASI under
+  Node.js, not a browser. With a limit lifted to `usize::MAX`, a 32-bit target
+  reports the limit's error where a 64-bit one reports `Truncated`; the
+  [contract](docs/GGUF.md) says so. G01 stays planned.
+- **Next** — after the merge, cut a new branch from `main` and scope TG-002's
+  model work as a new run (pinned tokenizer and reference runtime, full-file
+  read, G01).
+
 ## 2026-12-23 — TG-001 validated on ARM64, in review as pull request 1
 
 - **Changed** — status only. [Gate 03](icm/runs/s1-gguf-parser/03-validation.check.md)

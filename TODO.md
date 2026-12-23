@@ -24,9 +24,9 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 
 ## Now — P0: complete S0 and S1
 
-### TG-001 · GGUF v3 reader (review fixes on [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) awaiting CI)
+### TG-001 · GGUF v3 reader (validated, [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) open)
 [Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G02–G10; [reader contract](docs/GGUF.md).
-Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI run 51437360015](https://github.com/jeremienunez/tacosGPU/actions/runs/51437360015).
+Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451).
 
 - [x] Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
 - [x] Read metadata and tensor directory with checked limits, offsets and alignment.
@@ -37,6 +37,9 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [x] Add synthetic valid/adversarial BDD fixtures and independent expectations;
   preserve G01 as planned until a pinned real model is loaded.
 - [x] Verify on x86-64, ARM64 and WASM compilation; record results in agent handoff.
+- [x] Owner's review: bound the element count as upstream does, make the hostile
+  fixture independent of the `usize` width, refuse duplicate test names, run the
+  core tests as WASM32 under WASI in CI.
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.
