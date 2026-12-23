@@ -5,13 +5,16 @@
 
 mod matrix;
 mod memory;
+mod q1;
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 pub use memory::MemoryPlan;
+pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
 
 /// Typed failures: no allocation or panic is necessary on malformed input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
     InvalidShape,
+    RowOutOfRange,
     SizeOverflow,
     InvalidLength,
     InvalidCode,

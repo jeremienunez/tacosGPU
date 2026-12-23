@@ -13,3 +13,17 @@ This is a deliberately small synthetic format for kernel experiments. It is not 
 - Popcount path: 8 planes encode activations as two's complement. Coefficients [1,2,4,8,16,32,64,-128]. Ternary dot is the signed count difference between positive and negative masks per plane. Binary dot = 2 × positive_dot − activation_sum. Both use the same group scaling order as integer reference.
 - Caller owns workspace/output; all dimensions and scales are validated. Numerical overflow returns NonFiniteOutput; partial outputs on overflow must be discarded.
 - No unsafe code or allocation in the core. MemoryPlan totals component estimates via checked arithmetic; admission is not a guarantee of OS/GPU capacity.
+
+## Interleaved GGML Q1_0 payload
+
+`Q1Matrix` accepts the exact little-endian payload of one 2D GGML type 41 tensor. The caller must supply the file range and logical shape with GGUF dimension 0 as columns and dimension 1 as rows. File parsing and model execution are separate milestones.
+
+Each contiguous group of 128 columns takes 18 bytes. A binary16 scale precedes 16 sign bytes. Bit 0 of the first sign byte controls column 0. A set bit yields +d and an unset bit yields −d. Rows must be a nonzero multiple of 128 columns wide. The scale can be any finite binary16 value. The implementation rejects NaNs and infinities. A borrowed matrix view retains the single raw layout and validates dimensions, length and scale fields before use.
+
+`decode_row` fills the caller's row buffer. `gemv_f32` accumulates directly from the packed blocks in column order. The Q11–Q14 tests exercise synthetic inputs. Results against model weights still require a separate comparison.
+
+Pinned upstream ggml-org/llama.cpp references
+
+- [Tensor type](https://github.com/ggml-org/llama.cpp/blob/868803eb50d0c014f8c68a6ab94a877e90920416/ggml/include/ggml.h#L260)
+- [Block definition](https://github.com/ggml-org/llama.cpp/blob/868803eb50d0c014f8c68a6ab94a877e90920416/ggml/src/ggml-common.h#L198-L203)
+- [Element ordering and dequantization](https://github.com/ggml-org/llama.cpp/blob/868803eb50d0c014f8c68a6ab94a877e90920416/ggml/src/ggml-quants.c#L422-L441)

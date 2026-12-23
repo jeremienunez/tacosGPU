@@ -16,6 +16,10 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | Q08 | NonFiniteInput / NonFiniteOutput / InvalidScale | Rust test written |
 | Q09 | exact parity across 72 matrix configurations | Rust test written |
 | Q10 | 3, 0, -128 on reused workspace | Rust test written |
+| Q11 | Q1_0 signs at indices 0, 7, 8, 127 and projection -60 | Rust test written |
+| Q12 | multi-block projection [-192, -96] | Rust test written |
+| Q13 | reject invalid sizes, FP16 NaNs/infinities, out-of-range rows | Rust test written |
+| Q14 | preserve signed zeros, subnormals and finite extreme scales | Rust test written |
 | M01 | 800-byte plan admitted at exactly 800 | Rust test written |
 | M02 | 500 bytes refused at budget 499 | Rust test written |
 | M03 | SizeOverflow | Rust test written |

@@ -179,3 +179,87 @@ fn bdd_m03_size_overflow() {
     assert_eq!(plan.total_bytes(), Err(Error::SizeOverflow));
     assert_eq!(plan.admit(usize::MAX), Err(Error::SizeOverflow));
 }
+
+use tacosgpu_core::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
+
+#[test]
+fn bdd_q11_q1_block_layout() {
+    let mut data = [0_u8; 18];
+    data[..2].copy_from_slice(&[0x00, 0x38]);
+    data[2] = 0x81;
+    data[3] = 0x01;
+    data[17] = 0x80;
+    let matrix = Q1Matrix::new(1, 128, &data).unwrap();
+    let mut weights = [0.0; 128];
+    matrix.decode_row(0, &mut weights).unwrap();
+    for (i, &value) in weights.iter().enumerate() {
+        let expected = if [0, 7, 8, 127].contains(&i) { 0.5 } else { -0.5 };
+        assert_eq!(value, expected, "weight {i}");
+    }
+    let mut y = [0.0];
+    matrix.gemv_f32(&[1.0; 128], &mut y).unwrap();
+    assert_eq!(y, [-60.0]);
+    let mut one_hot = [0.0; 128];
+    for i in 0..128 {
+        one_hot[i] = 1.0;
+        matrix.gemv_f32(&one_hot, &mut y).unwrap();
+        assert_eq!(y[0], weights[i], "projection {i}");
+        one_hot[i] = 0.0;
+    }
+}
+
+#[test]
+fn bdd_q12_q1_rows_and_scales() {
+    let mut data = Vec::new();
+    for (scale, bits) in [(0x3800_u16, 255_u8), (0x4000, 0), (0x3c00, 0), (0x3400, 255)] {
+        data.extend_from_slice(&scale.to_le_bytes());
+        data.extend_from_slice(&[bits; 16]);
+    }
+    assert_eq!(Q1Matrix::byte_len(2, 256), Ok(72));
+    let matrix = Q1Matrix::new(2, 256, &data).unwrap();
+    let mut y = [0.0; 2];
+    matrix.gemv_f32(&[1.0; 256], &mut y).unwrap();
+    assert_eq!(y, [-192.0, -96.0]);
+    let mut out = [0.0; 256];
+    matrix.decode_row(1, &mut out).unwrap();
+    assert_eq!(&out[..128], &[-1.0; 128]);
+    assert_eq!(&out[128..], &[0.25; 128]);
+}
+
+#[test]
+fn bdd_q13_q1_invalid_payload() {
+    assert_eq!(Q1Matrix::byte_len(1, 127), Err(Error::InvalidShape));
+    assert_eq!(Q1Matrix::byte_len(0, 128), Err(Error::InvalidShape));
+    assert_eq!(Q1Matrix::byte_len(usize::MAX, 128), Err(Error::SizeOverflow));
+    for len in [0, 1, 17, 19] {
+        assert_eq!(Q1Matrix::new(1, 128, &vec![0; len]).unwrap_err(), Error::InvalidLength);
+    }
+    for bad in [0x7c00_u16, 0xfc00, 0x7e00] {
+        let mut bytes = [0; 36];
+        bytes[18..20].copy_from_slice(&bad.to_le_bytes());
+        assert_eq!(Q1Matrix::new(1, 256, &bytes).unwrap_err(), Error::InvalidScale);
+    }
+    let matrix = Q1Matrix::new(1, 128, &[0; 18]).unwrap();
+    let mut out = [99.0; 128];
+    assert_eq!(matrix.decode_row(1, &mut out), Err(Error::RowOutOfRange));
+    assert_eq!(out, [99.0; 128]);
+    assert_eq!(matrix.gemv_f32(&[0.0; 127], &mut [0.0]), Err(Error::InvalidLength));
+    assert_eq!(matrix.gemv_f32(&[f32::NAN; 128], &mut [0.0]), Err(Error::NonFiniteInput));
+}
+
+#[test]
+fn bdd_q14_q1_half_edges() {
+    for (half, expected) in [
+        (0x0000_u16, 0x0000_0000_u32), (0x8000, 0x8000_0000),
+        (0x0001, 0x3380_0000), (0x03ff, 0x387f_c000),
+        (0x0400, 0x3880_0000), (0x7bff, 0x477f_e000),
+        (0xfbff, 0xc77f_e000), (0xbc00, 0xbf80_0000),
+    ] {
+        let mut bytes = [0xff; Q1_BYTES];
+        bytes[..2].copy_from_slice(&half.to_le_bytes());
+        let matrix = Q1Matrix::new(1, Q1_WEIGHTS, &bytes).unwrap();
+        let mut out = [0.0; Q1_WEIGHTS];
+        matrix.decode_row(0, &mut out).unwrap();
+        assert_eq!(out[0].to_bits(), expected, "scale {half:#06x}");
+    }
+}

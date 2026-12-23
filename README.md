@@ -13,12 +13,13 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | Synthetic binary and ternary GEMV, scalar F32 and int8 reference | Implemented; Rust tests pending |
 | Portable int8 bit-plane/popcount kernel | Implemented; Rust tests and performance validation pending |
 | Memory component ledger | Implemented; Rust tests pending |
-| Gherkin requirements and linked tests | 13 mapped, 14 planned; Rust runner not executed yet |
+| Gherkin requirements and linked tests | 17 mapped, 14 planned; Rust runner not executed yet |
 | Independent mathematical oracle and BDD registry check | Executed in Python |
-| GGUF / real Bonsai generation | Planned (not supported yet) |
+| GGML Q1_0 tensor payload | Borrowed block decoder and F32 projection written, Rust tests pending |
+| Full GGUF directory / Bonsai generation | Planned |
 | ARM NEON / WASM SIMD / WebGPU / Android / iOS | Planned |
 
-The two internal formats are **not GGUF Q1_0, PQ2_0 or BitNet layouts**. They are experimental packed matrices for isolated kernel development. This project does not currently generate language-model tokens or have validated mobile benchmarks.
+The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. Full GGUF loading, language-model generation and mobile measurements remain future work.
 
 ## Quick start (Rust 1.81+)
 
@@ -63,7 +64,7 @@ The core itself never allocates a GEMV output or scratch buffer.
 ## First milestones
 
 1. Confirm CI and run microbench on a real ARM CPU.
-2. Build strict GGUF parser and exact Q1_0 format adapter.
+2. Connect the Q1_0 view to a bounded GGUF directory parser.
 3. Implement reference Qwen3 dense operators and actual model golden logits.
 4. Benchmark NEON against scalar/popcount; preserve fallbacks.
 5. WASM SIMD, browser worker, then WebGPU.

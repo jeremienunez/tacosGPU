@@ -66,3 +66,31 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Étant donné un workspace réutilisé pour trois activations successives
     Quand je calcule les trois projections
     Alors les résultats sont 3, 0 et -128
+
+  @implemented @bdd_q11_q1_block_layout
+  Scénario: Lire un bloc GGML Q1_0 de 18 octets
+    Étant donné une échelle FP16 de 0,5 et les bits 0, 7, 8 et 127 à un
+    Quand je décode les 128 poids du bloc
+    Alors seuls ces quatre poids valent +0,5 et les autres valent -0,5
+    Et la projection sur un vecteur de uns vaut -60
+
+  @implemented @bdd_q12_q1_rows_and_scales
+  Scénario: Passer entre groupes et lignes sans mélanger les échelles
+    Étant donné deux lignes de deux blocs Q1_0 chacune
+    Et des poids constants +0,5 puis -2 et -1 puis +0,25
+    Quand je projette un vecteur de 256 uns
+    Alors le résultat exact est [-192, -96]
+    Et le décodage de la seconde ligne conserve ses deux échelles
+
+  @implemented @bdd_q13_q1_invalid_payload
+  Scénario: Refuser un bloc tronqué ou une échelle non finie
+    Étant donné un nombre de colonnes invalide, une taille incorrecte ou une échelle infinie ou NaN
+    Quand je valide une matrice Q1_0
+    Alors la vue est refusée avant le calcul avec une erreur typée
+    Et une ligne hors limites est également refusée sans écriture
+
+  @implemented @bdd_q14_q1_half_edges
+  Scénario: Préserver les échelles FP16 finies aux limites
+    Étant donné les motifs FP16 des zéros signés, des sous-normaux et des valeurs extrêmes
+    Quand je décode le premier poids positif du bloc
+    Alors les bits F32 correspondent à la conversion IEEE 754 de référence

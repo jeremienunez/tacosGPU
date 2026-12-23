@@ -4,7 +4,7 @@
 
 - Name selected by PO: TacosGPU. The public repository is jeremienunez/tacosGPU. The project license remains undecided.
 - Rust 1.81+, edition 2021, no runtime dependency for core, no unsafe in initial slice.
-- Internal weight formats intentionally separate from model file formats. Next adapter will follow pinned upstream GGUF and Q1_0 references.
+- Internal weight formats intentionally separate from model file formats. Q1Matrix handles the interleaved Q1_0 payload. File-level GGUF parsing remains separate.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -28,7 +28,7 @@ Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exe
 
 1. Execute CI; fix compile/lint/format issues if any.
 2. Establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
-3. GGUF parser bounds testing + Q1_0 adapter; pin and verify reference upstream format.
+3. Bounded GGUF parsing and Q1_0 payload selection, then actual model tests.
 4. Implement embedding, RMSNorm, RoPE, GQA and SwiGLU with numerical fixtures.
 5. Serialize model architecture, validate F32 dense generation against golden logits.
 6. Implement NEON microkernels and measure whether prepacking/bit planes pay.

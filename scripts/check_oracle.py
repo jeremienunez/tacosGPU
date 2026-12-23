@@ -41,3 +41,43 @@ assert .5 * dot_ref([1,-1,1,-1,1], [1,2,-3,4,.5]) == -3.75
 assert 2 * dot_ref([-1,1,-1,1,-1], [1,2,-3,4,.5]) == 15
 assert .25 * dot_ref([1,0,-1,1,0], [2,3,4,-2,7]) == -1
 print(f"Independent Python oracle: {count} signed/block cases + 5 golden expectations passed.")
+
+# Compare the Q1_0 scale conversion formula to Python's binary16 codec.
+# This oracle checks the formula independently of whether Rust can execute here.
+import math
+import struct
+
+
+def f32_bits(value):
+    return struct.unpack("<I", struct.pack("<f", value))[0]
+
+
+def q1_scale_bits(half):
+    sign = (half & 0x8000) << 16
+    exponent = (half >> 10) & 31
+    fraction = half & 0x03ff
+    if exponent == 31:
+        return None
+    if exponent == 0:
+        return sign | f32_bits(fraction / 2**24)
+    return sign | ((exponent + 112) << 23) | (fraction << 13)
+
+
+for half in range(1 << 16):
+    reference, = struct.unpack("<e", struct.pack("<H", half))
+    expected = f32_bits(reference) if math.isfinite(reference) else None
+    assert q1_scale_bits(half) == expected, hex(half)
+
+
+def decode_q1_block(payload):
+    scale, mask = struct.unpack("<e16s", payload)
+    return [scale if mask[i // 8] & (1 << (i % 8)) else -scale for i in range(128)]
+
+
+single = decode_q1_block(bytes([0, 0x38, 0x81, 1] + [0] * 13 + [128]))
+assert [i for i, value in enumerate(single) if value > 0] == [0, 7, 8, 127]
+assert sum(single) == -60.0
+sums = [sum(decode_q1_block(struct.pack("<e", d) + bytes([bits] * 16)))
+        for d, bits in [(0.5, 255), (2.0, 0), (1.0, 0), (0.25, 255)]]
+assert [sum(sums[:2]), sum(sums[2:])] == [-192.0, -96.0]
+print("Q1_0 Python oracle: 65,536 FP16 encodings and two projection fixtures passed.")
