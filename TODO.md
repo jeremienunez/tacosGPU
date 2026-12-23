@@ -40,10 +40,17 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [x] Owner's review: bound the element count as upstream does, make the hostile
   fixture independent of the `usize` width, refuse duplicate test names, run the
   core tests as WASM32 under WASI in CI.
+- [x] Owner's review: write the branch names and the correction cycle in
+  [CONTRIBUTING](CONTRIBUTING.md) and AGENTS, merged as [correction pull request 2](https://github.com/jeremienunez/tacosGPU/pull/2).
+- [x] Owner's request: file and folder layout rule (plain names, at most 200
+  lines per code file, long tests excepted) in CONTRIBUTING and AGENTS, in the
+  same correction pull request 2.
 - [x] Owner's request: no code file over 200 lines. The reader is a folder of
   eleven files and the oracle is split, proposed as [correction pull request 3](https://github.com/jeremienunez/tacosGPU/pull/3);
   [check_layout.py](scripts/check_layout.py) refuses a longer file.
 - [ ] Run `check_layout.py` in CI (needs a token with the `workflow` right).
+- [ ] Run the validations of pull request 1 again once both corrections are in
+  the feature branch, then merge the feature into `main` (owner's decision).
 
 ### TG-002 · Reproducible model / licensing / baseline (S0)
 - [ ] Owner selects project license; document compatible third-party licenses.
@@ -62,6 +69,9 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
   Clippy is clean locally at TG-001. `cargo fmt --check` still differs in five
   files that predate [rustfmt.toml](rustfmt.toml).
 - [ ] Establish CI regression gates without adding runtime dependencies.
+- [ ] Bring the code that predates the [layout rule](CONTRIBUTING.md) under 200
+  lines: `crates/tacosgpu-core/src/matrix.rs` (258), `research/edge/lab.rs` (239),
+  `research/edge/model_probe.py` (267). Consider a check that refuses a longer file.
 
 ## Next — P0: reference inference (S2)
 
@@ -97,6 +107,7 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 ## Updating this backlog
 
 Take the highest unblocked task; read its PO and BDD requirements; scope a run
-using [ICM](icm/CONTEXT.md). Check a box only when its acceptance evidence is linked
+using [ICM](icm/CONTEXT.md). Work on a `feature/<task-id>-<feature-name>` branch and
+follow the [correction cycle](CONTRIBUTING.md) when a pull request is refused, and its file layout rule. Check a box only when its acceptance evidence is linked
 in the agent [changelog](CHANGELOG.md). Record a blocker rather than declaring
 a feature complete. Do not equate synthetic benchmarks with model throughput.

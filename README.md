@@ -74,6 +74,7 @@ The core itself never allocates a GEMV output or scratch buffer.
 - [Agent changelog](CHANGELOG.md) — changes, decisions, validation, blockers and next action.
 - [Agent entry point](AGENTS.md) and [context map](CONTEXT.md) — task-specific routing.
 - [ICM](icm/CONTEXT.md) — four sequential gates and [active work](icm/active.md).
+- [Contributing](CONTRIBUTING.md) — branch names, correction cycle, engineering rules and file layout.
 
 ## Requirements & verification
 
