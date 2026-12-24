@@ -1,0 +1,47 @@
+{
+  "note": [
+    "Fixed inputs of the reference run, see docs/REFERENCE.md. Written for this project: no personal text.",
+    "special: true means that markers such as <|im_start|> are read as the model's special tokens.",
+    "new_tokens: the runtime evaluates the prompt and continues it greedily for that many tokens.",
+    "Without new_tokens the prompt is only cut into tokens."
+  ],
+  "prompts": [
+    {"name": "capital", "special": false, "new_tokens": 8,
+     "text": "The capital of France is"},
+    {"name": "french", "special": false, "new_tokens": 8,
+     "text": "Un, deux, trois, quatre, cinq,"},
+    {"name": "code", "special": false, "new_tokens": 8,
+     "text": "def add(a, b):\n    return"},
+    {"name": "one-token", "special": false, "new_tokens": 8,
+     "text": "Hello"},
+    {"name": "chat", "special": true, "new_tokens": 8,
+     "text": "<|im_start|>user\nCount from one to five.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"},
+    {"name": "chat-with-system", "special": true, "new_tokens": 8,
+     "text": "<|im_start|>system\nYou answer in one word.<|im_end|>\n<|im_start|>user\nWhat colour is the sky on a clear day?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"},
+
+    {"name": "spaces", "special": false,
+     "text": "  two  spaces\tthen a tab \n\n and new lines  "},
+    {"name": "scripts", "special": false,
+     "text": "Élève, cœur, naïve, Ærøskøbing — 北京, 東京, 서울, Привет, مرحبا, שלום"},
+    {"name": "emoji", "special": false,
+     "text": "\ud83d\udc69\u200d\ud83d\udc69\u200d\ud83d\udc67\u200d\ud83d\udc66 \ud83c\uddeb\ud83c\uddf7 e\u0301 ñ ½ ™"},
+    {"name": "numbers", "special": false,
+     "text": "3.14159 1,000,000 0x1F 1e-9 2026-12-24 12:34:56 100% 50€ $20"},
+    {"name": "symbols", "special": false,
+     "text": "fn main() { println!(\"{}\", a[0] >> 2); } // <<= && || != ::<>"},
+    {"name": "address", "special": false,
+     "text": "https://example.org/a/b?c=d&e=f#g someone@example.org"},
+    {"name": "repeats", "special": false,
+     "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ==================== hahahahaha"},
+    {"name": "markers-as-text", "special": false,
+     "text": "<|im_start|>user\nhi<|im_end|>"},
+    {"name": "markers-as-tokens", "special": true,
+     "text": "<|im_start|>user\nhi<|im_end|>"},
+    {"name": "think-tags", "special": true,
+     "text": "<think>\nstep\n</think>\n\nanswer"},
+    {"name": "tool-call", "special": true,
+     "text": "<tool_call>\n{\"name\": \"f\", \"arguments\": {}}\n</tool_call>"},
+    {"name": "end-of-text", "special": true,
+     "text": "<|endoftext|>"}
+  ]
+}
