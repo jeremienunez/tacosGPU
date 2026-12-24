@@ -63,13 +63,15 @@ with TemporaryDirectory() as temporary:
     assert again.returncode != 0 and "already there" in again.stderr, again
 
     # Logits moved by less than the tolerance: accepted, but not as identical.
-    near = run(work, "--check", str(recorded), fault="shift 0.2")
+    near = run(work, "--check", str(recorded), fault="tilt 0.2")
     assert near.returncode == 0 and "0 of 2 prompts identical" in near.stdout, near
-    assert run(work, "--check", str(recorded), "--exact", fault="shift 0.2").returncode != 0
+    assert run(work, "--check", str(recorded), "--exact", fault="tilt 0.2").returncode != 0
 
     # What must be refused, and the words that say why.
     refusals = [
-        ("shift 0.8", ["--check"], "differences over"),
+        ("tilt 0.8", ["--check"], "differences over"),
+        # Each logit within the tolerance, but all moved the same way: the mean says so.
+        ("shift 0.2", ["--check"], "mean: "),
         ("spike", ["--check"], "highest logit on token 7"),
         ("other tokens", ["--check"], "'tokens' lines differ"),
         ("short", ["--check"], "no logits for position"),

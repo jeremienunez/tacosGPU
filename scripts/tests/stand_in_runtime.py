@@ -66,8 +66,11 @@ else:
         row = row_after(sequence)
         if fault == "close race":
             row[(row.index(9.0) + 1) % VOCABULARY] = 8.95
-        if fault.startswith("shift "):
+        if fault.startswith("shift "):  # every logit moves the same way: so does the mean
             row = array.array("f", (value + float(fault.split()[1]) for value in row))
+        if fault.startswith("tilt "):  # one logit up, the next down: the mean stays
+            row = array.array("f", (value + float(fault.split()[1]) * (1 - 2 * (token % 2))
+                                    for token, value in enumerate(row)))
         if fault == "spike" and len(sequence) == 1:
             row[7] = 30.0  # only after the first token of a prompt, which chooses nothing
         return row

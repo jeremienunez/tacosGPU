@@ -11,9 +11,9 @@ every token, a summary of the logits. See docs/REFERENCE.md.
     reference_outputs.py <reference_run program> <model.gguf> --check <file.tsv> [--exact]
 
 Both options may be given: the fresh file is written, then compared.
---check accepts the differences of another processor or compiler, within the
-tolerance of reference_rows.py; the token ids must be the same. --exact wants
-the same lines, which holds only for the build that wrote the file.
+--check accepts the differences of another processor architecture, within the
+tolerances of reference_rows.py; the token ids must be the same. --exact wants
+the same lines, which holds on the architecture that wrote the file.
 Needs Python 3.9 and nothing else.
 """
 import argparse
@@ -104,7 +104,7 @@ def evaluated_lines(name, run, differences):
                     f"{name}, position {position}: the greedy choice leads by "
                     f"{reference_rows.lead(fields):.4g} only, under {reference_rows.MARGIN}: "
                     "another processor could choose otherwise. Change the prompt or shorten it.")
-        differences.add(name, position, row)
+        differences.add(name, position, row, fields)
     return lines + [tabbed("digest", name, len(sequence), sha256(run["logits"]))]
 
 
