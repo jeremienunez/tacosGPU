@@ -14,18 +14,19 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | Portable int8 bit-plane/popcount kernel | Implemented; Rust tests passed, performance validation pending |
 | Memory component ledger | Implemented; Rust tests passed on Linux x86-64/ARM64 |
 | Memory accounting of a model file | Weights, scales, stored tokenizer, one row of logits and KV cache counted from the directory alone; [figures of the pinned model](docs/MEMORY.md) equal in Rust and in an independent Python computation on Linux x86-64/ARM64 (M08). Arithmetic, not measured memory |
-| Gherkin requirements and linked tests | 32 passed on Linux x86-64/ARM64 (two of them, G01 and M08, need the real model and run in their own workflow), 12 planned (44 in total) |
+| Gherkin requirements and linked tests | 39 passed on Linux x86-64/ARM64 (two of them, G01 and M08, need the real model and run in their own workflow), 12 planned (51 in total) |
 | Independent mathematical oracle and BDD registry check | Executed in Python |
 | Formatting, lints and minimum Rust version | Checked by CI on the two crates of the workspace: `rustfmt`, Clippy with warnings refused, and the tests with Rust 1.81 on Linux x86-64 |
 | GGML Q1_0 tensor payload | Borrowed block decoder and F32 projection tested on Linux x86-64/ARM64 |
 | GGUF v3 directory reader (F32, F16, Q1_0 tensors) | Implemented with synthetic and hostile fixtures; platform status in the [BDD matrix](docs/BDD.md) |
 | Pinned Bonsai 1.7B Q1_0 file | [Pins, fetch script and reference manifest](docs/MODEL.md); its directory read by the Rust reader agrees with the reference on Linux x86-64/ARM64 (G01) |
 | Reference tokens and logits of the pinned model | [Recorded from llama.cpp](docs/REFERENCE.md) at a pinned revision, for 20 fixed prompts; reproduced line for line on Linux x86-64 and within a measured tolerance on ARM64. Nothing in the engine is compared with them yet |
+| Reference operators on one row of values | RMS normalization, gated activation, softmax and residual addition, with a square root and an exponential of the crate's own. [The same 32-bit words](docs/OPERATORS.md) on Linux x86-64, ARM64 and WASM32, written by an independent oracle (O01 to O07). No model file is read by them yet |
 | Bonsai tokenizer, inference and generation | Planned |
-| WASM32 core | Compiles; the 30 tests that need no model file also run as 32-bit WebAssembly under WASI with Node.js; browser execution not tested |
+| WASM32 core | Compiles; the 37 tests that need no model file also run as 32-bit WebAssembly under WASI with Node.js; browser execution not tested |
 | ARM NEON / WASM SIMD / WebGPU / Android / iOS | Planned |
 
-The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. `Gguf` validates the directory of a GGUF v3 file without allocating and supplies both. The directory of the [pinned Bonsai file](docs/MODEL.md) is compared with an independent reference (G01). What llama.cpp computes on that file for fixed prompts is [recorded](docs/REFERENCE.md) for later comparison. The bytes that a model file fixes are [counted](docs/MEMORY.md) from its directory before anything is loaded. Tokenizer, language-model generation and mobile measurements remain future work.
+The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. `Gguf` validates the directory of a GGUF v3 file without allocating and supplies both. The directory of the [pinned Bonsai file](docs/MODEL.md) is compared with an independent reference (G01). What llama.cpp computes on that file for fixed prompts is [recorded](docs/REFERENCE.md) for later comparison. The bytes that a model file fixes are [counted](docs/MEMORY.md) from its directory before anything is loaded. The first [operators of the reference path](docs/OPERATORS.md) work on rows of values. Tokenizer, language-model generation and mobile measurements remain future work.
 
 ## Edge experiments
 
@@ -88,15 +89,16 @@ The core itself never allocates a GEMV output or scratch buffer.
 - [GGUF reader](docs/GGUF.md) — accepted subset, limits, bounded work and errors.
 - [Pinned model](docs/MODEL.md) — files, fingerprints, reference reader and what G01 checks.
 - [Reference run](docs/REFERENCE.md) — tokens and logits that llama.cpp computes on the pinned model, tolerance and limits.
+- [Reference operators](docs/OPERATORS.md) — definitions, distances to exact arithmetic, refusals and limits.
 - [Development notes](docs/DEVELOPMENT.md) — milestones, command list and known limits.
-- [Quantization scenarios](features/quantization.feature), [GGUF](features/gguf.feature), [memory](features/memory.feature), [roadmap](features/roadmap.feature).
+- [Quantization scenarios](features/quantization.feature), [GGUF](features/gguf.feature), [memory](features/memory.feature), [operators](features/operators.feature), [roadmap](features/roadmap.feature).
 - [Baseline CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed Rust tests, release builds and benchmark smoke tests on Linux x86-64 and ARM64 at commit `5c45f09`. The separate wasm32 job passed compilation only. Phone and browser measurements remain pending.
 
 ## First milestones
 
 1. Connect the Q1_0 view to a bounded GGUF directory parser (implemented; tested on x86-64, ARM64 and WASM32 under WASI).
 2. Pin the model (done), record reference tokens and logits (done), and measure reproducible baseline on real ARM and in a browser.
-3. Implement reference Qwen3 dense operators and actual model golden logits.
+3. Implement reference Qwen3 dense operators (the four that act on one row of values are done; embedding, rotary positions and attention are next) and actual model golden logits.
 4. Benchmark NEON against scalar/popcount; preserve fallbacks.
 5. WASM SIMD, browser worker, then WebGPU.
 

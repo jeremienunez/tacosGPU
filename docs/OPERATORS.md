@@ -162,3 +162,8 @@ cargo test --locked --offline -p tacosgpu-core --test operators
   from the runtime's in its last digits.
 - The square root works bit by bit and the exponential divides 13 times. That is slow,
   on purpose simple, and not measured.
+- Three choices of the exponential are margins that no test can see: the last term of
+  the sum, r¹³/13!, ln 2 held in two constants instead of one, and which whole number is
+  taken for `k` when `x / ln 2` is near a half. Complete passes over the floats between
+  -104.5 and 89.5, made once and written in the
+  [validation record](../icm/runs/s2-row-operators/03-validation.md), found no result that any of them changes.

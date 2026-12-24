@@ -8,6 +8,49 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-004 first slice: the operators that act on one row of values
+
+- **Proposed** — [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14), branch `feature/tg-004-row-operators`, cut from
+  `main` at `6eb91b7`. Not merged: merging is the owner's decision.
+- **Delta** — the core gains six functions, exported from `lib.rs`: `sqrt_f32` and `exp_f32`
+  in [elementary/](crates/tacosgpu-core/src/elementary/), and `rms_norm_f32`, `swiglu_f32`, `softmax_f32` and
+  `add_f32` in [operators/](crates/tacosgpu-core/src/operators/), one file each. They work in 32-bit floats,
+  in place, without allocation, and refuse non-finite values; one new error,
+  `InvalidEpsilon`. A Python oracle of five files writes the operators a second time from
+  the [operators page](docs/OPERATORS.md) and records the expected 32-bit words in
+  [fixtures/operators/](fixtures/operators/README.md). CI runs it on both Linux runners. Scenarios O01 to
+  O07 in [operators.feature](features/operators.feature); 39 mapped tests, 12 planned, 51 in total.
+- **Why own functions** — Rust has no `f32::sqrt` and no `f32::exp` without the standard
+  library, on 1.81 and on 1.95, and the core takes no dependency. Both functions use only
+  operations that IEEE 754 defines to the last bit: the same input words give the same
+  output words on every machine, which the reference runtime does not offer.
+- **Evidence** — "Core correctness" [51648216615](https://github.com/jeremienunez/tacosGPU/actions/runs/51648216615) and [51648290234](https://github.com/jeremienunez/tacosGPU/actions/runs/51648290234) on `d8043f6`, six
+  jobs each: O01 to O07 pass on x86-64, on native ARM64, as WASM32 under Node.js and with
+  Rust 1.81, and the oracle writes the same 135 lines on both Linux runners. The oracle
+  compares each word with exact arithmetic before writing it. The first Rust run found
+  every word with no change on either side. Details in the
+  [validation record](icm/runs/s2-row-operators/03-validation.md).
+- **Deliberate faults** — 57, one at a time: 54 make a scenario fail. The first round, on a
+  fixture of 123 lines, missed two real differences, and a second round a third: `k` cut
+  instead of rounded in the exponential (7 floats of 2,240,020,482 show it), squares kept
+  in 64 bits, and epsilon added to a mean still in 64 bits. Twelve expected results were
+  added and the tests now compute each of these other ways and require other words. The
+  3 faults left change no result on any 32-bit float, by complete passes made once.
+- **Found in review** — a mean square plus epsilon over the 32-bit range gave a row of
+  zeros without an error; it is `NonFiniteOutput` now.
+- **Decisions left to the owner** — own square root and exponential rather than a
+  dependency; definitions taken from the scalar code of the reference runtime, without its
+  vector approximations of the exponential; the exponential keeps a last term and two
+  constants for ln 2 that change no result; distances to exact arithmetic stated in steps
+  and checked on the oracle's values, not proved; the new error `InvalidEpsilon`; TG-004
+  in three slices.
+- **Limits** — no model file is read; nothing is compared with the reference runtime on
+  real activations (TG-006); no speed is measured; WASM32 runs under WASI, not in a
+  browser.
+- **Next action** — after the merge, scope the second slice of TG-004 on a new
+  `feature/tg-004-` branch: the embedding lookup and the rotary positions, with a sine and
+  a cosine that give the same words on every machine.
+
 ## 2026-12-24 — Second slice of TG-003 merged
 
 - **Merged** — by the owner: [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13) into `main` as `6eb91b7`. Its tree is

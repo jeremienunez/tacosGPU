@@ -144,8 +144,23 @@ CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actio
 
 ## Next — P0: reference inference (S2)
 
-- [ ] TG-004 — embedding, RMSNorm, RoPE, GQA, SwiGLU, softmax and residuals;
-  deterministic operator differential fixtures.
+### TG-004 · Reference operators
+[Scope of the first slice](icm/runs/s2-row-operators/01-scope.md): the operators that act on one row of values. BDD O01–O07; [operators page](docs/OPERATORS.md).
+Evidence: [validation record](icm/runs/s2-row-operators/03-validation.md) and CI runs [51648216615](https://github.com/jeremienunez/tacosGPU/actions/runs/51648216615), [51648290234](https://github.com/jeremienunez/tacosGPU/actions/runs/51648290234).
+Proposed as [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14); not merged.
+
+- [x] First slice: RMS normalization, gated activation (SwiGLU), softmax and residual
+  addition, in place, with typed refusals, and a square root and an exponential that need
+  no standard library. The expected 32-bit words come from a Python oracle that shares no
+  code with the crate and checks each word against exact arithmetic; the same words are
+  found on x86-64, ARM64 and WASM32. 57 deliberate faults: 54 caught, 3 that change no
+  result on any 32-bit float.
+- [ ] Second slice: embedding lookup and rotary positions (RoPE), which need a sine and a
+  cosine.
+- [ ] Third slice: grouped-query attention (GQA).
+
+### After TG-004
+
 - [ ] TG-005 — tokenizer, Qwen3 model configuration, bounded KV cache, session and sampler.
 - [ ] TG-006 — CLI and reference generation; reproduce golden logits/tokens and
   run a model on real ARM for at least 128 generated tokens or EOS (A01).
