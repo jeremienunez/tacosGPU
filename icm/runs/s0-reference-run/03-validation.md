@@ -123,3 +123,60 @@ on ARM64.
 - No speed, memory or device measurement. The durations seen are not a
   benchmark.
 - macOS, Windows and other compilers were not tried.
+
+## Review fixes, `a40b123` to `2755e55`
+
+Correction of [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7), proposed as [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8). All runs
+are of 2026-12-24.
+
+**Failure first.** On the scripts of `75c7984`, with the tests of `a40b123`,
+on the owner's VM (Git 2.52.1). This evidence is local: the branch was pushed
+with its fixes, so no CI run exists on the tests alone.
+
+| Test | Result before the fixes |
+|---|---|
+| `test_reference_outputs.py` | failed: "('non-finite nan first', ['--write'], 0, 'Reference outputs written: 21 lines, 12 rows of logits.'". Case by case: 7 of the 9 non-finite rows were written into a reference, and `--check --exact` then reproduced each of the 7. The 2 others, a NaN and a +Inf on a row where a token is chosen, were refused for another reason |
+| `test_fetch_reference_runtime.py` | failed: the 3 hidden changes were accepted with exit code 0 and the line "llama.cpp … is in …" |
+| `test_fetch_reference_reader.py` | failed: an edit behind `assume-unchanged` and a deletion behind `skip-worktree` were accepted. An edit behind `skip-worktree` was already refused: in a partial checkout this Git drops the mark of a file that is present |
+| `test_reference_upstream.py` | failed: with the text of a prompt changed under the same name, the validation passed on the kept run of the old text |
+
+The same on real files, with the scripts of `75c7984` (of `main` for the
+reader) and then the corrected ones:
+
+| Case | Before | After |
+|---|---|---|
+| Real source of llama.cpp, `src/llama.cpp` edited behind `assume-unchanged` | accepted; `git status` prints nothing | refused, "h src/llama.cpp"; file and index unchanged |
+| The same behind `skip-worktree` | accepted | refused, "S src/llama.cpp"; file and index unchanged |
+| Real reader, `gguf-py/gguf/constants.py` edited behind `assume-unchanged` | accepted | refused, "h gguf-py/gguf/constants.py" |
+| Real reader, `gguf-py/README.md` deleted behind `skip-worktree` | accepted | refused, "S gguf-py/README.md" |
+| Kept run of the real model, text of the last prompt changed | "same token ids on 20 prompts", exit 0 | "end-of-text: stale prompt in kept directory", in 0.1 s, before any upstream program |
+
+The copies were restored afterwards and both scripts accept them again.
+
+**After the fixes**, at `2755e55`:
+
+| Check | Result |
+|---|---|
+| `python3 scripts/tests/test_reference_outputs.py` | identical and near outputs accepted, 9 kinds of difference and 9 non-finite logits refused; locally and in [run 51560597383](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597383) on x86-64 and native ARM64 |
+| `python3 scripts/tests/test_fetch_reference_runtime.py` | clean reuse accepted, 11 altered folders refused untouched; same run, both runners |
+| `python3 scripts/tests/test_fetch_reference_reader.py` | clean reuse accepted, 10 altered folders refused untouched; same run, both runners |
+| `python3 scripts/tests/test_reference_upstream.py` | a stale kept directory refused with the other cases; same run, both runners |
+| "Core correctness" | [51560597383](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597383), push [51560589665](https://github.com/jeremienunez/tacosGPU/actions/runs/51560589665): four jobs passed |
+| "Real model import" | [51560597394](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597394): passed on both runners. The corrected reader script accepts the real checkout before and after the real `pip install`; "Reference manifest reproduced: 348 lines identical."; `bdd_g01` fails without the file and passes on it |
+| "Reference runtime" | [51560597442](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597442): passed on both runners. The corrected fetch script accepts the real source before and after the build. x86-64, Intel Xeon 6973P-C: "186 lines identical." ARM64, Neoverse-V3: same token ids, largest difference on a recorded logit 0.134, on a mean or a deviation 0.0193. Upstream programs agree |
+| Local, real model, corrected scripts, program rebuilt | "Reference outputs reproduced: 186 lines identical."; upstream programs agree on 20 and 5 prompts |
+
+Each fix was then weakened in a copy, and its test failed each time, eleven
+times in all: NaN only, infinities only, the check moved after the summary;
+marks compared without regard to case, only one of the two marks, for each
+fetch script; no restriction to `gguf-py` for the reader, which then refuses
+a clean checkout; no comparison of the kept text, or for the first prompt
+only.
+
+The Neoverse-V3 of this run computed the recorded prompts for the first
+time: its largest difference is the 0.134 of the Neoverse-N2, at the same
+place. The Xeon 6973P-C is the fifth x86-64 processor to give the same lines.
+
+Not covered: a checkout whose own Git settings were altered so that Git no
+longer compares files as usual. The fetch scripts rely on Git for the
+comparison.

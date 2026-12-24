@@ -56,6 +56,28 @@ the same commit.
   1.0 for a recorded choice.
 - Continuations are short and stop before a close choice.
 
+## Correction of pull request 7
+
+The owner's review of `75c7984` asked for three corrections before merging:
+one P1 and two P2. They are on `correction/tg-002-reference-run/pr-7`,
+proposed as [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) into the feature branch. Not merged: that
+is the owner's decision.
+
+| Commit | Content |
+|---|---|
+| `a40b123` | regression tests, failing on the scripts of `75c7984` |
+| `95cc2b9` | non-finite logits refused before anything is recorded |
+| `07871fc` | a runtime source with files that Git was told not to compare is refused |
+| `1b803e3` | the same refusal in the fetch of the reference reader |
+| `f4b939b` | a kept directory that is not the run of the current prompts is refused |
+| `2755e55` | comment of the reference program |
+
+The commit that adds this section carries the documents and the records.
+
+Evidence: [validation record](03-validation.md), section "Review fixes".
+After the merge of pull request 8, the validations of pull request 7 run
+again on the feature branch before any merge into `main`.
+
 ## Not shipped
 
 Memory accounting, device metadata, device and browser baselines and the

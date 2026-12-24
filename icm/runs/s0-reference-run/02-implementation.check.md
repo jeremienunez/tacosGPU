@@ -26,3 +26,14 @@ Review, 2026-12-24, on Linux x86-64, working tree on `294ee93`.
 
 This gate is structural. The runs on the real model are the validation's.
 Next: 03_validation.
+
+Review follow-up, 2026-12-24, branch `correction/tg-002-reference-run/pr-7` at `2755e55`:
+the three corrections and the three remarks of the owner's review of pull
+request 7 are addressed as the [implementation record](02-implementation.md)
+describes, with one more fix of the same kind in the twin fetch script. The
+regression tests precede the fixes in the history (`a40b123` before `95cc2b9`,
+`07871fc`, `1b803e3` and `f4b939b`). `python3 scripts/check_bdd.py` still
+reports 27 mapped tests, `python3 scripts/check_layout.py` 52 code files
+within 200 lines (the changed ones hold 163, 61, 63, 118 and 181), and
+`git diff --check` is clean. No Rust file, no dependency and no pin changed;
+the recorded outputs are unchanged.

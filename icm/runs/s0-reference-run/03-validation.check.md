@@ -22,3 +22,11 @@ Four earlier attempts inside the stage failed or were found too weak; the
 Not covered, and not claimed: long contexts, close choices, sampling, the
 distance between an exact 32-bit product and these logits, speed, memory,
 devices. Next: 04_delivery.
+
+Review fixes, 2026-12-24, commit `2755e55` of [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8): pass.
+The owner's review of pull request 7 found three defects that this gate had
+missed; each was reproduced before its fix, locally only. After the fixes,
+"Core correctness" ([51560597383](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597383), [51560589665](https://github.com/jeremienunez/tacosGPU/actions/runs/51560589665)), "Real model import"
+([51560597394](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597394)) and "Reference runtime" ([51560597442](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597442)) passed on x86-64 and
+native ARM64, and the recorded outputs are reproduced as before. Details in
+the [validation record](03-validation.md), section "Review fixes".

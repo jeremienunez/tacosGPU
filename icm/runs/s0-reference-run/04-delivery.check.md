@@ -14,3 +14,10 @@ Delivery review, 2026-12-24, on the commit that adds this record, on top of `294
   to the owner and one next action.
 - The CI of this last commit, documents only, is not claimed here: it is
   read on the pull request.
+
+Correction, 2026-12-24, on the commit that adds these lines, on top of `2755e55`:
+the correction of pull request 7 is named as shipped for review, branch
+`correction/tg-002-reference-run/pr-7`, [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) into the feature
+branch, not merged. The status documents say what the validation record
+shows. `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py` and
+`git diff --check` pass. The changelog has a new entry on top.

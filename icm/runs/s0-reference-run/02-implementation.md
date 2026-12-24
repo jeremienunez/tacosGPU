@@ -89,6 +89,66 @@ No file under `crates/` differs from `main`.
   repository; the 32-bit path as the reference; summaries instead of full
   rows; no cache of compiled files in CI; no scenario added to the registry.
 
+## Review follow-up
+
+The owner's review of [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) at `75c7984`, given on 2026-12-24,
+asked for three corrections and made three remarks. They are made on
+`correction/tg-002-reference-run/pr-7`, cut from the feature at `75c7984` and
+proposed as [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8).
+
+1. **P1, non-finite logits** (`9889747`). [reference_outputs.py](../../../scripts/reference_outputs.py)
+   computed the summary of a row without looking at its values: a NaN or an
+   infinity could be written into a reference and reproduced by
+   `--check --exact`. Every row must now be finite before its summary is
+   computed, on `--write` and on both kinds of `--check`. Fix `95cc2b9`.
+2. **P2, source changes hidden from Git** (`0f50bf1`). [fetch_reference_runtime.sh](../../../scripts/fetch_reference_runtime.sh)
+   trusted `git status`, which leaves out a file marked `assume-unchanged`
+   or `skip-worktree`. The script now reads `git ls-files -v` and refuses any
+   file whose mark is not the plain one; the status check stays. Fix `07871fc`.
+3. **P2, stale kept directory** (`37b7c47`). [reference_upstream.py](../../../scripts/reference_upstream.py) took the
+   prompt text from the kept directory and never compared it with the prompt
+   file. The text kept beside each run must now equal the text of the prompt,
+   for every prompt, before any upstream program is called. Fix `f4b939b`.
+
+Remarks:
+
+- The comment "Every step in 32-bit floats" in [reference_run.cpp](../../../reference/reference_run.cpp)
+  contradicted the reference page. It now says that the attention is in
+  32-bit floats and that the runtime still rounds to 8 bits before its
+  products with Q1_0 weights. Commit `2755e55`.
+- The tolerances 0.5 and 0.06 are kept, for the comparison of the reference
+  runtime between architectures only. This is now written in
+  [reference_rows.py](../../../scripts/reference_rows.py), on the reference page and in the fixture note.
+- The thresholds of the engine are to be defined apart, in TG-006, against
+  an independent scalar F32 oracle: written in the [TODO](../../../TODO.md) under TG-006.
+
+Regression tests were written first, in `a40b123`:
+
+- [test_reference_outputs.py](../../../scripts/tests/test_reference_outputs.py): the stand-in puts a NaN, a +Inf or a
+  -Inf in the row after the first token, in a middle row or in the last
+  row. The nine cases must be refused with "non-finite logits" on `--write`,
+  `--check` and `--check --exact`, and no file may be written.
+- [test_fetch_reference_runtime.py](../../../scripts/tests/test_fetch_reference_runtime.py): three more altered folders, a source
+  file edited behind each of the two marks and one deleted behind
+  `skip-worktree`. Each case first checks that `git status` sees nothing.
+  The refusal must name the file and leave files and index as found.
+- [test_reference_upstream.py](../../../scripts/tests/test_reference_upstream.py): the text of the first prompt, then of
+  the last, changes under the same name. Each must be refused as stale,
+  with no upstream program called, even one that would fail.
+
+Beyond the review, one more defect of the same kind:
+
+- [fetch_reference_reader.sh](../../../scripts/fetch_reference_reader.sh), the twin script merged with pull request 5,
+  had the defect of point 2. It was reproduced first
+  ([test_fetch_reference_reader.py](../../../scripts/tests/test_fetch_reference_reader.py), three more folders) and fixed the
+  same way, for `gguf-py` only: in that partial checkout the files outside
+  `gguf-py` are legitimately marked as left out. Fix `1b803e3`, in its own
+  commit so that the owner can refuse it apart.
+
+Known limit, not addressed: both fetch scripts still rely on Git to compare
+files. A checkout whose own Git settings were altered is outside what they
+verify.
+
 ## Tests and commands
 
 ```sh
