@@ -26,7 +26,8 @@ EXP_STEPS, RMS_NORM_STEPS, SWIGLU_STEPS, ADD_STEPS = 1, 6, 5, Fraction(1, 2)
 # Under this mean square plus epsilon, 32-bit squares lose their digits: no distance stated.
 RMS_NORM_FLOOR = Fraction(1, 1 << 100)
 # Under these, e^gate and e^(score - max) are at the bottom of the 32-bit range: no
-# distance is stated, only how close to zero the result is.
+# distance is stated, only how close to zero the result is, and a zero for a gate at
+# -88.73 or under.
 GATE_FLOOR, SCORE_FLOOR = Fraction(-88), Fraction(-87)
 GATE_TAIL = Fraction(1, 1 << 120)
 SCORE_TAIL = Fraction(1, 1 << 125)
@@ -60,6 +61,8 @@ def check_exp(x, y):
         require(y != y, f"exp(NaN) = {y!r}")
         return Fraction(0)
     require(y == y and not negative(y), f"exp({x!r}) = {y!r} is not zero or a positive number")
+    # e^0 is the one result that is a 32-bit float: the float just under 1 is not it.
+    require(x != 0.0 or y == 1.0, "exp(0) must equal 1")
     if x == math.inf or y == math.inf:
         require(y == math.inf and x > LN_LARGEST, f"exp({x!r}) = {y!r}")
         return Fraction(0)
@@ -122,7 +125,8 @@ def check_swiglu(gate, up, result):
     require_results("swiglu", result, len(gate))
     worst = None
     for g, u, y in zip(gate, up, result):
-        zero = g == 0.0 or u == 0.0
+        # At -88.73 and under, e^-gate is infinite in 32 bits and the quotient is a zero.
+        zero = g == 0.0 or u == 0.0 or g <= -88.73
         require_sign("swiglu", y, negative(g) != negative(u), zero)
         if zero:
             continue
