@@ -215,3 +215,63 @@ Limits of this correction:
   every input.
 - The end-to-end faults and the faults of O07 are one-time local runs. CI holds the
   tests they justify, not the faults.
+
+## Second review, `5daa974` to `318f536`
+
+The owner's review of [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15) at `f5a86fe`: the oracle still accepted two wrong
+results when the fixture is written again. All runs are of 2026-12-24.
+
+**Reproduced on `f5a86fe`**, wrong values given to the checks:
+
+| Wrong value | Result before |
+|---|---|
+| exp(0) = 0.99999994, and the same for -0 | accepted, both |
+| gate -89, other value 1: -1.4e-45, then -7e-37 | accepted, both |
+| gate -88.73, other value 1: -1.4e-45 | accepted |
+| gate -1e30, other value 1e30: -1e-7 | accepted |
+| same kind: exp(-104.5) and exp(-1000) = 1.4e-45 | accepted, both |
+| same kind: 1.4e-45 for a score 200, then 104.5, under the largest | accepted, both |
+| same kind: exp(1e30) = the largest float | Python error, not a refusal |
+| same kind: exp(-1e30) = 1.4e-45; exp(89.5) = the largest float | already refused, by the distance |
+
+**Failure first.** `5daa974` holds only tests and was pushed alone: runs
+[51657165522](https://github.com/jeremienunez/tacosGPU/actions/runs/51657165522) and [51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074) failed. On x86-64 and on native ARM64 the
+test of the oracle stops on its first new assertion, "AssertionError: 0.0": the float
+under 1 is accepted for exp(0). The four other jobs passed: no Rust code or fixture
+is concerned.
+
+**After the corrections.**
+
+| Commit | Check | Result |
+|---|---|---|
+| `59fde40`, the two corrections as written | the six wrong values of the review, local | six refused: "exp(0) must equal 1", "has the wrong sign or is not zero" |
+| `59fde40` | `operator_oracle.py --check`, local | matches 137 lines, same largest distances |
+| `59fde40` | the test of the oracle, local | passes the assertions of the review; stops on the first of the same kind, "AssertionError: -104.5", as expected before `318f536`. No CI run exists on this commit alone: it was pushed with the next |
+| `318f536` | the thirteen wrong values above, local | thirteen refused |
+| `318f536` | "Core correctness", push [51657887884](https://github.com/jeremienunez/tacosGPU/actions/runs/51657887884) and pull request [51657892859](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859) | six jobs passed in each: the test of the oracle passes on x86-64 and native ARM64, the oracle matches 137 lines on both, O01 to O07 pass on the three architectures and with Rust 1.81 |
+
+**The same faults from end to end**, one at a time in the second writing of the
+operators, in a throwaway copy, then `--write`:
+
+| Fault in the second writing | On `f5a86fe` | On `59fde40` | On `318f536` |
+|---|---|---|---|
+| none | 137 lines written | 137 lines written | 137 lines written |
+| exponential: the float just under 1 at zero | **written** | stopped: "exp(0) must equal 1" | stopped |
+| gated activation: 2^-149 in size instead of zero for a gate at -88.73 or under | **written** | stopped: "has the wrong sign or is not zero" | stopped |
+| exponential: 2^-149 instead of zero under -104 | stopped, on minus infinity only | stopped, on minus infinity only | stopped: "past the ends of the range" |
+| softmax: 2^-149 instead of a probability of zero | **written** | **written** | stopped |
+
+One assertion of the tests of `5daa974` was wrong: it required a distance of exactly 0
+for the right result of a softmax, where the check returns a share of the allowance.
+It is corrected in `318f536` to require that the right result is accepted. It is the
+only line of those tests that changed.
+
+How the two holes were left: the first correction looked for wrong signs, zeros, NaN,
+counts, ties and sums. It did not go through the results that the page fixes exactly
+and ask of each check whether it requires that exact value. That list is now made: 1 at
+zero, zero and infinity past the ends, a zero for a gate at -88.73 or under, a
+probability of zero more than 104 under. Each has its check and its test.
+
+Limits: between -88 and -88.73 only the distance to zero is stated, as before: the
+last gate whose exponential is finite is about -88.72283, and its result is not zero.
+In the sweeps the exact requirements apply to the one value in 16 that is compared.

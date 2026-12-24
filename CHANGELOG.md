@@ -8,6 +8,36 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-004 first slice: second review of the correction
+
+- **Where** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), same branch `correction/tg-004-row-operators/pr-14`. Not
+  merged: merging is the owner's decision.
+- **Why** — the owner reviewed pull request 15 at `f5a86fe`: the Python oracle still
+  accepted two wrong results when the fixture is written again. Both are results that
+  the [operators page](docs/OPERATORS.md) fixes exactly and that the checks compared within a distance.
+- **Corrected as written** (`59fde40`) — `check_exp` requires exactly 1 for the
+  exponential of zero: the float just under 1, half a step away, was accepted.
+  `check_swiglu` requires a zero for a gate at -88.73 or under: a result within 2^-120
+  times the other value was accepted, -1e-7 for a gate of -1e30 and a value of 1e30.
+- **Of the same kind** (`318f536`, a commit of its own) — every result that the page
+  fixes exactly was listed and matched with a check. Two more were loose: past the ends
+  of its range the exponential must be exactly zero or infinity, and a probability must
+  be exactly zero for a score more than 104 under the largest.
+- **Tests first** — `5daa974`, pushed alone: runs [51657165522](https://github.com/jeremienunez/tacosGPU/actions/runs/51657165522) and [51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074) failed on
+  x86-64 and native ARM64 at the test of the oracle. One assertion of those tests was
+  itself wrong (a distance of exactly 0 required of a right result) and is corrected in
+  `318f536`; nothing else in them changed.
+- **Evidence** — "Core correctness" [51657887884](https://github.com/jeremienunez/tacosGPU/actions/runs/51657887884) and [51657892859](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859) on `318f536`, six jobs
+  each. Thirteen wrong values of thirteen are refused. From end to end, of four faults
+  put in the second writing of the operators, the code of `f5a86fe` wrote three wrong
+  fixtures; `318f536` writes none. The fixture, 137 lines, and the crate's source did
+  not change. Details in the [validation record](icm/runs/s2-row-operators/03-validation.md), section "Second review".
+- **Limits** — between -88 and -88.73 only the distance to zero is stated: the last gate
+  whose exponential is finite is about -88.72283. In the sweeps the exact requirements
+  apply to the one value in 16 that is compared.
+- **Next** — the owner reviews pull request 15 again. Once it is merged into the feature
+  branch, run the validations of pull request 14 again there.
+
 ## 2026-12-24 — TG-004 first slice: correction of pull request 14
 
 - **Proposed** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), branch `correction/tg-004-row-operators/pr-14`, cut

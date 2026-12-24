@@ -24,3 +24,9 @@ top of `f0b811b`: pass.
 - The failing run of the tests alone is kept with its number.
 - `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
   `python3 scripts/check_layout.py` and `git diff --check` pass.
+
+Second review, 2026-12-24, on the commit that adds this paragraph, on top of `318f536`:
+pass. The delivery record names the four commits of the second review; the TODO and
+the changelog say what the [validation record](03-validation.md) shows, the wrong assertion of
+the tests included. `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
+`python3 scripts/check_layout.py` and `git diff --check` pass.

@@ -108,6 +108,11 @@ exact one is, on a NaN where a number is expected, on a missing result, on a sum
 is halfway between two floats and not rounded to the even one, and on probabilities that
 are not between 0 and 1 or do not add up to 1 within 2^-22.
 
+Where the definitions fix a result exactly, the oracle requires that value and no
+distance is allowed: 1 for the exponential of zero; zero under -104 and infinity over 89;
+a zero for a gate at -88.73 or under, where `exp_f32(-gate)` is infinite; a probability
+of zero for a score more than 104 under the largest, where the exponential is zero.
+
 Outside the ranges of the last column the result is still the same on every machine,
 and the fixture records it. What is stated there:
 

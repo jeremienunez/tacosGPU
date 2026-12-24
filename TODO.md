@@ -163,6 +163,10 @@ Proposed as [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14);
   [correction pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), green in [run 51654041178](https://github.com/jeremienunez/tacosGPU/actions/runs/51654041178). The loss is stated and
   checked, not removed: the operators keep the order of the reference runtime's scalar
   code, a decision left to the owner.
+- [x] Owner's review of pull request 15: the oracle still accepted 0.99999994 for exp(0)
+  and a result that is not zero for a gate at -88.73 or under. Tests first, red in
+  [run 51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074); corrected as written on the same branch, with two checks of
+  the same kind in a commit of their own; green in [run 51657892859](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859).
 - [ ] Merge the correction into the feature branch, run the validations of pull request
   14 again there, then merge the feature into `main`: the owner's decisions.
 - [ ] Second slice: embedding lookup and rotary positions (RoPE), which need a sine and a

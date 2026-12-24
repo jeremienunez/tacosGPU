@@ -141,6 +141,45 @@ And in `3de6848`:
 The crate's source is untouched by the correction: `git diff 127f3fd f0b811b` is empty
 under `crates/tacosgpu-core/src`. The core stays `no_std`, without allocation.
 
+## Second review, on pull request 15
+
+The owner's review of [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15) at `f5a86fe`, given on 2026-12-24, found two
+wrong results that the exact checks still accepted when the fixture is written again.
+Both are results that the [operators page](../../../docs/OPERATORS.md) fixes exactly, and that the checks
+compared within a distance. They are corrected on the same branch, as written.
+
+1. **The exponential of zero** (`59fde40`). `check_exp` allowed under one step, and the
+   float just under 1, `0.99999994`, is half a step from 1. The page and O02 say exactly
+   1. The check now has `require(x != 0.0 or y == 1.0, "exp(0) must equal 1")`.
+2. **A gate at -88.73 or under** (`59fde40`). Under -88 `check_swiglu` only required a
+   result within 2^-120 times the other value: -1e-7 passed for a gate of -1e30 and a
+   value of 1e30. There `exp_f32(-gate)` is infinite and the result is a zero, as the
+   page and O04 say. The condition is now `zero = g == 0.0 or u == 0.0 or g <= -88.73`,
+   and the zero must have the sign of the product.
+
+Regression tests first, in `5daa974`, pushed alone: the float under 1 for both zeros,
+through the check and through the lines of single values; six wrong results for gates
+of -89, of the 32-bit float nearest to -88.73 and of -1e30, a zero of the wrong sign
+among them, each beside the right result, which is accepted; and the last gate whose
+`exp_f32(-gate)` is finite, `0xC2B17217`, about -88.72283, which keeps a result that is
+not zero.
+
+Of the same kind, looked for after that review by reading every result that the page
+fixes exactly, in `318f536`, a commit of its own:
+
+- past the ends of its range the exponential must be exactly zero or exactly infinity.
+  The smallest float was accepted for -104.5 and -1000, and a finite result at 1e30
+  ended in a Python error instead of a refusal;
+- a probability must be exactly zero when its score is more than 104 under the
+  largest, where the exponential is zero. The smallest float was accepted.
+
+One assertion of `5daa974` was wrong and is corrected in `318f536`: it required a
+distance of exactly 0 for the right result of a softmax, where the check returns a
+share of the allowance. It now requires that the right result is accepted. No other
+line of those tests changed.
+
+The crate's source and the fixture are untouched by this second correction.
+
 ## Known limitations
 
 No model file is read and nothing is compared with the reference runtime on the real

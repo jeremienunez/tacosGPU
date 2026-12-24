@@ -39,3 +39,11 @@ the three corrections of the owner's review of pull request 14 are in the
 - One decision is left to the owner and not taken: the operators keep the order of the
   reference runtime's scalar code, so the loss is stated and checked, not removed.
 - `python3 scripts/check_bdd.py`, `python3 scripts/check_icm.py` and `git diff --check` pass.
+
+Second review, 2026-12-24, same branch at `318f536`: the two corrections of the owner's
+review of pull request 15 are in the [implementation record](02-implementation.md#second-review-on-pull-request-15),
+applied as written in `59fde40`. The tests of `5daa974` precede them and were pushed
+alone; one of their assertions was wrong and its correction is recorded. Two checks of
+the same kind are in a commit of their own, `318f536`. `operator_exact.py` is 192 lines.
+Neither the crate's source nor the fixture changed. `python3 scripts/check_layout.py`,
+`python3 scripts/check_icm.py` and `git diff --check` pass.

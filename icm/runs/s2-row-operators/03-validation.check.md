@@ -40,3 +40,14 @@ Review fixes, 2026-12-24, commit `f0b811b` of [pull request 15](https://github.c
 
 Still not shown, and not claimed: any result on a model file, any agreement with the
 reference runtime on real activations, any speed, any browser or device.
+
+Second review, 2026-12-24, commit `318f536` of [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15): pass.
+
+- The tests came first and failed: runs [51657165522](https://github.com/jeremienunez/tacosGPU/actions/runs/51657165522) and [51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074) on `5daa974`, red
+  on x86-64 and on native ARM64 at the test of the oracle.
+- [Run 51657887884](https://github.com/jeremienunez/tacosGPU/actions/runs/51657887884) and the [pull-request run](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859) passed on `318f536`, six jobs each.
+- The two wrong results of the review are refused by the checks and from end to end;
+  so are two of the same kind. Thirteen wrong values of thirteen are refused.
+- One wrong assertion of the tests is corrected and recorded. The fixture, 137 lines,
+  and the crate's source are unchanged.
+- Evidence and limits: [validation record](03-validation.md), section "Second review".

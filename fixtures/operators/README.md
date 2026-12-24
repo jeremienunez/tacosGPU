@@ -72,6 +72,9 @@ is further than the distance stated on the operators page. For the sweeps, one v
 16 is compared, and none may give a NaN. The oracle also stops on a result of the wrong
 sign, on a result that is not zero where the exact one is, on a missing result, on a tie
 that is not rounded to the even float, and on probabilities that are not between 0 and 1
-or do not add up to 1 within 2^-22. It prints the largest distances it measured; its
+or do not add up to 1 within 2^-22. Where the definitions fix a result exactly, it
+requires that value: 1 for the exponential of zero, zero or infinity past the ends of
+its range, a zero for a gate at -88.73 or under, a probability of zero for a score more
+than 104 under the largest. It prints the largest distances it measured; its
 [test](../../scripts/tests/test_operator_oracle.py) pins that line and tries the oracle on
 wrong values that it must refuse.
