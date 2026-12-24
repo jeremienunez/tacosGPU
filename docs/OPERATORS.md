@@ -4,8 +4,7 @@ The operators of a model block, in 32-bit floats, one value at a time. This is t
 simple and slow path that faster code will be compared with: nothing here is
 vectorized, and no speed is claimed.
 
-The square root and the exponential are written, in [elementary/](../crates/tacosgpu-core/src/elementary/). The four
-operators are not yet. The first slice of TG-004 holds the four operators that act on one row of values, and
+This first slice of TG-004 holds the four operators that act on one row of values, and
 the two elementary functions they need. The embedding lookup, the rotary positions and
 the attention come in the next slices.
 
@@ -18,6 +17,7 @@ the attention come in the next slices.
 | `softmax_f32` | turns scores into probabilities that add up to 1 |
 | `add_f32` | adds an update to a state: the residual connection |
 
+They are in [elementary/](../crates/tacosgpu-core/src/elementary/) and [operators/](../crates/tacosgpu-core/src/operators/).
 The four operators work in place: they overwrite their first row and need no second
 buffer. A caller that must keep the input copies it first.
 
@@ -68,7 +68,7 @@ row of `n` values:
 
 1. `sum` is an `f64`. Each `x * x` is computed in `f32` and added to it, in order.
 2. `mean = sum / n`, rounded to `f32`.
-3. `scale = 1 / sqrt_f32(mean + epsilon)`, in `f32`.
+3. `level = mean + epsilon` and `scale = 1 / sqrt_f32(level)`, in `f32`.
 4. Each value becomes `x * scale * gain`, in `f32`, in that order.
 
 This is the scalar code of the reference runtime, operation for operation.
@@ -127,16 +127,16 @@ They are looked for in that order. Once computing has started:
 
 | Error | Cause |
 |---|---|
-| `NonFiniteOutput` | a result that is infinite or NaN; for the normalization, a mean square over the 32-bit range, or a row whose mean square plus epsilon is zero |
+| `NonFiniteOutput` | a result that is infinite or NaN; for the normalization, a mean square plus epsilon that is zero or over the 32-bit range |
 
 The values may then be partly overwritten and are to be discarded. Softmax has no such
 case: its results are between 0 and 1.
 
 ## How it is checked
 
-- Scenarios O01 and O02 of [operators.feature](../features/operators.feature), in
-  [tests/operators.rs](../crates/tacosgpu-core/tests/operators.rs): every word of the fixture for the two
-  functions, and the square root against the processor's own on 1,049,091 floats.
+- Scenarios O01 to O07 of [operators.feature](../features/operators.feature), in
+  [tests/operators.rs](../crates/tacosgpu-core/tests/operators.rs): every word of the fixture, the square
+  root against the processor's own on 1,049,091 floats, every refusal.
 - The Python oracle writes the operators a second time from this page, with no Rust
   code, and checks each result against exact arithmetic on fractions.
   [Its test](../scripts/tests/test_operator_oracle.py) gives it wrong values that it must refuse.

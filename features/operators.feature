@@ -19,3 +19,39 @@ Fonctionnalité: Opérateurs du chemin de référence sur une ligne de valeurs
     Alors chaque mot est celui de l'oracle
     Et l'exponentielle de zéro vaut exactement 1
     Et le résultat est l'infini ou zéro au-delà des deux extrémités
+
+  @implemented @bdd_o03_rms_norm
+  Scénario: Normalisation RMS ligne par ligne
+    Étant donné un gain, un epsilon et une ou plusieurs lignes de valeurs
+    Quand je normalise les valeurs sur place
+    Alors chaque mot des 11 cas est celui de l'oracle
+    Et parmi eux une ligne de 2048 valeurs et 16 lignes de 128
+
+  @implemented @bdd_o04_swiglu
+  Scénario: Activation à porte du réseau feed-forward
+    Étant donné une ligne de portes et une ligne de valeurs de même longueur
+    Quand je calcule porte / (1 + exp(-porte)) × valeur sur place
+    Alors chaque mot des 5 cas est celui de l'oracle
+    Et une porte à -88,73 ou en dessous donne zéro
+
+  @implemented @bdd_o05_softmax
+  Scénario: Softmax d'une ligne de scores
+    Étant donné une ligne de scores finis
+    Quand je la transforme en probabilités sur place
+    Alors chaque mot des 10 cas est celui de l'oracle
+    Et chaque probabilité est entre 0 et 1
+    Et leur somme vaut 1 à 2^-22 près
+
+  @implemented @bdd_o06_residual_add
+  Scénario: Addition résiduelle
+    Étant donné un état et une mise à jour de même longueur
+    Quand j'ajoute la mise à jour à l'état sur place
+    Alors chaque mot des 6 cas est celui de l'oracle
+
+  @implemented @bdd_o07_operator_refusals
+  Scénario: Les entrées invalides sont refusées sans rien écrire
+    Étant donné des longueurs incohérentes, un epsilon ou un gain invalide, ou une valeur infinie ou NaN
+    Quand j'appelle un opérateur
+    Alors je reçois InvalidLength, InvalidEpsilon, InvalidScale ou NonFiniteInput, cherchés dans cet ordre
+    Et les valeurs sont restées telles qu'elles étaient
+    Et un résultat qui sort des nombres 32 bits donne NonFiniteOutput

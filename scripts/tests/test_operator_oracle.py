@@ -88,6 +88,7 @@ for refusal, function, arguments in [
     ("NonFiniteInput", mirror.rms_norm, ([math.nan], [1.0], 0.0)),
     ("NonFiniteOutput", mirror.rms_norm, ([0.0, 0.0], [1.0, 1.0], 0.0)),
     ("NonFiniteOutput", mirror.rms_norm, ([1e30], [1.0], 1e-6)),
+    ("NonFiniteOutput", mirror.rms_norm, ([1.5e19], [1.0], 2e38)),
     ("NonFiniteOutput", mirror.rms_norm, ([2.0, 0.0], [largest, 1.0], 0.0)),
     ("InvalidLength", mirror.swiglu, ([], [])),
     ("InvalidLength", mirror.swiglu, ([1.0], [1.0, 2.0])),

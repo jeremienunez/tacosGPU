@@ -34,6 +34,18 @@ pub fn value(text: &str) -> f32 {
     }
 }
 
+/// A row of values: its words, or the values that the field says to draw.
+pub fn row(field: &str) -> Vec<f32> {
+    match field.strip_prefix("draw:") {
+        Some(drawn) => {
+            let parts: Vec<&str> = drawn.split(':').collect();
+            assert_eq!(parts.len(), 4, "{field}");
+            draw(parts[0].parse().unwrap(), word(parts[1]), value(parts[2]), value(parts[3]))
+        }
+        None => field.split(',').map(value).collect(),
+    }
+}
+
 /// `count` values in [low, high): xorshift32, 24 bits per value.
 pub fn draw(count: usize, seed: u32, low: f32, high: f32) -> Vec<f32> {
     let span = high - low;

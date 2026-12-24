@@ -1,4 +1,5 @@
-//! Scenarios of features/operators.feature: the square root and the exponential.
+//! Scenarios of features/operators.feature: the square root, the exponential
+//! and the four operators on one row of values.
 //!
 //! The expected words are read from fixtures/operators/row_operators.tsv. A
 //! Python oracle writes that file from docs/OPERATORS.md, with no code of the
@@ -7,8 +8,10 @@
 #[path = "support/operator_fixture.rs"]
 mod fixture;
 
-use fixture::{all_lines, assert_expected, draw, lines, value, word, KINDS};
-use tacosgpu_core::{exp_f32, sqrt_f32};
+use fixture::{all_lines, assert_expected, draw, lines, row, value, word, KINDS};
+use tacosgpu_core::{add_f32, exp_f32, rms_norm_f32, softmax_f32, sqrt_f32, swiglu_f32, Error};
+
+const LARGEST: f32 = f32::MAX;
 
 /// Compare the single values of one function; returns how many.
 fn singles(kind: &str, function: fn(f32) -> f32) -> usize {
@@ -67,6 +70,134 @@ fn bdd_o02_exponential() {
     assert_eq!(exp_f32(f32::INFINITY), f32::INFINITY);
     assert_eq!(exp_f32(f32::NEG_INFINITY).to_bits(), 0);
     assert!(exp_f32(f32::NAN).is_nan());
+}
+
+#[test]
+fn bdd_o03_rms_norm() {
+    let cases = lines("rms_norm");
+    let mut compared = 0;
+    for fields in &cases {
+        // Given a gain, an epsilon and one or several rows of values.
+        let (epsilon, gain, mut values) = (value(fields[1]), row(fields[2]), row(fields[3]));
+        // When they are normalized in place.
+        rms_norm_f32(&mut values, &gain, epsilon).unwrap();
+        // Then every word is the expected one.
+        assert_expected(fields[0], &values, fields[4]);
+        compared += values.len();
+    }
+    // 11 cases; the last two are a row of 2048 values and 16 rows of 128.
+    assert_eq!((cases.len(), compared), (11, 4129));
+}
+
+#[test]
+fn bdd_o04_swiglu() {
+    let cases = lines("swiglu");
+    let (mut compared, mut far_under) = (0, 0);
+    for fields in &cases {
+        let (gate, up) = (row(fields[1]), row(fields[2]));
+        let mut values = gate.clone();
+        swiglu_f32(&mut values, &up).unwrap();
+        assert_expected(fields[0], &values, fields[3]);
+        // A gate at -88.73 or under gives a zero.
+        for (&g, &y) in gate.iter().zip(&values) {
+            if g <= -88.73 {
+                assert_eq!(y, 0.0, "{}", fields[0]);
+                far_under += 1;
+            }
+        }
+        compared += values.len();
+    }
+    // 5 cases; the last one has the 6144 values of the feed-forward.
+    assert_eq!((cases.len(), compared, far_under), (5, 6167, 4));
+}
+
+#[test]
+fn bdd_o05_softmax() {
+    let cases = lines("softmax");
+    let mut compared = 0;
+    for fields in &cases {
+        let mut values = row(fields[1]);
+        softmax_f32(&mut values).unwrap();
+        assert_expected(fields[0], &values, fields[2]);
+        // Every probability is between 0 and 1, and they add up to 1 within 2^-22.
+        assert!(values.iter().all(|p| (0.0..=1.0).contains(p)), "{}", fields[0]);
+        let sum: f64 = values.iter().map(|&p| f64::from(p)).sum();
+        assert!((sum - 1.0).abs() <= 1.0 / 4_194_304.0, "{}: {sum}", fields[0]);
+        compared += values.len();
+    }
+    // 10 cases; the last two have 512 and 4096 scores.
+    assert_eq!((cases.len(), compared), (10, 4642));
+}
+
+#[test]
+fn bdd_o06_residual_add() {
+    let cases = lines("add");
+    let mut compared = 0;
+    for fields in &cases {
+        let mut state = row(fields[1]);
+        add_f32(&mut state, &row(fields[2])).unwrap();
+        assert_expected(fields[0], &state, fields[3]);
+        compared += state.len();
+    }
+    assert_eq!((cases.len(), compared), (6, 2065));
+}
+
+/// The operator must refuse with this error and leave the values as they were.
+fn refused<const N: usize>(
+    mut values: [f32; N],
+    operate: impl FnOnce(&mut [f32]) -> Result<(), Error>,
+    error: Error,
+) {
+    let before = values.map(f32::to_bits);
+    assert_eq!(operate(&mut values), Err(error));
+    assert_eq!(values.map(f32::to_bits), before);
+}
+
+#[test]
+fn bdd_o07_operator_refusals() {
+    let (inf, nan) = (f32::INFINITY, f32::NAN);
+    // Lengths: no value, no gain, values that are not whole rows.
+    refused([], |v| rms_norm_f32(v, &[1.0], 0.0), Error::InvalidLength);
+    refused([1.0], |v| rms_norm_f32(v, &[], 0.0), Error::InvalidLength);
+    refused([1.0, 2.0, 3.0], |v| rms_norm_f32(v, &[1.0, 1.0], 0.0), Error::InvalidLength);
+    refused([], |v| swiglu_f32(v, &[]), Error::InvalidLength);
+    refused([1.0], |v| swiglu_f32(v, &[1.0, 2.0]), Error::InvalidLength);
+    refused([], softmax_f32, Error::InvalidLength);
+    refused([], |v| add_f32(v, &[]), Error::InvalidLength);
+    refused([1.0], |v| add_f32(v, &[]), Error::InvalidLength);
+    // Epsilon, then gain, then values: each is refused under its own name.
+    for epsilon in [-1e-6, inf, -inf, nan] {
+        refused([1.0], |v| rms_norm_f32(v, &[1.0], epsilon), Error::InvalidEpsilon);
+    }
+    for gain in [inf, -inf, nan] {
+        refused([1.0], |v| rms_norm_f32(v, &[gain], 0.0), Error::InvalidScale);
+    }
+    for bad in [inf, -inf, nan] {
+        refused([1.0, bad], |v| rms_norm_f32(v, &[1.0, 1.0], 0.0), Error::NonFiniteInput);
+        refused([1.0, bad], |v| swiglu_f32(v, &[1.0, 1.0]), Error::NonFiniteInput);
+        refused([1.0, 2.0], |v| swiglu_f32(v, &[bad, 1.0]), Error::NonFiniteInput);
+        refused([0.0, bad], softmax_f32, Error::NonFiniteInput);
+        refused([1.0, bad], |v| add_f32(v, &[1.0, 1.0]), Error::NonFiniteInput);
+        refused([1.0, 2.0], |v| add_f32(v, &[1.0, bad]), Error::NonFiniteInput);
+    }
+    // When several things are wrong, they are looked for in that order.
+    refused([nan, 1.0, 2.0], |v| rms_norm_f32(v, &[inf, 1.0], -1.0), Error::InvalidLength);
+    refused([nan], |v| rms_norm_f32(v, &[inf], -1.0), Error::InvalidEpsilon);
+    refused([nan], |v| rms_norm_f32(v, &[inf], 0.0), Error::InvalidScale);
+    refused([nan], |v| swiglu_f32(v, &[1.0, 2.0]), Error::InvalidLength);
+    refused([nan], |v| add_f32(v, &[]), Error::InvalidLength);
+    // A result that leaves the 32-bit range is refused, never returned.
+    let overflow = Err(Error::NonFiniteOutput);
+    assert_eq!(rms_norm_f32(&mut [0.0, 0.0], &[1.0, 1.0], 0.0), overflow);
+    assert_eq!(rms_norm_f32(&mut [1e30], &[1.0], 1e-6), overflow);
+    assert_eq!(rms_norm_f32(&mut [1.5e19], &[1.0], 2e38), overflow);
+    assert_eq!(rms_norm_f32(&mut [2.0, 0.0], &[LARGEST, 1.0], 0.0), overflow);
+    assert_eq!(swiglu_f32(&mut [LARGEST], &[2.0]), overflow);
+    assert_eq!(add_f32(&mut [LARGEST], &[LARGEST]), overflow);
+    // The same values within the range are accepted.
+    assert_eq!(rms_norm_f32(&mut [0.0, 0.0], &[1.0, 1.0], 1e-6), Ok(()));
+    assert_eq!(rms_norm_f32(&mut [1.0], &[LARGEST], 0.0), Ok(()));
+    assert_eq!(add_f32(&mut [LARGEST], &[-LARGEST]), Ok(()));
 }
 
 #[test]

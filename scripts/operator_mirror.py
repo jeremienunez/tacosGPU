@@ -72,10 +72,10 @@ def rms_norm(values, gain, epsilon):
         total = 0.0
         for x in row:
             total += mul(x, x)
-        mean = to_f32(total / len(row))
-        scale = div(1.0, sqrt_f32(add(mean, epsilon)))
-        if not (is_finite(mean) and is_finite(scale)):
+        level = add(to_f32(total / len(row)), epsilon)
+        if not (level > 0.0 and is_finite(level)):
             raise Refused("NonFiniteOutput")
+        scale = div(1.0, sqrt_f32(level))
         result.extend(mul(mul(x, scale), g) for x, g in zip(row, gain))
     require_finite(result, "NonFiniteOutput")
     return result
