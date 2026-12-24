@@ -27,13 +27,14 @@ permissions:
   contents: read
 jobs:
   outputs:
+    name: outputs (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
         include:
           # The recorded file comes from an x86-64 build: the same lines are
           # expected there. On ARM64 the token ids must be the same and the
-          # logits within the tolerance of scripts/reference_rows.py.
+          # logits within the tolerances of scripts/reference_rows.py.
           - runner: ubuntu-24.04
             comparison: --exact
           - runner: ubuntu-24.04-arm
