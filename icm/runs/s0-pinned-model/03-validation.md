@@ -151,3 +151,36 @@ Local checks on Linux x86-64:
 
 Not run: a process killed outright (SIGKILL), which cannot clean up; the
 fetch scripts on a system other than Linux.
+
+## Second round: a directory in the place of a file, `daaa0e4` to `7b34c42`
+
+**Failure first.** On the script of `fdb9e3a`, with stand-in pins: the four
+"directory in the way" cases and the "directory appears during the download"
+case failed, 5 of 5. By hand, the script ended with exit code 0 and the
+directory then held `.Bonsai-1.7B-Q1_0.gguf.partial.5I7fvc` beside the
+user's own file. In CI, "Core correctness" failed at `daaa0e4` on x86-64 and
+native ARM64, runs [51469193717](https://github.com/jeremienunez/tacosGPU/actions/runs/51469193717) and [51469184906](https://github.com/jeremienunez/tacosGPU/actions/runs/51469184906), on the
+assertion that the script must not end with exit code 0.
+
+**After the fix**, at `7b34c42`:
+
+| Check | Result |
+|---|---|
+| `python3 scripts/tests/test_fetch_pinned_model.py` | 10 earlier cases, the successful download and the 5 directory cases pass, locally and in [run 51469380794](https://github.com/jeremienunez/tacosGPU/actions/runs/51469380794) on x86-64 and native ARM64 |
+| "Core correctness" | [51469380794](https://github.com/jeremienunez/tacosGPU/actions/runs/51469380794), push [51469373152](https://github.com/jeremienunez/tacosGPU/actions/runs/51469373152): four jobs passed |
+| "Real model import" | [51469380856](https://github.com/jeremienunez/tacosGPU/actions/runs/51469380856): real download, reuse without download, manifest reproduced and G01 on x86-64 and native ARM64 |
+
+Local checks on Linux x86-64:
+
+- Removing the check before the downloads, the `-T` option or the handling of
+  links makes the test fail each time. Without the check, `mv -T` still
+  refuses the directory, but only after a download; without `-T`, a directory
+  that appears during the download receives the file; without the link
+  handling, the link is replaced by the file.
+- On the real files: the three pinned files are reused; a real download of
+  `chat_template.jinja` replaces a wrong file; a directory named
+  `chat_template.jinja` is refused with exit code 2 and still holds only its
+  own file.
+
+Not covered: a place taken by something that is neither a file nor a
+directory, such as a device or a named pipe.

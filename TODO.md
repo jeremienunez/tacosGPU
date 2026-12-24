@@ -71,7 +71,8 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   Proposed as [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); merging is the owner's decision.
 - [x] Owner's review of pull request 5: a failed download keeps the previous file, a cached
   reference reader is verified before reuse, the reference script hashes in pieces and needs
-  Python 3.11. Regression tests first; proposed as [correction pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
+  Python 3.11; a directory in the place of a pinned file is refused before any download.
+  Regression tests first; proposed as [correction pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
 - [ ] Merge correction pull request 6 into the feature, run the validations of pull request 5
   again, then merge into `main`: the owner's decisions.
 

@@ -8,6 +8,28 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — A directory in the place of a pinned file is refused
+
+- **Why** — the owner's second remark on the download fix of [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6):
+  with a directory, or a link to one, where a pinned file is expected, the
+  script downloaded, moved the temporary file inside that directory and
+  reported `OK`.
+- **Fixed** — [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh) checks
+  every destination before the first download and refuses such a directory
+  with exit code 2, leaving it as it was. The final rename is `mv -fT --`
+  (`24ac718`, corrects `093eaba`).
+- **Tests first** — five cases added to [test_fetch_pinned_model.py](scripts/tests/test_fetch_pinned_model.py)
+  in `daaa0e4`: a directory and a link, for the first and the last pinned
+  file, and a directory that appears during the download. They failed before
+  the fix, in CI too: runs [51469193717](https://github.com/jeremienunez/tacosGPU/actions/runs/51469193717) and [51469184906](https://github.com/jeremienunez/tacosGPU/actions/runs/51469184906).
+- **Evidence** — at `7b34c42`: "Core correctness" [51469380794](https://github.com/jeremienunez/tacosGPU/actions/runs/51469380794) and
+  "Real model import" [51469380856](https://github.com/jeremienunez/tacosGPU/actions/runs/51469380856) passed on x86-64 and native ARM64.
+  Details: [validation record](icm/runs/s0-pinned-model/03-validation.md).
+- **Unchanged** — the Rust code, the pins and the reference manifest. The
+  peak memory of the reference script stays near 800 MiB, as recorded below.
+- **Next action** — the owner merges pull request 6 into the feature; then
+  run the validations of pull request 5 again on the feature branch.
+
 ## 2026-12-23 — Safe downloads and a verified reference reader (correction of pull request 5)
 
 - **Why** — the owner's [review of pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5#issuecomment-8013363525) at `a580162`: a

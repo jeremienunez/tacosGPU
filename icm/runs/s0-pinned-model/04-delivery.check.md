@@ -16,3 +16,8 @@ Review follow-up, 2026-12-23: the correction is prepared for review as
 record names its commits and its evidence, and the changelog has a new entry
 on top. `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py` and
 `git diff --check` pass.
+
+Second round, 2026-12-24: [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6) also carries the refusal
+of a directory in the place of a pinned file. The delivery record lists its
+commits and the changelog has a new entry on top. `python3 scripts/check_icm.py`,
+`python3 scripts/check_bdd.py` and `git diff --check` pass. Still not merged.

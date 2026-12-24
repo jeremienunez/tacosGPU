@@ -123,6 +123,28 @@ fetch scripts a second time after the real download and the real `pip
 install` (`cd562c7`), and the [model page](../../../docs/MODEL.md) says how
 the scripts treat what is already there (`573ef40`).
 
+Second round of the same review, 2026-12-24, on the download fix itself
+(`093eaba`): when a directory, or a link to one, sat where a pinned file is
+expected, the script downloaded anyway, moved the temporary file inside that
+directory and reported `OK`. The owner asked for a refusal before the
+download, for `mv -fT --` and for two regression tests.
+
+- [fetch_pinned_model.sh](../../../scripts/fetch_pinned_model.sh) checks every
+  destination before the first download starts and refuses a directory or a
+  link to a directory with exit code 2, leaving it as it was. The final
+  rename is `mv -fT --`: the target is the file itself, never a directory to
+  move into. Fix `24ac718`. The three pinned files are now listed once, in
+  `each_pinned_file`, so that the check and the download walk the same list.
+- [test_fetch_pinned_model.py](../../../scripts/tests/test_fetch_pinned_model.py),
+  `daaa0e4`, before the fix: a directory and a link to a directory, each in
+  the place of the first and of the last pinned file. Each case checks the
+  refusal, that no download started, that nothing is left in the folder and
+  that the directory keeps its content. A fifth case covers a directory that
+  appears during the download, which only `-T` stops. These cases need a
+  download that would succeed: they run a copy of the script whose pinned
+  sizes and SHA-256 are those of three small stand-in files. A sixth case
+  checks that such a download is accepted.
+
 Not done: a process killed outright cannot clean up, so a hidden `.partial`
 file can remain beside the target, which itself is never partial. The reuse
 check relies on Git's comparison and does not examine files Git ignores.

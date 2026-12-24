@@ -52,6 +52,10 @@ into the feature branch. Not merged: that is the owner's decision.
 | `c09beac` | Python 3.11 as the minimum |
 | `cd562c7` | the workflow checks reuse after the real download and install |
 | `573ef40` | model page |
+| `fdb9e3a` | records of the first round |
+| `daaa0e4` | regression tests for a directory in the place of a file, failing on `fdb9e3a` |
+| `24ac718` | a directory, or a link to one, is refused before any download; `mv -fT --` |
+| `7b34c42` | model page |
 
 Evidence: [validation record](03-validation.md), section "Review fixes".
 After the merge of pull request 6, the validations of pull request 5 run
