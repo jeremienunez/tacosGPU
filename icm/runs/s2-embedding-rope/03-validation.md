@@ -1,0 +1,205 @@
+# TG-004 validation — the embedding lookup and the rotary positions
+
+Branch `feature/tg-004-embedding-rope`, 2026-12-24. The local runs below are of the
+tree of the commit that adds this record.
+
+## CI on native runners
+
+Not run yet when this record was written: no commit of this slice had been pushed. The
+runs on x86-64, on native ARM64, as WASM32 and with Rust 1.81 are added to this section
+by the next commit, with their numbers.
+
+## Local environment
+
+Linux 6.12 x86-64, commands pinned to 2 cores at low priority. rustc and cargo 1.95.0,
+rustc 1.81.0 for the declared minimum version, Python 3.9.25, Node.js 26.15.1 for the
+WASI runner. Offline, locked dependencies.
+
+## Local results
+
+One run of 21 commands, all passed.
+
+| Command | Result |
+|---|---|
+| `python3 scripts/position_oracle.py --check fixtures/positions/rotary_positions.tsv` | matches 268 lines. Largest distances: angle 0.229, cos 0.500, ln 0.500, magnitude 0.780, rotate 0.586, sin 0.500, step between pairs 0.446, table 1.044; 130,584 swept values for the logarithm, 116,558 for the sine and for the cosine |
+| `python3 scripts/tests/test_position_oracle.py` | passed |
+| `python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv` | matches 137 lines, with the largest distances of the first slice: its exponential is split in two functions and gives the same words |
+| `python3 scripts/tests/test_operator_oracle.py` | passed |
+| `python3 scripts/check_bdd.py` | 46 mapped Rust tests, 12 future scenarios, 58 total |
+| `python3 scripts/check_oracle.py`, `check_icm.py`, `check_layout.py`, `tests/test_layout.py` | passed; 100 code files within 200 lines |
+| `python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv`, `tests/test_model_memory.py` | 11 lines identical; passed |
+| `cargo fmt --all --check` | clean |
+| `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` | no warning |
+| `cargo test --workspace --locked --offline` | 17 + 9 + 4 + 9 + 9 tests, 1 benchmark test and 1 doctest passed; 2 ignored (G01 and M08 need the model file) |
+| `cargo +1.81.0 test --workspace --locked --offline` | the same counts, all passed |
+| `cargo check … -p tacosgpu-core --target wasm32-unknown-unknown` | passed (compilation only) |
+| `cargo test … -p tacosgpu-core --target wasm32-wasip1` under Node.js | the same core tests passed, the 9 of the positions included |
+| `cargo build --workspace --release --locked --offline` | passed |
+| `cargo run --release … -p tacosgpu-bench -- 64 129 5 binary` and `ternary` | both report `"equal":true` |
+| `git diff --check` | clean |
+
+The nine tests of `tests/positions.rs` are `bdd_p01_logarithm`, `bdd_p02_sine_cosine`,
+`bdd_p03_position_tables`, `bdd_p04_pinned_model_table`, `bdd_p05_rotation`,
+`bdd_p06_embedding_lookup`, `bdd_p07_refusals`, `fixture_has_only_known_lines` and
+`drawn_bytes_are_the_documented_ones`.
+
+## Two writings, one result
+
+The Python oracle and the Rust code were written apart from the definitions of the
+[positions page](../../../docs/POSITIONS.md). The oracle wrote the fixture before any Rust code existed.
+The first run of the Rust tests found every word, with no change on either side.
+
+Before writing a word, the oracle compares it with exact arithmetic on fractions, and
+stops if it is not the word that exact arithmetic fixes: every single value, one value
+in 16 of the sweeps, every plan, angle, entry and rotated value.
+
+## Deliberate faults in the Rust code
+
+103 faults were put one at a time in a throwaway copy, with a build folder of its own,
+and `cargo test -p tacosgpu-core --test positions` was run on each. The script is not
+part of CI. 93 faults are in the code and 10 in the fixture.
+
+| Where | Faults | Caught by |
+|---|---|---|
+| logarithm: 6 terms, zero returned as it is, negative value accepted, lower part of ln 2 dropped, ln 2 in one constant, sum added before the upper part, factor 2 forgotten, wrong denominators, exponent off by one, `m` halved without raising `e`, `m` never halved | 11 | P01; P03, P04 and P05 too for four of them |
+| logarithm: 12 terms, 9 terms | 2 | none: see below |
+| quarter turns: first, second or third word of 2/π altered, 128 digits only, window one digit off, half not added, quarter turns read one digit low, leading digit of `m` forgotten, lower word not brought in, π/2 as a 32-bit float | 10 | P02; P03 for six of them, P04 and P05 for five |
+| quarter turns: fourth word of 2/π altered, 192 digits only | 2 | none: see below |
+| sine and cosine: 5 or 7 terms for the sine, 6 or 8 for the cosine, wrong denominators, sign of the second quarter, third and fourth quarters swapped, sign of a negative angle, 0 and 1 for an infinity, part of a turn rounded to 32 bits | 10 | P02; P03 and P05 for five of them, P04 for four |
+| sine and cosine: 9 or 8 terms for the sine, 10 or 9 for the cosine, quarter turns taken away from 1 on | 5 | none: see below |
+| plan, values: exponent -1 / head, exponent kept in 64 bits, step from the 32-bit logarithm, speed taken for the factor, magnitude of 1 with an extension | 5 | P03; P04 and P05 for three of them, P07 for one |
+| plan, refusals: odd head, base of 1, infinite base, three largest factors, context of zero accepted; factor of 1 refused; base looked at before the head | 7 | P07; P03 for the factor of 1 |
+| extension: 16 turns, 2 turns, π forgotten, either pair made whole the wrong way, first pair not held at 0, last pair held at `head`, not held, or held at the last pair of the head; magnitude in one step, with 0.2, or from the speed | 12 | P03; P04 and P05 for seven of them |
+| extension: first pair cut towards zero | 1 | none: see below |
+| table: step applied before the first pair, sine before cosine, sine without the magnitude, angles swapped, mix written another way, no least width, mix not held at 1 or at 0, any length accepted, position kept in 64 bits, speed forgotten | 11 | P03; P04 and P05 for eight of them |
+| rotation, values: sum for a difference, turn the other way, 64 bits rounded once, neighbouring values paired | 4 | P05; P07 for two of them |
+| rotation, refusals: table, values or result not checked, values looked at before the table, partial rows, odd table or no value accepted | 7 | P07 |
+| embedding: output length not compared, no token accepted, tokens not checked before writing, only the first token checked | 4 | P07 |
+| embedding: every token reads the first one's row, rows written in reverse order | 2 | P06 |
+| fixture: one word altered in two logarithms, a sine, a cosine, the pairs of the model, a table and a rotation; one fingerprint altered; last line removed; all lines removed | 10 | the test of that kind; `fixture_has_only_known_lines` for the removals |
+
+93 make at least one test fail. The 10 others change no result:
+
+| Fault | Why no test can see it |
+|---|---|
+| sum of the logarithm of 12 terms, or of 9 | 0 float of 2,139,095,039 has another word, for 12, 11, 10 and 9 terms |
+| fourth word of 2/π altered; 192 digits of 2/π | 0 float has another sine or cosine |
+| sum of the sine of 9 terms, or of 8 | 0 float has another sine |
+| sum of the cosine of 10 terms, or of 9 | 0 float has another cosine |
+| quarter turns taken away from 1 on instead of 0.5 | 0 float has another sine or cosine |
+| first pair of the change cut towards zero instead of down | the two differ only for a pair under zero, and that pair is brought to a positive zero either way |
+
+## The complete pass
+
+The counts above come from one throwaway program, run once on two cores in 12 minutes
+38 seconds. It gives each of the 2,139,095,039 positive finite 32-bit floats to the
+logarithm, the sine and the cosine of the core, copied word for word, and to the same
+functions with one line changed. The copies are the functions of the crate: they give
+the fingerprints of the fixture's sweeps of the logarithm, of the sine and of the cosine
+over the positive floats. A negative angle has the sine of its
+size with the other sign, and the same cosine.
+
+| Changed line | Floats with another word |
+|---|---|
+| logarithm, sum of 6 terms | 2,408 |
+| logarithm, sum of 9, 10, 11 or 12 terms | 0 |
+| logarithm, ln 2 in one constant | 2: `3c413d3a`, `41178feb` |
+| logarithm, sum added to the upper part first | 3: the same two and `6f31a8ec` |
+| sine, sum of 7 terms | 22 |
+| sine, sum of 8 or 9 terms | 0 |
+| cosine, sum of 8 terms | 1: `4ecd11c7` |
+| cosine, sum of 9 or 10 terms | 0 |
+| 192 digits of 2/π; fourth word altered; quarter turns from 1 on | 0 |
+
+No sine or cosine of a float other than zero is a zero, and none is outside -1 to 1.
+
+Where a line changes a word, values are in the fixture: two of the 2,408, the three
+floats of the logarithm, two of the 22, the one of the cosine. Where no float changes,
+the line is a margin: the last four terms of the logarithm's sum, the last two of the
+sine's and of the cosine's, the fourth word of 2/π. They are kept, and the decision is
+the owner's: the simpler forms give the same words.
+
+The same program compared the three functions with those of the C library of this
+machine, as a local observation only: the logarithm differs on 416,909 floats, the sine
+on 14,681,405 and the cosine on 14,104,821, never by more than one word. It does not
+say which of the two is nearer to the exact value.
+
+## Faults in the second writing
+
+71 faults were put one at a time in the Python second writing, in the same throwaway
+copy, and the fixture was written again with `--write` each time. This asks the
+oracle's own checks, not the committed fixture, to stop a second writing that is wrong.
+
+| Outcome | Checks as first written | Checks as delivered |
+|---|---|---|
+| stopped, with a sentence that names the value | 59 | 67 |
+| written, the same 268 lines | 4 | 4 |
+| **written, with other lines** | **8** | **0** |
+
+The 8 that were written, and what stops each now:
+
+| Fault in the second writing | Lines that changed | Now |
+|---|---|---|
+| sum of the logarithm stopped at s¹¹/11 | 4 logarithms | stopped: "ln(1.250850796699524) = 0.22382394969463348 is not the nearest float" |
+| lower part of ln 2 dropped | 2 logarithms, the sweep | stopped: "is not the listed word c08e1590" |
+| ln 2 in one constant | 2 logarithms | stopped, same sentence |
+| π/2 as a 32-bit float | 12 sines, 8 cosines, the six sweeps, 26 tables, both lines of pairs, 4 rotations | stopped: "sin(0.5000000596046448) … is not the nearest float" |
+| sum of the sine stopped at r⁹/9! | 2 sines, the six sweeps, 1 table, 1 rotation | stopped: "sin(2.48638916015625) … is not the nearest float" |
+| sum of the sine stopped at r¹³/13! | 2 sines | stopped, same sentence |
+| sum of the cosine stopped at r¹⁴/14! | 1 sine | stopped: "sin(1720247168.0) … is not the nearest float" |
+| magnitude reached in one step | 2 tables | stopped: "plan: magnitude: 1.2484906911849976 is not 1.248490571975708" |
+
+Each of the 8 stayed inside the distances that the page states, which is why a check of
+distances let it through. The committed fixture would have refused each of them under
+`--check`, and the Rust tests would have failed on the file; the oracle alone did not.
+
+The 4 that change no line are margins that the complete pass names: a sum of 12 terms
+for the logarithm, of 9 for the sine, of 10 for the cosine, and the fourth word of 2/π.
+
+The other 59 are stopped by both: a zero, a NaN or a sign that the page fixes; a wrong
+whole pair; an angle, an entry or a rotated value that is not the word of the same
+operations on fractions; a missing value; a row of the table read at the wrong place.
+
+**Tests first.** 17 values one word off were given to the checks as first written: 13
+were accepted, and the test of the oracle stopped on the first, "AssertionError:
+0x3f317217", the float under ln 2. With the checks as delivered the 17 are refused and
+the test passes. The fixture did not change: the oracle finds its 268 lines again, with
+the same largest distances.
+
+**What the stricter checks showed.** Three logarithms of the fixture are not the
+nearest float:
+
+| Value | Its logarithm | Nearest float | Distance of the logarithm |
+|---|---|---|---|
+| `3c413d3a` | `c08e1590` | `c08e158f` | 0.5000000006 step |
+| `41178feb` | `400fe5e8` | `400fe5e7` | 0.5000000003 step |
+| `6f31a8ec` | `42845a88` | `42845a89` | 0.5000000009 step |
+
+The Rust code and the second writing give the same word there, and it is one of the two
+floats around the exact value, as stated. The oracle lists the three and requires
+their words. They are the floats that the complete pass had found for another reason:
+adding the sum to the upper part first gives the nearest float for the three, and ln 2
+in one constant for the first two.
+
+Three faults of the first list changed nothing by construction: they moved a result to
+the next 64-bit float, which is rounded back to the same 32-bit word. They were written
+again to move it to the next 32-bit float, and tried on both versions of the checks. A
+fourth, a multiplication by a speed of 1 left out, was removed.
+
+## Limits of this evidence
+
+- The stated distances hold on the values of the oracle. They are not proved for every
+  input. The complete pass compares writings of the same function with each other, not
+  with exact arithmetic.
+- That the nearest float comes is required on the values that the oracle compares, and
+  nowhere else. In the sweeps that is one value in 16: a second writing that is wrong
+  only on the 15 others changes a fingerprint, which `--check` refuses, but `--write`
+  would record it.
+- WASM32 is run under Node.js with WASI, not in a browser.
+- No model file is read. That these functions, put together, give the logits of the
+  pinned model is not shown here: it is the subject of TG-006.
+- No value is compared with the reference runtime, whose logarithm, sine and cosine are
+  those of the C library of each platform.
+- No speed is measured.
+- The complete pass and both series of faults are one-time local runs. CI repeats none
+  of them; it holds the values and the cases that they produced.
