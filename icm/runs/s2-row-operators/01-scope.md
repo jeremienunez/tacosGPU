@@ -101,6 +101,11 @@ checked by the oracle on its values; the largest it measured is in brackets:
 | softmax | relative distance (6 + \|score - max\| + ln n) × 2^-24 (0.708 of it) | score at most 87 under the largest, result not subnormal |
 | addition | the nearest float (0.5) | every finite sum |
 
+Corrected after the review of pull request 14: "result not subnormal" was not the right
+range for the normalization and the gated activation. The range that holds is on the
+[operators page](../../../docs/OPERATORS.md) and in the [review follow-up](02-implementation.md#review-follow-up). This table is
+kept as it was gated.
+
 Outside these ranges the words are still recorded and must still be found; only the
 distance is not stated. A gate under -88 gives a result closer to zero than 2^-120 times
 the other value; a score more than 87 under the largest gives a probability under 2^-125.

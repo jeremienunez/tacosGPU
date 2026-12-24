@@ -23,3 +23,19 @@ Review, 2026-12-24, on Linux x86-64, on `2d46548` with this record.
 
 This gate covers structure and review. Compiler, test and platform results belong to
 stage 03.
+
+Review follow-up, 2026-12-24, branch `correction/tg-004-row-operators/pr-14` at `f0b811b`:
+the three corrections of the owner's review of pull request 14 are in the
+[implementation record](02-implementation.md#review-follow-up), each with its commit.
+
+- The tests of `6ba2a6f` precede the corrections `3de6848` and `f0b811b`, and were pushed
+  alone. They are unchanged since.
+- `git diff 127f3fd f0b811b -- crates/tacosgpu-core/src` is empty: no `unsafe`, no
+  allocation and no dependency added; the core stays `no_std`.
+- `python3 scripts/check_layout.py`: 84 code files within 200 lines. The exact checks
+  are 183 lines and the new `operator_fractions.py` 55.
+- Each new sentence of O03, O04 and O07 is asserted by its test: the zero, the
+  16,777,215 steps, the words of the first row left as they were.
+- One decision is left to the owner and not taken: the operators keep the order of the
+  reference runtime's scalar code, so the loss is stated and checked, not removed.
+- `python3 scripts/check_bdd.py`, `python3 scripts/check_icm.py` and `git diff --check` pass.

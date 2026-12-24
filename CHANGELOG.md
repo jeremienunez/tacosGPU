@@ -8,6 +8,58 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-004 first slice: correction of pull request 14
+
+- **Proposed** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), branch `correction/tg-004-row-operators/pr-14`, cut
+  from `feature/tg-004-row-operators` at `127f3fd` and targeting it. Not merged: merging is
+  the owner's decision.
+- **Why** — the owner's review of [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14) asked for three corrections: two P2
+  and one P3. Each was reproduced on the reviewed code before anything changed.
+- **P2, digits lost in an intermediate value** — the normalization rounds `x * scale` to
+  32 bits before the gain multiplies it, and the gated activation rounds
+  `gate / (1 + exp(-gate))` before the other value does. Under the smallest normal float
+  that rounding is to a multiple of 2^-149. With the smallest float, the largest gain and
+  an epsilon of 4, the result is 0 where the exact one is 2.38418565e-7: 16,777,215
+  steps, where the [operators page](docs/OPERATORS.md) stated 6. The page now states the steps where
+  the intermediate value is at least 2^-125 in size, and under it the stated steps plus
+  2^-150 times the size of the gain, or of the other value. The oracle checks exactly
+  that on every value and no longer skips a subnormal result. Both cases are in the
+  fixture, 137 lines, and O03 and O04 assert the zero and the distance.
+- **The operators compute as before** — no word already recorded changes and
+  `crates/tacosgpu-core/src` is untouched: `no_std`, no allocation. The order of the
+  operations is the one of the scalar code of the reference runtime.
+- **P2, wrong values accepted by the oracle's own checks** — the comparison with the
+  committed fixture caught them, a regeneration would have recorded them. Now refused:
+  a negative root; a NaN where a number is expected, in single values and on every
+  swept value; a result that is not zero, or has the wrong sign, where the exact one is
+  zero; a missing result; a probability outside 0 to 1, or a row that does not add up
+  to 1 within 2^-22; a tie not rounded to the even float. 16 wrong values of 16 are
+  refused, where 15 were accepted and one ended in a Python error. From end to end, of
+  seven faults put in the second writing of the operators, the reviewed code wrote four
+  wrong fixtures and the corrected code none.
+- **P3, O07** — two rows, the first valid, a NaN or an infinity in the second:
+  `NonFiniteInput`, and the first row keeps its words. The operator already did it; the
+  test did not ask. A deliberate fault that the earlier tests let through now fails.
+- **Tests first** — `6ba2a6f` holds the tests and the two cases, pushed alone:
+  [run 51652351655](https://github.com/jeremienunez/tacosGPU/actions/runs/51652351655) failed on x86-64, on native ARM64, as WASM32 and with Rust 1.81.
+  The tests are unchanged since.
+- **Evidence** — "Core correctness" [51653956752](https://github.com/jeremienunez/tacosGPU/actions/runs/51653956752) and [51654041178](https://github.com/jeremienunez/tacosGPU/actions/runs/51654041178) on `f0b811b`, six jobs
+  each. The oracle writes the same 137 lines on both Linux runners, with the largest
+  distances of the first delivery. Details in the
+  [validation record](icm/runs/s2-row-operators/03-validation.md), section "Review fixes".
+- **Beyond the review** — the checks of the normalization, of the gated activation and of
+  the addition also count their results; the sign of a sum that is exactly zero is
+  checked; the exponential's check refuses a negative result. The helpers on fractions
+  moved to a new file, `operator_fractions.py`, to keep every code file within 200 lines.
+- **Decision left to the owner** — the loss is stated and checked, not removed. Removing
+  it means another order of operations than the reference runtime's scalar code, and
+  other words than that code gives.
+- **Limits** — the new bound is checked on five values of the oracle, not proved. The
+  deliberate faults are one-time local runs. Nothing here reads a model file or measures
+  a speed.
+- **Next** — the owner reviews pull request 15. Once it is merged into the feature
+  branch, run the validations of pull request 14 again there.
+
 ## 2026-12-24 — TG-004 first slice: the operators that act on one row of values
 
 - **Proposed** — [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14), branch `feature/tg-004-row-operators`, cut from

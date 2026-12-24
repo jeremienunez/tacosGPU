@@ -122,3 +122,81 @@ the added lines cannot lose their purpose unseen.
 - No speed is measured.
 - The complete passes over the floats and the deliberate faults are one-time local runs.
   CI repeats neither; it holds the values and the cases they produced.
+
+## Review fixes, `6ba2a6f` to `f0b811b`
+
+Correction of [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14), proposed as [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15). All runs
+are of 2026-12-24. Local runs are on the owner's VM, Linux x86-64, Python 3.9.25, Rust
+1.95.0 and 1.81.0.
+
+**The points of the review, reproduced on the code as reviewed**, `127f3fd`:
+
+| Point | Result before the corrections |
+|---|---|
+| normalization: value 2^-149, gain the largest float, epsilon 4 | 0.0, where the exact result is 2.3841856489e-07: 16,777,215 steps |
+| gated activation: gate 2^-149, other value the largest float | 0.0, same exact result, same distance |
+| the oracle | held no such case, so it said nothing. Given the two cases, its checks stop on them: the page stated 6 and 5 steps there, which the operators do not give |
+| 16 wrong values given to the checks in place of the right ones: a negative root, a NaN for a root and for an exponential, 5 for the exponential of minus infinity, 5 and 1 where the exact result is zero or subnormal in both operators, a probability missing, negative, over 1 or NaN, four quarters each 1e-7 too high, a tie rounded to the odd float, +0 for (-0) + (-0), a sum missing | 15 accepted. The 16th, a NaN among probabilities, ended in a Python error, not in a refusal |
+| normalization, two rows, a NaN in the second | already refused with the first row untouched: the case was missing from O07, not from the operator |
+
+**Failure first.** `6ba2a6f` holds only tests and the two new cases. It was pushed alone:
+[run 51652351655](https://github.com/jeremienunez/tacosGPU/actions/runs/51652351655) failed, as it had locally.
+
+| Job | Result on `6ba2a6f` |
+|---|---|
+| `test (ubuntu-24.04)` and `test (ubuntu-24.04-arm)` | failed at the oracle's `--check`: "rms_norm: 0.0 is 16777215.0 steps away". The five steps after it were skipped |
+| `minimum-rust`, Rust 1.81 | failed: `bdd_o03_rms_norm`, left `(14, 6181, 1518, 0)`, right `(15, 6183, 1518, 1)`; `bdd_o04_swiglu`, left `(5, 6167, 4, 0)`, right `(6, 6169, 4, 1)`; `fixture_has_only_known_lines`, 135 lines for 137. 6 other tests passed, O07 among them |
+| `wasm-test` | failed in the tests of the operators; the other test programs passed. Under WASI the log does not name the tests |
+| `lint`, `wasm-check` | passed |
+| `python3 scripts/tests/test_operator_oracle.py`, local | failed with the oracle's message above. In CI it was skipped, like the Rust tests of both `test` jobs, after the failed step |
+
+**After the corrections**, at `f0b811b`:
+
+| Check | Result |
+|---|---|
+| "Core correctness", push [51653956752](https://github.com/jeremienunez/tacosGPU/actions/runs/51653956752) and pull request [51654041178](https://github.com/jeremienunez/tacosGPU/actions/runs/51654041178) | six jobs passed in each |
+| `test (ubuntu-24.04)`, x86-64 | "Operator oracle: matches 137 lines. Largest distances: add 0.500, exp 0.500, exp values 272875, rms_norm 2.397, softmax 0.708, sqrt 0.500, sqrt values 261152, swiglu 2.210."; the test of the oracle passes; registry 39 mapped, 12 future, 51; layout 84 files; O01 to O07 pass |
+| `test (ubuntu-24.04-arm)`, native ARM64 | the same lines and counts: the oracle writes the same 137 lines there, and the Rust tests find the same words |
+| `wasm-test`, `wasm32-wasip1` under Node.js | 9 tests of the operators pass, O03, O04 and O07 among them |
+| `minimum-rust`, Rust 1.81.0 | the same 9 tests pass |
+| `lint`, `wasm-check` | passed |
+| the 16 wrong values above, given again to the checks | 16 refused, each with a sentence that names what is wrong |
+| local: oracle `--check`, its test, registry, oracle check, ICM, layout, `git diff --check`, formatting, Clippy, workspace tests with Rust 1.95.0 and 1.81.0, `wasm32-unknown-unknown`, WASI tests under Node.js, release build, both benchmark smoke runs | all passed; the smoke runs print `"equal":true` |
+
+The tests of `6ba2a6f` are unchanged since that commit: nothing was relaxed to make them
+pass. The fixture has two lines more and no earlier word differs. The largest measured
+distances are those of the first delivery, digit for digit.
+
+**The same faults from end to end.** Seven faults were put one at a time in the second
+writing of the operators, [operator_mirror.py](../../../scripts/operator_mirror.py), in a throwaway copy, and the fixture
+was written again with `--write`:
+
+| Fault in the second writing | On `127f3fd` | On `f0b811b` |
+|---|---|---|
+| none | 135 lines written | 137 lines written |
+| square root: the negative root | stopped, but by the normalization, which uses the root | stopped: "is not a positive root" |
+| exponential: NaN instead of infinity above 89 | Python error raised by the gated activation, which uses the exponential | stopped: "is not zero or a positive number" |
+| normalization: 5 where the value is zero | **written** | stopped: "has the wrong sign or is not zero" |
+| gated activation: 5 where the gate or the other value is zero | **written** | stopped, same sentence |
+| softmax: last probability missing | **written** | stopped: "3 results for 4 values" |
+| softmax: every probability 1e-6 too high | stopped by its allowance | stopped earlier: "a probability is not between 0 and 1" |
+| addition: 1 + 2^-24 rounded to the odd float | **written** | stopped: "is a tie rounded to the odd float" |
+
+Four wrong fixtures were written by the reviewed code without a word. None is now.
+
+**The new case of O07 can fail.** In a throwaway copy of `f0b811b`, the normalization
+was made to look for non-finite values row by row, so that a first valid row is written
+before the second is refused. `bdd_o07_operator_refusals` fails: the two first words
+are no longer those of 3 and 4. The tests of `127f3fd` pass on the same fault: the case
+was a real gap of the test.
+
+Limits of this correction:
+
+- The loss under the smallest normal float is stated and checked; it is not removed.
+  The operators keep the order of the reference runtime's scalar code.
+- The new bound, the stated steps plus 2^-150 times the gain, is checked on the values
+  of the oracle like the others. Five values are in that regime: one of the case
+  `subnormal_values` and the four of the two cases of the review. It is not proved for
+  every input.
+- The end-to-end faults and the fault of O07 are one-time local runs. CI holds the
+  tests they justify, not the faults.

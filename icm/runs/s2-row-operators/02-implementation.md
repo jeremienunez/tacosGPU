@@ -14,7 +14,8 @@ Branch `feature/tg-004-row-operators`, cut from `main` at `6eb91b7`.
   [O01 to O07](../../../features/operators.feature), and two on the fixture itself. The
   reader of the fixture is in
   [operator_fixture.rs](../../../crates/tacosgpu-core/tests/support/operator_fixture.rs).
-- The Python oracle, five files that share no code with the crate:
+- The Python oracle, five files that share no code with the crate (six since the
+  review follow-up below, with `operator_fractions.py`):
   [operator_float32.py](../../../scripts/operator_float32.py) (32-bit arithmetic),
   [operator_mirror.py](../../../scripts/operator_mirror.py) (the operators a second time),
   [operator_exact.py](../../../scripts/operator_exact.py) (the comparison with exact
@@ -66,13 +67,83 @@ Branch `feature/tg-004-row-operators`, cut from `main` at `6eb91b7`.
 - **O03 says one thing more** than the scope's row: the squares, then their mean, are
   rounded to 32 bits. The Rust test computes both other ways and requires other words.
 
+## Review follow-up
+
+The owner's review of [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14) at `127f3fd`, given on 2026-12-24,
+asked for three corrections before merging. They are made on
+`correction/tg-004-row-operators/pr-14`, cut from the feature at `127f3fd` and proposed
+as [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15).
+
+1. **P2, digits lost in an intermediate value** (`f0b811b`). The normalization computes
+   `x * scale`, rounds it to 32 bits, then multiplies by the gain. The gated activation
+   does the same with `gate / (1 + exp(-gate))` and the other value. Under the smallest
+   normal float, about 1.2e-38, that rounding is to a multiple of 2^-149, and the gain
+   then multiplies what was lost. With the smallest float as value, the largest as gain
+   and an epsilon of 4, the result is 0 where the exact one is 2.38418565e-7: 16,777,215
+   steps. The [operators page](../../../docs/OPERATORS.md) stated 6 and 5 steps wherever the
+   result is not subnormal. That was wrong for this case: the result is not subnormal,
+   the intermediate value is. The oracle held no such case, so it said nothing.
+   - The page now states the steps where the intermediate value is at least 2^-125 in
+     size. Under it: the stated steps plus 2^-150 times the size of the gain, or of the
+     other value.
+   - [operator_exact.py](../../../scripts/operator_exact.py) checks exactly that on every value, and counts a
+     subnormal result in the steps of the subnormal floats instead of skipping it.
+   - The two cases of the review are in the fixture, each with a second value, 3 × 2^-149,
+     whose intermediate value is rounded up. O03 and O04 assert the zero and the
+     16,777,215 steps.
+   - The operators compute as before, and no word already recorded changes. The order
+     of the operations is the one of the scalar code of the reference runtime, which
+     this slice follows operation for operation. Computing in another order would give
+     other words than that code: it is a decision for the owner, not taken here.
+2. **P2, wrong values accepted by the exact checks** (`3de6848`). The comparison with
+   the committed fixture caught each of them, but `--write` would have recorded them.
+   - `check_sqrt`: the root of a positive value must be positive; a zero and infinity
+     come back with the same word; a NaN is right only for a NaN or a negative value.
+   - `single_lines`: every value goes through its check, which knows the values that
+     have no result. Before, a NaN result or an infinite value skipped the check. A
+     sweep now refuses a NaN on every value, not on one in sixteen.
+   - `check_rms_norm` and `check_swiglu`: the sign of every result, and a zero where
+     the exact result is zero, are checked first, before any range is looked at.
+   - `check_softmax`: as many probabilities as scores, each finite, between 0 and 1 and
+     not a negative zero, and their exact sum within 2^-22 of 1.
+   - `check_add`: when the exact sum is halfway between two floats, the result must be
+     the one whose word is even.
+3. **P3, a NaN in a later row** (`6ba2a6f`). O07 gives the normalization two rows, the
+   first valid and the second with a NaN, then with each infinity: `NonFiniteInput`, and
+   the four values keep their words. The operator already looked at every value before
+   writing any; the case was missing from the test.
+
+Regression tests were written first, in `6ba2a6f`, pushed alone:
+
+- [test_operator_oracle.py](../../../scripts/tests/test_operator_oracle.py): the two cases of the review, with the zero,
+  the 16,777,215 steps, and a result that loses more than stated refused; then each of
+  the six faults given to its check, with the right value beside it.
+- [operators.rs](../../../crates/tacosgpu-core/tests/operators.rs): O03 and O04 read the two new cases from the fixture and
+  measure the loss themselves; O07 has the two-row case; the fixture has 137 lines.
+- [operators.feature](../../../features/operators.feature): one sentence more in O03, O04 and O07.
+
+Beyond the review, of the same kind, in `3de6848`:
+
+- the checks of the normalization, of the gated activation and of the addition count
+  their results and refuse an infinite one, as the softmax's does;
+- `check_add` requires the sign that IEEE 754 gives to a sum that is exactly zero;
+- `check_exp` refuses a negative result and knows the values that the old filter kept
+  away from it: NaN gives NaN, infinity gives infinity, minus infinity gives zero;
+- the helpers on fractions moved to [operator_fractions.py](../../../scripts/operator_fractions.py), so that each code
+  file stays within 200 lines.
+
+The crate's source is untouched by the correction: `git diff 127f3fd f0b811b` is empty
+under `crates/tacosgpu-core/src`. The core stays `no_std`, without allocation.
+
 ## Known limitations
 
 No model file is read and nothing is compared with the reference runtime on the real
 model: that is TG-006. The reference runtime's vector approximations of the exponential
 are not reproduced. The stated distances are checked on the oracle's values, not proved
 for every input. Nothing here is fast or measured: the square root works bit by bit and
-the exponential divides 13 times. Embedding lookup, rotary positions and attention are
+the exponential divides 13 times. A product that falls under the smallest normal float
+loses its digits before the gain multiplies it, as stated in the review follow-up.
+Embedding lookup, rotary positions and attention are
 the next slices of TG-004.
 
 ## Validation commands
