@@ -11,6 +11,7 @@
 - A code file holds at most 200 lines, very long test files excepted; [check_layout.py](../scripts/check_layout.py) refuses a longer one. The GGUF reader is a folder of eleven files for that reason. Three older files are held at their length until TG-003. CI runs the check on both Linux runners.
 - The real model is [pinned](MODEL.md) by revision, size and SHA-256 and stays outside Git. The reference for its directory is the GGUF reader of llama.cpp (`gguf-py`) at a pinned revision, not a runtime build. The reference writes a small text manifest that is committed; scenario G01 compares the Rust reader with it. The G01 test is ignored by default and run by its own workflow, which downloads the 248 MB file only when the reader, the test, the manifest or the scripts change.
 - The runtime of llama.cpp, at the same pinned revision, is the [reference for tokens and logits](REFERENCE.md). It is built from `reference/`, in C++, outside the Rust workspace and never linked to the engine, and run by its own workflow on Linux x86-64 and native ARM64. The recorded file uses 32-bit floats for the attention, not the 16-bit default of the runtime. The runtime rounds activations to 8 bits before each product with Q1_0 weights, so its own logits differ between the two architectures; the tolerance and the lead required of a recorded greedy choice are sized on that measurement and serve that comparison only. The thresholds of the engine are defined apart, in TG-006, against an independent scalar F32 oracle.
+- The bytes that a model file fixes are [counted from its directory](MEMORY.md): weights, scales, stored tokenizer, one row of logits and the KV cache at a chosen context. Scratch, staging and margin are not in the file: the caller must state them, and `WorkingBytes` has no default value for that reason. Only a dense Qwen3 directory is accepted and its keys must be present; the defaults of llama.cpp for absent keys are not reproduced. The memory code is a folder of nine files, each named after what it holds.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -27,6 +28,9 @@ cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory
 bash scripts/fetch_pinned_model.sh /path/outside/bonsai
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model -- --ignored
+python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv
+TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release --locked --offline -p tacosgpu-core --test model_memory -- --ignored
 cargo fmt --all
 cargo clippy --workspace --all-targets
 rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown

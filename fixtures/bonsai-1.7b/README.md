@@ -1,13 +1,15 @@
 # Reference files of the pinned Bonsai 1.7B Q1_0 model
 
-Three small text files describe the [pinned model](../../docs/MODEL.md) as
-other programs see it. None of them holds weights.
+Four small text files describe the [pinned model](../../docs/MODEL.md). Three
+hold what other programs see in it; the fourth is arithmetic on the first.
+None of them holds weights.
 
 | File | What it holds | Written by |
 |---|---|---|
 | `reference_directory.tsv` | the directory of the GGUF file: names, shapes, positions, checksums | the reader of llama.cpp |
 | `prompts.json` | the fixed prompts given to the reference runtime | hand |
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
+| `memory_plan.tsv` | the bytes that the file fixes: weights, scales, stored tokenizer, one row of logits, KV cache | a script of this repository, from `reference_directory.tsv` |
 
 ## Reference directory
 
@@ -94,3 +96,25 @@ second pair by 1.0 or more: the reference runtime itself differs by up to
 0.15 on a logit between x86-64 and ARM64, so a closer choice could go the
 other way on another processor. The rows of the other positions are
 recorded as they are, close or not.
+
+## Memory figures
+
+`memory_plan.tsv` holds the bytes that the pinned file fixes, as the
+[memory page](../../docs/MEMORY.md) explains them. They are arithmetic on
+`reference_directory.tsv`, not a measure of any program.
+
+- Written by [model_memory.py](../../scripts/model_memory.py), in Python, with
+  no Rust code and without the model file.
+- Read by the Rust test of scenario M08, [tests/model_memory.rs](../../crates/tacosgpu-core/tests/model_memory.rs),
+  which must compute the same lines from the directory of the real file.
+- Do not edit it by hand. Write it again with `--write` after a change of
+  `reference_directory.tsv`; the usual CI compares it with `--check`.
+
+| First field | Then |
+|---|---|
+| `shape` | what the directory declares, as `name=value`: blocks, width of the embedding, KV heads, key length, value length, vocabulary, trained context |
+| `item` | `weights`, `scales`, `tokenizer` or `logits`, then its bytes |
+| `kv` | how a value is stored (`F32` or `F16`), the context, then the bytes of the KV cache |
+
+The contexts are 512 and 2,048, which the PO names, and the context the
+model was trained for.
