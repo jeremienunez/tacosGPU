@@ -1,5 +1,10 @@
 pass
 
+Review correction, 2026-12-24, `d649376`. The M05 and M08 tests extend
+their original scenarios. The registry maps 32 tests. The layout check
+passes with 194 lines in `scripts/model_memory.py`. `git diff --check`
+passes against the tree of `8aaa569`. The core adds no allocations or dependencies.
+
 Review, 2026-12-24, on Linux x86-64, working tree on `8fcc27e` plus the
 documents of this stage.
 
