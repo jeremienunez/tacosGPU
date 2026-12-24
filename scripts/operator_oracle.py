@@ -19,6 +19,7 @@ import operator_cases as cases
 import operator_exact as exact
 import operator_mirror as mirror
 from operator_float32 import bits, fingerprint, from_bits, uniform
+from operator_fractions import require
 
 HEADER = [
     "# Expected results of the row operators, as 32-bit words. Tab-separated.",
@@ -56,11 +57,11 @@ def expected(rows, result):
 
 
 def single_lines(name, function, check, values, measured):
+    """Every value goes through its check, which knows the values that have no result."""
     lines = []
     for x in values:
         y = function(x)
-        if y == y and abs(x) != float("inf"):
-            measured[name] = max(measured.get(name, 0), check(x, y))
+        measured[name] = max(measured.get(name, 0), check(x, y))
         lines.append(f"{name}\t{word(x)}\t{word(y)}")
     return lines
 
@@ -70,6 +71,8 @@ def sweep_line(name, function, check, sweep, measured):
     for index, value in enumerate(range(sweep.first, sweep.last + 1, sweep.step)):
         x = from_bits(value)
         y = function(x)
+        # Every swept value has a result: a NaN is refused wherever it is.
+        require(y == y, f"{name}({x!r}) is NaN")
         if index % EXACT_EVERY == 0:
             measured[name] = max(measured.get(name, 0), check(x, y))
         results.append(y)

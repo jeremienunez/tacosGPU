@@ -50,19 +50,31 @@ Fields are separated by tabs. A line that starts with `#` is a comment.
 | `softmax` | name, scores, expected probabilities |
 | `add` | name, state, update, expected sums |
 
-The file holds 135 lines of results: 38 `sqrt`, 1 `sqrt_sweep`, 59 `exp`, 2 `exp_sweep`,
-14 `rms_norm`, 5 `swiglu`, 10 `softmax` and 6 `add`. The widths 128, 2048 and 6144 are
+The file holds 137 lines of results: 38 `sqrt`, 1 `sqrt_sweep`, 59 `exp`, 2 `exp_sweep`,
+15 `rms_norm`, 6 `swiglu`, 10 `softmax` and 6 `add`. The widths 128, 2048 and 6144 are
 those of the pinned model; 512 and 4096 are context lengths.
 
-The last nine `exp` values and the last three `rms_norm` cases are there because one
-choice of the [definitions](../../docs/OPERATORS.md) decides their words: `k` rounded and not cut, a
-sum carried at least to r¹²/12!, squares rounded to 32 bits, and a mean rounded to 32
+The last nine `exp` values and three `rms_norm` cases, `squares_in_32_bits`,
+`squares_in_32_bits_width_2048` and `mean_rounded_before_epsilon`, are there because
+one choice of the [definitions](../../docs/OPERATORS.md) decides their words: `k` rounded and not cut,
+a sum carried at least to r¹²/12!, squares rounded to 32 bits, and a mean rounded to 32
 bits before epsilon is added.
+
+Two cases, `product_under_the_smallest_normal` and `quotient_under_the_smallest_normal`,
+record what the operators give when an intermediate value falls under the smallest
+normal float and loses its digits: a zero for their first value, where the exact result
+is 2.38e-7.
 
 ## What the oracle checks before writing
 
 Each result is compared with exact arithmetic on fractions, and the oracle stops if one
 is further than the distance stated on the operators page. For the sweeps, one value in
-16 is compared. The oracle prints the largest distances it measured; its
+16 is compared, and none may give a NaN. The oracle also stops on a result of the wrong
+sign, on a result that is not zero where the exact one is, on a missing result, on a tie
+that is not rounded to the even float, and on probabilities that are not between 0 and 1
+or do not add up to 1 within 2^-22. Where the definitions fix a result exactly, it
+requires that value: 1 for the exponential of zero, zero or infinity past the ends of
+its range, a zero for a gate at -88.73 or under, a probability of zero for a score more
+than 104 under the largest. It prints the largest distances it measured; its
 [test](../../scripts/tests/test_operator_oracle.py) pins that line and tries the oracle on
 wrong values that it must refuse.

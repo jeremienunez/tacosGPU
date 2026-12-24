@@ -92,18 +92,42 @@ stated. The third column is the largest distance it measured.
 |---|---|---|---|
 | square root | the nearest float | 0.500 step | every positive float |
 | exponential | under 1 step: one of the two floats around the exact value | 0.500 step | every float |
-| RMS normalization | 6 steps | 2.397 steps | mean square plus epsilon at least 2^-100, result not subnormal |
-| gated activation | 5 steps | 2.210 steps | gate at least -88, result not subnormal |
+| RMS normalization | 6 steps | 2.397 steps | mean square plus epsilon at least 2^-100, and `x * scale` at least 2^-125 in size |
+| gated activation | 5 steps | 2.210 steps | gate at least -88, and `gate / (1 + exp(-gate))` at least 2^-125 in size |
 | softmax | relative distance (6 + \|score - max\| + ln n) × 2^-24, n scores | 0.708 of it | score at most 87 under the largest, result not subnormal |
 | addition | the nearest float | 0.500 step | every finite sum |
 
+Under 2^-126, about 1.2e-38, the floats are subnormal and their step no longer shrinks:
+it is 2^-149. A result of that size is counted in those steps.
+
 These distances are checked on the values of the oracle. They are not proved for every
 input. The oracle compares 38 square roots and 59 exponentials one by one, one value in
-16 of the sweeps of 261,152 and 272,875 words, and every value of its 35 cases of rows.
+16 of the sweeps of 261,152 and 272,875 words, and every value of its 37 cases of rows.
+It also stops on a result of the wrong sign, on a result that is not zero where the
+exact one is, on a NaN where a number is expected, on a missing result, on a sum that
+is halfway between two floats and not rounded to the even one, and on probabilities that
+are not between 0 and 1 or do not add up to 1 within 2^-22.
+
+Where the definitions fix a result exactly, the oracle requires that value and no
+distance is allowed: 1 for the exponential of zero; zero under -104 and infinity over 89;
+a zero for a gate at -88.73 or under, where `exp_f32(-gate)` is infinite; a probability
+of zero for a score more than 104 under the largest, where the exponential is zero.
 
 Outside the ranges of the last column the result is still the same on every machine,
-and the fixture records it; only its distance is not stated:
+and the fixture records it. What is stated there:
 
+- **An intermediate value that falls under the smallest normal float loses its digits.**
+  The normalization computes `x * scale`, rounds it to 32 bits, then multiplies by the
+  gain; the activation does the same with `gate / (1 + exp(-gate))` and the other value.
+  Under 2^-125 that intermediate value is rounded to a multiple of 2^-149 and can be
+  wrong by 2^-150, whatever its own size. The result is then within the stated steps
+  plus 2^-150 times the size of the gain, or of the other value. With the smallest
+  float as value, the largest as gain and an epsilon of 4, the product is rounded to
+  zero and the result is 0, where the exact result is 2.38e-7: 16,777,215 steps away.
+  The order is kept because it is the one of the scalar code of the reference runtime;
+- a mean square plus epsilon under 2^-100 has no stated distance: the 32-bit squares
+  have lost their digits. A value of zero still gives a zero, and every result has the
+  sign of the exact one;
 - a gate under -88 gives a result closer to zero than 2^-120 times the other value, and
   a zero at -88.73 and under;
 - a score more than 87 under the largest gives a probability under 2^-125, about
@@ -114,7 +138,8 @@ and the fixture records it; only its distance is not stated:
 
 The four operators refuse a bad value with an error of the crate.
 
-Before anything is written, with the values left as they were:
+Before anything is written, with the values left as they were, also when the bad value
+is in a later row than valid ones:
 
 | Error | Cause |
 |---|---|

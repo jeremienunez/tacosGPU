@@ -10,6 +10,9 @@ run_id: s2-row-operators
   [delivery](runs/s2-row-operators/04-delivery.md).
 - Branch `feature/tg-004-row-operators`, cut from `main` at `6eb91b7`, proposed as
   [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14). Not merged: merging is the owner's decision.
+- The owner's review of pull request 14 asked for three corrections. They are on
+  `correction/tg-004-row-operators/pr-14`, cut from the feature at `127f3fd`, proposed as
+  [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15) into the feature branch. Not merged.
 - Previous item: TG-003 second slice, run [s0-edge-study-layout](runs/s0-edge-study-layout/04-delivery.md),
   merged into `main` as `6eb91b7` through [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13).
 - Before it: TG-003 first slice, run [s0-toolchain-hygiene](runs/s0-toolchain-hygiene/04-delivery.md),

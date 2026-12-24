@@ -49,8 +49,45 @@ change no result on any 32-bit float.
 - Not covered: a model file, the reference runtime on real activations, speed, a
   browser, a device. See the limits of the [validation record](03-validation.md).
 
+## Correction of pull request 14
+
+The owner's review of `127f3fd` asked for three corrections before merging: two P2 and
+one P3. They are on `correction/tg-004-row-operators/pr-14`, cut from the feature at
+`127f3fd`, proposed as [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15) into the feature branch. Not merged:
+merging is the owner's decision.
+
+| Commit | Content |
+|---|---|
+| `6ba2a6f` | regression tests and the two cases of the review; red in [run 51652351655](https://github.com/jeremienunez/tacosGPU/actions/runs/51652351655) |
+| `3de6848` | the exact checks refuse the six faults of the review |
+| `f0b811b` | distances stated and checked on the real limits of the intermediate values; fixture of 137 lines; operators page |
+| `d8e4678` | records and status documents |
+| `1aa7b65` | one more case in O07: a bad value late in the other row of the gated activation |
+| `f5a86fe` | record of the deliberate faults on the order of the checks |
+| `5daa974` | regression tests for the owner's review of pull request 15; red in runs [51657165522](https://github.com/jeremienunez/tacosGPU/actions/runs/51657165522) and [51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074) |
+| `59fde40` | exp(0) is exactly 1; a gate at -88.73 or under gives a zero: the two corrections of that review, as written |
+| `318f536` | two checks of the same kind: exact zero or infinity past the ends of the exponential, exact zero far under the largest score |
+
+The commit after `1aa7b65` records that last case, and the commit after `318f536` the
+second review: the owner reviewed pull request 15 at `f5a86fe` and found two wrong
+results that the oracle still accepted. Six jobs passed on `318f536` in runs
+[51657887884](https://github.com/jeremienunez/tacosGPU/actions/runs/51657887884) and [51657892859](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859).
+
+Evidence: [validation record](03-validation.md), section "Review fixes". The six jobs of
+"Core correctness" passed on `f0b811b` in runs [51653956752](https://github.com/jeremienunez/tacosGPU/actions/runs/51653956752) and [51654041178](https://github.com/jeremienunez/tacosGPU/actions/runs/51654041178).
+
+One decision of this correction is left to the owner: the normalization and the gated
+activation keep the order of the reference runtime's scalar code. The digits that an
+intermediate value loses under the smallest normal float are therefore stated on the
+[operators page](../../../docs/OPERATORS.md) and checked by the oracle, not recovered. Recovering them means
+another order of operations, and other words than that code gives.
+
+After the merge of the correction, the validations of pull request 14 run again on the
+feature branch before any merge into `main`.
+
 ## Next action
 
-After the merge, scope the second slice of TG-004 on a new `feature/tg-004-` branch: the
-embedding lookup and the rotary positions, with a sine and a cosine that give the same
-words on every machine.
+The owner reviews [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15). Once it is merged into the feature branch, run
+the validations of pull request 14 again there. After the merge into `main`, scope the
+second slice of TG-004 on a new `feature/tg-004-` branch: the embedding lookup and the
+rotary positions, with a sine and a cosine that give the same words on every machine.
