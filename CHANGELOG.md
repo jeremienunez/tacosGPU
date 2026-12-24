@@ -8,6 +8,147 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-004 first slice: second review of the correction
+
+- **Where** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), same branch `correction/tg-004-row-operators/pr-14`. Not
+  merged: merging is the owner's decision.
+- **Why** — the owner reviewed pull request 15 at `f5a86fe`: the Python oracle still
+  accepted two wrong results when the fixture is written again. Both are results that
+  the [operators page](docs/OPERATORS.md) fixes exactly and that the checks compared within a distance.
+- **Corrected as written** (`59fde40`) — `check_exp` requires exactly 1 for the
+  exponential of zero: the float just under 1, half a step away, was accepted.
+  `check_swiglu` requires a zero for a gate at -88.73 or under: a result within 2^-120
+  times the other value was accepted, -1e-7 for a gate of -1e30 and a value of 1e30.
+- **Of the same kind** (`318f536`, a commit of its own) — every result that the page
+  fixes exactly was listed and matched with a check. Two more were loose: past the ends
+  of its range the exponential must be exactly zero or infinity, and a probability must
+  be exactly zero for a score more than 104 under the largest.
+- **Tests first** — `5daa974`, pushed alone: runs [51657165522](https://github.com/jeremienunez/tacosGPU/actions/runs/51657165522) and [51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074) failed on
+  x86-64 and native ARM64 at the test of the oracle. One assertion of those tests was
+  itself wrong (a distance of exactly 0 required of a right result) and is corrected in
+  `318f536`; nothing else in them changed.
+- **Evidence** — "Core correctness" [51657887884](https://github.com/jeremienunez/tacosGPU/actions/runs/51657887884) and [51657892859](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859) on `318f536`, six jobs
+  each. Thirteen wrong values of thirteen are refused. From end to end, of four faults
+  put in the second writing of the operators, the code of `f5a86fe` wrote three wrong
+  fixtures; `318f536` writes none. The fixture, 137 lines, and the crate's source did
+  not change. Details in the [validation record](icm/runs/s2-row-operators/03-validation.md), section "Second review".
+- **Limits** — between -88 and -88.73 only the distance to zero is stated: the last gate
+  whose exponential is finite is about -88.72283. In the sweeps the exact requirements
+  apply to the one value in 16 that is compared.
+- **Next** — the owner reviews pull request 15 again. Once it is merged into the feature
+  branch, run the validations of pull request 14 again there.
+
+## 2026-12-24 — TG-004 first slice: correction of pull request 14
+
+- **Proposed** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), branch `correction/tg-004-row-operators/pr-14`, cut
+  from `feature/tg-004-row-operators` at `127f3fd` and targeting it. Not merged: merging is
+  the owner's decision.
+- **Why** — the owner's review of [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14) asked for three corrections: two P2
+  and one P3. Each was reproduced on the reviewed code before anything changed.
+- **P2, digits lost in an intermediate value** — the normalization rounds `x * scale` to
+  32 bits before the gain multiplies it, and the gated activation rounds
+  `gate / (1 + exp(-gate))` before the other value does. Under the smallest normal float
+  that rounding is to a multiple of 2^-149. With the smallest float, the largest gain and
+  an epsilon of 4, the result is 0 where the exact one is 2.38418565e-7: 16,777,215
+  steps, where the [operators page](docs/OPERATORS.md) stated 6. The page now states the steps where
+  the intermediate value is at least 2^-125 in size, and under it the stated steps plus
+  2^-150 times the size of the gain, or of the other value. The oracle checks exactly
+  that on every value and no longer skips a subnormal result. Both cases are in the
+  fixture, 137 lines, and O03 and O04 assert the zero and the distance.
+- **The operators compute as before** — no word already recorded changes and
+  `crates/tacosgpu-core/src` is untouched: `no_std`, no allocation. The order of the
+  operations is the one of the scalar code of the reference runtime.
+- **P2, wrong values accepted by the oracle's own checks** — the comparison with the
+  committed fixture caught them, a regeneration would have recorded them. Now refused:
+  a negative root; a NaN where a number is expected, in single values and on every
+  swept value; a result that is not zero, or has the wrong sign, where the exact one is
+  zero; a missing result; a probability outside 0 to 1, or a row that does not add up
+  to 1 within 2^-22; a tie not rounded to the even float. 16 wrong values of 16 are
+  refused, where 15 were accepted and one ended in a Python error. From end to end, of
+  seven faults put in the second writing of the operators, the reviewed code wrote four
+  wrong fixtures and the corrected code none.
+- **P3, O07** — two rows, the first valid, a NaN or an infinity in the second:
+  `NonFiniteInput`, and the first row keeps its words. The operator already did it; the
+  test did not ask. A deliberate fault that the earlier tests let through now fails.
+  The same gap existed for the other row of the gated activation: one case more.
+- **Tests first** — `6ba2a6f` holds the tests and the two cases, pushed alone:
+  [run 51652351655](https://github.com/jeremienunez/tacosGPU/actions/runs/51652351655) failed on x86-64, on native ARM64, as WASM32 and with Rust 1.81.
+  The tests are unchanged since.
+- **Evidence** — "Core correctness" [51653956752](https://github.com/jeremienunez/tacosGPU/actions/runs/51653956752) and [51654041178](https://github.com/jeremienunez/tacosGPU/actions/runs/51654041178) on `f0b811b`, six jobs
+  each. The oracle writes the same 137 lines on both Linux runners, with the largest
+  distances of the first delivery. Details in the
+  [validation record](icm/runs/s2-row-operators/03-validation.md), section "Review fixes".
+- **Beyond the review** — the checks of the normalization, of the gated activation and of
+  the addition also count their results; the sign of a sum that is exactly zero is
+  checked; the exponential's check refuses a negative result. The helpers on fractions
+  moved to a new file, `operator_fractions.py`, to keep every code file within 200 lines.
+- **Decision left to the owner** — the loss is stated and checked, not removed. Removing
+  it means another order of operations than the reference runtime's scalar code, and
+  other words than that code gives.
+- **Limits** — the new bound is checked on five values of the oracle, not proved. The
+  deliberate faults are one-time local runs. Nothing here reads a model file or measures
+  a speed.
+- **Next** — the owner reviews pull request 15. Once it is merged into the feature
+  branch, run the validations of pull request 14 again there.
+
+## 2026-12-24 — TG-004 first slice: the operators that act on one row of values
+
+- **Proposed** — [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14), branch `feature/tg-004-row-operators`, cut from
+  `main` at `6eb91b7`. Not merged: merging is the owner's decision.
+- **Delta** — the core gains six functions, exported from `lib.rs`: `sqrt_f32` and `exp_f32`
+  in [elementary/](crates/tacosgpu-core/src/elementary/), and `rms_norm_f32`, `swiglu_f32`, `softmax_f32` and
+  `add_f32` in [operators/](crates/tacosgpu-core/src/operators/), one file each. They work in 32-bit floats,
+  in place, without allocation, and refuse non-finite values; one new error,
+  `InvalidEpsilon`. A Python oracle of five files writes the operators a second time from
+  the [operators page](docs/OPERATORS.md) and records the expected 32-bit words in
+  [fixtures/operators/](fixtures/operators/README.md). CI runs it on both Linux runners. Scenarios O01 to
+  O07 in [operators.feature](features/operators.feature); 39 mapped tests, 12 planned, 51 in total.
+- **Why own functions** — Rust has no `f32::sqrt` and no `f32::exp` without the standard
+  library, on 1.81 and on 1.95, and the core takes no dependency. Both functions use only
+  operations that IEEE 754 defines to the last bit: the same input words give the same
+  output words on every machine, which the reference runtime does not offer.
+- **Evidence** — "Core correctness" [51648216615](https://github.com/jeremienunez/tacosGPU/actions/runs/51648216615) and [51648290234](https://github.com/jeremienunez/tacosGPU/actions/runs/51648290234) on `d8043f6`, six
+  jobs each: O01 to O07 pass on x86-64, on native ARM64, as WASM32 under Node.js and with
+  Rust 1.81, and the oracle writes the same 135 lines on both Linux runners. The oracle
+  compares each word with exact arithmetic before writing it. The first Rust run found
+  every word with no change on either side. Details in the
+  [validation record](icm/runs/s2-row-operators/03-validation.md).
+- **Deliberate faults** — 57, one at a time: 54 make a scenario fail. The first round, on a
+  fixture of 123 lines, missed two real differences, and a second round a third: `k` cut
+  instead of rounded in the exponential (7 floats of 2,240,020,482 show it), squares kept
+  in 64 bits, and epsilon added to a mean still in 64 bits. Twelve expected results were
+  added and the tests now compute each of these other ways and require other words. The
+  3 faults left change no result on any 32-bit float, by complete passes made once.
+- **Found in review** — a mean square plus epsilon over the 32-bit range gave a row of
+  zeros without an error; it is `NonFiniteOutput` now.
+- **Decisions left to the owner** — own square root and exponential rather than a
+  dependency; definitions taken from the scalar code of the reference runtime, without its
+  vector approximations of the exponential; the exponential keeps a last term and two
+  constants for ln 2 that change no result; distances to exact arithmetic stated in steps
+  and checked on the oracle's values, not proved; the new error `InvalidEpsilon`; TG-004
+  in three slices.
+- **Limits** — no model file is read; nothing is compared with the reference runtime on
+  real activations (TG-006); no speed is measured; WASM32 runs under WASI, not in a
+  browser.
+- **Next action** — after the merge, scope the second slice of TG-004 on a new
+  `feature/tg-004-` branch: the embedding lookup and the rotary positions, with a sine and
+  a cosine that give the same words on every machine.
+
+## 2026-12-24 — Second slice of TG-003 merged
+
+- **Merged** — by the owner: [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13) into `main` as `6eb91b7`. Its tree is
+  the one of `fafb564`. TG-003 has no open box left.
+- **Runs** — on `fafb564`: "Core correctness" [51637989997](https://github.com/jeremienunez/tacosGPU/actions/runs/51637989997) and [51637996997](https://github.com/jeremienunez/tacosGPU/actions/runs/51637996997).
+  On `main`: [51638560853](https://github.com/jeremienunez/tacosGPU/actions/runs/51638560853). All green, six jobs each. "Real model import" did not
+  start, on the branch or on `main`: no file of its list changed.
+- **No automatic review** — the reviewer of the repository answered again that the review
+  quota of the account was used up. The owner's review is the only one.
+- **Records** — [TODO](TODO.md) and the [validation](icm/runs/s0-edge-study-layout/03-validation.md) and
+  [delivery](icm/runs/s0-edge-study-layout/04-delivery.md) records of the run said "proposed". They now name
+  the merge commit and the runs. Nothing else changes in this entry.
+- **Next action** — scope the first slice of TG-004 on `feature/tg-004-row-operators`: the
+  operators that act on one row of values, with fixtures from an independent oracle.
+
 ## 2026-12-24 — TG-003 second slice: the two programs of the edge study under 200 lines
 
 - **Proposed** — [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13), branch `feature/tg-003-edge-study-layout`, cut from

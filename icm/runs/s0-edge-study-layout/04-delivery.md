@@ -58,3 +58,10 @@ own branch. The [TODO](../../../TODO.md) lists the operators of the reference
 path: embedding, RMSNorm, RoPE, GQA, SwiGLU, softmax and residuals. The scope
 chooses the first of them and their deterministic fixtures, checked against
 an independent oracle.
+
+## Merged, 2026-12-24
+
+By the owner: [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13) into `main` as `6eb91b7`. Runs on `main` and on the
+last head of the pull request: [validation record](03-validation.md#after-the-merge-2026-12-24).
+The sentences above that say "not merged" describe the state at the time they
+were written.

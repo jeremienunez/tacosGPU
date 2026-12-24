@@ -16,6 +16,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Reference run: what llama.cpp computes on the pinned model, prompts, tokens, logits, tolerance | [REFERENCE.md](docs/REFERENCE.md), [reference/](reference/), [prompts and recorded outputs](fixtures/bonsai-1.7b/README.md), [reference_outputs.py](scripts/reference_outputs.py), [workflow](.github/workflows/reference.yml) |
 | Actual GGML Q1_0 payload | [q1.rs](crates/tacosgpu-core/src/q1.rs), [FORMAT.md](docs/FORMAT.md), [quantization.feature](features/quantization.feature) |
 | Memory budgets and overflow; bytes that a model file fixes, figures of the pinned model | [MEMORY.md](docs/MEMORY.md), [memory/](crates/tacosgpu-core/src/memory/), [memory.feature](features/memory.feature), [tests/memory_model.rs](crates/tacosgpu-core/tests/memory_model.rs), [tests/model_memory.rs](crates/tacosgpu-core/tests/model_memory.rs), [recorded figures](fixtures/bonsai-1.7b/README.md) |
+| Reference operators on one row of values: RMS normalization, gated activation, softmax, residual addition, square root, exponential | [OPERATORS.md](docs/OPERATORS.md), [operators/](crates/tacosgpu-core/src/operators/), [elementary/](crates/tacosgpu-core/src/elementary/), [operators.feature](features/operators.feature), [tests/operators.rs](crates/tacosgpu-core/tests/operators.rs), [expected words](fixtures/operators/README.md), [oracle](scripts/operator_oracle.py) |
 | Benchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
@@ -23,7 +24,8 @@ Read this map before loading the entire repository. Navigate by task.
 
 ## High-level boundaries
 
-- `tacosgpu-core`: portable math, memory accounting, GGUF directory and borrowed tensor data.
+- `tacosgpu-core`: portable math, memory accounting, GGUF directory and borrowed tensor data,
+  and the first operators of the reference path, on rows of values.
 - `tacosgpu-bench`: synthetic microbenchmarks, not model generation.
 - `icm/`: work orchestration and compact evidence; not runtime code.
 - The GGUF reader locates tensors in bytes the caller already holds. Tokenizer, model

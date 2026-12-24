@@ -13,6 +13,7 @@
 - The runtime of llama.cpp, at the same pinned revision, is the [reference for tokens and logits](REFERENCE.md). It is built from `reference/`, in C++, outside the Rust workspace and never linked to the engine, and run by its own workflow on Linux x86-64 and native ARM64. The recorded file uses 32-bit floats for the attention, not the 16-bit default of the runtime. The runtime rounds activations to 8 bits before each product with Q1_0 weights, so its own logits differ between the two architectures; the tolerance and the lead required of a recorded greedy choice are sized on that measurement and serve that comparison only. The thresholds of the engine are defined apart, in TG-006, against an independent scalar F32 oracle.
 - The bytes that a model file fixes are [counted from its directory](MEMORY.md): weights, scales, stored tokenizer, one row of logits and the KV cache at a chosen context. Scratch, staging and margin are not in the file: the caller must state them, and `WorkingBytes` has no default value for that reason. Only a dense Qwen3 directory is accepted and its keys must be present; the defaults of llama.cpp for absent keys are not reproduced. The memory code is a folder of nine files, each named after what it holds.
 - Three checks that were made by hand are jobs of [CI](../.github/workflows/ci.yml) since TG-003. `lint` runs `cargo fmt --all --check`, then Clippy on every target with warnings as errors; both steps always run. It uses the toolchain of the runner, as the other jobs do, so a new Rust release can add a lint and turn it red on an unrelated change. `minimum-rust` reads `rust-version` from the workspace manifest, installs that toolchain and runs the workspace tests with it, on x86-64 only.
+- The [operators of the reference path](OPERATORS.md) work in 32-bit floats, one value at a time and in place. They follow the scalar code of llama.cpp at the pinned revision, operation for operation, and refuse non-finite values as the 1-bit products do. The core has its own square root and exponential: Rust has neither without the standard library, and a dependency is excluded. Both use only operations that IEEE 754 defines to the last bit, so the expected results are recorded as 32-bit words and must be the same on x86-64, ARM64 and WASM32. A Python oracle writes those words from the definitions, with no Rust code, and checks each against exact arithmetic; CI has it reproduce the committed fixture on both Linux runners. Following the reference's order has a cost, found by the owner's review of pull request 14: an intermediate value that falls under the smallest normal float, about 1.2e-38, is rounded before the gain multiplies it, and its digits are lost. The page states that loss and the oracle checks it; the order is kept.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -23,6 +24,8 @@ python3 scripts/check_bdd.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
 python3 scripts/check_layout.py
+python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv
+python3 scripts/tests/test_operator_oracle.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
 cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
@@ -51,7 +54,7 @@ The commands of the reference run need CMake and a C++ compiler; they are on the
 1. Actual model tests: G01 compares the [pinned GGUF](MODEL.md) with a reference on x86-64 and ARM64. Keep its workflow green when the reader changes.
 2. Reference tokens and logits of the pinned files are [recorded](REFERENCE.md). Establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
 3. Formatting, lints and the minimum Rust version are checked by CI. Keep it green.
-4. Implement embedding, RMSNorm, RoPE, GQA and SwiGLU with numerical fixtures.
+4. RMSNorm, SwiGLU, softmax and the residual addition are [implemented](OPERATORS.md) with expected words from an independent oracle. Implement the embedding lookup and RoPE, then GQA, the same way.
 5. Serialize model architecture, validate F32 dense generation against golden logits.
 6. Implement NEON microkernels and measure whether prepacking/bit planes pay.
 7. Implement WASM SIMD, worker, then WGSL. No NPU claim before testing.

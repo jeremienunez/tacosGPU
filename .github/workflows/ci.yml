@@ -28,6 +28,8 @@ jobs:
       - run: python3 scripts/tests/test_reference_upstream.py
       - run: python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv
       - run: python3 scripts/tests/test_model_memory.py
+      - run: python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv
+      - run: python3 scripts/tests/test_operator_oracle.py
       - run: cargo test --workspace --locked --offline
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary

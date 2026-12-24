@@ -138,13 +138,43 @@ CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actio
   its arithmetic is in [model_probe_math.py](research/edge/model_probe_math.py). [check_layout.py](scripts/check_layout.py)
   holds no file at a length of its own any more. Same values before and after, also against the
   published figures, and the study's two workflows pass ([51636603272](https://github.com/jeremienunez/tacosGPU/actions/runs/51636603272), [51636607326](https://github.com/jeremienunez/tacosGPU/actions/runs/51636607326)):
-  [validation record](icm/runs/s0-edge-study-layout/03-validation.md). Proposed as [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13).
+  [validation record](icm/runs/s0-edge-study-layout/03-validation.md). Merged into `main` as `6eb91b7` through [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13);
+  CI on `main` green ([51638560853](https://github.com/jeremienunez/tacosGPU/actions/runs/51638560853)).
   The Rust files of the edge study are outside the workspace: the format check does not cover them.
 
 ## Next — P0: reference inference (S2)
 
-- [ ] TG-004 — embedding, RMSNorm, RoPE, GQA, SwiGLU, softmax and residuals;
-  deterministic operator differential fixtures.
+### TG-004 · Reference operators
+[Scope of the first slice](icm/runs/s2-row-operators/01-scope.md): the operators that act on one row of values. BDD O01–O07; [operators page](docs/OPERATORS.md).
+Evidence: [validation record](icm/runs/s2-row-operators/03-validation.md) and CI runs [51648216615](https://github.com/jeremienunez/tacosGPU/actions/runs/51648216615), [51648290234](https://github.com/jeremienunez/tacosGPU/actions/runs/51648290234).
+Proposed as [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14); not merged.
+
+- [x] First slice: RMS normalization, gated activation (SwiGLU), softmax and residual
+  addition, in place, with typed refusals, and a square root and an exponential that need
+  no standard library. The expected 32-bit words come from a Python oracle that shares no
+  code with the crate and checks each word against exact arithmetic; the same words are
+  found on x86-64, ARM64 and WASM32. 57 deliberate faults: 54 caught, 3 that change no
+  result on any 32-bit float.
+- [x] Owner's review of pull request 14: a product that falls under the smallest normal
+  float loses its digits before the gain multiplies it (0 where the exact result is
+  2.38e-7, 16,777,215 steps); the exact checks of the oracle accepted six kinds of wrong
+  value; O07 lacked a NaN in a later row. Tests first, red in [run 51652351655](https://github.com/jeremienunez/tacosGPU/actions/runs/51652351655);
+  corrected on `correction/tg-004-row-operators/pr-14`, proposed as
+  [correction pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), green in [run 51654041178](https://github.com/jeremienunez/tacosGPU/actions/runs/51654041178). The loss is stated and
+  checked, not removed: the operators keep the order of the reference runtime's scalar
+  code, a decision left to the owner.
+- [x] Owner's review of pull request 15: the oracle still accepted 0.99999994 for exp(0)
+  and a result that is not zero for a gate at -88.73 or under. Tests first, red in
+  [run 51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074); corrected as written on the same branch, with two checks of
+  the same kind in a commit of their own; green in [run 51657892859](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859).
+- [ ] Merge the correction into the feature branch, run the validations of pull request
+  14 again there, then merge the feature into `main`: the owner's decisions.
+- [ ] Second slice: embedding lookup and rotary positions (RoPE), which need a sine and a
+  cosine.
+- [ ] Third slice: grouped-query attention (GQA).
+
+### After TG-004
+
 - [ ] TG-005 — tokenizer, Qwen3 model configuration, bounded KV cache, session and sampler.
 - [ ] TG-006 — CLI and reference generation; reproduce golden logits/tokens and
   run a model on real ARM for at least 128 generated tokens or EOS (A01).
