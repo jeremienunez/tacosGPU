@@ -17,3 +17,7 @@ Delivery review, 2026-12-24, on the commit that adds this record, on top of `76a
   published, proposed as pull request 10, not merged.
 - The changelog has a new entry on top with the evidence, the decisions left
   to the owner and one next action.
+
+Merged, 2026-12-24: pull request 11 into the feature as `b097254`, then pull
+request 10 into `main` as `51a2846`, after the validations ran again on the
+feature branch. The delivery and validation records name the runs.

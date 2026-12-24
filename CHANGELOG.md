@@ -8,6 +8,24 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — Third slice of TG-002 merged
+
+- **Merged** — by the owner: [pull request 11](https://github.com/jeremienunez/tacosGPU/pull/11) into the feature branch as `b097254`,
+  then [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10) into `main` as `51a2846`.
+- **Validations run again in between** — on `b097254`, whose tree is the one of `7f7cfa5`
+  that pull request 11 validated: "Core correctness" [51628658627](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658627) (push [51628649898](https://github.com/jeremienunez/tacosGPU/actions/runs/51628649898))
+  and "Real model import" [51628658699](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658699), green on x86-64 and native ARM64, with M04
+  to M07 also as WASM32. On the owner's VM the repository checks, the seven script tests,
+  the workspace tests with Rust 1.95.0 and 1.81.0, Clippy and M08 on the pinned file
+  passed on the same commit. On `main`: [51629066498](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066498) and [51629066510](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066510).
+- **Records** — [TODO](TODO.md) and the [validation](icm/runs/s0-memory-accounting/03-validation.md) and
+  [delivery](icm/runs/s0-memory-accounting/04-delivery.md) records of the run still said "proposed". They now name
+  the merge commits and the runs. Nothing else changes in this entry.
+- **Still open for the owner** — whether the KV cache counts in the 25 % of NFR-03
+  ([arithmetic](docs/MEMORY.md)).
+- **Next action** — scope the first slice of TG-003 on `feature/tg-003-toolchain-hygiene`:
+  formatting and Clippy checked in CI, and the kernel file under 200 lines.
+
 ## 2026-12-24 — TG-002 memory accounting review
 
 [PR 11](https://github.com/jeremienunez/tacosGPU/pull/11) corrects [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10)
