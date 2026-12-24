@@ -43,10 +43,13 @@ done
 # status, even edited or deleted. No file of gguf-py may carry such a mark:
 # in the list below, an unmarked file starts with "H". The files outside
 # gguf-py are not fetched and are not looked at.
-if ! entries=$(git -C "$dest" --no-optional-locks ls-files -v -- gguf-py); then
-  refuse "Git could not list the files of $dest/gguf-py"
+# Only grep's "no matches" (1) is normal. pipefail also catches a failed Git listing.
+if ! marked=$(
+  git -C "$dest" --no-optional-locks ls-files -v -- gguf-py |
+    { grep -v '^H ' || [ "$?" -eq 1 ]; }
+); then
+  refuse "Could not check Git index flags in $dest/gguf-py"
 fi
-marked=$(printf '%s\n' "$entries" | grep -v '^H ' || true)
 if [ -n "$marked" ]; then
   refuse "$dest/gguf-py has files that Git was told not to compare (assume-unchanged or skip-worktree):
 $marked"
