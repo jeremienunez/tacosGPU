@@ -180,3 +180,26 @@ place. The Xeon 6973P-C is the fifth x86-64 processor to give the same lines.
 Not covered: a checkout whose own Git settings were altered so that Git no
 longer compares files as usual. The fetch scripts rely on Git for the
 comparison.
+
+## Second correction
+
+On 2026-12-24 [PR #7](https://github.com/jeremienunez/tacosGPU/pull/7) passed [core](https://github.com/jeremienunez/tacosGPU/actions/runs/51565865194),
+[model import](https://github.com/jeremienunez/tacosGPU/actions/runs/51565865282) and [reference runtime](https://github.com/jeremienunez/tacosGPU/actions/runs/51565865346)
+at `87111bf` after [PR #8](https://github.com/jeremienunez/tacosGPU/pull/8). Two cases still escaped those tests.
+
+For [PR #9](https://github.com/jeremienunez/tacosGPU/pull/9), run the [script tests](02-implementation.md#tests-and-commands)
+at [`f47bb57`](https://github.com/jeremienunez/tacosGPU/commit/f47bb5792e153b54033f75b514218e62e88cc47c) and [`789880d`](https://github.com/jeremienunez/tacosGPU/commit/789880d8832d4b7077403f10ff99834352e920df).
+Both revisions were tested locally in isolation on Linux x86-64 with
+Python 3.12.16, Git 2.47.3 and Bash 5.2.37.
+
+| Case | Tests alone at `f47bb57` | With both fixes at `789880d` |
+|---|---|---|
+| Edit under `assume-unchanged`, grep exits 2 | Both fetchers accepted the edit | Both refused it, including when grep returned 127. Files and index stayed intact after [`7cffd9b`](https://github.com/jeremienunez/tacosGPU/commit/7cffd9bcf0f80702ade311f901d6aaa5605f1a7b) |
+| Extend a retained UTF-8 prompt to 64 MiB under a 48 MiB address-space limit | `MemoryError` | Clean stale-prompt refusal before upstream programs ran. One extra byte was also rejected |
+
+All six script suites passed locally after the fixes. The eight PR jobs
+on `789880d` passed in [core](https://github.com/jeremienunez/tacosGPU/actions/runs/51601382860),
+[model import](https://github.com/jeremienunez/tacosGPU/actions/runs/51601382977) and [reference runtime](https://github.com/jeremienunez/tacosGPU/actions/runs/51601383037).
+x86-64 reproduced all 186 lines. Native ARM64 matched the token ids and
+the maximum recorded logit difference was 0.134 across 148 rows.
+The memory limit applies to the Python check alone.

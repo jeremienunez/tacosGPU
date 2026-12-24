@@ -30,3 +30,7 @@ missed; each was reproduced before its fix, locally only. After the fixes,
 ([51560597394](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597394)) and "Reference runtime" ([51560597442](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597442)) passed on x86-64 and
 native ARM64, and the recorded outputs are reproduced as before. Details in
 the [validation record](03-validation.md), section "Review fixes".
+
+Second correction, 2026-12-24. All three regression programs failed locally
+on `f47bb57` and passed at `789880d`. The [validation record](03-validation.md#second-correction)
+links the eight passing jobs, including native ARM64, x86-64 and WASM checks.

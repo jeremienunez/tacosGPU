@@ -37,3 +37,8 @@ reports 27 mapped tests, `python3 scripts/check_layout.py` 52 code files
 within 200 lines (the changed ones hold 163, 61, 63, 118 and 181), and
 `git diff --check` is clean. No Rust file, no dependency and no pin changed;
 the recorded outputs are unchanged.
+
+Second correction, 2026-12-24. Tests in `f47bb57` precede `7cffd9b` and
+`789880d`. Bash syntax and `git diff --check` passed. The BDD registry
+still maps 27 Rust tests and lists 12 planned scenarios. The three changed
+production scripts have 66, 64 and 121 lines. The layout check passed.

@@ -20,9 +20,15 @@ PROMPTS = {"prompts": [
 ]}
 
 
-def run(script, *arguments, fault=""):
+def limit_memory():
+    import resource
+    limit = 48 * 1024 * 1024
+    resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+
+
+def run(script, *arguments, fault="", preexec_fn=None):
     return subprocess.run([sys.executable, str(SCRIPTS / script), *map(str, arguments)],
-                          capture_output=True, text=True,
+                          capture_output=True, text=True, preexec_fn=preexec_fn,
                           env={**os.environ, "STAND_IN_UPSTREAM_FAULT": fault})
 
 
@@ -38,9 +44,9 @@ with TemporaryDirectory() as temporary:
                   "--keep", work / "kept")
     assert written.returncode == 0, written.stderr
 
-    def check(fault=""):
+    def check(fault="", preexec_fn=None):
         return run("reference_upstream.py", work / "build", work / "model.gguf", work / "kept",
-                   "--prompts", work / "prompts.json", fault=fault)
+                   "--prompts", work / "prompts.json", fault=fault, preexec_fn=preexec_fn)
 
     agreed = check()
     assert agreed.returncode == 0, agreed.stderr
@@ -52,6 +58,22 @@ with TemporaryDirectory() as temporary:
                          ("other logits", "disagree on the last token")]:
         refused = check(fault)
         assert refused.returncode != 0 and words in refused.stderr, (fault, refused)
+
+    # Same UTF-8 prefix, then one extra byte. On Linux also use a sparse
+    # file larger than the child's address space to catch an unbounded read.
+    kept = work / "kept" / "conversation" / "prompt.txt"
+    original = kept.read_bytes()
+    cases = [(len(original) + 1, None)]
+    if sys.platform == "linux":
+        cases.append((64 * 1024 * 1024, limit_memory))
+    for size, limit in cases:
+        with kept.open("r+b") as stream:
+            stream.truncate(size)
+        refused = check(fault="other tokens", preexec_fn=limit)
+        assert refused.returncode != 0, refused
+        assert "conversation: stale prompt in kept directory" in refused.stderr, refused
+        assert "llama-tokenize" not in refused.stderr, refused
+    kept.write_bytes(original)
 
     # A prompt whose text changed since the kept run, under the same name: the
     # kept directory is stale. Said before any upstream program runs, even for

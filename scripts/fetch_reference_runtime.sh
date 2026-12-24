@@ -41,10 +41,13 @@ done
 # Git leaves a file marked "assume unchanged" or "skip worktree" out of its
 # status, even edited or deleted. No file may carry such a mark: in the list
 # below, an unmarked file starts with "H".
-if ! entries=$(git -C "$dest" --no-optional-locks ls-files -v); then
-  refuse "Git could not list the files of $dest"
+# Only grep's "no matches" (1) is normal. pipefail also catches a failed Git listing.
+if ! marked=$(
+  git -C "$dest" --no-optional-locks ls-files -v |
+    { grep -v '^H ' || [ "$?" -eq 1 ]; }
+); then
+  refuse "Could not check Git index flags in $dest"
 fi
-marked=$(printf '%s\n' "$entries" | grep -v '^H ' || true)
 if [ -n "$marked" ]; then
   refuse "$dest has files that Git was told not to compare (assume-unchanged or skip-worktree):
 $marked"

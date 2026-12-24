@@ -83,8 +83,11 @@ def main():
     for prompt in prompts:
         kept = arguments.kept / prompt["name"] / "prompt.txt"
         require(kept.is_file(), f"{prompt['name']}: no kept run in {arguments.kept}")
-        require(kept.read_bytes() == prompt["text"].encode("utf-8"),
-                f"{prompt['name']}: stale prompt in kept directory")
+        expected = prompt["text"].encode("utf-8")
+        # One extra byte detects a matching prefix without loading a stale file in full.
+        with kept.open("rb") as stream:
+            require(stream.read(len(expected) + 1) == expected,
+                    f"{prompt['name']}: stale prompt in kept directory")
     compared, farthest = 0, 0.0
     for prompt in prompts:
         folder = arguments.kept / prompt["name"]
