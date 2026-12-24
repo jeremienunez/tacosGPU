@@ -147,7 +147,8 @@ CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actio
 ### TG-004 · Reference operators
 [Scope of the first slice](icm/runs/s2-row-operators/01-scope.md): the operators that act on one row of values. BDD O01–O07; [operators page](docs/OPERATORS.md).
 Evidence: [validation record](icm/runs/s2-row-operators/03-validation.md) and CI runs [51648216615](https://github.com/jeremienunez/tacosGPU/actions/runs/51648216615), [51648290234](https://github.com/jeremienunez/tacosGPU/actions/runs/51648290234).
-Proposed as [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14); not merged.
+Merged into `main` as `f041b0b` through [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14), with its correction [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15);
+CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actions/runs/51662075689)).
 
 - [x] First slice: RMS normalization, gated activation (SwiGLU), softmax and residual
   addition, in place, with typed refusals, and a square root and an exponential that need
@@ -167,8 +168,9 @@ Proposed as [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14);
   and a result that is not zero for a gate at -88.73 or under. Tests first, red in
   [run 51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074); corrected as written on the same branch, with two checks of
   the same kind in a commit of their own; green in [run 51657892859](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859).
-- [ ] Merge the correction into the feature branch, run the validations of pull request
-  14 again there, then merge the feature into `main`: the owner's decisions.
+- [x] Correction merged into the feature branch as `b0b496e` on the owner's word; the
+  validations of pull request 14 passed again there ([51659782524](https://github.com/jeremienunez/tacosGPU/actions/runs/51659782524), [51659791342](https://github.com/jeremienunez/tacosGPU/actions/runs/51659791342), and a
+  full local run); the owner then merged the feature into `main` as `f041b0b`.
 - [ ] Second slice: embedding lookup and rotary positions (RoPE), which need a sine and a
   cosine.
 - [ ] Third slice: grouped-query attention (GQA).

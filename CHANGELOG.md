@@ -8,6 +8,24 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-004 first slice merged
+
+- **Merged** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), the correction of the owner's two reviews, into
+  `feature/tg-004-row-operators` as `b0b496e`, on the owner's word; then
+  [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14) into `main` as `f041b0b`, by the owner.
+- **Between the two** — the validations of pull request 14 were run again on `b0b496e`:
+  "Core correctness" [51659782524](https://github.com/jeremienunez/tacosGPU/actions/runs/51659782524) and [51659791342](https://github.com/jeremienunez/tacosGPU/actions/runs/51659791342), six jobs each, and one full
+  local run of 19 commands. O01 to O07 pass on x86-64, on native ARM64, as WASM32 and
+  with Rust 1.81; the oracle writes the same 137 lines on both Linux runners.
+- **On `main`** — [run 51662075689](https://github.com/jeremienunez/tacosGPU/actions/runs/51662075689), six jobs passed. The tree is the tree that was
+  validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **Still the owner's** — the order of the operations in the normalization and the
+  gated activation, kept as the reference runtime's scalar code has it.
+- **Next** — scope the second slice of TG-004 on `feature/tg-004-embedding-rope`: the
+  embedding lookup and the rotary positions.
+
 ## 2026-12-24 — TG-004 first slice: second review of the correction
 
 - **Where** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), same branch `correction/tg-004-row-operators/pr-14`. Not
