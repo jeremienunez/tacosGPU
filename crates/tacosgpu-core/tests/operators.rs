@@ -74,12 +74,29 @@ fn bdd_o02_exponential() {
     assert!(exp_f32(f32::NAN).is_nan());
 }
 
-/// One row normalized with a gain of 1 and its squares kept in 64 bits: what
-/// the operator must not compute.
-fn normalized_with_wide_squares(row: &[f32], epsilon: f32) -> Vec<f32> {
-    let sum: f64 = row.iter().map(|&x| f64::from(x) * f64::from(x)).sum();
-    let scale = 1.0 / ((sum / row.len() as f64) as f32 + epsilon).sqrt();
-    row.iter().map(|&x| x * scale).collect()
+/// What the operator must not compute: squares kept in 64 bits, or a mean
+/// still in 64 bits when epsilon is added.
+enum Otherwise {
+    WideSquares,
+    WideMean,
+}
+
+/// The words of one row normalized that other way.
+fn normalized_otherwise(how: &Otherwise, row: &[f32], gain: &[f32], epsilon: f32) -> Vec<u32> {
+    let mut sum = 0.0_f64;
+    for &x in row {
+        sum += match how {
+            Otherwise::WideSquares => f64::from(x) * f64::from(x),
+            Otherwise::WideMean => f64::from(x * x),
+        };
+    }
+    let mean = sum / row.len() as f64;
+    let level = match how {
+        Otherwise::WideSquares => mean as f32 + epsilon,
+        Otherwise::WideMean => (mean + f64::from(epsilon)) as f32,
+    };
+    let scale = 1.0 / level.sqrt();
+    row.iter().zip(gain).map(|(&x, &g)| (x * scale * g).to_bits()).collect()
 }
 
 #[test]
@@ -95,18 +112,23 @@ fn bdd_o03_rms_norm() {
         // Then every word is the expected one.
         assert_expected(fields[0], &values, fields[4]);
         compared += values.len();
-        // And the squares are rounded to 32 bits before they are added: kept
-        // in 64 bits, they give other words on the rows chosen to show it.
-        if fields[0].starts_with("squares_in_32_bits") {
-            assert!(gain.len() == before.len(), "{}", fields[0]);
-            let wide = normalized_with_wide_squares(&before, epsilon);
-            let wide = wide.iter().zip(&gain).map(|(&y, &g)| (y * g).to_bits());
-            told_apart += wide.zip(&values).filter(|(w, v)| *w != v.to_bits()).count();
-        }
+        // And the squares, then their mean, are rounded to 32 bits: kept in
+        // 64 bits, they give other words on the rows chosen to show it.
+        let other = match fields[0] {
+            "squares_in_32_bits" | "squares_in_32_bits_width_2048" => Otherwise::WideSquares,
+            "mean_rounded_before_epsilon" => Otherwise::WideMean,
+            _ => continue,
+        };
+        assert_eq!(gain.len(), before.len(), "{}", fields[0]);
+        let words = normalized_otherwise(&other, &before, &gain, epsilon);
+        let differ = words.iter().zip(&values).filter(|(w, v)| **w != v.to_bits()).count();
+        assert!(differ > 0, "{}", fields[0]);
+        told_apart += differ;
     }
-    // 13 cases, with rows of 2048 values and 16 rows of 128. In the last two,
-    // 2 values of 2 and 1514 of 2048 have another word with 64-bit squares.
-    assert_eq!((cases.len(), compared, told_apart), (13, 6179, 2 + 1514));
+    // 14 cases, with rows of 2048 values and 16 rows of 128. In the last
+    // three, 2 values of 2 and 1514 of 2048 have another word with 64-bit
+    // squares, and 2 of 2 with a 64-bit mean.
+    assert_eq!((cases.len(), compared, told_apart), (14, 6181, 2 + 1514 + 2));
 }
 
 #[test]
@@ -223,7 +245,7 @@ fn bdd_o07_operator_refusals() {
 #[test]
 fn fixture_has_only_known_lines() {
     let all = all_lines();
-    assert_eq!(all.len(), 134);
+    assert_eq!(all.len(), 135);
     assert!(all.iter().all(|fields| KINDS.contains(&fields[0])));
 }
 

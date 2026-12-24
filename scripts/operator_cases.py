@@ -79,6 +79,9 @@ RMS_NORM = (
     ("squares_in_32_bits", EPSILON, row(1.0, 1.0), row(0.1, 0.4)),
     ("squares_in_32_bits_width_2048", EPSILON, Drawn(2048, 0x9E3779B9, 0.5, 1.5),
      Drawn(2048, 0xDAA66D13, -4.0, 4.0)),
+    # And one where adding epsilon to a mean still in 64 bits would: the mean is rounded
+    # to 32 bits first.
+    ("mean_rounded_before_epsilon", EPSILON, row(1.0, 1.0), row(0.6, 0.7)),
 )
 
 SWIGLU = (

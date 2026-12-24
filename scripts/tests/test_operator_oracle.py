@@ -22,7 +22,7 @@ import operator_oracle as oracle  # noqa: E402
 FIXTURE = SCRIPTS.parent / "fixtures" / "operators" / "row_operators.tsv"
 RECORDED = FIXTURE.read_text(encoding="utf-8")
 # What the oracle measures on its values. docs/OPERATORS.md quotes these figures.
-SUMMARY = ("134 lines. Largest distances: add 0.500, exp 0.500, exp values 272875, "
+SUMMARY = ("135 lines. Largest distances: add 0.500, exp 0.500, exp values 272875, "
            "rms_norm 2.397, softmax 0.708, sqrt 0.500, sqrt values 261152, swiglu 2.210.")
 E, ROOT_TWO = 0x402DF854, 0x3FB504F3
 
@@ -117,10 +117,13 @@ def exp_otherwise(x, terms=mirror.TERMS, cut=False):
     return f32.to_f32(math.ldexp(total, k))
 
 
-def rms_norm_wide_squares(values, epsilon):
-    """One row with a gain of 1, the squares kept in 64 bits."""
-    mean = f32.to_f32(sum(x * x for x in values) / len(values))
-    scale = f32.div(1.0, mirror.sqrt_f32(f32.add(mean, epsilon)))
+def rms_norm_otherwise(values, epsilon, wide):
+    """One row with a gain of 1, the squares or the mean kept in 64 bits."""
+    if wide == "squares":
+        level = f32.add(f32.to_f32(sum(x * x for x in values) / len(values)), epsilon)
+    else:
+        level = f32.to_f32(sum(f32.mul(x, x) for x in values) / len(values) + epsilon)
+    scale = f32.div(1.0, mirror.sqrt_f32(level))
     return [f32.mul(x, scale) for x in values]
 
 
@@ -137,11 +140,13 @@ for bits in cases.EXP_TWELFTH_TERM:
     x = f32.from_bits(bits)
     assert word(exp_otherwise(x, terms=11)) != word(mirror.exp_f32(x)), hex(bits)
     assert word(exp_otherwise(x, terms=12)) == word(mirror.exp_f32(x)), hex(bits)
-name, epsilon, gain, values = cases.RMS_NORM[11]
-assert name == "squares_in_32_bits" and gain == [1.0, 1.0]
-narrow, wide = mirror.rms_norm(values, gain, epsilon), rms_norm_wide_squares(values, epsilon)
-assert all(word(a) != word(b) for a, b in zip(narrow, wide)), (narrow, wide)
-assert rms_norm_wide_squares([3.0, 4.0], 0.0) == mirror.rms_norm([3.0, 4.0], [1.0, 1.0], 0.0)
+for index, name, wide in ((11, "squares_in_32_bits", "squares"),
+                          (13, "mean_rounded_before_epsilon", "mean")):
+    recorded_name, epsilon, gain, values = cases.RMS_NORM[index]
+    assert recorded_name == name and gain == [1.0, 1.0] and epsilon > 0.0
+    ours, theirs = mirror.rms_norm(values, gain, epsilon), rms_norm_otherwise(values, epsilon, wide)
+    assert all(word(a) != word(b) for a, b in zip(ours, theirs)), (name, ours, theirs)
+    assert rms_norm_otherwise([3.0, 4.0], 0.0, wide) == mirror.rms_norm([3.0, 4.0], gain, 0.0)
 
 # The exact checks accept the right value and refuse a wrong one.
 assert exact.check_sqrt(2.0, f32.from_bits(ROOT_TWO)) == 0.5
@@ -175,10 +180,10 @@ recorded = RECORDED.splitlines()
 assert oracle.difference(lines, recorded) is None
 assert oracle.summary(lines, measured) == SUMMARY, oracle.summary(lines, measured)
 assert "line 6 differs" in oracle.difference(lines, recorded[:5] + ["sqrt\t00000001\t1a3504f4"] + recorded[6:])
-# The file has three lines of heading over its 134 lines of results.
-assert oracle.difference(lines, recorded[:-1]) == "136 lines, computed 137"
-assert oracle.difference(lines, recorded + [recorded[-1]]) == "138 lines, computed 137"
-assert oracle.difference(lines, []) == "0 lines, computed 137"
+# The file has three lines of heading over its 135 lines of results.
+assert oracle.difference(lines, recorded[:-1]) == "137 lines, computed 138"
+assert oracle.difference(lines, recorded + [recorded[-1]]) == "139 lines, computed 138"
+assert oracle.difference(lines, []) == "0 lines, computed 138"
 
 
 def run(*arguments):

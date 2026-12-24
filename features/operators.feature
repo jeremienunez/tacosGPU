@@ -24,9 +24,9 @@ Fonctionnalité: Opérateurs du chemin de référence sur une ligne de valeurs
   Scénario: Normalisation RMS ligne par ligne
     Étant donné un gain, un epsilon et une ou plusieurs lignes de valeurs
     Quand je normalise les valeurs sur place
-    Alors chaque mot des 13 cas est celui de l'oracle
+    Alors chaque mot des 14 cas est celui de l'oracle
     Et parmi eux des lignes de 2048 valeurs et 16 lignes de 128
-    Et les carrés sont arrondis sur 32 bits avant d'être additionnés
+    Et les carrés, puis leur moyenne, sont arrondis sur 32 bits
 
   @implemented @bdd_o04_swiglu
   Scénario: Activation à porte du réseau feed-forward

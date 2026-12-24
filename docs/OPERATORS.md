@@ -99,7 +99,7 @@ stated. The third column is the largest distance it measured.
 
 These distances are checked on the values of the oracle. They are not proved for every
 input. The oracle compares 38 square roots and 59 exponentials one by one, one value in
-16 of the sweeps of 261,152 and 272,875 words, and every value of its 34 cases of rows.
+16 of the sweeps of 261,152 and 272,875 words, and every value of its 35 cases of rows.
 
 Outside the ranges of the last column the result is still the same on every machine,
 and the fixture records it; only its distance is not stated:
@@ -143,9 +143,9 @@ case: its results are between 0 and 1.
 - Some values are in the fixture because one choice of the definitions decides their
   words, and a sweep would miss them. Seven exponentials change if `k` is cut toward zero
   instead of rounded, and two change if the sum stops at r¹¹/11!. Two cases of
-  normalization change if the squares are kept in 64 bits. The test of the oracle
-  computes each of these other ways and requires other words; the Rust test does it for
-  the squares.
+  normalization change if the squares are kept in 64 bits, and one if epsilon is added
+  to a mean still in 64 bits. The test of the oracle computes each of these other ways
+  and requires other words; the Rust test does it for the normalization.
 
 ```sh
 python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv
