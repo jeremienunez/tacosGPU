@@ -14,6 +14,8 @@ from operator_fractions import exact_exp, exact_sqrt, is_finite, negative, requi
 
 # ln of the largest 32-bit float. Its neighbours among the 32-bit floats are 7.6e-6 away.
 LN_LARGEST = 88.72283905206835
+# Past these the exponential is exactly zero, or exactly infinity.
+EXP_FIRST, EXP_LAST = -104.0, 89.0
 SMALLEST_NORMAL = Fraction(1, 1 << 126)
 # A product or a quotient smaller than SMALL is rounded to a multiple of 2^-149, the step
 # of the subnormal floats and of the first normal ones. It can be wrong by half of that,
@@ -56,18 +58,19 @@ def check_sqrt(x, y):
 
 def check_exp(x, y):
     """One of the two 32-bit floats around e^x, never negative. Returns the distance in
-    steps. NaN gives NaN; the result is infinite only over the largest float."""
+    steps. NaN gives NaN; the result is infinite only over the largest float, and it is
+    exactly zero or infinity past the ends of the range."""
     if x != x:
         require(y != y, f"exp(NaN) = {y!r}")
         return Fraction(0)
     require(y == y and not negative(y), f"exp({x!r}) = {y!r} is not zero or a positive number")
     # e^0 is the one result that is a 32-bit float: the float just under 1 is not it.
     require(x != 0.0 or y == 1.0, "exp(0) must equal 1")
-    if x == math.inf or y == math.inf:
-        require(y == math.inf and x > LN_LARGEST, f"exp({x!r}) = {y!r}")
+    if x < EXP_FIRST or x > EXP_LAST:
+        require(y == (0.0 if x < 0.0 else math.inf), f"exp({x!r}) = {y!r} past the ends of the range")
         return Fraction(0)
-    if x == -math.inf:
-        require(y == 0.0, f"exp({x!r}) = {y!r}")
+    if y == math.inf:
+        require(x > LN_LARGEST, f"exp({x!r}) = {y!r}")
         return Fraction(0)
     exact = exact_exp(Fraction(x))
     distance = steps(y, exact)
@@ -162,7 +165,9 @@ def check_softmax(scores, result):
     for difference, power, y in zip(differences, powers, result):
         exact = power / total
         if difference < SCORE_FLOOR or exact < SMALLEST_NORMAL:
-            require(Fraction(y) < SCORE_TAIL, f"softmax: {y!r} for a score {float(difference)} under")
+            # More than 104 under, e^(score - max) is exactly zero, and so is the probability.
+            require(Fraction(y) < SCORE_TAIL and (y == 0.0 or difference >= EXP_FIRST),
+                    f"softmax: {y!r} for a score {float(difference)} under")
             continue
         share = abs(Fraction(y) - exact) / exact / softmax_allowance(difference, len(scores))
         require(share <= 1, f"softmax: {y!r} uses {float(share)} of its allowance")
