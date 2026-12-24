@@ -10,11 +10,17 @@ import math
 from fractions import Fraction
 
 from operator_float32 import bits, from_bits
-from operator_fractions import exact_exp, exact_sqrt, is_finite, negative, require, steps
+from operator_fractions import exact_exp, exact_sqrt, is_finite, negative, require, steps, ulp
 
 # ln of the largest 32-bit float. Its neighbours among the 32-bit floats are 7.6e-6 away.
 LN_LARGEST = 88.72283905206835
 SMALLEST_NORMAL = Fraction(1, 1 << 126)
+# A product or a quotient smaller than SMALL is rounded to a multiple of 2^-149, the step
+# of the subnormal floats and of the first normal ones. It can be wrong by half of that,
+# HALF_SMALLEST, whatever its own size: all its digits when it is smaller still. The next
+# product multiplies that error.
+SMALL = Fraction(1, 1 << 125)
+HALF_SMALLEST = Fraction(1, 1 << 150)
 # Stated distances, in ulp. A sum or a root is correctly rounded: half a step.
 EXP_STEPS, RMS_NORM_STEPS, SWIGLU_STEPS, ADD_STEPS = 1, 6, 5, Fraction(1, 2)
 # Under this mean square plus epsilon, 32-bit squares lose their digits: no distance stated.
@@ -77,7 +83,17 @@ def require_sign(name, y, minus, zero):
     require(negative(y) == minus and (y == 0.0 or not zero), f"{name}: {y!r} has the wrong sign or is not zero")
 
 
+def within(name, y, exact, stated, lost):
+    """The distance to the exact value, in steps: at most the stated steps, plus what an
+    intermediate value smaller than SMALL has lost."""
+    distance = abs(Fraction(y) - exact)
+    require(distance <= stated * ulp(exact) + lost, f"{name}: {y!r} is {float(distance / ulp(exact))} steps away")
+    return distance / ulp(exact)
+
+
 def check_rms_norm(values, gain, epsilon, result):
+    """The largest distance where the 6 steps are stated: where `x * scale` is not SMALL.
+    Where it is, the gain multiplies what that product lost."""
     require_results("rms_norm", result, len(values))
     worst = None
     width = len(gain)
@@ -90,16 +106,19 @@ def check_rms_norm(values, gain, epsilon, result):
             x, y = values[start + index], result[start + index]
             zero = x == 0.0 or g == 0.0
             require_sign("rms_norm", y, negative(x) != negative(g), zero)
-            exact = Fraction(x) * Fraction(g) / root
-            if zero or level < RMS_NORM_FLOOR or abs(exact) < SMALLEST_NORMAL:
+            if zero or level < RMS_NORM_FLOOR:
                 continue
-            distance = steps(y, exact)
-            require(distance <= RMS_NORM_STEPS, f"rms_norm: {y!r} is {float(distance)} steps away")
-            worst = max(worst or distance, distance)
+            small = abs(Fraction(x) / root) < SMALL
+            lost = HALF_SMALLEST * abs(Fraction(g)) if small else 0
+            distance = within("rms_norm", y, Fraction(x) * Fraction(g) / root, RMS_NORM_STEPS, lost)
+            if not small:
+                worst = max(worst or distance, distance)
     return worst
 
 
 def check_swiglu(gate, up, result):
+    """The largest distance where the 5 steps are stated: where `gate / (1 + e^-gate)` is
+    not SMALL. Where it is, the other value multiplies what that quotient lost."""
     require_results("swiglu", result, len(gate))
     worst = None
     for g, u, y in zip(gate, up, result):
@@ -110,12 +129,12 @@ def check_swiglu(gate, up, result):
         if Fraction(g) < GATE_FLOOR:
             require(abs(Fraction(y)) <= GATE_TAIL * abs(Fraction(u)), f"swiglu: {y!r} for gate {g!r}")
             continue
-        exact = Fraction(g) / (1 + exact_exp(-Fraction(g))) * Fraction(u)
-        if abs(exact) < SMALLEST_NORMAL:
-            continue
-        distance = steps(y, exact)
-        require(distance <= SWIGLU_STEPS, f"swiglu: {y!r} is {float(distance)} steps away")
-        worst = max(worst or distance, distance)
+        quotient = Fraction(g) / (1 + exact_exp(-Fraction(g)))
+        small = abs(quotient) < SMALL
+        lost = HALF_SMALLEST * abs(Fraction(u)) if small else 0
+        distance = within("swiglu", y, quotient * Fraction(u), SWIGLU_STEPS, lost)
+        if not small:
+            worst = max(worst or distance, distance)
     return worst
 
 
