@@ -30,7 +30,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          # The recorded file comes from an x86-64 build: the same lines are
+          # expected there. On ARM64 the token ids must be the same and the
+          # logits within the tolerance of scripts/reference_rows.py.
+          - runner: ubuntu-24.04
+            comparison: --exact
+          - runner: ubuntu-24.04-arm
+            comparison: ""
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -50,10 +57,11 @@ jobs:
           cmake --build "$RUNNER_TEMP/build" --parallel 4 --target reference_run llama-tokenize llama-debug
       - name: The build left the pinned source as it was
         run: bash scripts/fetch_reference_runtime.sh "$RUNNER_TEMP/llama"
-      - name: Run the reference runtime on the fixed prompts
+      - name: Run the reference runtime on the fixed prompts and compare with the recorded file
         run: >-
           python3 scripts/reference_outputs.py "$RUNNER_TEMP/build/reference_run" "$MODEL"
           --write "$RUNNER_TEMP/reference_outputs.tsv" --keep "$RUNNER_TEMP/kept"
+          --check fixtures/bonsai-1.7b/reference_outputs.tsv ${{ matrix.comparison }}
       - name: A second run, on one thread, gives the same lines
         run: >-
           python3 scripts/reference_outputs.py "$RUNNER_TEMP/build/reference_run" "$MODEL"
