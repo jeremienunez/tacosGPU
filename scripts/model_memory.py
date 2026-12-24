@@ -14,6 +14,7 @@ docs/MEMORY.md.
 Needs Python 3.9 and nothing else.
 """
 import argparse
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -77,6 +78,14 @@ def read_manifest(path):
     return pairs, tensors, header
 
 
+def length(key, raw):
+    """GGUF string sizes and array lengths are unsigned 64-bit counts."""
+    require(re.fullmatch(r"[0-9]{1,20}", raw), f"{key}: invalid length {raw}")
+    value = int(raw)
+    require(value < (1 << 64), f"{key}: length out of range")
+    return value
+
+
 def model_shape(pairs, tensors):
     """The figures the keys declare, checked against the tensors."""
     kind, stored = pairs.get("general.architecture", ("", ""))
@@ -91,7 +100,7 @@ def model_shape(pairs, tensors):
     require(TOKENS in pairs, f"{TOKENS}: absent")
     kind, stored = pairs[TOKENS]
     require(kind == "ARRAY" and stored.startswith("STRING:"), f"{TOKENS}: not a list of texts")
-    shape["vocabulary"] = int(stored.split(":")[1])
+    shape["vocabulary"] = length(TOKENS, stored.split(":")[1])
     require(shape["vocabulary"] > 0, f"{TOKENS}: empty")
 
     def expect(name, rows):
@@ -102,18 +111,25 @@ def model_shape(pairs, tensors):
     for block in range(shape["blocks"]):
         expect(f"blk.{block}.attn_k.weight", shape["kv_heads"] * shape["key_length"])
         expect(f"blk.{block}.attn_v.weight", shape["kv_heads"] * shape["value_length"])
-    for part in ("attn_k", "attn_v"):
-        name = f"blk.{shape['blocks']}.{part}.weight"
-        require(name not in tensors, f"{name}: a block beyond the declared count")
+    for name in tensors:
+        projection = re.fullmatch(r"blk\.([0-9]+)\.attn_[kv]\.weight", name)
+        if projection:
+            # A UINT32 block count has at most ten decimal digits.
+            index = projection[1].lstrip("0") or "0"
+            require(len(index) <= 10 and int(index) < shape["blocks"],
+                    f"{name}: a block beyond the declared count")
     return shape
 
 
-def stored_bytes(kind, stored):
+def stored_bytes(key, kind, stored):
     """Bytes of one metadata value: a number, a text, or the elements of a list."""
     if kind == "STRING":
-        return int(stored.split(":")[0])
+        return length(key, stored.partition(":")[0])
     if kind == "ARRAY":
-        return int(stored.split(":")[2])
+        fields = stored.split(":", 3)
+        require(len(fields) == 4, f"{key}: invalid array")
+        length(key, fields[1])
+        return length(key, fields[2])
     require(kind in NUMBER_BYTES, f"unknown value type {kind}")
     return NUMBER_BYTES[kind]
 
@@ -128,7 +144,7 @@ def file_items(pairs, tensors, header, shape):
             # The reference reader counted the blocks itself: both counts must agree.
             require(int(tensor["blocks"]) * Q1_BYTES == tensor["bytes"], f"{name}: not whole blocks")
             scales += int(tensor["blocks"]) * Q1_SCALE_BYTES
-    tokenizer = sum(stored_bytes(*value) for key, value in pairs.items()
+    tokenizer = sum(stored_bytes(key, *value) for key, value in pairs.items()
                     if key.startswith("tokenizer."))
     return {"weights": total - scales, "scales": scales, "tokenizer": tokenizer,
             "logits": shape["vocabulary"] * LOGIT_BYTES}
@@ -157,11 +173,11 @@ def lines(manifest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--write", type=Path)
-    parser.add_argument("--check", type=Path)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--write", type=Path)
+    action.add_argument("--check", type=Path)
     parser.add_argument("--manifest", type=Path, default=FIXTURES / "reference_directory.tsv")
     arguments = parser.parse_args()
-    require(arguments.write or arguments.check, "give --write, --check, or both")
     fresh = lines(arguments.manifest)
     if arguments.write:
         arguments.write.write_text("\n".join(HEADER + fresh) + "\n", encoding="utf-8")
