@@ -4,8 +4,8 @@ The operators of a model block, in 32-bit floats, one value at a time. This is t
 simple and slow path that faster code will be compared with: nothing here is
 vectorized, and no speed is claimed.
 
-The Rust code is not written yet: this page and its oracle come first. The first slice
-of TG-004 holds the four operators that act on one row of values, and
+The square root and the exponential are written, in [elementary/](../crates/tacosgpu-core/src/elementary/). The four
+operators are not yet. The first slice of TG-004 holds the four operators that act on one row of values, and
 the two elementary functions they need. The embedding lookup, the rotary positions and
 the attention come in the next slices.
 
@@ -129,11 +129,14 @@ They are looked for in that order. Once computing has started:
 |---|---|
 | `NonFiniteOutput` | a result that is infinite or NaN; for the normalization, a mean square over the 32-bit range, or a row whose mean square plus epsilon is zero |
 
-The values may then be partly overwritten and are to be discarded. Softmax cannot give
-this error: its results are between 0 and 1.
+The values may then be partly overwritten and are to be discarded. Softmax has no such
+case: its results are between 0 and 1.
 
 ## How it is checked
 
+- Scenarios O01 and O02 of [operators.feature](../features/operators.feature), in
+  [tests/operators.rs](../crates/tacosgpu-core/tests/operators.rs): every word of the fixture for the two
+  functions, and the square root against the processor's own on 1,049,091 floats.
 - The Python oracle writes the operators a second time from this page, with no Rust
   code, and checks each result against exact arithmetic on fractions.
   [Its test](../scripts/tests/test_operator_oracle.py) gives it wrong values that it must refuse.
@@ -141,6 +144,7 @@ this error: its results are between 0 and 1.
 ```sh
 python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv
 python3 scripts/tests/test_operator_oracle.py
+cargo test --locked --offline -p tacosgpu-core --test operators
 ```
 
 ## Limits

@@ -2,13 +2,16 @@
 //! The internal `PackedMatrix` formats are NOT GGUF quantization identifiers.
 //! `Gguf` reads the directory of a GGUF v3 file; `Q1Matrix` views a Q1_0 payload.
 //! `ModelBytes` counts, from that directory, the bytes that a model file fixes.
+//! `sqrt_f32` and `exp_f32` are a square root and an exponential without the standard library.
 #![no_std]
 #![forbid(unsafe_code)]
 
+mod elementary;
 mod gguf;
 mod matrix;
 mod memory;
 mod q1;
+pub use elementary::{exp_f32, sqrt_f32};
 pub use gguf::{
     Gguf, GgufArray, GgufError, GgufLimits, GgufMetadata, GgufStrings, GgufTensor, GgufTensorType,
     GgufTensors, GgufType, GgufValue, GGUF_DEFAULT_ALIGNMENT, GGUF_MAX_KEY_BYTES,
