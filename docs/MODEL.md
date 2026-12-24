@@ -21,6 +21,8 @@ values and refuses a file whose size or SHA-256 differs. A download is
 written beside its target and takes its place only once size and SHA-256
 match. If it fails or is interrupted, the file that was there before stays
 as it was.
+A directory, or a link to one, found in the place of one of these files
+is refused before any download and left alone.
 
 ## Reference reader
 
