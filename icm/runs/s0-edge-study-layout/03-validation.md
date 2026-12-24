@@ -89,3 +89,18 @@ change touches a script and its test that this workflow runs.
   `--long` was not run.
 - The fingerprint program and the comparison scripts were written for this
   run and are not in the repository.
+
+## After the merge, 2026-12-24
+
+The owner merged [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13) into `main` as `6eb91b7`. Its tree is the one of
+`fafb564`, the head that the pull request validated. On `main`, "Core
+correctness" [51638560853](https://github.com/jeremienunez/tacosGPU/actions/runs/51638560853) passed with its six jobs.
+
+On `fafb564`, before the merge: "Core correctness" [51637989997](https://github.com/jeremienunez/tacosGPU/actions/runs/51637989997) and
+[51637996997](https://github.com/jeremienunez/tacosGPU/actions/runs/51637996997), six jobs each, all green. The commits after `1ee6c2b` add
+documents only. "Real model import" did not start on the branch or on `main`:
+no file of its list changed.
+
+The automatic reviewer of the repository did not review this pull request:
+it answered that the review quota of the account was used up. No review
+other than the owner's took place.

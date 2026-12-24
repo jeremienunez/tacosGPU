@@ -138,7 +138,8 @@ CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actio
   its arithmetic is in [model_probe_math.py](research/edge/model_probe_math.py). [check_layout.py](scripts/check_layout.py)
   holds no file at a length of its own any more. Same values before and after, also against the
   published figures, and the study's two workflows pass ([51636603272](https://github.com/jeremienunez/tacosGPU/actions/runs/51636603272), [51636607326](https://github.com/jeremienunez/tacosGPU/actions/runs/51636607326)):
-  [validation record](icm/runs/s0-edge-study-layout/03-validation.md). Proposed as [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13).
+  [validation record](icm/runs/s0-edge-study-layout/03-validation.md). Merged into `main` as `6eb91b7` through [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13);
+  CI on `main` green ([51638560853](https://github.com/jeremienunez/tacosGPU/actions/runs/51638560853)).
   The Rust files of the edge study are outside the workspace: the format check does not cover them.
 
 ## Next — P0: reference inference (S2)

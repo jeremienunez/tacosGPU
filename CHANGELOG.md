@@ -8,6 +8,21 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — Second slice of TG-003 merged
+
+- **Merged** — by the owner: [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13) into `main` as `6eb91b7`. Its tree is
+  the one of `fafb564`. TG-003 has no open box left.
+- **Runs** — on `fafb564`: "Core correctness" [51637989997](https://github.com/jeremienunez/tacosGPU/actions/runs/51637989997) and [51637996997](https://github.com/jeremienunez/tacosGPU/actions/runs/51637996997).
+  On `main`: [51638560853](https://github.com/jeremienunez/tacosGPU/actions/runs/51638560853). All green, six jobs each. "Real model import" did not
+  start, on the branch or on `main`: no file of its list changed.
+- **No automatic review** — the reviewer of the repository answered again that the review
+  quota of the account was used up. The owner's review is the only one.
+- **Records** — [TODO](TODO.md) and the [validation](icm/runs/s0-edge-study-layout/03-validation.md) and
+  [delivery](icm/runs/s0-edge-study-layout/04-delivery.md) records of the run said "proposed". They now name
+  the merge commit and the runs. Nothing else changes in this entry.
+- **Next action** — scope the first slice of TG-004 on `feature/tg-004-row-operators`: the
+  operators that act on one row of values, with fixtures from an independent oracle.
+
 ## 2026-12-24 — TG-003 second slice: the two programs of the edge study under 200 lines
 
 - **Proposed** — [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13), branch `feature/tg-003-edge-study-layout`, cut from
