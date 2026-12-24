@@ -8,6 +8,76 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-002 memory accounting review
+
+[PR 11](https://github.com/jeremienunez/tacosGPU/pull/11) corrects [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10)
+at `8aaa569`. The [regression tests](https://github.com/jeremienunez/tacosGPU/commit/30f7fadac3f1600f5eb003187157b237b0e288db) failed
+[before the fixes](https://github.com/jeremienunez/tacosGPU/actions/runs/51613350813).
+
+- `170d63c` corrects `9f67c09`. A K/V projection after a gap now invalidates
+  the plan. The Rust check uses constant extra space.
+- `1919f67` corrects `97b3400`. Python checks the same indices, rejects
+  invalid tokenizer lengths and requires exactly one of `--check` and `--write`.
+- `d649376` corrects `8fcc27e`. M08 reads 5,945,120 bytes, a reduction of
+  1,394,912 bytes. Both the file position and the buffer end at the first tensor.
+- [Core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105236) and
+  [real model](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105195) passed on `d649376`.
+  The 11 reference lines are unchanged. See the [validation record](icm/runs/s0-memory-accounting/03-validation.md#correction-for-pr-10).
+- Before merging into `main`, verify both workflows on the combined head of PR 10.
+
+## 2026-12-24 — Memory accounting of the pinned model
+
+- **Why** — next action of the previous entry. The [PO](docs/PO.md) wants a memory plan
+  built from the header of the model file, before anything is loaded. The ledger
+  existed; its figures were typed by hand.
+- **Added** — the crate counts the bytes that a model file fixes, from its directory
+  alone: weights, scales, stored tokenizer, one row of logits, and the KV cache for a
+  chosen context in 32-bit or 16-bit values. `memory.rs` becomes the folder
+  [memory/](crates/tacosgpu-core/src/memory/) of nine short files; the ledger moved
+  unchanged. A directory whose keys and tensors disagree gives a typed refusal and no
+  figure. Scratch, staging and margin are not in the file: `WorkingBytes` has no
+  default, the caller must state them.
+- **Independent check** — [model_memory.py](scripts/model_memory.py) computes the same
+  figures from the reference manifest, with no Rust code, and records
+  [11 lines](fixtures/bonsai-1.7b/memory_plan.tsv). Scenarios M04 to M08; M08 reads
+  7 MB of the 248 MB file and must find these lines.
+- **Figures of the pinned model** — weights 215,483,648; scales 26,873,504; tokenizer
+  5,925,480; logits 606,676; KV cache at context 512: 117,440,512 in 32-bit values,
+  58,720,256 in 16-bit. [Memory page](docs/MEMORY.md). llama.cpp prints the same
+  sizes for the tensors, the cache and the logits; that comparison was made by hand.
+- **Evidence** — on `76ab6c7`: "Core correctness" [51610029589](https://github.com/jeremienunez/tacosGPU/actions/runs/51610029589) (push [51609940726](https://github.com/jeremienunez/tacosGPU/actions/runs/51609940726))
+  with M04 to M07 on x86-64, native ARM64 and WASM32; "Real model import" [51610029483](https://github.com/jeremienunez/tacosGPU/actions/runs/51610029483)
+  with M08 on both runners. Locally with Rust 1.95.0 and 1.81.0. 27 deliberate faults
+  in the memory code are caught by the tests, after one survivor led to a new case.
+  [Validation record](icm/runs/s0-memory-accounting/03-validation.md).
+- **Finding** — NFR-03 aims at a working overhead of at most 25 % of the weights at
+  context 512. The KV cache alone is 48.5 % of the tensor bytes in 32-bit values and
+  24.2 % in 16-bit values. Arithmetic, not a measure. The PO is unchanged.
+- **Left to the owner** — whether the KV cache counts in NFR-03; the choices of the
+  [scope gate](icm/runs/s0-memory-accounting/01-scope.check.md): absent keys refused, tokenizer as stored
+  bytes, exact context, device metadata in a later slice.
+- **Limits** — no memory was measured; only a dense Qwen3 directory is accepted; no
+  tokenizer, inference or device.
+- **Proposed** — [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10), not merged.
+- **Next action** — after the owner's review and merge: TG-003, `cargo fmt --check`
+  and Clippy in CI, and the three older files under 200 lines.
+
+## 2026-12-24 — Second slice of TG-002 merged
+
+- **Merged** — by the owner: [pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9) into the feature branch as `032a7b8`,
+  then [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) into `main` as `e032301`. [Pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) had been merged
+  into the feature as `87111bf` at the owner's request.
+- **Validations run again in between** — the three workflows, green on x86-64 and
+  native ARM64, on `87111bf` and again on `032a7b8` ([51604045130](https://github.com/jeremienunez/tacosGPU/actions/runs/51604045130),
+  [51604045156](https://github.com/jeremienunez/tacosGPU/actions/runs/51604045156), [51604044999](https://github.com/jeremienunez/tacosGPU/actions/runs/51604044999)). On `87111bf` also the local checks and the real
+  model on the owner's VM: 186 lines identical. On `main`: [51605669397](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669397),
+  [51605669483](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669483) and [51605669358](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669358).
+- **Records** — [TODO](TODO.md) and the [validation](icm/runs/s0-reference-run/03-validation.md) and
+  [delivery](icm/runs/s0-reference-run/04-delivery.md) records of the run still said "proposed" and left one
+  box open. They now name the merge commits and the runs. Nothing else changes in this entry.
+- **Next action** — scope the memory accounting of the pinned model on
+  `feature/tg-002-memory-accounting`.
+
 ## 2026-12-24 — Second correction of the reference run
 
 - [PR #8](https://github.com/jeremienunez/tacosGPU/pull/8) merged into the branch of [PR #7](https://github.com/jeremienunez/tacosGPU/pull/7) at [`87111bf`](https://github.com/jeremienunez/tacosGPU/commit/87111bf13329b6b6ec7032705cbbee9bb51adc4d).

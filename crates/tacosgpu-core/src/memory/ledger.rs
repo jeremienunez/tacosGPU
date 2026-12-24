@@ -1,3 +1,4 @@
+//! The nine items of a plan, their total and the admission against a budget.
 use crate::Error;
 
 /// Explicit component ledger; bytes are caller's estimates, not measured RSS.

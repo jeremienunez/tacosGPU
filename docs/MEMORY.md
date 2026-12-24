@@ -1,0 +1,206 @@
+# Memory accounting of a model
+
+Before it loads a model, the engine must know how many bytes the model will
+need, and refuse one that does not fit. This page says what the crate counts
+today, gives the figures of the [pinned model](MODEL.md), and says what these
+figures leave out.
+
+Every figure on this page is arithmetic on the directory of the file. Nothing
+was loaded and nothing was measured: there is no engine to measure yet.
+
+## The nine items of a plan
+
+The [PO](PO.md) lists nine items. The ledger `MemoryPlan` adds them and
+compares the total with a budget (scenarios M01 to M03).
+
+| Item | Where its figure comes from |
+|---|---|
+| weights | the model file |
+| scales | the model file |
+| tokenizer | the model file |
+| logits | the model file |
+| KV cache | the model file and the chosen context |
+| recurrent state | zero for this architecture |
+| scratch | the engine: the caller states it |
+| staging | the engine: the caller states it |
+| margin | the caller states it |
+
+`ModelBytes::count` gives the first five from the directory of a GGUF file
+and a context length. On the pinned file the directory and its padding end
+at byte offset 5,945,120, where the first tensor begins.
+
+The last three are not in the file. `WorkingBytes` holds them and has no
+default value: a plan cannot be built with them left unsaid, even when they
+are zero.
+
+## How each item is counted
+
+- **Weights**: the bytes of every tensor, less the scales below. A Q1_0
+  tensor stores its weights in blocks of 128, one bit per weight: 16 bytes.
+- **Scales**: each Q1_0 block also stores one scale on 2 bytes.
+- **Tokenizer**: the bytes of the values stored under the keys `tokenizer.*`:
+  the tokens, the merges, the token types, the chat template. A tokenizer at
+  work needs at least this, plus what it builds to search. It is a floor.
+- **Logits**: one row, four bytes per token of the vocabulary.
+- **KV cache**: blocks × context × KV heads × (key length + value length) ×
+  bytes per value. With keys and values of the same length, this is the
+  formula of the PO: 2 × layers × KV heads × head dimension × context ×
+  bytes per value. A value takes four bytes (`KvStorage::F32`, the
+  reference) or two (`KvStorage::F16`, the default of llama.cpp).
+
+## Figures of the pinned model
+
+What the directory of Bonsai 1.7B Q1_0 declares:
+
+| Blocks | Width | KV heads | Key length | Value length | Vocabulary | Trained context |
+|---|---|---|---|---|---|---|
+| 28 | 2,048 | 8 | 128 | 128 | 151,669 | 32,768 |
+
+The four items that do not depend on the context:
+
+| Item | Bytes |
+|---|---|
+| weights | 215,483,648 |
+| scales | 26,873,504 |
+| tokenizer | 5,925,480 |
+| logits | 606,676 |
+| together | 248,889,308 |
+
+Weights and scales add up to 242,357,152, the tensor bytes of the file.
+
+The KV cache, by context:
+
+| Context | 32-bit values | 16-bit values |
+|---|---|---|
+| 512 | 117,440,512 | 58,720,256 |
+| 2,048 | 469,762,048 | 234,881,024 |
+| 32,768 | 7,516,192,768 | 3,758,096,384 |
+
+The five items together, the share of the file in a plan:
+
+| Context | 32-bit values | 16-bit values |
+|---|---|---|
+| 512 | 366,329,820 | 307,609,564 |
+| 2,048 | 718,651,356 | 483,770,332 |
+| 32,768 | 7,765,082,076 | 4,006,985,692 |
+
+A real plan is larger: scratch, staging and margin are missing from these
+totals.
+
+## What the figures show
+
+- At context 512 the cache in 32-bit values weighs 117 MB, about half of the
+  tensors of the model. At context 2,048 it weighs 470 MB, almost twice the
+  model.
+- At the trained context the cache alone needs 7.5 GB. On a 32-bit target
+  such as WASM32, that count does not even fit the integer of the machine:
+  the crate answers `SizeOverflow`, never a wrapped figure.
+- NFR-03 of the PO aims at a working overhead of at most 25 % of the weights
+  on this model at context 512. The KV cache at context 512 is 48.5 % of the
+  tensor bytes in 32-bit values and 24.2 % in 16-bit values. Against the
+  weights without their scales, it is 54.5 % and 27.3 %.
+
+So, if the KV cache counts as working overhead, the target of NFR-03 cannot
+be met with a 32-bit cache, and a 16-bit cache uses nearly all of it before
+any scratch buffer exists. Whether the cache counts, and what to change if it
+does, is the owner's decision. This slice changes nothing in the PO.
+
+## Refusals
+
+A model that the crate cannot count gives a typed reason and no figure.
+
+| Reason | When |
+|---|---|
+| `UnsupportedArchitecture` | `general.architecture` is absent or is not `qwen3` |
+| `MissingKey(key)` | a needed key is absent |
+| `InvalidKey(key)` | its value has another type than expected, is zero, or is an empty list |
+| `TensorMismatch { block, tensor }` | a required tensor is absent, its dimensions contradict the keys, or a K/V projection is outside the declared blocks, even after a gap |
+| `ContextOutOfRange { requested, trained }` | the context is zero or longer than the trained context |
+| `SizeOverflow` | a byte count or block index exceeds `usize` |
+
+Only a dense Qwen3 directory is accepted, the architecture of the pinned
+model. The keys must be present: the defaults that llama.cpp applies to an
+absent key are not reproduced.
+
+## Use
+
+```rust
+use tacosgpu_core::{Gguf, GgufLimits, KvStorage, ModelBytes, WorkingBytes};
+
+/// `prefix` holds the start of the file, at least its whole directory.
+fn fits(prefix: &[u8], index: &mut [usize], budget: usize) -> bool {
+    let Ok(gguf) = Gguf::parse_directory(prefix, &GgufLimits::default(), index) else {
+        return false;
+    };
+    let Ok(file) = ModelBytes::count(&gguf, 512, KvStorage::F32) else {
+        return false;
+    };
+    // What the engine adds is stated by the caller, never guessed.
+    let working = WorkingBytes { scratch: 8 << 20, staging: 0, margin: 16 << 20 };
+    file.plan(working).admit(budget).is_ok()
+}
+```
+
+The three working figures of this example are placeholders, not a
+recommendation. `admit` is a dry run: passing it does not guarantee that the
+system will grant the memory.
+
+## How the figures are checked
+
+1. [model_memory.py](../scripts/model_memory.py) computes the same items in
+   Python from the [reference manifest](../fixtures/bonsai-1.7b/README.md),
+   which the reader of llama.cpp wrote. It uses no code of this repository
+   and writes [memory_plan.tsv](../fixtures/bonsai-1.7b/memory_plan.tsv). The
+   usual CI checks that the recorded file is still what the script computes.
+   Use exactly one of `--check` and `--write` per invocation. The script rejects
+   negative string and array lengths before adding up the tokenizer bytes.
+2. Scenario M08, [tests/model_memory.rs](../crates/tacosgpu-core/tests/model_memory.rs),
+   counts the same items in Rust from the real file and must find the same
+   lines. It reads exactly `data_offset` bytes from the pinned file and checks
+   the file position and buffer length against the Rust reader's offset.
+   It runs in the "Real model import" workflow on x86-64 and ARM64. It
+   needs the model file, so a default `cargo test` reports it as ignored.
+3. Scenarios M04 to M07, [tests/memory_model.rs](../crates/tacosgpu-core/tests/memory_model.rs),
+   use a small synthetic directory: exact figures, every refusal, context
+   bounds, overflow and admission. They run everywhere, WASM32 included.
+
+One more comparison was made by hand on 2026-12-24 and is not automated. The
+reference runtime, llama.cpp at the pinned revision, prints its own sizes
+when it loads the pinned file. It counts in MiB, 1,048,576 bytes:
+
+| Line of its log | In bytes | Figure of this page |
+|---|---|---|
+| `model buffer size = 231.13 MiB` | 242,357,152 | weights and scales |
+| `llama_kv_cache: size = 56.00 MiB (256 cells, 28 layers …), K (f32): 28.00 MiB, V (f32): 28.00 MiB` | 58,720,256 | the formula at 256 cells, 32-bit values |
+| `output buffer size = 0.58 MiB` | 606,676 | one row of logits |
+
+The same log gives `compute buffer size = 3.17 MiB` for a batch of 5 tokens.
+That is the scratch of llama.cpp, not of this engine: an order of magnitude,
+nothing more.
+
+## What is not counted
+
+- Scratch, staging and margin. They come with the operators and the
+  generation (TG-004 to TG-006) and their measure with TG-007.
+- The memory of a tokenizer at work (TG-005).
+- The rest of the file. A program that keeps the whole file in memory holds
+  248,302,272 bytes: 19,640 more than weights, scales and tokenizer together.
+  They are the other keys, the list of tensors and the padding.
+- The program itself, the system, and in a browser its own runtime.
+- Other architectures, 8-bit or 4-bit caches, paged caches, several sessions.
+- The rounding of llama.cpp, which gives a small context at least 256 cells.
+  The crate counts exactly the requested context.
+- Any device. No phone, board or browser was measured for this page.
+
+## Commands
+
+```sh
+python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv
+python3 scripts/tests/test_model_memory.py
+cargo test --locked --offline -p tacosgpu-core --test memory_model
+TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release --locked --offline -p tacosgpu-core --test model_memory -- --ignored
+```
+
+After a change of the reference manifest, write the figures again with
+`python3 scripts/model_memory.py --write fixtures/bonsai-1.7b/memory_plan.tsv`.

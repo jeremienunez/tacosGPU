@@ -9,7 +9,7 @@ Q1Matrix already reads the actual GGML Q1_0 tensor payload but does not parse a 
 ## Inputs
 
 - [q1.rs](../../../crates/tacosgpu-core/src/q1.rs), [lib.rs](../../../crates/tacosgpu-core/src/lib.rs),
-  [FORMAT.md](../../../docs/FORMAT.md) and [memory.rs](../../../crates/tacosgpu-core/src/memory.rs).
+  [FORMAT.md](../../../docs/FORMAT.md) and [memory.rs](../../../crates/tacosgpu-core/src/memory/ledger.rs), since moved to `memory/ledger.rs`.
 - [Rust BDD tests](../../../crates/tacosgpu-core/tests/bdd.rs), [roadmap](../../../features/roadmap.feature),
   [BDD matrix](../../../docs/BDD.md), [engineering rules](../../_shared/engineering.md).
 - GGUF format and GGML quantization references in [PO](../../../docs/PO.md);

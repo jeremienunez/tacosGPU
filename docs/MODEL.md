@@ -65,6 +65,9 @@ and logits: see the [reference run](REFERENCE.md).
 | Chat template | 4,063 bytes, identical to `chat_template.jinja` |
 | Sampling defaults stored in the file | top-k 20, top-p 0.85, min-p 0, temperature 0.5 |
 
+How many bytes these figures lead to, item by item and for a chosen context,
+is on the [memory page](MEMORY.md).
+
 ## Fetch and check
 
 Choose a directory outside the repository. The model takes 248 MB.
