@@ -30,6 +30,8 @@ jobs:
       - run: python3 scripts/tests/test_model_memory.py
       - run: python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv
       - run: python3 scripts/tests/test_operator_oracle.py
+      - run: python3 scripts/position_oracle.py --check fixtures/positions/rotary_positions.tsv
+      - run: python3 scripts/tests/test_position_oracle.py
       - run: cargo test --workspace --locked --offline
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary
