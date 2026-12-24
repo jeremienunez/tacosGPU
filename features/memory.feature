@@ -19,3 +19,44 @@ Fonctionnalité: Admission mémoire avant chargement
     Étant donné usize::MAX octets de poids et un octet de marge
     Quand je calcule puis admets le plan
     Alors je reçois SizeOverflow dans les deux cas
+
+  # Les scénarios suivants comptent ce que le fichier du modèle fixe. La part
+  # de travail du moteur (scratch, staging, marge) n'est pas dans le fichier.
+
+  @implemented @bdd_m04_model_bytes
+  Scénario: Compter les octets d'un modèle depuis son seul répertoire
+    Étant donné le répertoire d'un petit modèle Qwen3 dense, sans aucun poids
+    Quand je compte les octets pour un contexte de 512
+    Alors je lis les dimensions du modèle
+    Et chaque poste est exact à l'octet près : poids, scales, tokenizer, logits et cache KV
+    Et le cache KV en 16 bits pèse la moitié, les autres postes ne changent pas
+
+  @implemented @bdd_m05_model_refused
+  Scénario: Un répertoire incomplet ou incohérent ne donne aucun chiffre
+    Étant donné le même répertoire, altéré à un seul endroit
+    Quand je compte les octets
+    Alors je reçois un refus typé qui nomme la clé ou le tenseur, et aucun chiffre
+
+  @implemented @bdd_m06_context_bounds
+  Scénario: Le contexte demandé est borné et les comptes ne débordent pas
+    Étant donné un modèle entraîné pour 4096 tokens de contexte
+    Quand je demande un contexte nul ou plus long
+    Alors je reçois ContextOutOfRange avec le contexte demandé et le contexte appris
+    Et les bornes elles-mêmes sont acceptées
+    Et un compte qui dépasse l'entier de la machine donne SizeOverflow, jamais un chiffre faux
+
+  @implemented @bdd_m07_model_plan_admission
+  Scénario: Le plan tiré du fichier est admis ou refusé face à un budget
+    Étant donné les octets comptés pour un contexte de 512
+    Quand j'ajoute explicitement la part de travail du moteur
+    Alors le plan reprend chaque poste et l'état récurrent vaut zéro
+    Et il est admis pour un budget égal à son total, refusé pour un octet de moins
+    Et sous ce même budget le contexte 2048 est refusé avec son total
+
+  @implemented @bdd_m08_pinned_model_bytes
+  Scénario: Les octets du vrai modèle figé
+    Étant donné le répertoire du GGUF Bonsai 1.7B figé, sans ses poids
+    Quand je compte les octets pour les contextes 512, 2048 et le contexte appris
+    Alors les lignes sont celles que le script Python tire du manifeste de référence
+    Et un fichier de référence modifié est refusé en nommant la ligne en cause
+    Et le plan du contexte 512 est admis à son total, celui de 2048 refusé sous ce budget
