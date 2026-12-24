@@ -24,16 +24,18 @@ Fonctionnalité: Opérateurs du chemin de référence sur une ligne de valeurs
   Scénario: Normalisation RMS ligne par ligne
     Étant donné un gain, un epsilon et une ou plusieurs lignes de valeurs
     Quand je normalise les valeurs sur place
-    Alors chaque mot des 14 cas est celui de l'oracle
+    Alors chaque mot des 15 cas est celui de l'oracle
     Et parmi eux des lignes de 2048 valeurs et 16 lignes de 128
     Et les carrés, puis leur moyenne, sont arrondis sur 32 bits
+    Et un produit intermédiaire sous le plus petit nombre normal perd ses chiffres : la plus petite valeur, le plus grand gain et un epsilon de 4 donnent 0, à 16 777 215 pas du résultat exact
 
   @implemented @bdd_o04_swiglu
   Scénario: Activation à porte du réseau feed-forward
     Étant donné une ligne de portes et une ligne de valeurs de même longueur
     Quand je calcule porte / (1 + exp(-porte)) × valeur sur place
-    Alors chaque mot des 5 cas est celui de l'oracle
+    Alors chaque mot des 6 cas est celui de l'oracle
     Et une porte à -88,73 ou en dessous donne zéro
+    Et un quotient intermédiaire sous le plus petit nombre normal perd ses chiffres : la plus petite porte et la plus grande valeur donnent 0, à 16 777 215 pas du résultat exact
 
   @implemented @bdd_o05_softmax
   Scénario: Softmax d'une ligne de scores
@@ -55,4 +57,5 @@ Fonctionnalité: Opérateurs du chemin de référence sur une ligne de valeurs
     Quand j'appelle un opérateur
     Alors je reçois InvalidLength, InvalidEpsilon, InvalidScale ou NonFiniteInput, cherchés dans cet ordre
     Et les valeurs sont restées telles qu'elles étaient
+    Et un NaN dans une deuxième ligne est refusé sans que la première, valide, soit écrite
     Et un résultat qui sort des nombres 32 bits donne NonFiniteOutput

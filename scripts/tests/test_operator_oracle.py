@@ -6,6 +6,7 @@ its comparison with a fixture altered in one place. No Rust code is run.
 """
 import math
 import subprocess
+from fractions import Fraction
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -22,7 +23,7 @@ import operator_oracle as oracle  # noqa: E402
 FIXTURE = SCRIPTS.parent / "fixtures" / "operators" / "row_operators.tsv"
 RECORDED = FIXTURE.read_text(encoding="utf-8")
 # What the oracle measures on its values. docs/OPERATORS.md quotes these figures.
-SUMMARY = ("135 lines. Largest distances: add 0.500, exp 0.500, exp values 272875, "
+SUMMARY = ("137 lines. Largest distances: add 0.500, exp 0.500, exp values 272875, "
            "rms_norm 2.397, softmax 0.708, sqrt 0.500, sqrt values 261152, swiglu 2.210.")
 E, ROOT_TWO = 0x402DF854, 0x3FB504F3
 
@@ -174,16 +175,102 @@ assert refuses(exact.check_softmax, [0.0, 1.0, 2.0], moved(shares, 2, 16))
 assert exact.check_add([1.0], [2.0**-24], [1.0]) == 0.5
 assert refuses(exact.check_add, [1.0], [2.0**-23], [1.0])
 
+# Review of pull request 14. Where a product or a quotient falls under the smallest
+# normal float, its digits are lost before the next product: the smallest value, with
+# the largest float as gain or as the other value, gives zero, 16,777,215 steps under
+# the exact result. The checks accept that loss, which the page states, and no more.
+smallest = f32.from_bits(1)
+exact_normalized = Fraction(smallest) * Fraction(largest) / exact.exact_sqrt(Fraction(smallest) ** 2 + 4)
+exact_activated = Fraction(smallest) / (1 + exact.exact_exp(-Fraction(smallest))) * Fraction(largest)
+assert mirror.rms_norm([smallest], [largest], 4.0) == [0.0]
+assert mirror.swiglu([smallest], [largest]) == [0.0]
+assert round(exact.steps(0.0, exact_normalized)) == round(exact.steps(0.0, exact_activated)) == 16_777_215
+assert exact.check_rms_norm([smallest], [largest], 4.0, [0.0]) is None
+assert exact.check_swiglu([smallest], [largest], [0.0]) is None
+lost = f32.to_f32(float(exact_normalized))
+for wrong in (-lost, f32.to_f32(3 * lost)):
+    assert refuses(exact.check_rms_norm, [smallest], [largest], 4.0, [wrong]), wrong
+    assert refuses(exact.check_swiglu, [smallest], [largest], [wrong]), wrong
+
+
+# The six faults of that review: each was accepted by the exact checks.
+def nan_at(function, bad):
+    return lambda x: math.nan if x == bad else function(x)
+
+
+# 1. A negative root for a positive value; a zero of the other sign.
+assert refuses(exact.check_sqrt, 2.0, -f32.from_bits(ROOT_TWO))
+assert refuses(exact.check_sqrt, 0.0, -0.0) and refuses(exact.check_sqrt, -0.0, 0.0)
+# 2. A NaN where none is expected and any result for a value without one, through the
+#    lines of single values; a NaN in a sweep, on a value that is not compared exactly.
+assert refuses(oracle.single_lines, "sqrt", nan_at(mirror.sqrt_f32, 2.0), exact.check_sqrt, [1.0, 2.0], {})
+assert refuses(oracle.single_lines, "exp", nan_at(mirror.exp_f32, 1.0), exact.check_exp, [0.0, 1.0], {})
+for name, check, bad in (("exp", exact.check_exp, -math.inf), ("exp", exact.check_exp, math.inf),
+                         ("exp", exact.check_exp, math.nan), ("sqrt", exact.check_sqrt, math.inf),
+                         ("sqrt", exact.check_sqrt, -1.0), ("sqrt", exact.check_sqrt, math.nan)):
+    assert refuses(oracle.single_lines, name, lambda x: 5.0, check, [bad], {}), (name, bad)
+short = cases.Sweep(0x3F800000, 0x3F800028, 2)
+assert "\t21\t" in oracle.sweep_line("sqrt", mirror.sqrt_f32, exact.check_sqrt, short, {})
+fifth = nan_at(mirror.sqrt_f32, f32.from_bits(0x3F80000A))
+assert refuses(oracle.sweep_line, "sqrt", fifth, exact.check_sqrt, short, {})
+assert len(oracle.single_lines("sqrt", mirror.sqrt_f32, exact.check_sqrt, cases.SQRT_VALUES, {})) == 38
+assert len(oracle.single_lines("exp", mirror.exp_f32, exact.check_exp, cases.EXP_VALUES, {})) == 59
+# 3. RMS normalization: a result that must be zero, a zero of the other sign, a result
+#    under the smallest normal float, a missing result.
+row, gain = [0.0, 3.0, 4.0], [1.0, 1.0, 1.0]
+normalized = mirror.rms_norm(row, gain, 0.0)
+assert word(normalized[0]) == 0 and exact.check_rms_norm(row, gain, 0.0, normalized) < 6
+for wrong in (5.0, smallest, -0.0):
+    assert refuses(exact.check_rms_norm, row, gain, 0.0, [wrong] + normalized[1:]), wrong
+assert refuses(exact.check_rms_norm, row, gain, 0.0, normalized[:2])
+row, gain = [2.0 ** -100, 3.0], [2.0 ** -33, 1.0]
+normalized = mirror.rms_norm(row, gain, 0.0)
+assert 0.0 < normalized[0] < 2.0 ** -126 and exact.check_rms_norm(row, gain, 0.0, normalized) < 6
+assert refuses(exact.check_rms_norm, row, gain, 0.0, [1.0] + normalized[1:])
+assert refuses(exact.check_rms_norm, row, gain, 0.0, moved(normalized, 0, 7))
+# 4. Gated activation: the same four.
+gate, up = [0.0, 1.0], [5.0, 3.0]
+activated = mirror.swiglu(gate, up)
+assert word(activated[0]) == 0 and exact.check_swiglu(gate, up, activated) < 5
+for wrong in (5.0, smallest, -0.0):
+    assert refuses(exact.check_swiglu, gate, up, [wrong] + activated[1:]), wrong
+assert refuses(exact.check_swiglu, gate, up, activated[:1])
+gate, up = [2.0 ** -100], [2.0 ** -40]
+activated = mirror.swiglu(gate, up)
+assert 0.0 < activated[0] < 2.0 ** -126 and exact.check_swiglu(gate, up, activated) < 5
+assert refuses(exact.check_swiglu, gate, up, [1.0])
+assert refuses(exact.check_swiglu, gate, up, moved(activated, 0, 6))
+# 5. Softmax: a missing probability, one outside 0 to 1, one that is not a number, and
+#    probabilities that are each within their distance but do not add up to 1.
+assert refuses(exact.check_softmax, [0.0, 1.0, 2.0], shares[:2])
+assert refuses(exact.check_softmax, [0.0, -200.0], [1.0, -smallest])
+assert refuses(exact.check_softmax, [0.0, -200.0], [1.0, -0.0])
+assert refuses(exact.check_softmax, [0.0, -200.0], [f32.from_bits(0x3F800001), 0.0])
+assert refuses(exact.check_softmax, [0.0, 1.0], [math.nan, 0.5])
+assert refuses(exact.check_softmax, [0.0, 1.0], [math.inf, 0.5])
+quarter_up = f32.to_f32(0.25 + 1.0e-7)
+assert exact.check_softmax([1.0] * 4, [quarter_up, quarter_up, 0.25, 0.25]) < 1
+assert refuses(exact.check_softmax, [1.0] * 4, [quarter_up] * 4)
+# 6. Addition: halfway between two floats, the sum is the one whose last bit is 0; a
+#    zero sum has the sign that IEEE 754 gives it; no sum is missing.
+one_up = f32.from_bits(0x3F800001)
+assert refuses(exact.check_add, [1.0], [2.0 ** -24], [one_up])
+assert exact.check_add([one_up], [2.0 ** -24], [f32.from_bits(0x3F800002)]) == 0.5
+assert refuses(exact.check_add, [one_up], [2.0 ** -24], [one_up])
+assert refuses(exact.check_add, [-0.0], [-0.0], [0.0]) and refuses(exact.check_add, [1.0], [-1.0], [-0.0])
+assert exact.check_add([-0.0, 1.0, -0.0], [-0.0, -1.0, 0.0], [-0.0, 0.0, 0.0]) == 0
+assert refuses(exact.check_add, [1.0, 2.0], [1.0, 2.0], [2.0])
+
 # The committed fixture is what the oracle computes, and its measures are the quoted ones.
 lines, measured = oracle.build()
 recorded = RECORDED.splitlines()
 assert oracle.difference(lines, recorded) is None
 assert oracle.summary(lines, measured) == SUMMARY, oracle.summary(lines, measured)
 assert "line 6 differs" in oracle.difference(lines, recorded[:5] + ["sqrt\t00000001\t1a3504f4"] + recorded[6:])
-# The file has three lines of heading over its 135 lines of results.
-assert oracle.difference(lines, recorded[:-1]) == "137 lines, computed 138"
-assert oracle.difference(lines, recorded + [recorded[-1]]) == "139 lines, computed 138"
-assert oracle.difference(lines, []) == "0 lines, computed 138"
+# The file has three lines of heading over its 137 lines of results.
+assert oracle.difference(lines, recorded[:-1]) == "139 lines, computed 140"
+assert oracle.difference(lines, recorded + [recorded[-1]]) == "141 lines, computed 140"
+assert oracle.difference(lines, []) == "0 lines, computed 140"
 
 
 def run(*arguments):

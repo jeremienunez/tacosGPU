@@ -82,6 +82,9 @@ RMS_NORM = (
     # And one where adding epsilon to a mean still in 64 bits would: the mean is rounded
     # to 32 bits first.
     ("mean_rounded_before_epsilon", EPSILON, row(1.0, 1.0), row(0.6, 0.7)),
+    # Two rows of one value. Each value times the scale, 0.5, falls under the smallest
+    # normal float and is rounded there, before the gain brings it back up.
+    ("product_under_the_smallest_normal", 4.0, [LARGEST], [SMALLEST, from_bits(3)]),
 )
 
 SWIGLU = (
@@ -94,6 +97,8 @@ SWIGLU = (
      row(1.0, 1.0, 1.0, -1.0, 1e30)),
     ("zero_up", row(3.0, -3.0), [0.0, -0.0]),
     ("width_6144", Drawn(6144, 0x165667B1, -8.0, 8.0), Drawn(6144, 0xD3A2646C, -4.0, 4.0)),
+    # The same loss in the quotient gate / (1 + e^-gate), before the product.
+    ("quotient_under_the_smallest_normal", [SMALLEST, from_bits(3)], [LARGEST, LARGEST]),
 )
 
 SOFTMAX = (

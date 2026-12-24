@@ -74,6 +74,12 @@ fn bdd_o02_exponential() {
     assert!(exp_f32(f32::NAN).is_nan());
 }
 
+/// How many steps of the last 32-bit digit of `exact` separate it from `value`.
+fn steps_from(value: f32, exact: f64) -> f64 {
+    let step = 2.0_f64.powi(exact.abs().log2().floor() as i32 - 23);
+    (f64::from(value) - exact).abs() / step
+}
+
 /// What the operator must not compute: squares kept in 64 bits, or a mean
 /// still in 64 bits when epsilon is added.
 enum Otherwise {
@@ -102,7 +108,7 @@ fn normalized_otherwise(how: &Otherwise, row: &[f32], gain: &[f32], epsilon: f32
 #[test]
 fn bdd_o03_rms_norm() {
     let cases = lines("rms_norm");
-    let (mut compared, mut told_apart) = (0, 0);
+    let (mut compared, mut told_apart, mut lost) = (0, 0, 0);
     for fields in &cases {
         // Given a gain, an epsilon and one or several rows of values.
         let (epsilon, gain, before) = (value(fields[1]), row(fields[2]), row(fields[3]));
@@ -112,6 +118,16 @@ fn bdd_o03_rms_norm() {
         // Then every word is the expected one.
         assert_expected(fields[0], &values, fields[4]);
         compared += values.len();
+        // And a product under the smallest normal float loses its digits: the
+        // smallest value, the largest gain and an epsilon of 4 give zero,
+        // 16,777,215 steps under the exact result.
+        if fields[0] == "product_under_the_smallest_normal" {
+            let (x, g) = (f64::from(before[0]), f64::from(gain[0]));
+            let exact = x / (x * x + f64::from(epsilon)).sqrt() * g;
+            assert_eq!((before[0].to_bits(), gain[0], epsilon), (1, LARGEST, 4.0));
+            assert_eq!((values[0], steps_from(values[0], exact)), (0.0, 16_777_215.0));
+            lost += 1;
+        }
         // And the squares, then their mean, are rounded to 32 bits: kept in
         // 64 bits, they give other words on the rows chosen to show it.
         let other = match fields[0] {
@@ -125,16 +141,16 @@ fn bdd_o03_rms_norm() {
         assert!(differ > 0, "{}", fields[0]);
         told_apart += differ;
     }
-    // 14 cases, with rows of 2048 values and 16 rows of 128. In the last
-    // three, 2 values of 2 and 1514 of 2048 have another word with 64-bit
+    // 15 cases, with rows of 2048 values and 16 rows of 128. In three of
+    // them, 2 values of 2 and 1514 of 2048 have another word with 64-bit
     // squares, and 2 of 2 with a 64-bit mean.
-    assert_eq!((cases.len(), compared, told_apart), (14, 6181, 2 + 1514 + 2));
+    assert_eq!((cases.len(), compared, told_apart, lost), (15, 6183, 2 + 1514 + 2, 1));
 }
 
 #[test]
 fn bdd_o04_swiglu() {
     let cases = lines("swiglu");
-    let (mut compared, mut far_under) = (0, 0);
+    let (mut compared, mut far_under, mut lost) = (0, 0, 0);
     for fields in &cases {
         let (gate, up) = (row(fields[1]), row(fields[2]));
         let mut values = gate.clone();
@@ -147,10 +163,20 @@ fn bdd_o04_swiglu() {
                 far_under += 1;
             }
         }
+        // And a quotient under the smallest normal float loses its digits:
+        // the smallest gate and the largest value give zero, 16,777,215 steps
+        // under the exact result.
+        if fields[0] == "quotient_under_the_smallest_normal" {
+            let (g, u) = (f64::from(gate[0]), f64::from(up[0]));
+            let exact = g / (1.0 + (-g).exp()) * u;
+            assert_eq!((gate[0].to_bits(), up[0]), (1, LARGEST));
+            assert_eq!((values[0], steps_from(values[0], exact)), (0.0, 16_777_215.0));
+            lost += 1;
+        }
         compared += values.len();
     }
-    // 5 cases; the last one has the 6144 values of the feed-forward.
-    assert_eq!((cases.len(), compared, far_under), (5, 6167, 4));
+    // 6 cases; one has the 6144 values of the feed-forward.
+    assert_eq!((cases.len(), compared, far_under, lost), (6, 6169, 4, 1));
 }
 
 #[test]
@@ -222,6 +248,12 @@ fn bdd_o07_operator_refusals() {
         refused([1.0, bad], |v| add_f32(v, &[1.0, 1.0]), Error::NonFiniteInput);
         refused([1.0, 2.0], |v| add_f32(v, &[1.0, bad]), Error::NonFiniteInput);
     }
+    // A valid first row and a bad value in the second: nothing is written,
+    // the first row included.
+    for bad in [nan, inf, -inf] {
+        let rows = [3.0, 4.0, 1.0, bad];
+        refused(rows, |v| rms_norm_f32(v, &[1.0, 1.0], 0.0), Error::NonFiniteInput);
+    }
     // When several things are wrong, they are looked for in that order.
     refused([nan, 1.0, 2.0], |v| rms_norm_f32(v, &[inf, 1.0], -1.0), Error::InvalidLength);
     refused([nan], |v| rms_norm_f32(v, &[inf], -1.0), Error::InvalidEpsilon);
@@ -245,7 +277,7 @@ fn bdd_o07_operator_refusals() {
 #[test]
 fn fixture_has_only_known_lines() {
     let all = all_lines();
-    assert_eq!(all.len(), 135);
+    assert_eq!(all.len(), 137);
     assert!(all.iter().all(|fields| KINDS.contains(&fields[0])));
 }
 
