@@ -6,8 +6,8 @@ run_id: s0-toolchain-hygiene
 - Scope: [01-scope.md](runs/s0-toolchain-hygiene/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s0-toolchain-hygiene/01-scope.check.md).
 - [Implementation](runs/s0-toolchain-hygiene/02-implementation.md), [validation](runs/s0-toolchain-hygiene/03-validation.md) and [delivery](runs/s0-toolchain-hygiene/04-delivery.md).
-- Branch `feature/tg-003-toolchain-hygiene`, cut from `main` at `51a2846`, proposed as [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
-  Not merged: merging is the owner's decision.
+- Branch `feature/tg-003-toolchain-hygiene`, cut from `main` at `51a2846`, merged into `main` as `6207280`
+  through [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
 - Previous item: TG-002, run [s0-memory-accounting](runs/s0-memory-accounting/04-delivery.md),
   merged into `main` as `51a2846` through [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10),
   with its correction [pull request 11](https://github.com/jeremienunez/tacosGPU/pull/11).

@@ -13,3 +13,6 @@ Delivery review, 2026-12-24, on the commit that adds this record, on top of `647
   published, proposed as pull request 12, not merged.
 - The changelog has a new entry on top with the evidence, the decisions left
   to the owner and one next action.
+
+Merged, 2026-12-24: pull request 12 into `main` as `6207280`. The delivery
+and validation records name the runs.

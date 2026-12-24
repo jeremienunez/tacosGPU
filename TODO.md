@@ -121,7 +121,8 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 
 ### TG-003 · Toolchain hygiene
 [Scope of the first slice](icm/runs/s0-toolchain-hygiene/01-scope.md): formatting, Clippy and the minimum Rust version checked in CI.
-Evidence: [validation record](icm/runs/s0-toolchain-hygiene/03-validation.md). Proposed as [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
+Evidence: [validation record](icm/runs/s0-toolchain-hygiene/03-validation.md). Merged into `main` as `6207280` through [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12);
+CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actions/runs/51634521710), [51634521768](https://github.com/jeremienunez/tacosGPU/actions/runs/51634521768)).
 
 - [x] Check formatting and Clippy on a Rust runner; fix failures separately.
   The checks came first: their [run](https://github.com/jeremienunez/tacosGPU/actions/runs/51629748381) failed on the five files that

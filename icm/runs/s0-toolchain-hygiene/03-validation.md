@@ -80,3 +80,18 @@ the three.
   or lint with 1.81.0.
 - The two deliberate faults were tried by hand in a copy of the tree. They
   are not tests of the repository.
+
+## After the merge, 2026-12-24
+
+The owner merged [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12) into `main` as `6207280`. Its tree is the one of
+`0903604`, the head that the pull request validated. On `main`, "Core
+correctness" [51634521710](https://github.com/jeremienunez/tacosGPU/actions/runs/51634521710) passed with its six jobs, `lint` and `minimum-rust`
+included, and "Real model import" [51634521768](https://github.com/jeremienunez/tacosGPU/actions/runs/51634521768) passed on both runners.
+
+On `0903604`, before the merge: "Core correctness" [51631984666](https://github.com/jeremienunez/tacosGPU/actions/runs/51631984666) and
+[51631991214](https://github.com/jeremienunez/tacosGPU/actions/runs/51631991214), and "Real model import" [51631991095](https://github.com/jeremienunez/tacosGPU/actions/runs/51631991095), all green. That commit adds
+documents only.
+
+The automatic reviewer of the repository did not review this pull request:
+it answered that the review quota of the account was used up. No review
+other than the owner's took place.
