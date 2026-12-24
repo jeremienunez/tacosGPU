@@ -12,7 +12,7 @@ under the plan. NFR-03 asks for each item to be counted separately.
 
 Baseline `e032301`, `main` after [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7), green CI
 ([51605669397](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669397), [51605669483](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669483), [51605669358](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669358)).
-The crate has a [ledger](../../../crates/tacosgpu-core/src/memory.rs), `MemoryPlan`, whose nine figures
+The crate has a [ledger](../../../crates/tacosgpu-core/src/memory/ledger.rs), `MemoryPlan`, whose nine figures
 the caller types by hand (scenarios M01 to M03), and a [reader](../../../docs/GGUF.md) that
 validates the directory of a GGUF. Nothing links the two: no figure of the
 ledger comes from a model file yet.
