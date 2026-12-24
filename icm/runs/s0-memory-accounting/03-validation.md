@@ -30,6 +30,22 @@ and two oversized files. Rust results come from GitHub Actions.
 These runs validate the correction against `8aaa569`. They provide no phone
 or browser memory measurement. The earlier runs below retain their original results.
 
+## After the merge of the correction, 2026-12-24
+
+The owner merged [PR 11](https://github.com/jeremienunez/tacosGPU/pull/11) into the feature branch as `b097254`. Its tree is
+the one of `7f7cfa5`. The validations of [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10) ran again on that commit.
+
+| Where | Result |
+|---|---|
+| "Core correctness" [51628658627](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658627), push [51628649898](https://github.com/jeremienunez/tacosGPU/actions/runs/51628649898) | four jobs passed. x86-64 and native ARM64: 1 + 17 + 9 + 4 tests and the doctest, `bdd_g01` and `bdd_m08_pinned_model_bytes` ignored; 22 incoherent manifests refused by the script's test. WASM32 under WASI: M04 to M07 with the 17 and the 9 |
+| "Real model import" [51628658699](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658699) | passed on both runners: "Reference manifest reproduced: 348 lines identical.", "Memory figures reproduced: 11 lines identical.", G01 and M08 fail without the file and pass on it |
+| Owner's VM, x86-64, two cores at low priority | the four repository checks and the seven script tests: exit 0. `cargo test --workspace` with Rust 1.95.0 and 1.81.0: 1 + 17 + 9 + 4 tests and the doctest. Clippy without warning, release build, benchmark smoke, both WASM32 targets built. M08 failed without the variable and passed on the pinned file in 0.32 s |
+| Same VM, before the merge, on `7f7cfa5` | with the old `shape_check.rs` put back, `bdd_m05_model_refused` fails: the model with a projection at block 3 is accepted. With the old script put back, its test fails on the first renamed projection. Both pass with the correction |
+
+The owner then merged [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10) into `main` as `51a2846`, whose tree is the one
+of `b097254`. On `main`: "Core correctness" [51629066498](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066498) and "Real model import"
+[51629066510](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066510) passed.
+
 ## Local run, 2026-12-24
 
 Revision: `76ab6c7`, branch `feature/tg-002-memory-accounting`.

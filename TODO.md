@@ -54,7 +54,7 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   the feature branch, then merge the feature into `main`: merged by the owner
   as `b95dacd`, [CI on main](https://github.com/jeremienunez/tacosGPU/actions/runs/51456720767) green.
 
-### TG-002 · Reproducible model / licensing / baseline (S0, first slice merged, [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); second slice merged, [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7); third slice proposed, [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10))
+### TG-002 · Reproducible model / licensing / baseline (S0, first slice merged, [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); second slice merged, [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7); third slice merged, [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10))
 [Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
 [Scope of the second slice](icm/runs/s0-reference-run/01-scope.md): run of the reference runtime, tokens and logits.
 [Scope of the third slice](icm/runs/s0-memory-accounting/01-scope.md): the bytes that the model file fixes, counted from its directory.
@@ -89,11 +89,16 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   ledger. [Memory page](docs/MEMORY.md), BDD M04–M08. On the pinned file the crate and an
   independent Python computation agree on x86-64 and native ARM64:
   runs [51610029589](https://github.com/jeremienunez/tacosGPU/actions/runs/51610029589) and [51610029483](https://github.com/jeremienunez/tacosGPU/actions/runs/51610029483), [record](icm/runs/s0-memory-accounting/03-validation.md).
-  Proposed as [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10). Arithmetic, not measured memory.
+  Merged into `main` as `51a2846` through [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10). Arithmetic, not measured memory.
 - [x] Cover the four [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10) review findings in
   [PR 11](https://github.com/jeremienunez/tacosGPU/pull/11). Check K/V indices after gaps, stop M08
   at the first tensor, reject invalid tokenizer lengths and keep reference
   checks read-only. [Regression evidence](icm/runs/s0-memory-accounting/03-validation.md#correction-for-pr-10).
+  Merged into the feature at `b097254`.
+- [x] Check both workflows on the feature commit that includes the correction: on `b097254`,
+  runs [51628658627](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658627) and [51628658699](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658699) passed on x86-64 and native ARM64,
+  WASM32 included. The owner then merged [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10) into `main` as `51a2846`;
+  CI on `main` green ([51629066498](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066498), [51629066510](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066510)).
 - [ ] Owner: decide whether the KV cache counts in the 25 % working overhead of NFR-03.
   At context 512 it is alone 48.5 % of the tensor bytes in 32-bit values and 24.2 % in
   16-bit values ([arithmetic](docs/MEMORY.md)).
@@ -115,13 +120,20 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 
 ### TG-003 · Toolchain hygiene
-- [ ] Check formatting and Clippy on a Rust runner; fix failures separately.
-  Clippy is clean locally at TG-001. `cargo fmt --check` still differs in five
-  files that predate [rustfmt.toml](rustfmt.toml).
-- [ ] Establish CI regression gates without adding runtime dependencies.
-- [ ] Bring the code that predates the [layout rule](CONTRIBUTING.md) under 200
-  lines: `crates/tacosgpu-core/src/matrix.rs` (258), `research/edge/lab.rs` (239),
-  `research/edge/model_probe.py` (267). [check_layout.py](scripts/check_layout.py) holds them at that length meanwhile.
+[Scope of the first slice](icm/runs/s0-toolchain-hygiene/01-scope.md): formatting, Clippy and the minimum Rust version checked in CI.
+Evidence: [validation record](icm/runs/s0-toolchain-hygiene/03-validation.md). Proposed as [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
+
+- [x] Check formatting and Clippy on a Rust runner; fix failures separately.
+  The checks came first: their [run](https://github.com/jeremienunez/tacosGPU/actions/runs/51629748381) failed on the five files that
+  predate [rustfmt.toml](rustfmt.toml), with Clippy clean. The files were formatted in a later
+  commit and [the run on it](https://github.com/jeremienunez/tacosGPU/actions/runs/51631134146) is green.
+- [x] Establish CI regression gates without adding runtime dependencies: the jobs
+  `lint` and `minimum-rust` of [ci.yml](.github/workflows/ci.yml). Performance gates belong to TG-007.
+- [x] Bring the kernel file under the [layout rule](CONTRIBUTING.md): `matrix.rs` (258 lines)
+  is the folder [matrix/](crates/tacosgpu-core/src/matrix/) of six files, 25 to 80 lines each.
+- [ ] Second slice: bring `research/edge/lab.rs` (239) and `research/edge/model_probe.py` (267)
+  under 200 lines; [check_layout.py](scripts/check_layout.py) holds them at that length meanwhile.
+  The Rust files of the edge study are outside the workspace: the format check does not cover them.
 
 ## Next — P0: reference inference (S2)
 

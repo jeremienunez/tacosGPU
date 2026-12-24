@@ -9,7 +9,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CODE_SUFFIXES = {".rs", ".py", ".mjs", ".js", ".sh", ".cpp", ".h", ".cmake"}
 # Code that predates the rule keeps its length until TG-003 splits it. It may not grow.
 OLDER_CODE = {
-    "crates/tacosgpu-core/src/matrix.rs": 258,
     "research/edge/lab.rs": 239,
     "research/edge/model_probe.py": 267,
 }

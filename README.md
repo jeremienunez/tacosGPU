@@ -16,6 +16,7 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | Memory accounting of a model file | Weights, scales, stored tokenizer, one row of logits and KV cache counted from the directory alone; [figures of the pinned model](docs/MEMORY.md) equal in Rust and in an independent Python computation on Linux x86-64/ARM64 (M08). Arithmetic, not measured memory |
 | Gherkin requirements and linked tests | 32 passed on Linux x86-64/ARM64 (two of them, G01 and M08, need the real model and run in their own workflow), 12 planned (44 in total) |
 | Independent mathematical oracle and BDD registry check | Executed in Python |
+| Formatting, lints and minimum Rust version | Checked by CI on the two crates of the workspace: `rustfmt`, Clippy with warnings refused, and the tests with Rust 1.81 on Linux x86-64 |
 | GGML Q1_0 tensor payload | Borrowed block decoder and F32 projection tested on Linux x86-64/ARM64 |
 | GGUF v3 directory reader (F32, F16, Q1_0 tensors) | Implemented with synthetic and hostile fixtures; platform status in the [BDD matrix](docs/BDD.md) |
 | Pinned Bonsai 1.7B Q1_0 file | [Pins, fetch script and reference manifest](docs/MODEL.md); its directory read by the Rust reader agrees with the reference on Linux x86-64/ARM64 (G01) |

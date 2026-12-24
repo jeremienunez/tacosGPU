@@ -32,6 +32,30 @@ jobs:
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 ternary
+  # Formatting and lints. Both steps always run, so one push shows every failure.
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustc --version && cargo --version && cargo fmt --version && cargo clippy --version
+      - run: cargo fmt --all --check
+      - if: ${{ !cancelled() }}
+        run: cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+  # The oldest Rust that the workspace declares must still build and pass the tests.
+  minimum-rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read the minimum version that the workspace declares
+        run: |
+          version="$(sed -n 's/^rust-version = "\([0-9][0-9.]*\)"$/\1/p' Cargo.toml)"
+          test -n "$version"
+          echo "MINIMUM_RUST=$version" >> "$GITHUB_ENV"
+      - run: rustup toolchain install "$MINIMUM_RUST" --profile minimal
+      - run: cargo "+$MINIMUM_RUST" --version
+      - run: cargo "+$MINIMUM_RUST" test --workspace --locked --offline
   wasm-check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -60,8 +60,15 @@ without the file as required. The figures found are those the scope expected.
   metadata, and the device and browser baselines. The last two need the
   owner's devices.
 
+## Merged, 2026-12-24
+
+By the owner: [pull request 11](https://github.com/jeremienunez/tacosGPU/pull/11) into the feature branch as `b097254`, the validations of
+pull request 10 run again on that commit and green, then [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10) into `main` as
+`51a2846`. Runs: [validation record](03-validation.md#after-the-merge-of-the-correction-2026-12-24).
+The sentences above that say "not merged" describe the state at the time they
+were written.
+
 ## Next action
 
-Check both workflows on the head of PR 10 that includes PR 11. The owner
-handles the merge into `main`. TG-003 then covers formatting, Clippy and
-the three files that predate the layout rule.
+TG-003, on `feature/tg-003-toolchain-hygiene` cut from `main` at `51a2846`:
+formatting and Clippy checked in CI, and the kernel file under 200 lines.
