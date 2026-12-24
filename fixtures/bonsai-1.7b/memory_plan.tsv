@@ -1,0 +1,14 @@
+# Bytes that the pinned Bonsai 1.7B Q1_0 file fixes. Arithmetic, not a measure.
+# Written by scripts/model_memory.py from reference_directory.tsv: do not edit by hand.
+# Lines and fields are described in fixtures/bonsai-1.7b/README.md.
+shape	blocks=28	embedding=2048	kv_heads=8	key_length=128	value_length=128	vocabulary=151669	trained_context=32768
+item	weights	215483648
+item	scales	26873504
+item	tokenizer	5925480
+item	logits	606676
+kv	F32	512	117440512
+kv	F32	2048	469762048
+kv	F32	32768	7516192768
+kv	F16	512	58720256
+kv	F16	2048	234881024
+kv	F16	32768	3758096384
