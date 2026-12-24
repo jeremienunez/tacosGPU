@@ -5,7 +5,10 @@ run_id: s0-memory-accounting
 - Task: TG-002 / S0 — memory accounting of the pinned model: the bytes that the file fixes.
 - Scope: [01-scope.md](runs/s0-memory-accounting/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s0-memory-accounting/01-scope.check.md).
-- Branch `feature/tg-002-memory-accounting`, cut from `main` at `e032301`.
+- Branch `feature/tg-002-memory-accounting`, cut from `main` at `e032301`,
+  proposed as [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10). Not merged: the owner's decision.
+- Records: [implementation](runs/s0-memory-accounting/02-implementation.md),
+  [validation](runs/s0-memory-accounting/03-validation.md), [delivery](runs/s0-memory-accounting/04-delivery.md).
 - Previous item: TG-002, run [s0-reference-run](runs/s0-reference-run/04-delivery.md),
   merged into `main` as `e032301` through [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7),
   with its corrections [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) and [pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9).
