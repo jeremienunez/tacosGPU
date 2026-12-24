@@ -122,7 +122,13 @@ Regression tests were written first, in `6ba2a6f`, pushed alone:
   measure the loss themselves; O07 has the two-row case; the fixture has 137 lines.
 - [operators.feature](../../../features/operators.feature): one sentence more in O03, O04 and O07.
 
-Beyond the review, of the same kind, in `3de6848`:
+Beyond the review, of the same kind:
+
+- O07 also gives the gated activation a bad value late in its other row, in `1aa7b65`:
+  a deliberate fault showed that the earlier cases could not see that row checked while
+  the first value was already written. The operator did not have the fault.
+
+And in `3de6848`:
 
 - the checks of the normalization, of the gated activation and of the addition count
   their results and refuse an infinite one, as the softmax's does;

@@ -184,11 +184,26 @@ was written again with `--write`:
 
 Four wrong fixtures were written by the reviewed code without a word. None is now.
 
-**The new case of O07 can fail.** In a throwaway copy of `f0b811b`, the normalization
-was made to look for non-finite values row by row, so that a first valid row is written
-before the second is refused. `bdd_o07_operator_refusals` fails: the two first words
-are no longer those of 3 and 4. The tests of `127f3fd` pass on the same fault: the case
-was a real gap of the test.
+**The new cases of O07 can fail.** Three faults were put one at a time in a throwaway
+copy, each moving a check from before the first write to the loop that writes:
+
+| Fault | Tests of `127f3fd` | Tests of `d8e4678` | Tests of `1aa7b65` |
+|---|---|---|---|
+| none | pass | pass | pass |
+| normalization: values checked row by row | **pass** | O07 fails: the two first words are no longer those of 3 and 4 | O07 fails |
+| normalization: gain checked value by value | not run | O07 fails: `NonFiniteInput` comes where `InvalidScale` is expected | O07 fails |
+| gated activation: other row checked value by value | not run | **pass** | O07 fails: the first value is written |
+
+The first line in bold is the gap that the review named. The second is the same gap in
+another operator, found by looking for it: O07 gave the other row of the gated
+activation a bad value in first place only. `1aa7b65` adds the case with the bad value
+second. The softmax and the addition already had it.
+
+A first run of these faults shared its build folder with the repository. The
+repository's own tests, run next with that folder, used the library built from the
+faulty copy and O07 failed on correct code. The source was intact and the tests pass
+with the repository's folder. The faults were run again in a folder used by nothing
+else: the table is that run.
 
 Limits of this correction:
 
@@ -198,5 +213,5 @@ Limits of this correction:
   of the oracle like the others. Five values are in that regime: one of the case
   `subnormal_values` and the four of the two cases of the review. It is not proved for
   every input.
-- The end-to-end faults and the fault of O07 are one-time local runs. CI holds the
+- The end-to-end faults and the faults of O07 are one-time local runs. CI holds the
   tests they justify, not the faults.

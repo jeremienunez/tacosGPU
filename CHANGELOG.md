@@ -40,6 +40,7 @@ Workspace version: `0.1.0` (development; no release asserted).
 - **P3, O07** — two rows, the first valid, a NaN or an infinity in the second:
   `NonFiniteInput`, and the first row keeps its words. The operator already did it; the
   test did not ask. A deliberate fault that the earlier tests let through now fails.
+  The same gap existed for the other row of the gated activation: one case more.
 - **Tests first** — `6ba2a6f` holds the tests and the two cases, pushed alone:
   [run 51652351655](https://github.com/jeremienunez/tacosGPU/actions/runs/51652351655) failed on x86-64, on native ARM64, as WASM32 and with Rust 1.81.
   The tests are unchanged since.

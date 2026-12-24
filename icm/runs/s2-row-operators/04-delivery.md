@@ -61,8 +61,10 @@ merging is the owner's decision.
 | `6ba2a6f` | regression tests and the two cases of the review; red in [run 51652351655](https://github.com/jeremienunez/tacosGPU/actions/runs/51652351655) |
 | `3de6848` | the exact checks refuse the six faults of the review |
 | `f0b811b` | distances stated and checked on the real limits of the intermediate values; fixture of 137 lines; operators page |
+| `d8e4678` | records and status documents |
+| `1aa7b65` | one more case in O07: a bad value late in the other row of the gated activation |
 
-The commit that adds this section carries the records and the status documents.
+The commit after `1aa7b65` records that last case.
 
 Evidence: [validation record](03-validation.md), section "Review fixes". The six jobs of
 "Core correctness" passed on `f0b811b` in runs [51653956752](https://github.com/jeremienunez/tacosGPU/actions/runs/51653956752) and [51654041178](https://github.com/jeremienunez/tacosGPU/actions/runs/51654041178).

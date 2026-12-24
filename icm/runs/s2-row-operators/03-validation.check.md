@@ -34,7 +34,8 @@ Review fixes, 2026-12-24, commit `f0b811b` of [pull request 15](https://github.c
 - The six faults of the review are refused by the checks, 16 wrong values of 16, and
   from end to end: of seven faults put in the second writing, the reviewed code wrote
   four fixtures; the corrected code writes none.
-- The new case of O07 fails on a deliberate fault that the earlier tests let through.
+- The new case of O07 fails on a deliberate fault that the earlier tests let through. The
+  same fault in the other row of the gated activation passed too: `1aa7b65` adds its case.
 - Evidence and limits: [validation record](03-validation.md), section "Review fixes".
 
 Still not shown, and not claimed: any result on a model file, any agreement with the
