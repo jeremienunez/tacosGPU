@@ -5,6 +5,7 @@ on:
     branches: [research/edge-q1]
     paths:
       - 'research/edge/lab.rs'
+      - 'research/edge/lab/**'
       - 'research/edge/chrome.py'
       - 'research/edge/run.sh'
       - '.github/workflows/edge-lab.yml'
