@@ -171,8 +171,16 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] Correction merged into the feature branch as `b0b496e` on the owner's word; the
   validations of pull request 14 passed again there ([51659782524](https://github.com/jeremienunez/tacosGPU/actions/runs/51659782524), [51659791342](https://github.com/jeremienunez/tacosGPU/actions/runs/51659791342), and a
   full local run); the owner then merged the feature into `main` as `f041b0b`.
-- [ ] Second slice: embedding lookup and rotary positions (RoPE), which need a sine and a
-  cosine.
+- [x] Second slice: embedding lookup and rotary positions (RoPE) with the extended
+  positions (YaRN) of the pinned model, and a logarithm, a sine and a cosine that need no
+  standard library. BDD P01–P07; [positions page](docs/POSITIONS.md);
+  [scope](icm/runs/s2-embedding-rope/01-scope.md). The expected 32-bit words come from a second Python
+  oracle that requires each compared word to be the one that exact arithmetic fixes; the
+  same words are found on x86-64, ARM64 and WASM32. 103 deliberate faults in the Rust
+  code: 93 caught, 10 that change no result on any 32-bit float. 71 faults in the second
+  writing: 67 stopped by the oracle, 4 that change no line. Evidence:
+  [validation record](icm/runs/s2-embedding-rope/03-validation.md) and CI runs [51680740352](https://github.com/jeremienunez/tacosGPU/actions/runs/51680740352),
+  [51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878). Proposed as [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16); not merged.
 - [ ] Third slice: grouped-query attention (GQA).
 
 ### After TG-004

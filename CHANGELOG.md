@@ -8,6 +8,58 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-004 second slice: the embedding lookup and the rotary positions
+
+- **Proposed** — [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16), branch `feature/tg-004-embedding-rope`, cut from
+  `main` at `f041b0b`. Not merged: merging is the owner's decision.
+- **Delta** — the core gains `ln_f32`, `sin_f32` and `cos_f32` in
+  [elementary/](crates/tacosgpu-core/src/elementary/); `RotaryPositions`, its plan and `write_table` in
+  [positions/](crates/tacosgpu-core/src/positions/); `rope_f32` and `embedding_f32` in
+  [operators/](crates/tacosgpu-core/src/operators/). One new error, `InvalidFrequency`. No dependency, no
+  `unsafe`, no allocation. A second Python oracle of seven files writes all of it again
+  from the [positions page](docs/POSITIONS.md) and records the expected 32-bit words in
+  [fixtures/positions/](fixtures/positions/README.md), 268 lines. CI runs it on both Linux runners.
+  Scenarios P01 to P07 in [positions.feature](features/positions.feature); 46 mapped tests, 12 planned,
+  58 in total.
+- **The model's positions** — the pinned file declares YaRN by 4 from a trained context
+  of 8192: the slow pairs turn four times slower at every position, the speed changes
+  from pair 17 to pair 34, and queries and keys are multiplied by 1.1386294. The plan
+  computes this once; a table of 128 values per position serves every head.
+- **Exact quarter turns** — the size of an angle is multiplied by 128 digits of 2/π on
+  whole numbers, so the largest float is reduced as exactly as 1. The eight 32-bit
+  floats closest to a whole number of quarter turns are in the fixture.
+- **Evidence** — "Core correctness" [51680740352](https://github.com/jeremienunez/tacosGPU/actions/runs/51680740352) and [51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878) on `4b04464`, six
+  jobs each: P01 to P07 pass on x86-64, on native ARM64, as WASM32 under Node.js and with
+  Rust 1.81, and the oracle writes the same 268 lines on both Linux runners. The first
+  Rust run found every word with no change on either side. Details in the
+  [validation record](icm/runs/s2-embedding-rope/03-validation.md).
+- **Deliberate faults in the Rust code** — 103, one at a time: 93 make a scenario fail.
+  The 10 others change no result: nine by a complete pass over the 2,139,095,039 positive
+  32-bit floats, made once, and one by its own reason. The same pass named the values
+  that one choice of the computation decides; eight are in the fixture.
+- **Faults in the second writing** — 71, the fixture written again each time. The checks
+  as first written let 8 through, each one word off and inside the stated distances:
+  the oracle wrote another fixture without a word. Tests first (13 of 17 such values
+  accepted), then the checks require the word: the nearest float for a logarithm, a
+  sine, a cosine and the step between pairs, the three steps on fractions for the
+  magnitude. Now 67 are stopped and 4 change no line.
+- **Found on the way** — the three largest factors gave a plan whose magnitude was not a
+  number, and are refused; three logarithms of the fixture are not the nearest float
+  (within a billionth of a step of a tie), and are listed by name in the oracle; the
+  distance of the angle is stated only where neither the slower speed nor the slower
+  angle is a subnormal float; one case did not show what its comment said.
+- **Decisions left to the owner** — YaRN as the file declares it; own logarithm, sine and
+  cosine; definitions from the scalar code of the reference runtime; margins kept that
+  change no result (last terms of the three sums, fourth word of 2/π); the order of
+  additions of the logarithm; the nearest float required by the oracle on its values;
+  `InvalidFrequency`, and `InvalidScale` for the three largest factors.
+- **Limits** — no model file is read; nothing is compared with the reference runtime,
+  whose logarithm, sine and cosine are the C library's (TG-006); no speed is measured;
+  WASM32 runs under WASI, not in a browser; the distances are checked on the oracle's
+  values, not proved for every input.
+- **Next action** — the owner reviews pull request 16. After its merge, scope the third
+  slice of TG-004 on `feature/tg-004-attention`: grouped-query attention.
+
 ## 2026-12-24 — TG-004 first slice merged
 
 - **Merged** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), the correction of the owner's two reviews, into

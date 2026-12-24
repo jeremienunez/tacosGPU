@@ -1,13 +1,25 @@
 # TG-004 validation — the embedding lookup and the rotary positions
 
-Branch `feature/tg-004-embedding-rope`, 2026-12-24. The local runs below are of the
-tree of the commit that adds this record.
+Tested revision, 2026-12-24, branch `feature/tg-004-embedding-rope`: `4b04464`, on
+GitHub runners and on one local machine. `4b04464` is the commit that added this
+record with its local results; the section on CI was written after its runs.
 
 ## CI on native runners
 
-Not run yet when this record was written: no commit of this slice had been pushed. The
-runs on x86-64, on native ARM64, as WASM32 and with Rust 1.81 are added to this section
-by the next commit, with their numbers.
+`Core correctness` passed for `4b04464` with rustc 1.100.1: [run 51680740352](https://github.com/jeremienunez/tacosGPU/actions/runs/51680740352) on the
+push and [run 51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878) on the pull request, six jobs each.
+
+| Job | Result |
+|---|---|
+| `test (ubuntu-24.04)`, x86-64 | the oracle reproduces the 268 lines of the fixture, with the largest distances of the local run, and its test passes; the oracle of the first slice still matches its 137 lines; registry (46 mapped, 12 future, 58), layout (100 files), ICM; P01 to P07 and the two tests of the fixture pass, with the 37 older mapped tests; release build and both smoke runs |
+| `test (ubuntu-24.04-arm)`, native ARM64 | the same steps and counts. The oracle, in Python on ARM64, writes the same 268 lines; the Rust tests find the same words |
+| `wasm-test` | the nine tests of `tests/positions.rs` pass as `wasm32-wasip1` under Node.js, with the other core tests |
+| `wasm-check` | the core compiles for `wasm32-unknown-unknown` |
+| `lint` | `cargo fmt --all --check`, then Clippy on every target with warnings as errors |
+| `minimum-rust` | the workspace tests with rustc 1.81.0, P01 to P07 included |
+
+The same file of expected words is found on x86-64, ARM64 and WASM32: that is the claim
+of the [positions page](../../../docs/POSITIONS.md), and these runs are its evidence.
 
 ## Local environment
 
@@ -15,7 +27,7 @@ Linux 6.12 x86-64, commands pinned to 2 cores at low priority. rustc and cargo 1
 rustc 1.81.0 for the declared minimum version, Python 3.9.25, Node.js 26.15.1 for the
 WASI runner. Offline, locked dependencies.
 
-## Local results
+## Local results, on the tree of `4b04464`
 
 One run of 21 commands, all passed.
 
