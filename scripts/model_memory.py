@@ -40,7 +40,7 @@ Q1_BYTES, Q1_SCALE_BYTES, LOGIT_BYTES = 18, 2, 4
 KV_STORAGE = {"F32": 4, "F16": 2}
 # US-07 of the PO names 512 and 2048; the trained context is added to them.
 CONTEXTS = (512, 2048)
-# The manifest is 60 kB and the figures 1 kB: a longer file is not one of them.
+# The manifest is 34 kB and the figures under 1 kB: a longer file is not one of them.
 LONGEST_FILE = 1 << 20
 
 
