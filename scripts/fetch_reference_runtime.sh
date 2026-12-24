@@ -38,6 +38,17 @@ refuse() {
 for needed in CMakeLists.txt include/llama.h; do
   [ -f "$dest/$needed" ] || refuse "$dest/$needed is missing"
 done
+# Git leaves a file marked "assume unchanged" or "skip worktree" out of its
+# status, even edited or deleted. No file may carry such a mark: in the list
+# below, an unmarked file starts with "H".
+if ! entries=$(git -C "$dest" --no-optional-locks ls-files -v); then
+  refuse "Git could not list the files of $dest"
+fi
+marked=$(printf '%s\n' "$entries" | grep -v '^H ' || true)
+if [ -n "$marked" ]; then
+  refuse "$dest has files that Git was told not to compare (assume-unchanged or skip-worktree):
+$marked"
+fi
 # Staged, unstaged, untracked and ignored files, read without writing anything.
 if ! changes=$(git -C "$dest" --no-optional-locks status --porcelain \
     --untracked-files=all --ignored); then
