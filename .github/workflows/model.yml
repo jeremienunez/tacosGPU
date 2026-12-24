@@ -46,6 +46,13 @@ jobs:
         run: |
           bash scripts/fetch_reference_reader.sh "$RUNNER_TEMP/llama"
           python3 -m pip install --quiet numpy==2.3.5 "$RUNNER_TEMP/llama/gguf-py"
+      - name: A second fetch reuses the verified files and the installed reader
+        run: |
+          mkdir "$RUNNER_TEMP/no-download"
+          printf '#!/bin/sh\necho "no download expected" >&2\nexit 1\n' > "$RUNNER_TEMP/no-download/curl"
+          chmod +x "$RUNNER_TEMP/no-download/curl"
+          PATH="$RUNNER_TEMP/no-download:$PATH" bash scripts/fetch_pinned_model.sh "$RUNNER_TEMP/bonsai"
+          bash scripts/fetch_reference_reader.sh "$RUNNER_TEMP/llama"
       - name: Rebuild the reference manifest and compare it with the committed one
         run: >-
           python3 scripts/model_reference.py "$RUNNER_TEMP/bonsai"

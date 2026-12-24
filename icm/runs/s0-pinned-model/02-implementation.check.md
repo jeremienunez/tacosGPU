@@ -22,3 +22,19 @@ Review, 2026-12-23, on Linux x86-64, working tree on `cf3328f`.
 
 This gate covers structure and review. Compiler, test and platform results
 belong to stage 03.
+
+Review follow-up, 2026-12-23, branch `correction/tg-002-pinned-model/pr-5` at `573ef40`:
+the four points of the owner's review are addressed as the
+[implementation record](02-implementation.md) describes. The regression tests
+precede the fixes in the history (`2042d98` before `093eaba` and `3ce11d6`).
+`python3 scripts/check_bdd.py` still reports 27 mapped tests,
+`python3 scripts/check_layout.py` 44 code files within 200 lines (the scripts
+hold 65, 51 and 156), and `git diff --check` is clean. No Rust file, no
+dependency and no pin changed.
+
+Second round, 2026-12-24, `7b34c42`: the directory refusal and `mv -fT --`
+are in place as the [implementation record](02-implementation.md) describes,
+with the tests first in the history (`daaa0e4` before `24ac718`).
+`python3 scripts/check_bdd.py` reports 27 mapped tests,
+`python3 scripts/check_layout.py` 44 code files within 200 lines (the script
+holds 82), and `git diff --check` is clean.

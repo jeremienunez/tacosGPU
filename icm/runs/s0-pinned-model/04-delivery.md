@@ -36,6 +36,31 @@ The usual CI passed on the same commits.
   [reader contract](../../../docs/GGUF.md), [development notes](../../../docs/DEVELOPMENT.md)
   and [changelog](../../../CHANGELOG.md).
 
+## Correction of pull request 5
+
+The owner's [review](https://github.com/jeremienunez/tacosGPU/pull/5#issuecomment-8013363525) asked for four changes before merging. They are
+on `correction/tg-002-pinned-model/pr-5`, proposed as [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6)
+into the feature branch. Not merged: that is the owner's decision.
+
+| Commit | Content |
+|---|---|
+| `2042d98` | regression tests, failing on the scripts of `a580162` |
+| `0c72ba9` | the tests run in CI on both Linux runners |
+| `093eaba` | a download replaces its target only once verified |
+| `3ce11d6` | the reference reader is reused only when unmodified |
+| `7e62d76` | file hashed in pieces, tensors read as views |
+| `c09beac` | Python 3.11 as the minimum |
+| `cd562c7` | the workflow checks reuse after the real download and install |
+| `573ef40` | model page |
+| `fdb9e3a` | records of the first round |
+| `daaa0e4` | regression tests for a directory in the place of a file, failing on `fdb9e3a` |
+| `24ac718` | a directory, or a link to one, is refused before any download; `mv -fT --` |
+| `7b34c42` | model page |
+
+Evidence: [validation record](03-validation.md), section "Review fixes".
+After the merge of pull request 6, the validations of pull request 5 run
+again on the feature branch before any merge into `main`.
+
 ## Open items
 
 - Decisions left to the owner, listed in the [scope gate](01-scope.check.md)

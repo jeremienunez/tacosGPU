@@ -2,8 +2,9 @@
 """Reference directory of the pinned Bonsai GGUF, read with gguf-py and NumPy.
 
 No code of this repository is used. `--write` rebuilds the manifest and
-`--check` compares it with the committed one. Needs Python 3.10 or later,
-NumPy and the gguf-py of llama.cpp at the revision pinned in docs/MODEL.md.
+`--check` compares it with the committed one. Needs Python 3.11 or later,
+as the pinned NumPy does, and the gguf-py of llama.cpp at the revision pinned
+in docs/MODEL.md.
 """
 import argparse
 import hashlib
@@ -61,9 +62,15 @@ def value_text(field):
     return f"{kind.name}\t{int(value)}"
 
 
+def stored_bytes(tensor):
+    """The tensor as stored in the file: a view, copied only if it is not contiguous."""
+    view = memoryview(tensor.data)
+    return view.cast("B") if view.c_contiguous else memoryview(tensor.data.tobytes())
+
+
 def tensor_text(tensor):
     """Name, type, shape, position, size and checksums of one tensor."""
-    payload = tensor.data.tobytes()
+    payload = stored_bytes(tensor)
     require(len(payload) == tensor.n_bytes, f"{tensor.name}: payload size")
     dims = "x".join(str(int(dim)) for dim in tensor.shape)
     line = (f"tensor\t{tensor.name}\t{tensor.tensor_type.name}\t{dims}\t"
@@ -100,7 +107,8 @@ def tokenizer_text(reader, folder):
 def manifest(folder):
     path = folder / MODEL
     reader = GGUFReader(path)
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:  # hashed in pieces, never held whole in memory
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
     pairs = [(name, field) for name, field in reader.fields.items()
              if not name.startswith("GGUF.")]
     sizes = [tensor.n_bytes for tensor in reader.tensors]
@@ -128,6 +136,7 @@ def main():
     action.add_argument("--write", type=pathlib.Path, metavar="MANIFEST")
     action.add_argument("--check", type=pathlib.Path, metavar="MANIFEST")
     arguments = parser.parse_args()
+    require(sys.version_info >= (3, 11), "Python 3.11 or later is needed")
     text = manifest(arguments.folder)
     if arguments.write:
         arguments.write.write_text(text, encoding="utf-8")

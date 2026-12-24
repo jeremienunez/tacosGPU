@@ -8,6 +8,61 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — A directory in the place of a pinned file is refused
+
+- **Why** — the owner's second remark on the download fix of [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6):
+  with a directory, or a link to one, where a pinned file is expected, the
+  script downloaded, moved the temporary file inside that directory and
+  reported `OK`.
+- **Fixed** — [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh) checks
+  every destination before the first download and refuses such a directory
+  with exit code 2, leaving it as it was. The final rename is `mv -fT --`
+  (`24ac718`, corrects `093eaba`).
+- **Tests first** — five cases added to [test_fetch_pinned_model.py](scripts/tests/test_fetch_pinned_model.py)
+  in `daaa0e4`: a directory and a link, for the first and the last pinned
+  file, and a directory that appears during the download. They failed before
+  the fix, in CI too: runs [51469193717](https://github.com/jeremienunez/tacosGPU/actions/runs/51469193717) and [51469184906](https://github.com/jeremienunez/tacosGPU/actions/runs/51469184906).
+- **Evidence** — at `7b34c42`: "Core correctness" [51469380794](https://github.com/jeremienunez/tacosGPU/actions/runs/51469380794) and
+  "Real model import" [51469380856](https://github.com/jeremienunez/tacosGPU/actions/runs/51469380856) passed on x86-64 and native ARM64.
+  Details: [validation record](icm/runs/s0-pinned-model/03-validation.md).
+- **Unchanged** — the Rust code, the pins and the reference manifest. The
+  peak memory of the reference script stays near 800 MiB, as recorded below.
+- **Next action** — the owner merges pull request 6 into the feature; then
+  run the validations of pull request 5 again on the feature branch.
+
+## 2026-12-23 — Safe downloads and a verified reference reader (correction of pull request 5)
+
+- **Why** — the owner's [review of pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5#issuecomment-8013363525) at `a580162`: a
+  failed download replaced the file already there with partial bytes, and a
+  cached reference reader was reused without looking at its files.
+- **Fixed** — [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh) downloads
+  to a temporary file beside the target, verifies size and SHA-256, then
+  renames it in one step; the temporary file is removed on failure or
+  interruption (`093eaba`, corrects `4a36762`).
+  [fetch_reference_reader.sh](scripts/fetch_reference_reader.sh) reuses a
+  directory only at the pinned revision with `gguf-py` unmodified, stops on a
+  Git error and never changes what it finds (`3ce11d6`, corrects `4a36762`).
+- **Changed** — [model_reference.py](scripts/model_reference.py) hashes the
+  file in pieces and reads tensors as views (`7e62d76`), and needs Python
+  3.11 like the pinned NumPy (`c09beac`). The manifest is unchanged.
+- **Tests first** — [test_fetch_pinned_model.py](scripts/tests/test_fetch_pinned_model.py)
+  and [test_fetch_reference_reader.py](scripts/tests/test_fetch_reference_reader.py)
+  (`2042d98`), run by CI on both Linux runners (`0c72ba9`). They failed before
+  the fixes: [run 51466800636](https://github.com/jeremienunez/tacosGPU/actions/runs/51466800636).
+- **Applied** — first correction of [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5): branch
+  `correction/tg-002-pinned-model/pr-5`, cut from the feature at `a580162`,
+  proposed as [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
+- **Evidence** — at `573ef40`: "Core correctness" [51467807753](https://github.com/jeremienunez/tacosGPU/actions/runs/51467807753) and
+  "Real model import" [51467807791](https://github.com/jeremienunez/tacosGPU/actions/runs/51467807791) passed on x86-64 and native ARM64.
+  The workflow now also checks that a second fetch reuses the verified files
+  without download. Details: [validation record](icm/runs/s0-pinned-model/03-validation.md).
+- **Limitations** — a process killed outright can leave a hidden `.partial`
+  file; the target is never partial. The peak memory of the reference script
+  stays near 800 MiB: the hashing copy is gone, the rest is `gguf-py`'s index
+  of the vocabulary and the mapped tensor pages.
+- **Next action** — the owner merges pull request 6 into the feature; then
+  run the validations of pull request 5 again on the feature branch.
+
 ## 2026-12-23 — G01 passed on the real model, x86-64 and ARM64
 
 - **Published** — branch `feature/tg-002-pinned-model` is [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5)

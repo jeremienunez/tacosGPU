@@ -81,6 +81,74 @@ The Rust library is unchanged: no file under `crates/tacosgpu-core/src/` or
   SHA-256 of the whole file, checked at download, plays that role.
 - `rustfmt` is applied to the new test file only, as in TG-001.
 
+## Review follow-up
+
+The owner's [review of pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5#issuecomment-8013363525) at `a580162` asked for four
+changes. They are made on `correction/tg-002-pinned-model/pr-5`, cut from the
+feature at `a580162` and proposed as [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
+
+1. **A failed download replaced the previous file** (`4a36762`).
+   [fetch_pinned_model.sh](../../../scripts/fetch_pinned_model.sh) wrote
+   straight to the final path. It now downloads to a unique temporary file in
+   the same directory, verifies size and SHA-256 there, then renames it onto
+   the target in one step. A trap removes the temporary file on failure,
+   SIGHUP, SIGINT and SIGTERM. Fix `093eaba`.
+2. **A cached reference reader was not verified** (`4a36762`).
+   [fetch_reference_reader.sh](../../../scripts/fetch_reference_reader.sh)
+   accepted any directory whose HEAD was the pinned revision. It now requires
+   the package files and a `gguf-py` tree without staged, unstaged or
+   untracked changes, stops on a Git error, reads without writing and never
+   changes what it finds. Fix `3ce11d6`.
+3. **Whole-file read and tensor copies** (`6d754f3`).
+   [model_reference.py](../../../scripts/model_reference.py) hashes the file
+   with `hashlib.file_digest` on an open stream and checksums each contiguous
+   tensor through a byte view of the memory map. Commit `7e62d76`.
+4. **Python minimum** (`6d754f3`, `13b67c0`). The script and the model page
+   said 3.10; NumPy 2.3.5 and `hashlib.file_digest` need 3.11. Both now say
+   3.11 and the script stops with a message on an older Python. Commit `c09beac`.
+
+Regression tests were written first, in `2042d98`, and wired into CI by `0c72ba9`:
+
+- [test_fetch_pinned_model.py](../../../scripts/tests/test_fetch_pinned_model.py):
+  a stand-in `curl`, no network. Four bad transfers (interrupted, refused,
+  error page, right size with wrong bytes), each with and without a previous
+  file, then a transfer stopped by SIGINT and by SIGTERM.
+- [test_fetch_reference_reader.py](../../../scripts/tests/test_fetch_reference_reader.py):
+  a local stand-in repository. The script is copied with only its two pins
+  changed, so the pins cannot be overridden in normal use. A clean folder is
+  reused twice; seven altered folders must be refused and left as found.
+
+Also added: the [workflow](../../../.github/workflows/model.yml) runs both
+fetch scripts a second time after the real download and the real `pip
+install` (`cd562c7`), and the [model page](../../../docs/MODEL.md) says how
+the scripts treat what is already there (`573ef40`).
+
+Second round of the same review, 2026-12-24, on the download fix itself
+(`093eaba`): when a directory, or a link to one, sat where a pinned file is
+expected, the script downloaded anyway, moved the temporary file inside that
+directory and reported `OK`. The owner asked for a refusal before the
+download, for `mv -fT --` and for two regression tests.
+
+- [fetch_pinned_model.sh](../../../scripts/fetch_pinned_model.sh) checks every
+  destination before the first download starts and refuses a directory or a
+  link to a directory with exit code 2, leaving it as it was. The final
+  rename is `mv -fT --`: the target is the file itself, never a directory to
+  move into. Fix `24ac718`. The three pinned files are now listed once, in
+  `each_pinned_file`, so that the check and the download walk the same list.
+- [test_fetch_pinned_model.py](../../../scripts/tests/test_fetch_pinned_model.py),
+  `daaa0e4`, before the fix: a directory and a link to a directory, each in
+  the place of the first and of the last pinned file. Each case checks the
+  refusal, that no download started, that nothing is left in the folder and
+  that the directory keeps its content. A fifth case covers a directory that
+  appears during the download, which only `-T` stops. These cases need a
+  download that would succeed: they run a copy of the script whose pinned
+  sizes and SHA-256 are those of three small stand-in files. A sixth case
+  checks that such a download is accepted.
+
+Not done: a process killed outright cannot clean up, so a hidden `.partial`
+file can remain beside the target, which itself is never partial. The reuse
+check relies on Git's comparison and does not examine files Git ignores.
+
 ## Known limitations
 
 - Only the first row of each Q1_0 tensor is decoded to numbers on both sides.
