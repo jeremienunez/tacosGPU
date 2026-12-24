@@ -13,11 +13,14 @@ import math
 TOP = 8                # highest logits kept, each with its token id
 SAMPLE_EVERY = 10_000  # and the logit of every 10,000th token id
 # Accepted difference on a logit between two processors or two builds of the
-# reference runtime. Measured differences are in docs/REFERENCE.md.
-TOLERANCE = 0.01
-# Lead that a greedy choice needs over the runner-up to be recorded: a closer
-# race could go the other way on another processor.
-MARGIN = 0.1
+# reference runtime. The runtime rounds its intermediate values to 8 bits
+# before each product with the 1-bit weights, so a last-digit difference
+# between two processors can grow: 0.15 was measured between x86-64 and ARM64
+# (docs/REFERENCE.md). The tolerance leaves a factor of three.
+TOLERANCE = 0.5
+# Lead that a greedy choice needs over the runner-up to be recorded. With
+# twice the tolerance, any computation within the tolerance chooses the same.
+MARGIN = 2 * TOLERANCE
 
 
 def number(value):

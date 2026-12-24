@@ -63,13 +63,13 @@ with TemporaryDirectory() as temporary:
     assert again.returncode != 0 and "already there" in again.stderr, again
 
     # Logits moved by less than the tolerance: accepted, but not as identical.
-    near = run(work, "--check", str(recorded), fault="shift 0.004")
+    near = run(work, "--check", str(recorded), fault="shift 0.2")
     assert near.returncode == 0 and "0 of 2 prompts identical" in near.stdout, near
-    assert run(work, "--check", str(recorded), "--exact", fault="shift 0.004").returncode != 0
+    assert run(work, "--check", str(recorded), "--exact", fault="shift 0.2").returncode != 0
 
     # What must be refused, and the words that say why.
     refusals = [
-        ("shift 0.03", ["--check"], "differences over"),
+        ("shift 0.8", ["--check"], "differences over"),
         ("spike", ["--check"], "highest logit on token 7"),
         ("other tokens", ["--check"], "'tokens' lines differ"),
         ("short", ["--check"], "no logits for position"),
@@ -87,9 +87,9 @@ with TemporaryDirectory() as temporary:
     edited = work / "edited.tsv"
     text = recorded.read_text(encoding="utf-8")
     assert text.count(":9 ") >= 1
-    edited.write_text(text.replace(":9 ", ":9.5 ", 1), encoding="utf-8")
+    edited.write_text(text.replace(":9 ", ":10 ", 1), encoding="utf-8")
     result = run(work, "--check", str(edited))
-    assert result.returncode != 0 and "instead of 9.5" in result.stderr, result
+    assert result.returncode != 0 and "instead of 10" in result.stderr, result
 
 print(f"reference_outputs.py: identical and near outputs accepted, "
       f"{len(refusals) + 1} kinds of difference refused.")
