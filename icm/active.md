@@ -1,14 +1,16 @@
 # Active work item
 
-run_id: s0-toolchain-hygiene
+run_id: s0-edge-study-layout
 
-- Task: TG-003 / S0 — toolchain hygiene, first slice: formatting, Clippy and the minimum Rust version checked in CI; the kernel file under 200 lines.
-- Scope: [01-scope.md](runs/s0-toolchain-hygiene/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s0-toolchain-hygiene/01-scope.check.md).
-- [Implementation](runs/s0-toolchain-hygiene/02-implementation.md), [validation](runs/s0-toolchain-hygiene/03-validation.md) and [delivery](runs/s0-toolchain-hygiene/04-delivery.md).
-- Branch `feature/tg-003-toolchain-hygiene`, cut from `main` at `51a2846`, proposed as [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
+- Task: TG-003 / S0 — toolchain hygiene, second slice: the two programs of the edge study under 200 lines, by moving code.
+- Scope: [01-scope.md](runs/s0-edge-study-layout/01-scope.md).
+- Scope gate: [01-scope.check.md](runs/s0-edge-study-layout/01-scope.check.md).
+- [Implementation](runs/s0-edge-study-layout/02-implementation.md), [validation](runs/s0-edge-study-layout/03-validation.md) and [delivery](runs/s0-edge-study-layout/04-delivery.md).
+- Branch `feature/tg-003-edge-study-layout`, cut from `main` at `6207280`, proposed as [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13).
   Not merged: merging is the owner's decision.
-- Previous item: TG-002, run [s0-memory-accounting](runs/s0-memory-accounting/04-delivery.md),
+- Previous item: TG-003 first slice, run [s0-toolchain-hygiene](runs/s0-toolchain-hygiene/04-delivery.md),
+  merged into `main` as `6207280` through [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
+- Before it: TG-002, run [s0-memory-accounting](runs/s0-memory-accounting/04-delivery.md),
   merged into `main` as `51a2846` through [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10),
   with its correction [pull request 11](https://github.com/jeremienunez/tacosGPU/pull/11).
 - Before it: TG-002, run [s0-reference-run](runs/s0-reference-run/04-delivery.md),

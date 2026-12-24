@@ -121,7 +121,8 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 
 ### TG-003 · Toolchain hygiene
 [Scope of the first slice](icm/runs/s0-toolchain-hygiene/01-scope.md): formatting, Clippy and the minimum Rust version checked in CI.
-Evidence: [validation record](icm/runs/s0-toolchain-hygiene/03-validation.md). Proposed as [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
+Evidence: [validation record](icm/runs/s0-toolchain-hygiene/03-validation.md). Merged into `main` as `6207280` through [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12);
+CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actions/runs/51634521710), [51634521768](https://github.com/jeremienunez/tacosGPU/actions/runs/51634521768)).
 
 - [x] Check formatting and Clippy on a Rust runner; fix failures separately.
   The checks came first: their [run](https://github.com/jeremienunez/tacosGPU/actions/runs/51629748381) failed on the five files that
@@ -131,8 +132,13 @@ Evidence: [validation record](icm/runs/s0-toolchain-hygiene/03-validation.md). P
   `lint` and `minimum-rust` of [ci.yml](.github/workflows/ci.yml). Performance gates belong to TG-007.
 - [x] Bring the kernel file under the [layout rule](CONTRIBUTING.md): `matrix.rs` (258 lines)
   is the folder [matrix/](crates/tacosgpu-core/src/matrix/) of six files, 25 to 80 lines each.
-- [ ] Second slice: bring `research/edge/lab.rs` (239) and `research/edge/model_probe.py` (267)
-  under 200 lines; [check_layout.py](scripts/check_layout.py) holds them at that length meanwhile.
+- [x] Second slice, [scope](icm/runs/s0-edge-study-layout/01-scope.md): the two programs of the edge study
+  are under 200 lines, by moving code. `research/edge/lab.rs` (239 lines) is the entry, 72 lines, of the
+  folder [lab/](research/edge/lab/) of three files; `research/edge/model_probe.py` (267 lines) holds 184 and
+  its arithmetic is in [model_probe_math.py](research/edge/model_probe_math.py). [check_layout.py](scripts/check_layout.py)
+  holds no file at a length of its own any more. Same values before and after, also against the
+  published figures, and the study's two workflows pass ([51636603272](https://github.com/jeremienunez/tacosGPU/actions/runs/51636603272), [51636607326](https://github.com/jeremienunez/tacosGPU/actions/runs/51636607326)):
+  [validation record](icm/runs/s0-edge-study-layout/03-validation.md). Proposed as [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13).
   The Rust files of the edge study are outside the workspace: the format check does not cover them.
 
 ## Next — P0: reference inference (S2)

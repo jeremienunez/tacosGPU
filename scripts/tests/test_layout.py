@@ -29,3 +29,15 @@ with TemporaryDirectory() as work:
                 assert result.returncode != 0, (name, tracked, result.stdout)
                 assert f"{source.name}: 201 lines" in result.stderr, result.stderr
         subprocess.run(["git", "rm", "-q", "-f", "--", source.name], cwd=root, check=True)
+
+    # No path is held at a length of its own: the two files that once were are refused like any other.
+    for name in ["research/edge/lab.rs", "research/edge/model_probe.py"]:
+        source = root / name
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("# line\n" * 201, encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(checker)], cwd=root, capture_output=True, text=True,
+        )
+        assert result.returncode != 0, (name, result.stdout)
+        assert f"{name}: 201 lines" in result.stderr, result.stderr
+        source.unlink()

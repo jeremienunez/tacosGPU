@@ -58,5 +58,5 @@ Follow these steps whenever a pull request is refused or its validations fail.
 - The limit covers code: Rust sources, scripts and workflows. Documents,
   records and data are not counted.
 - `python3 scripts/check_layout.py` refuses a longer code file, and CI runs it.
-- Code that predates the rule is listed in the [TODO](TODO.md) and brought
-  under it in its own task, never inside an unrelated correction.
+- No other file is exempt. The code that predated the rule was brought under
+  it in its own task, TG-003, never inside an unrelated correction.

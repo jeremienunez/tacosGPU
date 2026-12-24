@@ -54,3 +54,10 @@ After the owner's review and merge: the second slice of TG-003, on its own
 branch. Bring `research/edge/lab.rs` (239 lines) and
 `research/edge/model_probe.py` (267 lines) under 200 lines, with the
 evidence of their own workflows that the published data are unchanged.
+
+## Merged, 2026-12-24
+
+By the owner: [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12) into `main` as `6207280`. Runs on `main` and on the
+last head of the pull request: [validation record](03-validation.md#after-the-merge-2026-12-24).
+The sentences above that say "not merged" describe the state at the time they
+were written.
