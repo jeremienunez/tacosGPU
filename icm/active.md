@@ -1,18 +1,15 @@
 # Active work item
 
-run_id: s0-memory-accounting
+run_id: s0-toolchain-hygiene
 
-- Task: TG-002 / S0 — memory accounting of the pinned model: the bytes that the file fixes.
-- Scope: [01-scope.md](runs/s0-memory-accounting/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s0-memory-accounting/01-scope.check.md).
-- Branch `feature/tg-002-memory-accounting`, cut from `main` at `e032301`,
-  merged into `main` as `51a2846` through [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10).
-- [Correction 11](https://github.com/jeremienunez/tacosGPU/pull/11) targets the feature from
-  `correction/tg-002-memory-accounting/pr-10`; merged into the feature as
-  `b097254`, and the checks of PR 10 ran again on it before the merge into `main`.
-- Records: [implementation](runs/s0-memory-accounting/02-implementation.md),
-  [validation](runs/s0-memory-accounting/03-validation.md), [delivery](runs/s0-memory-accounting/04-delivery.md).
-- Previous item: TG-002, run [s0-reference-run](runs/s0-reference-run/04-delivery.md),
+- Task: TG-003 / S0 — toolchain hygiene, first slice: formatting, Clippy and the minimum Rust version checked in CI; the kernel file under 200 lines.
+- Scope: [01-scope.md](runs/s0-toolchain-hygiene/01-scope.md).
+- Scope gate: [01-scope.check.md](runs/s0-toolchain-hygiene/01-scope.check.md).
+- Branch `feature/tg-003-toolchain-hygiene`, cut from `main` at `51a2846`.
+- Previous item: TG-002, run [s0-memory-accounting](runs/s0-memory-accounting/04-delivery.md),
+  merged into `main` as `51a2846` through [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10),
+  with its correction [pull request 11](https://github.com/jeremienunez/tacosGPU/pull/11).
+- Before it: TG-002, run [s0-reference-run](runs/s0-reference-run/04-delivery.md),
   merged into `main` as `e032301` through [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7),
   with its corrections [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) and [pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9).
 - Before it: TG-002, run [s0-pinned-model](runs/s0-pinned-model/04-delivery.md),
