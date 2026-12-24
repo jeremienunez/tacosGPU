@@ -5,6 +5,7 @@ on:
     branches: [research/edge-q1]
     paths:
       - 'research/edge/model_probe.py'
+      - 'research/edge/model_probe_math.py'
       - 'research/edge/probe.sh'
       - '.github/workflows/edge-probe.yml'
 permissions:

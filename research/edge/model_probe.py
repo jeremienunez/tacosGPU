@@ -1,7 +1,6 @@
 """Small fixed-weight sensitivity study. For this single SHA only, never a GGUF loader."""
 import hashlib
 import json
-import math
 from pathlib import Path
 import re
 import struct
@@ -10,8 +9,10 @@ import unicodedata
 
 import numpy as np
 
+from model_probe_math import (GROUP, HEAD, VOCAB, WIDTH, angles, attention, expand,
+                              metrics, norm, qdq, rotate)
+
 MODEL_SHA = "3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3"
-VOCAB, WIDTH, HEAD, GROUP = 151669, 2048, 128, 32
 LENGTH = 128
 MODES = ("f32", "kv16", "kv8", "kv8_first8", "k8v4", "kv4", "a8")
 LONG_MODES = ("f32", "kv16", "kv8", "kv8_first1", "kv8_first8", "k8v4",
@@ -70,31 +71,6 @@ def probes(header):
     return np.array(rows, dtype='<i4')
 
 
-def expand(data, off, rows, cols, ids=None):
-    """Return one matrix for the analysis, never expand the entire checkpoint."""
-    raw = np.frombuffer(data, 'u1', count=rows*(cols//128)*18, offset=off)
-    blocks = raw.reshape(rows, cols//128, 18)
-    if ids is not None:
-        blocks = blocks[ids]
-    scales = blocks[..., :2].copy().view('<f2').astype('f')
-    signs = np.unpackbits(blocks[..., 2:], axis=-1, bitorder='little').astype('f')
-    signs *= 2
-    signs -= 1
-    signs *= scales
-    return signs.reshape(*blocks.shape[:-2], cols)
-
-
-def qdq(x, bits, half=True, group=GROUP):
-    """Symmetric groups. Quantize with the rounded stored scale."""
-    a = x.reshape(-1, group)
-    limit = (1 << (bits-1))-1
-    scale = np.max(np.abs(a), axis=-1, keepdims=True) / limit
-    if half:
-        scale = scale.astype('e').astype('f')
-    safe = np.where(scale == 0, 1, scale)
-    return (np.clip(np.rint(a / safe), -limit, limit)*scale).reshape(x.shape)
-
-
 def project(x, weight):
     # All conditions go through one batched matrix multiply with the same weights.
     a = x.copy()
@@ -102,30 +78,6 @@ def project(x, weight):
         if name.startswith('a8'):
             a[m] = qdq(a[m], 8, half=False)
     return (a.reshape(-1, a.shape[-1]) @ weight.T).reshape(*x.shape[:-1], len(weight))
-
-
-def norm(x, gain):
-    return x * (1.0 / np.sqrt(np.mean(x*x, axis=-1, keepdims=True)+1e-6)) * gain
-
-
-def angles(length):
-    # YaRN, baseline 8192, factor 4, beta_fast=32, beta_slow=1, theta=10^6.
-    i = np.arange(64)
-    def cutoff(beta):
-        return 64 * math.log(8192/(2*math.pi*beta), 1e6)
-    lo, hi = math.floor(cutoff(32)), math.ceil(cutoff(1))
-    mix = np.clip((i-lo)/(hi-lo), 0, 1)
-    freq = (1-.75*mix) * 1e6**(-i/64)
-    t = np.outer(np.arange(length), freq)
-    gain = np.float32(1 + .1*math.log(4))
-    return (gain*np.cos(t)).astype('f'), (gain*np.sin(t)).astype('f')
-
-
-def rotate(x, cs):
-    x = x.reshape(*x.shape[:-1], -1, HEAD).swapaxes(-2, -3)
-    a, b = np.split(x, 2, axis=-1)
-    c, s = cs
-    return np.concatenate([a*c-b*s, b*c+a*s], axis=-1)
 
 
 def cache(x, key):
@@ -145,19 +97,6 @@ def cache(x, key):
             prefix = int(mode.split('_first')[1])
             out[i, ..., :prefix, :] = x[i, ..., :prefix, :].astype('e')
     return out
-
-
-def attention(q, k, v):
-    # Fold query heads in pairs, keeping the 8 K/V heads shared.
-    size = q.shape[-2]
-    pair = q.reshape(*q.shape[:2], 8, 2*size, HEAD)
-    logits = (pair @ k.swapaxes(-1, -2)) * np.float32(1/math.sqrt(HEAD))
-    logits = logits.reshape(*q.shape[:-1], size)
-    logits[..., np.triu_indices(size, 1)[0], np.triu_indices(size, 1)[1]] = -np.inf
-    probs = np.exp(logits - logits.max(-1, keepdims=True))
-    probs /= probs.sum(-1, keepdims=True)
-    y = probs.reshape(*pair.shape[:-1], size) @ v
-    return y.reshape(q.shape).swapaxes(-3, -2).reshape(*q.shape[:2], size, WIDTH)
 
 
 def capture(stream, offset, x, y):
@@ -198,28 +137,6 @@ def trunk(data, ids, stream=None):
         if layer in (0, 13, 27):
             print("LAYER", layer, "rms", np.sqrt(np.mean(h*h, axis=(1, 2, 3))).tolist(), flush=True)
     return norm(h, np.frombuffer(data, '<f4', WIDTH, 5945120))
-
-
-def metrics(shards):
-    # Online log partition, argmax and E_ref[logit_ref - logit_test] for every position.
-    z = best = -np.inf
-    moment = 0.
-    top = -1
-    offset = 0
-    for block in shards:
-        block = block.astype('d')
-        high = block.max(-1)
-        top = np.where(high > best, block.argmax(-1)+offset, top)
-        best = np.maximum(high, best)
-        offset += block.shape[-1]
-        lse = high + np.log(np.exp(block-high[..., None]).sum(-1))
-        new_z = np.logaddexp(z, lse)
-        p = np.exp(block[0]-new_z[0, ..., None])
-        moment = moment*np.exp((np.asarray(z)-new_z)[0]) + (p*(block[0]-block)).sum(-1)
-        z = new_z
-    kl = moment + (z-z[0])
-    assert np.isfinite(kl).all() and kl.min() > -1e-10
-    return top, kl
 
 
 def main(path, stream=None):
