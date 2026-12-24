@@ -22,7 +22,9 @@ runs the Q1_0 format of the model on a processor, x86 or ARM.
 
 - [fetch_reference_runtime.sh](../scripts/fetch_reference_runtime.sh) fetches its whole source, 255 MB, into a
   directory outside the repository. A directory fetched earlier is reused
-  only if every file is the pinned one and nothing else lies beside them.
+  only if every file is the pinned one and nothing else lies beside them. A
+  file that Git was told to leave out of its comparisons (`assume-unchanged`,
+  `skip-worktree`) is refused too: an edit behind such a mark would not show.
 - [reference/CMakeLists.txt](../reference/CMakeLists.txt) builds it in another directory, so the source
   stays as fetched. The build is for the processor only and is the same on
   every machine of one architecture: on x86-64 it uses SSE4.2, AVX, AVX2, FMA,
@@ -77,8 +79,10 @@ And one consequence for the engine:
 - **The reference is not an exact computation.** Its logits are those of the
   rounded products. An engine that multiplies 32-bit floats by the 1-bit
   weights without rounding will be close to them, not equal. How close is
-  not measured yet: that belongs to the reference generation of the engine,
-  [TG-006](../TODO.md).
+  not measured yet. The engine is therefore not judged on these logits with
+  the tolerances of this page: its own thresholds are to be defined in
+  [TG-006](../TODO.md), against an independent scalar oracle in 32-bit
+  floats.
 
 ## The prompts
 
@@ -126,6 +130,9 @@ highest logits with their token ids, the logit of every 10,000th token id,
 the mean and the deviation of the row. It also keeps, for each prompt, the
 SHA-256 of its full rows. The [fixture note](../fixtures/bonsai-1.7b/README.md) describes every field.
 
+A row that holds a NaN or an infinity is refused before anything is written
+or compared: no summary of such a row can enter the file.
+
 A continuation is recorded only if each choice was clear: the chosen token
 must lead the second one by 1.0 or more. Otherwise
 [reference_outputs.py](../scripts/reference_outputs.py) refuses to write and the prompt has to be
@@ -153,7 +160,9 @@ python3 scripts/reference_upstream.py /path/outside/build \
 
 It needs CMake 3.22, a C++17 compiler and Python 3.9. `--keep` names a new
 directory where the full rows of logits stay, 90 MB; without it they are
-deleted. The scripts use four threads unless `--threads` says otherwise; the
+deleted. `reference_upstream.py` reads that directory and first requires the
+text kept beside each run to be the text of the prompt today: a directory
+kept before a change of `prompts.json` is refused. The scripts use four threads unless `--threads` says otherwise; the
 number of threads changes the speed, not the result.
 
 The [Reference runtime](../.github/workflows/reference.yml) workflow runs these steps on Linux x86-64 and
@@ -179,6 +188,9 @@ x86-64 and ARM64 builds differ by 0.15 at most on a recorded logit, and by
 0.02 on a mean or a deviation. The lead of 1.0 is twice the tolerance: if
 two computations are each within 0.5 of the recorded logits, and the
 recorded first leads by more than 1.0, both make the same choice.
+
+These tolerances serve this comparison only, the reference runtime with
+itself between two architectures. They are not the thresholds of the engine.
 
 A tolerance of 0.5 on a logit is wide: the logits of a row have a deviation
 between 1.0 and 3.3 here. This comparison tells a wrong computation from a right one; it

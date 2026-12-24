@@ -12,6 +12,10 @@ import math
 
 TOP = 8                # highest logits kept, each with its token id
 SAMPLE_EVERY = 10_000  # and the logit of every 10,000th token id
+# The tolerances below serve one comparison only: the reference runtime with
+# itself, between two processor architectures. They are not thresholds for
+# the engine, which TG-006 defines against an independent scalar F32 oracle.
+#
 # Accepted difference on a logit between two processors. The reference
 # runtime rounds its intermediate values to 8 bits before each product with
 # the 1-bit weights, and its x86 and ARM code do not round alike: 0.15 was

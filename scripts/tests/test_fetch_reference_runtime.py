@@ -104,6 +104,31 @@ def break_index(runtime):
     (runtime / ".git" / "index").write_bytes(b"not a Git index")
 
 
+def status(runtime):
+    return git(runtime, "--no-optional-locks", "status", "--porcelain",
+               "--untracked-files=all", "--ignored")
+
+
+def assume_unchanged_then_edit(runtime):
+    """Git is told to take the file as unchanged, then the file is edited."""
+    git(runtime, "update-index", "--assume-unchanged", SOURCE)
+    edit(runtime)
+    assert status(runtime) == "", "this change is meant to be invisible to git status"
+
+
+def skip_worktree_then_edit(runtime):
+    """Git is told to leave the file out of its comparisons, then the file is edited."""
+    git(runtime, "update-index", "--skip-worktree", SOURCE)
+    edit(runtime)
+    assert status(runtime) == "", "this change is meant to be invisible to git status"
+
+
+def skip_worktree_then_delete(runtime):
+    git(runtime, "update-index", "--skip-worktree", SOURCE)
+    delete(runtime)
+    assert status(runtime) == "", "this change is meant to be invisible to git status"
+
+
 # The runtime and the reader come from the same revision of llama.cpp.
 reader_script = (SCRIPTS / "fetch_reference_reader.sh").read_text()
 assert reader_script.count(PINNED_REVISION) == 1, "the reader and the runtime are pinned apart"
@@ -124,8 +149,9 @@ with TemporaryDirectory() as work:
         assert snapshot(clean) == fetched
 
     # A folder that differs from the pinned revision is refused and left as found.
+    hidden = [assume_unchanged_then_edit, skip_worktree_then_edit, skip_worktree_then_delete]
     changes = [edit, delete, delete_header, add_file, add_ignored_file,
-               stage_edit, stage_then_restore, break_index]
+               stage_edit, stage_then_restore, break_index, *hidden]
     for change in changes:
         runtime = Path(work) / change.__name__
         assert fetch(script, runtime).returncode == 0
@@ -138,6 +164,8 @@ with TemporaryDirectory() as work:
         assert "is in" not in result.stdout, context  # no success line for a refused folder
         assert snapshot(runtime) == before, (change.__name__, "local files were touched")
         assert (runtime / ".git" / "index").read_bytes() == index, (change.__name__, "index touched")
+        if change in hidden:
+            assert f"src/llama.cpp" in result.stderr and "skip-worktree" in result.stderr, context
 
     # A folder that holds something else, and a place inside the repository, are refused.
     other = Path(work) / "other"

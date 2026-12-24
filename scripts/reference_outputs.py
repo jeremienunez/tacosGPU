@@ -20,6 +20,7 @@ import argparse
 import array
 import hashlib
 import json
+import math
 import platform
 import subprocess
 import sys
@@ -93,6 +94,8 @@ def evaluated_lines(name, run, differences):
     choices = run["added"] + [int(word) for word in run["stopped"].split()[2:]]
     lines = [tabbed("added", name, run["stopped"], len(run["added"]), spaced(run["added"]))]
     for position, token, row in rows(run):
+        # NaN and infinities are refused first: no summary of such a row is ever written.
+        require(all(map(math.isfinite, row)), f"{name}, position {position}: non-finite logits")
         fields = reference_rows.summary(row)
         lines.append(tabbed("row", name, position, token, *fields))
         made = position - (len(run["tokens"]) - 1)

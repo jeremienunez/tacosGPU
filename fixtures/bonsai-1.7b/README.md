@@ -61,8 +61,13 @@ project.
 
 - Written by [reference_outputs.py](../../scripts/reference_outputs.py), which runs the program built from
   [reference/](../../reference/) against llama.cpp at the pinned revision. No code of the engine is involved.
-- Nothing in Rust reads it yet: the tokenizer and the reference generation
-  of the engine (TG-005, TG-006) will be compared with it.
+- Nothing in Rust reads it yet. The tokenizer of the engine (TG-005) will be
+  compared with its token ids. For the logits, the 0.5 and 0.06 of the
+  [reference page](../../docs/REFERENCE.md) serve only the comparison of the
+  runtime with itself between architectures: the thresholds of the engine
+  are defined apart, in TG-006, against an independent scalar oracle in
+  32-bit floats.
+- A row with a NaN or an infinity is never written.
 - Do not edit it by hand. After a change of `prompts.json`, write it again
   on an x86-64 machine, as the [reference page](../../docs/REFERENCE.md)
   explains. The "Reference runtime" workflow then wants the same lines on

@@ -39,6 +39,18 @@ refuse() {
 for needed in gguf-py/pyproject.toml gguf-py/gguf/__init__.py; do
   [ -f "$dest/$needed" ] || refuse "$dest/$needed is missing"
 done
+# Git leaves a file marked "assume unchanged" or "skip worktree" out of its
+# status, even edited or deleted. No file of gguf-py may carry such a mark:
+# in the list below, an unmarked file starts with "H". The files outside
+# gguf-py are not fetched and are not looked at.
+if ! entries=$(git -C "$dest" --no-optional-locks ls-files -v -- gguf-py); then
+  refuse "Git could not list the files of $dest/gguf-py"
+fi
+marked=$(printf '%s\n' "$entries" | grep -v '^H ' || true)
+if [ -n "$marked" ]; then
+  refuse "$dest/gguf-py has files that Git was told not to compare (assume-unchanged or skip-worktree):
+$marked"
+fi
 # Staged, unstaged and untracked changes, read without writing anything.
 if ! changes=$(git -C "$dest" --no-optional-locks status --porcelain \
     --untracked-files=all -- gguf-py); then

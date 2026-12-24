@@ -70,6 +70,13 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [x] Define reproducible prompts and record reference tokens and logits:
   [20 prompts](fixtures/bonsai-1.7b/prompts.json) and [what the runtime computes on them](fixtures/bonsai-1.7b/README.md),
   reproduced line for line on x86-64 and within a measured tolerance on ARM64. Same pull request.
+- [x] Owner's review of pull request 7: a row with a NaN or an infinity is refused before
+  anything is recorded; a pinned source with files that Git was told not to compare is
+  refused, for the runtime and for the reader; a kept directory that is not the run of
+  the current prompts is refused. Regression tests first; proposed as
+  [correction pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) into the feature, not merged.
+- [ ] Merge correction pull request 8 into the feature, run the validations of pull
+  request 7 again, then merge into `main`: the owner's decision.
 - [ ] Model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.
@@ -104,8 +111,10 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 - [ ] TG-006 — CLI and reference generation; reproduce golden logits/tokens and
   run a model on real ARM for at least 128 generated tokens or EOS (A01).
   The [recorded reference](docs/REFERENCE.md) rounds activations to 8 bits before each
-  product with Q1_0 weights: measure how far an exact 32-bit product is from it, and
-  set the numerical gate of the engine from that measurement, before comparing.
+  product with Q1_0 weights, and its tolerances (0.5 and 0.06) serve only its own
+  comparison between architectures. Owner's review of pull request 7: define the
+  validation thresholds of the engine separately, against an independent scalar F32
+  oracle; measure how far that oracle is from the recorded reference.
 - [ ] TG-007 — measure end-to-end cold start, first-token latency, prefill/decode,
   peak memory and sustained performance; no inference claims before measurement.
 

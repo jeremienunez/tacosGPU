@@ -134,8 +134,10 @@ int main(int argc, char ** argv) {
         context_params.n_ubatch = count;
         context_params.n_threads = threads;
         context_params.n_threads_batch = threads;
-        // Every step in 32-bit floats. By default the runtime keeps keys and
-        // values as 16-bit floats and uses its fused attention on them.
+        // The attention in 32-bit floats. By default the runtime keeps keys
+        // and values as 16-bit floats and uses its fused attention on them.
+        // Not every step is exact for all that: before each product with
+        // Q1_0 weights the runtime rounds to 8 bits (docs/REFERENCE.md).
         context_params.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
         context_params.type_k = GGML_TYPE_F32;
         context_params.type_v = GGML_TYPE_F32;

@@ -8,6 +8,40 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — Correction of pull request 7: three ways to record or accept something wrong
+
+- **Why** — the owner's review of [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) at `75c7984`: changes requested, one
+  P1 and two P2, each reproduced by him.
+- **Fixed, P1** — a row of logits with a NaN or an infinity could be written into a
+  reference and then reproduced by `--check --exact`. [reference_outputs.py](scripts/reference_outputs.py) now
+  requires every row to be finite before its summary is computed. Fix `95cc2b9`.
+- **Fixed, P2** — a source file edited or deleted behind Git's `assume-unchanged` or
+  `skip-worktree` mark was accepted as the pinned source. [fetch_reference_runtime.sh](scripts/fetch_reference_runtime.sh)
+  now refuses any file that carries such a mark. Fix `07871fc`. The twin script
+  [fetch_reference_reader.sh](scripts/fetch_reference_reader.sh), merged earlier, had the same defect: fix `1b803e3`,
+  in its own commit.
+- **Fixed, P2** — with the text of a prompt changed under the same name,
+  [reference_upstream.py](scripts/reference_upstream.py) validated the kept run of the old text. The kept text must
+  now equal the prompt, for every prompt, before any upstream program runs. Fix `f4b939b`.
+- **Remarks applied** — the comment of [reference_run.cpp](reference/reference_run.cpp) no longer claims that
+  every step is in 32-bit floats (`2755e55`). The tolerances 0.5 and 0.06 are written as
+  serving the comparison of the reference runtime between architectures only; the
+  thresholds of the engine are to be defined apart in TG-006, against an independent
+  scalar F32 oracle ([TODO](TODO.md), [reference page](docs/REFERENCE.md)).
+- **Tests first** — `a40b123` holds only tests; the four test files fail at that commit.
+  Before the fixes, 7 of 9 non-finite rows were recorded, the hidden changes were
+  accepted on the real sources, and the stale prompt passed on the real kept run. This
+  evidence is local: no CI run exists on the tests alone.
+- **Evidence after** — on `2755e55`: [51560597383](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597383), [51560597394](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597394) and [51560597442](https://github.com/jeremienunez/tacosGPU/actions/runs/51560597442), green on
+  x86-64 and native ARM64. The recorded outputs are unchanged and reproduced as before.
+  Eleven weakened versions of the fixes each make a test fail.
+  [Validation record](icm/runs/s0-reference-run/03-validation.md), section "Review fixes".
+- **Limit** — the fetch scripts rely on Git to compare files: a checkout whose own Git
+  settings were altered is outside what they verify.
+- **Proposed** — [correction pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) into `feature/tg-002-reference-run`, not merged.
+- **Next action** — the owner's decision on pull request 8. Once it is merged into the
+  feature: run the validations of pull request 7 again, then the merge into `main`.
+
 ## 2026-12-24 — Reference run: tokens and logits of the pinned model
 
 - **Added** — llama.cpp at the pinned revision is built from its source and run on the

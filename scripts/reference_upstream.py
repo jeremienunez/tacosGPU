@@ -78,6 +78,13 @@ def main():
     parser.add_argument("--prompts", type=Path, default=PROMPTS)
     arguments = parser.parse_args()
     prompts = json.loads(arguments.prompts.read_text(encoding="utf-8"))["prompts"]
+    # The kept directory must be the run of these very prompts. Checked for all
+    # of them before any upstream program is called.
+    for prompt in prompts:
+        kept = arguments.kept / prompt["name"] / "prompt.txt"
+        require(kept.is_file(), f"{prompt['name']}: no kept run in {arguments.kept}")
+        require(kept.read_bytes() == prompt["text"].encode("utf-8"),
+                f"{prompt['name']}: stale prompt in kept directory")
     compared, farthest = 0, 0.0
     for prompt in prompts:
         folder = arguments.kept / prompt["name"]

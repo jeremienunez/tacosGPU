@@ -53,11 +53,29 @@ with TemporaryDirectory() as temporary:
         refused = check(fault)
         assert refused.returncode != 0 and words in refused.stderr, (fault, refused)
 
+    # A prompt whose text changed since the kept run, under the same name: the
+    # kept directory is stale. Said before any upstream program runs, even for
+    # the last prompt of the list and even when an upstream program would fail.
+    for position in (0, -1):
+        changed = json.loads(json.dumps(PROMPTS))
+        changed["prompts"][position]["text"] = "wxyz"
+        (work / "prompts.json").write_text(json.dumps(changed), encoding="utf-8")
+        refused = check(fault="other tokens")
+        name = changed["prompts"][position]["name"]
+        assert refused.returncode != 0, (name, refused)
+        assert f"{name}: stale prompt in kept directory" in refused.stderr, (name, refused)
+        assert "llama-tokenize" not in refused.stderr, (name, refused)
+
     # A plain evaluated prompt that ends with a line break cannot be checked: say so.
     PROMPTS["prompts"][0]["text"] = "abcd\n"
     (work / "prompts.json").write_text(json.dumps(PROMPTS), encoding="utf-8")
-    refused = check()
+    kept_again = run("reference_outputs.py", work / "build" / "reference_run", work / "model.gguf",
+                     "--prompts", work / "prompts.json", "--write", work / "outputs-2.tsv",
+                     "--keep", work / "kept-2")
+    assert kept_again.returncode == 0, kept_again.stderr
+    refused = run("reference_upstream.py", work / "build", work / "model.gguf", work / "kept-2",
+                  "--prompts", work / "prompts.json")
     assert refused.returncode != 0 and "final line break" in refused.stderr, refused
 
 print("reference_upstream.py: agreeing upstream programs accepted, other token ids, "
-      "other logits and an uncheckable prompt refused.")
+      "other logits, a stale kept directory and an uncheckable prompt refused.")
