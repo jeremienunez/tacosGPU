@@ -1,6 +1,6 @@
 # GGUF v3 directory reader
 
-`tacosgpu_core::Gguf` validates the header, the metadata and the tensor directory of a little-endian GGUF version 3 file, then hands out borrowed views of the tensor payloads. It lives in the `no_std` core: no allocation, no `unsafe`, no file or network access. Tokenizer, model configuration and inference are later slices. Loading the pinned Bonsai model is scenario G01 and stays planned.
+`tacosgpu_core::Gguf` validates the header, the metadata and the tensor directory of a little-endian GGUF version 3 file, then hands out borrowed views of the tensor payloads. It lives in the `no_std` core: no allocation, no `unsafe`, no file or network access. Tokenizer, model configuration and inference are later slices. Reading the pinned Bonsai file is scenario G01, described on the [model page](MODEL.md).
 
 The code is the folder [src/gguf/](../crates/tacosgpu-core/src/gguf/), one file per role: limits, errors, reading bytes, metadata values and lists, tensor types, entries and payloads, the name index, the validation, and the questions a validated directory answers. Its entry file, `mod.rs`, lists them.
 
@@ -81,5 +81,5 @@ A stored count or length that does not fit `usize` is above every limit. On a 32
 ## Evidence and limits of this slice
 
 - Synthetic scenarios G02 to G10 in [gguf.feature](../features/gguf.feature), executed by [tests/gguf.rs](../crates/tacosgpu-core/tests/gguf.rs). The reference fixture is rebuilt by an independent [writer](../scripts/oracle_gguf_fixture.py) and [reader](../scripts/oracle_gguf.py), run by [check_oracle.py](../scripts/check_oracle.py), which pin its length, digest, ranges and projection.
-- Status per platform is in the [BDD matrix](BDD.md). CI also runs the scenarios as 32-bit WebAssembly under WASI. The real-model directory check recorded in the [run](../icm/runs/s1-gguf-parser/03-validation.md) is informative, not G01 acceptance.
+- Status per platform is in the [BDD matrix](BDD.md). CI also runs the scenarios as 32-bit WebAssembly under WASI. The real file is covered separately by scenario G01, described on the [model page](MODEL.md).
 - Not covered: big-endian files, GGUF v2, split files, other tensor types, memory mapping, and a tokenizer built from the metadata.

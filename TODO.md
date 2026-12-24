@@ -24,7 +24,7 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 
 ## Now — P0: complete S0 and S1
 
-### TG-001 · GGUF v3 reader (validated, [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1) open)
+### TG-001 · GGUF v3 reader (merged, [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1))
 [Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G02–G10; [reader contract](docs/GGUF.md).
 Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451).
 
@@ -50,18 +50,31 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   [check_layout.py](scripts/check_layout.py) refuses a longer file.
 - [x] Run `check_layout.py` in CI: [run 51454131307](https://github.com/jeremienunez/tacosGPU/actions/runs/51454131307).
 - [x] Test the 200-line limit on tracked and untracked accented filenames in [PR #4](https://github.com/jeremienunez/tacosGPU/pull/4).
-- [ ] Run the validations of pull request 1 again once all corrections are in
-  the feature branch, then merge the feature into `main` (owner's decision).
+- [x] Run the validations of pull request 1 again once all corrections are in
+  the feature branch, then merge the feature into `main`: merged by the owner
+  as `b95dacd`, [CI on main](https://github.com/jeremienunez/tacosGPU/actions/runs/51456720767) green.
 
-### TG-002 · Reproducible model / licensing / baseline (S0)
+### TG-002 · Reproducible model / licensing / baseline (S0, first slice in [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5))
+[Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
 - [ ] Owner selects project license; document compatible third-party licenses.
 - [x] Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
-- [ ] Pin the official tokenizer, template and independent reference runtime for end-to-end testing.
+- [x] Pin the official tokenizer and chat template by revision, size and SHA-256, and the
+  reference reader (`gguf-py` of llama.cpp) by revision: [model page](docs/MODEL.md),
+  enforced by [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh).
+- [ ] Build and run the reference runtime on the pinned files for end-to-end testing.
 - [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
-- [ ] Exercise the actual pinned GGUF directory and close G01 only on evidence.
-  A first directory-only read of the pinned file agreed with the lab offsets
-  ([record](icm/runs/s1-gguf-parser/03-validation.md)); scales, tokenizer and a full-file read remain.
+- [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.
+  The [G01 test](crates/tacosgpu-core/tests/model.rs) reads the whole file and agrees with the
+  [reference manifest](fixtures/bonsai-1.7b/README.md) on x86-64 and native ARM64:
+  [run 51463093674](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674), [record](icm/runs/s0-pinned-model/03-validation.md).
+  Proposed as [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); merging is the owner's decision.
+- [x] Owner's review of pull request 5: a failed download keeps the previous file, a cached
+  reference reader is verified before reuse, the reference script hashes in pieces and needs
+  Python 3.11; a directory in the place of a pinned file is refused before any download.
+  Regression tests first; proposed as [correction pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
+- [ ] Merge correction pull request 6 into the feature, run the validations of pull request 5
+  again, then merge into `main`: the owner's decisions.
 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 

@@ -1,0 +1,348 @@
+# Reference directory of the pinned Bonsai 1.7B Q1_0 GGUF. Do not edit by hand.
+# Written by scripts/model_reference.py with gguf-py (llama.cpp 868803eb) and NumPy.
+# Checksums are CRC-32. Floats are the hexadecimal bits of the stored value.
+file	Bonsai-1.7B-Q1_0.gguf	248302272	3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3
+header	version=3	alignment=32	pairs=32	tensors=310	data_offset=5945120	tensor_bytes=242357152	required_len=248302272
+tokenizer	tokens=151669	merges=151387	template_bytes=4063
+meta	general.architecture	STRING	5:feca88b3
+meta	general.type	STRING	5:d79572d9
+meta	general.sampling.top_k	INT32	20
+meta	general.sampling.top_p	FLOAT32	3f59999a
+meta	general.sampling.min_p	FLOAT32	00000000
+meta	general.sampling.temp	FLOAT32	3f000000
+meta	general.name	STRING	11:3acb04aa
+meta	general.size_label	STRING	4:53d5abba
+meta	qwen3.block_count	UINT32	28
+meta	qwen3.context_length	UINT32	32768
+meta	qwen3.embedding_length	UINT32	2048
+meta	qwen3.feed_forward_length	UINT32	6144
+meta	qwen3.attention.head_count	UINT32	16
+meta	qwen3.attention.head_count_kv	UINT32	8
+meta	qwen3.rope.scaling.type	STRING	4:c965c636
+meta	qwen3.rope.scaling.factor	FLOAT32	40800000
+meta	qwen3.rope.scaling.original_context_length	UINT32	8192
+meta	qwen3.rope.freq_base	FLOAT32	49742400
+meta	qwen3.attention.layer_norm_rms_epsilon	FLOAT32	358637bd
+meta	qwen3.attention.key_length	UINT32	128
+meta	qwen3.attention.value_length	UINT32	128
+meta	tokenizer.ggml.model	STRING	4:50c09584
+meta	tokenizer.ggml.pre	STRING	5:89cdb825
+meta	tokenizer.ggml.tokens	ARRAY	STRING:151669:2583175:91f173c1
+meta	tokenizer.ggml.token_type	ARRAY	INT32:151669:606676:f84e72b2
+meta	tokenizer.ggml.merges	ARRAY	STRING:151387:2731548:9e5ad327
+meta	tokenizer.ggml.eos_token_id	UINT32	151645
+meta	tokenizer.ggml.padding_token_id	UINT32	151643
+meta	tokenizer.ggml.add_bos_token	BOOL	false
+meta	tokenizer.chat_template	STRING	4063:7247b62c
+meta	general.quantization_version	UINT32	2
+meta	general.file_type	UINT32	40
+tensor	output_norm.weight	F32	2048	5945120	8192	payload=6946f74c
+tensor	token_embd.weight	Q1_0	2048x151669	5953312	43680672	payload=d1d609e3	blocks=2426704	scales=c3dfbe18	row0=147d1d39
+tensor	blk.0.attn_k.weight	Q1_0	2048x1024	49633984	294912	payload=829703df	blocks=16384	scales=266a4db3	row0=fe692369
+tensor	blk.0.attn_k_norm.weight	F32	128	49928896	512	payload=cab20870
+tensor	blk.0.attn_norm.weight	F32	2048	49929408	8192	payload=b3bab1c5
+tensor	blk.0.attn_output.weight	Q1_0	2048x2048	49937600	589824	payload=2ca20a57	blocks=32768	scales=a348462e	row0=18d3e47e
+tensor	blk.0.attn_q.weight	Q1_0	2048x2048	50527424	589824	payload=5ff37de5	blocks=32768	scales=57928cdc	row0=c0e22d8b
+tensor	blk.0.attn_q_norm.weight	F32	128	51117248	512	payload=923283ec
+tensor	blk.0.attn_v.weight	Q1_0	2048x1024	51117760	294912	payload=4e24fbd9	blocks=16384	scales=75f6423f	row0=24dee9ae
+tensor	blk.0.ffn_down.weight	Q1_0	6144x2048	51412672	1769472	payload=317b816c	blocks=98304	scales=2518837a	row0=462b9301
+tensor	blk.0.ffn_gate.weight	Q1_0	2048x6144	53182144	1769472	payload=70dea356	blocks=98304	scales=dce05a50	row0=b45c4562
+tensor	blk.0.ffn_norm.weight	F32	2048	54951616	8192	payload=26ea6a5b
+tensor	blk.0.ffn_up.weight	Q1_0	2048x6144	54959808	1769472	payload=ce7604ea	blocks=98304	scales=a7f0ec50	row0=b514d4a9
+tensor	blk.1.attn_k.weight	Q1_0	2048x1024	56729280	294912	payload=17635e46	blocks=16384	scales=b2f27f27	row0=291daa53
+tensor	blk.1.attn_k_norm.weight	F32	128	57024192	512	payload=7acf6d61
+tensor	blk.1.attn_norm.weight	F32	2048	57024704	8192	payload=23507dfc
+tensor	blk.1.attn_output.weight	Q1_0	2048x2048	57032896	589824	payload=fa941e40	blocks=32768	scales=dc9b4d83	row0=672eccff
+tensor	blk.1.attn_q.weight	Q1_0	2048x2048	57622720	589824	payload=a53ef486	blocks=32768	scales=3751cdeb	row0=5c3a82c1
+tensor	blk.1.attn_q_norm.weight	F32	128	58212544	512	payload=d01de5c4
+tensor	blk.1.attn_v.weight	Q1_0	2048x1024	58213056	294912	payload=4570e640	blocks=16384	scales=604e4760	row0=43b02164
+tensor	blk.1.ffn_down.weight	Q1_0	6144x2048	58507968	1769472	payload=9c04d99f	blocks=98304	scales=469cb360	row0=e9abb803
+tensor	blk.1.ffn_gate.weight	Q1_0	2048x6144	60277440	1769472	payload=60e427a1	blocks=98304	scales=f6ef71a6	row0=b8e63833
+tensor	blk.1.ffn_norm.weight	F32	2048	62046912	8192	payload=2284e6ff
+tensor	blk.1.ffn_up.weight	Q1_0	2048x6144	62055104	1769472	payload=06eef39a	blocks=98304	scales=3923d261	row0=2af02f63
+tensor	blk.2.attn_k.weight	Q1_0	2048x1024	63824576	294912	payload=7a8e8b72	blocks=16384	scales=2dfb8692	row0=76609611
+tensor	blk.2.attn_k_norm.weight	F32	128	64119488	512	payload=6a79511d
+tensor	blk.2.attn_norm.weight	F32	2048	64120000	8192	payload=57834c8a
+tensor	blk.2.attn_output.weight	Q1_0	2048x2048	64128192	589824	payload=92a680e2	blocks=32768	scales=5ccb11e0	row0=8298852a
+tensor	blk.2.attn_q.weight	Q1_0	2048x2048	64718016	589824	payload=63709317	blocks=32768	scales=efc4a921	row0=19763435
+tensor	blk.2.attn_q_norm.weight	F32	128	65307840	512	payload=95fabc10
+tensor	blk.2.attn_v.weight	Q1_0	2048x1024	65308352	294912	payload=115760c9	blocks=16384	scales=e22047ce	row0=7eb9187e
+tensor	blk.2.ffn_down.weight	Q1_0	6144x2048	65603264	1769472	payload=c06216b2	blocks=98304	scales=908dee2b	row0=564bd07b
+tensor	blk.2.ffn_gate.weight	Q1_0	2048x6144	67372736	1769472	payload=cf60e6c8	blocks=98304	scales=c41a046c	row0=eb352a34
+tensor	blk.2.ffn_norm.weight	F32	2048	69142208	8192	payload=7464d614
+tensor	blk.2.ffn_up.weight	Q1_0	2048x6144	69150400	1769472	payload=4eb9ee97	blocks=98304	scales=c72be956	row0=0b1eaa6a
+tensor	blk.3.attn_k.weight	Q1_0	2048x1024	70919872	294912	payload=87823c5f	blocks=16384	scales=15b2b5c7	row0=7ac01376
+tensor	blk.3.attn_k_norm.weight	F32	128	71214784	512	payload=3eb77fab
+tensor	blk.3.attn_norm.weight	F32	2048	71215296	8192	payload=f1176dd9
+tensor	blk.3.attn_output.weight	Q1_0	2048x2048	71223488	589824	payload=da7cae1e	blocks=32768	scales=1f8aa6e6	row0=e32943c9
+tensor	blk.3.attn_q.weight	Q1_0	2048x2048	71813312	589824	payload=607dc065	blocks=32768	scales=82877814	row0=c5ddd2ba
+tensor	blk.3.attn_q_norm.weight	F32	128	72403136	512	payload=76c911c8
+tensor	blk.3.attn_v.weight	Q1_0	2048x1024	72403648	294912	payload=25b6b387	blocks=16384	scales=e1003413	row0=77c8830d
+tensor	blk.3.ffn_down.weight	Q1_0	6144x2048	72698560	1769472	payload=9c00f58c	blocks=98304	scales=b6f09a71	row0=72ffaa69
+tensor	blk.3.ffn_gate.weight	Q1_0	2048x6144	74468032	1769472	payload=9dab3630	blocks=98304	scales=845cc0e2	row0=89de345b
+tensor	blk.3.ffn_norm.weight	F32	2048	76237504	8192	payload=26747723
+tensor	blk.3.ffn_up.weight	Q1_0	2048x6144	76245696	1769472	payload=8b07158e	blocks=98304	scales=61987abf	row0=c4748492
+tensor	blk.4.attn_k.weight	Q1_0	2048x1024	78015168	294912	payload=523b0d15	blocks=16384	scales=b89cda16	row0=8a81ed12
+tensor	blk.4.attn_k_norm.weight	F32	128	78310080	512	payload=2147f19e
+tensor	blk.4.attn_norm.weight	F32	2048	78310592	8192	payload=ffa50106
+tensor	blk.4.attn_output.weight	Q1_0	2048x2048	78318784	589824	payload=a5c3e23d	blocks=32768	scales=c4e1beb6	row0=0582004a
+tensor	blk.4.attn_q.weight	Q1_0	2048x2048	78908608	589824	payload=ad4bb636	blocks=32768	scales=7ea2802f	row0=2ce3ca7e
+tensor	blk.4.attn_q_norm.weight	F32	128	79498432	512	payload=723168e4
+tensor	blk.4.attn_v.weight	Q1_0	2048x1024	79498944	294912	payload=bfbfdcea	blocks=16384	scales=5b94903c	row0=25465343
+tensor	blk.4.ffn_down.weight	Q1_0	6144x2048	79793856	1769472	payload=8649b7da	blocks=98304	scales=b393101c	row0=d0228471
+tensor	blk.4.ffn_gate.weight	Q1_0	2048x6144	81563328	1769472	payload=3dbb3be6	blocks=98304	scales=d9e1e195	row0=58fed7db
+tensor	blk.4.ffn_norm.weight	F32	2048	83332800	8192	payload=1f665f10
+tensor	blk.4.ffn_up.weight	Q1_0	2048x6144	83340992	1769472	payload=dd3edcfc	blocks=98304	scales=41812c94	row0=e0c93c74
+tensor	blk.5.attn_k.weight	Q1_0	2048x1024	85110464	294912	payload=8d175a20	blocks=16384	scales=4d5f90ed	row0=5a4b53e9
+tensor	blk.5.attn_k_norm.weight	F32	128	85405376	512	payload=38c822ce
+tensor	blk.5.attn_norm.weight	F32	2048	85405888	8192	payload=240768e9
+tensor	blk.5.attn_output.weight	Q1_0	2048x2048	85414080	589824	payload=c50f0b1f	blocks=32768	scales=489a2bb6	row0=51fdcbb8
+tensor	blk.5.attn_q.weight	Q1_0	2048x2048	86003904	589824	payload=12dfcbc9	blocks=32768	scales=8b1498ff	row0=95661e93
+tensor	blk.5.attn_q_norm.weight	F32	128	86593728	512	payload=db94a551
+tensor	blk.5.attn_v.weight	Q1_0	2048x1024	86594240	294912	payload=1d5fd874	blocks=16384	scales=2260acd5	row0=57b738cc
+tensor	blk.5.ffn_down.weight	Q1_0	6144x2048	86889152	1769472	payload=62b7cd9b	blocks=98304	scales=f615ffc3	row0=4e8f5b64
+tensor	blk.5.ffn_gate.weight	Q1_0	2048x6144	88658624	1769472	payload=11279d35	blocks=98304	scales=0cb82507	row0=90cfe390
+tensor	blk.5.ffn_norm.weight	F32	2048	90428096	8192	payload=ea2c458e
+tensor	blk.5.ffn_up.weight	Q1_0	2048x6144	90436288	1769472	payload=f7ee2b8c	blocks=98304	scales=30210642	row0=2ccdf57f
+tensor	blk.6.attn_k.weight	Q1_0	2048x1024	92205760	294912	payload=db424406	blocks=16384	scales=0333f301	row0=f8cb917c
+tensor	blk.6.attn_k_norm.weight	F32	128	92500672	512	payload=df9eb42e
+tensor	blk.6.attn_norm.weight	F32	2048	92501184	8192	payload=85b051d4
+tensor	blk.6.attn_output.weight	Q1_0	2048x2048	92509376	589824	payload=b0bef8c2	blocks=32768	scales=f6a930eb	row0=33a66349
+tensor	blk.6.attn_q.weight	Q1_0	2048x2048	93099200	589824	payload=7cae5ce8	blocks=32768	scales=6261ccec	row0=c08b68bb
+tensor	blk.6.attn_q_norm.weight	F32	128	93689024	512	payload=3534fd61
+tensor	blk.6.attn_v.weight	Q1_0	2048x1024	93689536	294912	payload=8e43ed56	blocks=16384	scales=4aab4993	row0=95114501
+tensor	blk.6.ffn_down.weight	Q1_0	6144x2048	93984448	1769472	payload=72ffc829	blocks=98304	scales=c110aee6	row0=c9edc4a1
+tensor	blk.6.ffn_gate.weight	Q1_0	2048x6144	95753920	1769472	payload=a4750031	blocks=98304	scales=e879ec4e	row0=2341383f
+tensor	blk.6.ffn_norm.weight	F32	2048	97523392	8192	payload=5c9fe4e8
+tensor	blk.6.ffn_up.weight	Q1_0	2048x6144	97531584	1769472	payload=5bd799e5	blocks=98304	scales=b08f1b4b	row0=0b1aec52
+tensor	blk.7.attn_k.weight	Q1_0	2048x1024	99301056	294912	payload=da57a07a	blocks=16384	scales=c50335ea	row0=4d54a695
+tensor	blk.7.attn_k_norm.weight	F32	128	99595968	512	payload=5122f543
+tensor	blk.7.attn_norm.weight	F32	2048	99596480	8192	payload=708a6aa0
+tensor	blk.7.attn_output.weight	Q1_0	2048x2048	99604672	589824	payload=04f77ab2	blocks=32768	scales=b4572676	row0=24a47500
+tensor	blk.7.attn_q.weight	Q1_0	2048x2048	100194496	589824	payload=03f3c1c6	blocks=32768	scales=96798c7e	row0=f5d74e43
+tensor	blk.7.attn_q_norm.weight	F32	128	100784320	512	payload=9f8a23ac
+tensor	blk.7.attn_v.weight	Q1_0	2048x1024	100784832	294912	payload=e897bf7c	blocks=16384	scales=aaec0de6	row0=5e9eb637
+tensor	blk.7.ffn_down.weight	Q1_0	6144x2048	101079744	1769472	payload=a9f31e90	blocks=98304	scales=6f7b828c	row0=04b12a28
+tensor	blk.7.ffn_gate.weight	Q1_0	2048x6144	102849216	1769472	payload=6761063c	blocks=98304	scales=4314f941	row0=c6b6a445
+tensor	blk.7.ffn_norm.weight	F32	2048	104618688	8192	payload=4a8da946
+tensor	blk.7.ffn_up.weight	Q1_0	2048x6144	104626880	1769472	payload=23f31a0a	blocks=98304	scales=9ca16829	row0=f7938755
+tensor	blk.8.attn_k.weight	Q1_0	2048x1024	106396352	294912	payload=5740e179	blocks=16384	scales=916762c0	row0=7e2dac0a
+tensor	blk.8.attn_k_norm.weight	F32	128	106691264	512	payload=9fcbb343
+tensor	blk.8.attn_norm.weight	F32	2048	106691776	8192	payload=dfd669f6
+tensor	blk.8.attn_output.weight	Q1_0	2048x2048	106699968	589824	payload=ae519d7d	blocks=32768	scales=d3d7b7cf	row0=acc0b8bc
+tensor	blk.8.attn_q.weight	Q1_0	2048x2048	107289792	589824	payload=36a8f1f0	blocks=32768	scales=af133cb1	row0=7c337787
+tensor	blk.8.attn_q_norm.weight	F32	128	107879616	512	payload=5800946c
+tensor	blk.8.attn_v.weight	Q1_0	2048x1024	107880128	294912	payload=7f2962d6	blocks=16384	scales=5aaa5c40	row0=0208ed87
+tensor	blk.8.ffn_down.weight	Q1_0	6144x2048	108175040	1769472	payload=cd512bc5	blocks=98304	scales=613093c3	row0=4623e1ca
+tensor	blk.8.ffn_gate.weight	Q1_0	2048x6144	109944512	1769472	payload=364062a1	blocks=98304	scales=17d1134a	row0=5dd1b9ca
+tensor	blk.8.ffn_norm.weight	F32	2048	111713984	8192	payload=3e8aa4c1
+tensor	blk.8.ffn_up.weight	Q1_0	2048x6144	111722176	1769472	payload=1c80e775	blocks=98304	scales=222618be	row0=5601c4a3
+tensor	blk.9.attn_k.weight	Q1_0	2048x1024	113491648	294912	payload=47482e59	blocks=16384	scales=7786d3ce	row0=12fee83e
+tensor	blk.9.attn_k_norm.weight	F32	128	113786560	512	payload=357953b3
+tensor	blk.9.attn_norm.weight	F32	2048	113787072	8192	payload=765d94cb
+tensor	blk.9.attn_output.weight	Q1_0	2048x2048	113795264	589824	payload=bf0bfe9e	blocks=32768	scales=5dbd861f	row0=ac865232
+tensor	blk.9.attn_q.weight	Q1_0	2048x2048	114385088	589824	payload=e8e5d09f	blocks=32768	scales=4f7a798a	row0=cfec18d8
+tensor	blk.9.attn_q_norm.weight	F32	128	114974912	512	payload=1ac72f45
+tensor	blk.9.attn_v.weight	Q1_0	2048x1024	114975424	294912	payload=d8eca3ae	blocks=16384	scales=88e49227	row0=e63c17e9
+tensor	blk.9.ffn_down.weight	Q1_0	6144x2048	115270336	1769472	payload=0fae6881	blocks=98304	scales=ff91a8c1	row0=344ba69d
+tensor	blk.9.ffn_gate.weight	Q1_0	2048x6144	117039808	1769472	payload=d72e2817	blocks=98304	scales=7c47c266	row0=21cdcba9
+tensor	blk.9.ffn_norm.weight	F32	2048	118809280	8192	payload=62e37d3f
+tensor	blk.9.ffn_up.weight	Q1_0	2048x6144	118817472	1769472	payload=f2b9ea11	blocks=98304	scales=c026e5c3	row0=d22b0cc7
+tensor	blk.10.attn_k.weight	Q1_0	2048x1024	120586944	294912	payload=84ce89da	blocks=16384	scales=d953ec46	row0=9df31274
+tensor	blk.10.attn_k_norm.weight	F32	128	120881856	512	payload=ab74d4f1
+tensor	blk.10.attn_norm.weight	F32	2048	120882368	8192	payload=dc67f81e
+tensor	blk.10.attn_output.weight	Q1_0	2048x2048	120890560	589824	payload=30f2e00a	blocks=32768	scales=2faf1055	row0=4012c6e4
+tensor	blk.10.attn_q.weight	Q1_0	2048x2048	121480384	589824	payload=cabce585	blocks=32768	scales=74bf4f52	row0=4a4ddf7b
+tensor	blk.10.attn_q_norm.weight	F32	128	122070208	512	payload=2527e44a
+tensor	blk.10.attn_v.weight	Q1_0	2048x1024	122070720	294912	payload=e2c0129f	blocks=16384	scales=36442004	row0=a557b712
+tensor	blk.10.ffn_down.weight	Q1_0	6144x2048	122365632	1769472	payload=11eaeddc	blocks=98304	scales=eaa64500	row0=cd8c2024
+tensor	blk.10.ffn_gate.weight	Q1_0	2048x6144	124135104	1769472	payload=1d9327bf	blocks=98304	scales=9ccef3f5	row0=bc33d00b
+tensor	blk.10.ffn_norm.weight	F32	2048	125904576	8192	payload=c7788882
+tensor	blk.10.ffn_up.weight	Q1_0	2048x6144	125912768	1769472	payload=29db64c8	blocks=98304	scales=f02fba0a	row0=6a83a9d0
+tensor	blk.11.attn_k.weight	Q1_0	2048x1024	127682240	294912	payload=d0dc7b9e	blocks=16384	scales=38cac4d2	row0=dd9c083b
+tensor	blk.11.attn_k_norm.weight	F32	128	127977152	512	payload=5a66968d
+tensor	blk.11.attn_norm.weight	F32	2048	127977664	8192	payload=14536d08
+tensor	blk.11.attn_output.weight	Q1_0	2048x2048	127985856	589824	payload=4038ddd1	blocks=32768	scales=59a1e93f	row0=5758cc41
+tensor	blk.11.attn_q.weight	Q1_0	2048x2048	128575680	589824	payload=f3161f7b	blocks=32768	scales=fca06df8	row0=c704041f
+tensor	blk.11.attn_q_norm.weight	F32	128	129165504	512	payload=80e941f0
+tensor	blk.11.attn_v.weight	Q1_0	2048x1024	129166016	294912	payload=79d29451	blocks=16384	scales=56299b93	row0=224a60b2
+tensor	blk.11.ffn_down.weight	Q1_0	6144x2048	129460928	1769472	payload=cf3a52c5	blocks=98304	scales=76b7c1e6	row0=104d6fca
+tensor	blk.11.ffn_gate.weight	Q1_0	2048x6144	131230400	1769472	payload=dc485934	blocks=98304	scales=c696e8a5	row0=53555ebb
+tensor	blk.11.ffn_norm.weight	F32	2048	132999872	8192	payload=db589d5b
+tensor	blk.11.ffn_up.weight	Q1_0	2048x6144	133008064	1769472	payload=4306106f	blocks=98304	scales=aff81ff6	row0=591ecd9e
+tensor	blk.12.attn_k.weight	Q1_0	2048x1024	134777536	294912	payload=efdaa9bf	blocks=16384	scales=2d0e1e21	row0=8d4dc08c
+tensor	blk.12.attn_k_norm.weight	F32	128	135072448	512	payload=cf0a6728
+tensor	blk.12.attn_norm.weight	F32	2048	135072960	8192	payload=9fcd8615
+tensor	blk.12.attn_output.weight	Q1_0	2048x2048	135081152	589824	payload=64c62b13	blocks=32768	scales=f319ce86	row0=1483c259
+tensor	blk.12.attn_q.weight	Q1_0	2048x2048	135670976	589824	payload=5c995607	blocks=32768	scales=6113caf4	row0=03eedc88
+tensor	blk.12.attn_q_norm.weight	F32	128	136260800	512	payload=08858c16
+tensor	blk.12.attn_v.weight	Q1_0	2048x1024	136261312	294912	payload=4f84020c	blocks=16384	scales=544d11b3	row0=c320f4aa
+tensor	blk.12.ffn_down.weight	Q1_0	6144x2048	136556224	1769472	payload=9baf129c	blocks=98304	scales=eb780229	row0=02f6cca8
+tensor	blk.12.ffn_gate.weight	Q1_0	2048x6144	138325696	1769472	payload=7181839d	blocks=98304	scales=ad5231de	row0=3b4fb4a9
+tensor	blk.12.ffn_norm.weight	F32	2048	140095168	8192	payload=51a15e0c
+tensor	blk.12.ffn_up.weight	Q1_0	2048x6144	140103360	1769472	payload=da053a05	blocks=98304	scales=5d8b2c4b	row0=169ee336
+tensor	blk.13.attn_k.weight	Q1_0	2048x1024	141872832	294912	payload=7a20f92c	blocks=16384	scales=fe5627a9	row0=33e5d5f3
+tensor	blk.13.attn_k_norm.weight	F32	128	142167744	512	payload=1c45d25e
+tensor	blk.13.attn_norm.weight	F32	2048	142168256	8192	payload=be30b0fb
+tensor	blk.13.attn_output.weight	Q1_0	2048x2048	142176448	589824	payload=d978ac0d	blocks=32768	scales=94b74235	row0=9ee5f0dd
+tensor	blk.13.attn_q.weight	Q1_0	2048x2048	142766272	589824	payload=cd9749e6	blocks=32768	scales=86468b19	row0=801b025c
+tensor	blk.13.attn_q_norm.weight	F32	128	143356096	512	payload=30399f1e
+tensor	blk.13.attn_v.weight	Q1_0	2048x1024	143356608	294912	payload=4fb4c053	blocks=16384	scales=4bc67da7	row0=0d0761fa
+tensor	blk.13.ffn_down.weight	Q1_0	6144x2048	143651520	1769472	payload=9ac430b1	blocks=98304	scales=cc131076	row0=d84d7c02
+tensor	blk.13.ffn_gate.weight	Q1_0	2048x6144	145420992	1769472	payload=50cbc5d9	blocks=98304	scales=03ebe26a	row0=4792ac0b
+tensor	blk.13.ffn_norm.weight	F32	2048	147190464	8192	payload=95282a35
+tensor	blk.13.ffn_up.weight	Q1_0	2048x6144	147198656	1769472	payload=a354fec0	blocks=98304	scales=52350259	row0=1b2de276
+tensor	blk.14.attn_k.weight	Q1_0	2048x1024	148968128	294912	payload=f7e21fef	blocks=16384	scales=b0c60b31	row0=5852c0f5
+tensor	blk.14.attn_k_norm.weight	F32	128	149263040	512	payload=b6bed9b5
+tensor	blk.14.attn_norm.weight	F32	2048	149263552	8192	payload=09491568
+tensor	blk.14.attn_output.weight	Q1_0	2048x2048	149271744	589824	payload=2b9526e6	blocks=32768	scales=bef95f2a	row0=cb60ae16
+tensor	blk.14.attn_q.weight	Q1_0	2048x2048	149861568	589824	payload=8b081892	blocks=32768	scales=10115c02	row0=4df69d8f
+tensor	blk.14.attn_q_norm.weight	F32	128	150451392	512	payload=237334ab
+tensor	blk.14.attn_v.weight	Q1_0	2048x1024	150451904	294912	payload=056b8e8e	blocks=16384	scales=604f3a11	row0=4e06faa3
+tensor	blk.14.ffn_down.weight	Q1_0	6144x2048	150746816	1769472	payload=f0e7cacf	blocks=98304	scales=5221fb19	row0=ab6a7219
+tensor	blk.14.ffn_gate.weight	Q1_0	2048x6144	152516288	1769472	payload=99ed87c4	blocks=98304	scales=c2406fce	row0=54f146e9
+tensor	blk.14.ffn_norm.weight	F32	2048	154285760	8192	payload=dbcab75b
+tensor	blk.14.ffn_up.weight	Q1_0	2048x6144	154293952	1769472	payload=30b10663	blocks=98304	scales=c2ab94e2	row0=aebf5556
+tensor	blk.15.attn_k.weight	Q1_0	2048x1024	156063424	294912	payload=96176198	blocks=16384	scales=2b799274	row0=93674932
+tensor	blk.15.attn_k_norm.weight	F32	128	156358336	512	payload=c942c970
+tensor	blk.15.attn_norm.weight	F32	2048	156358848	8192	payload=341dc902
+tensor	blk.15.attn_output.weight	Q1_0	2048x2048	156367040	589824	payload=2ec7d83c	blocks=32768	scales=f03f9177	row0=a72dc733
+tensor	blk.15.attn_q.weight	Q1_0	2048x2048	156956864	589824	payload=87e96534	blocks=32768	scales=e145d4a7	row0=3daaaaf6
+tensor	blk.15.attn_q_norm.weight	F32	128	157546688	512	payload=a72fbdbb
+tensor	blk.15.attn_v.weight	Q1_0	2048x1024	157547200	294912	payload=b5ad9752	blocks=16384	scales=97ead404	row0=67d975f7
+tensor	blk.15.ffn_down.weight	Q1_0	6144x2048	157842112	1769472	payload=467bd288	blocks=98304	scales=73e4eb28	row0=519165b7
+tensor	blk.15.ffn_gate.weight	Q1_0	2048x6144	159611584	1769472	payload=d7e77e93	blocks=98304	scales=ca42ca6b	row0=f8d84bd6
+tensor	blk.15.ffn_norm.weight	F32	2048	161381056	8192	payload=9149e757
+tensor	blk.15.ffn_up.weight	Q1_0	2048x6144	161389248	1769472	payload=3a9119a3	blocks=98304	scales=ee4e69f6	row0=629c1f82
+tensor	blk.16.attn_k.weight	Q1_0	2048x1024	163158720	294912	payload=16349ab8	blocks=16384	scales=53db6156	row0=bd88d9b5
+tensor	blk.16.attn_k_norm.weight	F32	128	163453632	512	payload=1317ce36
+tensor	blk.16.attn_norm.weight	F32	2048	163454144	8192	payload=77091cf8
+tensor	blk.16.attn_output.weight	Q1_0	2048x2048	163462336	589824	payload=8c76fc58	blocks=32768	scales=1fa94e9e	row0=b67de198
+tensor	blk.16.attn_q.weight	Q1_0	2048x2048	164052160	589824	payload=e0199e36	blocks=32768	scales=bdf5aa56	row0=9bc2c120
+tensor	blk.16.attn_q_norm.weight	F32	128	164641984	512	payload=f7ef8930
+tensor	blk.16.attn_v.weight	Q1_0	2048x1024	164642496	294912	payload=5e07389f	blocks=16384	scales=390934b3	row0=18cae751
+tensor	blk.16.ffn_down.weight	Q1_0	6144x2048	164937408	1769472	payload=463317f7	blocks=98304	scales=61e68cf0	row0=2fe2011e
+tensor	blk.16.ffn_gate.weight	Q1_0	2048x6144	166706880	1769472	payload=34222fd3	blocks=98304	scales=451870b6	row0=508ca4e0
+tensor	blk.16.ffn_norm.weight	F32	2048	168476352	8192	payload=487c5b4c
+tensor	blk.16.ffn_up.weight	Q1_0	2048x6144	168484544	1769472	payload=5b5c17b2	blocks=98304	scales=c9a47047	row0=f0e927a2
+tensor	blk.17.attn_k.weight	Q1_0	2048x1024	170254016	294912	payload=ed749f24	blocks=16384	scales=333a53d6	row0=45b3b733
+tensor	blk.17.attn_k_norm.weight	F32	128	170548928	512	payload=ad075490
+tensor	blk.17.attn_norm.weight	F32	2048	170549440	8192	payload=105c2bf9
+tensor	blk.17.attn_output.weight	Q1_0	2048x2048	170557632	589824	payload=6080bcb5	blocks=32768	scales=5f85da0b	row0=5575a77a
+tensor	blk.17.attn_q.weight	Q1_0	2048x2048	171147456	589824	payload=63714ce3	blocks=32768	scales=b3f58c34	row0=a2bd6733
+tensor	blk.17.attn_q_norm.weight	F32	128	171737280	512	payload=59863628
+tensor	blk.17.attn_v.weight	Q1_0	2048x1024	171737792	294912	payload=16833241	blocks=16384	scales=1ea91401	row0=d6b0089f
+tensor	blk.17.ffn_down.weight	Q1_0	6144x2048	172032704	1769472	payload=3a29c7d5	blocks=98304	scales=2055170f	row0=daf49805
+tensor	blk.17.ffn_gate.weight	Q1_0	2048x6144	173802176	1769472	payload=8b2d812b	blocks=98304	scales=591c666f	row0=c97ecbc2
+tensor	blk.17.ffn_norm.weight	F32	2048	175571648	8192	payload=5758f8f4
+tensor	blk.17.ffn_up.weight	Q1_0	2048x6144	175579840	1769472	payload=af0d51ba	blocks=98304	scales=c36b8d8d	row0=e14ecaed
+tensor	blk.18.attn_k.weight	Q1_0	2048x1024	177349312	294912	payload=8c72566f	blocks=16384	scales=0b8d06bd	row0=ad8c52f9
+tensor	blk.18.attn_k_norm.weight	F32	128	177644224	512	payload=e90414f3
+tensor	blk.18.attn_norm.weight	F32	2048	177644736	8192	payload=b6c26c43
+tensor	blk.18.attn_output.weight	Q1_0	2048x2048	177652928	589824	payload=39887207	blocks=32768	scales=602e7f1b	row0=01ab101b
+tensor	blk.18.attn_q.weight	Q1_0	2048x2048	178242752	589824	payload=85322fb6	blocks=32768	scales=c2d4245f	row0=d480c4f1
+tensor	blk.18.attn_q_norm.weight	F32	128	178832576	512	payload=5aec25ed
+tensor	blk.18.attn_v.weight	Q1_0	2048x1024	178833088	294912	payload=404a7f8c	blocks=16384	scales=99116014	row0=507e29c9
+tensor	blk.18.ffn_down.weight	Q1_0	6144x2048	179128000	1769472	payload=c016512c	blocks=98304	scales=de7a6bfa	row0=1d44d457
+tensor	blk.18.ffn_gate.weight	Q1_0	2048x6144	180897472	1769472	payload=50d68ead	blocks=98304	scales=a8cb1125	row0=a4ff85af
+tensor	blk.18.ffn_norm.weight	F32	2048	182666944	8192	payload=032fd264
+tensor	blk.18.ffn_up.weight	Q1_0	2048x6144	182675136	1769472	payload=e77f71a0	blocks=98304	scales=ea2d8489	row0=f467f8b5
+tensor	blk.19.attn_k.weight	Q1_0	2048x1024	184444608	294912	payload=771148e9	blocks=16384	scales=a3734e84	row0=35c85fd8
+tensor	blk.19.attn_k_norm.weight	F32	128	184739520	512	payload=1c81bd34
+tensor	blk.19.attn_norm.weight	F32	2048	184740032	8192	payload=483f1a8a
+tensor	blk.19.attn_output.weight	Q1_0	2048x2048	184748224	589824	payload=8c2c2848	blocks=32768	scales=9d4659d2	row0=2c617749
+tensor	blk.19.attn_q.weight	Q1_0	2048x2048	185338048	589824	payload=03913d70	blocks=32768	scales=000cd9b4	row0=9a979355
+tensor	blk.19.attn_q_norm.weight	F32	128	185927872	512	payload=0b8f7a08
+tensor	blk.19.attn_v.weight	Q1_0	2048x1024	185928384	294912	payload=1ea218d6	blocks=16384	scales=8151e50b	row0=5c19c4f9
+tensor	blk.19.ffn_down.weight	Q1_0	6144x2048	186223296	1769472	payload=8c2af854	blocks=98304	scales=2cde009b	row0=20fd974b
+tensor	blk.19.ffn_gate.weight	Q1_0	2048x6144	187992768	1769472	payload=151195fa	blocks=98304	scales=4c3650c4	row0=f0a46c2d
+tensor	blk.19.ffn_norm.weight	F32	2048	189762240	8192	payload=1b171c0b
+tensor	blk.19.ffn_up.weight	Q1_0	2048x6144	189770432	1769472	payload=4b1c624f	blocks=98304	scales=1d9c9608	row0=2a0e3c08
+tensor	blk.20.attn_k.weight	Q1_0	2048x1024	191539904	294912	payload=e8e181cb	blocks=16384	scales=d396328a	row0=52882021
+tensor	blk.20.attn_k_norm.weight	F32	128	191834816	512	payload=16b84263
+tensor	blk.20.attn_norm.weight	F32	2048	191835328	8192	payload=450c3caf
+tensor	blk.20.attn_output.weight	Q1_0	2048x2048	191843520	589824	payload=3bb93040	blocks=32768	scales=9c580767	row0=6e53832c
+tensor	blk.20.attn_q.weight	Q1_0	2048x2048	192433344	589824	payload=8adf5264	blocks=32768	scales=52bdc15e	row0=b0f45a87
+tensor	blk.20.attn_q_norm.weight	F32	128	193023168	512	payload=a71e8d9e
+tensor	blk.20.attn_v.weight	Q1_0	2048x1024	193023680	294912	payload=6307e52e	blocks=16384	scales=9819acb1	row0=0ead07b0
+tensor	blk.20.ffn_down.weight	Q1_0	6144x2048	193318592	1769472	payload=64cea927	blocks=98304	scales=d72bb584	row0=1f531c91
+tensor	blk.20.ffn_gate.weight	Q1_0	2048x6144	195088064	1769472	payload=a56094c0	blocks=98304	scales=fe04a391	row0=d42e9529
+tensor	blk.20.ffn_norm.weight	F32	2048	196857536	8192	payload=0195bc4e
+tensor	blk.20.ffn_up.weight	Q1_0	2048x6144	196865728	1769472	payload=2c7c7b92	blocks=98304	scales=e9ae9fcf	row0=f2a8ee2b
+tensor	blk.21.attn_k.weight	Q1_0	2048x1024	198635200	294912	payload=c86875f2	blocks=16384	scales=9969deeb	row0=aa554009
+tensor	blk.21.attn_k_norm.weight	F32	128	198930112	512	payload=d74fb152
+tensor	blk.21.attn_norm.weight	F32	2048	198930624	8192	payload=d2a8a999
+tensor	blk.21.attn_output.weight	Q1_0	2048x2048	198938816	589824	payload=584477fb	blocks=32768	scales=9e3dd02c	row0=b0b5c7ad
+tensor	blk.21.attn_q.weight	Q1_0	2048x2048	199528640	589824	payload=b9590e8d	blocks=32768	scales=f93a22c1	row0=b635171c
+tensor	blk.21.attn_q_norm.weight	F32	128	200118464	512	payload=1e019641
+tensor	blk.21.attn_v.weight	Q1_0	2048x1024	200118976	294912	payload=4ddf6ede	blocks=16384	scales=326b2f55	row0=b46d5697
+tensor	blk.21.ffn_down.weight	Q1_0	6144x2048	200413888	1769472	payload=0a1a26e2	blocks=98304	scales=16c8d140	row0=bca0ff45
+tensor	blk.21.ffn_gate.weight	Q1_0	2048x6144	202183360	1769472	payload=c25aefc5	blocks=98304	scales=661408fe	row0=d5fa9619
+tensor	blk.21.ffn_norm.weight	F32	2048	203952832	8192	payload=60bc812a
+tensor	blk.21.ffn_up.weight	Q1_0	2048x6144	203961024	1769472	payload=91fdab6b	blocks=98304	scales=4e92d53b	row0=7cfe0caf
+tensor	blk.22.attn_k.weight	Q1_0	2048x1024	205730496	294912	payload=683a502e	blocks=16384	scales=468dec22	row0=5ad94de2
+tensor	blk.22.attn_k_norm.weight	F32	128	206025408	512	payload=7e9d11d3
+tensor	blk.22.attn_norm.weight	F32	2048	206025920	8192	payload=d073ca8b
+tensor	blk.22.attn_output.weight	Q1_0	2048x2048	206034112	589824	payload=f6677fdb	blocks=32768	scales=dde80edd	row0=dd62dbc9
+tensor	blk.22.attn_q.weight	Q1_0	2048x2048	206623936	589824	payload=f8938bb9	blocks=32768	scales=533605cd	row0=517bceee
+tensor	blk.22.attn_q_norm.weight	F32	128	207213760	512	payload=5943ef19
+tensor	blk.22.attn_v.weight	Q1_0	2048x1024	207214272	294912	payload=80ecbf51	blocks=16384	scales=c09f64fe	row0=fda9b30f
+tensor	blk.22.ffn_down.weight	Q1_0	6144x2048	207509184	1769472	payload=2028f9ea	blocks=98304	scales=99de96f2	row0=8ae844d9
+tensor	blk.22.ffn_gate.weight	Q1_0	2048x6144	209278656	1769472	payload=1ec53304	blocks=98304	scales=2880f5bd	row0=d0c8693b
+tensor	blk.22.ffn_norm.weight	F32	2048	211048128	8192	payload=a18f1fc2
+tensor	blk.22.ffn_up.weight	Q1_0	2048x6144	211056320	1769472	payload=8d7feba4	blocks=98304	scales=370b7d94	row0=7e85b0d4
+tensor	blk.23.attn_k.weight	Q1_0	2048x1024	212825792	294912	payload=8d68a46f	blocks=16384	scales=07961a78	row0=d27a7c47
+tensor	blk.23.attn_k_norm.weight	F32	128	213120704	512	payload=6acaa962
+tensor	blk.23.attn_norm.weight	F32	2048	213121216	8192	payload=109c4559
+tensor	blk.23.attn_output.weight	Q1_0	2048x2048	213129408	589824	payload=20f84718	blocks=32768	scales=7bdf9567	row0=beea3151
+tensor	blk.23.attn_q.weight	Q1_0	2048x2048	213719232	589824	payload=7b5a3cd4	blocks=32768	scales=ad9a6df4	row0=9dd9904e
+tensor	blk.23.attn_q_norm.weight	F32	128	214309056	512	payload=b61f2895
+tensor	blk.23.attn_v.weight	Q1_0	2048x1024	214309568	294912	payload=93782de0	blocks=16384	scales=d14afc37	row0=da48d590
+tensor	blk.23.ffn_down.weight	Q1_0	6144x2048	214604480	1769472	payload=aa921b2d	blocks=98304	scales=6122a5b4	row0=0c27a030
+tensor	blk.23.ffn_gate.weight	Q1_0	2048x6144	216373952	1769472	payload=dd6315aa	blocks=98304	scales=d7f168c7	row0=f0028905
+tensor	blk.23.ffn_norm.weight	F32	2048	218143424	8192	payload=d9bd7c5a
+tensor	blk.23.ffn_up.weight	Q1_0	2048x6144	218151616	1769472	payload=fa752ab4	blocks=98304	scales=70d00346	row0=1b4bdc7b
+tensor	blk.24.attn_k.weight	Q1_0	2048x1024	219921088	294912	payload=965b410d	blocks=16384	scales=a1d226a6	row0=3ffe9dd2
+tensor	blk.24.attn_k_norm.weight	F32	128	220216000	512	payload=cf98e15b
+tensor	blk.24.attn_norm.weight	F32	2048	220216512	8192	payload=ca4f629d
+tensor	blk.24.attn_output.weight	Q1_0	2048x2048	220224704	589824	payload=f827f94b	blocks=32768	scales=d39d2b45	row0=c7665f3c
+tensor	blk.24.attn_q.weight	Q1_0	2048x2048	220814528	589824	payload=26d0f2d2	blocks=32768	scales=0c88bb54	row0=4724fa7e
+tensor	blk.24.attn_q_norm.weight	F32	128	221404352	512	payload=deabe0d2
+tensor	blk.24.attn_v.weight	Q1_0	2048x1024	221404864	294912	payload=7f7cfa94	blocks=16384	scales=f8520897	row0=6b6361ea
+tensor	blk.24.ffn_down.weight	Q1_0	6144x2048	221699776	1769472	payload=f1608a19	blocks=98304	scales=6426ba3a	row0=19e6ddbd
+tensor	blk.24.ffn_gate.weight	Q1_0	2048x6144	223469248	1769472	payload=d48ca38e	blocks=98304	scales=a07f058e	row0=e61c475d
+tensor	blk.24.ffn_norm.weight	F32	2048	225238720	8192	payload=fcbc38f1
+tensor	blk.24.ffn_up.weight	Q1_0	2048x6144	225246912	1769472	payload=6da52546	blocks=98304	scales=9024d9ca	row0=04a099a3
+tensor	blk.25.attn_k.weight	Q1_0	2048x1024	227016384	294912	payload=ba1c1bc2	blocks=16384	scales=34107491	row0=d41d6fbc
+tensor	blk.25.attn_k_norm.weight	F32	128	227311296	512	payload=0cceddad
+tensor	blk.25.attn_norm.weight	F32	2048	227311808	8192	payload=854be793
+tensor	blk.25.attn_output.weight	Q1_0	2048x2048	227320000	589824	payload=83124629	blocks=32768	scales=b0c836a4	row0=abca6f6f
+tensor	blk.25.attn_q.weight	Q1_0	2048x2048	227909824	589824	payload=8d47b862	blocks=32768	scales=90117a3c	row0=4bd15679
+tensor	blk.25.attn_q_norm.weight	F32	128	228499648	512	payload=ac914e8a
+tensor	blk.25.attn_v.weight	Q1_0	2048x1024	228500160	294912	payload=0c4674e5	blocks=16384	scales=c61df34f	row0=41399aa2
+tensor	blk.25.ffn_down.weight	Q1_0	6144x2048	228795072	1769472	payload=9e442ff8	blocks=98304	scales=6f1a66f9	row0=3e8e200d
+tensor	blk.25.ffn_gate.weight	Q1_0	2048x6144	230564544	1769472	payload=5cc22d29	blocks=98304	scales=3a4fed16	row0=7044e4a3
+tensor	blk.25.ffn_norm.weight	F32	2048	232334016	8192	payload=8823f419
+tensor	blk.25.ffn_up.weight	Q1_0	2048x6144	232342208	1769472	payload=c22703ae	blocks=98304	scales=4f61551c	row0=8c8a2970
+tensor	blk.26.attn_k.weight	Q1_0	2048x1024	234111680	294912	payload=c9ada83f	blocks=16384	scales=8f79ed4d	row0=67bb9025
+tensor	blk.26.attn_k_norm.weight	F32	128	234406592	512	payload=7f3fd3f3
+tensor	blk.26.attn_norm.weight	F32	2048	234407104	8192	payload=11881b28
+tensor	blk.26.attn_output.weight	Q1_0	2048x2048	234415296	589824	payload=8036c5f4	blocks=32768	scales=bc1f72fe	row0=5b7e1c10
+tensor	blk.26.attn_q.weight	Q1_0	2048x2048	235005120	589824	payload=bb264cb0	blocks=32768	scales=b01d0d64	row0=45316a59
+tensor	blk.26.attn_q_norm.weight	F32	128	235594944	512	payload=6b842bf6
+tensor	blk.26.attn_v.weight	Q1_0	2048x1024	235595456	294912	payload=02ec0c1b	blocks=16384	scales=bd006ae9	row0=711a3af7
+tensor	blk.26.ffn_down.weight	Q1_0	6144x2048	235890368	1769472	payload=045095f7	blocks=98304	scales=0321f4d3	row0=cf242302
+tensor	blk.26.ffn_gate.weight	Q1_0	2048x6144	237659840	1769472	payload=771cd1af	blocks=98304	scales=30e43f5f	row0=a5484de1
+tensor	blk.26.ffn_norm.weight	F32	2048	239429312	8192	payload=c382cfb0
+tensor	blk.26.ffn_up.weight	Q1_0	2048x6144	239437504	1769472	payload=11367cdc	blocks=98304	scales=4b39803e	row0=b85228ac
+tensor	blk.27.attn_k.weight	Q1_0	2048x1024	241206976	294912	payload=b03d3a7e	blocks=16384	scales=20e5d169	row0=4f1c5011
+tensor	blk.27.attn_k_norm.weight	F32	128	241501888	512	payload=6cf550de
+tensor	blk.27.attn_norm.weight	F32	2048	241502400	8192	payload=5f4efb50
+tensor	blk.27.attn_output.weight	Q1_0	2048x2048	241510592	589824	payload=1eb16c20	blocks=32768	scales=721eb8be	row0=e7e516f4
+tensor	blk.27.attn_q.weight	Q1_0	2048x2048	242100416	589824	payload=e893552b	blocks=32768	scales=f6d05d6d	row0=ddbaffb1
+tensor	blk.27.attn_q_norm.weight	F32	128	242690240	512	payload=8af15c60
+tensor	blk.27.attn_v.weight	Q1_0	2048x1024	242690752	294912	payload=d911f03f	blocks=16384	scales=b345abbc	row0=b382ad87
+tensor	blk.27.ffn_down.weight	Q1_0	6144x2048	242985664	1769472	payload=f0621b00	blocks=98304	scales=67e3b323	row0=a5bb2593
+tensor	blk.27.ffn_gate.weight	Q1_0	2048x6144	244755136	1769472	payload=13e90eec	blocks=98304	scales=0cac13a3	row0=047d05ba
+tensor	blk.27.ffn_norm.weight	F32	2048	246524608	8192	payload=393d7595
+tensor	blk.27.ffn_up.weight	Q1_0	2048x6144	246532800	1769472	payload=99c6098a	blocks=98304	scales=e93702d1	row0=4455fbf5

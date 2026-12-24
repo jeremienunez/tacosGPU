@@ -1,0 +1,65 @@
+name: Real model import
+# The 248 MB model is fetched only when the reader, the test, the manifest or
+# these scripts change. Keep both lists of paths identical.
+on:
+  push:
+    branches: [main]
+    paths:
+      - crates/tacosgpu-core/src/gguf/**
+      - crates/tacosgpu-core/src/q1.rs
+      - crates/tacosgpu-core/tests/model.rs
+      - fixtures/bonsai-1.7b/**
+      - scripts/fetch_pinned_model.sh
+      - scripts/fetch_reference_reader.sh
+      - scripts/model_reference.py
+      - .github/workflows/model.yml
+  pull_request:
+    paths:
+      - crates/tacosgpu-core/src/gguf/**
+      - crates/tacosgpu-core/src/q1.rs
+      - crates/tacosgpu-core/tests/model.rs
+      - fixtures/bonsai-1.7b/**
+      - scripts/fetch_pinned_model.sh
+      - scripts/fetch_reference_reader.sh
+      - scripts/model_reference.py
+      - .github/workflows/model.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  g01:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: rustc --version && cargo --version && python3 --version
+      - name: Fetch the pinned model and tokenizer, checked by size and SHA-256
+        run: bash scripts/fetch_pinned_model.sh "$RUNNER_TEMP/bonsai"
+      - name: Fetch and install the reference reader
+        run: |
+          bash scripts/fetch_reference_reader.sh "$RUNNER_TEMP/llama"
+          python3 -m pip install --quiet numpy==2.3.5 "$RUNNER_TEMP/llama/gguf-py"
+      - name: A second fetch reuses the verified files and the installed reader
+        run: |
+          mkdir "$RUNNER_TEMP/no-download"
+          printf '#!/bin/sh\necho "no download expected" >&2\nexit 1\n' > "$RUNNER_TEMP/no-download/curl"
+          chmod +x "$RUNNER_TEMP/no-download/curl"
+          PATH="$RUNNER_TEMP/no-download:$PATH" bash scripts/fetch_pinned_model.sh "$RUNNER_TEMP/bonsai"
+          bash scripts/fetch_reference_reader.sh "$RUNNER_TEMP/llama"
+      - name: Rebuild the reference manifest and compare it with the committed one
+        run: >-
+          python3 scripts/model_reference.py "$RUNNER_TEMP/bonsai"
+          --check fixtures/bonsai-1.7b/reference_directory.tsv
+      - name: G01 asked to run without the file must fail
+        run: "! cargo test --release --locked --offline -p tacosgpu-core --test model -- --ignored"
+      - name: G01 on the pinned file
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-core --test model -- --ignored
