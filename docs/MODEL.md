@@ -35,11 +35,14 @@ blocks of 128 weights in 18 bytes.
 [fetch_reference_reader.sh](../scripts/fetch_reference_reader.sh) fetches it.
 A directory fetched earlier is reused only if it is at that revision with
 `gguf-py` unmodified: an edited, deleted, added or staged file stops the
-script, which changes nothing and leaves the repair to you.
+script, which changes nothing and leaves the repair to you. So does a file of
+`gguf-py` that Git was told to leave out of its comparisons
+(`assume-unchanged`, `skip-worktree`), because an edit behind such a mark
+would not show.
 
-It is a reader, not a runtime: it does not generate text. Running the model in
-llama.cpp to obtain reference tokens and logits is a separate, open item of
-[TG-002](../TODO.md).
+It is a reader, not a runtime: it does not generate text. The runtime of
+llama.cpp, at the same revision, is run separately to obtain reference tokens
+and logits: see the [reference run](REFERENCE.md).
 
 ## What the file contains
 
@@ -117,7 +120,10 @@ ignored, not as passed. Asked to run without the file, it fails.
 - No inference, no logits, no generated token.
 - Only the first row of each Q1_0 tensor is decoded as numbers; the rest of
   each payload is compared by checksum.
-- No reference runtime has been run, and no device has been measured.
+- No device has been measured.
+- G01 runs no reference runtime. llama.cpp is run on the same file by a
+  separate workflow, described in the [reference run](REFERENCE.md); nothing
+  in Rust is compared with its tokens and logits yet.
 
 ## Licence as published
 

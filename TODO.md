@@ -1,6 +1,6 @@
 # TacosGPU — executable backlog
 
-Last reviewed: 2026-12-23. Priority is an end-to-end reference model on low-end ARM,
+Last reviewed: 2026-12-24. Priority is an end-to-end reference model on low-end ARM,
 then measured optimizations and browser/mobile portability. The [PO](docs/PO.md)
 owns requirements; the [BDD matrix](docs/BDD.md) owns acceptance status.
 Completed boxes mean evidence exists, not that the whole sprint is delivered.
@@ -54,27 +54,45 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   the feature branch, then merge the feature into `main`: merged by the owner
   as `b95dacd`, [CI on main](https://github.com/jeremienunez/tacosGPU/actions/runs/51456720767) green.
 
-### TG-002 · Reproducible model / licensing / baseline (S0, first slice in [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5))
+### TG-002 · Reproducible model / licensing / baseline (S0, first slice merged, [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); second slice proposed, [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7))
 [Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
+[Scope of the second slice](icm/runs/s0-reference-run/01-scope.md): run of the reference runtime, tokens and logits.
 - [ ] Owner selects project license; document compatible third-party licenses.
 - [x] Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
 - [x] Pin the official tokenizer and chat template by revision, size and SHA-256, and the
   reference reader (`gguf-py` of llama.cpp) by revision: [model page](docs/MODEL.md),
   enforced by [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh).
-- [ ] Build and run the reference runtime on the pinned files for end-to-end testing.
-- [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
+- [x] Build and run the reference runtime on the pinned files for end-to-end testing.
+  llama.cpp at the pinned revision is built from its source and run on the pinned model on
+  x86-64 and native ARM64 by its own workflow: [reference page](docs/REFERENCE.md),
+  [run 51483346636](https://github.com/jeremienunez/tacosGPU/actions/runs/51483346636), [record](icm/runs/s0-reference-run/03-validation.md).
+  Proposed as [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7), not merged.
+- [x] Define reproducible prompts and record reference tokens and logits:
+  [20 prompts](fixtures/bonsai-1.7b/prompts.json) and [what the runtime computes on them](fixtures/bonsai-1.7b/README.md),
+  reproduced line for line on x86-64 and within a measured tolerance on ARM64. Same pull request.
+- [x] Owner's review of pull request 7: a row with a NaN or an infinity is refused before
+  anything is recorded; a pinned source with files that Git was told not to compare is
+  refused, for the runtime and for the reader; a kept directory that is not the run of
+  the current prompts is refused. [Pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8)
+  merged into the feature at [`87111bf`](https://github.com/jeremienunez/tacosGPU/commit/87111bf13329b6b6ec7032705cbbee9bb51adc4d).
+- [x] [Pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9) rejects failed Git index checks in both
+  fetchers and bounds the kept prompt read. See the [before and after tests](icm/runs/s0-reference-run/03-validation.md#second-correction).
+- [ ] Check all three workflows on the feature commit that includes both corrections
+  before the owner merges [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) into `main`.
+- [ ] Model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.
   The [G01 test](crates/tacosgpu-core/tests/model.rs) reads the whole file and agrees with the
   [reference manifest](fixtures/bonsai-1.7b/README.md) on x86-64 and native ARM64:
   [run 51463093674](https://github.com/jeremienunez/tacosGPU/actions/runs/51463093674), [record](icm/runs/s0-pinned-model/03-validation.md).
-  Proposed as [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); merging is the owner's decision.
+  Merged into `main` as `eb73e04` through [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5).
 - [x] Owner's review of pull request 5: a failed download keeps the previous file, a cached
   reference reader is verified before reuse, the reference script hashes in pieces and needs
   Python 3.11; a directory in the place of a pinned file is refused before any download.
-  Regression tests first; proposed as [correction pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
-- [ ] Merge correction pull request 6 into the feature, run the validations of pull request 5
-  again, then merge into `main`: the owner's decisions.
+  Regression tests first; merged into the feature as `5066c04` through [correction pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6).
+- [x] Merge correction pull request 6 into the feature, run the validations of pull request 5
+  again (runs [51472656516](https://github.com/jeremienunez/tacosGPU/actions/runs/51472656516) and [51472656537](https://github.com/jeremienunez/tacosGPU/actions/runs/51472656537)), then merge into `main`:
+  done at the owner's request as `eb73e04`, CI on `main` green ([51472958985](https://github.com/jeremienunez/tacosGPU/actions/runs/51472958985), [51472959046](https://github.com/jeremienunez/tacosGPU/actions/runs/51472959046)).
 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 
@@ -94,6 +112,11 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 - [ ] TG-005 — tokenizer, Qwen3 model configuration, bounded KV cache, session and sampler.
 - [ ] TG-006 — CLI and reference generation; reproduce golden logits/tokens and
   run a model on real ARM for at least 128 generated tokens or EOS (A01).
+  The [recorded reference](docs/REFERENCE.md) rounds activations to 8 bits before each
+  product with Q1_0 weights, and its tolerances (0.5 and 0.06) serve only its own
+  comparison between architectures. Owner's review of pull request 7: define the
+  validation thresholds of the engine separately, against an independent scalar F32
+  oracle; measure how far that oracle is from the recorded reference.
 - [ ] TG-007 — measure end-to-end cold start, first-token latency, prefill/decode,
   peak memory and sustained performance; no inference claims before measurement.
 

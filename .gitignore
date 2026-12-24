@@ -2,6 +2,7 @@
 /artifacts/
 *.gguf
 *.bin
+*.logits
 *.safetensors
 .env
 .env.*

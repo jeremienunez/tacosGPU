@@ -13,6 +13,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Synthetic binary/ternary formats and kernels | [FORMAT.md](docs/FORMAT.md), [matrix.rs](crates/tacosgpu-core/src/matrix.rs), [quantization.feature](features/quantization.feature) |
 | GGUF v3 directory: metadata, tensor ranges, limits, errors | [GGUF.md](docs/GGUF.md), [gguf/](crates/tacosgpu-core/src/gguf/), [gguf.feature](features/gguf.feature), [tests/gguf.rs](crates/tacosgpu-core/tests/gguf.rs) |
 | Pinned real model: files, fingerprints, reference reader, what G01 checks | [MODEL.md](docs/MODEL.md), [model.feature](features/model.feature), [tests/model.rs](crates/tacosgpu-core/tests/model.rs), [reference manifest](fixtures/bonsai-1.7b/README.md), [workflow](.github/workflows/model.yml) |
+| Reference run: what llama.cpp computes on the pinned model, prompts, tokens, logits, tolerance | [REFERENCE.md](docs/REFERENCE.md), [reference/](reference/), [prompts and recorded outputs](fixtures/bonsai-1.7b/README.md), [reference_outputs.py](scripts/reference_outputs.py), [workflow](.github/workflows/reference.yml) |
 | Actual GGML Q1_0 payload | [q1.rs](crates/tacosgpu-core/src/q1.rs), [FORMAT.md](docs/FORMAT.md), [quantization.feature](features/quantization.feature) |
 | Memory budgets and overflow | [memory.rs](crates/tacosgpu-core/src/memory.rs), [memory.feature](features/memory.feature) |
 | Benchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [PO](docs/PO.md) |

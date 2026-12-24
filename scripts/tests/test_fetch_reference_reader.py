@@ -8,11 +8,14 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from grep_failure import check_grep_failure
+
 SCRIPT = Path(__file__).resolve().parents[1] / "fetch_reference_reader.sh"
 PINNED_ADDRESS = "https://github.com/ggml-org/llama.cpp"
 PINNED_REVISION = "868803eb50d0c014f8c68a6ab94a877e90920416"
 PACKAGE = "gguf-py/pyproject.toml"
 MODULE = "gguf-py/gguf/__init__.py"
+README = "gguf-py/README.md"
 
 
 def git(folder, *arguments):
@@ -29,7 +32,7 @@ def stand_in_upstream(work):
     for name, text in [
         (PACKAGE, '[project]\nname = "gguf"\n'),
         (MODULE, "VERSION = 3\n"),
-        ("gguf-py/README.md", "reader\n"),
+        (README, "reader\n"),
         ("src/runtime.cpp", "// not fetched\n"),
     ]:
         (upstream / name).parent.mkdir(parents=True, exist_ok=True)
@@ -96,6 +99,35 @@ def break_index(reader):
     (reader / ".git" / "index").write_bytes(b"not a Git index")
 
 
+def status(reader):
+    return git(reader, "--no-optional-locks", "status", "--porcelain",
+               "--untracked-files=all", "--", "gguf-py")
+
+
+def assume_unchanged_then_edit(reader):
+    """Git is told to take the file as unchanged, then the file is edited."""
+    git(reader, "update-index", "--assume-unchanged", MODULE)
+    (reader / MODULE).write_text("VERSION = 4\n")
+    assert status(reader) == "", "this change is meant to be invisible to git status"
+
+
+def skip_worktree_then_edit(reader):
+    """Git is told to leave the file out of its comparisons, then the file is edited.
+
+    This checkout is a partial one: there, recent versions of Git drop the mark
+    of a file that is present and see the edit, older ones keep the mark. The
+    folder must be refused either way."""
+    git(reader, "update-index", "--skip-worktree", MODULE)
+    (reader / MODULE).write_text("VERSION = 4\n")
+
+
+def skip_worktree_then_delete(reader):
+    """A file left out and deleted looks like a file that was never fetched."""
+    git(reader, "update-index", "--skip-worktree", README)
+    (reader / README).unlink()
+    assert status(reader) == "", "this change is meant to be invisible to git status"
+
+
 with TemporaryDirectory() as work:
     upstream, revision = stand_in_upstream(work)
     script = script_pointed_at(work, upstream, revision)
@@ -113,18 +145,24 @@ with TemporaryDirectory() as work:
         assert snapshot(clean) == fetched
 
     # A folder that differs from the pinned revision is refused and left as found.
-    changes = [edit, delete, delete_module, add_file, stage_edit, stage_then_restore, break_index]
+    hidden = [assume_unchanged_then_edit, skip_worktree_then_delete]
+    changes = [edit, delete, delete_module, add_file, stage_edit, stage_then_restore, break_index,
+               skip_worktree_then_edit, *hidden]
     for change in changes:
         reader = Path(work) / change.__name__
         assert fetch(script, reader).returncode == 0
         change(reader)
         before = snapshot(reader)
         index = (reader / ".git" / "index").read_bytes()
+        if change in hidden:
+            check_grep_failure(script, reader)
         result = fetch(script, reader)
         context = (change.__name__, result.returncode, result.stdout, result.stderr)
         assert result.returncode != 0, context
         assert "is in" not in result.stdout, context  # no success line for a refused folder
         assert snapshot(reader) == before, (change.__name__, "local files were touched")
         assert (reader / ".git" / "index").read_bytes() == index, (change.__name__, "index touched")
+        if change in hidden:
+            assert "gguf-py/" in result.stderr and "skip-worktree" in result.stderr, context
 
 print(f"fetch_reference_reader.sh: clean reuse accepted, {len(changes)} altered folders refused untouched.")

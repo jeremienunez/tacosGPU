@@ -184,3 +184,19 @@ Local checks on Linux x86-64:
 
 Not covered: a place taken by something that is neither a file nor a
 directory, such as a device or a named pipe.
+
+## After the merge of the correction, 2026-12-24
+
+[Pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6) was merged into the feature branch as `5066c04`. Its tree is
+the one of `1804bb4`, the head that the runs above validated. The validations
+of [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5) then ran again on `5066c04`, on Linux x86-64 and native ARM64:
+
+- "Core correctness" [51472656516](https://github.com/jeremienunez/tacosGPU/actions/runs/51472656516), and [51472647965](https://github.com/jeremienunez/tacosGPU/actions/runs/51472647965) for the push: passed.
+- "Real model import" [51472656537](https://github.com/jeremienunez/tacosGPU/actions/runs/51472656537): passed. The logs show the two fetch
+  tests, the pinned files reported `OK, already there` by the second fetch,
+  `Reference manifest reproduced: 348 lines identical.`, G01 failing without
+  the file and passing on it, on both runners.
+
+Pull request 5 was merged into `main` as `eb73e04` after these runs. On
+`main`: "Core correctness" [51472958985](https://github.com/jeremienunez/tacosGPU/actions/runs/51472958985) and "Real model import"
+[51472959046](https://github.com/jeremienunez/tacosGPU/actions/runs/51472959046) passed on both runners.

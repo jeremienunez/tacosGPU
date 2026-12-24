@@ -1,0 +1,78 @@
+name: Reference runtime
+# llama.cpp is built and the 248 MB model fetched only when the reference
+# program, the prompts, the recorded outputs or these scripts change.
+# Keep both lists of paths identical.
+on:
+  push:
+    branches: [main]
+    paths:
+      - reference/**
+      - fixtures/bonsai-1.7b/prompts.json
+      - fixtures/bonsai-1.7b/reference_outputs.tsv
+      - scripts/fetch_pinned_model.sh
+      - scripts/fetch_reference_runtime.sh
+      - scripts/reference_*.py
+      - .github/workflows/reference.yml
+  pull_request:
+    paths:
+      - reference/**
+      - fixtures/bonsai-1.7b/prompts.json
+      - fixtures/bonsai-1.7b/reference_outputs.tsv
+      - scripts/fetch_pinned_model.sh
+      - scripts/fetch_reference_runtime.sh
+      - scripts/reference_*.py
+      - .github/workflows/reference.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  outputs:
+    name: outputs (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The recorded file comes from an x86-64 build: the same lines are
+          # expected there. On ARM64 the token ids must be the same and the
+          # logits within the tolerances of scripts/reference_rows.py.
+          - runner: ubuntu-24.04
+            comparison: --exact
+          - runner: ubuntu-24.04-arm
+            comparison: ""
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools and processor of this runner
+        run: |
+          cmake --version | head -1 && c++ --version | head -1 && python3 --version
+          lscpu | grep -E '^(Architecture|Model name|CPU\(s\)):'
+          echo "MODEL=$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf" >> "$GITHUB_ENV"
+      - name: Fetch the pinned model and tokenizer, checked by size and SHA-256
+        run: bash scripts/fetch_pinned_model.sh "$(dirname "$MODEL")"
+      - name: Fetch the source of the reference runtime at the pinned revision
+        run: bash scripts/fetch_reference_runtime.sh "$RUNNER_TEMP/llama"
+      - name: Build the reference program and the two upstream programs
+        run: |
+          cmake -S reference -B "$RUNNER_TEMP/build" -DLLAMA_SOURCE="$RUNNER_TEMP/llama"
+          cmake --build "$RUNNER_TEMP/build" --parallel 4 --target reference_run llama-tokenize llama-debug
+      - name: The build left the pinned source as it was
+        run: bash scripts/fetch_reference_runtime.sh "$RUNNER_TEMP/llama"
+      - name: Run the reference runtime on the fixed prompts and compare with the recorded file
+        run: >-
+          python3 scripts/reference_outputs.py "$RUNNER_TEMP/build/reference_run" "$MODEL"
+          --write "$RUNNER_TEMP/reference_outputs.tsv" --keep "$RUNNER_TEMP/kept"
+          --check fixtures/bonsai-1.7b/reference_outputs.tsv ${{ matrix.comparison }}
+      - name: A second run, on one thread, gives the same lines
+        run: >-
+          python3 scripts/reference_outputs.py "$RUNNER_TEMP/build/reference_run" "$MODEL"
+          --check "$RUNNER_TEMP/reference_outputs.tsv" --exact --threads 1
+      - name: The upstream programs agree with the reference program
+        run: python3 scripts/reference_upstream.py "$RUNNER_TEMP/build" "$MODEL" "$RUNNER_TEMP/kept"
+      - name: Keep what this runner computed
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reference-outputs-${{ matrix.runner }}
+          path: ${{ runner.temp }}/reference_outputs.tsv
+          if-no-files-found: ignore
