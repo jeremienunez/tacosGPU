@@ -1,6 +1,7 @@
 //! TacosGPU experimental dependency-free kernel core.
 //! The internal `PackedMatrix` formats are NOT GGUF quantization identifiers.
 //! `Gguf` reads the directory of a GGUF v3 file; `Q1Matrix` views a Q1_0 payload.
+//! `ModelBytes` counts, from that directory, the bytes that a model file fixes.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -14,7 +15,7 @@ pub use gguf::{
     GGUF_MAX_NAME_BYTES, GGUF_MAX_RANK, GGUF_VERSION,
 };
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
-pub use memory::MemoryPlan;
+pub use memory::{KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, WorkingBytes};
 pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
 
 /// Typed failures: no allocation or panic is necessary on malformed input.
