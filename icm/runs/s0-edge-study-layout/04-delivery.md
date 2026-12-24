@@ -12,6 +12,7 @@ proposed as [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13).
 | `0ea56a4` | a case of the layout test: no path keeps a length of its own |
 | `1ee6c2b` | the exception leaves the layout check and the rule |
 | `3b42ff8` | implementation record |
+| `24e50f5` | one sentence of the layout rule made exact |
 
 The commit that adds this record carries the validation record, the
 evidence and the status updates below.

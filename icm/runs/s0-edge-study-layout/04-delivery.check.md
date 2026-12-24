@@ -1,6 +1,6 @@
 pass
 
-Delivery review, 2026-12-24, on the commit that adds this record, on top of `3b42ff8`.
+Delivery review, 2026-12-24, on the commit that adds this record, on top of `24e50f5`.
 
 - The status documents say what the [validation record](03-validation.md)
   shows and no more: the two programs of the study are under 200 lines and
