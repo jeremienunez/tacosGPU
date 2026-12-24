@@ -1,7 +1,7 @@
 //! M08: the bytes that the pinned Bonsai 1.7B file fixes, against the lines
 //! that scripts/model_memory.py computes from the reference manifest.
 //!
-//! Only the directory of the file is read: about 7 MB of its 248 MB. The
+//! Only the directory of the file is read, up to the first tensor. The
 //! test is ignored by default, as G01 is. Fetch the file with
 //! scripts/fetch_pinned_model.sh, then run:
 //!
@@ -16,27 +16,27 @@ use tacosgpu_core::{
     Error, Gguf, GgufError, GgufLimits, ModelBytes, ModelRefusal, ModelShape, WorkingBytes,
 };
 
+const MANIFEST: &str = include_str!("../../../fixtures/bonsai-1.7b/reference_directory.tsv");
 const RECORDED: &str = include_str!("../../../fixtures/bonsai-1.7b/memory_plan.tsv");
 const VARIABLE: &str = "TACOSGPU_BONSAI_GGUF";
 const NOTHING: WorkingBytes = WorkingBytes { scratch: 0, staging: 0, margin: 0 };
 
-/// The shortest prefix, in megabyte steps, that holds the whole directory,
-/// with an index of the right length and the length of the whole file.
+/// The independent manifest fixes the read limit before we touch the file.
 fn read_directory(file: &mut File, path: &str) -> (Vec<u8>, Vec<usize>) {
-    let (mut prefix, mut index, mut step) = (Vec::new(), Vec::new(), 1_u64 << 20);
-    loop {
-        let read = file.by_ref().take(step).read_to_end(&mut prefix);
-        let read = read.unwrap_or_else(|error| panic!("{path}: {error}"));
-        loop {
-            match Gguf::parse_directory(&prefix, &GgufLimits::default(), &mut index).map(|_| ()) {
-                Ok(()) => return (prefix, index),
-                Err(GgufError::IndexTooSmall { required }) => index.resize(required, 0),
-                Err(GgufError::Truncated) if read > 0 => break,
-                Err(error) => panic!("{path}: refused, {error}"),
-            }
-        }
-        step *= 2;
-    }
+    let end = MANIFEST
+        .lines()
+        .find(|line| line.starts_with("header\t"))
+        .and_then(|line| line.split('\t').find_map(|field| field.strip_prefix("data_offset=")))
+        .and_then(|value| value.parse::<usize>().ok())
+        .expect("data_offset in the pinned manifest");
+    assert_eq!(end, 5_945_120, "unexpected directory size for the pinned file");
+    let mut prefix = vec![0; end];
+    file.read_exact(&mut prefix).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let required = match Gguf::parse_directory(&prefix, &GgufLimits::default(), &mut []) {
+        Err(GgufError::IndexTooSmall { required }) => required,
+        _ => panic!("{path}: expected the directory to require an index"),
+    };
+    (prefix, vec![0; required])
 }
 
 /// Every line of the recorded file, computed again with this crate alone.
