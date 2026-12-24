@@ -54,7 +54,7 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   the feature branch, then merge the feature into `main`: merged by the owner
   as `b95dacd`, [CI on main](https://github.com/jeremienunez/tacosGPU/actions/runs/51456720767) green.
 
-### TG-002 · Reproducible model / licensing / baseline (S0, first slice merged, [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); second slice proposed, [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7))
+### TG-002 · Reproducible model / licensing / baseline (S0, first slice merged, [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); second slice merged, [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7))
 [Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
 [Scope of the second slice](icm/runs/s0-reference-run/01-scope.md): run of the reference runtime, tokens and logits.
 - [ ] Owner selects project license; document compatible third-party licenses.
@@ -66,7 +66,7 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   llama.cpp at the pinned revision is built from its source and run on the pinned model on
   x86-64 and native ARM64 by its own workflow: [reference page](docs/REFERENCE.md),
   [run 51483346636](https://github.com/jeremienunez/tacosGPU/actions/runs/51483346636), [record](icm/runs/s0-reference-run/03-validation.md).
-  Proposed as [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7), not merged.
+  Merged into `main` as `e032301` through [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7).
 - [x] Define reproducible prompts and record reference tokens and logits:
   [20 prompts](fixtures/bonsai-1.7b/prompts.json) and [what the runtime computes on them](fixtures/bonsai-1.7b/README.md),
   reproduced line for line on x86-64 and within a measured tolerance on ARM64. Same pull request.
@@ -77,8 +77,12 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   merged into the feature at [`87111bf`](https://github.com/jeremienunez/tacosGPU/commit/87111bf13329b6b6ec7032705cbbee9bb51adc4d).
 - [x] [Pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9) rejects failed Git index checks in both
   fetchers and bounds the kept prompt read. See the [before and after tests](icm/runs/s0-reference-run/03-validation.md#second-correction).
-- [ ] Check all three workflows on the feature commit that includes both corrections
-  before the owner merges [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) into `main`.
+  Merged into the feature at `032a7b8`.
+- [x] Check all three workflows on the feature commit that includes both corrections:
+  on `032a7b8`, runs [51604045130](https://github.com/jeremienunez/tacosGPU/actions/runs/51604045130), [51604045156](https://github.com/jeremienunez/tacosGPU/actions/runs/51604045156) and [51604044999](https://github.com/jeremienunez/tacosGPU/actions/runs/51604044999)
+  passed on x86-64 and native ARM64. The owner then merged
+  [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) into `main` as `e032301`; CI on `main` green
+  ([51605669397](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669397), [51605669483](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669483), [51605669358](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669358)).
 - [ ] Model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.

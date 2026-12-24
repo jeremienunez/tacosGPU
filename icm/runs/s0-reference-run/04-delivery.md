@@ -83,6 +83,14 @@ The three workflows passed again on `87111bf`.
 links the tests in `f47bb57`, the source checks in `7cffd9b` and the
 bounded prompt comparison in `789880d`.
 
+## Merged, 2026-12-24
+
+The owner merged [pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9) into the feature branch as `032a7b8`, then
+[pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) into `main` as `e032301`. The three workflows passed on
+`032a7b8` and on `main`: [validation record](03-validation.md), section "After the
+merge of the corrections". The sentences above that say "proposed" or "not
+merged" describe the state before these merges.
+
 ## Not shipped
 
 Memory accounting, device metadata, device and browser baselines and the
@@ -91,9 +99,10 @@ engine: TG-005 and TG-006.
 
 ## Next action
 
-Verify the eight [pull request 7 jobs](https://github.com/jeremienunez/tacosGPU/pull/7/checks) on the feature commit containing both corrections.
+Done: the jobs of pull request 7 passed on the feature commit that holds both
+corrections, and the owner merged it.
 
-After the owner's review and merge of pull request 7: the memory accounting
+Now: the memory accounting
 of the pinned model, on a new branch `feature/tg-002-memory-accounting` cut
 from `main`. From the directory of the pinned file, the bytes of each
 component and of a KV cache at a given context length, with the existing

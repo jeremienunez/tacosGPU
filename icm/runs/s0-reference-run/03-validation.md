@@ -203,3 +203,39 @@ on `789880d` passed in [core](https://github.com/jeremienunez/tacosGPU/actions/r
 x86-64 reproduced all 186 lines. Native ARM64 matched the token ids and
 the maximum recorded logit difference was 0.134 across 148 rows.
 The memory limit applies to the Python check alone.
+
+## After the merge of the corrections, 2026-12-24
+
+**On `87111bf`**, the merge of [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) into the feature branch. Its tree
+is the one of `4ebadac`, the head that pull request 8 validated. Beside the
+three workflows named above, on the owner's VM (x86-64, two cores at low
+priority):
+
+| Check | Result |
+|---|---|
+| `check_bdd.py`, `check_oracle.py`, `check_icm.py`, `check_layout.py` | passed |
+| the six script tests | passed |
+| `cargo test --workspace --locked --offline` | 1 + 17 + 9 tests and the doctest passed; `bdd_g01` ignored without the file |
+| both fetch scripts on the real checkouts, after the build | accepted |
+| `reference_run`, rebuilt from the merged source, on the real model, one thread | "Reference outputs reproduced: 186 lines identical."; same SHA-256 as the recorded file |
+| the same against the ARM64 file of [run 51565865346](https://github.com/jeremienunez/tacosGPU/actions/runs/51565865346) | token ids identical; 0.134 at most on a logit, 0.0193 on a mean or a deviation |
+| `reference_upstream.py` on the kept run | same token ids on 20 prompts; same logits, bit for bit, on 5; default settings 0.2129 away |
+
+**On `032a7b8`**, the merge of [pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9) into the feature branch:
+"Core correctness" [51604045130](https://github.com/jeremienunez/tacosGPU/actions/runs/51604045130) and, for the push, [51604033754](https://github.com/jeremienunez/tacosGPU/actions/runs/51604033754),
+"Real model import" [51604045156](https://github.com/jeremienunez/tacosGPU/actions/runs/51604045156) and "Reference runtime"
+[51604044999](https://github.com/jeremienunez/tacosGPU/actions/runs/51604044999) passed on both runners. x86-64, AMD EPYC 7763: 186 lines
+identical. ARM64, Neoverse-N2: token ids identical, 0.134 at most on a logit,
+0.0193 on a mean or a deviation. The manifest of 348 lines is reproduced and
+G01 fails without the file and passes on it.
+
+On the owner's VM, the repository checks, the six script tests, `cargo test`
+and both fetch scripts passed on `032a7b8`. The local run of the real model
+on that commit was stopped when the pull request was merged, and is not
+claimed: the workflow above ran it on both architectures.
+
+**On `main`**, `e032301`, the merge of [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) by the owner. Its tree
+is the one of `032a7b8`. "Core correctness" [51605669397](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669397), "Real model
+import" [51605669483](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669483) and "Reference runtime" [51605669358](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669358) passed
+on both runners. x86-64, Intel Xeon 8370C: 186 lines identical. ARM64,
+Neoverse-N2: within the tolerance, 0.134 at most.

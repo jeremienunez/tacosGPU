@@ -8,6 +8,22 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — Second slice of TG-002 merged
+
+- **Merged** — by the owner: [pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9) into the feature branch as `032a7b8`,
+  then [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) into `main` as `e032301`. [Pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) had been merged
+  into the feature as `87111bf` at the owner's request.
+- **Validations run again in between** — the three workflows, green on x86-64 and
+  native ARM64, on `87111bf` and again on `032a7b8` ([51604045130](https://github.com/jeremienunez/tacosGPU/actions/runs/51604045130),
+  [51604045156](https://github.com/jeremienunez/tacosGPU/actions/runs/51604045156), [51604044999](https://github.com/jeremienunez/tacosGPU/actions/runs/51604044999)). On `87111bf` also the local checks and the real
+  model on the owner's VM: 186 lines identical. On `main`: [51605669397](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669397),
+  [51605669483](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669483) and [51605669358](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669358).
+- **Records** — [TODO](TODO.md) and the [validation](icm/runs/s0-reference-run/03-validation.md) and
+  [delivery](icm/runs/s0-reference-run/04-delivery.md) records of the run still said "proposed" and left one
+  box open. They now name the merge commits and the runs. Nothing else changes in this entry.
+- **Next action** — scope the memory accounting of the pinned model on
+  `feature/tg-002-memory-accounting`.
+
 ## 2026-12-24 — Second correction of the reference run
 
 - [PR #8](https://github.com/jeremienunez/tacosGPU/pull/8) merged into the branch of [PR #7](https://github.com/jeremienunez/tacosGPU/pull/7) at [`87111bf`](https://github.com/jeremienunez/tacosGPU/commit/87111bf13329b6b6ec7032705cbbee9bb51adc4d).
