@@ -85,6 +85,19 @@ with TemporaryDirectory() as temporary:
         assert result.returncode != 0 and words in result.stderr, (fault, result)
     assert not (work / "never-written.tsv").exists()
 
+    # A logit that is not a finite number is never recorded and never accepted,
+    # wherever it sits: after the first token, in the middle, after the last.
+    non_finite = [f"non-finite {value} {where}" for value in ("nan", "inf", "-inf")
+                  for where in ("first", "middle", "last")]
+    for fault in non_finite:
+        invalid = work / "invalid.tsv"
+        for action, target in ((["--write"], invalid), (["--check"], recorded),
+                               (["--exact", "--check"], recorded)):
+            result = run(work, *action, str(target), fault=fault)
+            assert result.returncode != 0 and "non-finite logits" in result.stderr, (
+                fault, action, result.returncode, result.stdout, result.stderr[-300:])
+        assert not invalid.exists(), (fault, "an invalid reference was written")
+
     # A recorded value edited by hand is refused too.
     edited = work / "edited.tsv"
     text = recorded.read_text(encoding="utf-8")
@@ -94,4 +107,4 @@ with TemporaryDirectory() as temporary:
     assert result.returncode != 0 and "instead of 10" in result.stderr, result
 
 print(f"reference_outputs.py: identical and near outputs accepted, "
-      f"{len(refusals) + 1} kinds of difference refused.")
+      f"{len(refusals) + 1} kinds of difference and {len(non_finite)} non-finite logits refused.")

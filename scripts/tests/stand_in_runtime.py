@@ -85,6 +85,9 @@ else:
                 break
             added.append(choice)
             rows.append(faulty_row(tokens + added))
+        if fault.startswith("non-finite "):  # "non-finite -inf last": one such value in one row
+            value, where = fault.split()[1:]
+            rows[{"first": 0, "middle": len(rows) // 2, "last": -1}[where]][3] = float(value)
         with open(prefix + ".logits", "wb") as logits:
             for row in rows[:-1] if fault == "short" else rows:
                 row.tofile(logits)
