@@ -23,6 +23,9 @@ jobs:
       - run: python3 scripts/tests/test_layout.py
       - run: python3 scripts/tests/test_fetch_pinned_model.py
       - run: python3 scripts/tests/test_fetch_reference_reader.py
+      - run: python3 scripts/tests/test_fetch_reference_runtime.py
+      - run: python3 scripts/tests/test_reference_outputs.py
+      - run: python3 scripts/tests/test_reference_upstream.py
       - run: cargo test --workspace --locked --offline
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary
