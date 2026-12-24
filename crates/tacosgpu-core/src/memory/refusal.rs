@@ -16,7 +16,7 @@ pub enum ModelRefusal {
     TensorMismatch { block: Option<usize>, tensor: &'static str },
     /// The requested context is zero, or longer than the trained context.
     ContextOutOfRange { requested: usize, trained: usize },
-    /// A count of bytes leaves `usize`.
+    /// A byte count or a block index cannot be represented by `usize`.
     SizeOverflow,
 }
 
