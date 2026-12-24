@@ -54,15 +54,23 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   the feature branch, then merge the feature into `main`: merged by the owner
   as `b95dacd`, [CI on main](https://github.com/jeremienunez/tacosGPU/actions/runs/51456720767) green.
 
-### TG-002 · Reproducible model / licensing / baseline (S0, first slice merged, [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5))
+### TG-002 · Reproducible model / licensing / baseline (S0, first slice merged, [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5); second slice proposed, [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7))
 [Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
+[Scope of the second slice](icm/runs/s0-reference-run/01-scope.md): run of the reference runtime, tokens and logits.
 - [ ] Owner selects project license; document compatible third-party licenses.
 - [x] Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
 - [x] Pin the official tokenizer and chat template by revision, size and SHA-256, and the
   reference reader (`gguf-py` of llama.cpp) by revision: [model page](docs/MODEL.md),
   enforced by [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh).
-- [ ] Build and run the reference runtime on the pinned files for end-to-end testing.
-- [ ] Define reproducible prompts, golden tokens/logits, model memory accounting and target-device metadata.
+- [x] Build and run the reference runtime on the pinned files for end-to-end testing.
+  llama.cpp at the pinned revision is built from its source and run on the pinned model on
+  x86-64 and native ARM64 by its own workflow: [reference page](docs/REFERENCE.md),
+  [run 51483346636](https://github.com/jeremienunez/tacosGPU/actions/runs/51483346636), [record](icm/runs/s0-reference-run/03-validation.md).
+  Proposed as [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7), not merged.
+- [x] Define reproducible prompts and record reference tokens and logits:
+  [20 prompts](fixtures/bonsai-1.7b/prompts.json) and [what the runtime computes on them](fixtures/bonsai-1.7b/README.md),
+  reproduced line for line on x86-64 and within a measured tolerance on ARM64. Same pull request.
+- [ ] Model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.
   The [G01 test](crates/tacosgpu-core/tests/model.rs) reads the whole file and agrees with the
@@ -95,6 +103,9 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 - [ ] TG-005 — tokenizer, Qwen3 model configuration, bounded KV cache, session and sampler.
 - [ ] TG-006 — CLI and reference generation; reproduce golden logits/tokens and
   run a model on real ARM for at least 128 generated tokens or EOS (A01).
+  The [recorded reference](docs/REFERENCE.md) rounds activations to 8 bits before each
+  product with Q1_0 weights: measure how far an exact 32-bit product is from it, and
+  set the numerical gate of the engine from that measurement, before comparing.
 - [ ] TG-007 — measure end-to-end cold start, first-token latency, prefill/decode,
   peak memory and sustained performance; no inference claims before measurement.
 

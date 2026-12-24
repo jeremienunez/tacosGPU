@@ -8,6 +8,40 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — Reference run: tokens and logits of the pinned model
+
+- **Added** — llama.cpp at the pinned revision is built from its source and run on the
+  pinned model. [fetch_reference_runtime.sh](scripts/fetch_reference_runtime.sh) fetches and verifies the source;
+  [reference/](reference/) holds the build file and a C++ program of 179 lines that calls the
+  public interface only; [reference_outputs.py](scripts/reference_outputs.py) runs it on [20 prompts](fixtures/bonsai-1.7b/prompts.json) and
+  writes or compares [reference_outputs.tsv](fixtures/bonsai-1.7b/reference_outputs.tsv): token ids, 8 continuations and the
+  summaries of 148 rows of logits. [reference_upstream.py](scripts/reference_upstream.py) checks the program against
+  two programs of llama.cpp. Workflow [Reference runtime](.github/workflows/reference.yml). Page: [docs/REFERENCE.md](docs/REFERENCE.md).
+- **Evidence** — run [51483346636](https://github.com/jeremienunez/tacosGPU/actions/runs/51483346636) on `294ee93`: the x86-64 runner reproduces the
+  recorded file line for line; the native ARM64 runner gives the same token ids, logits
+  0.134 away at most; both agree with `llama-tokenize` and, bit for bit, with `llama-debug`.
+  [Validation record](icm/runs/s0-reference-run/03-validation.md).
+- **Finding** — the pinned runtime rounds activations to 8-bit integers before each
+  product with a Q1_0 tensor, and its x86 and ARM code for that step differ. On one
+  architecture the logits were identical on every machine tried (four x86-64 processors,
+  two compilers; two ARM64 processors). Between x86-64 and ARM64 they differ by up to
+  0.15, with the same token ids and the same first token everywhere. The reference is
+  therefore not an exact 32-bit computation: the engine will be near it, not equal.
+- **Changed during the work** — the first tolerance, 0.01 with a lead of 0.1, was a guess
+  made before run [51478959782](https://github.com/jeremienunez/tacosGPU/actions/runs/51478959782) showed that difference. It is now 0.5 on a logit, 0.06
+  on the mean and deviation of a row, and a recorded choice must lead by 1.0; the
+  continuations stop before their first close choice. By default the runtime also keeps
+  attention keys and values as 16-bit floats, 0.21 away: the program asks for 32 bits.
+- **Decisions left to the owner** — a C++ program in the repository; the 32-bit path as
+  the reference; summaries and a SHA-256 instead of full rows; no build cache in CI; the
+  three figures above. Listed in the [delivery record](icm/runs/s0-reference-run/04-delivery.md).
+- **Limits** — 8 evaluated prompts, 34 tokens of context at most, greedy only, short
+  continuations. No Rust code reads the file; no scenario is closed; `crates/` is
+  unchanged. Distance to an exact 32-bit product not measured: noted under TG-006.
+- **Proposed** — [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7), not merged.
+- **Next action** — after the owner's review and merge: memory accounting of the pinned
+  model from its directory, on `feature/tg-002-memory-accounting`.
+
 ## 2026-12-24 — First slice of TG-002 merged
 
 - **Merged** — at the owner's request: [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6) into the
