@@ -7,9 +7,6 @@ import subprocess
 LIMIT = 200
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CODE_SUFFIXES = {".rs", ".py", ".mjs", ".js", ".sh", ".cpp", ".h", ".cmake"}
-# Code that predates the rule keeps its length until TG-003 splits it. It may not grow.
-OLDER_CODE = {
-}
 
 
 def is_code(path):
@@ -33,8 +30,7 @@ for raw in sorted(set(listed) - {b""}):
         continue
     checked += 1
     lines = len((ROOT / path).read_text(encoding="utf-8").splitlines())
-    if lines > OLDER_CODE.get(name, LIMIT):
+    if lines > LIMIT:
         too_long.append(f"{name}: {lines} lines")
 assert not too_long, f"code files over {LIMIT} lines: {too_long}"
-print(f"File layout: {checked} code files within {LIMIT} lines; "
-      f"{len(OLDER_CODE)} older files held at their length, tests exempt.")
+print(f"File layout: {checked} code files within {LIMIT} lines, tests exempt.")
