@@ -37,6 +37,12 @@ SQRT_VALUES = (
 # Every 8191st word from the smallest positive float to the largest.
 SQRT_SWEEP = Sweep(0x00000001, 0x7F7FFFFF, 8191)
 
+# One pass over the 2,240,020,482 floats from -104.5 to 89.5 found the only values whose
+# result changes when k is cut instead of rounded (7), or when the sum stops one term
+# before r^12 / 12! (2). They are here so that neither choice can change unseen.
+EXP_ROUNDING_OF_K = [0x40315B33, 0x41902323, 0xBF157C82, 0xBFAB7CE4, 0xC00498A0, 0xC0B06073,
+                     0xC2ABB454]
+EXP_TWELFTH_TERM = [0x4283070F, 0xBF81EADF]
 EXP_VALUES = (
     [0.0, -0.0, SMALLEST, -SMALLEST, math.inf, -math.inf, math.nan]
     + row(1.0, -1.0, 0.5, -0.5, 1e-10, -1e-10, 10.0, -10.0, 50.0, -50.0, 88.0, -87.0)
@@ -45,6 +51,7 @@ EXP_VALUES = (
     + around(88.72283905206835) + around(-87.33654475055310)
     + around(-103.27892990343184) + around(-103.97207708399179)
     + around(89.0) + around(-104.0) + row(100.0, 1e30, -1000.0, -1e30)
+    + [from_bits(word) for word in EXP_ROUNDING_OF_K + EXP_TWELFTH_TERM]
 )
 # Every 8209th word from 0 to 89.5 and from -0 to -104.5: past both ends of the range
 # where the result is neither infinite nor zero.
@@ -67,6 +74,11 @@ RMS_NORM = (
     ("subnormal_values", EPSILON, row(1.0, 1.0), [SMALLEST, -LARGEST_SUBNORMAL]),
     ("width_2048", EPSILON, Drawn(2048, 0x9E3779B9, 0.5, 1.5), Drawn(2048, 0x85EBCA6B, -4.0, 4.0)),
     ("heads_16_of_128", EPSILON, Drawn(128, 0xC2B2AE35, 0.5, 1.5), Drawn(2048, 0x27D4EB2F, -4.0, 4.0)),
+    # Two cases where a square kept in 64 bits would give other words: the squares are
+    # rounded to 32 bits before they are added, as the reference runtime does.
+    ("squares_in_32_bits", EPSILON, row(1.0, 1.0), row(0.1, 0.4)),
+    ("squares_in_32_bits_width_2048", EPSILON, Drawn(2048, 0x9E3779B9, 0.5, 1.5),
+     Drawn(2048, 0xDAA66D13, -4.0, 4.0)),
 )
 
 SWIGLU = (

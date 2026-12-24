@@ -14,7 +14,7 @@ Fonctionnalité: Opérateurs du chemin de référence sur une ligne de valeurs
 
   @implemented @bdd_o02_exponential
   Scénario: Exponentielle sans la bibliothèque standard
-    Étant donné les 50 valeurs de l'oracle et ses deux balayages de 272 875 mots
+    Étant donné les 59 valeurs de l'oracle et ses deux balayages de 272 875 mots
     Quand je calcule leur exponentielle
     Alors chaque mot est celui de l'oracle
     Et l'exponentielle de zéro vaut exactement 1
@@ -24,8 +24,9 @@ Fonctionnalité: Opérateurs du chemin de référence sur une ligne de valeurs
   Scénario: Normalisation RMS ligne par ligne
     Étant donné un gain, un epsilon et une ou plusieurs lignes de valeurs
     Quand je normalise les valeurs sur place
-    Alors chaque mot des 11 cas est celui de l'oracle
-    Et parmi eux une ligne de 2048 valeurs et 16 lignes de 128
+    Alors chaque mot des 13 cas est celui de l'oracle
+    Et parmi eux des lignes de 2048 valeurs et 16 lignes de 128
+    Et les carrés sont arrondis sur 32 bits avant d'être additionnés
 
   @implemented @bdd_o04_swiglu
   Scénario: Activation à porte du réseau feed-forward

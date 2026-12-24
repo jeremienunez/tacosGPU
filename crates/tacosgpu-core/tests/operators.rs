@@ -63,7 +63,9 @@ fn bdd_o01_square_root() {
 
 #[test]
 fn bdd_o02_exponential() {
-    assert_eq!(singles("exp", exp_f32), 50);
+    // 59 values. Nine of them are the only floats whose result changes when k
+    // is cut instead of rounded, or when the sum is two terms shorter.
+    assert_eq!(singles("exp", exp_f32), 59);
     assert_eq!(sweeps("exp_sweep", exp_f32), (2, 272_875));
     // e^0 is exactly 1; past the two ends the result is infinity or zero.
     assert_eq!(exp_f32(0.0).to_bits(), 1.0_f32.to_bits());
@@ -72,21 +74,39 @@ fn bdd_o02_exponential() {
     assert!(exp_f32(f32::NAN).is_nan());
 }
 
+/// One row normalized with a gain of 1 and its squares kept in 64 bits: what
+/// the operator must not compute.
+fn normalized_with_wide_squares(row: &[f32], epsilon: f32) -> Vec<f32> {
+    let sum: f64 = row.iter().map(|&x| f64::from(x) * f64::from(x)).sum();
+    let scale = 1.0 / ((sum / row.len() as f64) as f32 + epsilon).sqrt();
+    row.iter().map(|&x| x * scale).collect()
+}
+
 #[test]
 fn bdd_o03_rms_norm() {
     let cases = lines("rms_norm");
-    let mut compared = 0;
+    let (mut compared, mut told_apart) = (0, 0);
     for fields in &cases {
         // Given a gain, an epsilon and one or several rows of values.
-        let (epsilon, gain, mut values) = (value(fields[1]), row(fields[2]), row(fields[3]));
+        let (epsilon, gain, before) = (value(fields[1]), row(fields[2]), row(fields[3]));
         // When they are normalized in place.
+        let mut values = before.clone();
         rms_norm_f32(&mut values, &gain, epsilon).unwrap();
         // Then every word is the expected one.
         assert_expected(fields[0], &values, fields[4]);
         compared += values.len();
+        // And the squares are rounded to 32 bits before they are added: kept
+        // in 64 bits, they give other words on the rows chosen to show it.
+        if fields[0].starts_with("squares_in_32_bits") {
+            assert!(gain.len() == before.len(), "{}", fields[0]);
+            let wide = normalized_with_wide_squares(&before, epsilon);
+            let wide = wide.iter().zip(&gain).map(|(&y, &g)| (y * g).to_bits());
+            told_apart += wide.zip(&values).filter(|(w, v)| *w != v.to_bits()).count();
+        }
     }
-    // 11 cases; the last two are a row of 2048 values and 16 rows of 128.
-    assert_eq!((cases.len(), compared), (11, 4129));
+    // 13 cases, with rows of 2048 values and 16 rows of 128. In the last two,
+    // 2 values of 2 and 1514 of 2048 have another word with 64-bit squares.
+    assert_eq!((cases.len(), compared, told_apart), (13, 6179, 2 + 1514));
 }
 
 #[test]
@@ -203,7 +223,7 @@ fn bdd_o07_operator_refusals() {
 #[test]
 fn fixture_has_only_known_lines() {
     let all = all_lines();
-    assert_eq!(all.len(), 123);
+    assert_eq!(all.len(), 134);
     assert!(all.iter().all(|fields| KINDS.contains(&fields[0])));
 }
 

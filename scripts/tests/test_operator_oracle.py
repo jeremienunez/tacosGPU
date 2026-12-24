@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
+import operator_cases as cases  # noqa: E402
 import operator_exact as exact  # noqa: E402
 import operator_float32 as f32  # noqa: E402
 import operator_mirror as mirror  # noqa: E402
@@ -21,7 +22,7 @@ import operator_oracle as oracle  # noqa: E402
 FIXTURE = SCRIPTS.parent / "fixtures" / "operators" / "row_operators.tsv"
 RECORDED = FIXTURE.read_text(encoding="utf-8")
 # What the oracle measures on its values. docs/OPERATORS.md quotes these figures.
-SUMMARY = ("123 lines. Largest distances: add 0.500, exp 0.500, exp values 272875, "
+SUMMARY = ("134 lines. Largest distances: add 0.500, exp 0.500, exp values 272875, "
            "rms_norm 2.397, softmax 0.708, sqrt 0.500, sqrt values 261152, swiglu 2.210.")
 E, ROOT_TWO = 0x402DF854, 0x3FB504F3
 
@@ -103,6 +104,45 @@ for refusal, function, arguments in [
 ]:
     assert refused_as(function, *arguments) == refusal, (refusal, function.__name__, arguments)
 
+
+
+def exp_otherwise(x, terms=mirror.TERMS, cut=False):
+    """The exponential of the mirror with one choice changed: fewer terms, or k cut."""
+    z = x * mirror.INVERSE_LN2
+    k = int(z) if cut else int(z + (0.5 if z >= 0.0 else -0.5))
+    r = (x - k * mirror.LN2_HIGH) - k * mirror.LN2_LOW
+    total = 1.0
+    for n in range(terms, 0, -1):
+        total = 1.0 + r * total / n
+    return f32.to_f32(math.ldexp(total, k))
+
+
+def rms_norm_wide_squares(values, epsilon):
+    """One row with a gain of 1, the squares kept in 64 bits."""
+    mean = f32.to_f32(sum(x * x for x in values) / len(values))
+    scale = f32.div(1.0, mirror.sqrt_f32(f32.add(mean, epsilon)))
+    return [f32.mul(x, scale) for x in values]
+
+
+# Some values are in the cases because one choice of the definition decides their words.
+pinned = [f32.from_bits(bits) for bits in cases.EXP_ROUNDING_OF_K + cases.EXP_TWELFTH_TERM]
+assert len(pinned) == 9 and all(x in cases.EXP_VALUES for x in pinned)
+in_range = [x for x in cases.EXP_VALUES if -104.0 <= x <= 89.0]
+assert len(in_range) == 50
+assert all(word(exp_otherwise(x)) == word(mirror.exp_f32(x)) for x in in_range)
+for bits in cases.EXP_ROUNDING_OF_K:
+    x = f32.from_bits(bits)
+    assert word(exp_otherwise(x, cut=True)) != word(mirror.exp_f32(x)), hex(bits)
+for bits in cases.EXP_TWELFTH_TERM:
+    x = f32.from_bits(bits)
+    assert word(exp_otherwise(x, terms=11)) != word(mirror.exp_f32(x)), hex(bits)
+    assert word(exp_otherwise(x, terms=12)) == word(mirror.exp_f32(x)), hex(bits)
+name, epsilon, gain, values = cases.RMS_NORM[11]
+assert name == "squares_in_32_bits" and gain == [1.0, 1.0]
+narrow, wide = mirror.rms_norm(values, gain, epsilon), rms_norm_wide_squares(values, epsilon)
+assert all(word(a) != word(b) for a, b in zip(narrow, wide)), (narrow, wide)
+assert rms_norm_wide_squares([3.0, 4.0], 0.0) == mirror.rms_norm([3.0, 4.0], [1.0, 1.0], 0.0)
+
 # The exact checks accept the right value and refuse a wrong one.
 assert exact.check_sqrt(2.0, f32.from_bits(ROOT_TWO)) == 0.5
 assert refuses(exact.check_sqrt, 2.0, f32.from_bits(ROOT_TWO + 1))
@@ -135,10 +175,10 @@ recorded = RECORDED.splitlines()
 assert oracle.difference(lines, recorded) is None
 assert oracle.summary(lines, measured) == SUMMARY, oracle.summary(lines, measured)
 assert "line 6 differs" in oracle.difference(lines, recorded[:5] + ["sqrt\t00000001\t1a3504f4"] + recorded[6:])
-# The file has three lines of heading over its 123 lines of results.
-assert oracle.difference(lines, recorded[:-1]) == "125 lines, computed 126"
-assert oracle.difference(lines, recorded + [recorded[-1]]) == "127 lines, computed 126"
-assert oracle.difference(lines, []) == "0 lines, computed 126"
+# The file has three lines of heading over its 134 lines of results.
+assert oracle.difference(lines, recorded[:-1]) == "136 lines, computed 137"
+assert oracle.difference(lines, recorded + [recorded[-1]]) == "138 lines, computed 137"
+assert oracle.difference(lines, []) == "0 lines, computed 137"
 
 
 def run(*arguments):
@@ -163,7 +203,7 @@ with TemporaryDirectory() as temporary:
     assert RECORDED.count("3f593924") == 1
     copy.write_text(RECORDED.replace("3f593924", "3f593925"), encoding="utf-8")
     altered = run("--check", copy)
-    assert altered.returncode != 0 and "line 95 differs" in altered.stderr, altered
+    assert altered.returncode != 0 and "line 104 differs" in altered.stderr, altered
     assert "matches" not in altered.stdout
 
 print("Operator oracle: its arithmetic, its exact checks and its comparison refuse what is wrong.")

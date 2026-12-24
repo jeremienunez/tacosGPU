@@ -50,9 +50,13 @@ Fields are separated by tabs. A line that starts with `#` is a comment.
 | `softmax` | name, scores, expected probabilities |
 | `add` | name, state, update, expected sums |
 
-The file holds 123 lines of results: 38 `sqrt`, 1 `sqrt_sweep`, 50 `exp`, 2 `exp_sweep`,
-11 `rms_norm`, 5 `swiglu`, 10 `softmax` and 6 `add`. The widths 128, 2048 and 6144 are
+The file holds 134 lines of results: 38 `sqrt`, 1 `sqrt_sweep`, 59 `exp`, 2 `exp_sweep`,
+13 `rms_norm`, 5 `swiglu`, 10 `softmax` and 6 `add`. The widths 128, 2048 and 6144 are
 those of the pinned model; 512 and 4096 are context lengths.
+
+The last nine `exp` values and the two `rms_norm` cases named `squares_in_32_bits` are
+there because one choice of the [definitions](../../docs/OPERATORS.md) decides their words: `k`
+rounded and not cut, a sum carried at least to r¹²/12!, squares rounded to 32 bits.
 
 ## What the oracle checks before writing
 
