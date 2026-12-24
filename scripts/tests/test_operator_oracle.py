@@ -261,6 +261,42 @@ assert refuses(exact.check_add, [-0.0], [-0.0], [0.0]) and refuses(exact.check_a
 assert exact.check_add([-0.0, 1.0, -0.0], [-0.0, -1.0, 0.0], [-0.0, 0.0, 0.0]) == 0
 assert refuses(exact.check_add, [1.0, 2.0], [1.0, 2.0], [2.0])
 
+# Review of pull request 15. Two results that the page fixes exactly were still accepted
+# within a distance.
+# 1. The exponential of zero is exactly 1. The float just under 1 is half a step away.
+under_one = f32.from_bits(0x3F7FFFFF)
+for zero in (0.0, -0.0):
+    assert exact.check_exp(zero, 1.0) == 0
+    assert refuses(exact.check_exp, zero, under_one) and refuses(exact.check_exp, zero, one_up), zero
+almost = lambda x: under_one if x == 0.0 else mirror.exp_f32(x)  # noqa: E731
+assert refuses(oracle.single_lines, "exp", almost, exact.check_exp, cases.EXP_VALUES, {})
+# 2. A gate at -88.73 or under gives a zero: e^-gate is infinite there. A result that is
+#    not zero is refused, however close to zero, and so is a zero of the other sign.
+low = f32.to_f32(-88.73)
+assert low <= -88.73 and word(low) == 0xC2B175C3
+for gate, up, wrong in ((-89.0, 1.0, -smallest), (-89.0, 1.0, f32.to_f32(-7e-37)), (low, 1.0, -smallest),
+                        (-89.0, -1.0, smallest), (-89.0, 1.0, 0.0),
+                        (f32.to_f32(-1e30), f32.to_f32(1e30), f32.to_f32(-1e-7))):
+    right = mirror.swiglu([gate], [up])
+    assert right[0] == 0.0 and exact.check_swiglu([gate], [up], right) is None, (gate, up)
+    assert refuses(exact.check_swiglu, [gate], [up], [wrong]), (gate, up, wrong)
+# The last gate whose e^-gate is finite is above -88.73: its result is not zero.
+last_finite = f32.from_bits(0xC2B17217)
+assert mirror.exp_f32(-last_finite) < math.inf == mirror.exp_f32(-f32.from_bits(0xC2B17218))
+assert mirror.swiglu([last_finite], [1.0])[0] < 0.0
+assert exact.check_swiglu([last_finite], [1.0], mirror.swiglu([last_finite], [1.0])) is None
+
+# Of the same kind, looked for after that review. Past the ends of its range the
+# exponential is exactly infinity or exactly zero, and a probability is exactly zero
+# when its score is more than 104 under the largest.
+for x in (f32.to_f32(-104.5), -1000.0, f32.to_f32(-1e30), -math.inf):
+    assert exact.check_exp(x, 0.0) == 0 and refuses(exact.check_exp, x, smallest), x
+for x in (f32.to_f32(89.5), 100.0, f32.to_f32(1e30), math.inf):
+    assert exact.check_exp(x, math.inf) == 0 and refuses(exact.check_exp, x, largest), x
+assert exact.check_softmax([0.0, -200.0], [1.0, 0.0]) == 0
+assert refuses(exact.check_softmax, [0.0, -200.0], [1.0, smallest])
+assert refuses(exact.check_softmax, [0.0, -104.5], [1.0, smallest])
+
 # The committed fixture is what the oracle computes, and its measures are the quoted ones.
 lines, measured = oracle.build()
 recorded = RECORDED.splitlines()
