@@ -9,7 +9,8 @@
 //! TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
 //!   cargo test --release -p tacosgpu-core --test model_memory -- --ignored
 //! ```
-use std::{fs::File, io::Read};
+use std::fs::File;
+use std::io::{Read, Seek};
 use tacosgpu_core::KvStorage::{F16, F32};
 use tacosgpu_core::{
     Error, Gguf, GgufError, GgufLimits, ModelBytes, ModelRefusal, ModelShape, WorkingBytes,
@@ -21,16 +22,14 @@ const NOTHING: WorkingBytes = WorkingBytes { scratch: 0, staging: 0, margin: 0 }
 
 /// The shortest prefix, in megabyte steps, that holds the whole directory,
 /// with an index of the right length and the length of the whole file.
-fn read_directory(path: &str) -> (Vec<u8>, Vec<usize>, u64) {
-    let mut file = File::open(path).unwrap_or_else(|error| panic!("{path}: {error}"));
-    let file_len = file.metadata().unwrap_or_else(|error| panic!("{path}: {error}")).len();
+fn read_directory(file: &mut File, path: &str) -> (Vec<u8>, Vec<usize>) {
     let (mut prefix, mut index, mut step) = (Vec::new(), Vec::new(), 1_u64 << 20);
     loop {
         let read = file.by_ref().take(step).read_to_end(&mut prefix);
         let read = read.unwrap_or_else(|error| panic!("{path}: {error}"));
         loop {
             match Gguf::parse_directory(&prefix, &GgufLimits::default(), &mut index).map(|_| ()) {
-                Ok(()) => return (prefix, index, file_len),
+                Ok(()) => return (prefix, index),
                 Err(GgufError::IndexTooSmall { required }) => index.resize(required, 0),
                 Err(GgufError::Truncated) if read > 0 => break,
                 Err(error) => panic!("{path}: refused, {error}"),
@@ -89,11 +88,16 @@ fn bdd_m08_pinned_model_bytes() {
     // Étant donné le répertoire du GGUF Bonsai 1.7B figé, sans ses poids
     let path = std::env::var(VARIABLE)
         .unwrap_or_else(|_| panic!("set {VARIABLE} to the pinned Bonsai-1.7B-Q1_0.gguf"));
-    let (prefix, mut index, file_len) = read_directory(&path);
+    let mut file = File::open(&path).unwrap_or_else(|error| panic!("{path}: {error}"));
+    let file_len = file.metadata().unwrap().len();
+    let (prefix, mut index) = read_directory(&mut file, &path);
     assert!((prefix.len() as u64) < file_len / 10, "{} bytes read of {file_len}", prefix.len());
     let limits = GgufLimits::default();
     assert_eq!(Gguf::parse(&prefix, &limits, &mut index).err(), Some(GgufError::DataOutOfBounds));
     let gguf = Gguf::parse_directory(&prefix, &limits, &mut index).expect("directory alone");
+    // A truncated buffer would hide a read past the first tensor's offset.
+    assert_eq!(file.stream_position().unwrap(), gguf.data_offset() as u64);
+    assert_eq!(prefix.len(), gguf.data_offset());
 
     // Quand je compte les octets pour les contextes 512, 2048 et le contexte appris
     let lines = lines(&gguf);
