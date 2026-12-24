@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — Second correction of the reference run
+
+- [PR #8](https://github.com/jeremienunez/tacosGPU/pull/8) merged into the branch of [PR #7](https://github.com/jeremienunez/tacosGPU/pull/7) at [`87111bf`](https://github.com/jeremienunez/tacosGPU/commit/87111bf13329b6b6ec7032705cbbee9bb51adc4d).
+- [PR #9](https://github.com/jeremienunez/tacosGPU/pull/9) reproduced two remaining defects in [`f47bb57`](https://github.com/jeremienunez/tacosGPU/commit/f47bb5792e153b54033f75b514218e62e88cc47c).
+  Both fetchers accepted a hidden edit when grep failed. A 64 MiB stale
+  prompt exhausted a process limited to 48 MiB.
+- [`7cffd9b`](https://github.com/jeremienunez/tacosGPU/commit/7cffd9bcf0f80702ade311f901d6aaa5605f1a7b) rejects failed index checks. [`789880d`](https://github.com/jeremienunez/tacosGPU/commit/789880d8832d4b7077403f10ff99834352e920df) reads up to the expected UTF-8
+  length plus one byte to detect trailing data. All six local script suites
+  and eight PR jobs passed on `789880d`. See the [validation record](icm/runs/s0-reference-run/03-validation.md#second-correction).
+- **Next** — check the [PR #7 workflows](https://github.com/jeremienunez/tacosGPU/pull/7/checks) on the commit containing both corrections.
+
 ## 2026-12-24 — Correction of pull request 7: three ways to record or accept something wrong
 
 - **Why** — the owner's review of [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) at `75c7984`: changes requested, one

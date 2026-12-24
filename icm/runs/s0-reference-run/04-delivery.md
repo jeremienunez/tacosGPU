@@ -59,9 +59,8 @@ the same commit.
 ## Correction of pull request 7
 
 The owner's review of `75c7984` asked for three corrections before merging:
-one P1 and two P2. They are on `correction/tg-002-reference-run/pr-7`,
-proposed as [pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) into the feature branch. Not merged: that
-is the owner's decision.
+one P1 and two P2. [Pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) merged
+`correction/tg-002-reference-run/pr-7` into the feature branch at [`87111bf`](https://github.com/jeremienunez/tacosGPU/commit/87111bf13329b6b6ec7032705cbbee9bb51adc4d).
 
 | Commit | Content |
 |---|---|
@@ -75,8 +74,14 @@ is the owner's decision.
 The commit that adds this section carries the documents and the records.
 
 Evidence: [validation record](03-validation.md), section "Review fixes".
-After the merge of pull request 8, the validations of pull request 7 run
-again on the feature branch before any merge into `main`.
+The three workflows passed again on `87111bf`.
+
+## Second correction of pull request 7
+
+[Pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9) targets `feature/tg-002-reference-run` from
+`correction/tg-002-reference-run/pr-7-02`. The [validation record](03-validation.md#second-correction)
+links the tests in `f47bb57`, the source checks in `7cffd9b` and the
+bounded prompt comparison in `789880d`.
 
 ## Not shipped
 
@@ -85,6 +90,8 @@ project licence: other boxes of TG-002. Tokenizer and generation in the
 engine: TG-005 and TG-006.
 
 ## Next action
+
+Verify the eight [pull request 7 jobs](https://github.com/jeremienunez/tacosGPU/pull/7/checks) on the feature commit containing both corrections.
 
 After the owner's review and merge of pull request 7: the memory accounting
 of the pinned model, on a new branch `feature/tg-002-memory-accounting` cut

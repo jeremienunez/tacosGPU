@@ -21,3 +21,8 @@ the correction of pull request 7 is named as shipped for review, branch
 branch, not merged. The status documents say what the validation record
 shows. `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py` and
 `git diff --check` pass. The changelog has a new entry on top.
+
+Second correction, 2026-12-24. The TODO, changelog and active record now
+identify the merge of #8 at `87111bf` and [PR #9](https://github.com/jeremienunez/tacosGPU/pull/9) into the feature.
+The BDD, ICM and whitespace checks passed on this documentation update.
+The [delivery record](04-delivery.md) points to the feature checks for the final decision.

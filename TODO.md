@@ -73,10 +73,12 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [x] Owner's review of pull request 7: a row with a NaN or an infinity is refused before
   anything is recorded; a pinned source with files that Git was told not to compare is
   refused, for the runtime and for the reader; a kept directory that is not the run of
-  the current prompts is refused. Regression tests first; proposed as
-  [correction pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8) into the feature, not merged.
-- [ ] Merge correction pull request 8 into the feature, run the validations of pull
-  request 7 again, then merge into `main`: the owner's decision.
+  the current prompts is refused. [Pull request 8](https://github.com/jeremienunez/tacosGPU/pull/8)
+  merged into the feature at [`87111bf`](https://github.com/jeremienunez/tacosGPU/commit/87111bf13329b6b6ec7032705cbbee9bb51adc4d).
+- [x] [Pull request 9](https://github.com/jeremienunez/tacosGPU/pull/9) rejects failed Git index checks in both
+  fetchers and bounds the kept prompt read. See the [before and after tests](icm/runs/s0-reference-run/03-validation.md#second-correction).
+- [ ] Check all three workflows on the feature commit that includes both corrections
+  before the owner merges [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) into `main`.
 - [ ] Model memory accounting and target-device metadata.
 - [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.

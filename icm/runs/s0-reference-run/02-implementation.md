@@ -149,9 +149,23 @@ Known limit, not addressed: both fetch scripts still rely on Git to compare
 files. A checkout whose own Git settings were altered is outside what they
 verify.
 
+## Second correction
+
+[PR #9](https://github.com/jeremienunez/tacosGPU/pull/9) starts from `87111bf`, the merge of #8 into #7.
+Tests in `f47bb57` reproduce both defects before the fixes.
+
+- `7cffd9b` follows `07871fc` and `1b803e3`. Both fetchers stream the list
+  into grep. Only grep can return 1 for no matches without an error.
+  Bash `pipefail` propagates a failed Git listing even if the filter succeeds.
+  The reader still limits the check to `gguf-py`.
+- `789880d` follows `f4b939b`. The upstream check requests one byte beyond
+  the expected UTF-8 length so a matching prefix with trailing data fails
+  before the first upstream call. The bound depends on the current prompt.
+
 ## Tests and commands
 
 ```sh
+python3 scripts/tests/test_fetch_reference_reader.py
 python3 scripts/tests/test_fetch_reference_runtime.py
 python3 scripts/tests/test_reference_outputs.py
 python3 scripts/tests/test_reference_upstream.py
