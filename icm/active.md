@@ -1,18 +1,16 @@
 # Active work item
 
-run_id: s2-row-operators
+run_id: s2-embedding-rope
 
-- Task: TG-004 / S2 — reference inference, first slice: the operators that act on one row of values
-  (RMS normalization, gated activation, softmax, residual addition) and their square root and exponential.
-- Scope: [01-scope.md](runs/s2-row-operators/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s2-row-operators/01-scope.check.md).
-- Records: [implementation](runs/s2-row-operators/02-implementation.md), [validation](runs/s2-row-operators/03-validation.md),
-  [delivery](runs/s2-row-operators/04-delivery.md).
-- Branch `feature/tg-004-row-operators`, cut from `main` at `6eb91b7`, merged into `main` as `f041b0b`
-  through [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14).
-- The owner's two reviews were corrected on `correction/tg-004-row-operators/pr-14`, merged into the
-  feature branch as `b0b496e` through [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15).
-- Previous item: TG-003 second slice, run [s0-edge-study-layout](runs/s0-edge-study-layout/04-delivery.md),
+- Task: TG-004 / S2 — reference inference, second slice: the embedding lookup and the rotary positions
+  (plan, table of one position, rotation), with their logarithm, sine and cosine.
+- Scope: [01-scope.md](runs/s2-embedding-rope/01-scope.md).
+- Scope gate: [01-scope.check.md](runs/s2-embedding-rope/01-scope.check.md).
+- Branch `feature/tg-004-embedding-rope`, cut from `main` at `f041b0b`.
+- Previous item: TG-004 first slice, run [s2-row-operators](runs/s2-row-operators/04-delivery.md),
+  merged into `main` as `f041b0b` through [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14),
+  with its correction [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15).
+- Before it: TG-003 second slice, run [s0-edge-study-layout](runs/s0-edge-study-layout/04-delivery.md),
   merged into `main` as `6eb91b7` through [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13).
 - Before it: TG-003 first slice, run [s0-toolchain-hygiene](runs/s0-toolchain-hygiene/04-delivery.md),
   merged into `main` as `6207280` through [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
