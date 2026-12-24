@@ -6,7 +6,7 @@ import subprocess
 
 LIMIT = 200
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CODE_SUFFIXES = {".rs", ".py", ".mjs", ".js", ".sh"}
+CODE_SUFFIXES = {".rs", ".py", ".mjs", ".js", ".sh", ".cpp", ".h", ".cmake"}
 # Code that predates the rule keeps its length until TG-003 splits it. It may not grow.
 OLDER_CODE = {
     "crates/tacosgpu-core/src/matrix.rs": 258,
@@ -17,7 +17,7 @@ OLDER_CODE = {
 
 def is_code(path):
     workflow = path.parts[:2] == (".github", "workflows")
-    return path.suffix in CODE_SUFFIXES or workflow
+    return path.suffix in CODE_SUFFIXES or workflow or path.name == "CMakeLists.txt"
 
 
 def is_test(path):

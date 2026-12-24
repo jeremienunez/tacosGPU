@@ -13,16 +13,19 @@ with TemporaryDirectory() as work:
     checker.parent.mkdir()
     shutil.copyfile(Path(__file__).resolve().parents[1] / checker.name, checker)
 
-    source = root / "référence.rs"
-    for lines, tracked in [(200, False), (201, False), (200, True), (201, True)]:
-        source.write_text("// line\n" * lines, encoding="utf-8")
-        if tracked:
-            subprocess.run(["git", "add", "--", source.name], cwd=root, check=True)
-        result = subprocess.run(
-            [sys.executable, str(checker)], cwd=root, capture_output=True, text=True,
-        )
-        if lines == 200:
-            result.check_returncode()
-        else:
-            assert result.returncode != 0, (tracked, result.stdout)
-            assert f"{source.name}: 201 lines" in result.stderr, result.stderr
+    # A Rust file with an accented name, then the two kinds of file of reference/.
+    for name in ["référence.rs", "mesure.cpp", "CMakeLists.txt"]:
+        source = root / name
+        for lines, tracked in [(200, False), (201, False), (200, True), (201, True)]:
+            source.write_text("// line\n" * lines, encoding="utf-8")
+            if tracked:
+                subprocess.run(["git", "add", "--", source.name], cwd=root, check=True)
+            result = subprocess.run(
+                [sys.executable, str(checker)], cwd=root, capture_output=True, text=True,
+            )
+            if lines == 200:
+                result.check_returncode()
+            else:
+                assert result.returncode != 0, (name, tracked, result.stdout)
+                assert f"{source.name}: 201 lines" in result.stderr, result.stderr
+        subprocess.run(["git", "rm", "-q", "-f", "--", source.name], cwd=root, check=True)
