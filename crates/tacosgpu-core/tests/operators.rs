@@ -253,6 +253,9 @@ fn bdd_o07_operator_refusals() {
     for bad in [nan, inf, -inf] {
         let rows = [3.0, 4.0, 1.0, bad];
         refused(rows, |v| rms_norm_f32(v, &[1.0, 1.0], 0.0), Error::NonFiniteInput);
+        // The same for a bad value that comes late in the other row of the
+        // gated activation: the first value is not written.
+        refused([1.0, 2.0], |v| swiglu_f32(v, &[1.0, bad]), Error::NonFiniteInput);
     }
     // When several things are wrong, they are looked for in that order.
     refused([nan, 1.0, 2.0], |v| rms_norm_f32(v, &[inf, 1.0], -1.0), Error::InvalidLength);
