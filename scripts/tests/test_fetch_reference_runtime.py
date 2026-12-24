@@ -8,6 +8,8 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from grep_failure import check_grep_failure
+
 SCRIPTS = Path(__file__).resolve().parents[1]
 SCRIPT = SCRIPTS / "fetch_reference_runtime.sh"
 PINNED_ADDRESS = "https://github.com/ggml-org/llama.cpp"
@@ -158,6 +160,8 @@ with TemporaryDirectory() as work:
         change(runtime)
         before = snapshot(runtime)
         index = (runtime / ".git" / "index").read_bytes()
+        if change in hidden:
+            check_grep_failure(script, runtime)
         result = fetch(script, runtime)
         context = (change.__name__, result.returncode, result.stdout, result.stderr)
         assert result.returncode != 0, context

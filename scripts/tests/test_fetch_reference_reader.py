@@ -8,6 +8,8 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from grep_failure import check_grep_failure
+
 SCRIPT = Path(__file__).resolve().parents[1] / "fetch_reference_reader.sh"
 PINNED_ADDRESS = "https://github.com/ggml-org/llama.cpp"
 PINNED_REVISION = "868803eb50d0c014f8c68a6ab94a877e90920416"
@@ -152,6 +154,8 @@ with TemporaryDirectory() as work:
         change(reader)
         before = snapshot(reader)
         index = (reader / ".git" / "index").read_bytes()
+        if change in hidden:
+            check_grep_failure(script, reader)
         result = fetch(script, reader)
         context = (change.__name__, result.returncode, result.stdout, result.stderr)
         assert result.returncode != 0, context
