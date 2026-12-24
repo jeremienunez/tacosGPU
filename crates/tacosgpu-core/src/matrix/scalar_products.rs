@@ -21,18 +21,27 @@ impl PackedMatrix<'_> {
                 }
                 total += sum * self.scales[r * self.groups + g];
             }
-            if !total.is_finite() { return Err(Error::NonFiniteOutput); }
+            if !total.is_finite() {
+                return Err(Error::NonFiniteOutput);
+            }
             *out = total;
         }
         Ok(())
     }
 
     pub(super) fn validate_i8(
-        &self, input: &[i8], activation_scales: &[f32], output: &[f32],
+        &self,
+        input: &[i8],
+        activation_scales: &[f32],
+        output: &[f32],
     ) -> Result<(), Error> {
         self.check_lengths(input.len(), output.len())?;
-        if activation_scales.len() != self.groups { return Err(Error::InvalidLength); }
-        if !scales_valid(activation_scales) { return Err(Error::InvalidScale); }
+        if activation_scales.len() != self.groups {
+            return Err(Error::InvalidLength);
+        }
+        if !scales_valid(activation_scales) {
+            return Err(Error::InvalidScale);
+        }
         Ok(())
     }
 
@@ -48,12 +57,16 @@ impl PackedMatrix<'_> {
             let row = self.row(r);
             let mut total = 0.0_f32;
             for (g, values) in input.chunks(GROUP_SIZE).enumerate() {
-                let dot: i32 = values.iter().enumerate().map(|(i, &v)| {
-                    self.format.decode(row, g * GROUP_SIZE + i) * i32::from(v)
-                }).sum();
+                let dot: i32 = values
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &v)| self.format.decode(row, g * GROUP_SIZE + i) * i32::from(v))
+                    .sum();
                 total += (dot as f32 * self.scales[r * self.groups + g]) * activation_scales[g];
             }
-            if !total.is_finite() { return Err(Error::NonFiniteOutput); }
+            if !total.is_finite() {
+                return Err(Error::NonFiniteOutput);
+            }
             *out = total;
         }
         Ok(())

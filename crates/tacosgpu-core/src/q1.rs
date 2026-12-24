@@ -54,8 +54,12 @@ impl<'a> Q1Matrix<'a> {
         Ok(Self { bytes, rows, cols, stride: len / rows })
     }
 
-    pub const fn rows(&self) -> usize { self.rows }
-    pub const fn cols(&self) -> usize { self.cols }
+    pub const fn rows(&self) -> usize {
+        self.rows
+    }
+    pub const fn cols(&self) -> usize {
+        self.cols
+    }
 
     /// Decode one row into the caller's scratch space.
     pub fn decode_row(&self, index: usize, output: &mut [f32]) -> Result<(), Error> {

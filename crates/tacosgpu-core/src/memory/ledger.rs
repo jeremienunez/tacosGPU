@@ -19,9 +19,18 @@ pub struct MemoryPlan {
 impl MemoryPlan {
     pub fn total_bytes(&self) -> Result<usize, Error> {
         [
-            self.weights, self.scales, self.tokenizer, self.scratch,
-            self.logits, self.kv_cache, self.recurrent_state, self.staging, self.margin,
-        ].into_iter().try_fold(0_usize, |sum, n| sum.checked_add(n).ok_or(Error::SizeOverflow))
+            self.weights,
+            self.scales,
+            self.tokenizer,
+            self.scratch,
+            self.logits,
+            self.kv_cache,
+            self.recurrent_state,
+            self.staging,
+            self.margin,
+        ]
+        .into_iter()
+        .try_fold(0_usize, |sum, n| sum.checked_add(n).ok_or(Error::SizeOverflow))
     }
 
     /// A pure dry run. Passing does not guarantee actual OS/GPU allocation.

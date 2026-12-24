@@ -38,7 +38,9 @@ impl PackedMatrix<'_> {
         output: &mut [f32],
     ) -> Result<(), Error> {
         self.validate_i8(input, activation_scales, output)?;
-        if workspace.len() != self.groups { return Err(Error::InvalidLength); }
+        if workspace.len() != self.groups {
+            return Err(Error::InvalidLength);
+        }
         for (block, values) in workspace.iter_mut().zip(input.chunks(GROUP_SIZE)) {
             *block = ActivationBlock::from_values(values);
         }
@@ -53,7 +55,9 @@ impl PackedMatrix<'_> {
                 };
                 total += (dot as f32 * self.scales[r * self.groups + g]) * activation_scales[g];
             }
-            if !total.is_finite() { return Err(Error::NonFiniteOutput); }
+            if !total.is_finite() {
+                return Err(Error::NonFiniteOutput);
+            }
             *out = total;
         }
         Ok(())

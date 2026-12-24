@@ -24,8 +24,8 @@ impl ActivationBlock {
     pub(super) fn dot_planes(&self, positive: u32, negative: u32) -> i32 {
         let mut sum = 0;
         for (p, &plane) in self.planes.iter().enumerate() {
-            let count = (positive & plane).count_ones() as i32
-                - (negative & plane).count_ones() as i32;
+            let count =
+                (positive & plane).count_ones() as i32 - (negative & plane).count_ones() as i32;
             let coefficient = if p == 7 { -128 } else { 1 << p };
             sum += count * coefficient;
         }

@@ -56,9 +56,15 @@ impl<'a> PackedMatrix<'a> {
         Ok(Self { format, rows, cols, row_bytes, groups, bytes, scales })
     }
 
-    pub const fn rows(&self) -> usize { self.rows }
-    pub const fn cols(&self) -> usize { self.cols }
-    pub const fn activation_blocks(&self) -> usize { self.groups }
+    pub const fn rows(&self) -> usize {
+        self.rows
+    }
+    pub const fn cols(&self) -> usize {
+        self.cols
+    }
+    pub const fn activation_blocks(&self) -> usize {
+        self.groups
+    }
 
     pub(super) fn check_lengths(&self, input: usize, output: usize) -> Result<(), Error> {
         if input != self.cols || output != self.rows {

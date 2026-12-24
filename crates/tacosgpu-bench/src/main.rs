@@ -5,7 +5,10 @@ use tacosgpu_core::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 fn parse(arg: Option<String>, default: usize, max: usize) -> usize {
     match arg {
         None => default,
-        Some(s) => s.parse::<usize>().ok().filter(|n| *n > 0 && *n <= max)
+        Some(s) => s
+            .parse::<usize>()
+            .ok()
+            .filter(|n| *n > 0 && *n <= max)
             .expect("positive integer within documented argument bounds"),
     }
 }
@@ -52,7 +55,9 @@ fn main() {
     let mut workspace = vec![ActivationBlock::default(); groups];
     for _ in 0..3 {
         matrix.gemv_i8_reference(&input, &activation_scales, &mut reference).unwrap();
-        matrix.gemv_i8_popcount(&input, &activation_scales, &mut workspace, &mut candidate).unwrap();
+        matrix
+            .gemv_i8_popcount(&input, &activation_scales, &mut workspace, &mut candidate)
+            .unwrap();
     }
     assert_eq!(reference, candidate, "candidate differs from reference");
     let mut samples_ref = Vec::with_capacity(iters);
@@ -62,11 +67,20 @@ fn main() {
         for use_pop in [i % 2 == 0, i % 2 != 0] {
             let start = Instant::now();
             if use_pop {
-                matrix.gemv_i8_popcount(black_box(&input), &activation_scales, &mut workspace, &mut candidate).unwrap();
+                matrix
+                    .gemv_i8_popcount(
+                        black_box(&input),
+                        &activation_scales,
+                        &mut workspace,
+                        &mut candidate,
+                    )
+                    .unwrap();
                 black_box(&candidate);
                 samples_pop.push(start.elapsed().as_secs_f64());
             } else {
-                matrix.gemv_i8_reference(black_box(&input), &activation_scales, &mut reference).unwrap();
+                matrix
+                    .gemv_i8_reference(black_box(&input), &activation_scales, &mut reference)
+                    .unwrap();
                 black_box(&reference);
                 samples_ref.push(start.elapsed().as_secs_f64());
             }

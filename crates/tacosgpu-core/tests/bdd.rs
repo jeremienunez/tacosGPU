@@ -25,10 +25,9 @@ fn bdd_q02_ternary_gemv() {
 fn bdd_q03_signed_extremes() {
     let input = [-128, 127, -1, 0, 1];
     let mut scratch = [ActivationBlock::default(); 1];
-    for (format, bytes, expected) in [
-        (Format::Binary, &[0x15][..], -255.0),
-        (Format::Ternary, &[0x61, 0][..], -127.0),
-    ] {
+    for (format, bytes, expected) in
+        [(Format::Binary, &[0x15][..], -255.0), (Format::Ternary, &[0x61, 0][..], -127.0)]
+    {
         let matrix = PackedMatrix::new(format, 1, 5, bytes, &[1.0]).unwrap();
         let mut reference = [0.0];
         let mut candidate = [0.0];
@@ -54,10 +53,19 @@ fn bdd_q04_reserved_code() {
 #[test]
 fn bdd_q05_malformed_input() {
     assert_eq!(PackedMatrix::new(Format::Binary, 0, 5, &[], &[]).unwrap_err(), Error::InvalidShape);
-    assert_eq!(PackedMatrix::new(Format::Binary, 1, 9, &[1], &[1.0]).unwrap_err(), Error::InvalidLength);
-    assert_eq!(PackedMatrix::new(Format::Binary, 1, 5, &[0x80], &[1.0]).unwrap_err(), Error::InvalidPadding);
+    assert_eq!(
+        PackedMatrix::new(Format::Binary, 1, 9, &[1], &[1.0]).unwrap_err(),
+        Error::InvalidLength
+    );
+    assert_eq!(
+        PackedMatrix::new(Format::Binary, 1, 5, &[0x80], &[1.0]).unwrap_err(),
+        Error::InvalidPadding
+    );
     for invalid in [f32::NAN, f32::INFINITY, -1.0] {
-        assert_eq!(PackedMatrix::new(Format::Binary, 1, 1, &[1], &[invalid]).unwrap_err(), Error::InvalidScale);
+        assert_eq!(
+            PackedMatrix::new(Format::Binary, 1, 1, &[1], &[invalid]).unwrap_err(),
+            Error::InvalidScale
+        );
     }
 }
 
@@ -75,7 +83,10 @@ fn bdd_q07_dimension_mismatch() {
     let mut out = [99.0];
     assert_eq!(matrix.gemv_f32(&[1., 2.], &mut out), Err(Error::InvalidLength));
     assert_eq!(matrix.gemv_f32(&[1., 2., 3., 4.], &mut []), Err(Error::InvalidLength));
-    assert_eq!(matrix.gemv_i8_popcount(&[1, 2, 3, 4], &[1.0], &mut [], &mut out), Err(Error::InvalidLength));
+    assert_eq!(
+        matrix.gemv_i8_popcount(&[1, 2, 3, 4], &[1.0], &mut [], &mut out),
+        Err(Error::InvalidLength)
+    );
     assert_eq!(matrix.gemv_i8_reference(&[1, 2, 3, 4], &[], &mut out), Err(Error::InvalidLength));
     assert_eq!(out, [99.0]);
 }
@@ -85,7 +96,10 @@ fn bdd_q08_nonfinite() {
     let matrix = PackedMatrix::new(Format::Binary, 1, 2, &[3], &[1.0]).unwrap();
     assert_eq!(matrix.gemv_f32(&[f32::NAN, 1.0], &mut [0.0]), Err(Error::NonFiniteInput));
     assert_eq!(matrix.gemv_f32(&[f32::MAX, f32::MAX], &mut [0.0]), Err(Error::NonFiniteOutput));
-    assert_eq!(matrix.gemv_i8_reference(&[1, 2], &[f32::NAN], &mut [0.0]), Err(Error::InvalidScale));
+    assert_eq!(
+        matrix.gemv_i8_reference(&[1, 2], &[f32::NAN], &mut [0.0]),
+        Err(Error::InvalidScale)
+    );
 }
 
 fn next(state: &mut u32) -> u32 {
@@ -115,21 +129,31 @@ fn bdd_q09_scalar_popcount_equivalence() {
                         };
                         logical[r * cols + c] = match format {
                             Format::Binary => 2 * i32::from(code) - 1,
-                            Format::Ternary => match code { 1 => 1, 2 => -1, _ => 0 },
+                            Format::Ternary => match code {
+                                1 => 1,
+                                2 => -1,
+                                _ => 0,
+                            },
                         };
-                        packed[r * row_bytes + c / per_byte] |= code << ((c % per_byte) * (8 / per_byte));
+                        packed[r * row_bytes + c / per_byte] |=
+                            code << ((c % per_byte) * (8 / per_byte));
                     }
                 }
-                for v in &mut scales { *v = (next(&mut state) % 9) as f32 * 0.125; }
-                let input: Vec<i8> = (0..cols).map(|_| (next(&mut state) >> 24) as u8 as i8).collect();
-                let a_scales: Vec<f32> = (0..groups).map(|_| (next(&mut state) % 5) as f32 * 0.25).collect();
+                for v in &mut scales {
+                    *v = (next(&mut state) % 9) as f32 * 0.125;
+                }
+                let input: Vec<i8> =
+                    (0..cols).map(|_| (next(&mut state) >> 24) as u8 as i8).collect();
+                let a_scales: Vec<f32> =
+                    (0..groups).map(|_| (next(&mut state) % 5) as f32 * 0.25).collect();
                 let matrix = PackedMatrix::new(format, rows, cols, &packed, &scales).unwrap();
                 let mut oracle = vec![0.0; rows];
                 for r in 0..rows {
                     for g in 0..groups {
                         let lo = g * GROUP_SIZE;
                         let hi = (lo + GROUP_SIZE).min(cols);
-                        let dot: i32 = (lo..hi).map(|c| logical[r * cols + c] * i32::from(input[c])).sum();
+                        let dot: i32 =
+                            (lo..hi).map(|c| logical[r * cols + c] * i32::from(input[c])).sum();
                         oracle[r] += (dot as f32 * scales[r * groups + g]) * a_scales[g];
                     }
                 }
@@ -160,8 +184,15 @@ fn bdd_q10_reuse_workspace() {
 #[test]
 fn bdd_m01_exact_budget() {
     let plan = MemoryPlan {
-        weights: 300, scales: 20, tokenizer: 10, scratch: 100, logits: 20,
-        kv_cache: 200, recurrent_state: 30, staging: 50, margin: 70,
+        weights: 300,
+        scales: 20,
+        tokenizer: 10,
+        scratch: 100,
+        logits: 20,
+        kv_cache: 200,
+        recurrent_state: 30,
+        staging: 50,
+        margin: 70,
     };
     assert_eq!(plan.total_bytes(), Ok(800));
     assert_eq!(plan.admit(800), Ok(800));
@@ -250,10 +281,14 @@ fn bdd_q13_q1_invalid_payload() {
 #[test]
 fn bdd_q14_q1_half_edges() {
     for (half, expected) in [
-        (0x0000_u16, 0x0000_0000_u32), (0x8000, 0x8000_0000),
-        (0x0001, 0x3380_0000), (0x03ff, 0x387f_c000),
-        (0x0400, 0x3880_0000), (0x7bff, 0x477f_e000),
-        (0xfbff, 0xc77f_e000), (0xbc00, 0xbf80_0000),
+        (0x0000_u16, 0x0000_0000_u32),
+        (0x8000, 0x8000_0000),
+        (0x0001, 0x3380_0000),
+        (0x03ff, 0x387f_c000),
+        (0x0400, 0x3880_0000),
+        (0x7bff, 0x477f_e000),
+        (0xfbff, 0xc77f_e000),
+        (0xbc00, 0xbf80_0000),
     ] {
         let mut bytes = [0xff; Q1_BYTES];
         bytes[..2].copy_from_slice(&half.to_le_bytes());
