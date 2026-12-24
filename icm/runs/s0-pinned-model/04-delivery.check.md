@@ -21,3 +21,7 @@ Second round, 2026-12-24: [pull request 6](https://github.com/jeremienunez/tacos
 of a directory in the place of a pinned file. The delivery record lists its
 commits and the changelog has a new entry on top. `python3 scripts/check_icm.py`,
 `python3 scripts/check_bdd.py` and `git diff --check` pass. Still not merged.
+
+Merged, 2026-12-24: pull request 6 into the feature as `5066c04`, then pull
+request 5 into `main` as `eb73e04`, after the validations ran again on the
+feature branch. The delivery and validation records name the runs.

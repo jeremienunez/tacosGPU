@@ -61,6 +61,14 @@ Evidence: [validation record](03-validation.md), section "Review fixes".
 After the merge of pull request 6, the validations of pull request 5 run
 again on the feature branch before any merge into `main`.
 
+## Merged, 2026-12-24
+
+At the owner's request: [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6) into the feature branch as `5066c04`,
+the validations of pull request 5 run again on that commit and green, then
+[pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5) into `main` as `eb73e04`. Runs: [validation record](03-validation.md),
+section "After the merge of the correction". The sentences above that say
+"not merged" describe the state at the time they were written.
+
 ## Open items
 
 - Decisions left to the owner, listed in the [scope gate](01-scope.check.md)

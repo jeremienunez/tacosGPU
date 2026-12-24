@@ -8,6 +8,19 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — First slice of TG-002 merged
+
+- **Merged** — at the owner's request: [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6) into the
+  feature branch as `5066c04`, then [pull request 5](https://github.com/jeremienunez/tacosGPU/pull/5) into `main` as `eb73e04`.
+- **Validations run again in between** — on `5066c04`: "Core correctness"
+  [51472656516](https://github.com/jeremienunez/tacosGPU/actions/runs/51472656516) and "Real model import" [51472656537](https://github.com/jeremienunez/tacosGPU/actions/runs/51472656537), green on x86-64 and
+  native ARM64. On `main`: [51472958985](https://github.com/jeremienunez/tacosGPU/actions/runs/51472958985) and [51472959046](https://github.com/jeremienunez/tacosGPU/actions/runs/51472959046).
+- **Records** — [TODO](TODO.md) and the [validation](icm/runs/s0-pinned-model/03-validation.md) and
+  [delivery](icm/runs/s0-pinned-model/04-delivery.md) records of the run still said "not merged". They now name the
+  merge commits and the runs. Nothing else changes in this entry.
+- **Next action** — scope the run of the reference runtime on
+  `feature/tg-002-reference-run`.
+
 ## 2026-12-24 — A directory in the place of a pinned file is refused
 
 - **Why** — the owner's second remark on the download fix of [pull request 6](https://github.com/jeremienunez/tacosGPU/pull/6):
