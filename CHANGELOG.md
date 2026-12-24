@@ -8,6 +8,34 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-003 first slice: format, lint and minimum version in CI
+
+- **Proposed** — [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12), branch `feature/tg-003-toolchain-hygiene`, cut from
+  `main` at `51a2846`. Not merged: merging is the owner's decision.
+- **Delta** — two jobs in "Core correctness": `lint` (format check, then Clippy with
+  warnings as errors) and `minimum-rust` (workspace tests with the version that the
+  manifest declares). `matrix.rs`, 258 lines, is the folder [matrix/](crates/tacosgpu-core/src/matrix/)
+  of six files. `rustfmt` is applied to the files that predate [rustfmt.toml](rustfmt.toml).
+  Three commits, one per kind of change. No behaviour changes; no dependency is added.
+- **Evidence** — the commit that only adds the jobs was pushed alone: [its run](https://github.com/jeremienunez/tacosGPU/actions/runs/51629748381)
+  failed on formatting and named the five files. On `3fd0e9b`: "Core correctness"
+  [51631058231](https://github.com/jeremienunez/tacosGPU/actions/runs/51631058231) and [51631134146](https://github.com/jeremienunez/tacosGPU/actions/runs/51631134146), six jobs green on x86-64,
+  native ARM64 and WASM32, and "Real model import" [51631134046](https://github.com/jeremienunez/tacosGPU/actions/runs/51631134046). The lint and
+  the minimum-version checks were seen failing on a deliberate fault in a copy of the tree.
+  The split was regenerated from the old file and the format commit from its parent: both
+  give the committed files. [Validation record](icm/runs/s0-toolchain-hygiene/03-validation.md).
+- **Not only spacing** — in `scalar_products.rs` the formatter removed the braces of a
+  closure made of one expression. The generated documentation of `PackedMatrix` shows
+  three `impl` blocks where it showed one, with the same methods.
+- **Limits** — no timing is compared. `lint` covers the two crates of the workspace: the
+  Rust files of the edge study are outside it and differ from `rustfmt`.
+- **Decisions left to the owner** — `lint` follows the toolchain of the runner, so a new
+  Rust release can turn it red on an unrelated change; the other choice is a pinned
+  version raised by hand. `minimum-rust` tests on x86-64 only.
+- **Next action** — after the owner's review and merge: the second slice of TG-003,
+  `research/edge/lab.rs` and `research/edge/model_probe.py` under 200 lines, with the
+  evidence of their own workflows.
+
 ## 2026-12-24 — Third slice of TG-002 merged
 
 - **Merged** — by the owner: [pull request 11](https://github.com/jeremienunez/tacosGPU/pull/11) into the feature branch as `b097254`,

@@ -6,12 +6,13 @@
 - Rust 1.81+, edition 2021, no runtime dependency for core, no unsafe in initial slice.
 - Internal weight formats intentionally separate from model file formats. Q1Matrix handles the interleaved Q1_0 payload. `Gguf` validates a GGUF v3 directory and locates payloads ([contract](GGUF.md)).
 - The GGUF reader keeps its own `GgufError`, takes its index from the caller instead of allocating, and requires the back-to-back tensor layout upstream writes. It accepts a restricted subset on purpose: version 3, little-endian, F32, F16 and Q1_0.
-- `rustfmt.toml` sets `use_small_heuristics = "Max"`, the closest to the existing dense style. Only the GGUF files follow it so far; the older files wait for TG-003.
+- `rustfmt.toml` sets `use_small_heuristics = "Max"`, the closest to the existing dense style. Every Rust file of the workspace follows it since TG-003, and CI refuses one that does not. The two Rust files of the [edge study](../research/edge/) are outside the workspace: the check does not cover them.
 - CI runs the core tests as `wasm32-wasip1` under Node.js to cover a 32-bit `usize`. [wasi_runner.mjs](../scripts/wasi_runner.mjs) gives the test program no directory and no environment.
-- A code file holds at most 200 lines, very long test files excepted; [check_layout.py](../scripts/check_layout.py) refuses a longer one. The GGUF reader is a folder of eleven files for that reason. Three older files are held at their length until TG-003. CI runs the check on both Linux runners.
+- A code file holds at most 200 lines, very long test files excepted; [check_layout.py](../scripts/check_layout.py) refuses a longer one. The GGUF reader is a folder of eleven files for that reason, and the synthetic kernels a [folder of six](../crates/tacosgpu-core/src/matrix/mod.rs). Two files of the edge study are still held at their length; they are the second slice of TG-003. CI runs the check on both Linux runners.
 - The real model is [pinned](MODEL.md) by revision, size and SHA-256 and stays outside Git. The reference for its directory is the GGUF reader of llama.cpp (`gguf-py`) at a pinned revision, not a runtime build. The reference writes a small text manifest that is committed; scenario G01 compares the Rust reader with it. The G01 test is ignored by default and run by its own workflow, which downloads the 248 MB file only when the reader, the test, the manifest or the scripts change.
 - The runtime of llama.cpp, at the same pinned revision, is the [reference for tokens and logits](REFERENCE.md). It is built from `reference/`, in C++, outside the Rust workspace and never linked to the engine, and run by its own workflow on Linux x86-64 and native ARM64. The recorded file uses 32-bit floats for the attention, not the 16-bit default of the runtime. The runtime rounds activations to 8 bits before each product with Q1_0 weights, so its own logits differ between the two architectures; the tolerance and the lead required of a recorded greedy choice are sized on that measurement and serve that comparison only. The thresholds of the engine are defined apart, in TG-006, against an independent scalar F32 oracle.
 - The bytes that a model file fixes are [counted from its directory](MEMORY.md): weights, scales, stored tokenizer, one row of logits and the KV cache at a chosen context. Scratch, staging and margin are not in the file: the caller must state them, and `WorkingBytes` has no default value for that reason. Only a dense Qwen3 directory is accepted and its keys must be present; the defaults of llama.cpp for absent keys are not reproduced. The memory code is a folder of nine files, each named after what it holds.
+- Three checks that were made by hand are jobs of [CI](../.github/workflows/ci.yml) since TG-003. `lint` runs `cargo fmt --all --check`, then Clippy on every target with warnings as errors; both steps always run. It uses the toolchain of the runner, as the other jobs do, so a new Rust release can add a lint and turn it red on an unrelated change. `minimum-rust` reads `rust-version` from the workspace manifest, installs that toolchain and runs the workspace tests with it, on x86-64 only.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -31,8 +32,10 @@ TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
 python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_memory -- --ignored
-cargo fmt --all
-cargo clippy --workspace --all-targets
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+rustup toolchain install 1.81 --profile minimal
+cargo +1.81 test --workspace --locked --offline
 rustup target add aarch64-unknown-linux-gnu wasm32-unknown-unknown
 cargo check -p tacosgpu-core --target aarch64-unknown-linux-gnu
 cargo check -p tacosgpu-core --target wasm32-unknown-unknown
@@ -41,13 +44,13 @@ CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/scripts/wasi_runner.mjs" \
   cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
 ```
 
-The commands of the reference run need CMake and a C++ compiler; they are on the [reference page](REFERENCE.md). Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exercise ARM64 and x86-64. One WASM job checks compilation for `wasm32-unknown-unknown`. Another runs the core tests as `wasm32-wasip1` under Node.js, outside any browser. Mobile operation requires device tests. Do not put Rust tests in green status until the actual cargo suite passes. [Baseline CI](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed at `5c45f09`; formatting and lint still need evidence. Follow the [ICM stage gates](../icm/CONTEXT.md) and [agent changelog](../CHANGELOG.md).
+The commands of the reference run need CMake and a C++ compiler; they are on the [reference page](REFERENCE.md). Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exercise ARM64 and x86-64. One WASM job checks compilation for `wasm32-unknown-unknown`. Another runs the core tests as `wasm32-wasip1` under Node.js, outside any browser. Mobile operation requires device tests. Do not put Rust tests in green status until the actual cargo suite passes. [Baseline CI](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed at `5c45f09`. Formatting, lints and the minimum Rust version are checked by CI since TG-003; the [record of that run](../icm/runs/s0-toolchain-hygiene/03-validation.md) holds the evidence. Follow the [ICM stage gates](../icm/CONTEXT.md) and [agent changelog](../CHANGELOG.md).
 
 ## Next issues (ordered)
 
 1. Actual model tests: G01 compares the [pinned GGUF](MODEL.md) with a reference on x86-64 and ARM64. Keep its workflow green when the reader changes.
 2. Reference tokens and logits of the pinned files are [recorded](REFERENCE.md). Establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
-3. Check formatting/lint and keep CI green.
+3. Formatting, lints and the minimum Rust version are checked by CI. Keep it green; bring the two files of the edge study under 200 lines.
 4. Implement embedding, RMSNorm, RoPE, GQA and SwiGLU with numerical fixtures.
 5. Serialize model architecture, validate F32 dense generation against golden logits.
 6. Implement NEON microkernels and measure whether prepacking/bit planes pay.

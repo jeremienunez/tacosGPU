@@ -120,13 +120,20 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 TG-002 can run alongside synthetic fixture work; publishing weights to Git is forbidden.
 
 ### TG-003 · Toolchain hygiene
-- [ ] Check formatting and Clippy on a Rust runner; fix failures separately.
-  Clippy is clean locally at TG-001. `cargo fmt --check` still differs in five
-  files that predate [rustfmt.toml](rustfmt.toml).
-- [ ] Establish CI regression gates without adding runtime dependencies.
-- [ ] Bring the code that predates the [layout rule](CONTRIBUTING.md) under 200
-  lines: `crates/tacosgpu-core/src/matrix.rs` (258), `research/edge/lab.rs` (239),
-  `research/edge/model_probe.py` (267). [check_layout.py](scripts/check_layout.py) holds them at that length meanwhile.
+[Scope of the first slice](icm/runs/s0-toolchain-hygiene/01-scope.md): formatting, Clippy and the minimum Rust version checked in CI.
+Evidence: [validation record](icm/runs/s0-toolchain-hygiene/03-validation.md). Proposed as [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
+
+- [x] Check formatting and Clippy on a Rust runner; fix failures separately.
+  The checks came first: their [run](https://github.com/jeremienunez/tacosGPU/actions/runs/51629748381) failed on the five files that
+  predate [rustfmt.toml](rustfmt.toml), with Clippy clean. The files were formatted in a later
+  commit and [the run on it](https://github.com/jeremienunez/tacosGPU/actions/runs/51631134146) is green.
+- [x] Establish CI regression gates without adding runtime dependencies: the jobs
+  `lint` and `minimum-rust` of [ci.yml](.github/workflows/ci.yml). Performance gates belong to TG-007.
+- [x] Bring the kernel file under the [layout rule](CONTRIBUTING.md): `matrix.rs` (258 lines)
+  is the folder [matrix/](crates/tacosgpu-core/src/matrix/) of six files, 25 to 80 lines each.
+- [ ] Second slice: bring `research/edge/lab.rs` (239) and `research/edge/model_probe.py` (267)
+  under 200 lines; [check_layout.py](scripts/check_layout.py) holds them at that length meanwhile.
+  The Rust files of the edge study are outside the workspace: the format check does not cover them.
 
 ## Next — P0: reference inference (S2)
 
