@@ -5,7 +5,9 @@ run_id: s0-edge-study-layout
 - Task: TG-003 / S0 — toolchain hygiene, second slice: the two programs of the edge study under 200 lines, by moving code.
 - Scope: [01-scope.md](runs/s0-edge-study-layout/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s0-edge-study-layout/01-scope.check.md).
-- Branch `feature/tg-003-edge-study-layout`, cut from `main` at `6207280`.
+- [Implementation](runs/s0-edge-study-layout/02-implementation.md), [validation](runs/s0-edge-study-layout/03-validation.md) and [delivery](runs/s0-edge-study-layout/04-delivery.md).
+- Branch `feature/tg-003-edge-study-layout`, cut from `main` at `6207280`, proposed as [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13).
+  Not merged: merging is the owner's decision.
 - Previous item: TG-003 first slice, run [s0-toolchain-hygiene](runs/s0-toolchain-hygiene/04-delivery.md),
   merged into `main` as `6207280` through [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12).
 - Before it: TG-002, run [s0-memory-accounting](runs/s0-memory-accounting/04-delivery.md),

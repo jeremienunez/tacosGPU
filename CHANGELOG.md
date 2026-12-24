@@ -8,6 +8,40 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-003 second slice: the two programs of the edge study under 200 lines
+
+- **Proposed** — [pull request 13](https://github.com/jeremienunez/tacosGPU/pull/13), branch `feature/tg-003-edge-study-layout`, cut from
+  `main` at `6207280`. Not merged: merging is the owner's decision.
+- **Delta** — `research/edge/lab.rs`, 239 lines, keeps its name and becomes the entry, 72
+  lines, of the folder [lab/](research/edge/lab/) of three files. `research/edge/model_probe.py`, 267
+  lines, keeps its name and holds 184; seven functions and the model's dimensions move to
+  [model_probe_math.py](research/edge/model_probe_math.py). Code is moved, not rewritten: four Rust functions
+  gained `pub(super)`, no line of Python changes. [check_layout.py](scripts/check_layout.py) holds no
+  file at a length of its own any more, and its test says so. Each workflow of the study
+  also starts on a change of the new files. `run.sh`, `probe.sh`, the data, the report and
+  the paper are untouched.
+- **Evidence** — both splits are regenerated from the old files; the syntax tree of each of
+  the 13 Python functions is unchanged. Before and after on the same machine: 48
+  fingerprints of the Rust output values, the error fields of the 96 lines of the benchmark,
+  the 12 lines of results of the probe on the pinned file and its 4,975,376 bytes of
+  captured vectors are identical. Those 12 lines are the published `probe128.json`, digit
+  for digit. The study's workflows, started by hand on the branch and on `main` at the
+  same minute: "Edge Q1 laboratory" [51636603272](https://github.com/jeremienunez/tacosGPU/actions/runs/51636603272) against [51636594728](https://github.com/jeremienunez/tacosGPU/actions/runs/51636594728), same
+  error fields on ARM64, x86-64 and Chrome; "Edge model sensitivity" [51636607326](https://github.com/jeremienunez/tacosGPU/actions/runs/51636607326) against
+  [51636599089](https://github.com/jeremienunez/tacosGPU/actions/runs/51636599089), same lines for both datasets. [Validation record](icm/runs/s0-edge-study-layout/03-validation.md).
+- **Speed** — the old and the new benchmark programs, run in turn on one quiet core of the
+  VM, differ by less than one program differs from itself between two runs. That shows no
+  change and proves none. The published timings are not measured again.
+- **Found on the way** — with today's documents the probe gives the published `refine.json`
+  in every digit and not the published `holdout.json`. The inputs of the second already
+  differed on `main` before pull request 12: its source documents changed since the
+  measurement, as the README of the study warns.
+- **Decisions left to the owner** — `lab.rs` declares its files with `path` attributes, since
+  it is compiled alone and as a module of `replay.rs`; the new Python file is named
+  `model_probe_math.py`; the Rust files of the study stay unformatted and outside `lint`.
+- **Next action** — after the owner's review and merge: scope the first slice of TG-004,
+  the first operators of the reference path with deterministic fixtures.
+
 ## 2026-12-24 — First slice of TG-003 merged
 
 - **Merged** — by the owner: [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12) into `main` as `6207280`. Its tree is
