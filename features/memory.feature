@@ -36,6 +36,7 @@ Fonctionnalité: Admission mémoire avant chargement
     Étant donné le même répertoire, altéré à un seul endroit
     Quand je compte les octets
     Alors je reçois un refus typé qui nomme la clé ou le tenseur, et aucun chiffre
+    Et une projection K ou V hors des blocs déclarés est refusée même après un saut d'indice
 
   @implemented @bdd_m06_context_bounds
   Scénario: Le contexte demandé est borné et les comptes ne débordent pas
@@ -56,6 +57,7 @@ Fonctionnalité: Admission mémoire avant chargement
   @implemented @bdd_m08_pinned_model_bytes
   Scénario: Les octets du vrai modèle figé
     Étant donné le répertoire du GGUF Bonsai 1.7B figé, sans ses poids
+    Et la lecture s'arrête exactement au début du premier tenseur
     Quand je compte les octets pour les contextes 512, 2048 et le contexte appris
     Alors les lignes sont celles que le script Python tire du manifeste de référence
     Et un fichier de référence modifié est refusé en nommant la ligne en cause

@@ -32,12 +32,26 @@ impl ModelShape {
                 self.expect(gguf, name.as_str(), rows, refusal)?;
             }
         }
-        // One more block than declared would be left out of the KV cache.
-        for (tensor, _) in projections {
-            let found = BlockName::new(self.blocks, tensor)
-                .is_some_and(|name| gguf.tensor(name.as_str()).is_some());
-            if found {
-                return Err(ModelRefusal::TensorMismatch { block: Some(self.blocks), tensor });
+        // An extra projection can follow a gap. Walk the directory, never
+        // the range up to a potentially enormous index from a tensor name.
+        for entry in gguf.tensors() {
+            let Some(rest) = entry.name().strip_prefix("blk.") else {
+                continue;
+            };
+            let Some((index, part)) = rest.split_once('.') else {
+                continue;
+            };
+            let tensor = match part {
+                KEY_PROJECTION => KEY_PROJECTION,
+                VALUE_PROJECTION => VALUE_PROJECTION,
+                _ => continue,
+            };
+            if index.is_empty() || !index.bytes().all(|byte| byte.is_ascii_digit()) {
+                continue;
+            }
+            let block = index.parse::<usize>().map_err(|_| ModelRefusal::SizeOverflow)?;
+            if block >= self.blocks {
+                return Err(ModelRefusal::TensorMismatch { block: Some(block), tensor });
             }
         }
         Ok(())

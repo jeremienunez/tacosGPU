@@ -24,10 +24,10 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | M02 | 500 bytes refused at budget 499 | Passed (x86-64 / ARM64) |
 | M03 | SizeOverflow | Passed (x86-64 / ARM64) |
 | M04 | synthetic Qwen3 directory without payload: shape, then weights 15,776, scales 1,556, tokenizer 107, logits 20, KV cache 786,432 in 32-bit and 393,216 in 16-bit at context 512 | Passed (x86-64 / ARM64 / WASM32) |
-| M05 | one alteration at a time: UnsupportedArchitecture / MissingKey / InvalidKey / TensorMismatch with the key, the tensor and its block; no figure | Passed (x86-64 / ARM64 / WASM32) |
+| M05 | Reject an unsupported architecture, missing or invalid keys, inconsistent shapes and K/V projections beyond the declared count, even after a gap. An index greater than `usize::MAX` gives `SizeOverflow`. | [Passed on x86-64, ARM64 and WASM32](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105236) |
 | M06 | ContextOutOfRange for 0 and 4,097 with trained 4,096; bounds accepted; SizeOverflow against exact 128-bit arithmetic | Passed (x86-64 / ARM64 / WASM32) |
 | M07 | plan from the file plus stated working bytes: admitted at 808,891, refused at 808,890; context 2,048 refused with required 3,168,187 | Passed (x86-64 / ARM64 / WASM32) |
-| M08 | pinned Bonsai GGUF, directory alone: the 11 lines of the Python script; weights 215,483,648, scales 26,873,504, tokenizer 5,925,480, logits 606,676, KV cache 117,440,512 at context 512 in 32-bit | Passed (x86-64 / ARM64) in the real-model workflow; ignored by a default test run |
+| M08 | File position and buffer length both equal the first tensor offset of 5,945,120 bytes. All 11 [reference lines](../fixtures/bonsai-1.7b/memory_plan.tsv) match, including 117,440,512 bytes of F32 KV cache at context 512. | [Passed on x86-64 and ARM64](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105195) with the pinned file. Ignored by default. |
 | G02 | hostile GGUF: every truncated prefix, excessive counts, lengths and dimensions, overflow, 712 directory bytes × 3 alterations | Passed (x86-64 / ARM64) |
 | G03 | Q1_0 tensor by name: 72 bytes borrowed at offset 736, projection [-192, -96] | Passed (x86-64 / ARM64) |
 | G04 | F32 and F16 ranges of 12 bytes at 832 and 864; TypeMismatch; alignment 32, 64 and default | Passed (x86-64 / ARM64) |

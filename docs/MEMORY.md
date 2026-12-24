@@ -26,8 +26,8 @@ compares the total with a budget (scenarios M01 to M03).
 | margin | the caller states it |
 
 `ModelBytes::count` gives the first five from the directory of a GGUF file
-and a context length. It needs the directory alone, about 7 MB of the 248 MB
-of the pinned file: no weight is read.
+and a context length. On the pinned file the directory and its padding end
+at byte offset 5,945,120, where the first tensor begins.
 
 The last three are not in the file. `WorkingBytes` holds them and has no
 default value: a plan cannot be built with them left unsaid, even when they
@@ -114,9 +114,9 @@ A model that the crate cannot count gives a typed reason and no figure.
 | `UnsupportedArchitecture` | `general.architecture` is absent or is not `qwen3` |
 | `MissingKey(key)` | a needed key is absent |
 | `InvalidKey(key)` | its value has another type than expected, is zero, or is an empty list |
-| `TensorMismatch { block, tensor }` | a tensor the figures rely on is absent, its dimensions contradict the keys, or a block exists beyond the declared count |
+| `TensorMismatch { block, tensor }` | a required tensor is absent, its dimensions contradict the keys, or a K/V projection is outside the declared blocks, even after a gap |
 | `ContextOutOfRange { requested, trained }` | the context is zero or longer than the trained context |
-| `SizeOverflow` | a count of bytes leaves the integer of the machine |
+| `SizeOverflow` | a byte count or block index exceeds `usize` |
 
 Only a dense Qwen3 directory is accepted, the architecture of the pinned
 model. The keys must be present: the defaults that llama.cpp applies to an
@@ -152,9 +152,13 @@ system will grant the memory.
    which the reader of llama.cpp wrote. It uses no code of this repository
    and writes [memory_plan.tsv](../fixtures/bonsai-1.7b/memory_plan.tsv). The
    usual CI checks that the recorded file is still what the script computes.
+   Use exactly one of `--check` and `--write` per invocation. The script rejects
+   negative string and array lengths before adding up the tokenizer bytes.
 2. Scenario M08, [tests/model_memory.rs](../crates/tacosgpu-core/tests/model_memory.rs),
    counts the same items in Rust from the real file and must find the same
-   lines. It runs in the "Real model import" workflow on x86-64 and ARM64. It
+   lines. It reads exactly `data_offset` bytes from the pinned file and checks
+   the file position and buffer length against the Rust reader's offset.
+   It runs in the "Real model import" workflow on x86-64 and ARM64. It
    needs the model file, so a default `cargo test` reports it as ignored.
 3. Scenarios M04 to M07, [tests/memory_model.rs](../crates/tacosgpu-core/tests/memory_model.rs),
    use a small synthetic directory: exact figures, every refusal, context

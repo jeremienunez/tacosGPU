@@ -1,5 +1,35 @@
 # TG-002 validation — memory accounting of the pinned model
 
+## Correction for PR 10
+
+On 2026-12-24 [PR 11](https://github.com/jeremienunez/tacosGPU/pull/11) branched from
+[PR 10](https://github.com/jeremienunez/tacosGPU/pull/10) at `8aaa569`. The
+[test-only commit](https://github.com/jeremienunez/tacosGPU/commit/30f7fadac3f1600f5eb003187157b237b0e288db) failed
+[CI](https://github.com/jeremienunez/tacosGPU/actions/runs/51613350813) in the Python manifest test
+on both Linux runners and in M05 on WASM32. The push did not run M08.
+
+| Case | Before | After `d649376` |
+|---|---|---|
+| Declare 27 blocks and rename `blk.27.` to `blk.28.` | Python returned 113,246,208 bytes for F32 at 512 | Reject `blk.28.attn_k.weight`. M05 also checks a spare value projection and an index beyond `usize`. |
+| M08 on the pinned file | Read 1,394,912 bytes past the directory | The file position and retained length both equal `data_offset`, 5,945,120 bytes. |
+| Pass `--check` and `--write` the same altered file | Replaced the reference and reported success | Both argument orders exit with code 2 and preserve the file. |
+| Set the stored token array size to `-9000000` | Reported −5,657,695 tokenizer bytes | Reject the offending key before writing output. |
+
+The local Python checks used an isolated filesystem and no network. Both
+revisions reproduced the pinned plan byte for byte. On `d649376` the script
+rejected 22 inconsistent manifests, three other models, seven altered plans
+and two oversized files. Rust results come from GitHub Actions.
+
+- [Core correctness](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105236)
+  passed on Linux x86-64 and native ARM64, including the workspace tests and
+  release builds. WASM32 compiled and M04–M07 ran under WASI.
+- [Real model import](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105195)
+  reproduced the 11 lines on both Linux targets. G01 and M08 failed without
+  the file as expected and passed with the verified GGUF.
+
+These runs validate the correction against `8aaa569`. They provide no phone
+or browser memory measurement. The earlier runs below retain their original results.
+
 ## Local run, 2026-12-24
 
 Revision: `76ab6c7`, branch `feature/tg-002-memory-accounting`.
@@ -28,7 +58,7 @@ and run only in CI.
 | `cargo test --release --locked --offline -p tacosgpu-core --test model_memory -- --ignored`, variable unset | failed as required: "set TACOSGPU_BONSAI_GGUF to the pinned Bonsai-1.7B-Q1_0.gguf" |
 | the same with `TACOSGPU_BONSAI_GGUF` set to the pinned file | `bdd_m08_pinned_model_bytes` passed in 0.33 s |
 
-## M08 on the real file
+## M08 on the real file at `76ab6c7`
 
 - File: 248,302,272 bytes, SHA-256
   `3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3`.

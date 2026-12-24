@@ -8,6 +8,23 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-24 — TG-002 memory accounting review
+
+[PR 11](https://github.com/jeremienunez/tacosGPU/pull/11) corrects [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10)
+at `8aaa569`. The [regression tests](https://github.com/jeremienunez/tacosGPU/commit/30f7fadac3f1600f5eb003187157b237b0e288db) failed
+[before the fixes](https://github.com/jeremienunez/tacosGPU/actions/runs/51613350813).
+
+- `170d63c` corrects `9f67c09`. A K/V projection after a gap now invalidates
+  the plan. The Rust check uses constant extra space.
+- `1919f67` corrects `97b3400`. Python checks the same indices, rejects
+  invalid tokenizer lengths and requires exactly one of `--check` and `--write`.
+- `d649376` corrects `8fcc27e`. M08 reads 5,945,120 bytes, a reduction of
+  1,394,912 bytes. Both the file position and the buffer end at the first tensor.
+- [Core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105236) and
+  [real model](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105195) passed on `d649376`.
+  The 11 reference lines are unchanged. See the [validation record](icm/runs/s0-memory-accounting/03-validation.md#correction-for-pr-10).
+- Before merging into `main`, verify both workflows on the combined head of PR 10.
+
 ## 2026-12-24 — Memory accounting of the pinned model
 
 - **Why** — next action of the previous entry. The [PO](docs/PO.md) wants a memory plan

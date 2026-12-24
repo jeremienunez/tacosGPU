@@ -7,6 +7,9 @@ run_id: s0-memory-accounting
 - Scope gate: [01-scope.check.md](runs/s0-memory-accounting/01-scope.check.md).
 - Branch `feature/tg-002-memory-accounting`, cut from `main` at `e032301`,
   proposed as [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10). Not merged: the owner's decision.
+- [Correction 11](https://github.com/jeremienunez/tacosGPU/pull/11) targets the feature from
+  `correction/tg-002-memory-accounting/pr-10`. After integration, check the
+  new head of PR 10 before considering `main`.
 - Records: [implementation](runs/s0-memory-accounting/02-implementation.md),
   [validation](runs/s0-memory-accounting/03-validation.md), [delivery](runs/s0-memory-accounting/04-delivery.md).
 - Previous item: TG-002, run [s0-reference-run](runs/s0-reference-run/04-delivery.md),

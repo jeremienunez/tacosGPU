@@ -1,5 +1,10 @@
 pass
 
+Correction review, 2026-12-24, `d649376`. The [before and after results](03-validation.md#correction-for-pr-10)
+cover the four findings. M05 passed on Linux x86-64, native ARM64 and WASM32.
+M08 passed on both Linux targets with the exact directory boundary. The
+reference plan is unchanged. The combined feature requires its own checks.
+
 Review, 2026-12-24, commit `76ab6c7` of [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10).
 
 - Required baseline: registry, oracle, ICM and layout checks, the script

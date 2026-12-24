@@ -163,6 +163,16 @@ fn bdd_m05_model_refused() {
         d.set(KEYS[0], u32_value(1));
         d.remove_tensor("blk.1.attn_k.weight");
     });
+
+    // No block 2. A later projection still contradicts the declared count.
+    for (block, part) in [(3, KEY), (41, VALUE)] {
+        refused(mismatch(Some(block), part), |d| {
+            d.rename_tensor("output_norm.weight", &format!("blk.{block}.{part}"));
+        });
+    }
+    refused(R::SizeOverflow, |d| {
+        d.rename_tensor("output_norm.weight", "blk.18446744073709551616.attn_k.weight");
+    });
 }
 
 #[test]

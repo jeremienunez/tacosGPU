@@ -1,6 +1,14 @@
 # TG-002 delivery — memory accounting of the pinned model
 
-## Shipped for review
+## Correction for PR 10
+
+[PR 11](https://github.com/jeremienunez/tacosGPU/pull/11) takes `correction/tg-002-memory-accounting/pr-10`
+into `feature/tg-002-memory-accounting`, the head of [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10).
+The [implementation record](02-implementation.md#review-correction-for-pr-10) maps the three
+fixes to the original commits. The [validation record](03-validation.md#correction-for-pr-10)
+keeps the failing test run and the passing results for `d649376`.
+
+## Original submission
 
 Branch `feature/tg-002-memory-accounting`, cut from `main` at `e032301`,
 proposed as [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10). Not merged: merging is the owner's decision.
@@ -51,11 +59,9 @@ without the file as required. The figures found are those the scope expected.
 - TG-002 keeps three open boxes: the project licence, the target-device
   metadata, and the device and browser baselines. The last two need the
   owner's devices.
-- A correction asked in review goes through a branch
-  `correction/tg-002-memory-accounting/pr-10`, as [CONTRIBUTING](../../../CONTRIBUTING.md) requires.
 
 ## Next action
 
-After the owner's review and merge of pull request 10: TG-003, on a new
-branch cut from `main` — run `cargo fmt --check` and Clippy in CI and bring
-the three files that predate the layout rule under 200 lines.
+Check both workflows on the head of PR 10 that includes PR 11. The owner
+handles the merge into `main`. TG-003 then covers formatting, Clippy and
+the three files that predate the layout rule.

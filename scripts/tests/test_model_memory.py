@@ -39,6 +39,13 @@ INCONSISTENT = [
     ("blk.27.attn_v.weight\tQ1_0\t2048x1024", "blk.27.attn_v.weight\tQ1_0\t1024x2048",
      "blk.27.attn_v.weight"),
     ("tensor_bytes=242357152", "tensor_bytes=242357153", "add up to the header"),
+    # Block 28 is absent. Both projections must still be checked beyond it.
+    ("output_norm.weight", "blk.29.attn_k.weight", "blk.29.attn_k.weight"),
+    ("output_norm.weight", "blk.41.attn_v.weight", "blk.41.attn_v.weight"),
+    ("output_norm.weight", "blk.18446744073709551616.attn_k.weight", "beyond the declared count"),
+    ("STRING:151669:2583175:", "STRING:151669:-9000000:", "tokenizer.ggml.tokens"),
+    ("STRING:151387:2731548:", "STRING:151387:-1:", "tokenizer.ggml.merges"),
+    ("STRING\t4063:", "STRING\t-1:", "tokenizer.chat_template"),
 ]
 # A manifest that stays coherent but is another model: the recorded line that no longer holds.
 OTHER_MODEL = [
@@ -137,6 +144,12 @@ with TemporaryDirectory() as temporary:
     figures.write_text(RECORDED.rsplit("kv\t", 1)[0], encoding="utf-8")
     shorter = run("--check", figures)
     assert shorter.returncode != 0 and "10 recorded lines, 11 computed" in shorter.stderr, shorter
+    # A check must never overwrite the reference it is supposed to verify.
+    before = figures.read_bytes()
+    for args in [("--check", figures, "--write", figures), ("--write", figures, "--check", figures)]:
+        refused = run(*args)
+        assert refused.returncode != 0 and "--write" in refused.stderr and "--check" in refused.stderr
+        assert figures.read_bytes() == before
 
     # A file far longer than a manifest or a figures file is refused without being read in full.
     for option, other in (("--manifest", "--check"), ("--check", "--manifest")):

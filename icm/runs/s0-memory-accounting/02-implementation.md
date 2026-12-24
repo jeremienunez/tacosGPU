@@ -28,11 +28,27 @@ Branch `feature/tg-002-memory-accounting`, cut from `main` at `e032301`.
 No dependency is added and `Cargo.lock` is untouched. The GGUF reader, the
 kernels and the benchmark do not change.
 
+## Review correction for PR 10
+
+The [correction](https://github.com/jeremienunez/tacosGPU/pull/11) starts at `8aaa569`.
+Commit `30f7fad` adds the regression cases before the fixes.
+
+- `170d63c` corrects `9f67c09`. M05 still looks up the required projections.
+  One extra pass over the directory checks actual K/V indices, including
+  those after gaps. The pass uses constant auxiliary space and no heap.
+- `1919f67` corrects `97b3400`. Python independently checks the projection
+  names and unsigned tokenizer lengths. It rejects combined `--write` and
+  `--check` arguments before opening either file.
+- `d649376` corrects `8fcc27e`. M08 uses the pinned manifest's `data_offset`
+  for a single bounded read. It compares both file position and buffer size
+  with the offset derived independently by the Rust parser.
+
 ## Design
 
 - **The directory is enough.** `ModelBytes::count` takes a `Gguf` that may
   come from `parse_directory`: sizes are those of the complete file, and no
-  payload is read. M08 reads about 7 MB of the 248 MB file.
+  payload is needed. The original M08 test supplied part of the payload.
+  [PR 11](https://github.com/jeremienunez/tacosGPU/pull/11) limits the read to the directory.
 - **Keys are checked against tensors.** `ModelShape::read` takes six `u32`
   keys and the length of the vocabulary list, then requires the embedding
   table and the key and value projections of every block to have the

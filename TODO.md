@@ -90,6 +90,10 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   independent Python computation agree on x86-64 and native ARM64:
   runs [51610029589](https://github.com/jeremienunez/tacosGPU/actions/runs/51610029589) and [51610029483](https://github.com/jeremienunez/tacosGPU/actions/runs/51610029483), [record](icm/runs/s0-memory-accounting/03-validation.md).
   Proposed as [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10). Arithmetic, not measured memory.
+- [x] Cover the four [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10) review findings in
+  [PR 11](https://github.com/jeremienunez/tacosGPU/pull/11). Check K/V indices after gaps, stop M08
+  at the first tensor, reject invalid tokenizer lengths and keep reference
+  checks read-only. [Regression evidence](icm/runs/s0-memory-accounting/03-validation.md#correction-for-pr-10).
 - [ ] Owner: decide whether the KV cache counts in the 25 % working overhead of NFR-03.
   At context 512 it is alone 48.5 % of the tensor bytes in 32-bit values and 24.2 % in
   16-bit values ([arithmetic](docs/MEMORY.md)).

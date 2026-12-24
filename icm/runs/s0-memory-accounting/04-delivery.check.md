@@ -1,5 +1,10 @@
 pass
 
+Correction handoff, 2026-12-24. [PR 11](https://github.com/jeremienunez/tacosGPU/pull/11)
+targets [PR 10](https://github.com/jeremienunez/tacosGPU/pull/10). The TODO, changelog,
+memory guide and BDD matrix reflect the [tested code](03-validation.md#correction-for-pr-10).
+This record covers the correction only. The owner retains the merge into `main`.
+
 Delivery review, 2026-12-24, on the commit that adds this record, on top of `76ab6c7`.
 
 - The status documents say what the [validation record](03-validation.md)
