@@ -10,7 +10,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Engineering constraints and agent workflow | [AGENTS.md](AGENTS.md), [icm/CONTEXT.md](icm/CONTEXT.md) |
 | Branch names, correction cycle, review rules and file layout | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | BDD status and mapping | [docs/BDD.md](docs/BDD.md), [features/](features/), [tests/](crates/tacosgpu-core/tests/) |
-| Synthetic binary/ternary formats and kernels | [FORMAT.md](docs/FORMAT.md), [matrix.rs](crates/tacosgpu-core/src/matrix.rs), [quantization.feature](features/quantization.feature) |
+| Synthetic binary/ternary formats and kernels | [FORMAT.md](docs/FORMAT.md), [matrix/](crates/tacosgpu-core/src/matrix/), [quantization.feature](features/quantization.feature) |
 | GGUF v3 directory: metadata, tensor ranges, limits, errors | [GGUF.md](docs/GGUF.md), [gguf/](crates/tacosgpu-core/src/gguf/), [gguf.feature](features/gguf.feature), [tests/gguf.rs](crates/tacosgpu-core/tests/gguf.rs) |
 | Pinned real model: files, fingerprints, reference reader, what G01 checks | [MODEL.md](docs/MODEL.md), [model.feature](features/model.feature), [tests/model.rs](crates/tacosgpu-core/tests/model.rs), [reference manifest](fixtures/bonsai-1.7b/README.md), [workflow](.github/workflows/model.yml) |
 | Reference run: what llama.cpp computes on the pinned model, prompts, tokens, logits, tolerance | [REFERENCE.md](docs/REFERENCE.md), [reference/](reference/), [prompts and recorded outputs](fixtures/bonsai-1.7b/README.md), [reference_outputs.py](scripts/reference_outputs.py), [workflow](.github/workflows/reference.yml) |

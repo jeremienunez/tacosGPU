@@ -31,7 +31,7 @@ was checked by hand on one machine.
 
 - [rustfmt.toml](../../../rustfmt.toml), [ci.yml](../../../.github/workflows/ci.yml),
   [check_layout.py](../../../scripts/check_layout.py) and [its test](../../../scripts/tests/test_layout.py).
-- [matrix.rs](../../../crates/tacosgpu-core/src/matrix.rs), the synthetic kernels, with
+- The synthetic kernels, `matrix.rs` at the baseline and now the folder [matrix/](../../../crates/tacosgpu-core/src/matrix/), with
   their scenarios Q01 to Q10 in [quantization.feature](../../../features/quantization.feature).
 - [Engineering rules](../../_shared/engineering.md), [layout rule](../../../CONTRIBUTING.md).
 
