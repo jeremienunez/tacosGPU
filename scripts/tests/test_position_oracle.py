@@ -396,6 +396,8 @@ assert refuses(rotary.check_plan, 8, cases.BASE, mirror.Yarn(1.0, 4096), unit._r
 # power, is refused, and so is the float over 1.
 flat = mirror.plan(8, one_up)
 assert word(flat.theta_scale) == 0x3F800000
+# The Rust test of P03 pins the same words for the table of this plan at position 1.
+assert [word(entry) for entry in mirror.table(flat, 1)] == [COSINE_ONE, SINE_ONE] * 4
 flat_step, _, flat_power, flat_slower = rotary.check_plan(8, one_up, None, flat)
 assert Fraction(499, 1000) < flat_step < Fraction(1, 2) and flat_power < 1
 for wrong in (under_one, one_up):
