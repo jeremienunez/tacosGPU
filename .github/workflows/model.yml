@@ -1,18 +1,24 @@
 name: Real model import
 # The 248 MB model is fetched only when the reader, the memory accounting, the
-# tests, the manifest or these scripts change. Keep both lists of paths identical.
+# configuration, the tests, the manifest or these scripts change. Keep both lists
+# of paths identical.
 on:
   push:
     branches: [main]
     paths:
       - crates/tacosgpu-core/src/gguf/**
       - crates/tacosgpu-core/src/memory/**
+      - crates/tacosgpu-core/src/model/**
       - crates/tacosgpu-core/src/q1.rs
       - crates/tacosgpu-core/tests/model.rs
       - crates/tacosgpu-core/tests/model_memory.rs
+      - crates/tacosgpu-core/tests/model_configuration.rs
+      - crates/tacosgpu-core/tests/support/configuration_record.rs
       - fixtures/bonsai-1.7b/**
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_reader.sh
+      - scripts/model_census.py
+      - scripts/model_configuration.py
       - scripts/model_memory.py
       - scripts/model_reference.py
       - .github/workflows/model.yml
@@ -20,12 +26,17 @@ on:
     paths:
       - crates/tacosgpu-core/src/gguf/**
       - crates/tacosgpu-core/src/memory/**
+      - crates/tacosgpu-core/src/model/**
       - crates/tacosgpu-core/src/q1.rs
       - crates/tacosgpu-core/tests/model.rs
       - crates/tacosgpu-core/tests/model_memory.rs
+      - crates/tacosgpu-core/tests/model_configuration.rs
+      - crates/tacosgpu-core/tests/support/configuration_record.rs
       - fixtures/bonsai-1.7b/**
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_reader.sh
+      - scripts/model_census.py
+      - scripts/model_configuration.py
       - scripts/model_memory.py
       - scripts/model_reference.py
       - .github/workflows/model.yml
@@ -77,3 +88,11 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_memory -- --ignored
+      - name: The configuration follows from the manifest that was just rebuilt
+        run: python3 scripts/model_configuration.py --check fixtures/bonsai-1.7b/configuration.tsv
+      - name: R05 asked to run without the file must fail
+        run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_configuration -- --ignored"
+      - name: R05 on the directory of the pinned file
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-core --test model_configuration -- --ignored
