@@ -250,8 +250,14 @@ def duplicate_cases():
     cases = [(EMBD, declared_otherwise, "token_embd.weight: duplicate tensor field")]
     cases += [(EMBD, EMBD[:-1] + f"\t{field}\n", "token_embd.weight: duplicate tensor field")
               for field in ("kind=Q1_0", "bytes=180", "dims=256x5")]
+    # The same for a field after the sixth: the last one would be read, the first one dropped.
+    cases += [(EMBD, EMBD.replace(field, twice), "token_embd.weight: a field given twice")
+              for field, twice in (("blocks=10", "blocks=11\tblocks=10"), ("blocks=10", "blocks=10\tblocks=10"),
+                                   ("payload=00000000", "payload=00000000\tpayload=00000000"))]
     return cases + [(LAST_WRITTEN, LAST_WRITTEN[:-1] + "\tkind=Q1_0\n",
-                     "blk.1.ffn_up.weight: duplicate tensor field")]
+                     "blk.1.ffn_up.weight: duplicate tensor field"),
+                    (LAST_WRITTEN, LAST_WRITTEN[:-1] + "\tblocks=1024\n",
+                     "blk.1.ffn_up.weight: a field given twice")]
 
 
 # 216 models that a file can hold: every row of a 1-bit table is a multiple of 128 values.

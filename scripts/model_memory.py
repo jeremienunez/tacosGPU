@@ -74,6 +74,7 @@ def read_manifest(path):
                 extra.keys().isdisjoint({"kind", "bytes", "dims"}),
                 f"{fields[1]}: duplicate tensor field"
             )
+            require(len(extra) == len(fields) - 6, f"{fields[1]}: a field given twice")
             tensors[fields[1]] = {"kind": fields[2], "bytes": int(fields[5]), **extra,
                                   "dims": [int(dim) for dim in fields[3].split("x")]}
         elif fields[0] == "header":
