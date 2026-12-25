@@ -28,7 +28,11 @@ factor of 2 past a trained context of 1024.
 
 `small_manifest.tsv` has the lines of the [reference manifest](../bonsai-1.7b/README.md): `header`, `meta`
 and `tensor`. No file stands behind it, so the positions and the checksums are zero.
-Change it by hand, then write the record again:
+Its sizes are those that a file would have, and the script requires them: 18 bytes for
+each block of 128 values of a 1-bit table, whose rows are whole blocks; 4 bytes for each
+value of a gain; for the list of tokens, at least the 8 bytes of length of each text.
+The [test of the script](../../scripts/tests/test_model_configuration.py) writes this manifest again from its figures and must
+find these lines. Change it by hand, then write the record again:
 
 ```sh
 python3 scripts/model_configuration.py --manifest fixtures/configuration/small_manifest.tsv \
