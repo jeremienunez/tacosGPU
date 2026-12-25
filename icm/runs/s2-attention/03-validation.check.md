@@ -30,3 +30,22 @@ Where the record says more than the scope asked, it says so: 16,466 inputs at th
 edges given to the exact checks, of which no right result is refused; the searches for
 a value that tells two roundings of an inverse from one. Where it says less, too: one
 family of edge inputs was run again with smaller scores after a first run did not end.
+
+Review of pull request 18, 2026-12-25, commit `227831d` of [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19).
+
+[CI run 51802533036](https://github.com/jeremienunez/tacosGPU/actions/runs/51802533036) passed with its six jobs, and so did the
+[pull-request run](https://github.com/jeremienunez/tacosGPU/actions/runs/51802952428) of the same commit. The regression tests of the review failed
+before the corrections, in [run 51798497248](https://github.com/jeremienunez/tacosGPU/actions/runs/51798497248) for the mask and locally for the rounding.
+
+- Each of the three points of the review was reproduced before it was corrected, and
+  each correction is the one that the review writes.
+- The fixture did not change: 54 lines, the same SHA-256 written with Python 3.9.25 and
+  with Python 3.12.16. The fixtures of the two earlier slices, 137 and 268 lines, are
+  found again under both Pythons.
+- 15 faults in the corrected Python code fail the test of the oracle under both
+  Pythons, and one in the crate fails C01.
+- Of 52,289 sizes of a head up to 64 bits, with the sizes next to half way between two
+  32-bit floats, the exact check refuses none from the corrected second writing, where
+  it refused 918 before.
+- The 29 local commands pass, the Python ones under both Pythons.
+- Evidence and limits: [validation record](03-validation.md), section "Review of pull request 18".

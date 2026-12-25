@@ -36,3 +36,22 @@ Review, 2026-12-25, on Linux x86-64, on the commit that adds this record.
 
 This gate covers structure and review. Compiler, test and platform results belong to
 stage 03.
+
+Review of pull request 18, 2026-12-25, on the commit that adds this paragraph.
+
+- The three corrections are the ones that the review writes: the additions of the test
+  of the mask, the three lines of the rounding with their import, and the paragraph of
+  the page. Each has its commit; the regression tests come before them, alone.
+- What the corrections claim is asserted by a test, not only implied: the word of the
+  case of the review under the mask, with the `sum()` of the Python that runs the test
+  and under `math.fsum`; the scale of the head of the review; each part of the
+  rounding, with the heads where two roundings give another word; the NaN of a hidden
+  score of plus infinity and the zero of a finite one; the same scales from the crate
+  on 64-bit machines.
+- The source of the crate is unchanged, and so is the fixture, 54 lines: no `unsafe`,
+  no allocation and no dependency is added. `attention_mirror.py` is 100 lines.
+- `python3 scripts/check_bdd.py`: 52 mapped Rust tests, 12 future scenarios, 64 total.
+  `python3 scripts/check_layout.py`: 108 code files within 200 lines.
+  `python3 scripts/check_icm.py` and `git diff --check` pass.
+- What was [looked for and left](02-implementation.md#review-of-pull-request-18) is recorded, with the
+  choice that is the owner's.

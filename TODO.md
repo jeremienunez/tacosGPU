@@ -205,6 +205,16 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   Evidence: [validation record](icm/runs/s2-attention/03-validation.md) and CI runs
   [51788325038](https://github.com/jeremienunez/tacosGPU/actions/runs/51788325038), [51788412675](https://github.com/jeremienunez/tacosGPU/actions/runs/51788412675). Proposed as
   [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18).
+- [x] Owner's review of pull request 18: the test of the mask of the reference added
+  its exponentials with `sum()`, which adds another way from Python 3.12 on (`3f1fa01e`
+  for `3f1fa01f` on the case of the review); the second writing rounded the size of a
+  head twice (scale `323504f3` for `323504f2` with 2^53 + 2^29 + 1 values); the page did
+  not say that the mask supposes finite scores. Tests first, red in
+  [run 51798497248](https://github.com/jeremienunez/tacosGPU/actions/runs/51798497248); corrected as written on `correction/tg-004-attention/pr-18`,
+  with additions of the same kind in commits of their own; proposed as
+  [correction pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19), green in [run 51802952428](https://github.com/jeremienunez/tacosGPU/actions/runs/51802952428). Left to the
+  owner: the same rounding in the second writing of the positions, which changes nothing
+  that is written or read.
 
 ### After TG-004
 
