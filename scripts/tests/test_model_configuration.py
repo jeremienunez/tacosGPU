@@ -260,6 +260,9 @@ def duplicate_cases():
                      "blk.1.ffn_up.weight: a field given twice")]
 
 
+# Heads of queries and values in a head, over the limit of the script: the first even
+# number past it, then longer ones.
+LONG_HEADS = ((64, 258), (1, 384), (1, 1024), (1, 4096))
 # 216 models that a file can hold: every row of a 1-bit table is a multiple of 128 values.
 WIDTHS = (128, 256, 384, 512, 1024, 2048)
 FEED_FORWARDS = (128, 512, 640, 1536, 6144, 8192)
@@ -454,6 +457,17 @@ with TemporaryDirectory() as temporary:
     found = refusal(manifest, small(**{**largest, "tokens": (1 << 32) - 1}))
     if found is not None:
         problems.append(f"a table of 2^63 - 2^31 values: {found}")
+    # The limit of the script: over 256 values in a head, no record and no long computation.
+    # Each of these models has rows of whole blocks: nothing else refuses it.
+    too_long = "model_configuration.py: qwen3.attention.key_length: over 256 values in a head, the limit of this script"
+    for heads, head in LONG_HEADS:
+        found = refusal(manifest, small(heads=heads, kv_heads=1, head=head))
+        if found != too_long:
+            problems.append(f"a head of {head} values: {found}")
+    manifest.write_text(small(heads=1, kv_heads=1, head=256), encoding="utf-8")
+    at_the_limit = run("--manifest", manifest, "--write", record)
+    if at_the_limit.returncode != 0 or "\thead=256\t" not in record.read_text(encoding="utf-8"):
+        problems.append(f"a head of 256 values: {at_the_limit.stderr.strip()}")
     swept, unaligned = aligned_and_not(manifest)
     assert not problems + unaligned, "\n".join([f"{len(problems + unaligned)} problems"] + problems + unaligned)
 
@@ -469,4 +483,5 @@ print(f"model_configuration.py: both records reproduced; {len(incoherent)} incoh
       f"plans refused by their exact checks. Small manifest: {len(size_cases()) + 2} wrong sizes, "
       f"{len(duplicate_cases())} fields given twice and {len(token_cases())} wrong lists of tokens "
       f"refused, {len(TOKENS_ACCEPTED)} lists at an edge read; {swept} aligned models accepted, "
-      f"each refused with one row off a multiple of 128.")
+      f"each refused with one row off a multiple of 128; {len(LONG_HEADS)} heads over the limit of "
+      f"the script refused, a head at the limit written.")

@@ -48,6 +48,10 @@ SCALING_KEY, SCALING = "qwen3.rope.scaling.type", "yarn"
 READ = {*COUNTS.values(), *WORDS.values(), SCALING_KEY}
 FIGURES = ("blocks", "embedding", "heads", "kv_heads", "head", "feed_forward", "vocabulary",
            "trained_context")
+# The exact checks of the tables cost a time that grows fast with the values of a head:
+# about a second for the 128 of the pinned model, minutes past 512. A limit of this
+# script, not of the engine: a longer head gets no record, at once.
+LARGEST_HEAD = 256
 
 
 def is_text(pairs, key, content):
@@ -103,6 +107,8 @@ def plans(read):
     read["head"] = read["key_length"]
     require(read["heads"] % read["kv_heads"] == 0, "heads of queries that the heads of keys do not divide")
     require(read["head"] % 2 == 0, f"{COUNTS['key_length']}: an odd number of values in a head")
+    require(read["head"] <= LARGEST_HEAD, f"{COUNTS['key_length']}: over {LARGEST_HEAD} values in a head, "
+            "the limit of this script")
     require(is_finite(read["freq_base"]) and read["freq_base"] > 1.0, f"{WORDS['freq_base']}: not over 1")
     scaling = position_mirror.Yarn(read["factor"], read["original_context"])
     try:
