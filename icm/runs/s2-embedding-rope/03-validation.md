@@ -215,3 +215,105 @@ fourth, a multiplication by a speed of 1 left out, was removed.
 - No speed is measured.
 - The complete pass and both series of faults are one-time local runs. CI repeats none
   of them; it holds the values and the cases that they produced.
+
+## Review of pull request 16, `0754e44` to `e11d5b7`
+
+The owner's review of `ca12db9` named two faults, both P3. Each was reproduced first, on
+a throwaway copy of that commit with its own build folder.
+
+**Reproduced.**
+
+- The second writing gives the plan of a head of 8 and the base `3f800001` the step
+  `3f800000`. The exact power is 1 - 2.98023202e-8, 0.49999996 step under 1: the float
+  nearest to it is 1. The exact check stopped on "plan: step 1.0 is
+  0.49999996274710035 steps away". A head of 128 with the same base was refused too.
+- With `if !(y0.is_finite() && y1.is_finite())` reduced to its first half in
+  `rotation.rs`, `cargo test --test positions` passed. With the control of the second
+  writing kept for the first result of each pair only, its whole test passed.
+
+**Tests first.** `0754e44` holds tests alone. [Run 51766377252](https://github.com/jeremienunez/tacosGPU/actions/runs/51766377252) on it failed on both
+Linux runners at the test of the oracle, on the line quoted above. `lint`, `wasm-check`,
+`wasm-test` and `minimum-rust` passed there: the new case of the rotation passes on the
+reviewed code, where the control exists. Its failure is shown by the fault, below.
+
+**One part of each compound control removed.** On the copy, one part at a time, judged
+by `cargo test --test positions` for the Rust code and by the whole test of the oracle
+for the Python files.
+
+| Where | Faults | Fail a test | Pass every test |
+|---|---|---|---|
+| Rust code, at `ca12db9`: plan, rotation, lookup, logarithm | 16 | 15 | 1: the second result of a pair is not checked |
+| Second writing, at `ca12db9`: the same, and the sine and cosine | 18 | 16 | 2: the second result of a pair is not checked; a NaN is not returned at once by the logarithm |
+| Exact checks of the oracle, at `3ffe10b` | 19 | 7 | 12 |
+
+Some faults of the Python files stop the test with an error of Python and not with a
+failed assertion; the test fails either way.
+
+- The fault of the rotation is the one of the review. With the tests of `0754e44` it
+  fails `bdd_p07_refusals` and the new line of the refusals in the Python test.
+- The fault of the logarithm changes nothing in the second writing: without the test,
+  the NaN goes through the sums and comes out a NaN, and the oracle writes every NaN
+  as one word. For five NaN words, negative and signalling ones among them, the result
+  is `7fc00000` with the test and without it. In the Rust code the same fault fails
+  `bdd_p01_logarithm`: there the sums start from the bits of the value.
+- Of the 12 of the exact checks, 9 are implied by the comparison of words that follows
+  them: the range and the distance of the step; finite entries of a table; a logarithm
+  that is not zero and has the right sign; a sine or a cosine that is finite, between
+  -1 and 1, not zero and of the right sign. Each check, with the part removed, was
+  given wrong values aimed at that part, on the values and the plans of the oracle:
+  1,989 wrong values, all still refused.
+- The 3 others had no test: `e11d5b7` adds them, and the three faults then fail the
+  test. They are that a rotated result is finite, that the entries of a table are
+  within the stated 3 steps, and that its angles are within their stated allowance.
+
+Of the 53 parts, 43 now fail a test and 10 change nothing that was tried.
+
+**Four more faults, for the two additions to the tests of the two writings.**
+
+| Fault | Tests of `3db4b8c` | Of `1638cf4` | Of `ed95faa` |
+|---|---|---|---|
+| Rust: results checked in the first row only | pass | P07 fails | P07 fails |
+| Second writing: the same | pass | fails | fails |
+| Rust: a step of exactly 1 becomes the float under 1 | pass | pass | P03 fails |
+| Second writing: the same | fails | fails | fails |
+
+**Plans at the edges.** To look for other right results refused at an edge, 495 plans
+were given to the second writing and then to the exact check: heads of 2, 4, 8, 128 and
+1024; eleven bases from one word over 1 to the largest float; no extension, and eight
+extensions with factors from 1 to the largest accepted one and trained contexts of 1,
+4096, 8192 and 4,294,967,295.
+
+| | Check of `ca12db9` | Corrected check |
+|---|---|---|
+| accepted | 370 | 380 |
+| refused: a step of exactly 1 | 72 | 0 |
+| refused: a pair where the speed changes is not the exact whole number | 53 | 115 |
+
+The 72 are 8 pairs of head and base, each with no extension and with the 8 extensions.
+Ten are now accepted: the 8 without an extension, and 2 with one, for a head of 1024
+and the base `3f800040`. For the 4 of them whose head is 128 or under, the tables at
+positions 0, 1, 32767 and 4,294,967,295 pass the check of the tables. The 62 others are
+refused further on, with the 53: their bases are within 64 words of 1, and the pair
+that differs is 5,139,077 or more in size. Computed in `f32`, it is a few units from
+the whole number of exact arithmetic. In 99 plans it is the first pair, and both values
+are past the last pair of the head; in 16 it is the second, and both are under 0. No
+table depends on either. This is not corrected: see the [delivery record](04-delivery.md).
+
+**Local run, on the tree of `3ffe10b`.** The 21 commands of the section "Local results"
+pass again, run once, on two cores at the lowest priority: registry, layout and ICM
+checks; both oracles write their fixtures again, 137 and 268 lines, and their tests
+pass; formatting and Clippy; `cargo test` with 17, 9, 4, 9 and 9 tests, the benchmark
+test and the doctest; the release build and both benchmark smoke runs; both WASM32
+targets, with the 9 tests of the positions under Node.js; Rust 1.81. `e11d5b7` changes
+the test of the oracle only: that test passed again.
+
+**CI.** Runs [51768635916](https://github.com/jeremienunez/tacosGPU/actions/runs/51768635916) and [51768686187](https://github.com/jeremienunez/tacosGPU/actions/runs/51768686187) passed on `3ffe10b`, and runs [51771092396](https://github.com/jeremienunez/tacosGPU/actions/runs/51771092396) and
+[51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152) on `e11d5b7`, six jobs each. In the log of the last one, the oracle writes
+the 268 lines again and its test passes on x86-64 and on native ARM64;
+`bdd_p03_position_tables` and `bdd_p07_refusals` pass on x86-64, on native ARM64, as
+`wasm32-wasip1` under Node.js and with Rust 1.81.0.
+
+**Limits of this section.** The series of faults and the 495 plans are one-time local
+runs on a copy: CI holds the cases that they produced, not the series. The 9 parts said
+to be implied are shown on the values of the oracle, not proved for every float. The
+oracle still refuses the 115 plans above.
