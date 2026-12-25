@@ -1,7 +1,7 @@
 # Reference files of the pinned Bonsai 1.7B Q1_0 model
 
-Four small text files describe the [pinned model](../../docs/MODEL.md). Three
-hold what other programs see in it; the fourth is arithmetic on the first.
+Five small text files describe the [pinned model](../../docs/MODEL.md). Three
+hold what other programs see in it; the last two are computed from the first.
 None of them holds weights.
 
 | File | What it holds | Written by |
@@ -10,6 +10,7 @@ None of them holds weights.
 | `prompts.json` | the fixed prompts given to the reference runtime | hand |
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
 | `memory_plan.tsv` | the bytes that the file fixes: weights, scales, stored tokenizer, one row of logits, KV cache | a script of this repository, from `reference_directory.tsv` |
+| `configuration.tsv` | what the file fixes about the computation: the keys that are read, the sorts of tensors, the figures and the two plans | a script of this repository, from `reference_directory.tsv` |
 
 ## Reference directory
 
@@ -118,3 +119,19 @@ recorded as they are, close or not.
 
 The contexts are 512 and 2,048, which the PO names, and the context the
 model was trained for.
+
+## Configuration
+
+`configuration.tsv` holds what the pinned file fixes about the computation, as the
+[configuration page](../../docs/CONFIGURATION.md) explains it: the keys that are read, the sorts
+of tensors, the figures and the words of the two plans. It follows from
+`reference_directory.tsv` and is not a measure of any program.
+
+- Written by [model_configuration.py](../../scripts/model_configuration.py), in Python, with no Rust code and
+  without the model file.
+- Read by the Rust tests of scenarios R02 and R05: [tests/configuration.rs](../../crates/tacosgpu-core/tests/configuration.rs)
+  builds a directory from its keys and tensors, and [tests/model_configuration.rs](../../crates/tacosgpu-core/tests/model_configuration.rs)
+  reads the directory of the real file. Both must find the other lines.
+- Its lines are described with the [records of configuration](../configuration/README.md).
+- Do not edit it by hand. Write it again with `--write` after a change of
+  `reference_directory.tsv`; the usual CI compares it with `--check`.
