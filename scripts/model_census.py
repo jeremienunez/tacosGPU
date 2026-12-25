@@ -6,6 +6,7 @@ runs the census after it has read the keys. See docs/CONFIGURATION.md.
 """
 import re
 import sys
+from math import prod
 
 
 def require(condition, message):
@@ -44,6 +45,16 @@ def census(read, tensors):
         found = tensors[name]
         require(found["kind"] == kind, f"{name}: stored as {found['kind']}, read as {kind}")
         require(found["dims"] == dims, f"{name}: {found['dims']}, the keys say {dims}")
+        elements = prod(dims)
+        require(elements < (1 << 63), f"{name}: element count exceeds int64")
+        if kind == "Q1_0":
+            require(dims[0] % 128 == 0, f"{name}: invalid Q1_0 row")
+            blocks = elements // 128
+            require(found.get("blocks") == str(blocks), f"{name}: invalid blocks")
+            size = blocks * 18
+        else:
+            size = elements * 4
+        require(found["bytes"] == size, f"{name}: invalid byte count")
     for name, kind, dims in outside:
         expect(name, kind, dims)
     # An absent tensor stops the walk: it never takes more steps than the manifest has lines.
