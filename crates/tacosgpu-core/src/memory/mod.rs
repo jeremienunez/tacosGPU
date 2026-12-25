@@ -28,6 +28,7 @@ mod refusal;
 mod shape_check;
 mod tokenizer_bytes;
 
+pub(crate) use block_name::BlockName;
 pub use kv_storage::KvStorage;
 pub use ledger::MemoryPlan;
 pub use model_bytes::{ModelBytes, WorkingBytes};

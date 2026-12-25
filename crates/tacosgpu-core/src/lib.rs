@@ -7,6 +7,7 @@
 //! `embedding_f32` reads the rows of tokens; `RotaryPositions` writes the table of a
 //! position and `rope_f32` rotates by it; `ln_f32`, `sin_f32` and `cos_f32` serve them.
 //! `GroupedAttention` gives what one token takes from the tokens that it sees.
+//! `ModelConfiguration` reads these figures in the directory of a model file.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -15,6 +16,7 @@ mod elementary;
 mod gguf;
 mod matrix;
 mod memory;
+mod model;
 mod operators;
 mod positions;
 mod q1;
@@ -27,6 +29,7 @@ pub use gguf::{
 };
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 pub use memory::{KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, WorkingBytes};
+pub use model::ModelConfiguration;
 pub use operators::{add_f32, embedding_f32, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32};
 pub use positions::{RotaryPositions, RotaryScaling};
 pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
