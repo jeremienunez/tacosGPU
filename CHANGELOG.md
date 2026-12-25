@@ -8,6 +8,26 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-25 — TG-004 second slice merged
+
+- **Merged** — [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17), the correction of the owner's review, into
+  `feature/tg-004-embedding-rope` as `d46cc55`, on the owner's word; then
+  [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16) into `main` as `a8f4606`, by the owner.
+- **Between the two** — the validations of pull request 16 were run again on `d46cc55`:
+  "Core correctness" [51773725607](https://github.com/jeremienunez/tacosGPU/actions/runs/51773725607) and [51773730204](https://github.com/jeremienunez/tacosGPU/actions/runs/51773730204), six jobs each, and one full
+  local run of 21 commands. P01 to P07 pass on x86-64, on native ARM64, as WASM32 and
+  with Rust 1.81; both oracles write the same lines on both Linux runners, 137 and 268.
+- **On `main`** — [51775021335](https://github.com/jeremienunez/tacosGPU/actions/runs/51775021335), six jobs passed. The tree is the tree that was
+  validated. That run was not listed for some minutes after the merge, so a second one
+  was started by hand: [51775980700](https://github.com/jeremienunez/tacosGPU/actions/runs/51775980700), six jobs passed too.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **Still the owner's** — with an extension and a base within 64 words of 1, the oracle
+  of the positions refuses the plan of its second writing on the pairs where the speed
+  changes. No table depends on them and no plan of the fixture is concerned.
+- **Next** — scope the third slice of TG-004 on `feature/tg-004-attention`: grouped-query
+  attention.
+
 ## 2026-12-25 — TG-004 second slice: correction of pull request 16
 
 - **Where** — [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17), branch `correction/tg-004-embedding-rope/pr-16`, cut from

@@ -180,15 +180,19 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   code: 93 caught, 10 that change no result on any 32-bit float. 71 faults in the second
   writing: 67 stopped by the oracle, 4 that change no line. Evidence:
   [validation record](icm/runs/s2-embedding-rope/03-validation.md) and CI runs [51680740352](https://github.com/jeremienunez/tacosGPU/actions/runs/51680740352),
-  [51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878). Proposed as [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16); not merged.
+  [51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878). Proposed as [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16).
 - [x] Owner's review of pull request 16: the exact check of the plan refused a step
   between pairs of exactly 1, the right one for a base one word over 1 and a head of 8;
   P07 tried a result out of the 32-bit range in the first value of a pair only. Tests
   first, red in [run 51766377252](https://github.com/jeremienunez/tacosGPU/actions/runs/51766377252); corrected as written on
   `correction/tg-004-embedding-rope/pr-16`, with three additions of the same kind in
   commits of their own; proposed as [correction pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17), green in
-  [run 51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152). Not merged. Left to the owner: with an extension and a base
+  [run 51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152). Left to the owner: with an extension and a base
   within 64 words of 1, the oracle still refuses the plan on its pairs.
+- [x] Correction merged into the feature branch as `d46cc55` on the owner's word; the
+  validations of pull request 16 passed again there ([51773725607](https://github.com/jeremienunez/tacosGPU/actions/runs/51773725607), [51773730204](https://github.com/jeremienunez/tacosGPU/actions/runs/51773730204), and a
+  full local run); the owner then merged the feature into `main` as `a8f4606`, CI green
+  there ([51775021335](https://github.com/jeremienunez/tacosGPU/actions/runs/51775021335)).
 - [ ] Third slice: grouped-query attention (GQA).
 
 ### After TG-004
