@@ -26,3 +26,7 @@ Correction of pull request 18, 2026-12-25, on the commit that adds this paragrap
   what is left to the owner, the limits and one next action.
 - `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
   `python3 scripts/check_layout.py` and `git diff --check` pass.
+
+Merged, 2026-12-25: pull request 19 into the feature branch as `9309be4`, then pull
+request 18 into `main` as `9c958b6`. The validations of pull request 18 passed again
+between the two, and CI passed on `main`. Recorded in the first commit of the next branch.

@@ -8,6 +8,30 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-25 — TG-004 third slice merged
+
+- **Merged** — [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19), the correction of the owner's review, into
+  `feature/tg-004-attention` as `9309be4`, on the owner's word; then
+  [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18) into `main` as `9c958b6`, by the owner.
+- **Between the two** — the validations of pull request 18 were run again on `9309be4`:
+  "Core correctness" [51804684598](https://github.com/jeremienunez/tacosGPU/actions/runs/51804684598) and [51804688751](https://github.com/jeremienunez/tacosGPU/actions/runs/51804688751), six jobs each, and one full
+  local run of 29 commands, the Python ones under Python 3.9.25 and 3.12.16. C01 to C06
+  pass on x86-64, on native ARM64, as WASM32 and with Rust 1.81; the three oracles find
+  their lines on both Linux runners, 137, 268 and 54.
+- **On `main`** — [51807071939](https://github.com/jeremienunez/tacosGPU/actions/runs/51807071939), six jobs passed. The tree is the tree that was
+  validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-004** — its three slices are merged: the operators on one row, the embedding
+  lookup and the rotary positions, the grouped-query attention. No model file is read
+  by them yet.
+- **Still the owner's** — the second writing of the positions rounds the size of a head
+  twice, in three places. It changes a plan only for a head past 2^54 values with an
+  extension, for which no table can be written and which its exact check already
+  refuses. The decisions listed in pull request 18 stay as delivered.
+- **Next** — scope the first slice of TG-005 on `feature/tg-005-model-configuration`:
+  what the pinned model fixes for these operators, read from its file.
+
 ## 2026-12-25 — TG-004 third slice: correction of pull request 18
 
 - **Where** — [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19), branch `correction/tg-004-attention/pr-18`, cut from the

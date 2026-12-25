@@ -311,3 +311,21 @@ The part of C01 on sizes past 2^53 is compiled on 64-bit machines only: as WASM3
 largest size is 2^32 - 1, which is a 64-bit float as it is. The page states what the
 mask supposes; what the reference runtime gives for a hidden score that is not finite
 was not run. The red run shows the first regression; the second is shown locally.
+
+## After the merge of the correction, 2026-12-25
+
+[Pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19) was merged into the feature branch as `9309be4` at 15:08 UTC, on the
+owner's word. Its tree is the tree of `bd22a0a`, the head that had been checked. The
+validations of pull request 18 were run again on `9309be4`:
+
+| Check | Result |
+|---|---|
+| "Core correctness", push [51804684598](https://github.com/jeremienunez/tacosGPU/actions/runs/51804684598) and pull request [51804688751](https://github.com/jeremienunez/tacosGPU/actions/runs/51804688751) | six jobs passed in each |
+| `test (ubuntu-24.04)` and `test (ubuntu-24.04-arm)`, Python 3.12.3 | the three oracles match on both, 137, 268 and 54 lines, with the same largest distances; the test of the attention oracle passes; C01 to C06 pass |
+| `wasm-test`, `minimum-rust` | C01 to C06 pass as `wasm32-wasip1` under Node.js 22.23.5 and with Rust 1.81.0 |
+| `lint`, `wasm-check` | passed |
+| local, one run at low priority on the owner's VM: the 29 commands of the section "Review of pull request 18" | all passed; the three oracles find their fixtures under Python 3.9.25 and 3.12.16; 57 tests on x86-64 and with Rust 1.81.0, 56 as WASM32; the smoke runs print `"equal":true` |
+
+The owner merged the feature into `main` as `9c958b6` at 15:27 UTC. The tree of `main`
+is the tree of `9309be4`, and "Core correctness" passed on it with its six jobs:
+[run 51807071939](https://github.com/jeremienunez/tacosGPU/actions/runs/51807071939).

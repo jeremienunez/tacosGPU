@@ -215,6 +215,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [correction pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19), green in [run 51802952428](https://github.com/jeremienunez/tacosGPU/actions/runs/51802952428). Left to the
   owner: the same rounding in the second writing of the positions, which changes nothing
   that is written or read.
+- [x] Correction merged into the feature branch as `9309be4` on the owner's word; the
+  validations of pull request 18 passed again there ([51804684598](https://github.com/jeremienunez/tacosGPU/actions/runs/51804684598), [51804688751](https://github.com/jeremienunez/tacosGPU/actions/runs/51804688751), and a
+  full local run); the owner then merged the feature into `main` as `9c958b6`, CI green
+  there ([51807071939](https://github.com/jeremienunez/tacosGPU/actions/runs/51807071939)).
 
 ### After TG-004
 
