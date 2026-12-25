@@ -64,3 +64,19 @@ Review of pull request 20, 2026-12-25, on the commit that adds this paragraph.
 - A fault of my own tests and a wrong reason of mine, what was not seen and why, and
   what was looked for and left are recorded in the [section of the review](02-implementation.md#review-of-pull-request-20).
 - `python3 scripts/check_icm.py` and `git diff --check` pass.
+
+Review of pull request 21 (#21), 2026-12-25, on the commit that adds this paragraph.
+
+- The correction is the one that the review writes: `lines()` reads the manifest once
+  and gives its lines to `read_manifest(path, *, lines=None)`, then to `header_counts`.
+  The regression test comes before it, alone.
+- What is of the same kind and not in the review has a commit of its own: the case of an
+  empty file, which holds `lines is None`.
+- `python3 scripts/check_layout.py`: 115 code files within 200 lines. `model_memory.py`
+  is 199 lines long, `model_configuration.py` 177 and `model_census.py` 84.
+- The sentence that the page gains is asserted by the test: one opening, and the answer
+  that the first version gets alone.
+- No Rust file, fixture or workflow changes. The memory script reads its manifest as
+  before.
+- What was looked for and left is recorded in the [section of the review](02-implementation.md#review-of-pull-request-21).
+- `python3 scripts/check_icm.py` and `git diff --check` pass.

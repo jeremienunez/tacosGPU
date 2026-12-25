@@ -8,6 +8,45 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-25 — TG-005 first slice: review of pull request 21
+
+- **Where** — [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21), the same branch
+  `correction/tg-005-model-configuration/pr-20`, commits `822487c` to `04c00b7` and the
+  records. Not merged at this commit: the owner gave his word for the merge, with the
+  points below to do before it.
+- **Why** — the owner reviewed #21. The script opened the manifest twice, for its lines
+  and then for its header line: with the file replaced in between, the lines of one
+  version were held against the header of another. A first version that states version
+  2 and a second that gives 1,020 bytes to a gain of 256 values are each refused alone,
+  and together gave the 38 lines of the small model. He also asked that #21 be named in
+  the TODO, the changelog and the ICM, and that R03 and R04 of the BDD matrix point to
+  the run of their new cases.
+- **Corrected as written** — `0ff0011`: `lines()` reads the manifest once and gives its
+  lines to `read_manifest(path, *, lines=None)`, then to `header_counts`.
+  `model_memory.py` stays 199 lines long; the memory script reads as before.
+- **Test first** — `822487c`, pushed alone: the test replaces the file as soon as it is
+  opened and counts the openings. Runs [51849199203](https://github.com/jeremienunez/tacosGPU/actions/runs/51849199203) and [51849203331](https://github.com/jeremienunez/tacosGPU/actions/runs/51849203331) failed on
+  x86-64 and on native ARM64 with "2 problems".
+- **Of the same kind** (a commit of its own) — `04c00b7`: an empty file replaced by the
+  small manifest answers as an empty file, which holds `lines is None` in the parser.
+- **Evidence** — "Core correctness" [51849991774](https://github.com/jeremienunez/tacosGPU/actions/runs/51849991774) and [51849995450](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995450) on `04c00b7`, six jobs
+  each, and "Real model import" [51849995443](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995443) on both architectures. Four faults in the
+  correction, one at a time on a throwaway copy: each makes the test fail, the last one
+  through the case of `04c00b7` alone. Both records are the committed ones under Python
+  3.9.25 and 3.12.16. Details in the [validation record](icm/runs/s2-model-configuration/03-validation.md), section "Review of pull
+  request 21".
+- **Records** — #21 is named in the TODO, the active item and the three records of the
+  run; R03 and R04 of the BDD matrix point to run 51849995450.
+- **Left to the owner** — two merged tools outside this slice look at a file more than
+  once: `scripts/model_reference.py` (the directory of the model, its hash, its length)
+  and `scripts/reference_outputs.py` (the logits of a run, read and then hashed).
+- **Limits** — the test replaces the file from inside the process of the script. The
+  whole list of local commands was not run again on this tree: it runs again on the
+  feature branch after the merge. As before: no weight is read, nothing is computed
+  with a configuration, no speed, no browser, no device.
+- **Next** — merge pull request 21 into the feature branch on the owner's word, then run
+  the validations of pull request 20 again there.
+
 ## 2026-12-25 — TG-005 first slice: correction of pull request 20
 
 - **Where** — [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21), branch `correction/tg-005-model-configuration/pr-20`, cut

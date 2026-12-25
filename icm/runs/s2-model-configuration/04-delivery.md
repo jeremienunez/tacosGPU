@@ -126,10 +126,39 @@ Left to the owner:
   tokens; the lookup of the list of tokens in the reader, 9.1 ms here; no measurement
   on an ARM device. See the [implementation record](02-implementation.md#review-of-pull-request-20).
 
+## Review of pull request 21
+
+The owner reviewed pull request 21 (#21) on 2026-12-25 and gave his word for its merge
+into the feature branch, with three things to do before it: the manifest read once, #21
+named in the TODO, the changelog and the ICM, and rows R03 and R04 of the BDD matrix
+pointed to the run of their new cases. On the same branch, in the same pull request:
+
+| Commit | Content |
+|---|---|
+| `efcd4f3` | the records of the correction of pull request 20 |
+| `822487c` | a manifest replaced between two readings, test alone |
+| `0ff0011` | the manifest is read once, as the review writes it |
+| `0999681` | the helper of the test follows the one reading |
+| `e2478ee` | the configuration page: the manifest is opened once |
+| `04c00b7` | of the same kind: lines that are given are the ones read, even when there is none |
+
+The commit that adds this section carries the records and changes no code, test,
+workflow or fixture: the tested tree is the one of `04c00b7`.
+
+Evidence: [validation record](03-validation.md), section "Review of pull request 21". The
+test failed before the correction in runs [51849199203](https://github.com/jeremienunez/tacosGPU/actions/runs/51849199203) and [51849203331](https://github.com/jeremienunez/tacosGPU/actions/runs/51849203331). Runs
+[51849991774](https://github.com/jeremienunez/tacosGPU/actions/runs/51849991774) and [51849995450](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995450) passed with six jobs each, and [run 51849995443](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995443) passed on
+the real file on both architectures. Four faults in the correction, one at a time on a
+throwaway copy, each make the test fail. Both records are the committed ones.
+
+Not merged at this commit. Left to the owner: two merged tools outside this slice,
+`scripts/model_reference.py` and `scripts/reference_outputs.py`, look at a file more
+than once. See the [implementation record](02-implementation.md#review-of-pull-request-21).
+
 ## Next action
 
-The owner reviews pull request 21. Once it is merged into the feature branch, the
-validations of pull request 20 run again there, before any merge into `main`. After the
-merge of pull request 20, scope the second slice of TG-005: the block that puts the
+Merge pull request 21 (#21) into the feature branch, on the owner's word. Run the
+validations of pull request 20 again there and say so in its description, before any
+merge into `main`, which is the owner's decision. After the merge of pull request 20, scope the second slice of TG-005: the block that puts the
 operators of TG-004 together with the weights of the file, the views of its tables and
 gains first, then one block on one token.

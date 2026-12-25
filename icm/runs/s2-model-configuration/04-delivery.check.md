@@ -32,3 +32,18 @@ Correction of pull request 20, 2026-12-25, on the commit that adds this paragrap
   seen, what is left to the owner, the limits and one next action.
 - `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
   `python3 scripts/check_layout.py` and `git diff --check` pass.
+
+Review of pull request 21 (#21), 2026-12-25, on the commit that adds this paragraph.
+
+- What is shipped is named: the same branch and pull request 21 (#21), with the commits
+  from `822487c` to `04c00b7`. Not merged at this commit; the owner's word for the merge
+  is recorded with the three things that he asked before it.
+- #21 is named in the TODO, the changelog, the active item and the three records. Rows
+  R03 and R04 of the BDD matrix point to [run 51849995450](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995450), on the last commit that
+  changes code or a test.
+- The commit changes no code, test, workflow or fixture: the evidence is the one of
+  `04c00b7`.
+- The changelog has a new entry on top with the evidence, what is left to the owner,
+  the limits and one next action.
+- `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
+  `python3 scripts/check_layout.py` and `git diff --check` pass.

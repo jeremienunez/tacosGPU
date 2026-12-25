@@ -273,6 +273,54 @@ case to try for each thing that a manifest states.
 
 Figures in the [validation record](03-validation.md), section "Review of pull request 20".
 
+## Review of pull request 21
+
+The owner reviewed [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21) on 2026-12-25: one defect in the script, and two things
+to finish before the merge.
+
+**The manifest was opened twice.** `lines()` read the file for its pairs and its
+tensors, computed the two plans and the census, then read the file again for its header
+line. A file replaced between the two readings gave the lines of one version and the
+header of another. Reproduced before the correction, under Python 3.9.25 and 3.12.16,
+with the case of the review: a first version that states version 2, replaced as soon as
+it is opened by a second that gives 1,020 bytes to a gain of 256 values. Each alone is
+refused, `header: version is not 3` and `output_norm.weight: invalid byte count`.
+Together they gave the 38 lines of the small model, and the file was opened twice.
+
+Corrected as the review writes it, in `0ff0011`: `lines()` reads the file once and gives
+its lines to `read_manifest(path, *, lines=None)`, then to `header_counts`.
+`model_memory.py` stays 199 lines long and `model_configuration.py` is 177. The memory
+script calls `read_manifest(path)` as before: it opened its manifest once and still
+does. Both records are found again.
+
+The test came first, alone, in `822487c`. It replaces the file as soon as it is opened
+and counts the openings, then requires the answer that the first version gets alone,
+and one opening: for the replaced manifest, and for the small manifest as it is, read
+to its last line. `0999681` makes the helper of the test, which does what the script
+does of a manifest before its tables, follow the one reading; no case and no expected
+answer changes. `e2478ee` says it in the [configuration page](../../../docs/CONFIGURATION.md).
+
+Of the same kind, in a commit of its own, `04c00b7`: an empty file replaced by the small
+manifest answers as an empty file. It holds the words `lines is None` of the
+correction: a parser that read the file again when it is given no line opens it twice,
+and no other case of the test sees it.
+
+**Before the merge.** The review asks that #21 be named in the TODO, the changelog and
+the ICM, and that rows R03 and R04 of the BDD matrix point to the run of their new
+cases. The records of `efcd4f3` named pull request 21 in each of them and pointed the
+two rows to run 51833426965. The commit that adds this section names #21 with this
+review in each, and points the two rows to the run of `04c00b7`, the last commit that
+changes code or a test.
+
+**Looked for and left as it is.** I looked for another file that a script opens more
+than once. The memory script and the three oracles of TG-004 read each of their files
+once. Two merged tools, outside this slice, do not, and are left to the owner:
+`scripts/model_reference.py`, which writes the manifest of the real file, looks at the
+model three times, for its directory through gguf-py, for its hash and for its length;
+`scripts/reference_outputs.py` reads the logits of a run for their values and again for
+their digest, and hashes the model after the reference runtime has read it. Both run
+only where the real file is, and their lines are compared with committed ones.
+
 ## Commands
 
 ```sh

@@ -525,3 +525,58 @@ one virtual machine. The 216 models are manifests that the test writes: no file 
 behind them, and the reader of the engine was given three such models in R04, not 216.
 As before: no weight is read, nothing is computed with a configuration, and nothing is
 shown of the reference runtime, of speed on a device or of a browser.
+
+## Review of pull request 21, `822487c` to `04c00b7`
+
+The owner's review of [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21), 2026-12-25: the script opened the manifest twice.
+
+**Reproduced.** At `efcd4f3`, under Python 3.9.25 and 3.12.16, with a throwaway program
+that replaces the manifest as soon as the script has opened it:
+
+| Manifest | Answer of the script |
+|---|---|
+| the small manifest with `version=2`, alone | `header: version is not 3` |
+| the small manifest with 1,020 bytes for `output_norm.weight`, a gain of 256 values, alone | `output_norm.weight: invalid byte count` |
+| the first, replaced by the second once opened | the 38 lines of the small model; the file opened twice |
+
+With `0ff0011` the same program gets `header: version is not 3` and one opening.
+
+**Test first.** `822487c` holds the test alone and was pushed as the head of the branch.
+"Core correctness" failed on x86-64 and on native ARM64, Python 3.12.3, at the test of
+the configuration script, on the push ([51849199203](https://github.com/jeremienunez/tacosGPU/actions/runs/51849199203)) and on the pull request
+([51849203331](https://github.com/jeremienunez/tacosGPU/actions/runs/51849203331)): `2 problems`. The replaced manifest and the small manifest as it is
+were each opened twice, and the replaced one answered with the record of the small
+model. `lint`, `wasm-check`, `wasm-test` and `minimum-rust` passed in both runs.
+
+**Faults in the correction.** Four faults, one at a time on a throwaway copy of the tree
+of `04c00b7`, compiled files removed before each run, Python 3.9.25:
+
+| Fault | Test of the configuration script |
+|---|---|
+| M01 the header line read again from the file, as before the correction | 2 problems: the replaced manifest and the small one opened twice, the replaced one answered with the record of the small model |
+| M02 the parser reads the file whatever lines it is given | 3 problems: each manifest opened twice; the replaced one refused for the gain of its second version, the empty one for a header line that the first reading did not have |
+| M03 the script gives no lines to the parser | the same 3 problems |
+| M04 the parser reads the file again when it is given no line | 1 problem: the empty file opened twice, refused for a header line and not as an empty file |
+
+The copy without a fault passes the tests of both scripts before and after. The test of
+the memory script passes with each fault: that script gives no lines to the parser.
+M04 is seen by the case of `04c00b7` alone.
+
+**Local results, on the tree of `04c00b7`.** One core, lowest priority, under Python
+3.9.25 and under 3.12.16: the test of the configuration script passes, in 1 min 45 s
+and 1 min 10 s; the test of the memory script passes; both records are found again, 38
+lines each, and the memory figures, 11 lines. `check_layout.py`: 115 code files within
+200 lines. The other commands of the slice were not run again on this tree: no Rust
+file, fixture or workflow changes since `1647433`, and the whole list runs again on the
+feature branch after the merge.
+
+**CI on the corrected tree.** At `04c00b7`, "Core correctness" passed with its six jobs
+on the push ([51849991774](https://github.com/jeremienunez/tacosGPU/actions/runs/51849991774)) and on the pull request ([51849995450](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995450)), and "Real model
+import" passed on both architectures ([51849995443](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995443)). The three had passed at
+`e2478ee`, before the last case: [51849700513](https://github.com/jeremienunez/tacosGPU/actions/runs/51849700513), [51849707583](https://github.com/jeremienunez/tacosGPU/actions/runs/51849707583), [51849707430](https://github.com/jeremienunez/tacosGPU/actions/runs/51849707430).
+
+**Limits of this part.** The test replaces the file from inside the process that runs
+the script, through `Path.open`, the way by which the scripts open a manifest: an
+opening made another way would be counted as none, and the test requires exactly one.
+It does not show a file replaced by another program at a moment of its choice. The
+faults are one-time local runs on a copy.
