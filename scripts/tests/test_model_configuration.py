@@ -428,6 +428,7 @@ with TemporaryDirectory() as temporary:
     misaligned = misaligned.replace("512x256\t0\t18432\tpayload=00000000\tblocks=1024",
                                     "513x256\t0\t18468\tpayload=00000000\tblocks=1026")
     assert misaligned.endswith(small(feed_forward=513))
+    record.unlink()
     must_refuse("feed-forward of 513", misaligned, "blk.0.ffn_down.weight: invalid Q1_0 row", "--write", record)
     if record.exists():
         problems.append("a record was written for a feed-forward of 513 values")
