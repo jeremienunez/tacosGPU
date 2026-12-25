@@ -152,17 +152,21 @@ fn bdd_v04_pinned_model_weights() {
     let tables = all.values().filter(|view| matches!(view, View::Table(_))).count();
     assert_eq!((tables, all.len() - tables), (197, 113));
 
-    // Et leurs tailles sont celles du manifeste, pour 242 357 152 octets
+    // Et leurs tailles sont celles du manifeste, pour 242 357 152 octets, 13 436 752 échelles et 123 904 gains
     // Et chaque gain a la somme de contrôle que le lecteur de référence a relevée
     // Et chaque table, décodée ligne par ligne puis rangée de nouveau, a la somme de contrôle relevée
     // Et la première ligne de chaque table a la somme de contrôle relevée
     let crc = Crc::new();
-    let (mut bytes, mut problems) = (0, Vec::new());
+    let (mut bytes, mut scales, mut gains, mut problems) = (0, 0, 0, Vec::new());
     for tensor in &tensors {
         let name = tensor[1];
         let view = all.get(name).unwrap_or_else(|| panic!("{name}: no view"));
         let (len, line) = computed(view, &crc);
         bytes += len;
+        match view {
+            View::Table(table) => scales += table.rows() * table.cols() / 128,
+            View::Gains(values) => gains += values.len(),
+        }
         if line != stated(tensor) {
             problems.push(format!("{name}: manifest `{}`, views `{line}`", stated(tensor)));
         }
@@ -171,6 +175,8 @@ fn bdd_v04_pinned_model_weights() {
     let header = MANIFEST.lines().find(|line| line.starts_with("header\t")).expect("a header");
     assert!(header.split('\t').any(|field| field == "tensor_bytes=242357152"), "{header}");
     assert_eq!((bytes, gguf.tensor_bytes()), (242_357_152, 242_357_152));
+    assert_eq!((scales, gains), (13_436_752, 123_904));
+    assert_eq!(scales * 18 + gains * 4, bytes);
 
     // Et le répertoire seul donne la configuration, mais aucun poids
     let prefix = file.get(..gguf.data_offset()).expect("the directory is in the file");

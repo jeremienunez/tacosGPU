@@ -44,7 +44,7 @@ Fonctionnalité: Poids d'un modèle, donnés comme les vues que lisent les opér
     Étant donné le GGUF Bonsai 1.7B figé, en entier
     Quand je lis ses poids
     Alors je reçois 197 tables et 113 gains, autant que le manifeste de référence a de tenseurs
-    Et leurs tailles sont celles du manifeste, pour 242 357 152 octets
+    Et leurs tailles sont celles du manifeste, pour 242 357 152 octets, 13 436 752 échelles et 123 904 gains
     Et chaque gain a la somme de contrôle que le lecteur de référence a relevée
     Et chaque table, décodée ligne par ligne puis rangée de nouveau, a la somme de contrôle relevée
     Et la première ligne de chaque table a la somme de contrôle relevée
