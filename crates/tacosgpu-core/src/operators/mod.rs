@@ -29,6 +29,6 @@ pub use softmax::softmax_f32;
 pub use swiglu::swiglu_f32;
 
 /// Whether no value is infinite or NaN.
-fn all_finite(values: &[f32]) -> bool {
+pub(crate) fn all_finite(values: &[f32]) -> bool {
     values.iter().all(|value| value.is_finite())
 }

@@ -3,7 +3,11 @@
 //! - `qwen3_directory`: the directory of a small dense Qwen3 model, written
 //!   in memory without tensor payloads, and the edits tests make to it.
 //! - `operator_fixture`: reads the expected results of the row operators.
-//!   `tests/operators.rs` and `tests/positions.rs` include it by its path.
+//!   `tests/operators.rs`, `tests/positions.rs` and `tests/attention.rs`
+//!   include it by its path.
 //! - `position_fixture`: reads the expected results of the embedding lookup
-//!   and the rotary positions. `tests/positions.rs` includes it by its path.
+//!   and the rotary positions. `tests/positions.rs` and `tests/attention.rs`
+//!   include it by its path.
+//! - `attention_fixture`: reads the expected results of the grouped-query
+//!   attention. `tests/attention.rs` includes it by its path.
 pub mod qwen3_directory;
