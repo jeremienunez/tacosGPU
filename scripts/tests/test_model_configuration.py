@@ -3,7 +3,10 @@
 No model file: the script reads the reference manifest of the pinned model and the small
 manifest of fixtures/configuration. Each case alters a copy of the reference manifest, or
 of a record, at one place, so that each part of each control is seen to refuse alone.
-The last cases give the exact checks of the two plans a wrong word.
+The cases of the small manifest hold what a manifest says of the size of its tensors and
+of its list of tokens: a manifest that describes a file that the reader of the engine
+refuses must give no record. The last cases give the exact checks of the two plans a
+wrong word.
 """
 import subprocess
 import sys
@@ -16,7 +19,8 @@ sys.path.insert(0, str(SCRIPTS))
 import attention_mirror  # noqa: E402
 import model_configuration  # noqa: E402
 import position_mirror  # noqa: E402
-from model_census import tensor_kinds  # noqa: E402
+from model_census import census, tensor_kinds  # noqa: E402
+from model_memory import read_manifest  # noqa: E402
 from operator_float32 import bits, from_bits  # noqa: E402
 
 FIXTURES = SCRIPTS.parent / "fixtures"
@@ -24,6 +28,7 @@ PINNED = FIXTURES / "bonsai-1.7b" / "configuration.tsv"
 SMALL_MANIFEST = FIXTURES / "configuration" / "small_manifest.tsv"
 SMALL = FIXTURES / "configuration" / "small_model.tsv"
 MANIFEST = (FIXTURES / "bonsai-1.7b" / "reference_directory.tsv").read_text(encoding="utf-8")
+SMALL_TEXT = SMALL_MANIFEST.read_text(encoding="utf-8")
 RECORDED = PINNED.read_text(encoding="utf-8")
 COUNTS = {"qwen3.block_count": 28, "qwen3.embedding_length": 2048,
           "qwen3.attention.head_count_kv": 8, "qwen3.attention.key_length": 128,
@@ -159,6 +164,138 @@ OTHER_MODEL = [
 ]
 
 
+def small(blocks=2, width=256, heads=6, kv_heads=2, head=64, feed_forward=512, tokens=5):
+    """The manifest of a model of these figures, written here apart from the script: with
+    no argument, the lines of fixtures/configuration/small_manifest.tsv. A 1-bit table
+    takes 18 bytes for each 128 values, a gain 4 bytes; a text is stored after 8 bytes."""
+    queries, keys = heads * head, kv_heads * head
+    pairs = [("general.architecture", "STRING", "5:feca88b3"), ("general.name", "STRING", "5:b484c517"),
+             ("qwen3.block_count", "UINT32", blocks), ("qwen3.context_length", "UINT32", 4096),
+             ("qwen3.embedding_length", "UINT32", width),
+             ("qwen3.feed_forward_length", "UINT32", feed_forward),
+             ("qwen3.attention.head_count", "UINT32", heads),
+             ("qwen3.attention.head_count_kv", "UINT32", kv_heads),
+             (SCALING, "STRING", "4:c965c636"), ("qwen3.rope.scaling.factor", "FLOAT32", "40000000"),
+             ("qwen3.rope.scaling.original_context_length", "UINT32", 1024),
+             ("qwen3.rope.freq_base", "FLOAT32", "461c4000"),
+             ("qwen3.attention.layer_norm_rms_epsilon", "FLOAT32", "3727c5ac"),
+             ("qwen3.attention.key_length", "UINT32", head),
+             ("qwen3.attention.value_length", "UINT32", head),
+             ("tokenizer.ggml.model", "STRING", "4:50c09584"),
+             (TOKENS, "ARRAY", f"STRING:{tokens}:{8 * tokens + 11}:00000000")]
+    in_a_block = [("attn_k", "Q1_0", [width, keys]), ("attn_k_norm", "F32", [head]),
+                  ("attn_norm", "F32", [width]), ("attn_output", "Q1_0", [queries, width]),
+                  ("attn_q", "Q1_0", [width, queries]), ("attn_q_norm", "F32", [head]),
+                  ("attn_v", "Q1_0", [width, keys]), ("ffn_down", "Q1_0", [feed_forward, width]),
+                  ("ffn_gate", "Q1_0", [width, feed_forward]), ("ffn_norm", "F32", [width]),
+                  ("ffn_up", "Q1_0", [width, feed_forward])]
+    tensors = [("output_norm.weight", "F32", [width]), ("token_embd.weight", "Q1_0", [width, tokens])]
+    tensors += [(f"blk.{block}.{name}.weight", kind, dims)
+                for block in range(blocks) for name, kind, dims in in_a_block]
+    lines, total = [], 0
+    for name, kind, dims in tensors:
+        count = dims[0] * (dims[1] if len(dims) > 1 else 1)
+        size, more = (count // 128 * 18, f"\tblocks={count // 128}") if kind == "Q1_0" else (count * 4, "")
+        shape = "x".join(map(str, dims))
+        lines.append(f"tensor\t{name}\t{kind}\t{shape}\t0\t{size}\tpayload=00000000{more}\n")
+        total += size
+    header = (f"header\tversion=3\talignment=32\tpairs={len(pairs)}\ttensors={len(tensors)}"
+              f"\ttensor_bytes={total}\n")
+    return header + "".join(meta(*pair) for pair in pairs) + "".join(lines)
+
+
+EMBD = "tensor\ttoken_embd.weight\tQ1_0\t256x5\t0\t180\tpayload=00000000\tblocks=10\n"
+GAINS = "tensor\toutput_norm.weight\tF32\t256\t0\t1024\tpayload=00000000\n"
+# The last tensor that the census looks at, and the last line of the manifest.
+LAST_READ = "tensor\tblk.1.ffn_down.weight\tQ1_0\t512x256\t0\t18432\tpayload=00000000\tblocks=1024\n"
+LAST_WRITTEN = "tensor\tblk.1.ffn_up.weight\tQ1_0\t256x512\t0\t18432\tpayload=00000000\tblocks=1024\n"
+
+
+def size_cases():
+    """One size of one tensor of the small model wrong alone: its bytes, or its blocks."""
+    cases = [(EMBD, EMBD.replace("\t180\t", f"\t{size}\t"), "token_embd.weight: invalid byte count")
+             for size in (0, 162, 179, 181, 198, 5120)]
+    cases += [(EMBD, EMBD.replace("blocks=10", blocks), "token_embd.weight: invalid blocks")
+              for blocks in ("blocks=11", "blocks=9", "blocks=010", "blocks=10.0", "blocks=", "block=10")]
+    cases += [(EMBD, EMBD.replace("\tblocks=10", ""), "token_embd.weight: invalid blocks"),
+              # Eleven blocks and their 198 bytes agree with each other, not with 256 x 5 values.
+              (EMBD, EMBD.replace("\t180\t", "\t198\t").replace("blocks=10", "blocks=11"),
+               "token_embd.weight: invalid blocks")]
+    cases += [(GAINS, GAINS.replace("\t1024\t", f"\t{size}\t"), "output_norm.weight: invalid byte count")
+              for size in (0, 512, 1023, 1025, 2048)]
+    return cases + [
+        (LAST_READ, LAST_READ.replace("\t18432\t", "\t18450\t"), "blk.1.ffn_down.weight: invalid byte count"),
+        (LAST_READ, LAST_READ.replace("blocks=1024", "blocks=1025"), "blk.1.ffn_down.weight: invalid blocks"),
+    ]
+
+
+def token_cases():
+    """The list of tokens: a count, the bytes of its texts and their checksum, and no less."""
+    four, checksum, short = "not four fields", "invalid checksum", "under 8 bytes for each text"
+    cases = [("STRING:5", four), ("STRING:5:51", four), ("STRING:5:51:00000000:0", four),
+             ("STRING:5:0:00000000", short), ("STRING:5:39:00000000", short),
+             ("STRING:5::00000000", "invalid length"), ("STRING:5:-1:00000000", "invalid length")]
+    cases += [(f"STRING:5:51:{word}", checksum)
+              for word in ("", "0000000", "000000000", "0000000g", "0000000A", "0x000000")]
+    return [("STRING:5:51:00000000", new, f"{TOKENS}: {message}") for new, message in cases]
+
+
+# Five empty texts, and the largest size that a file can state: both are lists of 5 texts.
+TOKENS_ACCEPTED = ("STRING:5:40:00000000", "STRING:5:18446744073709551615:ffffffff")
+
+
+def duplicate_cases():
+    """A field after the sixth that gives the type, the size or the dimensions again."""
+    declared_otherwise = EMBD.replace("\tQ1_0\t", "\tF32\t")[:-1] + "\tkind=Q1_0\n"
+    cases = [(EMBD, declared_otherwise, "token_embd.weight: duplicate tensor field")]
+    cases += [(EMBD, EMBD[:-1] + f"\t{field}\n", "token_embd.weight: duplicate tensor field")
+              for field in ("kind=Q1_0", "bytes=180", "dims=256x5")]
+    return cases + [(LAST_WRITTEN, LAST_WRITTEN[:-1] + "\tkind=Q1_0\n",
+                     "blk.1.ffn_up.weight: duplicate tensor field")]
+
+
+# 216 models that a file can hold: every row of a 1-bit table is a multiple of 128 values.
+WIDTHS = (128, 256, 384, 512, 1024, 2048)
+FEED_FORWARDS = (128, 512, 640, 1536, 6144, 8192)
+HEADS = ((2, 1, 64), (2, 2, 64), (6, 2, 64), (16, 8, 128), (1, 1, 128), (8, 4, 32))
+
+
+def refusal(path, text):
+    """What the script does of a manifest before it computes a table: the keys, the two
+    plans, the census. The refusal, or None."""
+    path.write_text(text, encoding="utf-8")
+    try:
+        pairs, tensors, _ = read_manifest(path)
+        read = model_configuration.read_keys(pairs)
+        model_configuration.plans(read)
+        census(read, tensors)
+    except SystemExit as refused:
+        return str(refused.code)
+    return None
+
+
+def aligned_and_not(path):
+    """Each of the 216 models is accepted. Each one with one row moved off a multiple of
+    128, every size of the manifest following, is refused by naming the first such row:
+    the width, the feed-forward and the queries in turn."""
+    problems, models = [], [(width, feed_forward, shape) for width in WIDTHS
+                            for feed_forward in FEED_FORWARDS for shape in HEADS]
+    for index, (width, feed_forward, (heads, kv_heads, head)) in enumerate(models):
+        figures = {"width": width, "feed_forward": feed_forward, "heads": heads, "kv_heads": kv_heads,
+                   "head": head, "tokens": 5 + index}
+        found = refusal(path, small(**figures))
+        if found is not None:
+            problems.append(f"aligned model {index} refused: {found}")
+        off = (1, 64, 127)[index // 36 % 3]
+        moved, name = [({"width": width + off}, "token_embd.weight"),
+                       ({"feed_forward": feed_forward + off}, "blk.0.ffn_down.weight"),
+                       ({"head": head + 2}, "blk.0.attn_output.weight")][(index + index // 6) % 3]
+        found = refusal(path, small(**{**figures, **moved}))
+        if found != f"model_configuration.py: {name}: invalid Q1_0 row":
+            problems.append(f"model {index} with {moved}: {found}")
+    return len(models), problems
+
+
 def limit_memory():
     import resource
     limit = 96 * 1024 * 1024
@@ -272,6 +409,47 @@ with TemporaryDirectory() as temporary:
         refused = run(option, work / "long.tsv", other, kept, limit=True)
         assert refused.returncode != 0 and "longer than 1048576 bytes" in refused.stderr, refused
 
+    # The small manifest, and what it says of the size of its tensors and of its tokens.
+    assert small() == "".join(line + "\n" for line in SMALL_TEXT.splitlines() if not line.startswith("#"))
+    problems = []
+
+    def must_refuse(what, text, message, action, kept):
+        manifest.write_text(text, encoding="utf-8")
+        answer = run("--manifest", manifest, action, kept)
+        if answer.returncode == 0 or message not in answer.stderr:
+            problems.append(f"{what!r}: expected `{message}`: {(answer.stdout + answer.stderr).strip()}")
+
+    # A feed-forward of 513 values, and every tensor that holds it following: the rows of
+    # the output table are no longer whole blocks, and the reader of the engine refuses them.
+    misaligned = altered(SMALL_TEXT, [("feed_forward_length\tUINT32\t512", "feed_forward_length\tUINT32\t513"),
+                                      ("tensor_bytes=190644", "tensor_bytes=190860")])
+    misaligned = misaligned.replace("256x512\t0\t18432\tpayload=00000000\tblocks=1024",
+                                    "256x513\t0\t18468\tpayload=00000000\tblocks=1026")
+    misaligned = misaligned.replace("512x256\t0\t18432\tpayload=00000000\tblocks=1024",
+                                    "513x256\t0\t18468\tpayload=00000000\tblocks=1026")
+    assert misaligned.endswith(small(feed_forward=513))
+    must_refuse("feed-forward of 513", misaligned, "blk.0.ffn_down.weight: invalid Q1_0 row", "--write", record)
+    if record.exists():
+        problems.append("a record was written for a feed-forward of 513 values")
+        record.unlink()
+    for old, new, message in size_cases() + duplicate_cases() + token_cases():
+        must_refuse(new, altered(SMALL_TEXT, [(old, new)]), message, "--check", SMALL)
+    for stored in TOKENS_ACCEPTED:
+        manifest.write_text(altered(SMALL_TEXT, [("STRING:5:51:00000000", stored)]), encoding="utf-8")
+        same = run("--manifest", manifest, "--check", SMALL)
+        if same.returncode != 0 or "38 lines identical" not in same.stdout:
+            problems.append(f"{stored}: {same.stderr.strip()}")
+    # A table of 2^63 values is one more than the reader of the engine counts; one row less is counted.
+    largest = {"width": 1 << 31, "tokens": 1 << 32}
+    found = refusal(manifest, small(**largest))
+    if found != "model_configuration.py: token_embd.weight: element count exceeds int64":
+        problems.append(f"a table of 2^63 values: {found}")
+    found = refusal(manifest, small(**{**largest, "tokens": (1 << 32) - 1}))
+    if found is not None:
+        problems.append(f"a table of 2^63 - 2^31 values: {found}")
+    swept, unaligned = aligned_and_not(manifest)
+    assert not problems + unaligned, "\n".join([f"{len(problems + unaligned)} problems"] + problems + unaligned)
+
     # Written again from the two manifests, the records are the committed ones, byte for byte.
     for committed, source in ((PINNED, ()), (SMALL, ("--manifest", SMALL_MANIFEST))):
         written = run(*source, "--write", record)
@@ -281,4 +459,7 @@ wrong_words = exact_checks_refuse()
 print(f"model_configuration.py: both records reproduced; {len(incoherent)} incoherent manifests, "
       f"{len(OTHER_MODEL)} other models, {len(lines) + 2} altered records and 2 overlong files "
       f"refused; {len(ACCEPTED)} values at an edge written; {wrong_words} wrong words of the two "
-      f"plans refused by their exact checks.")
+      f"plans refused by their exact checks. Small manifest: {len(size_cases()) + 2} wrong sizes, "
+      f"{len(duplicate_cases())} fields given twice and {len(token_cases())} wrong lists of tokens "
+      f"refused, {len(TOKENS_ACCEPTED)} lists at an edge read; {swept} aligned models accepted, "
+      f"each refused with one row off a multiple of 128.")
