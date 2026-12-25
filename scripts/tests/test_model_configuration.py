@@ -3,10 +3,10 @@
 No model file: the script reads the reference manifest of the pinned model and the small
 manifest of fixtures/configuration. Each case alters a copy of the reference manifest, or
 of a record, at one place, so that each part of each control is seen to refuse alone.
-The cases of the small manifest hold what a manifest says of the size of its tensors and
-of its list of tokens: a manifest that describes a file that the reader of the engine
-refuses must give no record. The last cases give the exact checks of the two plans a
-wrong word.
+The cases of the small manifest hold what a manifest says of the size of its tensors, of
+its list of tokens and in its header line: a manifest that describes a file that the
+reader of the engine refuses must give no record. The last cases give the exact checks of
+the two plans a wrong word.
 """
 import subprocess
 import sys
@@ -260,6 +260,34 @@ def duplicate_cases():
                      "blk.1.ffn_up.weight: a field given twice")]
 
 
+HEADER_LINE = "header\tversion=3\talignment=32\tpairs=17\ttensors=24\ttensor_bytes=190644\n"
+# A pair that the script does not read: with it the small model has 18 pairs.
+ONE_MORE = "meta\tgeneral.file_type\tUINT32\t40\n"
+ONE_MORE_COUNTED = [(GAINS, ONE_MORE + GAINS), ("pairs=17", "pairs=18")]
+
+
+def header_cases():
+    """The header line, once, counts what the other lines hold: the version of the file, its
+    pairs, its tensors and the bytes of its tensors."""
+    stated = (("version", 3, (2, 4, "03", "")), ("pairs", 17, (16, 18, 0, "017", "+17", "")),
+              ("tensors", 24, (23, 25, 310, "")), ("tensor_bytes", 190644, (190643, 190645, 0, 190824)))
+    cases = [(f"{name}={right}", f"{name}={wrong}", f"header: {name} is not {right}")
+             for name, right, wrongs in stated for wrong in wrongs]
+    cases += [(f"\t{name}={right}", "", f"header: {name} is not {right}") for name, right, _ in stated[:3]]
+    # One more pair than the header counts.
+    cases.append((GAINS, ONE_MORE + GAINS, "header: pairs is not 18"))
+    cases += [(HEADER_LINE, twice, "header: 2 lines")
+              for twice in (HEADER_LINE + HEADER_LINE,
+                            HEADER_LINE.replace("pairs=17", "pairs=99") + HEADER_LINE,
+                            HEADER_LINE + HEADER_LINE.replace("tensors=24", "tensors=99"))]
+    cases.append((LAST_WRITTEN, LAST_WRITTEN + HEADER_LINE, "header: 2 lines"))
+    return cases + [(field, twice, "header: a field given twice")
+                    for field, twice in (("pairs=17", "pairs=99\tpairs=17"), ("pairs=17", "pairs=17\tpairs=17"),
+                                         ("tensors=24", "tensors=24\ttensors=24"),
+                                         ("alignment=32", "alignment=32\talignment=32"),
+                                         ("tensor_bytes=190644", "tensor_bytes=190644\ttensor_bytes=190644"))]
+
+
 # Heads of queries and values in a head, over the limit of the script: the first even
 # number past it, then longer ones.
 LONG_HEADS = ((64, 258), (1, 384), (1, 1024), (1, 4096))
@@ -442,13 +470,14 @@ with TemporaryDirectory() as temporary:
     if record.exists():
         problems.append("a record was written for a feed-forward of 513 values")
         record.unlink()
-    for old, new, message in size_cases() + duplicate_cases() + token_cases():
+    for old, new, message in size_cases() + duplicate_cases() + token_cases() + header_cases():
         must_refuse(new, altered(SMALL_TEXT, [(old, new)]), message, "--check", SMALL)
-    for stored in TOKENS_ACCEPTED:
-        manifest.write_text(altered(SMALL_TEXT, [("STRING:5:51:00000000", stored)]), encoding="utf-8")
+    # Two lists at an edge, and one more pair that the header counts: the same 38 lines.
+    for places in [[("STRING:5:51:00000000", stored)] for stored in TOKENS_ACCEPTED] + [ONE_MORE_COUNTED]:
+        manifest.write_text(altered(SMALL_TEXT, places), encoding="utf-8")
         same = run("--manifest", manifest, "--check", SMALL)
         if same.returncode != 0 or "38 lines identical" not in same.stdout:
-            problems.append(f"{stored}: {same.stderr.strip()}")
+            problems.append(f"{places[-1][1]}: {same.stderr.strip()}")
     # A table of 2^63 values is one more than the reader of the engine counts; one row less is counted.
     largest = {"width": 1 << 31, "tokens": 1 << 32}
     found = refusal(manifest, small(**largest))
@@ -483,7 +512,8 @@ print(f"model_configuration.py: both records reproduced; {len(incoherent)} incoh
       f"{len(OTHER_MODEL)} other models, {len(lines) + 2} altered records and 2 overlong files "
       f"refused; {len(ACCEPTED)} values at an edge written; {wrong_words} wrong words of the two "
       f"plans refused by their exact checks. Small manifest: {len(size_cases()) + 2} wrong sizes, "
-      f"{len(duplicate_cases())} fields given twice and {len(token_cases())} wrong lists of tokens "
-      f"refused, {len(TOKENS_ACCEPTED)} lists at an edge read; {swept} aligned models accepted, "
+      f"{len(duplicate_cases())} fields given twice, {len(token_cases())} wrong lists of tokens and "
+      f"{len(header_cases())} wrong headers refused, {len(TOKENS_ACCEPTED)} lists at an edge and one "
+      f"more pair that the header counts read; {swept} aligned models accepted, "
       f"each refused with one row off a multiple of 128; {len(LONG_HEADS)} heads over the limit of "
       f"the script refused, a head at the limit written.")
