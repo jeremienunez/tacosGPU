@@ -184,7 +184,9 @@ sizes all differ, so that a dimension taken for another is seen.
 
 **A manifest must describe a file that the reader accepts.** A manifest states more than
 the keys and the dimensions: the bytes of each tensor, the blocks of each 1-bit table,
-the bytes of the list of tokens. The script gives no record when one of them cannot be:
+the bytes of the list of tokens and, in its header line, the version of the file and
+three counts. The script gives no record when one of them cannot be, or when the header
+line and the other lines disagree:
 
 | What a manifest states | What the script requires |
 |---|---|
@@ -194,6 +196,7 @@ the bytes of the list of tokens. The script gives no record when one of them can
 | the bytes of a tensor | 18 for each block of a 1-bit table, 4 for each value of a gain |
 | the type, the bytes, the dimensions and each later field of a tensor | given once: a second one is not read in place of the first |
 | the list of tokens | four fields: `STRING`, how many texts, their bytes, a checksum of 8 hexadecimal digits; at least 8 bytes for each text, the length that is stored before it |
+| the header line | given once, each of its fields once; version 3, the only one that the reader accepts; the pairs, the tensors and the bytes of the tensors that the other lines hold, counted |
 
 The test of the script writes the manifest of a model from its figures, apart from the
 script, and holds it equal to the small manifest that is kept. It gives the keys, the
@@ -244,8 +247,9 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
   grows fast with a head: about 1 second for 128 values, 4 for 256, 23 for 512 and over
   2 minutes for 1024, with Python 3.9 on one x86-64 virtual machine. The script refuses
   at once past its limit. The engine has no such limit.
-- A manifest holds the positions of the tensors in the file and a header line. The
-  script reads neither: the small manifest, which describes no file, has zeros for the
-  positions. The [memory script](MEMORY.md) requires that the bytes of the tensors add up to the
-  header.
+- A manifest holds the position of each tensor in the file, and its header line the
+  alignment, the place of the data and the length of the file. The script reads none of
+  them: the small manifest, which describes no file, has zeros for the positions and
+  neither of the last two. The bytes and the dimensions of a tensor are read as Python
+  reads a whole number: `+180` and `0180` are 180.
 - The sampling keys of the pinned file (`general.sampling.`) are not read here.

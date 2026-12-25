@@ -31,6 +31,7 @@ and `tensor`. No file stands behind it, so the positions and the checksums are z
 Its sizes are those that a file would have, and the script requires them: 18 bytes for
 each block of 128 values of a 1-bit table, whose rows are whole blocks; 4 bytes for each
 value of a gain; for the list of tokens, at least the 8 bytes of length of each text.
+Its header line counts its pairs, its tensors and the bytes of its tensors.
 The [test of the script](../../scripts/tests/test_model_configuration.py) writes this manifest again from its figures and must
 find these lines. Change it by hand, then write the record again:
 
