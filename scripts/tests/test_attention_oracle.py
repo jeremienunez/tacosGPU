@@ -253,6 +253,13 @@ alone = mirror.attend(one_value, [1.0], five, kept)
 exact.check_attend(one_value, [1.0], five, kept, alone)
 assert words(alone) == [0x3F1FA01F]
 assert words(attend_with_a_mask(one_value, [1.0], five, kept, 5)) == [0x3F1FA01F]
+# The same on every Python. sum() adds one by one before Python 3.12, so the line above
+# would not see it come back there. Under a sum() that keeps what each addition loses,
+# whatever the Python, the writing with the mask gives the same word: it does not call it.
+assert math.fsum([1.0, 1e100, 1.0, -1e100]) == 2.0 and 1.0 + 1e100 + 1.0 - 1e100 == 0.0
+sum = math.fsum  # noqa: A001
+assert words(attend_with_a_mask(one_value, [1.0], five, kept, 5)) == [0x3F1FA01F]
+del sum
 # The words are the same only if every score is finite before the mask. Two finite values
 # whose product leaves the 32-bit range give a hidden token a score of plus infinity. With
 # minus infinity added it is not a number, and neither is any share of the writing with
