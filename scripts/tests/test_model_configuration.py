@@ -229,6 +229,17 @@ def size_cases():
     ]
 
 
+# A wrong size that the header line follows: its bytes add up, and the census alone refuses it.
+SIZES_FOLLOWED = [
+    ([(EMBD, EMBD.replace("\t180\t", "\t0\t")), ("tensor_bytes=190644", "tensor_bytes=190464")],
+     "token_embd.weight: invalid byte count"),
+    ([(GAINS, GAINS.replace("\t1024\t", "\t2048\t")), ("tensor_bytes=190644", "tensor_bytes=191668")],
+     "output_norm.weight: invalid byte count"),
+    ([(LAST_READ, LAST_READ.replace("\t18432\t", "\t18450\t")), ("tensor_bytes=190644", "tensor_bytes=190662")],
+     "blk.1.ffn_down.weight: invalid byte count"),
+]
+
+
 def token_cases():
     """The list of tokens: a count, the bytes of its texts and their checksum, and no less."""
     four, checksum, short = "not four fields", "invalid checksum", "under 8 bytes for each text"
@@ -473,6 +484,8 @@ with TemporaryDirectory() as temporary:
         record.unlink()
     for old, new, message in size_cases() + duplicate_cases() + token_cases() + header_cases():
         must_refuse(new, altered(SMALL_TEXT, [(old, new)]), message, "--check", SMALL)
+    for places, message in SIZES_FOLLOWED:
+        must_refuse(places[0][1], altered(SMALL_TEXT, places), message, "--check", SMALL)
     # Two lists at an edge, and one more pair that the header counts: the same 38 lines.
     for places in [[("STRING:5:51:00000000", stored)] for stored in TOKENS_ACCEPTED] + [ONE_MORE_COUNTED]:
         manifest.write_text(altered(SMALL_TEXT, places), encoding="utf-8")
@@ -512,7 +525,8 @@ wrong_words = exact_checks_refuse()
 print(f"model_configuration.py: both records reproduced; {len(incoherent)} incoherent manifests, "
       f"{len(OTHER_MODEL)} other models, {len(lines) + 2} altered records and 2 overlong files "
       f"refused; {len(ACCEPTED)} values at an edge written; {wrong_words} wrong words of the two "
-      f"plans refused by their exact checks. Small manifest: {len(size_cases()) + 2} wrong sizes, "
+      f"plans refused by their exact checks. Small manifest: "
+      f"{len(size_cases()) + len(SIZES_FOLLOWED) + 2} wrong sizes, "
       f"{len(duplicate_cases())} fields given twice, {len(token_cases())} wrong lists of tokens and "
       f"{len(header_cases())} wrong headers refused, {len(TOKENS_ACCEPTED)} lists at an edge and one "
       f"more pair that the header counts read; {swept} aligned models accepted, "
