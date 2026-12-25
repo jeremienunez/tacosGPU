@@ -260,8 +260,11 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   validations of pull request 20 passed again there ([51851862853](https://github.com/jeremienunez/tacosGPU/actions/runs/51851862853), [51851866793](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866793), on the real
   file [51851866789](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866789), and a full local run); the owner then merged the feature into `main`
   as `0ca192e`, CI green there ([51859772440](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772440), [51859772486](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772486)).
-- [ ] Next slice: the block that puts the operators together, with the weights of the
-  file: the views of its tables and gains, then one block on one token.
+- [ ] Second slice: the weights of the file, as the views of its tables and gains that the
+  operators read, each checked once at reading. BDD V01–V04;
+  [scope](icm/runs/s2-model-weights/01-scope.md). On `feature/tg-005-model-weights`.
+- [ ] Third slice: one block on one token, with these weights: the product of a table
+  through its view, then the operators put together.
 - [ ] Tokenizer.
 - [ ] Bounded KV cache, session and sampler.
 

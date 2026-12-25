@@ -1,19 +1,16 @@
 # Active work item
 
-run_id: s2-model-configuration
+run_id: s2-model-weights
 
-- Task: TG-005 / S2 — model and session, first slice: the configuration of a dense Qwen3 model,
-  read from the directory of its file and checked against every tensor that it must hold.
-- Scope: [01-scope.md](runs/s2-model-configuration/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s2-model-configuration/01-scope.check.md).
-- Records: [implementation](runs/s2-model-configuration/02-implementation.md), [validation](runs/s2-model-configuration/03-validation.md),
-  [delivery](runs/s2-model-configuration/04-delivery.md).
-- Branch `feature/tg-005-model-configuration`, cut from `main` at `9c958b6`, merged into `main` as `0ca192e`
-  through [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20).
-- The owner's reviews, of pull request 20 and then of its correction, were corrected on
-  `correction/tg-005-model-configuration/pr-20`, merged into the feature branch as `62140a2`
-  through [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21).
-- Previous item: TG-004 third slice, run [s2-attention](runs/s2-attention/04-delivery.md),
+- Task: TG-005 / S2 — model and session, second slice: the weights of a dense Qwen3 file, given
+  as the views that the operators read, each checked once at reading.
+- Scope: [01-scope.md](runs/s2-model-weights/01-scope.md).
+- Scope gate: [01-scope.check.md](runs/s2-model-weights/01-scope.check.md).
+- Branch `feature/tg-005-model-weights`, cut from `main` at `0ca192e`.
+- Previous item: TG-005 first slice, run [s2-model-configuration](runs/s2-model-configuration/04-delivery.md),
+  merged into `main` as `0ca192e` through [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20),
+  with its correction [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21).
+- Before it: TG-004 third slice, run [s2-attention](runs/s2-attention/04-delivery.md),
   merged into `main` as `9c958b6` through [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18),
   with its correction [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19).
 - Before it: TG-004 second slice, run [s2-embedding-rope](runs/s2-embedding-rope/04-delivery.md),
