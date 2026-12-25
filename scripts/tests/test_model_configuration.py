@@ -314,11 +314,12 @@ def refusal(path, text):
     plans, the census, the header. The refusal, or None."""
     path.write_text(text, encoding="utf-8")
     try:
-        pairs, tensors, _ = read_manifest(path)
+        held = read_lines(path)
+        pairs, tensors, _ = read_manifest(path, lines=held)
         read = model_configuration.read_keys(pairs)
         model_configuration.plans(read)
         census(read, tensors)
-        header_counts(read_lines(path), pairs, tensors)
+        header_counts(held, pairs, tensors)
     except SystemExit as refused:
         return str(refused.code)
     return None
