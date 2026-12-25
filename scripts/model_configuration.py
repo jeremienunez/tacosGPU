@@ -23,7 +23,7 @@ import attention_exact
 import attention_mirror
 import position_exact_rotary as rotary_exact
 import position_mirror
-from model_census import census, require
+from model_census import census, header_counts, require
 from model_memory import FIXTURES, length, read_lines, read_manifest
 from operator_float32 import fingerprint, from_bits
 from operator_mirror import Refused, is_finite
@@ -48,12 +48,29 @@ SCALING_KEY, SCALING = "qwen3.rope.scaling.type", "yarn"
 READ = {*COUNTS.values(), *WORDS.values(), SCALING_KEY}
 FIGURES = ("blocks", "embedding", "heads", "kv_heads", "head", "feed_forward", "vocabulary",
            "trained_context")
+# The exact checks of the tables cost a time that grows fast with the values of a head:
+# about a second for the 128 of the pinned model, minutes past 512. A limit of this
+# script, not of the engine: a longer head gets no record, at once.
+LARGEST_HEAD = 256
 
 
 def is_text(pairs, key, content):
     """The manifest holds the length and the checksum of a text, not the text."""
     data = content.encode()
     return pairs.get(key) == ("STRING", f"{len(data)}:{zlib.crc32(data):08x}")
+
+
+def token_count(kind, stored):
+    """A list of texts, as a manifest writes it: `STRING`, how many they are, the bytes
+    that they take in the file and the checksum of these bytes."""
+    require(kind == "ARRAY" and stored.startswith("STRING:"), f"{TOKENS}: not a list of texts")
+    fields = stored.split(":")
+    require(len(fields) == 4, f"{TOKENS}: not four fields")
+    count, size = length(TOKENS, fields[1]), length(TOKENS, fields[2])
+    require(re.fullmatch(r"[0-9a-f]{8}", fields[3]), f"{TOKENS}: invalid checksum")
+    # A text is stored after the 8 bytes of its length.
+    require(size >= 8 * count, f"{TOKENS}: under 8 bytes for each text")
+    return count
 
 
 def read_keys(pairs):
@@ -72,9 +89,7 @@ def read_keys(pairs):
         require(kind == "FLOAT32" and re.fullmatch(r"[0-9a-f]{8}", stored), f"{key}: not a FLOAT32")
         read[name] = from_bits(int(stored, 16))
     require(TOKENS in pairs, f"{TOKENS}: absent")
-    kind, stored = pairs[TOKENS]
-    require(kind == "ARRAY" and stored.startswith("STRING:"), f"{TOKENS}: not a list of texts")
-    read["vocabulary"] = length(TOKENS, stored.split(":")[1])
+    read["vocabulary"] = token_count(*pairs[TOKENS])
     require(read["vocabulary"] > 0, f"{TOKENS}: empty")
     require(SCALING_KEY in pairs, f"{SCALING_KEY}: absent")
     require(pairs[SCALING_KEY][0] == "STRING", f"{SCALING_KEY}: not a text")
@@ -92,6 +107,8 @@ def plans(read):
     read["head"] = read["key_length"]
     require(read["heads"] % read["kv_heads"] == 0, "heads of queries that the heads of keys do not divide")
     require(read["head"] % 2 == 0, f"{COUNTS['key_length']}: an odd number of values in a head")
+    require(read["head"] <= LARGEST_HEAD, f"{COUNTS['key_length']}: over {LARGEST_HEAD} values in a head, "
+            "the limit of this script")
     require(is_finite(read["freq_base"]) and read["freq_base"] > 1.0, f"{WORDS['freq_base']}: not over 1")
     scaling = position_mirror.Yarn(read["factor"], read["original_context"])
     try:
@@ -107,10 +124,13 @@ def plans(read):
 
 
 def lines(manifest):
-    pairs, tensors, _ = read_manifest(manifest)
+    # The file is opened once: the header line is held against the lines of the same reading.
+    held = read_lines(manifest)
+    pairs, tensors, _ = read_manifest(manifest, lines=held)
     read = read_keys(pairs)
     attention, positions, power, slower = plans(read)
     outside, block = census(read, tensors)
+    header_counts(held, pairs, tensors)
     texts = {ARCHITECTURE_KEY: "STRING\tqwen3", SCALING_KEY: f"STRING\t{SCALING}",
              TOKENS: f"STRINGS\t{read['vocabulary']}"}
     out = [f"key\t{key}\t{texts.get(key) or chr(9).join(pairs[key])}"

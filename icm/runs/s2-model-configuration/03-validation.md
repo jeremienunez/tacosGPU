@@ -291,3 +291,292 @@ repository.
   runtime on the real model is TG-006.
 - The local machine is one x86-64 virtual machine; ARM64 results come from the CI
   runners.
+
+## Review of pull request 20, `088e448` to `1647433`
+
+The owner's review of `cc9b39f` named one P2 and three P3 in the Python validation, and
+two optional remarks on speed. Each defect was reproduced first, on the tree of that
+commit.
+
+**Reproduced.** The manifest of the small model, altered where the review says:
+
+| Alteration | What the script of `cc9b39f` answered |
+|---|---|
+| a feed-forward of 513 values, the six tables that hold it following | `Configuration written: 38 lines.` |
+| 0 bytes for the table of tokens | `Configuration reproduced: 38 lines identical.` |
+| 11 blocks for the table of tokens | the same |
+| `STRING:5` for the list of tokens | the same |
+| `STRING:5:0:00000000` for the list of tokens | the same |
+| the table of tokens declared `F32`, a field `kind=Q1_0` after it | the same |
+
+The memory script reads a manifest with the same parser. On the manifest of the pinned
+model, under Python 3.9.25 and 3.12.16, its last tensor declared `F32` with `kind=Q1_0`
+after it gave `Memory figures reproduced: 11 lines identical.`, and so did a second
+`kind=` or a second `dims=`; a second `bytes=` stopped the script on an error of Python.
+
+**Tests first.** Three commits hold tests alone. Each was pushed as the head of the
+branch, and each run failed on both Linux runners, Python 3.12.3, while `lint`,
+`wasm-check`, `wasm-test` and `minimum-rust` passed.
+
+| Commit | Run | Where it failed |
+|---|---|---|
+| `088e448`, the cases of the review | [51822607158](https://github.com/jeremienunez/tacosGPU/actions/runs/51822607158) | the test of the configuration script: "258 problems" |
+| `9613bbb`, the type given twice | [51822665402](https://github.com/jeremienunez/tacosGPU/actions/runs/51822665402) | the test of the memory script, which comes first in the job: the figures of a tensor declared `F32` with `kind=Q1_0` are reproduced |
+| `a59283c`, the header line | [51826892860](https://github.com/jeremienunez/tacosGPU/actions/runs/51826892860) | the test of the configuration script: "31 problems" |
+
+The test of the configuration collects its problems and fails once, so one run shows
+them all. The 258 of the first run: 216 models with one row off a multiple of 128, each
+accepted; 21 wrong sizes of a tensor; 13 wrong lists of tokens; 5 fields that give the
+type, the size or the dimensions again; the feed-forward of 513 values and its record;
+a table of 2^63 values. The third run is on a tree that holds every earlier correction:
+its 31 problems are the 31 cases of the header line, each answered by
+`Configuration reproduced: 38 lines identical.`
+
+Locally, the test of the configuration script under Python 3.9.25:
+
+| Tree | Result |
+|---|---|
+| `088e448`, tests alone | 258 problems |
+| `2901c47`, the sizes required | 19 problems: 13 lists of tokens, 5 fields given again, and one that the test made itself |
+| `b3d4dcf`, the three corrections of the review | passes |
+| `a59283c`, the tests of the header line | 31 problems |
+| `86da647`, the header line compared | passes |
+
+The 19th problem was a fault of the test of `088e448`: it reported a record for the
+feed-forward of 513 values because an earlier part of the test had left one. `e9c1517`
+removes that record first. Before `612203e`, a line `blocks=11 blocks=10` gave the 38
+lines of one script and the 11 lines of the other.
+
+**The 216 models of the review.** Six widths from 128 to 2048, six feed-forwards from
+128 to 8192 and six shapes of heads. The test writes the manifest of each from its
+figures, apart from the script.
+
+| | `cc9b39f` | corrected |
+|---|---|---|
+| the 216 models, rows of whole blocks: accepted | 216 | 216 |
+| the same with one row off a multiple of 128, every size following: refused | 0 | 216 |
+
+The row that is moved is the width, the feed-forward and the queries in turn, 72 models
+each, by 1, 64 or 127 values for the first two and by 2 values of a head for the third.
+Each refusal names the first table with such a row: the table of tokens, `ffn_down` of
+block 0, `attn_output` of block 0.
+
+**Faults in the corrected scripts.** Each part of each new control was removed or
+changed alone in a throwaway copy of the tree of `036b5cc`, with Python 3.12.16 and no
+compiled file kept, and both tests were run: 41 faults. The copies without a fault pass
+both tests before and after each series. The test of the configuration collects its
+problems, so the count is given with the first one.
+
+| Fault | What the test of the configuration reports |
+|---|---|
+| S01 the count of values not bounded | 1 problem: a table of 2^63 values is read |
+| S02 2^63 values accepted | the same |
+| S03 the rows of a 1-bit table not checked | 218 problems: the feed-forward of 513 values is written, the 216 models with a row off are read |
+| S04 the values of a table, not its rows, a multiple of 128 | 158 problems, the feed-forward of 513 values first |
+| S05 the last dimension, not the row, a multiple of 128 | the record of the pinned model is no longer found: the first assertion of the test |
+| S06 the blocks not checked | 9 problems, 11 blocks for 10 first |
+| S07 the blocks compared as numbers | 3 problems, `blocks=010` first |
+| S08 the bytes not checked | 15 problems, 0 bytes for the table of tokens first |
+| S09 the bytes of the tables not checked | 9 problems, the same first |
+| S10 the bytes of the gains not checked | 6 problems, 0 bytes for the gains of the last normalization first |
+| S11 16 bytes for a block | the record of the pinned model is no longer found |
+| S12 2 bytes for a value of a gain | the same |
+| S13 the blocks counted on the row alone | the same |
+| T01 any number of fields in the list of tokens | 3 problems, `STRING:5` first: an error of Python |
+| T02 four fields or more | 1 problem: five fields are read |
+| T03 the size of the list read as any number | 2 problems: an empty size and `-1` are named otherwise |
+| T04 the checksum not checked | 6 problems, an empty checksum first |
+| T05 a checksum of any length | 2 problems, 7 digits first |
+| T06 a checksum in capitals | 1 problem: `0000000A` is read |
+| T07 the bytes of the texts not compared with their number | 2 problems: 0 bytes and 39 bytes for five texts are read |
+| T08 exactly 8 bytes for each text refused | 1 problem: the list of five empty texts, 40 bytes, is refused |
+| T09 4 bytes for each text | 1 problem: 39 bytes are read |
+| T10 tokens that are not a list accepted | the case of the slice: the tokens as a text |
+| T11 a list that is not of texts accepted | the case of the slice: a list of `INT32` |
+| L01 no limit on a head | 4 problems: the four long heads are read |
+| L02 a head of 258 values accepted | 1 problem: a head of 258 values is read |
+| L03 a head of 256 values refused | 1 problem: the head at the limit is refused |
+| D01 a second type accepted | 3 problems, and the test of the memory script fails |
+| D02 a second size accepted | 1 problem, and the test of the memory script fails |
+| D03 second dimensions accepted | 1 problem, and the test of the memory script fails |
+| D04 a field after the sixth given twice accepted | 4 problems, and the test of the memory script fails |
+| H01 the header line not compared | 31 problems: every case of the header line |
+| H02 any number of header lines | 4 problems: the four manifests of two header lines |
+| H03 one header line or more | the same 4 |
+| H04 a field of the header given twice accepted | 5 problems |
+| H05 the version not compared | 5 problems: four wrong versions, and the field left out |
+| H06 the pairs not counted | 8 problems, among them the one more pair that the header does not count |
+| H07 the tensors not counted | 5 problems |
+| H08 the bytes of the tensors not added up | 4 problems |
+| H09 the counts compared as numbers | 3 problems: `03`, `017` and `+17` are read |
+| H10 a count that the header does not give accepted | 3 problems: the version, the pairs and the tensors left out |
+
+The 41 faults make the test of the configuration fail, and the four of the shared
+parser the test of the memory script too. None was left uncaught.
+
+One thing was seen in this series and corrected. Once the header line was compared with
+the lines, a size wrong alone was refused twice: by the census, which names the tensor,
+and by the bytes that no longer add up. With S08 to S10 the test still failed, but only
+on the name of the refusal. `8bd2eb1` adds three cases where the header follows the
+wrong size, in the first, the second and the last tensor read: there the census alone
+refuses. S08 to S10 were run again on the tree of `8bd2eb1`, and their counts above are
+those: with the bytes not checked the three cases give
+`Configuration reproduced: 38 lines identical.` L01 to L03 were run again on the tree of
+`1647433`, where the test reports each long head, and their lines above are those.
+
+**Faults in the Rust code.** Nine faults, one at a time on a throwaway copy of the tree
+of `036b5cc` with its own build folder, judged by
+`cargo test --locked --offline -p tacosgpu-core --test configuration`. The copy without a
+fault passes its four tests before and after.
+
+| Fault | The scenario that fails |
+|---|---|
+| X01 the first unread key by name, not the first of the file | R03, on the first case that `aef53f5` adds and on no earlier one |
+| X02 the last unread key of the file | R03, on the two unread keys that it already held |
+| X03 the place counted among the names in order | R03, on the 17 unread keys |
+| X04 the place counted from one | R03, on the 17 unread keys |
+| X05 an unread key of the `prism.` family accepted | R03 |
+| X06 an unread key of the `qwen3.` family accepted | R03 |
+| X07 a key that is read refused | R01, R02, R03 and R04 |
+| X08 an unread key found and not refused | R03 |
+| X09 the reader accepts a row of a 1-bit table that is not whole blocks | R04, on the cases that `8e01ccc` adds |
+
+Two earlier runs of the faults in the scripts were stopped before their end and are not
+counted: one after nine faults, when the header line was added, and one after one
+fault, to run the series in two halves on two copies. The 41 faults above were all run
+on the tree of `036b5cc`.
+
+**The search for an unread key, measured.** A throwaway test in a copy of the tree, with
+its own build folder: the directory of the real pinned file, release build, one x86-64
+virtual machine, the best of 50 turns.
+
+| Step | Before | After `3095c37` |
+|---|---|---|
+| the reader parses the directory | 17.6 ms | the same code |
+| a walk of every pair with its value | 17.3 ms | no longer made |
+| the lookup of the list of tokens | 8.4 ms | 9.1 ms, the same code |
+| the whole configuration, once the directory is parsed | 24.4 ms | 9.4 ms |
+
+On the hosted runners, the test R05 as a whole reads the directory from the file, parses
+it, reads the configuration and compares it. It is reported at 0.02 s on native ARM64
+and 0.03 s on x86-64 before the change ([run 51817686156](https://github.com/jeremienunez/tacosGPU/actions/runs/51817686156)) and after it
+([run 51827676520](https://github.com/jeremienunez/tacosGPU/actions/runs/51827676520)): a figure of two digits does not show the change.
+**Nothing was measured on a phone or on an ARM board**, which the remark asks for: none
+is at hand.
+
+**The limit of the script, measured.** The whole script on a model of one head, Python
+3.9.25, one x86-64 virtual machine at the lowest priority:
+
+| Values in a head | 128 | 256 | 384 | 512 | 768 | 1024 |
+|---|---|---|---|---|---|---|
+| seconds | 1.0 | 3.8 | 10.4 | 23.0 | 63.8 | 142.1 |
+
+The review gives 10.3 seconds for 1024 values on its machine, and over 120 seconds for
+4096. With the limit, heads of 258 and of 4096 values are refused in 0.0 s, measured to
+a tenth of a second, and a head of 256 values is written.
+
+Where the time goes, measured afterwards on the same machine:
+
+| Values in a head | keys, plans and census | the five tables written | the five tables checked |
+|---|---|---|---|
+| 256 | 0.00 s | 0.03 s | 3.83 s |
+| 512 | 0.00 s | 0.06 s | 21.90 s |
+
+The time is in the exact checks of the tables. With the limit taken away, the keys, the
+plans, the census and the header of each of the four long heads of the test, up to 4096
+values, take under a hundredth of a second. This showed a wrong reason of mine:
+`5ff5983` had made the test stop at the first long head that is not refused, on the
+belief that their plans take minutes. `1647433` takes it back, and the test reports
+each head again.
+
+**Local results, on the tree of `036b5cc`.** One run of the 41 commands of the slice, on
+one core at the lowest priority, the Python ones under Python 3.9.25 and 3.12.16. 40
+passed. `git diff --check` stopped on a blank line at the end of a gate that was being
+written during the run: a record, not the tested tree. It passes since.
+
+- Both records are found again, 38 lines each, under both Pythons. The test of the
+  configuration script passes under both, in 117 and 71 seconds, and the test of the
+  memory script under both.
+- The earlier oracles find their 137, 268 and 54 lines, and the memory plan its 11,
+  under both Pythons; their tests pass.
+- Formatting and Clippy on both crates; 61 tests on x86-64 and with Rust 1.81.0, 60 as
+  WASM32 under Node.js; the release build and both benchmark smoke runs.
+- R05 passes on the real file and fails when asked to run without it; M08 and G01 pass
+  on the real file.
+
+`8bd2eb1` and `1647433` came after that run. They change the test of the configuration
+script and nothing else: three cases more, and the loop of the long heads as `860a1b9`
+wrote it. On the tree of `1647433` that test passes under Python 3.9.25, and under
+Python 3.12.16 in the copy without a fault of the last series.
+
+**CI on the corrected tree.** At `036b5cc`, "Core correctness" passed with its six jobs
+on the push ([51827562543](https://github.com/jeremienunez/tacosGPU/actions/runs/51827562543)) and on the pull request ([51827676475](https://github.com/jeremienunez/tacosGPU/actions/runs/51827676475)): R01 to R04
+with their new cases on x86-64, on native ARM64, as WASM32 under Node.js and with Rust
+1.81; both records written again, and both tests of the scripts, on both Linux runners.
+"Real model import" passed on both architectures ([51827676520](https://github.com/jeremienunez/tacosGPU/actions/runs/51827676520)): R05, M08 and G01
+on the real file, each failing first when asked to run without it. At `8bd2eb1`, with
+the three more cases of the test, the same three passed again: [51832659726](https://github.com/jeremienunez/tacosGPU/actions/runs/51832659726),
+[51832664490](https://github.com/jeremienunez/tacosGPU/actions/runs/51832664490) and [51832664474](https://github.com/jeremienunez/tacosGPU/actions/runs/51832664474). At `1647433`, the last commit that changes a
+test: [51833421751](https://github.com/jeremienunez/tacosGPU/actions/runs/51833421751), [51833426965](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426965) and [51833426918](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426918).
+
+**Limits of this part.** The faults, the times and the probe are one-time local runs on
+copies: CI holds the cases that they produced, not the series. The times are those of
+one virtual machine. The 216 models are manifests that the test writes: no file stands
+behind them, and the reader of the engine was given three such models in R04, not 216.
+As before: no weight is read, nothing is computed with a configuration, and nothing is
+shown of the reference runtime, of speed on a device or of a browser.
+
+## Review of pull request 21, `822487c` to `04c00b7`
+
+The owner's review of [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21), 2026-12-25: the script opened the manifest twice.
+
+**Reproduced.** At `efcd4f3`, under Python 3.9.25 and 3.12.16, with a throwaway program
+that replaces the manifest as soon as the script has opened it:
+
+| Manifest | Answer of the script |
+|---|---|
+| the small manifest with `version=2`, alone | `header: version is not 3` |
+| the small manifest with 1,020 bytes for `output_norm.weight`, a gain of 256 values, alone | `output_norm.weight: invalid byte count` |
+| the first, replaced by the second once opened | the 38 lines of the small model; the file opened twice |
+
+With `0ff0011` the same program gets `header: version is not 3` and one opening.
+
+**Test first.** `822487c` holds the test alone and was pushed as the head of the branch.
+"Core correctness" failed on x86-64 and on native ARM64, Python 3.12.3, at the test of
+the configuration script, on the push ([51849199203](https://github.com/jeremienunez/tacosGPU/actions/runs/51849199203)) and on the pull request
+([51849203331](https://github.com/jeremienunez/tacosGPU/actions/runs/51849203331)): `2 problems`. The replaced manifest and the small manifest as it is
+were each opened twice, and the replaced one answered with the record of the small
+model. `lint`, `wasm-check`, `wasm-test` and `minimum-rust` passed in both runs.
+
+**Faults in the correction.** Four faults, one at a time on a throwaway copy of the tree
+of `04c00b7`, compiled files removed before each run, Python 3.9.25:
+
+| Fault | Test of the configuration script |
+|---|---|
+| M01 the header line read again from the file, as before the correction | 2 problems: the replaced manifest and the small one opened twice, the replaced one answered with the record of the small model |
+| M02 the parser reads the file whatever lines it is given | 3 problems: each manifest opened twice; the replaced one refused for the gain of its second version, the empty one for a header line that the first reading did not have |
+| M03 the script gives no lines to the parser | the same 3 problems |
+| M04 the parser reads the file again when it is given no line | 1 problem: the empty file opened twice, refused for a header line and not as an empty file |
+
+The copy without a fault passes the tests of both scripts before and after. The test of
+the memory script passes with each fault: that script gives no lines to the parser.
+M04 is seen by the case of `04c00b7` alone.
+
+**Local results, on the tree of `04c00b7`.** One core, lowest priority, under Python
+3.9.25 and under 3.12.16: the test of the configuration script passes, in 1 min 45 s
+and 1 min 10 s; the test of the memory script passes; both records are found again, 38
+lines each, and the memory figures, 11 lines. `check_layout.py`: 115 code files within
+200 lines. The other commands of the slice were not run again on this tree: no Rust
+file, fixture or workflow changes since `1647433`, and the whole list runs again on the
+feature branch after the merge.
+
+**CI on the corrected tree.** At `04c00b7`, "Core correctness" passed with its six jobs
+on the push ([51849991774](https://github.com/jeremienunez/tacosGPU/actions/runs/51849991774)) and on the pull request ([51849995450](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995450)), and "Real model
+import" passed on both architectures ([51849995443](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995443)). The three had passed at
+`e2478ee`, before the last case: [51849700513](https://github.com/jeremienunez/tacosGPU/actions/runs/51849700513), [51849707583](https://github.com/jeremienunez/tacosGPU/actions/runs/51849707583), [51849707430](https://github.com/jeremienunez/tacosGPU/actions/runs/51849707430).
+
+**Limits of this part.** The test replaces the file from inside the process that runs
+the script, through `Path.open`, the way by which the scripts open a manifest: an
+opening made another way would be counted as none, and the test requires exactly one.
+It does not show a file replaced by another program at a moment of its choice. The
+faults are one-time local runs on a copy.

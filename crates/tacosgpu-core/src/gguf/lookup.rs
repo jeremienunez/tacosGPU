@@ -5,7 +5,7 @@ use super::directory::Gguf;
 use super::error::GgufError;
 use super::limits::UNBOUNDED;
 use super::metadata_value::{read_value, GgufValue};
-use super::name_index::find;
+use super::name_index::{find, label_at};
 use super::tensor::GgufTensor;
 use super::tensor_entry::read_entry;
 
@@ -50,6 +50,14 @@ impl<'a, 'i> Gguf<'a, 'i> {
         let pos = find(self.bytes, self.names, name)?;
         let entry = read_entry(&mut Cursor { bytes: self.bytes, pos }).ok()?;
         GgufTensor::locate(self.bytes, entry, self.data_offset)
+    }
+
+    /// The place in the file of the first pair whose key is `picked`, found
+    /// through the index of keys: no value is read, however long.
+    pub(crate) fn first_pair_where(&self, mut picked: impl FnMut(&str) -> bool) -> Option<usize> {
+        let key = |&pos: &usize| core::str::from_utf8(label_at(self.bytes, pos)).ok();
+        let first = self.keys.iter().filter(|pos| key(pos).is_some_and(&mut picked)).min()?;
+        Some(self.keys.iter().filter(|pos| *pos < first).count())
     }
 
     /// Metadata pairs in file order.

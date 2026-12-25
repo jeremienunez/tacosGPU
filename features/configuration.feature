@@ -46,6 +46,7 @@ Fonctionnalité: Configuration d'un modèle lue dans son fichier
     Et un tenseur que le moteur ne lit pas est refusé à sa place dans le fichier
     Et de deux fautes, la première dans l'ordre annoncé est rendue
     Et ce que le plan mémoire refuse de ses tenseurs ne donne pas de configuration non plus
+    Et un modèle dont une ligne de table à 1 bit n'est pas un multiple de 128 valeurs n'a pas de répertoire que le lecteur accepte
 
   @implemented @bdd_r05_pinned_model_configuration
   Scénario: La configuration du vrai modèle figé

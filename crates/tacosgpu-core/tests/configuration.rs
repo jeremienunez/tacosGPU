@@ -94,6 +94,21 @@ fn unchanged(edit: impl FnOnce(&mut Directory)) {
     assert_eq!(read(&altered(edit)), read(&record::directory(SMALL)));
 }
 
+/// The small model with other sizes: the keys, and every dimension of every
+/// tensor that holds one of the sizes.
+fn resized(keys: &[(&str, u32)], sizes: &[(u64, u64)]) -> Directory {
+    altered(|d| {
+        for &(key, value) in keys {
+            d.set(key, u32_value(value));
+        }
+        for dim in d.tensors.iter_mut().flat_map(|tensor| tensor.dims.iter_mut()) {
+            if let Some(&(_, to)) = sizes.iter().find(|(from, _)| from == dim) {
+                *dim = to;
+            }
+        }
+    })
+}
+
 fn tensor(name: &str, kind: u32, dims: &[u64]) -> Tensor {
     Tensor { name: name.into(), kind, dims: dims.to_vec() }
 }
@@ -332,6 +347,16 @@ fn bdd_r03_keys_refused() {
         d.pairs.insert(3, ("prism.hadamard.version".into(), u32_value(1)));
         d.set("qwen3.vocab_size", u32_value(5));
     });
+    // The first one in the file, which is not the first one by name.
+    refused(R::UnknownKey { pair: 3 }, |d| {
+        d.pairs.insert(3, ("qwen3.vocab_size".into(), u32_value(5)));
+        d.set("prism.hadamard.version", u32_value(1));
+    });
+    refused(R::UnknownKey { pair: pairs - 1 }, |d| {
+        d.pairs.insert(pairs - 1, ("qwen3.z".into(), u32_value(5)));
+        d.set("prism.a", u32_value(1));
+        d.set("qwen3.a", u32_value(1));
+    });
 
     // Et deux clés qui se contredisent sont nommées toutes les deux
     let lengths = R::KeysDisagree(KEY_LENGTH, VALUE_LENGTH);
@@ -560,5 +585,29 @@ fn bdd_r04_tensors_refused() {
         let directory = altered(edit);
         assert!(with_gguf(&directory, ModelShape::read).is_err());
         assert!(read(&directory).is_err());
+    }
+
+    // Et un modèle dont une ligne de table à 1 bit n'est pas un multiple de 128 valeurs n'a pas de répertoire que le lecteur accepte
+    // The width, the feed-forward and the values of a head in turn, the keys
+    // and every tensor following. With rows of whole blocks it is another model.
+    let head = |values| [(KEY_LENGTH, values), (VALUE_LENGTH, values)];
+    for (keys, sizes, figures) in [
+        (&[(COUNTS[1], 384)][..], &[(256, 384)][..], (384, 512, 64)),
+        (&[(FEED_FORWARD, 640)], &[(512, 640)], (256, 640, 64)),
+        (&head(128), &[(64, 128), (384, 768), (128, 256)], (256, 512, 128)),
+    ] {
+        let read = read(&resized(keys, sizes)).expect("rows of whole blocks");
+        assert_eq!((read.shape().embedding, read.feed_forward(), read.attention().head()), figures);
+    }
+    for (keys, sizes) in [
+        (&[(COUNTS[1], 257)][..], &[(256, 257)][..]),
+        (&[(FEED_FORWARD, 513)], &[(512, 513)]),
+        (&head(66), &[(64, 66), (384, 396), (128, 132)]),
+    ] {
+        let directory = resized(keys, sizes);
+        let bytes = directory.bytes();
+        let mut index = vec![0_usize; directory.pairs.len() + directory.tensors.len()];
+        let parsed = Gguf::parse_directory(&bytes, &GgufLimits::default(), &mut index);
+        assert_eq!(parsed.err(), Some(GgufError::InvalidDimensions), "{keys:?}");
     }
 }

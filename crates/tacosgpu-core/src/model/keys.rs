@@ -69,15 +69,17 @@ pub(super) fn read(gguf: &Gguf<'_, '_>) -> Result<Declared, ModelRefusal> {
 }
 
 /// The first pair of the file, if any, whose key is not read and may change
-/// the computation.
+/// the computation. The keys are read in the index of the reader: walking the
+/// pairs would read again every text of the lists of the tokenizer.
 pub(super) fn refuse_unread(gguf: &Gguf<'_, '_>) -> Result<(), ModelRefusal> {
-    for (pair, (key, _)) in gguf.metadata_iter().enumerate() {
+    let unread = |key: &str| {
         let of_the_model = key.starts_with(FAMILY) && !READ.contains(&key);
-        if of_the_model || key.starts_with(FOLDED_FAMILY) {
-            return Err(ModelRefusal::UnknownKey { pair });
-        }
+        of_the_model || key.starts_with(FOLDED_FAMILY)
+    };
+    match gguf.first_pair_where(unread) {
+        Some(pair) => Err(ModelRefusal::UnknownKey { pair }),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 fn positive(gguf: &Gguf<'_, '_>, key: &'static str) -> Result<u32, ModelRefusal> {

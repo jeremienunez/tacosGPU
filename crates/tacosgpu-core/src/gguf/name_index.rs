@@ -3,7 +3,7 @@ use super::byte_reader::Cursor;
 use super::error::GgufError;
 
 /// The key or name stored at a directory position that was already validated.
-fn label_at(bytes: &[u8], pos: usize) -> &[u8] {
+pub(super) fn label_at(bytes: &[u8], pos: usize) -> &[u8] {
     let mut cursor = Cursor { bytes, pos };
     cursor.length(usize::MAX, GgufError::Truncated).and_then(|len| cursor.take(len)).unwrap_or(&[])
 }

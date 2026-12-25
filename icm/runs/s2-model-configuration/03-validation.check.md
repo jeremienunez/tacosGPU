@@ -35,3 +35,49 @@ edges, compared between the two writings on 16 records; the one value that the s
 refuses and the crate reads, with the limit that explains it. Where it says less, it
 says so too: a first series of faults in the script that the tool got wrong is not
 counted, and the [limits](03-validation.md#limits-of-this-evidence) name what these runs do not show.
+
+Review of pull request 20, 2026-12-25, commit `1647433` of [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21).
+
+"Core correctness" passed with its six jobs on the push ([51833421751](https://github.com/jeremienunez/tacosGPU/actions/runs/51833421751)) and on the
+pull request ([51833426965](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426965)), and "Real model import" passed on both architectures
+([51833426918](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426918)), as the three had on `036b5cc`, the tree of the local run, and
+on `8bd2eb1`. The regression tests failed before the corrections, in runs
+[51822607158](https://github.com/jeremienunez/tacosGPU/actions/runs/51822607158), [51822665402](https://github.com/jeremienunez/tacosGPU/actions/runs/51822665402) and [51826892860](https://github.com/jeremienunez/tacosGPU/actions/runs/51826892860).
+
+- Each of the four points of the review was reproduced before it was corrected, and
+  each correction is the one that the review writes.
+- The counts of the review are found: of 216 models whose rows are whole blocks, 216
+  are accepted; with one row off a multiple of 128, none was refused at `cc9b39f` and
+  216 are.
+- Both records did not change: 38 lines each, found again under Python 3.9.25 and
+  3.12.16 and on both Linux runners. The 137, 268, 54 and 11 lines of the earlier
+  slices are found again.
+- 41 faults in the corrected scripts, each part of each new control removed or changed
+  alone, make the test of the configuration script fail, and the four of the shared
+  parser the test of the memory script too. Nine faults in the Rust code each make a
+  scenario fail. The copies without a fault pass before and after.
+- Of the 41 local commands, the Python ones under both Pythons, 40 passed on the tree
+  of `036b5cc`; `git diff --check` stopped on a blank line at the end of a record that
+  was being written, and passes since. `8bd2eb1` and `1647433` change one test alone,
+  which passes under both Pythons on the last tree.
+- The time of the search for an unread key is measured on one x86-64 virtual machine.
+  Nothing is measured on an ARM device, and the record says so.
+- Evidence and limits: [validation record](03-validation.md), section "Review of pull request 20".
+
+Review of pull request 21 (#21), 2026-12-25, commit `04c00b7`.
+
+"Core correctness" passed with its six jobs on the push ([51849991774](https://github.com/jeremienunez/tacosGPU/actions/runs/51849991774)) and on the
+pull request ([51849995450](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995450)), and "Real model import" passed on both architectures
+([51849995443](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995443)). The regression test failed before the correction, in runs
+[51849199203](https://github.com/jeremienunez/tacosGPU/actions/runs/51849199203) and [51849203331](https://github.com/jeremienunez/tacosGPU/actions/runs/51849203331).
+
+- The defect of the review was reproduced before it was corrected: two versions of a
+  manifest that are each refused alone gave the 38 lines of the small model when one
+  replaced the other between the two readings.
+- Both records did not change: 38 lines each, found again under Python 3.9.25 and
+  3.12.16 and on both Linux runners. The 11 lines of the memory figures are found again.
+- Four faults in the correction, each changed alone, make the test of the configuration
+  script fail. The copy without a fault passes before and after.
+- The whole list of local commands was not run again on this tree, and the record says
+  so: it runs again on the feature branch after the merge.
+- Evidence and limits: [validation record](03-validation.md), section "Review of pull request 21".

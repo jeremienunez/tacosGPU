@@ -78,7 +78,9 @@ families:
   names such a model as its second target. The pinned file has none of these keys.
 
 The engine cannot tell a key that changes the result from one that does not, so none
-passes. The refusal gives the place of the pair in the file.
+passes. The refusal gives the place of the pair in the file: the first such pair of the
+file, whatever its name. The keys are looked up in the index that the reader keeps, so
+no value is read for this search, and the lists of the tokenizer are not walked again.
 
 The keys of the other families are not judged here, the list of tokens apart: `general.`
 describes the file, and `tokenizer.` belongs to the tokenizer.
@@ -132,6 +134,13 @@ and the engine would not add it.
 
 The pinned file holds 2 + 11 × 28 = 310 tensors, and each one is of a sort above.
 
+**Rows of whole blocks.** A 1-bit table stores 128 values of a row in one block, and the
+[reader](GGUF.md) refuses a table whose rows are not a multiple of 128 values, before any
+configuration is read. A row is the width for six tables, the queries for the output
+projection and the feed-forward for its last table. So the width, the queries and the
+feed-forward of a model that a file can hold are multiples of 128: a feed-forward of 513
+values has no file. R04 holds it for each of the three.
+
 ## Refusals
 
 `ModelConfiguration::read` returns a `ModelRefusal` and no configuration. A file with
@@ -173,6 +182,34 @@ it.
 Two records are kept: the one of the pinned model, and the one of a small model whose
 sizes all differ, so that a dimension taken for another is seen.
 
+**A manifest must describe a file that the reader accepts.** A manifest states more than
+the keys and the dimensions: the bytes of each tensor, the blocks of each 1-bit table,
+the bytes of the list of tokens and, in its header line, the version of the file and
+three counts. The script gives no record when one of them cannot be, or when the header
+line and the other lines disagree:
+
+| What a manifest states | What the script requires |
+|---|---|
+| the dimensions of a tensor | fewer than 2^63 values: the reader counts them in a signed 64-bit number, as the reference does |
+| the rows of a 1-bit table | a multiple of 128 values, as the reader requires |
+| the blocks of a 1-bit table | its values divided by 128 |
+| the bytes of a tensor | 18 for each block of a 1-bit table, 4 for each value of a gain |
+| the type, the bytes, the dimensions and each later field of a tensor | given once: a second one is not read in place of the first |
+| the list of tokens | four fields: `STRING`, how many texts, their bytes, a checksum of 8 hexadecimal digits; at least 8 bytes for each text, the length that is stored before it |
+| the header line | given once, each of its fields once; version 3, the only one that the reader accepts; the pairs, the tensors and the bytes of the tensors that the other lines hold, counted |
+
+The script opens the manifest once. The header line and the other lines that it holds
+against each other come from the same reading: a file replaced while the script runs
+cannot give the lines of one version the header of another. The test replaces the file
+as soon as it is opened, counts the openings, and requires the answer that the first
+version gets alone.
+
+The test of the script writes the manifest of a model from its figures, apart from the
+script, and holds it equal to the small manifest that is kept. It gives the keys, the
+plans and the census of the script 216 models whose rows are whole blocks, which are
+accepted, and the same 216 with one row moved off a multiple of 128, every size
+following: each is refused by naming the first such row.
+
 The Rust tests then go both ways. They build a directory from the keys and the tensors
 of a record, read its configuration and must find the lines of the record. And they
 take each tensor of a record in turn, remove it, store it otherwise or change one
@@ -211,4 +248,14 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
 - The Python script writes no record for a frequency base so close to 1 that the oracle
   of the positions refuses its plan: a [limit of that oracle](POSITIONS.md#limits). The engine reads such a
   file. The tests hold one such base on both sides, the float after 1.
+- The Python script writes no record for a head of over 256 values, twice the head of
+  the pinned model. Its exact checks of the tables of the positions cost a time that
+  grows fast with a head: about 1 second for 128 values, 4 for 256, 23 for 512 and over
+  2 minutes for 1024, with Python 3.9 on one x86-64 virtual machine. The script refuses
+  at once past its limit. The engine has no such limit.
+- A manifest holds the position of each tensor in the file, and its header line the
+  alignment, the place of the data and the length of the file. The script reads none of
+  them: the small manifest, which describes no file, has zeros for the positions and
+  neither of the last two. The bytes and the dimensions of a tensor are read as Python
+  reads a whole number: `+180` and `0180` are 180.
 - The sampling keys of the pinned file (`general.sampling.`) are not read here.
