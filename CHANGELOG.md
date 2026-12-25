@@ -8,6 +8,115 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-25 — TG-004 second slice: correction of pull request 16
+
+- **Where** — [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17), branch `correction/tg-004-embedding-rope/pr-16`, cut from
+  the feature branch at `ca12db9` and aimed at it. Not merged: merging is the owner's
+  decision.
+- **Why** — the owner reviewed [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16) at `ca12db9`: two P3. The exact check of
+  the oracle refused a step between pairs of exactly 1, the right step for a base one
+  word over 1 and a head of 8. P07 tried a result out of the 32-bit range in the first
+  value of a pair only.
+- **Corrected as written** — `3db4b8c`: the step is required in `0 < step <= 1`, and
+  the comparison of words that follows still decides. `0754e44`: the case of the
+  review in P07, two values of the largest float with a table of `1, 1`, and the same
+  case in the test of the second writing.
+- **Of the same kind** (commits of their own) — `1638cf4`: a second result out of range
+  late, in the last pair of the second row. `ed95faa`: the plan of the review in P03,
+  with the words that the second writing gives for it. `e11d5b7`: three parts of the
+  exact checks that had no test.
+- **Tests first** — `0754e44`, pushed alone: [run 51766377252](https://github.com/jeremienunez/tacosGPU/actions/runs/51766377252) failed on x86-64 and native
+  ARM64 at the test of the oracle, "plan: step 1.0 is 0.49999996274710035 steps away".
+  The case of the rotation passes on the reviewed code; a deliberate fault passes the
+  earlier tests and fails it.
+- **Evidence** — "Core correctness" [51771092396](https://github.com/jeremienunez/tacosGPU/actions/runs/51771092396) and [51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152) on `e11d5b7`, six jobs
+  each. 53 single parts were removed from the compound controls of the Rust code, of
+  the second writing and of the exact checks: 43 now fail a test, 10 change nothing
+  that was tried. The fixture, 268 lines, and the crate's source did not change. 46
+  mapped tests, 12 planned, 58 in total. Details in the
+  [validation record](icm/runs/s2-embedding-rope/03-validation.md), section "Review of pull request 16".
+- **Left to the owner** — with an extension and a base within 64 words of 1, the oracle
+  still refuses the plan of the second writing: a pair where the speed changes, counted
+  in millions, is not the whole number of exact arithmetic. 115 plans of 495 tried, the
+  plan of the review with an extension among them. No table depends on that pair and
+  no plan of the fixture is concerned. Stated in the limits of the
+  [positions page](docs/POSITIONS.md).
+- **Limits** — the series of faults and the 495 plans are one-time local runs on a
+  copy. As before: no model file, no value of the reference runtime, no speed, no
+  browser, no device.
+- **Next** — the owner reviews pull request 17. Once it is merged into the feature
+  branch, run the validations of pull request 16 again there.
+
+## 2026-12-24 — TG-004 second slice: the embedding lookup and the rotary positions
+
+- **Proposed** — [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16), branch `feature/tg-004-embedding-rope`, cut from
+  `main` at `f041b0b`. Not merged: merging is the owner's decision.
+- **Delta** — the core gains `ln_f32`, `sin_f32` and `cos_f32` in
+  [elementary/](crates/tacosgpu-core/src/elementary/); `RotaryPositions`, its plan and `write_table` in
+  [positions/](crates/tacosgpu-core/src/positions/); `rope_f32` and `embedding_f32` in
+  [operators/](crates/tacosgpu-core/src/operators/). One new error, `InvalidFrequency`. No dependency, no
+  `unsafe`, no allocation. A second Python oracle of seven files writes all of it again
+  from the [positions page](docs/POSITIONS.md) and records the expected 32-bit words in
+  [fixtures/positions/](fixtures/positions/README.md), 268 lines. CI runs it on both Linux runners.
+  Scenarios P01 to P07 in [positions.feature](features/positions.feature); 46 mapped tests, 12 planned,
+  58 in total.
+- **The model's positions** — the pinned file declares YaRN by 4 from a trained context
+  of 8192: the slow pairs turn four times slower at every position, the speed changes
+  from pair 17 to pair 34, and queries and keys are multiplied by 1.1386294. The plan
+  computes this once; a table of 128 values per position serves every head.
+- **Exact quarter turns** — the size of an angle is multiplied by 128 digits of 2/π on
+  whole numbers, so the largest float is reduced as exactly as 1. The eight 32-bit
+  floats closest to a whole number of quarter turns are in the fixture.
+- **Evidence** — "Core correctness" [51680740352](https://github.com/jeremienunez/tacosGPU/actions/runs/51680740352) and [51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878) on `4b04464`, six
+  jobs each: P01 to P07 pass on x86-64, on native ARM64, as WASM32 under Node.js and with
+  Rust 1.81, and the oracle writes the same 268 lines on both Linux runners. The first
+  Rust run found every word with no change on either side. Details in the
+  [validation record](icm/runs/s2-embedding-rope/03-validation.md).
+- **Deliberate faults in the Rust code** — 103, one at a time: 93 make a scenario fail.
+  The 10 others change no result: nine by a complete pass over the 2,139,095,039 positive
+  32-bit floats, made once, and one by its own reason. The same pass named the values
+  that one choice of the computation decides; eight are in the fixture.
+- **Faults in the second writing** — 71, the fixture written again each time. The checks
+  as first written let 8 through, each one word off and inside the stated distances:
+  the oracle wrote another fixture without a word. Tests first (13 of 17 such values
+  accepted), then the checks require the word: the nearest float for a logarithm, a
+  sine, a cosine and the step between pairs, the three steps on fractions for the
+  magnitude. Now 67 are stopped and 4 change no line.
+- **Found on the way** — the three largest factors gave a plan whose magnitude was not a
+  number, and are refused; three logarithms of the fixture are not the nearest float
+  (within a billionth of a step of a tie), and are listed by name in the oracle; the
+  distance of the angle is stated only where neither the slower speed nor the slower
+  angle is a subnormal float; one case did not show what its comment said.
+- **Decisions left to the owner** — YaRN as the file declares it; own logarithm, sine and
+  cosine; definitions from the scalar code of the reference runtime; margins kept that
+  change no result (last terms of the three sums, fourth word of 2/π); the order of
+  additions of the logarithm; the nearest float required by the oracle on its values;
+  `InvalidFrequency`, and `InvalidScale` for the three largest factors.
+- **Limits** — no model file is read; nothing is compared with the reference runtime,
+  whose logarithm, sine and cosine are the C library's (TG-006); no speed is measured;
+  WASM32 runs under WASI, not in a browser; the distances are checked on the oracle's
+  values, not proved for every input.
+- **Next action** — the owner reviews pull request 16. After its merge, scope the third
+  slice of TG-004 on `feature/tg-004-attention`: grouped-query attention.
+
+## 2026-12-24 — TG-004 first slice merged
+
+- **Merged** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), the correction of the owner's two reviews, into
+  `feature/tg-004-row-operators` as `b0b496e`, on the owner's word; then
+  [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14) into `main` as `f041b0b`, by the owner.
+- **Between the two** — the validations of pull request 14 were run again on `b0b496e`:
+  "Core correctness" [51659782524](https://github.com/jeremienunez/tacosGPU/actions/runs/51659782524) and [51659791342](https://github.com/jeremienunez/tacosGPU/actions/runs/51659791342), six jobs each, and one full
+  local run of 19 commands. O01 to O07 pass on x86-64, on native ARM64, as WASM32 and
+  with Rust 1.81; the oracle writes the same 137 lines on both Linux runners.
+- **On `main`** — [run 51662075689](https://github.com/jeremienunez/tacosGPU/actions/runs/51662075689), six jobs passed. The tree is the tree that was
+  validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **Still the owner's** — the order of the operations in the normalization and the
+  gated activation, kept as the reference runtime's scalar code has it.
+- **Next** — scope the second slice of TG-004 on `feature/tg-004-embedding-rope`: the
+  embedding lookup and the rotary positions.
+
 ## 2026-12-24 — TG-004 first slice: second review of the correction
 
 - **Where** — [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15), same branch `correction/tg-004-row-operators/pr-14`. Not

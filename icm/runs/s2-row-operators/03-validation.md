@@ -275,3 +275,21 @@ probability of zero more than 104 under. Each has its check and its test.
 Limits: between -88 and -88.73 only the distance to zero is stated, as before: the
 last gate whose exponential is finite is about -88.72283, and its result is not zero.
 In the sweeps the exact requirements apply to the one value in 16 that is compared.
+
+## After the merge of the correction, 2026-12-24
+
+[Pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15) was merged into the feature branch as `b0b496e` at 20:15 UTC, on the
+owner's word. Its tree is the tree of `eefcc50`, the head that had been checked. The
+validations of pull request 14 were run again on `b0b496e`:
+
+| Check | Result |
+|---|---|
+| "Core correctness", push [51659782524](https://github.com/jeremienunez/tacosGPU/actions/runs/51659782524) and pull request [51659791342](https://github.com/jeremienunez/tacosGPU/actions/runs/51659791342) | six jobs passed in each |
+| `test (ubuntu-24.04)` and `test (ubuntu-24.04-arm)` | the oracle matches 137 lines on both, with the same largest distances; its test passes; O01 to O07 pass |
+| `wasm-test`, `minimum-rust` | O01 to O07 pass as `wasm32-wasip1` under Node.js and with Rust 1.81.0 |
+| `lint`, `wasm-check` | passed |
+| local, one run at low priority on the owner's VM: registry, oracle check, ICM, layout and its test, the oracle of the operators and its test, the memory plan and its test, `git diff --check`, formatting, Clippy, workspace tests with Rust 1.95.0 and 1.81.0, `wasm32-unknown-unknown`, WASI tests under Node.js, release build, both benchmark smoke runs | 19 commands, all passed; the smoke runs print `"equal":true` |
+
+The owner merged the feature into `main` as `f041b0b` at 20:31 UTC. The tree of `main`
+is the tree of `b0b496e`, and "Core correctness" passed on it with its six jobs:
+[run 51662075689](https://github.com/jeremienunez/tacosGPU/actions/runs/51662075689).

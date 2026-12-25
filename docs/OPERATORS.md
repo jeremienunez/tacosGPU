@@ -5,8 +5,8 @@ simple and slow path that faster code will be compared with: nothing here is
 vectorized, and no speed is claimed.
 
 This first slice of TG-004 holds the four operators that act on one row of values, and
-the two elementary functions they need. The embedding lookup, the rotary positions and
-the attention come in the next slices.
+the two elementary functions they need. The embedding lookup and the rotary positions
+have [their own page](POSITIONS.md); the attention comes in the next slice.
 
 | Function | What it does |
 |---|---|

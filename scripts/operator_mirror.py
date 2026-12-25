@@ -41,21 +41,26 @@ def sqrt_f32(x):
     return to_f32(math.sqrt(x))
 
 
-def exp_f32(x):
-    """e to the x: x = k ln 2 + r, a sum of 14 terms in r in 64 bits, one rounding to 32."""
-    if x != x:
-        return x
-    if x > 89.0:
-        return math.inf
-    if x < -104.0:
-        return 0.0
+def exp_wide(x):
+    """e to the x in 64 bits: x = k ln 2 + r, then a sum of 14 terms in r."""
     z = x * INVERSE_LN2
     k = int(z + (0.5 if z >= 0.0 else -0.5))
     r = (x - k * LN2_HIGH) - k * LN2_LOW
     total = 1.0
     for n in range(TERMS, 0, -1):
         total = 1.0 + r * total / n
-    return to_f32(math.ldexp(total, k))
+    return math.ldexp(total, k)
+
+
+def exp_f32(x):
+    """e to the x: the 64-bit sum of exp_wide, rounded once to 32 bits."""
+    if x != x:
+        return x
+    if x > 89.0:
+        return math.inf
+    if x < -104.0:
+        return 0.0
+    return to_f32(exp_wide(x))
 
 
 def rms_norm(values, gain, epsilon):

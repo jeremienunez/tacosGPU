@@ -147,7 +147,8 @@ CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actio
 ### TG-004 · Reference operators
 [Scope of the first slice](icm/runs/s2-row-operators/01-scope.md): the operators that act on one row of values. BDD O01–O07; [operators page](docs/OPERATORS.md).
 Evidence: [validation record](icm/runs/s2-row-operators/03-validation.md) and CI runs [51648216615](https://github.com/jeremienunez/tacosGPU/actions/runs/51648216615), [51648290234](https://github.com/jeremienunez/tacosGPU/actions/runs/51648290234).
-Proposed as [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14); not merged.
+Merged into `main` as `f041b0b` through [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14), with its correction [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15);
+CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actions/runs/51662075689)).
 
 - [x] First slice: RMS normalization, gated activation (SwiGLU), softmax and residual
   addition, in place, with typed refusals, and a square root and an exponential that need
@@ -167,10 +168,27 @@ Proposed as [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14);
   and a result that is not zero for a gate at -88.73 or under. Tests first, red in
   [run 51657175074](https://github.com/jeremienunez/tacosGPU/actions/runs/51657175074); corrected as written on the same branch, with two checks of
   the same kind in a commit of their own; green in [run 51657892859](https://github.com/jeremienunez/tacosGPU/actions/runs/51657892859).
-- [ ] Merge the correction into the feature branch, run the validations of pull request
-  14 again there, then merge the feature into `main`: the owner's decisions.
-- [ ] Second slice: embedding lookup and rotary positions (RoPE), which need a sine and a
-  cosine.
+- [x] Correction merged into the feature branch as `b0b496e` on the owner's word; the
+  validations of pull request 14 passed again there ([51659782524](https://github.com/jeremienunez/tacosGPU/actions/runs/51659782524), [51659791342](https://github.com/jeremienunez/tacosGPU/actions/runs/51659791342), and a
+  full local run); the owner then merged the feature into `main` as `f041b0b`.
+- [x] Second slice: embedding lookup and rotary positions (RoPE) with the extended
+  positions (YaRN) of the pinned model, and a logarithm, a sine and a cosine that need no
+  standard library. BDD P01–P07; [positions page](docs/POSITIONS.md);
+  [scope](icm/runs/s2-embedding-rope/01-scope.md). The expected 32-bit words come from a second Python
+  oracle that requires each compared word to be the one that exact arithmetic fixes; the
+  same words are found on x86-64, ARM64 and WASM32. 103 deliberate faults in the Rust
+  code: 93 caught, 10 that change no result on any 32-bit float. 71 faults in the second
+  writing: 67 stopped by the oracle, 4 that change no line. Evidence:
+  [validation record](icm/runs/s2-embedding-rope/03-validation.md) and CI runs [51680740352](https://github.com/jeremienunez/tacosGPU/actions/runs/51680740352),
+  [51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878). Proposed as [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16); not merged.
+- [x] Owner's review of pull request 16: the exact check of the plan refused a step
+  between pairs of exactly 1, the right one for a base one word over 1 and a head of 8;
+  P07 tried a result out of the 32-bit range in the first value of a pair only. Tests
+  first, red in [run 51766377252](https://github.com/jeremienunez/tacosGPU/actions/runs/51766377252); corrected as written on
+  `correction/tg-004-embedding-rope/pr-16`, with three additions of the same kind in
+  commits of their own; proposed as [correction pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17), green in
+  [run 51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152). Not merged. Left to the owner: with an extension and a base
+  within 64 words of 1, the oracle still refuses the plan on its pairs.
 - [ ] Third slice: grouped-query attention (GQA).
 
 ### After TG-004

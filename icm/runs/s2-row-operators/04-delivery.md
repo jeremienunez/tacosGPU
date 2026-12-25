@@ -85,9 +85,20 @@ another order of operations, and other words than that code gives.
 After the merge of the correction, the validations of pull request 14 run again on the
 feature branch before any merge into `main`.
 
+## Merged, 2026-12-24
+
+- [Pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15) into the feature branch: merge commit `b0b496e`, on the owner's word.
+  The validations of pull request 14 passed again there: [validation record](03-validation.md),
+  section "After the merge of the correction".
+- [Pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14) into `main`: merge commit `f041b0b`, by the owner, without a remark.
+  CI on `main`: [run 51662075689](https://github.com/jeremienunez/tacosGPU/actions/runs/51662075689), six jobs passed.
+
+The decision listed for the owner stays as delivered: the normalization and the gated
+activation keep the order of the reference runtime's scalar code, and the digits lost
+under the smallest normal float are stated and checked, not recovered.
+
 ## Next action
 
-The owner reviews [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15). Once it is merged into the feature branch, run
-the validations of pull request 14 again there. After the merge into `main`, scope the
-second slice of TG-004 on a new `feature/tg-004-` branch: the embedding lookup and the
-rotary positions, with a sine and a cosine that give the same words on every machine.
+Scope the second slice of TG-004 on `feature/tg-004-embedding-rope`: the embedding lookup
+and the rotary positions, with a sine and a cosine that give the same words on every
+machine.

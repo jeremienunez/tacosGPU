@@ -30,3 +30,7 @@ pass. The delivery record names the four commits of the second review; the TODO 
 the changelog say what the [validation record](03-validation.md) shows, the wrong assertion of
 the tests included. `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
 `python3 scripts/check_layout.py` and `git diff --check` pass.
+
+Merged, 2026-12-24: pull request 15 into the feature branch as `b0b496e`, then pull
+request 14 into `main` as `f041b0b`. The validations of pull request 14 passed again
+between the two, and CI passed on `main`. Recorded in the first commit of the next branch.
