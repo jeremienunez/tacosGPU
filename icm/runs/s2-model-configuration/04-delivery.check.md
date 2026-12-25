@@ -1,0 +1,17 @@
+pass
+
+Delivery review, 2026-12-25, on the commit that adds this record, on top of `ce47318`.
+
+- The status documents say what the [validation record](03-validation.md) shows and no
+  more: four scenarios pass on three architectures and with the minimum Rust version,
+  the fifth on the real file on two architectures. Nothing is claimed of a weight, of a
+  computation made with a configuration, of the reference runtime, of speed, of a
+  browser or of a device.
+- The commit changes no code, test, workflow or fixture: the evidence is the one of
+  `8d81e36`.
+- `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
+  `python3 scripts/check_layout.py` and `git diff --check` pass.
+- What is shipped is named: branch `feature/tg-005-model-configuration`, published,
+  proposed as [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20), not merged.
+- The changelog has a new entry on top with the evidence, the decisions left to the
+  owner, the limits and one next action.

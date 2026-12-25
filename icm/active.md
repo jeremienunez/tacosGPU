@@ -6,7 +6,10 @@ run_id: s2-model-configuration
   read from the directory of its file and checked against every tensor that it must hold.
 - Scope: [01-scope.md](runs/s2-model-configuration/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s2-model-configuration/01-scope.check.md).
-- Branch `feature/tg-005-model-configuration`, cut from `main` at `9c958b6`.
+- Records: [implementation](runs/s2-model-configuration/02-implementation.md), [validation](runs/s2-model-configuration/03-validation.md),
+  [delivery](runs/s2-model-configuration/04-delivery.md).
+- Branch `feature/tg-005-model-configuration`, cut from `main` at `9c958b6`, proposed as
+  [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20). Not merged: merging is the owner's decision.
 - Previous item: TG-004 third slice, run [s2-attention](runs/s2-attention/04-delivery.md),
   merged into `main` as `9c958b6` through [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18),
   with its correction [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19).

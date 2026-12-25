@@ -8,6 +8,65 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-25 — TG-005 first slice: the configuration of a model, read from its file
+
+- **Proposed** — [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20), branch `feature/tg-005-model-configuration`, cut
+  from `main` at `9c958b6`. Not merged: merging is the owner's decision.
+- **Delta** — the core gains `ModelConfiguration` in [model/](crates/tacosgpu-core/src/model/), five files: what the
+  file of a dense Qwen3 fixes about the computation, read once from its directory before
+  any weight. Its figures, the plan of its attention, the plan of its positions, and a
+  census of the 13 sorts of tensors that a block needs, each stored as the engine reads
+  it. `ModelRefusal` gains five variants; the memory plan and the configuration read
+  the seven figures that they share with one code, and the memory plan returns and
+  refuses what it did. No dependency, no `unsafe`, no allocation. Scenarios R01 to R05 in [configuration.feature](features/configuration.feature); 57 mapped tests, 12
+  planned, 69 in total. [Configuration page](docs/CONFIGURATION.md).
+- **A second writing** — [model_configuration.py](scripts/model_configuration.py) and [model_census.py](scripts/model_census.py), with no
+  code of the crate, write for a model a record of 38 lines: its keys, its sorts of
+  tensors, and what its configuration must give. Two records: the pinned model, from the
+  manifest of the reference reader, and a [small model](fixtures/configuration/README.md) kept by hand, with a
+  different size in each place. The Rust tests build a directory from a record and must
+  find its lines. CI reproduces both records on both Linux runners.
+- **What the pinned file fixes** — 28 blocks, width 2,048, 16 heads on 8 of 128 values,
+  feed-forward 6,144, 151,669 tokens, context 32,768, epsilon `358637bd`, scale
+  `3db504f3`, positions extended by 4 past 8,192; 310 tensors, all read.
+- **Evidence** — on `8d81e36`, "Core correctness" [51815592369](https://github.com/jeremienunez/tacosGPU/actions/runs/51815592369) and [51815626727](https://github.com/jeremienunez/tacosGPU/actions/runs/51815626727), six
+  jobs each: R01 to R04 pass on x86-64, on native ARM64, as WASM32 under Node.js and with
+  Rust 1.81. "Real model import" [51815626743](https://github.com/jeremienunez/tacosGPU/actions/runs/51815626743): R05 passes on the real file on x86-64
+  and native ARM64, and fails when asked to run without it. One local run of 41
+  commands, the Python ones under Python 3.9.25 and 3.12.16: 40 passed, and the check of
+  the ICM records stopped on a link to a record that was not written yet; it passes
+  since. Details in the
+  [validation record](icm/runs/s2-model-configuration/03-validation.md).
+- **Deliberate faults** — 67 in the Rust code, one at a time: 66 make a scenario fail on
+  a 64-bit machine; the last one, an overflow reported under another name, changes
+  nothing there and makes R03 fail as 32-bit WebAssembly. 53 in the script: 52 make its
+  test fail; the last one changes nothing, and the test aims a value at it. Queries as
+  wide as the model and an output projection with its dimensions swapped pass on the
+  pinned figures and fail on the small model: that is what the small model is for.
+- **Found on the way** — a sentence of the code that was wrong (the configuration never
+  gives `ContextOutOfRange`); a part of a control of the script without a refusal of its
+  own; a part of a check implied by a later one, removed; a line of R04 that said more
+  than its test; four sentences of the page that no test shows, removed; the accepted
+  edges were not tried in the script, eight are now written. A first run of the faults
+  in the script was wrong in places, because Python kept the compiled form of a faulty
+  file: seen on the copy without a fault, and run again from the start.
+- **One difference between the two writings, stated** — with an extension, the script
+  refuses a frequency base one float over 1, which the crate reads: the exact check of
+  the plan of the positions cannot hold it, a [limit of that oracle](docs/POSITIONS.md#limits). Both tests hold
+  that base.
+- **Decisions left to the owner** — every key required, the defaults of the reference
+  runtime not reproduced; only the `yarn` extension; a key of the `qwen3.` or `prism.`
+  family, or a tensor, that the engine does not read gives no configuration; the
+  figures of a configuration cannot be written by hand; five more refusals in the type
+  of the memory plan; the tensors judged after the keys. The nine decisions are in the
+  [scope gate](icm/runs/s2-model-configuration/01-scope.check.md).
+- **Limits** — nothing is computed with a configuration yet and no weight is read; one
+  real file; both writings come from the same reading of the reference source; WASM32
+  runs under Node.js, not in a browser; the series of faults and the comparison at the
+  edges are one-time local runs.
+- **Next** — the owner reviews pull request 20. After its merge, scope the second slice
+  of TG-005: the block that puts the operators together with the weights of the file.
+
 ## 2026-12-25 — TG-004 third slice merged
 
 - **Merged** — [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19), the correction of the owner's review, into
