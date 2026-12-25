@@ -1,6 +1,6 @@
 # TacosGPU — executable backlog
 
-Last reviewed: 2026-12-24. Priority is an end-to-end reference model on low-end ARM,
+Last reviewed: 2026-12-25. Priority is an end-to-end reference model on low-end ARM,
 then measured optimizations and browser/mobile portability. The [PO](docs/PO.md)
 owns requirements; the [BDD matrix](docs/BDD.md) owns acceptance status.
 Completed boxes mean evidence exists, not that the whole sprint is delivered.
@@ -215,10 +215,54 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [correction pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19), green in [run 51802952428](https://github.com/jeremienunez/tacosGPU/actions/runs/51802952428). Left to the
   owner: the same rounding in the second writing of the positions, which changes nothing
   that is written or read.
+- [x] Correction merged into the feature branch as `9309be4` on the owner's word; the
+  validations of pull request 18 passed again there ([51804684598](https://github.com/jeremienunez/tacosGPU/actions/runs/51804684598), [51804688751](https://github.com/jeremienunez/tacosGPU/actions/runs/51804688751), and a
+  full local run); the owner then merged the feature into `main` as `9c958b6`, CI green
+  there ([51807071939](https://github.com/jeremienunez/tacosGPU/actions/runs/51807071939)).
 
-### After TG-004
+### TG-005 · Model and session
 
-- [ ] TG-005 — tokenizer, Qwen3 model configuration, bounded KV cache, session and sampler.
+- [x] First slice: the configuration of a model, read from the directory of its file
+  before any weight: its figures, the plan of its attention and of its positions, and
+  the 13 sorts of tensors that a block needs, each stored as the engine reads it. Every
+  key is required; a key of the `qwen3.` or `prism.` family or a tensor that the engine
+  does not read gives no configuration. BDD R01–R05; [configuration page](docs/CONFIGURATION.md);
+  [scope](icm/runs/s2-model-configuration/01-scope.md). The expected lines come from a second writing in
+  Python, from the reference manifest; a small model with a different size in each place
+  shows a dimension taken for another. 67 deliberate faults in the Rust code, each
+  caught, one of them as 32-bit WebAssembly only; 53 in the script, each caught but one
+  that changes nothing and is shown so. CI green on `8d81e36`: R01 to R04 on x86-64,
+  native ARM64, WASM32 and Rust 1.81 ([51815592369](https://github.com/jeremienunez/tacosGPU/actions/runs/51815592369), [51815626727](https://github.com/jeremienunez/tacosGPU/actions/runs/51815626727)), R05 on the
+  real file on both architectures ([51815626743](https://github.com/jeremienunez/tacosGPU/actions/runs/51815626743)). Proposed as [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20).
+  Evidence: [validation record](icm/runs/s2-model-configuration/03-validation.md).
+- [x] Owner's review of pull request 20: no blocking fault in the Rust engine; in the
+  Python validation, the script wrote a configuration for a manifest whose file the
+  reader refuses (a feed-forward of 513 values: rows that are not whole blocks); it
+  checked neither the bytes nor the blocks of a tensor; it read `STRING:5` as a list of
+  tokens; and in the shared parser a field `kind=Q1_0` replaced a declared `F32`. Tests
+  first, red in runs [51822607158](https://github.com/jeremienunez/tacosGPU/actions/runs/51822607158), [51822665402](https://github.com/jeremienunez/tacosGPU/actions/runs/51822665402) and [51826892860](https://github.com/jeremienunez/tacosGPU/actions/runs/51826892860); corrected as written on
+  `correction/tg-005-model-configuration/pr-20`, with additions of the same kind in
+  commits of their own, among them the header line of a manifest; the two optional
+  remarks done: the unread key looked for in the index of keys, and a limit of 256
+  values in a head for the script. Proposed as [correction pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21), green in
+  runs [51833426965](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426965) and [51833426918](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426918). Left to the owner: the value of that limit, and what
+  a manifest states that no script reads.
+- [x] Owner's review of [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21): the script opened the manifest twice, and a file
+  replaced in between gave the lines of one version under the header of another
+  (version 2, then a gain of 1,020 bytes: each refused alone, the 38 lines together).
+  Test first, red in runs [51849199203](https://github.com/jeremienunez/tacosGPU/actions/runs/51849199203) and [51849203331](https://github.com/jeremienunez/tacosGPU/actions/runs/51849203331); corrected as written: the
+  manifest is read once, and its lines go to the parser and to the check of the header
+  line. Green in runs [51849995450](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995450) and [51849995443](https://github.com/jeremienunez/tacosGPU/actions/runs/51849995443). #21 is named here, in the
+  changelog and in the ICM, and rows R03 and R04 of the BDD matrix point to the run of
+  their new cases. Evidence: [validation record](icm/runs/s2-model-configuration/03-validation.md), section "Review of pull
+  request 21".
+- [ ] Next slice: the block that puts the operators together, with the weights of the
+  file: the views of its tables and gains, then one block on one token.
+- [ ] Tokenizer.
+- [ ] Bounded KV cache, session and sampler.
+
+### After TG-005
+
 - [ ] TG-006 — CLI and reference generation; reproduce golden logits/tokens and
   run a model on real ARM for at least 128 generated tokens or EOS (A01).
   The [recorded reference](docs/REFERENCE.md) rounds activations to 8 bits before each

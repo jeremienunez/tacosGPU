@@ -1,7 +1,7 @@
 # TG-004 delivery — the grouped-query attention
 
 Branch `feature/tg-004-attention`, cut from `main` at `a8f4606`, proposed as
-[pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18). Not merged: merging is the owner's decision.
+[pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18). Merged into `main` as `9c958b6`: see "Merged" below.
 
 | Commit | Content |
 |---|---|
@@ -58,8 +58,7 @@ fail. Of 16,466 inputs at the edges, no right result is refused by an exact chec
 
 The owner reviewed pull request 18 at `618ab92`: one P2 and two P3. The correction is on
 `correction/tg-004-attention/pr-18`, cut from the feature branch at that commit and
-proposed as [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19) into the feature branch. Not merged: merging is the
-owner's decision.
+proposed as [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19) into the feature branch, and merged there as `9309be4`.
 
 | Commit | Content |
 |---|---|
@@ -90,10 +89,21 @@ same way. It changes nothing that the oracle writes or that a test reads, and be
 to the slice merged through pull request 16; see the
 [implementation record](02-implementation.md#review-of-pull-request-18).
 
+## Merged, 2026-12-25
+
+- [Pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19) into the feature branch: merge commit `9309be4`, on the owner's word.
+  The validations of pull request 18 passed again there: [validation record](03-validation.md),
+  section "After the merge of the correction".
+- [Pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18) into `main`: merge commit `9c958b6`, by the owner, without a remark.
+  CI on `main`: [run 51807071939](https://github.com/jeremienunez/tacosGPU/actions/runs/51807071939), six jobs passed.
+
+The decisions listed for the owner stay as delivered. One came with the correction: the
+second writing of the positions rounds the size of a head twice, which changes nothing
+that its oracle writes or that a test reads.
+
 ## Next action
 
-The owner reviews pull request 19. Once it is merged into the feature branch, run the
-validations of pull request 18 again there. After the merge of pull request 18, scope
-TG-005 on a new feature branch: the configuration of the pinned model read from its file, and the block that
-puts the operators of TG-004 together, before the tokenizer, the bounded cache of keys
-and values, the session and the sampler.
+Scope the first slice of TG-005 on `feature/tg-005-model-configuration`: the
+configuration of the pinned model read from its file. The block that puts the operators
+of TG-004 together follows, then the tokenizer, the bounded cache of keys and values,
+the session and the sampler.

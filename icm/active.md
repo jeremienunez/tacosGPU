@@ -1,19 +1,25 @@
 # Active work item
 
-run_id: s2-attention
+run_id: s2-model-configuration
 
-- Task: TG-004 / S2 — reference inference, third slice: grouped-query attention, the shares of one
-  head and the values that they mix, for one token over the tokens that it sees.
-- Scope: [01-scope.md](runs/s2-attention/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s2-attention/01-scope.check.md).
-- Records: [implementation](runs/s2-attention/02-implementation.md), [validation](runs/s2-attention/03-validation.md),
-  [delivery](runs/s2-attention/04-delivery.md).
-- Branch `feature/tg-004-attention`, cut from `main` at `a8f4606`, proposed as
-  [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18). Not merged: merging is the owner's decision.
-- Owner's review of pull request 18, 2026-12-25: one P2 and two P3, corrected on
-  `correction/tg-004-attention/pr-18`, proposed as [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19) into the feature
-  branch. Not merged. After its merge, the validations of pull request 18 run again.
-- Previous item: TG-004 second slice, run [s2-embedding-rope](runs/s2-embedding-rope/04-delivery.md),
+- Task: TG-005 / S2 — model and session, first slice: the configuration of a dense Qwen3 model,
+  read from the directory of its file and checked against every tensor that it must hold.
+- Scope: [01-scope.md](runs/s2-model-configuration/01-scope.md).
+- Scope gate: [01-scope.check.md](runs/s2-model-configuration/01-scope.check.md).
+- Records: [implementation](runs/s2-model-configuration/02-implementation.md), [validation](runs/s2-model-configuration/03-validation.md),
+  [delivery](runs/s2-model-configuration/04-delivery.md).
+- Branch `feature/tg-005-model-configuration`, cut from `main` at `9c958b6`, proposed as
+  [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20). Not merged: merging is the owner's decision.
+- Owner's review of pull request 20, 2026-12-25: one P2 and three P3 in the Python
+  validation, corrected on `correction/tg-005-model-configuration/pr-20`, proposed as
+  [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21) into the feature branch.
+- Owner's review of #21, 2026-12-25: the script opened the manifest twice; corrected on
+  the same branch, in the same pull request. Not merged at this commit: the owner gave
+  his word for the merge. After it, the validations of pull request 20 run again.
+- Previous item: TG-004 third slice, run [s2-attention](runs/s2-attention/04-delivery.md),
+  merged into `main` as `9c958b6` through [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18),
+  with its correction [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19).
+- Before it: TG-004 second slice, run [s2-embedding-rope](runs/s2-embedding-rope/04-delivery.md),
   merged into `main` as `a8f4606` through [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16),
   with its correction [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17).
 - Before it: TG-004 first slice, run [s2-row-operators](runs/s2-row-operators/04-delivery.md),

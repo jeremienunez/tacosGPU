@@ -10,4 +10,8 @@
 //!   include it by its path.
 //! - `attention_fixture`: reads the expected results of the grouped-query
 //!   attention. `tests/attention.rs` includes it by its path.
+//! - `configuration_record`: reads a record of configuration, builds the
+//!   directory that it describes and writes the lines of a configuration.
+//!   `tests/configuration.rs` and `tests/model_configuration.rs` include it
+//!   by its path.
 pub mod qwen3_directory;

@@ -3,20 +3,20 @@ use crate::GGUF_MAX_NAME_BYTES;
 use core::fmt::Write;
 
 /// `blk.<block>.<tensor>`, as llama.cpp names the tensors of a block.
-pub(super) struct BlockName {
+pub(crate) struct BlockName {
     bytes: [u8; GGUF_MAX_NAME_BYTES],
     len: usize,
 }
 
 impl BlockName {
     /// `None` when the name would be longer than a tensor name may be.
-    pub(super) fn new(block: usize, tensor: &str) -> Option<Self> {
+    pub(crate) fn new(block: usize, tensor: &str) -> Option<Self> {
         let mut name = Self { bytes: [0; GGUF_MAX_NAME_BYTES], len: 0 };
         write!(name, "blk.{block}.{tensor}").ok()?;
         Some(name)
     }
 
-    pub(super) fn as_str(&self) -> &str {
+    pub(crate) fn as_str(&self) -> &str {
         self.bytes.get(..self.len).and_then(|bytes| core::str::from_utf8(bytes).ok()).unwrap_or("")
     }
 }

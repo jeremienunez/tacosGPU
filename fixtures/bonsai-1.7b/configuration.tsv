@@ -1,0 +1,41 @@
+# What a model file fixes about the computation: keys, tensors, figures and plans.
+# Written by scripts/model_configuration.py from reference_directory.tsv: do not edit by hand.
+# Lines and fields are described in fixtures/configuration/README.md.
+key	general.architecture	STRING	qwen3
+key	qwen3.block_count	UINT32	28
+key	qwen3.context_length	UINT32	32768
+key	qwen3.embedding_length	UINT32	2048
+key	qwen3.feed_forward_length	UINT32	6144
+key	qwen3.attention.head_count	UINT32	16
+key	qwen3.attention.head_count_kv	UINT32	8
+key	qwen3.rope.scaling.type	STRING	yarn
+key	qwen3.rope.scaling.factor	FLOAT32	40800000
+key	qwen3.rope.scaling.original_context_length	UINT32	8192
+key	qwen3.rope.freq_base	FLOAT32	49742400
+key	qwen3.attention.layer_norm_rms_epsilon	FLOAT32	358637bd
+key	qwen3.attention.key_length	UINT32	128
+key	qwen3.attention.value_length	UINT32	128
+key	tokenizer.ggml.tokens	STRINGS	151669
+tensor	token_embd.weight	Q1_0	2048x151669
+tensor	output_norm.weight	F32	2048
+tensor	blk.N.attn_norm.weight	F32	2048
+tensor	blk.N.attn_q.weight	Q1_0	2048x2048
+tensor	blk.N.attn_k.weight	Q1_0	2048x1024
+tensor	blk.N.attn_v.weight	Q1_0	2048x1024
+tensor	blk.N.attn_q_norm.weight	F32	128
+tensor	blk.N.attn_k_norm.weight	F32	128
+tensor	blk.N.attn_output.weight	Q1_0	2048x2048
+tensor	blk.N.ffn_norm.weight	F32	2048
+tensor	blk.N.ffn_gate.weight	Q1_0	2048x6144
+tensor	blk.N.ffn_up.weight	Q1_0	2048x6144
+tensor	blk.N.ffn_down.weight	Q1_0	6144x2048
+figures	blocks=28	embedding=2048	heads=16	kv_heads=8	head=128	feed_forward=6144	vocabulary=151669	trained_context=32768
+epsilon	358637bd
+attention	scale=3db504f3	queries=2048	keys=1024
+positions	freq_base=49742400	factor=40800000	original_context=8192
+table	0	fnv:1e47a4ec8ef57725
+table	1	fnv:8d3b7ebdb9fb6dea
+table	8191	fnv:b301bebc72032b94
+table	8192	fnv:3589e4e422101039
+table	32767	fnv:730cafcc36939299
+census	tensors=310

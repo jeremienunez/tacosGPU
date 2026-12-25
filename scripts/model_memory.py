@@ -59,10 +59,10 @@ def read_lines(path):
     return content.decode("utf-8").splitlines()
 
 
-def read_manifest(path):
+def read_manifest(path, *, lines=None):
     """The pairs, the tensors and the header fields of a reference manifest."""
     pairs, tensors, header = {}, {}, {}
-    for line in read_lines(path):
+    for line in read_lines(path) if lines is None else lines:
         fields = line.split("\t")
         if fields[0] == "meta":
             require(len(fields) == 4 and fields[1] not in pairs, f"unreadable line: {line}")
@@ -70,6 +70,11 @@ def read_manifest(path):
         elif fields[0] == "tensor":
             require(len(fields) >= 6 and fields[1] not in tensors, f"unreadable line: {line}")
             extra = dict(field.split("=", 1) for field in fields[6:])
+            require(
+                extra.keys().isdisjoint({"kind", "bytes", "dims"}),
+                f"{fields[1]}: duplicate tensor field"
+            )
+            require(len(extra) == len(fields) - 6, f"{fields[1]}: a field given twice")
             tensors[fields[1]] = {"kind": fields[2], "bytes": int(fields[5]), **extra,
                                   "dims": [int(dim) for dim in fields[3].split("x")]}
         elif fields[0] == "header":

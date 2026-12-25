@@ -37,11 +37,18 @@ impl ModelShape {
     /// Every key must be present, as a non-zero `u32`: the defaults that
     /// llama.cpp applies to absent keys are not reproduced.
     pub fn read(gguf: &Gguf<'_, '_>) -> Result<Self, ModelRefusal> {
+        let shape = Self::declared(gguf)?;
+        shape.check_tensors(gguf)?;
+        Ok(shape)
+    }
+
+    /// The figures as the keys declare them, before any tensor is looked at.
+    pub(crate) fn declared(gguf: &Gguf<'_, '_>) -> Result<Self, ModelRefusal> {
         match gguf.metadata("general.architecture") {
             Some(GgufValue::String(ARCHITECTURE)) => {}
             _ => return Err(ModelRefusal::UnsupportedArchitecture),
         }
-        let shape = Self {
+        Ok(Self {
             blocks: count(gguf, "qwen3.block_count")?,
             embedding: count(gguf, "qwen3.embedding_length")?,
             kv_heads: count(gguf, "qwen3.attention.head_count_kv")?,
@@ -49,9 +56,7 @@ impl ModelShape {
             value_length: count(gguf, "qwen3.attention.value_length")?,
             vocabulary: vocabulary(gguf)?,
             trained_context: count(gguf, "qwen3.context_length")?,
-        };
-        shape.check_tensors(gguf)?;
-        Ok(shape)
+        })
     }
 
     /// Bytes of a KV cache of `context` cells: for every block and every

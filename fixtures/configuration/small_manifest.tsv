@@ -1,0 +1,45 @@
+# Manifest of a small dense Qwen3 model that exists only as these lines: no file, no weight.
+# Same lines as fixtures/bonsai-1.7b/reference_directory.tsv; positions and checksums are zero.
+# Kept by hand for the tests of the configuration: see fixtures/configuration/README.md.
+header	version=3	alignment=32	pairs=17	tensors=24	tensor_bytes=190644
+meta	general.architecture	STRING	5:feca88b3
+meta	general.name	STRING	5:b484c517
+meta	qwen3.block_count	UINT32	2
+meta	qwen3.context_length	UINT32	4096
+meta	qwen3.embedding_length	UINT32	256
+meta	qwen3.feed_forward_length	UINT32	512
+meta	qwen3.attention.head_count	UINT32	6
+meta	qwen3.attention.head_count_kv	UINT32	2
+meta	qwen3.rope.scaling.type	STRING	4:c965c636
+meta	qwen3.rope.scaling.factor	FLOAT32	40000000
+meta	qwen3.rope.scaling.original_context_length	UINT32	1024
+meta	qwen3.rope.freq_base	FLOAT32	461c4000
+meta	qwen3.attention.layer_norm_rms_epsilon	FLOAT32	3727c5ac
+meta	qwen3.attention.key_length	UINT32	64
+meta	qwen3.attention.value_length	UINT32	64
+meta	tokenizer.ggml.model	STRING	4:50c09584
+meta	tokenizer.ggml.tokens	ARRAY	STRING:5:51:00000000
+tensor	output_norm.weight	F32	256	0	1024	payload=00000000
+tensor	token_embd.weight	Q1_0	256x5	0	180	payload=00000000	blocks=10
+tensor	blk.0.attn_k.weight	Q1_0	256x128	0	4608	payload=00000000	blocks=256
+tensor	blk.0.attn_k_norm.weight	F32	64	0	256	payload=00000000
+tensor	blk.0.attn_norm.weight	F32	256	0	1024	payload=00000000
+tensor	blk.0.attn_output.weight	Q1_0	384x256	0	13824	payload=00000000	blocks=768
+tensor	blk.0.attn_q.weight	Q1_0	256x384	0	13824	payload=00000000	blocks=768
+tensor	blk.0.attn_q_norm.weight	F32	64	0	256	payload=00000000
+tensor	blk.0.attn_v.weight	Q1_0	256x128	0	4608	payload=00000000	blocks=256
+tensor	blk.0.ffn_down.weight	Q1_0	512x256	0	18432	payload=00000000	blocks=1024
+tensor	blk.0.ffn_gate.weight	Q1_0	256x512	0	18432	payload=00000000	blocks=1024
+tensor	blk.0.ffn_norm.weight	F32	256	0	1024	payload=00000000
+tensor	blk.0.ffn_up.weight	Q1_0	256x512	0	18432	payload=00000000	blocks=1024
+tensor	blk.1.attn_k.weight	Q1_0	256x128	0	4608	payload=00000000	blocks=256
+tensor	blk.1.attn_k_norm.weight	F32	64	0	256	payload=00000000
+tensor	blk.1.attn_norm.weight	F32	256	0	1024	payload=00000000
+tensor	blk.1.attn_output.weight	Q1_0	384x256	0	13824	payload=00000000	blocks=768
+tensor	blk.1.attn_q.weight	Q1_0	256x384	0	13824	payload=00000000	blocks=768
+tensor	blk.1.attn_q_norm.weight	F32	64	0	256	payload=00000000
+tensor	blk.1.attn_v.weight	Q1_0	256x128	0	4608	payload=00000000	blocks=256
+tensor	blk.1.ffn_down.weight	Q1_0	512x256	0	18432	payload=00000000	blocks=1024
+tensor	blk.1.ffn_gate.weight	Q1_0	256x512	0	18432	payload=00000000	blocks=1024
+tensor	blk.1.ffn_norm.weight	F32	256	0	1024	payload=00000000
+tensor	blk.1.ffn_up.weight	Q1_0	256x512	0	18432	payload=00000000	blocks=1024
