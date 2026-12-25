@@ -212,7 +212,10 @@ def attend_with_a_mask(shape, queries, keys, values, visible):
         scores = [f32.mul(mirror.dot(key[first:first + shape.head], query), shape.scale) for key, _ in rows]
         scores = [score + (0.0 if token < visible else -math.inf) for token, score in enumerate(scores)]
         powers = [operator_mirror.exp_f32(f32.sub(score, max(scores))) for score in scores]
-        scale = f32.to_f32(1.0 / sum(powers))
+        total = 0.0
+        for power in powers:
+            total += power
+        scale = f32.to_f32(1.0 / total)
         taken = [f32.mul(power, scale) for power in powers]
         assert words(taken[visible:]) == [0] * (len(rows) - visible)
         result += [mirror.dot([value[first + index] for _, value in rows], taken) for index in range(shape.head)]
