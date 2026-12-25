@@ -233,6 +233,16 @@ for name, visibles in (("two_kv_heads", (1, 2, 3)), ("three_values_per_head", (1
         assert words(attend_with_a_mask(shape, q, k, v, visible)) == words(alone), (name, visible)
         masked += len(alone)
 assert masked == 3 * 8 + 4 * 18 + 3 * 1 + 2 * 2 + 3 * 2048
+# Review of pull request 18. The exponentials are added one by one, as the second
+# writing and the crate add them; sum() adds another way from Python 3.12 on. With these
+# five keys the two sums differ, and the first share with them: the mask must still
+# give the word of the visible rows, 3f1fa01f.
+five = [f32.from_bits(bits) for bits in (0x00000000, 0xBF012CB6, 0xC17B68F2, 0xC1F230D8, 0xC1F2373E)]
+kept, one_value = [1.0, 0.0, 0.0, 0.0, 0.0], mirror.plan(1, 1, 1)
+alone = mirror.attend(one_value, [1.0], five, kept)
+exact.check_attend(one_value, [1.0], five, kept, alone)
+assert words(alone) == [0x3F1FA01F]
+assert words(attend_with_a_mask(one_value, [1.0], five, kept, 5)) == [0x3F1FA01F]
 
 # What the second writing refuses, the bad value after valid ones, each part alone.
 four = mirror.plan(4, 2, 2)
@@ -291,6 +301,11 @@ assert word(far.scale) == 0x397C915F and exact.check_scale(far) is None
 assert 1.817 < steps(far.scale, 1 / exact_sqrt(Fraction(17236289))) < 1.818 > exact.SCALE_STEPS
 assert refuses(exact.check_scale, far._replace(scale=f32.from_bits(word(far.scale) + 1)))
 assert refuses(exact.check_scale, far._replace(scale=f32.from_bits(word(far.scale) - 1)))
+# Review of pull request 18. The size of a head is rounded to 32 bits once. Through a
+# 64-bit float it is rounded twice: 2^53 + 2^29 + 1 falls to 2^53 + 2^29, a tie that
+# then falls to 2^53, where one rounding gives 2^53 + 2^30 and the scale 323504f2.
+twice = mirror.plan(1, 1, 2 ** 53 + 2 ** 29 + 1)
+assert word(twice.scale) == 0x323504F2 and exact.check_scale(twice) is None
 # Its stated distance is enforced too: with none allowed, only an exact scale passes.
 stated = exact.SCALE_STEPS
 try:
