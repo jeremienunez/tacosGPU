@@ -17,7 +17,7 @@ simple and slow path: nothing is vectorized, and no speed is claimed.
 | `embedding_f32` | copies the rows of the embedding table that a list of tokens names |
 
 They are in [elementary/](../crates/tacosgpu-core/src/elementary/), [positions/](../crates/tacosgpu-core/src/positions/)
-and [operators/](../crates/tacosgpu-core/src/operators/). The attention itself comes in the next slice.
+and [operators/](../crates/tacosgpu-core/src/operators/). The attention itself has [its own page](ATTENTION.md).
 
 ## In plain words
 

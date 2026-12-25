@@ -6,7 +6,7 @@ vectorized, and no speed is claimed.
 
 This first slice of TG-004 holds the four operators that act on one row of values, and
 the two elementary functions they need. The embedding lookup and the rotary positions
-have [their own page](POSITIONS.md); the attention comes in the next slice.
+have [their own page](POSITIONS.md), and so has the [attention](ATTENTION.md).
 
 | Function | What it does |
 |---|---|
@@ -78,7 +78,8 @@ that order.
 
 **Softmax.** `max` is the largest score. Each score becomes `exp_f32(score - max)`, and
 these are added in an `f64` sum, in order. Each is then multiplied by `1 / sum` rounded
-to `f32`.
+to `f32`: the inverse is computed in `f64` first, so it is rounded twice. A case of the
+[attention](ATTENTION.md) fixes that choice.
 
 **Addition.** Each value becomes `state + update`, in `f32`.
 
