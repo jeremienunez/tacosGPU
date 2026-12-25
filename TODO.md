@@ -235,6 +235,18 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   native ARM64, WASM32 and Rust 1.81 ([51815592369](https://github.com/jeremienunez/tacosGPU/actions/runs/51815592369), [51815626727](https://github.com/jeremienunez/tacosGPU/actions/runs/51815626727)), R05 on the
   real file on both architectures ([51815626743](https://github.com/jeremienunez/tacosGPU/actions/runs/51815626743)). Proposed as [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20).
   Evidence: [validation record](icm/runs/s2-model-configuration/03-validation.md).
+- [x] Owner's review of pull request 20: no blocking fault in the Rust engine; in the
+  Python validation, the script wrote a configuration for a manifest whose file the
+  reader refuses (a feed-forward of 513 values: rows that are not whole blocks); it
+  checked neither the bytes nor the blocks of a tensor; it read `STRING:5` as a list of
+  tokens; and in the shared parser a field `kind=Q1_0` replaced a declared `F32`. Tests
+  first, red in runs [51822607158](https://github.com/jeremienunez/tacosGPU/actions/runs/51822607158), [51822665402](https://github.com/jeremienunez/tacosGPU/actions/runs/51822665402) and [51826892860](https://github.com/jeremienunez/tacosGPU/actions/runs/51826892860); corrected as written on
+  `correction/tg-005-model-configuration/pr-20`, with additions of the same kind in
+  commits of their own, among them the header line of a manifest; the two optional
+  remarks done: the unread key looked for in the index of keys, and a limit of 256
+  values in a head for the script. Proposed as [correction pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21), green in
+  runs [51833426965](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426965) and [51833426918](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426918). Left to the owner: the value of that limit, and what
+  a manifest states that no script reads.
 - [ ] Next slice: the block that puts the operators together, with the weights of the
   file: the views of its tables and gains, then one block on one token.
 - [ ] Tokenizer.

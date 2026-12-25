@@ -15,3 +15,20 @@ Delivery review, 2026-12-25, on the commit that adds this record, on top of `ce4
   proposed as [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20), not merged.
 - The changelog has a new entry on top with the evidence, the decisions left to the
   owner, the limits and one next action.
+
+Correction of pull request 20, 2026-12-25, on the commit that adds this paragraph.
+
+- What is shipped is named: branch `correction/tg-005-model-configuration/pr-20`,
+  published, proposed as [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) into the feature branch, not merged.
+- The status documents say what the [validation record](03-validation.md) shows and no
+  more: the four corrections of the review, the tests that failed before them, the two
+  optional remarks, the additions of the same kind, the faults that were tried. The
+  gain of the search is given for one x86-64 virtual machine, and nothing is claimed of
+  an ARM device, of a weight, of a computation made with a configuration, of the
+  reference runtime, of speed, of a browser or of a device.
+- The commit changes no code, test, workflow or fixture: the evidence is the one of
+  `1647433` on CI and of `036b5cc` for the local run, one test apart.
+- The changelog has a new entry on top with the evidence, why the defects were not
+  seen, what is left to the owner, the limits and one next action.
+- `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
+  `python3 scripts/check_layout.py` and `git diff --check` pass.

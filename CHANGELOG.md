@@ -8,6 +8,79 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-25 — TG-005 first slice: correction of pull request 20
+
+- **Where** — [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21), branch `correction/tg-005-model-configuration/pr-20`, cut
+  from the feature branch at `cc9b39f` and aimed at it. Not merged: merging is the
+  owner's decision.
+- **Why** — the owner reviewed [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20) at `cc9b39f`: no blocking fault in the
+  Rust engine, one P2 and three P3 in the Python validation. The script wrote the 38
+  lines of a configuration for a manifest whose file the reader refuses: a feed-forward
+  of 513 values gives a 1-bit table rows that are not whole blocks. It read neither the
+  bytes nor the blocks of a tensor: 0 bytes or 11 blocks for a table of 10 blocks
+  passed. It read `STRING:5` and `STRING:5:0:00000000` as a list of five tokens. And in
+  the parser that it shares with the memory script, a field `kind=Q1_0` replaced the
+  declared type of a tensor.
+- **Corrected as written** — `2901c47`: the census requires of each tensor fewer than
+  2^63 values, rows of whole blocks for a 1-bit table, its blocks and its bytes.
+  `8ba7af6`: the list of tokens is four fields, a checksum of 8 hexadecimal digits and
+  at least 8 bytes for each text. `b3d4dcf`: a tensor line that gives `kind`, `bytes`
+  or `dims` again is refused.
+- **Optional remarks, both done** — `3095c37`: the search for an unread key takes the
+  names from the index of the reader and reads no value, where it walked the 303,056
+  texts of the tokenizer; reading the configuration of the pinned directory takes
+  9.4 ms where it took 24.4 ms, release build on one x86-64 virtual machine. R03 first
+  gained two cases where the first unread key by name is not the first of the file
+  (`aef53f5`). `860a1b9`: the script writes no record for a head of over 256 values,
+  twice the head of the pinned model; 1024 values took 142 seconds here.
+- **Of the same kind** (commits of their own) — `612203e`: a field after the sixth
+  given twice, as in `blocks=11 blocks=10`, is refused. `a59283c` and `86da647`: the
+  header line of a manifest is required once, each field once, with version 3 and the
+  count of pairs, of tensors and of bytes that the other lines hold; the script read
+  nothing of it. `8e01ccc`: R04 requires of the reader what the script now supposes of
+  it, three models with a row off a multiple of 128 refused and three moved to another
+  multiple read. The test of the script writes whole models from their figures: the 216
+  that the review counts are accepted, and refused with one row off.
+- **Tests first** — three commits of tests alone, each pushed as the head of the
+  branch: `088e448`, [run 51822607158](https://github.com/jeremienunez/tacosGPU/actions/runs/51822607158), "258 problems"; `9613bbb`, [run 51822665402](https://github.com/jeremienunez/tacosGPU/actions/runs/51822665402), at the
+  test of the memory script; `a59283c`, [run 51826892860](https://github.com/jeremienunez/tacosGPU/actions/runs/51826892860), "31 problems". Each failed on
+  x86-64 and on native ARM64 with Python 3.12.3.
+- **Evidence** — "Core correctness" [51833421751](https://github.com/jeremienunez/tacosGPU/actions/runs/51833421751) and [51833426965](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426965) on `1647433`, six jobs
+  each, and "Real model import" [51833426918](https://github.com/jeremienunez/tacosGPU/actions/runs/51833426918) on both architectures; the three had
+  passed on `036b5cc` and on `8bd2eb1` too. 41 faults in the corrected scripts and 9 in the Rust code, one at
+  a time on throwaway copies: each makes a test fail. With the header line compared, a
+  size wrong alone was refused twice, so `8bd2eb1` adds three cases where the header
+  follows the size and the census alone refuses.
+  One local run of 41 commands on the tree of `036b5cc`, the Python ones under Python
+  3.9.25 and 3.12.16: 40 passed, and `git diff --check` stopped on a blank line at the
+  end of a record that was being written; it passes since. Both records are the
+  committed ones, 38 lines each; no check of the engine is added or removed. 57 mapped
+  tests, 12 planned, 69 in total.
+  Details in the [validation record](icm/runs/s2-model-configuration/03-validation.md), section "Review of pull request 20".
+- **Why it was not seen** — the census compared the type and the dimensions of a tensor
+  with the keys and read nothing else of a line. Every manifest of the test was a kept
+  manifest altered at one place, where sizes that follow each other cannot be tried,
+  and each fault of the series removed a control that existed. The rule of the rows had
+  been met in the Rust tests and was not carried to the script. Two faults of mine were
+  found on the way and corrected in the open: an assertion of the first tests that
+  reported a record whatever the script did (`e9c1517`), and a change of the test made
+  for a wrong reason and taken back (`5ff5983`, `1647433`).
+- **Left to the owner** — the value of 256 for the limit of the script. What no script
+  reads of a manifest: the position of each tensor, and in the header line the
+  alignment, the place of the data and the length of the file. The bytes and the
+  dimensions of a tensor are read as Python reads a number, `+180` for 180, and a field
+  without `=` stops the parser on an error of Python: closing either belongs to the
+  shared parser, in a file of 199 lines. The lookup of the list of tokens in the
+  reader, 9.1 ms here.
+- **Limits** — nothing was measured on an ARM device: the remark on the search asks
+  for it, and the hosted ARM64 runner reports R05 at 0.02 s before and after, which
+  shows nothing. The faults, the times and the probe are one-time local runs on copies.
+  The 216 models are manifests: no file stands behind them. As before: no weight is
+  read, nothing is computed with a configuration, no value of the reference runtime, no
+  speed, no browser, no device.
+- **Next** — the owner reviews pull request 21. Once it is merged into the feature
+  branch, run the validations of pull request 20 again there.
+
 ## 2026-12-25 — TG-005 first slice: the configuration of a model, read from its file
 
 - **Proposed** — [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20), branch `feature/tg-005-model-configuration`, cut
