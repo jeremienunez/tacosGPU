@@ -13,8 +13,14 @@ fn string(bytes: &[u8]) -> Vec<u8> {
 }
 
 /// A metadata value: its type identifier, then its stored bytes.
-fn value(kind: u32, stored: &[u8]) -> Vec<u8> {
+pub fn value(kind: u32, stored: &[u8]) -> Vec<u8> {
     [&kind.to_le_bytes()[..], stored].concat()
+}
+
+/// A 32-bit float, given by its word. The memory tests write none.
+#[allow(dead_code)]
+pub fn f32_value(word: u32) -> Vec<u8> {
+    value(6, &word.to_le_bytes())
 }
 
 pub fn u32_value(number: u32) -> Vec<u8> {
