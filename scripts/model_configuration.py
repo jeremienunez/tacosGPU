@@ -56,6 +56,19 @@ def is_text(pairs, key, content):
     return pairs.get(key) == ("STRING", f"{len(data)}:{zlib.crc32(data):08x}")
 
 
+def token_count(kind, stored):
+    """A list of texts, as a manifest writes it: `STRING`, how many they are, the bytes
+    that they take in the file and the checksum of these bytes."""
+    require(kind == "ARRAY" and stored.startswith("STRING:"), f"{TOKENS}: not a list of texts")
+    fields = stored.split(":")
+    require(len(fields) == 4, f"{TOKENS}: not four fields")
+    count, size = length(TOKENS, fields[1]), length(TOKENS, fields[2])
+    require(re.fullmatch(r"[0-9a-f]{8}", fields[3]), f"{TOKENS}: invalid checksum")
+    # A text is stored after the 8 bytes of its length.
+    require(size >= 8 * count, f"{TOKENS}: under 8 bytes for each text")
+    return count
+
+
 def read_keys(pairs):
     """What the keys declare, each with the type that the engine reads."""
     require(is_text(pairs, ARCHITECTURE_KEY, "qwen3"), "the architecture is not qwen3")
@@ -72,9 +85,7 @@ def read_keys(pairs):
         require(kind == "FLOAT32" and re.fullmatch(r"[0-9a-f]{8}", stored), f"{key}: not a FLOAT32")
         read[name] = from_bits(int(stored, 16))
     require(TOKENS in pairs, f"{TOKENS}: absent")
-    kind, stored = pairs[TOKENS]
-    require(kind == "ARRAY" and stored.startswith("STRING:"), f"{TOKENS}: not a list of texts")
-    read["vocabulary"] = length(TOKENS, stored.split(":")[1])
+    read["vocabulary"] = token_count(*pairs[TOKENS])
     require(read["vocabulary"] > 0, f"{TOKENS}: empty")
     require(SCALING_KEY in pairs, f"{SCALING_KEY}: absent")
     require(pairs[SCALING_KEY][0] == "STRING", f"{SCALING_KEY}: not a text")
