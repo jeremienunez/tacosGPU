@@ -106,4 +106,19 @@ impl<'a> Q1Matrix<'a> {
         }
         Ok(())
     }
+
+    /// The same view, over scales that the caller has already walked. Kept
+    /// inside the crate: the weights of a model walk every scale once, at
+    /// reading, then give the tables of a block without walking them again.
+    pub(crate) fn over_walked_scales(
+        rows: usize,
+        cols: usize,
+        bytes: &'a [u8],
+    ) -> Result<Self, Error> {
+        let len = Self::byte_len(rows, cols)?;
+        if bytes.len() != len {
+            return Err(Error::InvalidLength);
+        }
+        Ok(Self { bytes, rows, cols, stride: len / rows })
+    }
 }

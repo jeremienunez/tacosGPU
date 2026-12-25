@@ -17,9 +17,27 @@
 //!   be.
 //! - `census`: every tensor of the table found in the directory as the table
 //!   says, and no other.
+//!
+//! Then the weights themselves, which docs/WEIGHTS.md describes:
+//!
+//! - `weights`: `ModelWeights`, the weights of a file, checked once and given
+//!   as views.
+//! - `block_weights`: `BlockWeights`, the 7 tables and the 4 gains of one
+//!   block.
+//! - `gains`: `Gains`, the gains of a normalization, read where the file
+//!   stores them.
+//! - `payloads`: the payload of each tensor of the table, found whole, then
+//!   found finite, and given as the view that an operator reads.
+mod block_weights;
 mod census;
 mod configuration;
+mod gains;
 mod keys;
+mod payloads;
 mod tensor_table;
+mod weights;
 
+pub use block_weights::BlockWeights;
 pub use configuration::ModelConfiguration;
+pub use gains::Gains;
+pub use weights::ModelWeights;
