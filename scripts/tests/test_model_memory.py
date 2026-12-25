@@ -56,6 +56,12 @@ OTHER_MODEL = [
     ("tokenizer.ggml.eos_token_id\tUINT32\t", "tokenizer.ggml.eos_token_id\tUINT64\t",
      "computed `item\ttokenizer\t5925484`"),
 ]
+# A field after the sixth that gives the type, the size or the dimensions of a tensor
+# again: the first one, declared as F32, would be counted as the 1-bit table of the second.
+LAST_TENSOR = next(line for line in MANIFEST.splitlines()
+                   if line.startswith("tensor\tblk.27.ffn_up.weight\tQ1_0\t"))
+GIVEN_TWICE = [LAST_TENSOR.replace("\tQ1_0\t", "\tF32\t") + "\tkind=Q1_0", LAST_TENSOR + "\tkind=Q1_0",
+               LAST_TENSOR + "\tbytes=1769472", LAST_TENSOR + "\tdims=2048x6144"]
 # One alteration of the recorded figures.
 ALTERED_FIGURES = [
     ("item\tweights\t215483648", "item\tweights\t215483649"),
@@ -133,6 +139,12 @@ with TemporaryDirectory() as temporary:
         refused = run("--manifest", manifest, "--write", figures)
         assert refused.returncode != 0 and message in refused.stderr, (old, refused)
         assert not figures.exists(), old
+    for line in GIVEN_TWICE:
+        manifest.write_text(altered(MANIFEST, LAST_TENSOR, line), encoding="utf-8")
+        refused = run("--manifest", manifest, "--write", figures)
+        assert refused.returncode != 0, (line, refused)
+        assert "blk.27.ffn_up.weight: duplicate tensor field" in refused.stderr, (line, refused)
+        assert not figures.exists(), line
     for old, new, message in OTHER_MODEL:
         manifest.write_text(altered(MANIFEST, old, new), encoding="utf-8")
         refused = run("--manifest", manifest, "--check", FIXTURES / "memory_plan.tsv")
@@ -173,5 +185,6 @@ with TemporaryDirectory() as temporary:
     ], computed
 
 print(f"model_memory.py: recorded figures reproduced; {len(INCONSISTENT)} incoherent manifests, "
-      f"{len(OTHER_MODEL)} other models, {len(ALTERED_FIGURES) + 1} altered figure files and "
-      "2 overlong files refused; the figures of the synthetic model pinned.")
+      f"{len(GIVEN_TWICE)} fields given twice, {len(OTHER_MODEL)} other models, "
+      f"{len(ALTERED_FIGURES) + 1} altered figure files and 2 overlong files refused; the figures "
+      "of the synthetic model pinned.")
