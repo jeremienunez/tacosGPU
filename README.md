@@ -14,7 +14,7 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | Portable int8 bit-plane/popcount kernel | Implemented; Rust tests passed, performance validation pending |
 | Memory component ledger | Implemented; Rust tests passed on Linux x86-64/ARM64 |
 | Memory accounting of a model file | Weights, scales, stored tokenizer, one row of logits and KV cache counted from the directory alone; [figures of the pinned model](docs/MEMORY.md) equal in Rust and in an independent Python computation on Linux x86-64/ARM64 (M08). Arithmetic, not measured memory |
-| Gherkin requirements and linked tests | 39 passed on Linux x86-64/ARM64 (two of them, G01 and M08, need the real model and run in their own workflow), 12 planned (51 in total) |
+| Gherkin requirements and linked tests | 57 linked to a Rust test (three of them, G01, M08 and R05, need the real model and run in their own workflow), 12 planned (69 in total); the status of each is in the [BDD matrix](docs/BDD.md) |
 | Independent mathematical oracle and BDD registry check | Executed in Python |
 | Formatting, lints and minimum Rust version | Checked by CI on the two crates of the workspace: `rustfmt`, Clippy with warnings refused, and the tests with Rust 1.81 on Linux x86-64 |
 | GGML Q1_0 tensor payload | Borrowed block decoder and F32 projection tested on Linux x86-64/ARM64 |
@@ -24,6 +24,7 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | Reference operators on one row of values | RMS normalization, gated activation, softmax and residual addition, with a square root and an exponential of the crate's own. [The same 32-bit words](docs/OPERATORS.md) on Linux x86-64, ARM64 and WASM32, written by an independent oracle (O01 to O07). No model file is read by them yet |
 | Embedding lookup and rotary positions | The rows that tokens name in a 1-bit table, and the rotation that gives queries and keys their position, with the extended positions (YaRN) of the pinned model and a logarithm, a sine and a cosine of the crate's own. [The same 32-bit words](docs/POSITIONS.md) on Linux x86-64, ARM64 and WASM32, written by an independent oracle (P01 to P07). No model file is read by them yet |
 | Grouped-query attention | What one token takes from the tokens that it sees, with heads of queries that share heads of keys and values as the pinned model has: 16 on 8. [The same 32-bit words](docs/ATTENTION.md) on Linux x86-64, ARM64 and WASM32, written by an independent oracle (C01 to C06). No model file is read by it yet |
+| Configuration of a model file | What the file of a dense Qwen3 fixes about the computation, read from its directory alone: its figures, the plan of its attention and of its positions, and the tensors that a block needs, each stored as the engine reads it. A key or a tensor that the engine does not read gives no configuration. [The same lines](docs/CONFIGURATION.md) in Rust and in an independent Python computation (R01 to R05). No weight is read by it yet |
 | Bonsai tokenizer, inference and generation | Planned |
 | WASM32 core | Compiles; the 55 tests that need no model file also run as 32-bit WebAssembly under WASI with Node.js; browser execution not tested |
 | ARM NEON / WASM SIMD / WebGPU / Android / iOS | Planned |
@@ -94,15 +95,16 @@ The core itself never allocates a GEMV output or scratch buffer.
 - [Reference operators](docs/OPERATORS.md) — definitions, distances to exact arithmetic, refusals and limits.
 - [Embedding lookup and rotary positions](docs/POSITIONS.md) — the same, for the rows of tokens and the rotation of queries and keys.
 - [Grouped-query attention](docs/ATTENTION.md) — the same, for what one token takes from the tokens that it sees.
+- [Configuration of a model](docs/CONFIGURATION.md) — the keys and the tensors that are read in a model file, every refusal and its order.
 - [Development notes](docs/DEVELOPMENT.md) — milestones, command list and known limits.
-- [Quantization scenarios](features/quantization.feature), [GGUF](features/gguf.feature), [memory](features/memory.feature), [operators](features/operators.feature), [positions](features/positions.feature), [attention](features/attention.feature), [roadmap](features/roadmap.feature).
+- [Quantization scenarios](features/quantization.feature), [GGUF](features/gguf.feature), [memory](features/memory.feature), [operators](features/operators.feature), [positions](features/positions.feature), [attention](features/attention.feature), [configuration](features/configuration.feature), [roadmap](features/roadmap.feature).
 - [Baseline CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed Rust tests, release builds and benchmark smoke tests on Linux x86-64 and ARM64 at commit `5c45f09`. The separate wasm32 job passed compilation only. Phone and browser measurements remain pending.
 
 ## First milestones
 
 1. Connect the Q1_0 view to a bounded GGUF directory parser (implemented; tested on x86-64, ARM64 and WASM32 under WASI).
 2. Pin the model (done), record reference tokens and logits (done), and measure reproducible baseline on real ARM and in a browser.
-3. Implement reference Qwen3 dense operators (the four that act on one row of values, the embedding lookup, the rotary positions and the attention are done; the block that puts them together is next) and actual model golden logits.
+3. Implement reference Qwen3 dense operators (the four that act on one row of values, the embedding lookup, the rotary positions and the attention are done, and their figures are read in the model file; the block that puts them together is next) and actual model golden logits.
 4. Benchmark NEON against scalar/popcount; preserve fallbacks.
 5. WASM SIMD, browser worker, then WebGPU.
 
