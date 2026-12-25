@@ -6,7 +6,10 @@ run_id: s2-attention
   head and the values that they mix, for one token over the tokens that it sees.
 - Scope: [01-scope.md](runs/s2-attention/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s2-attention/01-scope.check.md).
-- Branch `feature/tg-004-attention`, cut from `main` at `a8f4606`. Not proposed yet.
+- Records: [implementation](runs/s2-attention/02-implementation.md), [validation](runs/s2-attention/03-validation.md),
+  [delivery](runs/s2-attention/04-delivery.md).
+- Branch `feature/tg-004-attention`, cut from `main` at `a8f4606`, proposed as
+  [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18). Not merged: merging is the owner's decision.
 - Previous item: TG-004 second slice, run [s2-embedding-rope](runs/s2-embedding-rope/04-delivery.md),
   merged into `main` as `a8f4606` through [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16),
   with its correction [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17).

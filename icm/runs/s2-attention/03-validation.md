@@ -1,16 +1,28 @@
 # TG-004 validation — the grouped-query attention
 
-Branch `feature/tg-004-attention`, 2026-12-25. The local runs below are of the tree of
-the commit that adds this record.
+Tested revision, 2026-12-25, branch `feature/tg-004-attention`: `f5ebccd`, on GitHub
+runners and on one local machine. `f5ebccd` is the commit that added this record with
+its local results; the section on CI was completed after its runs.
 
 ## CI on native runners
 
-`Core correctness` passed on the push of `04556dc`, the last commit before this record,
-with rustc 1.100.1: [run 51785621604](https://github.com/jeremienunez/tacosGPU/actions/runs/51785621604), six jobs. On x86-64 and on native ARM64 the
-oracle reproduced the 54 lines with the largest distances of the local run, its test
-passed, and the seven tests of `tests/attention.rs` passed. The runs of the commit that
-adds this record, and those of the pull request, are added to this section by the next
-commit, with their numbers.
+`Core correctness` passed for `f5ebccd` with rustc 1.100.1: [run 51788325038](https://github.com/jeremienunez/tacosGPU/actions/runs/51788325038) on the
+push and [run 51788412675](https://github.com/jeremienunez/tacosGPU/actions/runs/51788412675) on the pull request, six jobs each.
+
+| Job | Result |
+|---|---|
+| `test (ubuntu-24.04)`, x86-64 | the oracle reproduces the 54 lines of the fixture, with the largest distances of the local run, and its test passes; the oracles of the two earlier slices still match their 137 and 268 lines; registry (52 mapped, 12 future, 64), layout (108 files), ICM; C01 to C06 and the test of the fixture pass, with the 46 older mapped tests; release build and both smoke runs |
+| `test (ubuntu-24.04-arm)`, native ARM64 | the same steps and counts. The oracle, in Python on ARM64, writes the same 54 lines; the Rust tests find the same words |
+| `wasm-test` | the seven tests of `tests/attention.rs` pass as `wasm32-wasip1` under Node.js, with the other core tests |
+| `wasm-check` | the core compiles for `wasm32-unknown-unknown` |
+| `lint` | `cargo fmt --all --check`, then Clippy on every target with warnings as errors |
+| `minimum-rust` | the workspace tests with rustc 1.81.0, C01 to C06 included |
+
+The same file of expected words is found on x86-64, ARM64 and WASM32: that is the claim
+of the [attention page](../../../docs/ATTENTION.md), and these runs are its evidence.
+
+The three feature commits had passed the same six jobs before this record was written,
+on the push of `04556dc`: [run 51785621604](https://github.com/jeremienunez/tacosGPU/actions/runs/51785621604).
 
 ## Local environment
 
@@ -18,7 +30,7 @@ Linux 6.12 x86-64, commands pinned to 2 cores at low priority. rustc and cargo 1
 rustc 1.81.0 for the declared minimum version, Python 3.9.25, Node.js 26.15.1 for the
 WASI runner. Offline, locked dependencies.
 
-## Local results
+## Local results, on the tree of `f5ebccd`
 
 One run of 23 commands, all passed.
 

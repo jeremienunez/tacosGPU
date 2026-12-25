@@ -193,7 +193,18 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   validations of pull request 16 passed again there ([51773725607](https://github.com/jeremienunez/tacosGPU/actions/runs/51773725607), [51773730204](https://github.com/jeremienunez/tacosGPU/actions/runs/51773730204), and a
   full local run); the owner then merged the feature into `main` as `a8f4606`, CI green
   there ([51775021335](https://github.com/jeremienunez/tacosGPU/actions/runs/51775021335)).
-- [ ] Third slice: grouped-query attention (GQA).
+- [x] Third slice: grouped-query attention (GQA): the shape of the heads and the scale
+  of the scores, the shares of one head, and the attention of one token over the tokens
+  that it sees, with 16 heads of queries on 8 heads of keys and values as the pinned
+  model has. BDD C01–C06; [attention page](docs/ATTENTION.md);
+  [scope](icm/runs/s2-attention/01-scope.md). The expected 32-bit words come from a third Python
+  oracle that requires each word to be the one that the same operations give on
+  fractions; the same words are found on x86-64, ARM64 and WASM32. 88 deliberate faults
+  in the Rust code and the fixture, and 103 in the second writing, the exact checks and
+  the program: all caught. 16,466 right results at the edges: none refused by a check.
+  Evidence: [validation record](icm/runs/s2-attention/03-validation.md) and CI runs
+  [51788325038](https://github.com/jeremienunez/tacosGPU/actions/runs/51788325038), [51788412675](https://github.com/jeremienunez/tacosGPU/actions/runs/51788412675). Proposed as
+  [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18).
 
 ### After TG-004
 
