@@ -317,3 +317,24 @@ the 268 lines again and its test passes on x86-64 and on native ARM64;
 runs on a copy: CI holds the cases that they produced, not the series. The 9 parts said
 to be implied are shown on the values of the oracle, not proved for every float. The
 oracle still refuses the 115 plans above.
+
+## After the merge of the correction, 2026-12-25
+
+[Pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17) was merged into the feature branch as `d46cc55` at 10:54 UTC, on the
+owner's word. Its tree is the tree of `3539b2c`, the head that had been checked. The
+validations of pull request 16 were run again on `d46cc55`:
+
+| Check | Result |
+|---|---|
+| "Core correctness", push [51773725607](https://github.com/jeremienunez/tacosGPU/actions/runs/51773725607) and pull request [51773730204](https://github.com/jeremienunez/tacosGPU/actions/runs/51773730204) | six jobs passed in each |
+| `test (ubuntu-24.04)` and `test (ubuntu-24.04-arm)` | both oracles match on both, 137 and 268 lines, with the same largest distances; their tests pass; P01 to P07 pass |
+| `wasm-test`, `minimum-rust` | P01 to P07 pass as `wasm32-wasip1` under Node.js and with Rust 1.81.0 |
+| `lint`, `wasm-check` | passed |
+| local, one run at low priority on the owner's VM: the 21 commands of the section "Local results" | all passed; both oracles write their fixtures again; the smoke runs print `"equal":true` |
+
+The owner merged the feature into `main` as `a8f4606` at 11:05 UTC. The tree of `main`
+is the tree of `d46cc55`, and "Core correctness" passed on it with its six jobs:
+[run 51775021335](https://github.com/jeremienunez/tacosGPU/actions/runs/51775021335). For some minutes after the merge that run was not listed, so the
+workflow was also started by hand on `main`: [run 51775980700](https://github.com/jeremienunez/tacosGPU/actions/runs/51775980700), six jobs passed. In
+the log of the first, both oracles match on x86-64 and on native ARM64, and the nine
+tests of the positions pass on both.

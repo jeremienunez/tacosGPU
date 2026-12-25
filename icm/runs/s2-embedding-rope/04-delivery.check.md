@@ -24,3 +24,7 @@ top of `e11d5b7`: pass.
 - The failing run of the tests alone is kept with its number.
 - `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
   `python3 scripts/check_layout.py` and `git diff --check` pass.
+
+Merged, 2026-12-25: pull request 17 into the feature branch as `d46cc55`, then pull
+request 16 into `main` as `a8f4606`. The validations of pull request 16 passed again
+between the two, and CI passed on `main`. Recorded in the first commit of the next branch.

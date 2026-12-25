@@ -8,6 +8,122 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-25 — TG-004 third slice: correction of pull request 18
+
+- **Where** — [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19), branch `correction/tg-004-attention/pr-18`, cut from the
+  feature branch at `618ab92` and aimed at it. Not merged: merging is the owner's
+  decision.
+- **Why** — the owner reviewed [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18) at `618ab92`: one P2 and two P3. The test
+  of the mask of the reference added its exponentials with `sum()`, which keeps what
+  each addition loses from Python 3.12 on: `3f1fa01e` for `3f1fa01f` on the case of the
+  review, a difference that does not exist. The second writing rounded the size of a
+  head twice: scale `323504f3` for `323504f2` with 2^53 + 2^29 + 1 values. The page did
+  not say that the mask gives the words of the visible rows only for finite scores.
+- **Corrected as written** — `d03b207`: the exponentials added one by one. `8c8a40e`:
+  the size rounded once, on whole numbers. `5783332`: the paragraph of the
+  [attention page](docs/ATTENTION.md).
+- **Of the same kind** (commits of their own) — `3591d6e`: the sentence of the page in
+  the test, a hidden score of plus infinity whose shares are NaN under the mask.
+  `8c37580`: each part of the rounding on ten heads around 2^53 and up to 2^64 - 1, and
+  480 heads around half way. `208d17d`: the regression of the mask also under
+  `math.fsum`, so that it bites on every Python. `227831d`: the head of the review in
+  C01, on 64-bit machines. `6993a8d`: the page says that the size is rounded once.
+  `664f898`: CI prints the version of Python.
+- **Tests first** — `3987fc7`, pushed with `664f898` alone: [run 51798497248](https://github.com/jeremienunez/tacosGPU/actions/runs/51798497248) failed on
+  x86-64 and native ARM64, Python 3.12.3, at the test of the oracle, on the line of the
+  mask. The test stops at its first failure: the regression of the rounding fails with
+  Python 3.9.25 on the same commit, and with both Pythons once the first correction is
+  applied.
+- **Evidence** — "Core correctness" [51802533036](https://github.com/jeremienunez/tacosGPU/actions/runs/51802533036) and [51802952428](https://github.com/jeremienunez/tacosGPU/actions/runs/51802952428) on `227831d`, six jobs
+  each. 15 faults in the corrected Python code, run under Python 3.9.25 and 3.12.16: the
+  30 runs fail the test. `head as f64 as f32` in the crate fails C01. 52,289 sizes of a
+  head up to 64 bits: the exact check refused 918 from the second writing of `618ab92`
+  and refuses none now. The fixture, 54 lines, is written the same with both Pythons;
+  the crate's source did not change. 52 mapped tests, 12 planned, 64 in total. Details
+  in the [validation record](icm/runs/s2-attention/03-validation.md), section "Review of pull request 18".
+- **Why it was not seen** — the slice was written with Python 3.9, whose `sum()` adds
+  one by one, and none of the 6,247 values that CI compared with Python 3.12 differed.
+  The sweep of sizes drew them at random: two roundings give another float only past
+  2^53 and within one value of half way between two 32-bit floats. The Python oracles
+  and their tests are now run under both Pythons before a slice is proposed, and a
+  sweep holds the values next to half way.
+- **Left to the owner** — the second writing of the positions rounds the size of a head
+  the same way, in three places. It changes a plan only for a head past 2^54 values with
+  an extension, for which no table can be written and which its exact check already
+  refuses. Not changed here: it belongs to the slice merged through pull request 16.
+- **Limits** — the faults and the sizes are one-time local runs on copies: CI holds the
+  cases that they produced, not the series. The part of C01 on sizes past 2^53 runs on
+  64-bit machines only. As before: no model file, no value of the reference runtime, no
+  speed, no browser, no device.
+- **Next** — the owner reviews pull request 19. Once it is merged into the feature
+  branch, run the validations of pull request 18 again there.
+
+## 2026-12-25 — TG-004 third slice: the grouped-query attention
+
+- **Proposed** — [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18), branch `feature/tg-004-attention`, cut from `main`
+  at `a8f4606`. Not merged: merging is the owner's decision.
+- **Delta** — the core gains `GroupedAttention` in [attention/](crates/tacosgpu-core/src/attention/): the
+  shape that a model fixes about its heads and the scale of its scores, `write_shares`
+  for one head, `attend` for every head. No new error, no dependency, no `unsafe`, no
+  allocation. A third Python oracle of four files writes all of it again from the
+  [attention page](docs/ATTENTION.md) and records the expected 32-bit words in
+  [fixtures/attention/](fixtures/attention/README.md), 54 lines. CI runs it on both Linux runners.
+  Scenarios C01 to C06 in [attention.feature](features/attention.feature); 52 mapped tests, 12 planned,
+  64 in total.
+- **The model's heads** — 16 heads of queries read 8 heads of keys and values of 128
+  values, two by two and in order. The scale is `3db504f3`. A token sees the rows that
+  the caller gives; the mask of the reference runtime gives the same words.
+- **Evidence** — "Core correctness" [51788325038](https://github.com/jeremienunez/tacosGPU/actions/runs/51788325038) and [51788412675](https://github.com/jeremienunez/tacosGPU/actions/runs/51788412675) on `f5ebccd`, six
+  jobs each: C01 to C06 pass on x86-64, on native ARM64, as WASM32 under Node.js and with
+  Rust 1.81, and the oracle writes the same 54 lines on both Linux runners. The first
+  Rust run found every word with no change on either side. Details in the
+  [validation record](icm/runs/s2-attention/03-validation.md).
+- **Deliberate faults** — 88 in the Rust code and the fixture, one at a time: each makes
+  a scenario fail. 103 in the second writing, the exact checks and the program: each
+  makes the test of the oracle fail. With the fixture written again for the 40 of the
+  second writing: 16 stopped, 24 that change no line, none written with other lines.
+- **Right results at the edges** — 16,466 inputs given to the second writing, then to
+  the exact checks: none refused. Before that, the check refused the right scale of a
+  head of 17,236,289 values: it required 1.5 steps of every head, where the page states
+  it up to 16,777,216. Corrected; that head is in the fixture.
+- **Found on the way** — no case pinned the order of the additions (four added); the
+  root of the inverse gave the same scales (heads of 6 and 7 values added); no value
+  told the inverse of the sum of a softmax rounded twice from rounded once (one found by
+  a search over 8,589,934,592 pairs of scores, and added); two controls of the exact
+  checks were implied by a later one (removed, wrong values aimed at the ones that
+  remain); two shares can add up to 1.00000006, and a result then leaves the 32-bit
+  range (refused, in C06).
+- **Decisions left to the owner** — the scalar code of the reference runtime as the
+  definition, not the vector code of its builds; one token at a time, on rows that the
+  caller gives; `write_shares` public; every given value finite, also in a head that a
+  call does not read; no distance stated for the scale past 16,777,216 values; the
+  exponentials and the normalization keep the distance checks of the first slice.
+- **Limits** — no model file is read and no value of the reference runtime is compared;
+  no speed is measured; WASM32 runs under Node.js, not in a browser; the searches, the
+  edge inputs and the series of faults are one-time local runs.
+- **Next** — the owner reviews pull request 18. After its merge, scope TG-005: the
+  configuration of the pinned model and the block that puts these operators together.
+
+## 2026-12-25 — TG-004 second slice merged
+
+- **Merged** — [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17), the correction of the owner's review, into
+  `feature/tg-004-embedding-rope` as `d46cc55`, on the owner's word; then
+  [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16) into `main` as `a8f4606`, by the owner.
+- **Between the two** — the validations of pull request 16 were run again on `d46cc55`:
+  "Core correctness" [51773725607](https://github.com/jeremienunez/tacosGPU/actions/runs/51773725607) and [51773730204](https://github.com/jeremienunez/tacosGPU/actions/runs/51773730204), six jobs each, and one full
+  local run of 21 commands. P01 to P07 pass on x86-64, on native ARM64, as WASM32 and
+  with Rust 1.81; both oracles write the same lines on both Linux runners, 137 and 268.
+- **On `main`** — [51775021335](https://github.com/jeremienunez/tacosGPU/actions/runs/51775021335), six jobs passed. The tree is the tree that was
+  validated. That run was not listed for some minutes after the merge, so a second one
+  was started by hand: [51775980700](https://github.com/jeremienunez/tacosGPU/actions/runs/51775980700), six jobs passed too.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **Still the owner's** — with an extension and a base within 64 words of 1, the oracle
+  of the positions refuses the plan of its second writing on the pairs where the speed
+  changes. No table depends on them and no plan of the fixture is concerned.
+- **Next** — scope the third slice of TG-004 on `feature/tg-004-attention`: grouped-query
+  attention.
+
 ## 2026-12-25 — TG-004 second slice: correction of pull request 16
 
 - **Where** — [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17), branch `correction/tg-004-embedding-rope/pr-16`, cut from

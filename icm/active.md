@@ -1,18 +1,22 @@
 # Active work item
 
-run_id: s2-embedding-rope
+run_id: s2-attention
 
-- Task: TG-004 / S2 — reference inference, second slice: the embedding lookup and the rotary positions
-  (plan, table of one position, rotation), with their logarithm, sine and cosine.
-- Scope: [01-scope.md](runs/s2-embedding-rope/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s2-embedding-rope/01-scope.check.md).
-- Records: [implementation](runs/s2-embedding-rope/02-implementation.md), [validation](runs/s2-embedding-rope/03-validation.md),
-  [delivery](runs/s2-embedding-rope/04-delivery.md).
-- Branch `feature/tg-004-embedding-rope`, cut from `main` at `f041b0b`, proposed as
-  [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16). Not merged: merging is the owner's decision.
-- Correction after the owner's review: branch `correction/tg-004-embedding-rope/pr-16`,
-  [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17) into the feature branch. Not merged.
-- Previous item: TG-004 first slice, run [s2-row-operators](runs/s2-row-operators/04-delivery.md),
+- Task: TG-004 / S2 — reference inference, third slice: grouped-query attention, the shares of one
+  head and the values that they mix, for one token over the tokens that it sees.
+- Scope: [01-scope.md](runs/s2-attention/01-scope.md).
+- Scope gate: [01-scope.check.md](runs/s2-attention/01-scope.check.md).
+- Records: [implementation](runs/s2-attention/02-implementation.md), [validation](runs/s2-attention/03-validation.md),
+  [delivery](runs/s2-attention/04-delivery.md).
+- Branch `feature/tg-004-attention`, cut from `main` at `a8f4606`, proposed as
+  [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18). Not merged: merging is the owner's decision.
+- Owner's review of pull request 18, 2026-12-25: one P2 and two P3, corrected on
+  `correction/tg-004-attention/pr-18`, proposed as [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19) into the feature
+  branch. Not merged. After its merge, the validations of pull request 18 run again.
+- Previous item: TG-004 second slice, run [s2-embedding-rope](runs/s2-embedding-rope/04-delivery.md),
+  merged into `main` as `a8f4606` through [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16),
+  with its correction [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17).
+- Before it: TG-004 first slice, run [s2-row-operators](runs/s2-row-operators/04-delivery.md),
   merged into `main` as `f041b0b` through [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14),
   with its correction [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15).
 - Before it: TG-003 second slice, run [s0-edge-study-layout](runs/s0-edge-study-layout/04-delivery.md),

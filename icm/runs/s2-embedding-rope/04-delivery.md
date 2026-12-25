@@ -90,8 +90,18 @@ it cannot judge such a plan. Neither is done here.
 After the merge of the correction, the validations of pull request 16 run again on the
 feature branch before any merge into `main`.
 
+## Merged, 2026-12-25
+
+- [Pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17) into the feature branch: merge commit `d46cc55`, on the owner's word.
+  The validations of pull request 16 passed again there: [validation record](03-validation.md),
+  section "After the merge of the correction".
+- [Pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16) into `main`: merge commit `a8f4606`, by the owner, without a remark.
+  CI on `main`: [run 51775021335](https://github.com/jeremienunez/tacosGPU/actions/runs/51775021335), six jobs passed.
+
+The decision listed for the owner stays as delivered: what the oracle should require of
+the pairs where the speed changes, for a base next to 1 with an extension.
+
 ## Next action
 
-The owner reviews pull request 17. Once it is merged into the feature branch, run the
-validations of pull request 16 again there. The third slice of TG-004, grouped-query
-attention on `feature/tg-004-attention`, follows the merge of pull request 16.
+Scope the third slice of TG-004 on `feature/tg-004-attention`: grouped-query attention,
+with expected words from an independent oracle as for the two slices before it.

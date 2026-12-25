@@ -6,9 +6,11 @@
 //! reference path on one row of values; `sqrt_f32` and `exp_f32` serve them.
 //! `embedding_f32` reads the rows of tokens; `RotaryPositions` writes the table of a
 //! position and `rope_f32` rotates by it; `ln_f32`, `sin_f32` and `cos_f32` serve them.
+//! `GroupedAttention` gives what one token takes from the tokens that it sees.
 #![no_std]
 #![forbid(unsafe_code)]
 
+mod attention;
 mod elementary;
 mod gguf;
 mod matrix;
@@ -16,6 +18,7 @@ mod memory;
 mod operators;
 mod positions;
 mod q1;
+pub use attention::GroupedAttention;
 pub use elementary::{cos_f32, exp_f32, ln_f32, sin_f32, sqrt_f32};
 pub use gguf::{
     Gguf, GgufArray, GgufError, GgufLimits, GgufMetadata, GgufStrings, GgufTensor, GgufTensorType,

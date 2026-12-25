@@ -180,16 +180,41 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   code: 93 caught, 10 that change no result on any 32-bit float. 71 faults in the second
   writing: 67 stopped by the oracle, 4 that change no line. Evidence:
   [validation record](icm/runs/s2-embedding-rope/03-validation.md) and CI runs [51680740352](https://github.com/jeremienunez/tacosGPU/actions/runs/51680740352),
-  [51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878). Proposed as [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16); not merged.
+  [51680842878](https://github.com/jeremienunez/tacosGPU/actions/runs/51680842878). Proposed as [pull request 16](https://github.com/jeremienunez/tacosGPU/pull/16).
 - [x] Owner's review of pull request 16: the exact check of the plan refused a step
   between pairs of exactly 1, the right one for a base one word over 1 and a head of 8;
   P07 tried a result out of the 32-bit range in the first value of a pair only. Tests
   first, red in [run 51766377252](https://github.com/jeremienunez/tacosGPU/actions/runs/51766377252); corrected as written on
   `correction/tg-004-embedding-rope/pr-16`, with three additions of the same kind in
   commits of their own; proposed as [correction pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17), green in
-  [run 51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152). Not merged. Left to the owner: with an extension and a base
+  [run 51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152). Left to the owner: with an extension and a base
   within 64 words of 1, the oracle still refuses the plan on its pairs.
-- [ ] Third slice: grouped-query attention (GQA).
+- [x] Correction merged into the feature branch as `d46cc55` on the owner's word; the
+  validations of pull request 16 passed again there ([51773725607](https://github.com/jeremienunez/tacosGPU/actions/runs/51773725607), [51773730204](https://github.com/jeremienunez/tacosGPU/actions/runs/51773730204), and a
+  full local run); the owner then merged the feature into `main` as `a8f4606`, CI green
+  there ([51775021335](https://github.com/jeremienunez/tacosGPU/actions/runs/51775021335)).
+- [x] Third slice: grouped-query attention (GQA): the shape of the heads and the scale
+  of the scores, the shares of one head, and the attention of one token over the tokens
+  that it sees, with 16 heads of queries on 8 heads of keys and values as the pinned
+  model has. BDD C01–C06; [attention page](docs/ATTENTION.md);
+  [scope](icm/runs/s2-attention/01-scope.md). The expected 32-bit words come from a third Python
+  oracle that requires each word to be the one that the same operations give on
+  fractions; the same words are found on x86-64, ARM64 and WASM32. 88 deliberate faults
+  in the Rust code and the fixture, and 103 in the second writing, the exact checks and
+  the program: all caught. 16,466 right results at the edges: none refused by a check.
+  Evidence: [validation record](icm/runs/s2-attention/03-validation.md) and CI runs
+  [51788325038](https://github.com/jeremienunez/tacosGPU/actions/runs/51788325038), [51788412675](https://github.com/jeremienunez/tacosGPU/actions/runs/51788412675). Proposed as
+  [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18).
+- [x] Owner's review of pull request 18: the test of the mask of the reference added
+  its exponentials with `sum()`, which adds another way from Python 3.12 on (`3f1fa01e`
+  for `3f1fa01f` on the case of the review); the second writing rounded the size of a
+  head twice (scale `323504f3` for `323504f2` with 2^53 + 2^29 + 1 values); the page did
+  not say that the mask supposes finite scores. Tests first, red in
+  [run 51798497248](https://github.com/jeremienunez/tacosGPU/actions/runs/51798497248); corrected as written on `correction/tg-004-attention/pr-18`,
+  with additions of the same kind in commits of their own; proposed as
+  [correction pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19), green in [run 51802952428](https://github.com/jeremienunez/tacosGPU/actions/runs/51802952428). Left to the
+  owner: the same rounding in the second writing of the positions, which changes nothing
+  that is written or read.
 
 ### After TG-004
 
