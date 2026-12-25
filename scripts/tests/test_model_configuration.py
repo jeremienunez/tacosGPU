@@ -8,6 +8,7 @@ its list of tokens and in its header line: a manifest that describes a file that
 reader of the engine refuses must give no record. The last cases give the exact checks of
 the two plans a wrong word.
 """
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -323,6 +324,33 @@ def refusal(path, text):
     return None
 
 
+def read_while_replaced(path, first, second):
+    """What the script answers, and how many times it opens the manifest, when the file is
+    replaced as soon as it is opened: the first opening still reads the first text, a later
+    one would read the second. The lines, or the refusal."""
+    path.write_text(first, encoding="utf-8")
+    other = path.with_name("replacement.tsv")
+    other.write_text(second, encoding="utf-8")
+    opened, real = [], Path.open
+
+    def counted(self, *arguments, **named):
+        stream = real(self, *arguments, **named)
+        if self == path:
+            opened.append(arguments)
+            if len(opened) == 1:
+                os.replace(other, path)
+        return stream
+
+    Path.open = counted
+    try:
+        answer = model_configuration.lines(path)
+    except SystemExit as refused:
+        answer = str(refused.code)
+    finally:
+        Path.open = real
+    return answer, len(opened)
+
+
 def aligned_and_not(path):
     """Each of the 216 models is accepted. Each one with one row moved off a multiple of
     128, every size of the manifest following, is refused by naming the first such row:
@@ -511,6 +539,24 @@ with TemporaryDirectory() as temporary:
     at_the_limit = run("--manifest", manifest, "--write", record)
     if at_the_limit.returncode != 0 or "\thead=256\t" not in record.read_text(encoding="utf-8"):
         problems.append(f"a head of 256 values: {at_the_limit.stderr.strip()}")
+    # A manifest replaced between two readings. Each version alone is refused: the first
+    # states version 2, the second gives 1,020 bytes to a gain of 256 values. The lines of
+    # the first under the header of the second would be the small model. The script opens
+    # the file once: what it answers is what it answers of the first version.
+    version_2 = altered(SMALL_TEXT, [("version=3", "version=2")])
+    short_gain = altered(SMALL_TEXT, [(GAINS, GAINS.replace("\t1024\t", "\t1020\t"))])
+    must_refuse("version 2, alone", version_2, "header: version is not 3", "--check", SMALL)
+    must_refuse("a gain of 1,020 bytes, alone", short_gain, "output_norm.weight: invalid byte count",
+                "--check", SMALL)
+    small_record = [line for line in SMALL.read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+    for what, first, second, expected in (
+            ("version 2 replaced by a gain of 1,020 bytes", version_2, short_gain,
+             "model_configuration.py: header: version is not 3"),
+            ("the small manifest replaced by itself", SMALL_TEXT, SMALL_TEXT, small_record)):
+        answer, opened = read_while_replaced(manifest, first, second)
+        if answer != expected or opened != 1:
+            found = "the record of the small model" if answer == small_record else answer
+            problems.append(f"{what}: opened {opened} times, answered: {found}")
     swept, unaligned = aligned_and_not(manifest)
     assert not problems + unaligned, "\n".join([f"{len(problems + unaligned)} problems"] + problems + unaligned)
 
@@ -529,4 +575,5 @@ print(f"model_configuration.py: both records reproduced; {len(incoherent)} incoh
       f"{len(header_cases())} wrong headers refused, {len(TOKENS_ACCEPTED)} lists at an edge and one "
       f"more pair that the header counts read; {swept} aligned models accepted, "
       f"each refused with one row off a multiple of 128; {len(LONG_HEADS)} heads over the limit of "
-      f"the script refused, a head at the limit written.")
+      f"the script refused, a head at the limit written; a manifest replaced once opened "
+      f"answered as its first version, each manifest opened once.")
