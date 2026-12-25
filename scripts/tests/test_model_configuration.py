@@ -464,6 +464,8 @@ with TemporaryDirectory() as temporary:
         found = refusal(manifest, small(heads=heads, kv_heads=1, head=head))
         if found != too_long:
             problems.append(f"a head of {head} values: {found}")
+            # A head that is not refused is computed, and the longer ones take minutes: stop here.
+            break
     manifest.write_text(small(heads=1, kv_heads=1, head=256), encoding="utf-8")
     at_the_limit = run("--manifest", manifest, "--write", record)
     if at_the_limit.returncode != 0 or "\thead=256\t" not in record.read_text(encoding="utf-8"):
