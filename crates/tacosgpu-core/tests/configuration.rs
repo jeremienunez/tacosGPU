@@ -347,6 +347,16 @@ fn bdd_r03_keys_refused() {
         d.pairs.insert(3, ("prism.hadamard.version".into(), u32_value(1)));
         d.set("qwen3.vocab_size", u32_value(5));
     });
+    // The first one in the file, which is not the first one by name.
+    refused(R::UnknownKey { pair: 3 }, |d| {
+        d.pairs.insert(3, ("qwen3.vocab_size".into(), u32_value(5)));
+        d.set("prism.hadamard.version", u32_value(1));
+    });
+    refused(R::UnknownKey { pair: pairs - 1 }, |d| {
+        d.pairs.insert(pairs - 1, ("qwen3.z".into(), u32_value(5)));
+        d.set("prism.a", u32_value(1));
+        d.set("qwen3.a", u32_value(1));
+    });
 
     // Et deux clés qui se contredisent sont nommées toutes les deux
     let lengths = R::KeysDisagree(KEY_LENGTH, VALUE_LENGTH);
