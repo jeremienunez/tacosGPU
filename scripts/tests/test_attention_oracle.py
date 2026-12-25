@@ -327,6 +327,32 @@ assert refuses(exact.check_scale, far._replace(scale=f32.from_bits(word(far.scal
 # then falls to 2^53, where one rounding gives 2^53 + 2^30 and the scale 323504f2.
 twice = mirror.plan(1, 1, 2 ** 53 + 2 ** 29 + 1)
 assert word(twice.scale) == 0x323504F2 and exact.check_scale(twice) is None
+# Each part of that rounding. The sizes 2^53, 2^53 + 2^30 and 2^53 + 2^31 are neighbouring
+# 32-bit floats and have three scales. Half way between two of them a size falls to the
+# one whose last bit is zero, under it or over it; one value less or more decides. So does
+# the largest size of a 64-bit machine. Three of these heads get another word when the
+# size is rounded twice: the test tells the two ways apart, in both directions.
+other_twice = (2 ** 53 + 2 ** 29 + 1, 2 ** 53 + 3 * 2 ** 29 - 1, 2 ** 64 - 2 ** 39 - 1)
+for head, scale in ((2 ** 53, 0x323504F3), (2 ** 53 + 2 ** 29 - 1, 0x323504F3), (2 ** 53 + 2 ** 29, 0x323504F3),
+                    (2 ** 53 + 2 ** 29 + 1, 0x323504F2), (2 ** 53 + 2 ** 30, 0x323504F2),
+                    (2 ** 53 + 3 * 2 ** 29 - 1, 0x323504F2), (2 ** 53 + 3 * 2 ** 29, 0x323504F1),
+                    (2 ** 53 + 2 ** 31, 0x323504F1), (2 ** 64 - 2 ** 39 - 1, 0x2F800001), (2 ** 64 - 1, 0x2F800000)):
+    shape = mirror.plan(1, 1, head)
+    assert word(shape.scale) == scale and exact.check_scale(shape) is None, head
+    for by in (1, -1):
+        assert refuses(exact.check_scale, shape._replace(scale=f32.from_bits(scale + by))), head
+    rounded_twice = f32.div(1.0, operator_mirror.sqrt_f32(f32.to_f32(float(head))))
+    assert (word(rounded_twice) != scale) == (head in other_twice), head
+# And around a tie for every count of bits that a size past 2^24 can have on a 64-bit
+# machine: the exact check, which rounds the size on fractions, accepts each scale.
+swept = 0
+for count in range(25, 65):
+    step = 1 << (count - 24)
+    for low in (1 << 23, (1 << 23) + 1, (1 << 24) - 2, (1 << 24) - 1):
+        for head in (low * step + step // 2 + by for by in (-1, 0, 1)):
+            assert (exact.check_scale(mirror.plan(1, 1, head)) is None) == (head > 2 ** 24), head
+            swept += 1
+assert swept == 480
 # Its stated distance is enforced too: with none allowed, only an exact scale passes.
 stated = exact.SCALE_STEPS
 try:
