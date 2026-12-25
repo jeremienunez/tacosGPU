@@ -57,8 +57,41 @@ faults in the second writing, the oracle stops 67 and 4 change no line.
 - Not covered: a model file, the reference runtime on real activations, speed, a
   browser, a device. See the limits of the [validation record](03-validation.md).
 
+## Correction of pull request 16
+
+The owner's review of `ca12db9` asked for two corrections before merging, both P3. They
+are on `correction/tg-004-embedding-rope/pr-16`, cut from the feature at `ca12db9`,
+proposed as [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17) into the feature branch. Not merged:
+merging is the owner's decision.
+
+| Commit | Content |
+|---|---|
+| `0754e44` | regression tests for the two points of the review; red in [run 51766377252](https://github.com/jeremienunez/tacosGPU/actions/runs/51766377252) |
+| `3db4b8c` | the exact check of the plan accepts a step of exactly 1: the correction of the review, as written |
+| `1638cf4` | of the same kind: a second result out of range in the last pair of the second row |
+| `ed95faa` | of the same kind: the plan whose step is exactly 1, in P03 and in the test of the second writing |
+| `3ffe10b` | the positions page: the accepted step of 1, and one limit more |
+| `e11d5b7` | of the same kind: three parts of the exact checks that had no test |
+
+The commit after `e11d5b7` carries these records.
+
+Evidence: [validation record](03-validation.md), section "Review of pull request 16". The six
+jobs of "Core correctness" passed on `e11d5b7` in runs [51771092396](https://github.com/jeremienunez/tacosGPU/actions/runs/51771092396) and [51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152).
+
+One decision of this correction is left to the owner. With an extension and a base
+within 64 words of 1, the oracle still refuses the plan of the second writing: a pair
+where the speed changes, counted in millions, is not the whole number of exact
+arithmetic. The plan of the review is therefore accepted without an extension and
+refused with one. No table depends on the pair that differs, and no plan of the
+fixture is concerned. Two ways are open: the check requires of such a pair the word
+that the same operations give on fractions, as it does for the angles; or it says that
+it cannot judge such a plan. Neither is done here.
+
+After the merge of the correction, the validations of pull request 16 run again on the
+feature branch before any merge into `main`.
+
 ## Next action
 
-The owner reviews pull request 16. After its merge, scope the third slice of TG-004 on
-`feature/tg-004-attention`: grouped-query attention, with the operators and the
-positions of the two first slices.
+The owner reviews pull request 17. Once it is merged into the feature branch, run the
+validations of pull request 16 again there. The third slice of TG-004, grouped-query
+attention on `feature/tg-004-attention`, follows the merge of pull request 16.

@@ -48,7 +48,8 @@ def check_plan(head, freq_base, scaling, rotary):
     exponent = Fraction(nearest_f32(Fraction(-2) / Fraction(nearest_f32(Fraction(head)))))
     power = exact_power(Fraction(freq_base), exponent)
     step_distance = steps(rotary.theta_scale, power)
-    require(0.0 < rotary.theta_scale < 1.0 and step_distance < THETA_SCALE_STEPS,
+    # A base just over 1 gives a power that rounds to exactly 1: that step is a right one.
+    require(0.0 < rotary.theta_scale <= 1.0 and step_distance < THETA_SCALE_STEPS,
             f"plan: step {rotary.theta_scale!r} is {float(step_distance)} steps away")
     same_word("plan: step, the float nearest to the exact power", rotary.theta_scale, nearest_f32(power))
     if scaling is None:

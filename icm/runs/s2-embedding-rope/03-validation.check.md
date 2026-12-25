@@ -30,3 +30,22 @@ that are not the nearest float are named.
 
 Not shown by this stage, and not claimed: any result on a model file, any agreement with
 the reference runtime on real activations, any speed, any browser or device.
+
+Review of pull request 16, 2026-12-25, commit `e11d5b7` of [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17): pass.
+
+- The tests came first and failed: [run 51766377252](https://github.com/jeremienunez/tacosGPU/actions/runs/51766377252) on `0754e44`, red on x86-64 and on
+  native ARM64 at the test of the oracle. The case of the rotation passes on the
+  reviewed code: a deliberate fault passes the earlier tests and fails it.
+- Runs [51771092396](https://github.com/jeremienunez/tacosGPU/actions/runs/51771092396) and [51771101152](https://github.com/jeremienunez/tacosGPU/actions/runs/51771101152) passed on `e11d5b7`, six jobs each. The oracle writes
+  the same 268 lines on both Linux runners; P01 to P07 pass on the three architectures
+  and with Rust 1.81.
+- Both points of the review are corrected as written. Of 53 single parts removed from
+  the compound controls of the Rust code, of the second writing and of the exact
+  checks, 43 now fail a test. The 10 others change nothing that was tried: 9 are
+  implied by the comparison of words that follows them, on 1,989 wrong values, and one
+  is a NaN that comes out a NaN either way.
+- Said, and not corrected: with an extension and a base within 64 words of 1 the oracle
+  still refuses the plan on its pairs, 115 plans of 495 tried. The decision is the
+  owner's.
+- The fixture, 268 lines, and the source of the crate are unchanged.
+- Evidence and limits: [validation record](03-validation.md), section "Review of pull request 16".

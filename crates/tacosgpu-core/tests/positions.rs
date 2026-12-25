@@ -134,6 +134,14 @@ fn bdd_p03_position_tables() {
     // its table is that of 16777216.
     assert_eq!(table(&rotary, 16_777_217), table(&rotary, 16_777_216));
     assert_ne!(table(&rotary, 16_777_218), table(&rotary, 16_777_216));
+    // A base one word over 1 with a head of 8: the step between pairs rounds
+    // to exactly 1, so every pair has the angle of the position. At position
+    // 1 that is the cosine and the sine of 1.
+    let flat = RotaryPositions::new(8, f32::from_bits(0x3F80_0001), RotaryScaling::None).unwrap();
+    let words: Vec<u32> = table(&flat, 1).iter().map(|entry| entry.to_bits()).collect();
+    assert_eq!(words, [0x3F0A_5140, 0x3F57_6AA4].repeat(4));
+    let far = table(&flat, 32_767);
+    assert!(far.chunks_exact(2).all(|pair| pair == &far[..2]));
 }
 
 #[test]
@@ -330,8 +338,15 @@ fn bdd_p07_refusals() {
         refused(&[1.0, 2.0, 3.0, bad], |v| rope_f32(v, &[0.6, 0.8, bad, 0.0]), Error::InvalidScale);
     }
     // A result that leaves the 32-bit range: the values are to be discarded.
+    // The first result of a pair alone, here in the last pair.
     let mut large = [1.0, f32::MAX, 1.0, f32::MAX];
     assert_eq!(rope_f32(&mut large, &[1.0, 1.0, 1.0, -1.0]), Err(Error::NonFiniteOutput));
+    // The second result of a pair alone: the first one is 0.
+    let mut values = [f32::MAX; 2];
+    assert_eq!(rope_f32(&mut values, &[1.0, 1.0]), Err(Error::NonFiniteOutput));
+    // The same after results that fit: in the last pair of the second row.
+    let mut late = [1.0, 1.0, 1.0, 1.0, 1.0, f32::MAX, 1.0, f32::MAX];
+    assert_eq!(rope_f32(&mut late, &[1.0; 4]), Err(Error::NonFiniteOutput));
 
     // An embedding lookup: lengths first, then the tokens.
     let bytes = payload(lines("embedding")[0][3]);

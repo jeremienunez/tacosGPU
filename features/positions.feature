@@ -31,6 +31,7 @@ Fonctionnalité: Lecture des embeddings et positions rotatives
     Et à la position 0 chaque paire vaut l'amplitude et un zéro positif ; sans extension l'amplitude vaut 1
     Et une ligne qui n'a pas la longueur d'une tête est refusée sans être modifiée
     Et une position est d'abord arrondie à un nombre 32 bits : la table de la position 16 777 217 est celle de la position 16 777 216
+    Et pour une base à un mot au-dessus de 1 et une tête de 8, le pas entre paires vaut exactement 1 : toutes les paires ont l'angle de la position
 
   @implemented @bdd_p04_pinned_model_table
   Scénario: Table du modèle épinglé, avec son extension YaRN
@@ -66,5 +67,5 @@ Fonctionnalité: Lecture des embeddings et positions rotatives
     Et le plus grand facteur accepté donne des tables de nombres finis
     Et une rotation est refusée pour des longueurs incohérentes (InvalidLength), puis une table non finie (InvalidScale), puis une valeur non finie (NonFiniteInput), sans rien écrire
     Et l'entrée ou la valeur fautive est placée après des valeurs valides, dans la dernière paire ou la deuxième ligne
-    Et un résultat qui sort des nombres 32 bits donne NonFiniteOutput
+    Et un résultat qui sort des nombres 32 bits donne NonFiniteOutput, que ce soit le premier d'une paire seul ou le second seul, y compris dans la dernière paire de la deuxième ligne
     Et une lecture est refusée sans rien écrire pour aucun jeton ou une sortie de mauvaise longueur (InvalidLength), puis pour un jeton hors de la table (RowOutOfRange), même placé après des jetons valides

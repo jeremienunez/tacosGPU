@@ -218,7 +218,9 @@ On the values that it compares, the oracle requires more than a distance: the wo
 
 - Each logarithm, sine and cosine must be the 32-bit float nearest to the exact value.
   So must the sine and the cosine of every angle of every table.
-- The step between pairs must be the float nearest to the exact power.
+- The step between pairs must be the float nearest to the exact power. For a base one
+  word over 1 and a head of 8 that float is 1 itself: the plan is accepted, and every
+  pair then has the angle of the position.
 - The magnitude must be the word that its three steps give on fractions.
 
 A second writing that is one word off on any of these is stopped before the fixture is
@@ -318,6 +320,13 @@ cargo test --locked --offline -p tacosgpu-core --test positions
   when needed.
 - The sine and the cosine each run their two sums, and the quarter turns are counted on
   whole numbers of 128 digits. That is slow, on purpose simple, and not measured.
+- With an extension and a base so close to 1 that the pairs where the speed changes are
+  counted in millions, the oracle refuses the plan: computed in `f32` as above, a pair
+  differs by a few units from the whole number that exact arithmetic gives, which the
+  oracle requires. That was seen for bases up to 1.0000076. In every plan where it was
+  seen the pair that differs is past the last pair of the head or under 0, where its
+  value changes no table. No plan of the fixture is one of them: with an extension its
+  bases are 2 and more.
 - Some choices are margins that no test can see. A complete pass over the positive
   32-bit floats, made once and written in the
   [validation record](../icm/runs/s2-embedding-rope/03-validation.md), found no result that changes

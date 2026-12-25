@@ -211,6 +211,58 @@ removed from the list.
   accepted gives finite tables; a table of an odd length is refused even when the
   values are whole rows of it.
 
+## Review of pull request 16
+
+The owner reviewed the slice at `ca12db9` and asked for two corrections before merging,
+both P3. They are on `correction/tg-004-embedding-rope/pr-16`, cut from the feature at
+that commit, proposed as [pull request 17](https://github.com/jeremienunez/tacosGPU/pull/17).
+
+- **The oracle refused a right step.** The exact check of the plan required a step
+  between pairs strictly under 1. For a base one word over 1 and a head of 8 the exact
+  power is 0.49999996 step under 1, the float nearest to it is 1, and the second
+  writing gives 1: the check stopped on "plan: step 1.0 is 0.49999996274710035 steps
+  away". The range is now `0 < step <= 1`, as the review gives it. The comparison of
+  words that follows is unchanged: for that plan the float under 1 and the float over
+  1 are still refused. One line of [position_exact_rotary.py](../../../scripts/position_exact_rotary.py).
+- **A result out of range was tried in the first value of a pair only.** P07 and the
+  test of the second writing had one case, where `x0 cos - x1 sin` leaves the 32-bit
+  range and `x0 sin + x1 cos` is 0. With the control of the second result removed,
+  every test passed, in the Rust code and in the second writing. The case of the
+  review is added to both tests: two values of the largest float and a table of
+  `1, 1`, where the first result is 0 and the second leaves the range.
+
+Three additions of the same kind, each in a commit of its own:
+
+- **The result out of range, late.** Both cases above are in a single row, and a
+  control that looked at the first row only passed every test in both writings. One
+  case more in both tests: the second result alone, after results that fit, in the
+  last pair of the second row.
+- **The plan of the review, in the Rust tests.** No test of the Rust code built a plan
+  whose step is exactly 1: a step that came out as the float under 1 for that plan
+  passed every test. P03 now writes its table. At position 1 every pair is the cosine
+  and the sine of 1, `3f0a5140` and `3f576aa4`; at position 32767 every pair is the
+  first one. The test of the second writing requires the same words from its own
+  table, so the two writings are compared on this plan without a new line in the
+  fixture.
+- **The exact checks themselves.** Three parts of their compound requirements could be
+  removed without a failing test: that a rotated result is finite, which alone refuses
+  a result out of range, since exact arithmetic gives that same infinity; that the
+  entries of a table are within their stated distance; that its angles are within
+  their stated allowance. Each now has its test.
+
+The source of the crate and the fixture, 268 lines, are unchanged.
+
+**Found and left as it is.** With an extension and a base within 64 words of 1, the
+exact check still refuses the plan of the second writing, for another reason. The
+pairs where the speed changes are counted in millions there. Computed in `f32` as the
+[positions page](../../../docs/POSITIONS.md) defines them, they differ by a few units from the whole
+numbers of exact arithmetic, which the check requires. In every plan where this was
+seen, the pair that differs is past the last pair of the head or under 0, where its
+value changes no table. So the plan of the review is accepted without an extension and
+refused with one. What the check should require of such pairs is a choice, left to the
+owner; the page states it in its limits. Figures in the
+[validation record](03-validation.md), section "Review of pull request 16".
+
 ## Commands
 
 ```sh
