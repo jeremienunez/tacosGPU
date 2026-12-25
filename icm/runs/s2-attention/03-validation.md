@@ -197,3 +197,117 @@ three words for it, `3f1fa01e`, `3ec0bfbf` and `33c8c1c7`; one rounding would gi
 - No speed is measured.
 - The searches, the edge inputs and the series of faults are one-time local runs. CI
   repeats none of them; it holds the values and the cases that they produced.
+
+## Review of pull request 18, `3987fc7` to `6993a8d`
+
+The owner's review of `618ab92` named three points, one P2 and two P3. The two faults
+were reproduced first, on the tree of that commit.
+
+**Reproduced.**
+
+- The case of the review: one head of one value, a query of 1, five keys of words
+  `00000000`, `bf012cb6`, `c17b68f2`, `c1f230d8`, `c1f2373e`, values 1, 0, 0, 0, 0. The
+  second writing gives `3f1fa01f`, and the exact check accepts it. The test's writing
+  with the mask gives `3f1fa01e` with Python 3.12.16 and `3f1fa01f` with Python 3.9.25.
+  The 64-bit sum of the five exponentials is 1.6037541339009918 added one by one and
+  1.603754133900992 with the `sum()` of Python 3.12.
+- A head of 2^53 + 2^29 + 1 values: the second writing gives the scale `323504f3` with
+  both Pythons, and the exact check stops on "scale: 1.053671194739536e-08 is not
+  1.0536711059216941e-08". The oracle could not have written that scale in a fixture.
+
+**Tests first.** `3987fc7` holds the two regression tests alone, and `664f898` prints the
+version of Python in the test job. [Run 51798497248](https://github.com/jeremienunez/tacosGPU/actions/runs/51798497248) on them failed on both Linux
+runners, with Python 3.12.3, at the test of the oracle, on
+`assert words(attend_with_a_mask(one_value, [1.0], five, kept, 5)) == [0x3F1FA01F]`.
+`lint`, `wasm-check`, `wasm-test` and `minimum-rust` passed there. The test stops at its
+first failure, so that run does not show the regression of the rounding. Locally:
+
+| Tree | Python 3.9.25 | Python 3.12.16 |
+|---|---|---|
+| `3987fc7`, tests alone | fails, the scale of the head of the review | fails, the word under the mask |
+| `d03b207`, first correction | fails, the scale of the head of the review | fails, the scale of the head of the review |
+| `8c8a40e`, second correction | passes | passes |
+
+**The fixture.** Written again at `8c8a40e` with Python 3.9.25 and with Python 3.12.16:
+54 lines both times, with the SHA-256 of the committed file,
+`5473aa3e22570793750ff9e9b5bedd0468e607395162232a0cc1a0859406453d`.
+
+**Faults in the corrected code.** One at a time on a copy of `scripts/` and `fixtures/`,
+judged by the whole test of the oracle, run with Python 3.9.25 and with Python 3.12.16.
+
+| Fault | Stops the test at | Stops `--check` of the oracle |
+|---|---|---|
+| the size rounded twice, as before | the regression of the review | no |
+| the size cut and not rounded | the regression of the review | no |
+| the size rounded up | the scale of 17,236,289 values | yes |
+| half way always up | the scale of 17,236,289 values | yes |
+| half way always down | the ten heads of `8c37580`, at 2^53 + 3 × 2^29 | no |
+| the division in 64-bit floats | the regression of the review | no |
+| 25 bits kept | the scale of 17,236,289 values | yes |
+| 23 bits kept | the regression of the review | no |
+| a step of 2 at least | the exact scales of the heads of 4^k values | yes |
+| no step for a small head | the same line, with an error of Python | yes |
+| the size not multiplied back | the scale of 16,777,216 values, in the oracle | yes |
+| the size not rounded at all | the scale of 17,236,289 values | yes |
+| the mask: `sum(powers)` back | Python 3.12: the regression of the review; Python 3.9: the same case under `math.fsum` | no |
+| the mask: `math.fsum(powers)` | the regression of the review | no |
+| the mask: added from the last | the regression of the review | no |
+
+The 30 runs fail the test. Seven faults of the rounding change the scale of a recorded
+head and stop the oracle too; five change no recorded line, and only the tests see
+them. One fault in the crate, `head as f64 as f32` in `heads.rs`, on a copy with its own
+build folder: `bdd_c01_score_scale` fails, with `323504f3` where `323504f2` is required.
+
+**Sizes of a head up to 64 bits.** 52,289 sizes given to the second writing, then to the
+exact check of the scale: 1 to 4096; the 4,097 sizes from 2^24 - 2048 to 2^24 + 2048; for
+each count of bits from 25 to 64, 200 drawn sizes, 200 half way between two 32-bit
+floats, 200 one over, 200 one under, and 200 that are 32-bit floats; the last 4,096
+sizes under 2^64.
+
+| | second writing of `618ab92` | corrected |
+|---|---|---|
+| accepted | 51,371 | 52,289 |
+| refused | 918 | 0 |
+
+The 918 are 458 sizes one over half way and 460 one under, all of 54 to 64 bits. No
+drawn size and no size half way is among them: this is why the sweep of the slice,
+which drew 2,001 sizes past 16,777,216, did not see it.
+
+**A hidden score that is not finite.** With the largest 32-bit float as query and as
+hidden key, in one head of one value: the hidden score is plus infinity, the masked
+score is NaN, both shares of the test's writing with the mask are NaN, and the second
+writing gives the visible token a share of exactly 1. With a hidden key whose score is
+finite, the shares are `3f800000` and 0. The test of the oracle asserts each.
+
+**The positions, looked at and not changed.** 319 even sizes past 2^54 whose two
+roundings give another float than one, with three bases and, for each, no extension and
+two extensions: 2,871 plans from the second writing of the positions as it is, and with
+its sizes rounded once. The 957 plans without an extension have the same words; the
+1,914 with an extension differ in the two pairs where the speed changes. In a second
+run on 720 plans of such sizes, the exact check of the positions accepts the 240 without
+an extension and stops on the 480 with one, on "plan: pairs", the reason recorded in
+the review of pull request 16.
+
+**Local run, on the tree of `227831d`.** 29 commands pass, run once, on two cores at
+the lowest priority, with rustc 1.95.0 and Node.js 26.15.1: the 23 of the section
+"Local results", and the three oracles and their three tests again under Python
+3.12.16. Registry, layout and ICM checks, 52 mapped tests and 108 code files; the three
+oracles find their fixtures, 137, 268 and 54 lines, under both Pythons, and their tests
+pass under both; formatting, and Clippy on both crates checked again; `cargo test`
+with 57 tests passed and 2 ignored; the release build and both benchmark smoke runs,
+`"equal":true`; both WASM32 targets, with 56 tests passed under Node.js; Rust 1.81.0
+with 57. `6993a8d` changes one paragraph of the page; the checks of the registry, the
+layout and the ICM passed again on the commit that adds this section.
+
+**CI.** Runs [51802533036](https://github.com/jeremienunez/tacosGPU/actions/runs/51802533036) and [51802952428](https://github.com/jeremienunez/tacosGPU/actions/runs/51802952428) passed on `227831d`, six jobs each. In the
+log of the first, with Python 3.12.3 on x86-64 and on native ARM64, the three oracles
+find their 137, 268 and 54 lines and the test of the attention oracle passes;
+`bdd_c01_score_scale` passes on x86-64, on native ARM64, as `wasm32-wasip1` under
+Node.js 22.23.5 and with Rust 1.81.0.
+
+**Limits of this section.** The faults, the sizes and the plans of the positions are
+one-time local runs on copies: CI holds the cases that they produced, not the series.
+The part of C01 on sizes past 2^53 is compiled on 64-bit machines only: as WASM32 the
+largest size is 2^32 - 1, which is a 64-bit float as it is. The page states what the
+mask supposes; what the reference runtime gives for a hidden score that is not finite
+was not run. The red run shows the first regression; the second is shown locally.

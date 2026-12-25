@@ -78,6 +78,22 @@ fn bdd_c01_score_scale() {
     assert_eq!(far.to_bits(), 0x397c_915f);
     assert_eq!(far.to_bits(), GroupedAttention::new(1, 1, 17_236_288).unwrap().scale().to_bits());
     assert_eq!((17_236_289_usize as f32, 17_236_288_usize as f32), (17_236_288.0, 17_236_288.0));
+    // And the size is rounded once. 2^53 + 2^29 + 1 values fall to 2^53 + 2^30;
+    // through a 64-bit float they would fall to 2^53, which has another scale.
+    // A size of WASM32 stops under 2^32 and is a 64-bit float as it is.
+    #[cfg(target_pointer_width = "64")]
+    {
+        let scale = |head: usize| GroupedAttention::new(1, 1, head).unwrap().scale().to_bits();
+        let (low, high) = (1_usize << 53, (1_usize << 53) + (1 << 30));
+        let between = low + (1 << 29) + 1;
+        assert_eq!(
+            (scale(low), scale(between), scale(high)),
+            (0x3235_04f3, 0x3235_04f2, 0x3235_04f2)
+        );
+        assert_eq!((between as f32, between as f64 as f32), (high as f32, low as f32));
+        // And the largest size is 2^64, of scale 2^-32; the last one under it is not.
+        assert_eq!((scale(usize::MAX), scale(usize::MAX - (1 << 39))), (0x2f80_0000, 0x2f80_0001));
+    }
     // And the pinned model, 16 heads on 8 of 128 values: its scale and its rows.
     let model = GroupedAttention::new(16, 8, 128).unwrap();
     assert_eq!(model.scale().to_bits(), 0x3db5_04f3);

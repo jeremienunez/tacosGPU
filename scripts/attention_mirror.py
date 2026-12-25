@@ -9,6 +9,7 @@ Queries are one row of `heads` heads. Keys and values are one row per visible to
 each of `kv_heads` heads. A head is `head` values.
 """
 from collections import namedtuple
+from fractions import Fraction
 
 from operator_float32 import div, mul, to_f32
 from operator_mirror import Refused, is_finite, require_finite, softmax, sqrt_f32
@@ -22,7 +23,11 @@ def plan(heads, kv_heads, head):
     """Refuses a count of zero and heads of queries that the others do not divide."""
     if heads == 0 or kv_heads == 0 or head == 0 or heads % kv_heads:
         raise Refused("InvalidShape")
-    return Heads(heads, kv_heads, head, div(1.0, sqrt_f32(to_f32(float(head)))))
+    # The size is rounded to 32 bits once, as `head as f32` does: through a 64-bit float
+    # it would be rounded twice, and a size past 2^53 can then fall on another float.
+    step = 1 << max(0, head.bit_length() - 24)
+    size = float(round(Fraction(head, step)) * step)
+    return Heads(heads, kv_heads, head, div(1.0, sqrt_f32(size)))
 
 
 def dot(first, second):

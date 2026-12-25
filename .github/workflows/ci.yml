@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: rustc --version && cargo --version
+      - run: rustc --version && cargo --version && python3 --version
       - run: python3 scripts/check_bdd.py
       - run: python3 scripts/check_oracle.py
       - run: python3 scripts/check_icm.py

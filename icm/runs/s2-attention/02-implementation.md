@@ -191,6 +191,84 @@ sizes.
 - **A test more than the scope lists** in the test of the oracle: the mask of the
   reference, and faults in each step of a small chain.
 
+## Review of pull request 18
+
+The owner reviewed the slice at `618ab92` and asked for three corrections before merging,
+one P2 and two P3. They are on `correction/tg-004-attention/pr-18`, cut from the feature
+at that commit, proposed as [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19).
+
+- **The test of the mask added another way.** The test writes the attention with the
+  mask of the reference runtime, and took the inverse of `sum(powers)`. From Python 3.12
+  on, `sum()` keeps what each addition loses: it is not the sum that the crate and the
+  second writing make, one addition after the other. With the five keys of the review
+  the test's own writing gave `3f1fa01e`, where the visible rows give `3f1fa01f`: the
+  test could report a difference that does not exist. The exponentials are now added
+  one by one, as the review writes it.
+- **The second writing rounded the size of a head twice.** `to_f32(float(head))` rounds
+  to a 64-bit float, then to a 32-bit one. For 2^53 + 2^29 + 1 values the first rounding
+  gives 2^53 + 2^29, half way between two 32-bit floats, and the second 2^53: the scale
+  was `323504f3`, where one rounding gives 2^53 + 2^30 and `323504f2`. The size is now
+  rounded once, on whole numbers, as the review writes it. The exact check rounds on
+  fractions and stopped on such a size, so no wrong line could be written.
+- **The page did not say what the mask supposes.** The [attention page](../../../docs/ATTENTION.md)
+  now says that the words are those of the visible rows only if every score is finite
+  before the mask: a hidden score of plus infinity, which finite values give when a
+  product leaves the 32-bit range, is NaN once minus infinity is added.
+
+Additions of the same kind, each in a commit of its own:
+
+- **The sentence of the page, in the test.** With the largest 32-bit float as query and
+  as hidden key, the hidden score is plus infinity; with minus infinity added it is NaN,
+  and so is every share of the writing with the mask, where the visible token alone
+  takes a share of exactly 1. A hidden score that is finite, however large, takes
+  exactly 0. To show the shares, the test's writing with the mask is in two functions.
+- **Each part of the rounding.** The regression test of the review holds one head. Ten
+  heads now hold each part, on the neighbouring sizes 2^53, 2^53 + 2^30 and 2^53 + 2^31,
+  of scales `323504f3`, `323504f2` and `323504f1`: half way between two sizes, falling
+  under and falling over; one value less and one more; the largest size of a 64-bit
+  machine and the last one that stays under 2^64. For three of them two roundings give
+  another word, one in the other direction than the head of the review, and the test
+  requires that they do. The exact check accepts each scale and refuses its neighbouring
+  words; it also accepts 480 heads around half way, for every count of bits from 25 to
+  64.
+- **The regression of the mask on every Python.** With `sum(powers)` put back, the
+  regression of the review fails from Python 3.12 on and passes before. The same case
+  is also run under `math.fsum`, which keeps what each addition loses whatever the
+  Python: the writing with the mask gives the same word because it does not call
+  `sum()`.
+- **The head of the review, in the Rust tests.** The fixture cannot hold it: a size of
+  WASM32 stops under 2^32. C01 requires on 64-bit machines the two scales above and the
+  scale 2^-32 of the largest size, so the two writings are compared at the place of the
+  defect. The page says that the size is rounded once.
+- **The version of Python in the logs of CI**, since a result depended on it.
+
+The source of the crate and the fixture, 54 lines, are unchanged.
+
+**Why it was not seen.** The slice was written with Python 3.9, whose `sum()` adds one
+by one; CI runs 3.12, and none of the 6,247 values of the test of the mask showed a
+difference. The sweep of sizes past 16,777,216 drew 2,001 sizes: two roundings give
+another float only past 2^53 and within one value of half way between two 32-bit
+floats, which a draw does not find. The Python oracles and their tests are now run
+under both Pythons, and the sweep holds the sizes next to half way up to 64 bits.
+
+**Looked for and left as it is.**
+
+- The other uses of `sum()` in the Python files are on fractions or whole numbers, which
+  are exact; on two floats, where every way of adding gives the rounded sum; or compared
+  at 1e-7. None depends on the Python that runs it.
+- The second writing of the positions, [position_mirror.py](../../../scripts/position_mirror.py), rounds the
+  size of a head the same way in three places. It belongs to the second slice, merged
+  through pull request 16, and is not changed here. A head of the positions is even, so
+  its size must be past 2^54 for two roundings to give another float. For 319 such sizes
+  and 9 plans each, the 957 plans without an extension get the same words, and the 1,914
+  with an extension get other words for the two pairs where the speed changes. No table
+  can be written for a head of that size, and the exact check of the positions already
+  stops on such plans with an extension, for the reason recorded with pull request 17.
+  Nothing that the oracle writes or that a test reads changes. Whether to write the same
+  three lines there is left to the owner.
+
+Figures in the [validation record](03-validation.md), section "Review of pull request 18".
+
 ## Commands
 
 ```sh

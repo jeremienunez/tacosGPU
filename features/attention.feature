@@ -13,6 +13,7 @@ Fonctionnalité: Attention à têtes partagées
     Et une tête de 1, 4, 16, 64 ou 256 valeurs donne exactement 1, 1/2, 1/4, 1/8 ou 1/16
     Et l'échelle est l'inverse de la racine : pour une tête de 6 ou de 7 valeurs, la racine de l'inverse est un mot au-dessus ou un mot au-dessous
     Et une taille au-delà de 16 777 216 est d'abord arrondie à un nombre 32 bits : l'échelle de 17 236 289 valeurs est celle de 17 236 288
+    Et sur une machine 64 bits la taille est arrondie une seule fois : l'échelle de 2^53 + 2^29 + 1 valeurs est celle de 2^53 + 2^30, de mot 323504f2, et non celle de 2^53, de mot 323504f3, que donnent deux arrondis ; la plus grande taille, 2^64 - 1, a l'échelle 2^-32
     Et le modèle épinglé, 16 têtes de requêtes sur 8 têtes de clés de 128 valeurs, a l'échelle de mot 3db504f3, des lignes de 2048 requêtes et de 1024 clés
 
   @implemented @bdd_c02_shares_of_one_head

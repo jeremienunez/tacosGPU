@@ -116,6 +116,14 @@ the score of a token that must not be seen. Such a token gets a share of exactly
 and adds a zero to each sum: the words are those of the visible rows alone. The test of
 the oracle computes it both ways on 6,247 values.
 
+This supposes that every score is finite before the mask is added. Finite values can
+give a hidden token a score of plus infinity, when a product leaves the 32-bit range.
+Plus infinity with minus infinity added is not minus infinity: it is not a number (NaN),
+and the shares that the reference computes with its mask can then be NaN, where the
+visible rows alone give a result. The crate never reads a hidden token, and it refuses
+a visible token whose score is not finite (`NonFiniteOutput`). The test of the oracle
+shows such a token.
+
 ## How close to exact arithmetic
 
 A step is the gap between two neighbouring 32-bit floats at the size of the exact
@@ -145,7 +153,10 @@ are built from.
 Past 16,777,216 values the size of a head is not a 32-bit float any more and is rounded
 first: no distance is stated for the scale there. For a head of 17,236,289 values it is
 1.817 steps from the exact one. The same word still comes on every machine, and the
-oracle still requires it.
+oracle still requires it. The size is rounded once, to the nearest 32-bit float, and
+half way between two of them to the one whose last bit is zero. Rounded to a 64-bit
+float first, a size past 2^53 can fall on another one: 2^53 + 2^29 + 1 values have the
+scale of 2^53 + 2^30, `323504f2`, where two roundings give the `323504f3` of 2^53.
 
 A value of the result can be a little outside the values that it mixes, because the
 shares of a head add up to 1 within 2^-22 and not exactly. Two shares of `3f017ffc` and

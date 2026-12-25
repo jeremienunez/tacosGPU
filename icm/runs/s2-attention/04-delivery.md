@@ -54,9 +54,46 @@ fail. Of 16,466 inputs at the edges, no right result is refused by an exact chec
 - Not covered: a model file, the reference runtime on real activations, its vector
   code, speed, a browser, a device. See the limits of the [validation record](03-validation.md).
 
+## Correction of pull request 18
+
+The owner reviewed pull request 18 at `618ab92`: one P2 and two P3. The correction is on
+`correction/tg-004-attention/pr-18`, cut from the feature branch at that commit and
+proposed as [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19) into the feature branch. Not merged: merging is the
+owner's decision.
+
+| Commit | Content |
+|---|---|
+| `3987fc7` | the two regression tests of the review, alone |
+| `664f898` | CI prints the version of Python in the test job |
+| `d03b207` | the test of the mask adds the exponentials one by one |
+| `8c8a40e` | the second writing rounds the size of a head once |
+| `5783332` | the page: the mask gives the same words only for finite scores |
+| `3591d6e` | the sentence of the page in the test: a hidden score of plus infinity |
+| `8c37580` | each part of the rounding, on ten heads and 480 around half way |
+| `208d17d` | the regression of the mask bites on every Python |
+| `227831d` | C01: the head of the review on 64-bit machines |
+| `6993a8d` | the page: the size of a head is rounded once |
+
+The commit that adds this section carries the records: both ICM records and their
+gates, the TODO, the changelog, the BDD matrix and the active item.
+
+Evidence: [validation record](03-validation.md), section "Review of pull request 18". The
+regression tests failed in [run 51798497248](https://github.com/jeremienunez/tacosGPU/actions/runs/51798497248) before the corrections. Runs
+[51802533036](https://github.com/jeremienunez/tacosGPU/actions/runs/51802533036) and [51802952428](https://github.com/jeremienunez/tacosGPU/actions/runs/51802952428) passed on `227831d`, six jobs each. The 15 faults put
+in the corrected Python code fail the test under Python 3.9.25 and 3.12.16, and the
+fault put in the crate fails C01. Of 52,289 sizes of a head up to 64 bits, the exact
+check refuses none from the corrected second writing. The fixture, 54 lines, and the
+source of the crate are unchanged.
+
+Left to the owner: the second writing of the positions rounds the size of a head the
+same way. It changes nothing that the oracle writes or that a test reads, and belongs
+to the slice merged through pull request 16; see the
+[implementation record](02-implementation.md#review-of-pull-request-18).
+
 ## Next action
 
-The owner reviews pull request 18. After its merge, scope TG-005 on a new feature
-branch: the configuration of the pinned model read from its file, and the block that
+The owner reviews pull request 19. Once it is merged into the feature branch, run the
+validations of pull request 18 again there. After the merge of pull request 18, scope
+TG-005 on a new feature branch: the configuration of the pinned model read from its file, and the block that
 puts the operators of TG-004 together, before the tokenizer, the bounded cache of keys
 and values, the session and the sampler.
