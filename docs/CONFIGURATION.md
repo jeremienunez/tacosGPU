@@ -198,6 +198,12 @@ line and the other lines disagree:
 | the list of tokens | four fields: `STRING`, how many texts, their bytes, a checksum of 8 hexadecimal digits; at least 8 bytes for each text, the length that is stored before it |
 | the header line | given once, each of its fields once; version 3, the only one that the reader accepts; the pairs, the tensors and the bytes of the tensors that the other lines hold, counted |
 
+The script opens the manifest once. The header line and the other lines that it holds
+against each other come from the same reading: a file replaced while the script runs
+cannot give the lines of one version the header of another. The test replaces the file
+as soon as it is opened, counts the openings, and requires the answer that the first
+version gets alone.
+
 The test of the script writes the manifest of a model from its figures, apart from the
 script, and holds it equal to the small manifest that is kept. It gives the keys, the
 plans and the census of the script 216 models whose rows are whole blocks, which are
