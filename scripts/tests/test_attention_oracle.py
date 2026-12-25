@@ -200,25 +200,32 @@ assert mirror.attend(one, [0.0, 0.0], [1.0, 2.0, 3.0, 4.0], [1.0, 2.0, 3.0, 4.0]
 assert mirror.attend(one, [16.0, 0.0], [-8.0, 1.0, 8.0, 1.0], [1.0, 2.0, -3.0, 0.5]) == [-3.0, 0.5]
 
 
+def shares_with_a_mask(shape, head, queries, keys, visible):
+    """The shares of one head as the reference runtime computes them: every token of the
+    cache is read, and minus infinity is added to the scaled score of each token past the
+    visible ones before the softmax."""
+    first, width = mirror.group_of(shape, head) * shape.head, shape.kv_heads * shape.head
+    query = queries[head * shape.head:(head + 1) * shape.head]
+    scores = [f32.mul(mirror.dot(keys[at + first:at + first + shape.head], query), shape.scale)
+              for at in range(0, len(keys), width)]
+    scores = [score + (0.0 if token < visible else -math.inf) for token, score in enumerate(scores)]
+    powers = [operator_mirror.exp_f32(f32.sub(score, max(scores))) for score in scores]
+    total = 0.0
+    for power in powers:
+        total += power
+    scale = f32.to_f32(1.0 / total)
+    return [f32.mul(power, scale) for power in powers]
+
+
 def attend_with_a_mask(shape, queries, keys, values, visible):
-    """The attention as the reference runtime computes it: every token of the cache is
-    read, and minus infinity is added to the scaled score of each token past the visible
-    ones before the softmax."""
+    """The attention with those shares. A hidden token must have a share of exactly zero."""
     width, result = shape.kv_heads * shape.head, []
-    rows = [(keys[at:at + width], values[at:at + width]) for at in range(0, len(keys), width)]
+    rows = [values[at:at + width] for at in range(0, len(values), width)]
     for head in range(shape.heads):
         first = mirror.group_of(shape, head) * shape.head
-        query = queries[head * shape.head:(head + 1) * shape.head]
-        scores = [f32.mul(mirror.dot(key[first:first + shape.head], query), shape.scale) for key, _ in rows]
-        scores = [score + (0.0 if token < visible else -math.inf) for token, score in enumerate(scores)]
-        powers = [operator_mirror.exp_f32(f32.sub(score, max(scores))) for score in scores]
-        total = 0.0
-        for power in powers:
-            total += power
-        scale = f32.to_f32(1.0 / total)
-        taken = [f32.mul(power, scale) for power in powers]
+        taken = shares_with_a_mask(shape, head, queries, keys, visible)
         assert words(taken[visible:]) == [0] * (len(rows) - visible)
-        result += [mirror.dot([value[first + index] for _, value in rows], taken) for index in range(shape.head)]
+        result += [mirror.dot([value[first + index] for value in rows], taken) for index in range(shape.head)]
     return result
 
 
@@ -246,6 +253,17 @@ alone = mirror.attend(one_value, [1.0], five, kept)
 exact.check_attend(one_value, [1.0], five, kept, alone)
 assert words(alone) == [0x3F1FA01F]
 assert words(attend_with_a_mask(one_value, [1.0], five, kept, 5)) == [0x3F1FA01F]
+# The words are the same only if every score is finite before the mask. Two finite values
+# whose product leaves the 32-bit range give a hidden token a score of plus infinity. With
+# minus infinity added it is not a number, and neither is any share of the writing with
+# the mask, where the visible token alone takes a share of exactly 1.
+hidden = f32.mul(mirror.dot([largest], [largest]), one_value.scale)
+assert hidden == math.inf and math.isnan(hidden + -math.inf) and -math.inf + -math.inf == -math.inf
+both = shares_with_a_mask(one_value, 0, [largest], [1.0, largest], 1)
+assert len(both) == 2 and all(math.isnan(share) for share in both)
+assert mirror.shares(one_value, 0, [largest], [1.0]) == [1.0]
+# A hidden score that is finite, however large, leaves that share of 1 and takes exactly 0.
+assert words(shares_with_a_mask(one_value, 0, [1.0], [1.0, largest], 1)) == [0x3F800000, 0]
 
 # What the second writing refuses, the bad value after valid ones, each part alone.
 four = mirror.plan(4, 2, 2)

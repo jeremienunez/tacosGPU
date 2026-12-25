@@ -121,7 +121,8 @@ give a hidden token a score of plus infinity, when a product leaves the 32-bit r
 Plus infinity with minus infinity added is not minus infinity: it is not a number (NaN),
 and the shares that the reference computes with its mask can then be NaN, where the
 visible rows alone give a result. The crate never reads a hidden token, and it refuses
-a visible token whose score is not finite (`NonFiniteOutput`).
+a visible token whose score is not finite (`NonFiniteOutput`). The test of the oracle
+shows such a token.
 
 ## How close to exact arithmetic
 
