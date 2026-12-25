@@ -66,5 +66,5 @@ Fonctionnalité: Lecture des embeddings et positions rotatives
     Et le plus grand facteur accepté donne des tables de nombres finis
     Et une rotation est refusée pour des longueurs incohérentes (InvalidLength), puis une table non finie (InvalidScale), puis une valeur non finie (NonFiniteInput), sans rien écrire
     Et l'entrée ou la valeur fautive est placée après des valeurs valides, dans la dernière paire ou la deuxième ligne
-    Et un résultat qui sort des nombres 32 bits donne NonFiniteOutput
+    Et un résultat qui sort des nombres 32 bits donne NonFiniteOutput, que ce soit le premier d'une paire seul ou le second seul
     Et une lecture est refusée sans rien écrire pour aucun jeton ou une sortie de mauvaise longueur (InvalidLength), puis pour un jeton hors de la table (RowOutOfRange), même placé après des jetons valides

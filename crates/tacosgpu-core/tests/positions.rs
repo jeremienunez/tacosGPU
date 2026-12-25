@@ -330,8 +330,12 @@ fn bdd_p07_refusals() {
         refused(&[1.0, 2.0, 3.0, bad], |v| rope_f32(v, &[0.6, 0.8, bad, 0.0]), Error::InvalidScale);
     }
     // A result that leaves the 32-bit range: the values are to be discarded.
+    // The first result of a pair alone, here in the last pair.
     let mut large = [1.0, f32::MAX, 1.0, f32::MAX];
     assert_eq!(rope_f32(&mut large, &[1.0, 1.0, 1.0, -1.0]), Err(Error::NonFiniteOutput));
+    // The second result of a pair alone: the first one is 0.
+    let mut values = [f32::MAX; 2];
+    assert_eq!(rope_f32(&mut values, &[1.0, 1.0]), Err(Error::NonFiniteOutput));
 
     // An embedding lookup: lengths first, then the tokens.
     let bytes = payload(lines("embedding")[0][3]);

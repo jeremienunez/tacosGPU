@@ -172,7 +172,10 @@ for refusal, function, arguments in [
     ("InvalidLength", mirror.rotate, ([math.nan, 2.0, 3.0], [math.nan, 0.0])),
     ("InvalidScale", mirror.rotate, ([1.0, 2.0, 3.0, math.nan], [0.6, 0.8, 1.0, math.inf])),
     ("NonFiniteInput", mirror.rotate, ([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, math.nan], [0.6, 0.8, 1.0, 0.0])),
+    # A result that leaves the 32-bit range: the first one of a pair alone, here in the
+    # last pair, then the second one alone, where the first one is 0.
     ("NonFiniteOutput", mirror.rotate, ([1.0, largest, 1.0, largest], [1.0, 1.0, 1.0, -1.0])),
+    ("NonFiniteOutput", mirror.rotate, ([largest, largest], [1.0, 1.0])),
     ("InvalidLength", mirror.embedding, (5, one_block, [])),
     ("RowOutOfRange", mirror.embedding, (5, one_block, [0, 4, 5])),
 ]:
@@ -385,6 +388,26 @@ for wrong in (plain._replace(magnitude=one_up), plain._replace(freq_scale=under_
 unit = mirror.plan(8, cases.BASE, mirror.Yarn(1.0, 4096))
 assert unit.magnitude == 1.0 and rotary.check_plan(8, cases.BASE, mirror.Yarn(1.0, 4096), unit)[1] == 0
 assert refuses(rotary.check_plan, 8, cases.BASE, mirror.Yarn(1.0, 4096), unit._replace(magnitude=one_up))
+# A base one word over 1 with a head of 8: the exact power is just under half a step
+# from 1, and the step rounds to exactly 1. That word is the right one and is accepted.
+# The comparison of words still decides: the float under 1, the other one around the
+# power, is refused, and so is the float over 1.
+flat = mirror.plan(8, one_up)
+assert word(flat.theta_scale) == 0x3F800000
+flat_step, _, flat_power, flat_slower = rotary.check_plan(8, one_up, None, flat)
+assert Fraction(499, 1000) < flat_step < Fraction(1, 2) and flat_power < 1
+for wrong in (under_one, one_up):
+    assert refuses(rotary.check_plan, 8, one_up, None, flat._replace(theta_scale=wrong)), wrong
+# With a step of 1 every pair has the angle of the position: its table is checked like
+# any other, and a table written with the float under 1 as the step is refused.
+for position in (1, 32767):
+    used, entries = mirror.angles(flat, position), mirror.table(flat, position)
+    assert {word(angle) for angle in used} == {word(f32.to_f32(float(position)))}, position
+    worst, share = rotary.check_table(flat, position, used, entries, flat_power, flat_slower)
+    assert worst <= Fraction(1, 2) and share < 1, position
+    sloped = flat._replace(theta_scale=under_one)
+    assert refuses(rotary.check_table, flat, position, mirror.angles(sloped, position), mirror.table(sloped, position),
+                   flat_power, flat_slower), position
 # A plan whose exact pairs are too close to a whole number is not one this check can judge.
 assert refuses(rotary.exact_pair, 8, 1024, 1, float(Fraction(1024) / (2 * Fraction(fractions.pi()))) ** 2)
 
