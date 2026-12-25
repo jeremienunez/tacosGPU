@@ -124,11 +124,13 @@ def plans(read):
 
 
 def lines(manifest):
-    pairs, tensors, _ = read_manifest(manifest)
+    # The file is opened once: the header line is held against the lines of the same reading.
+    held = read_lines(manifest)
+    pairs, tensors, _ = read_manifest(manifest, lines=held)
     read = read_keys(pairs)
     attention, positions, power, slower = plans(read)
     outside, block = census(read, tensors)
-    header_counts(read_lines(manifest), pairs, tensors)
+    header_counts(held, pairs, tensors)
     texts = {ARCHITECTURE_KEY: "STRING\tqwen3", SCALING_KEY: f"STRING\t{SCALING}",
              TOKENS: f"STRINGS\t{read['vocabulary']}"}
     out = [f"key\t{key}\t{texts.get(key) or chr(9).join(pairs[key])}"
