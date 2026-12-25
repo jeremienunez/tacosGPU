@@ -173,9 +173,11 @@ for refusal, function, arguments in [
     ("InvalidScale", mirror.rotate, ([1.0, 2.0, 3.0, math.nan], [0.6, 0.8, 1.0, math.inf])),
     ("NonFiniteInput", mirror.rotate, ([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, math.nan], [0.6, 0.8, 1.0, 0.0])),
     # A result that leaves the 32-bit range: the first one of a pair alone, here in the
-    # last pair, then the second one alone, where the first one is 0.
+    # last pair, then the second one alone, where the first one is 0, then the second one
+    # alone again after results that fit, in the last pair of the second row.
     ("NonFiniteOutput", mirror.rotate, ([1.0, largest, 1.0, largest], [1.0, 1.0, 1.0, -1.0])),
     ("NonFiniteOutput", mirror.rotate, ([largest, largest], [1.0, 1.0])),
+    ("NonFiniteOutput", mirror.rotate, ([1.0, 1.0, 1.0, 1.0, 1.0, largest, 1.0, largest], [1.0, 1.0, 1.0, 1.0])),
     ("InvalidLength", mirror.embedding, (5, one_block, [])),
     ("RowOutOfRange", mirror.embedding, (5, one_block, [0, 4, 5])),
 ]:

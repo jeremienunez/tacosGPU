@@ -336,6 +336,9 @@ fn bdd_p07_refusals() {
     // The second result of a pair alone: the first one is 0.
     let mut values = [f32::MAX; 2];
     assert_eq!(rope_f32(&mut values, &[1.0, 1.0]), Err(Error::NonFiniteOutput));
+    // The same after results that fit: in the last pair of the second row.
+    let mut late = [1.0, 1.0, 1.0, 1.0, 1.0, f32::MAX, 1.0, f32::MAX];
+    assert_eq!(rope_f32(&mut late, &[1.0; 4]), Err(Error::NonFiniteOutput));
 
     // An embedding lookup: lengths first, then the tokens.
     let bytes = payload(lines("embedding")[0][3]);
