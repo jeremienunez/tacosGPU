@@ -1,7 +1,7 @@
 # TG-005 delivery — the configuration of a model, read from its file
 
 Branch `feature/tg-005-model-configuration`, cut from `main` at `9c958b6`, proposed as
-[pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20). Not merged: merging is the owner's decision.
+[pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20). Merged into `main` as `0ca192e`: see "Merged" below.
 
 | Commit | Content |
 |---|---|
@@ -74,8 +74,8 @@ changes no code, test, workflow or fixture: the tested tree is the one of `8d81e
 The owner reviewed pull request 20 at `cc9b39f`: no blocking fault in the Rust engine,
 one P2 and three P3 in the Python validation, two optional remarks. The correction is on
 `correction/tg-005-model-configuration/pr-20`, cut from the feature branch at that
-commit and proposed as [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) into the feature branch. Not merged: merging is the
-owner's decision.
+commit and proposed as [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) into the feature branch, and merged there as `62140a2`
+after the owner's review of it.
 
 | Commit | Content |
 |---|---|
@@ -151,14 +151,23 @@ test failed before the correction in runs [51849199203](https://github.com/jerem
 the real file on both architectures. Four faults in the correction, one at a time on a
 throwaway copy, each make the test fail. Both records are the committed ones.
 
-Not merged at this commit. Left to the owner: two merged tools outside this slice,
+Merged after this commit, as `62140a2`. Left to the owner: two merged tools outside this slice,
 `scripts/model_reference.py` and `scripts/reference_outputs.py`, look at a file more
 than once. See the [implementation record](02-implementation.md#review-of-pull-request-21).
 
+## Merged, 2026-12-25
+
+- [Pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21) into the feature branch: merge commit `62140a2`, on the owner's
+  word. The validations of pull request 20 passed again there: [validation record](03-validation.md),
+  section "After the merge of the correction".
+- [Pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20) (#20) into `main`: merge commit `0ca192e`, by the owner, without a
+  remark. CI on `main`: [run 51859772440](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772440), six jobs passed, and [run 51859772486](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772486)
+  on the real file.
+
+The decisions listed for the owner stay as delivered.
+
 ## Next action
 
-Merge pull request 21 (#21) into the feature branch, on the owner's word. Run the
-validations of pull request 20 again there and say so in its description, before any
-merge into `main`, which is the owner's decision. After the merge of pull request 20, scope the second slice of TG-005: the block that puts the
-operators of TG-004 together with the weights of the file, the views of its tables and
-gains first, then one block on one token.
+On `feature/tg-005-model-weights`, scope the second slice of TG-005: the weights of the
+file, as the views of its tables and gains that the operators read. One block on one
+token follows, in a slice of its own.

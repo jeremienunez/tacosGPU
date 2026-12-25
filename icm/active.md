@@ -8,14 +8,11 @@ run_id: s2-model-configuration
 - Scope gate: [01-scope.check.md](runs/s2-model-configuration/01-scope.check.md).
 - Records: [implementation](runs/s2-model-configuration/02-implementation.md), [validation](runs/s2-model-configuration/03-validation.md),
   [delivery](runs/s2-model-configuration/04-delivery.md).
-- Branch `feature/tg-005-model-configuration`, cut from `main` at `9c958b6`, proposed as
-  [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20). Not merged: merging is the owner's decision.
-- Owner's review of pull request 20, 2026-12-25: one P2 and three P3 in the Python
-  validation, corrected on `correction/tg-005-model-configuration/pr-20`, proposed as
-  [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21) into the feature branch.
-- Owner's review of #21, 2026-12-25: the script opened the manifest twice; corrected on
-  the same branch, in the same pull request. Not merged at this commit: the owner gave
-  his word for the merge. After it, the validations of pull request 20 run again.
+- Branch `feature/tg-005-model-configuration`, cut from `main` at `9c958b6`, merged into `main` as `0ca192e`
+  through [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20).
+- The owner's reviews, of pull request 20 and then of its correction, were corrected on
+  `correction/tg-005-model-configuration/pr-20`, merged into the feature branch as `62140a2`
+  through [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21).
 - Previous item: TG-004 third slice, run [s2-attention](runs/s2-attention/04-delivery.md),
   merged into `main` as `9c958b6` through [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18),
   with its correction [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19).

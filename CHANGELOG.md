@@ -8,6 +8,31 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-25 — TG-005 first slice merged
+
+- **Merged** — [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21), the correction of the owner's two reviews,
+  into `feature/tg-005-model-configuration` as `62140a2`, on the owner's word; then
+  [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20) (#20) into `main` as `0ca192e`, by the owner.
+- **Between the two** — the validations of pull request 20 were run again on `62140a2`:
+  "Core correctness" [51851862853](https://github.com/jeremienunez/tacosGPU/actions/runs/51851862853) and [51851866793](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866793), six jobs each, "Real model import"
+  [51851866789](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866789), and one full local run of 41 commands, the Python ones under Python 3.9.25
+  and 3.12.16, all passed. R01 to R04 pass on x86-64, on native ARM64, as WASM32 and with
+  Rust 1.81; R05, M08 and G01 on the real file on both architectures; both records are
+  found again on both Linux runners, 38 lines each.
+- **On `main`** — "Core correctness" [51859772440](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772440), six jobs passed, and "Real model import"
+  [51859772486](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772486). The tree is the tree that was validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its first slice is merged: the configuration of a model, read from the
+  directory of its file. No weight is read by it.
+- **Still the owner's** — the value of 256 for the limit of the script; what a manifest
+  states that no script reads; two merged tools outside the slice,
+  `scripts/model_reference.py` and `scripts/reference_outputs.py`, that look at a file
+  more than once. The decisions listed in pull requests 20 and 21 stay as delivered.
+- **Next** — scope the second slice of TG-005 on `feature/tg-005-model-weights`: the
+  weights of the file, as the views that the operators read. The block on one token
+  follows.
+
 ## 2026-12-25 — TG-005 first slice: review of pull request 21
 
 - **Where** — [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21), the same branch

@@ -256,6 +256,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   changelog and in the ICM, and rows R03 and R04 of the BDD matrix point to the run of
   their new cases. Evidence: [validation record](icm/runs/s2-model-configuration/03-validation.md), section "Review of pull
   request 21".
+- [x] Correction merged into the feature branch as `62140a2` on the owner's word; the
+  validations of pull request 20 passed again there ([51851862853](https://github.com/jeremienunez/tacosGPU/actions/runs/51851862853), [51851866793](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866793), on the real
+  file [51851866789](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866789), and a full local run); the owner then merged the feature into `main`
+  as `0ca192e`, CI green there ([51859772440](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772440), [51859772486](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772486)).
 - [ ] Next slice: the block that puts the operators together, with the weights of the
   file: the views of its tables and gains, then one block on one token.
 - [ ] Tokenizer.
