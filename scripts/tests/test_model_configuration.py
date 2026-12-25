@@ -553,7 +553,10 @@ with TemporaryDirectory() as temporary:
     for what, first, second, expected in (
             ("version 2 replaced by a gain of 1,020 bytes", version_2, short_gain,
              "model_configuration.py: header: version is not 3"),
-            ("the small manifest replaced by itself", SMALL_TEXT, SMALL_TEXT, small_record)):
+            ("the small manifest replaced by itself", SMALL_TEXT, SMALL_TEXT, small_record),
+            # Lines that are given are the ones read, even when there is none.
+            ("an empty file replaced by the small manifest", "", SMALL_TEXT,
+             f"model_memory.py: {manifest}: not a reference manifest")):
         answer, opened = read_while_replaced(manifest, first, second)
         if answer != expected or opened != 1:
             found = "the record of the small model" if answer == small_record else answer
@@ -577,4 +580,4 @@ print(f"model_configuration.py: both records reproduced; {len(incoherent)} incoh
       f"more pair that the header counts read; {swept} aligned models accepted, "
       f"each refused with one row off a multiple of 128; {len(LONG_HEADS)} heads over the limit of "
       f"the script refused, a head at the limit written; a manifest replaced once opened "
-      f"answered as its first version, each manifest opened once.")
+      f"answered as its first version, an empty one as empty, each manifest opened once.")
