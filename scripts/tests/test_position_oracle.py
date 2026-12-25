@@ -450,6 +450,18 @@ try:
 finally:
     rotary.sin_cos_f32 = right_turns
 assert rotary.check_table(model, 1, used, mirror.table(model, 1), power, slower)[0] < 3
+# The stated distances are required, not only measured: with a distance of the entries of
+# no step at all, then with an allowance of the angles a thousand times smaller, the
+# same right table is refused.
+stated = rotary.TABLE_STEPS, rotary.STEP
+try:
+    rotary.TABLE_STEPS = 0
+    assert refuses(rotary.check_table, model, 1, used, mirror.table(model, 1), power, slower)
+    rotary.TABLE_STEPS, rotary.STEP = stated[0], stated[1] / 1000
+    assert refuses(rotary.check_table, model, 1, used, mirror.table(model, 1), power, slower)
+finally:
+    rotary.TABLE_STEPS, rotary.STEP = stated
+assert rotary.check_table(model, 1, used, mirror.table(model, 1), power, slower)[1] < 1
 # At position 0 the sine is a positive zero and the cosine the magnitude.
 zero_angles, at_zero = mirror.angles(model, 0), mirror.table(model, 0)
 assert refuses(rotary.check_table, model, 0, zero_angles, [model.magnitude, -0.0] + at_zero[2:], power, slower)
@@ -468,6 +480,11 @@ for index in range(4):
 assert refuses(rotary.check_rotate, values, entries, turned[:3]) and refuses(rotary.check_rotate, values, entries, turned + [0.0])
 assert refuses(rotary.check_rotate, values, entries, [math.nan] + turned[1:])
 assert refuses(rotary.check_rotate, values, entries, [math.inf] + turned[1:])
+# A result out of the 32-bit range, where exact arithmetic gives that same infinity: no
+# word differs, and the check refuses it because it is not finite. In the first result
+# of a pair alone, then in the second one alone.
+assert refuses(rotary.check_rotate, [1.0, largest, 1.0, largest], [1.0, 1.0, 1.0, -1.0], [0.0, math.inf, 2.0, 0.0])
+assert refuses(rotary.check_rotate, [largest, largest], [1.0, 1.0], [0.0, math.inf])
 for before, table, after, wrong in (([-0.0, -4.0], [1.0, 0.0], [0.0, -4.0], [-0.0, -4.0]),
                                     ([-0.0, 4.0], [1.0, 0.0], [-0.0, 4.0], [0.0, 4.0]),
                                     ([4.0, 3.0], [f32.to_f32(0.6), f32.to_f32(0.8)], [0.0, 5.0], [-0.0, 5.0]),
