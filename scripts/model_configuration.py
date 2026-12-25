@@ -23,7 +23,7 @@ import attention_exact
 import attention_mirror
 import position_exact_rotary as rotary_exact
 import position_mirror
-from model_census import census, require
+from model_census import census, header_counts, require
 from model_memory import FIXTURES, length, read_lines, read_manifest
 from operator_float32 import fingerprint, from_bits
 from operator_mirror import Refused, is_finite
@@ -128,6 +128,7 @@ def lines(manifest):
     read = read_keys(pairs)
     attention, positions, power, slower = plans(read)
     outside, block = census(read, tensors)
+    header_counts(read_lines(manifest), pairs, tensors)
     texts = {ARCHITECTURE_KEY: "STRING\tqwen3", SCALING_KEY: f"STRING\t{SCALING}",
              TOKENS: f"STRINGS\t{read['vocabulary']}"}
     out = [f"key\t{key}\t{texts.get(key) or chr(9).join(pairs[key])}"

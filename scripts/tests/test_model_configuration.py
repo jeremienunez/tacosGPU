@@ -19,8 +19,8 @@ sys.path.insert(0, str(SCRIPTS))
 import attention_mirror  # noqa: E402
 import model_configuration  # noqa: E402
 import position_mirror  # noqa: E402
-from model_census import census, tensor_kinds  # noqa: E402
-from model_memory import read_manifest  # noqa: E402
+from model_census import census, header_counts, tensor_kinds  # noqa: E402
+from model_memory import read_lines, read_manifest  # noqa: E402
 from operator_float32 import bits, from_bits  # noqa: E402
 
 FIXTURES = SCRIPTS.parent / "fixtures"
@@ -299,13 +299,14 @@ HEADS = ((2, 1, 64), (2, 2, 64), (6, 2, 64), (16, 8, 128), (1, 1, 128), (8, 4, 3
 
 def refusal(path, text):
     """What the script does of a manifest before it computes a table: the keys, the two
-    plans, the census. The refusal, or None."""
+    plans, the census, the header. The refusal, or None."""
     path.write_text(text, encoding="utf-8")
     try:
         pairs, tensors, _ = read_manifest(path)
         read = model_configuration.read_keys(pairs)
         model_configuration.plans(read)
         census(read, tensors)
+        header_counts(read_lines(path), pairs, tensors)
     except SystemExit as refused:
         return str(refused.code)
     return None

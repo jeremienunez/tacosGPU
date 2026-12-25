@@ -2,7 +2,8 @@
 
 The table is written from the pinned source of the reference runtime
 (src/models/qwen3.cpp, `load_arch_tensors`), with no Rust code. model_configuration.py
-runs the census after it has read the keys. See docs/CONFIGURATION.md.
+runs the census after it has read the keys, then compares the header line with what the
+other lines hold. See docs/CONFIGURATION.md.
 """
 import re
 import sys
@@ -68,3 +69,16 @@ def census(read, tensors):
         known = inside and inside[2] in names and int(inside[1]) < read["blocks"]
         require(known or name in {name for name, _, _ in outside}, f"{name}: a tensor that is not read")
     return outside, block
+
+
+def header_counts(lines, pairs, tensors):
+    """The header line, once, states the version that the reader of the engine accepts and
+    counts what the other lines hold: the pairs, the tensors and the bytes of the tensors."""
+    headers = [line.split("\t")[1:] for line in lines if line.split("\t")[0] == "header"]
+    require(len(headers) == 1, f"header: {len(headers)} lines")
+    stated = dict(field.partition("=")[::2] for field in headers[0])
+    require(len(stated) == len(headers[0]), "header: a field given twice")
+    held = {"version": 3, "pairs": len(pairs), "tensors": len(tensors),
+            "tensor_bytes": sum(tensor["bytes"] for tensor in tensors.values())}
+    for name, count in held.items():
+        require(stated.get(name) == str(count), f"header: {name} is not {count}")
