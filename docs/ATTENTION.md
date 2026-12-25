@@ -116,6 +116,13 @@ the score of a token that must not be seen. Such a token gets a share of exactly
 and adds a zero to each sum: the words are those of the visible rows alone. The test of
 the oracle computes it both ways on 6,247 values.
 
+This supposes that every score is finite before the mask is added. Finite values can
+give a hidden token a score of plus infinity, when a product leaves the 32-bit range.
+Plus infinity with minus infinity added is not minus infinity: it is not a number (NaN),
+and the shares that the reference computes with its mask can then be NaN, where the
+visible rows alone give a result. The crate never reads a hidden token, and it refuses
+a visible token whose score is not finite (`NonFiniteOutput`).
+
 ## How close to exact arithmetic
 
 A step is the gap between two neighbouring 32-bit floats at the size of the exact
