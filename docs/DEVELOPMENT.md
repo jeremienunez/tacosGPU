@@ -17,6 +17,7 @@
 - The [embedding lookup and the rotary positions](POSITIONS.md) are built the same way: the scalar operations of llama.cpp at the pinned revision, a logarithm, a sine and a cosine of the core's own, expected 32-bit words from a second Python oracle. The quarter turns of an angle are counted on whole numbers of 128 digits, so that the largest float is reduced as exactly as a small one. A plan holds what the model file fixes (head, frequency base, extension); the caller owns the table of each position. The pinned model uses extended positions (YaRN, factor 4): its plan is on the page. No value of the reference runtime is compared yet.
 - The [grouped-query attention](ATTENTION.md) is built the same way, for one token over the tokens that it sees: the scalar operations of llama.cpp at the pinned revision on its path with 32-bit keys and values, expected 32-bit words from a third Python oracle. A sum of products adds 32-bit products in order in a 64-bit sum that is rounded once; the square root and the softmax are those of the first slice. The caller owns the rows of queries, keys and values and gives only the tokens that may be seen: that choice is the causal mask. The builds of the runtime use vector code with another order of additions, so no value of the reference runtime is compared yet.
 - The [configuration of a model](CONFIGURATION.md) is read from the directory of its file alone, before any weight. Every key is required with one type, as for the memory plan: the defaults of llama.cpp are not reproduced. The reader fails closed on what it does not read: a key of the `qwen3.` family or of the `prism.` family that is not in its list, and a tensor that is not one of the 13 sorts that the reference runtime creates for a dense Qwen3, give no configuration. A configuration cannot be written by hand, so the two plans that drive the computation are those of a checked file. A second writing in Python, from the reference manifest, gives the expected lines; a small model with a different size in each place shows a dimension taken for another, which the pinned model, 2048 in four places, would hide.
+- The [weights of a model](WEIGHTS.md) are views of the bytes of its file: a 1-bit table as the `Q1Matrix` that the lookup of tokens takes, gains as 32-bit floats written into a row of the caller. Nothing is copied. They are read after the configuration and keep it; every payload must be whole, then every scale and every gain finite, once, at reading. A block is then found by the names of its eleven tensors, without a weight being read. A second writing in Python builds the file of the small model and records what each view must hold; on the pinned file every weight is held against the checksums of the reference reader. No table is multiplied through its view yet.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -37,6 +38,8 @@ python3 scripts/model_configuration.py --check fixtures/bonsai-1.7b/configuratio
 python3 scripts/model_configuration.py --manifest fixtures/configuration/small_manifest.tsv \
   --check fixtures/configuration/small_model.tsv
 python3 scripts/tests/test_model_configuration.py
+python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv
+python3 scripts/tests/test_model_weights.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
 cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
@@ -48,6 +51,8 @@ TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_memory -- --ignored
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_configuration -- --ignored
+TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release --locked --offline -p tacosgpu-core --test model_weights -- --ignored
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 rustup toolchain install 1.81 --profile minimal
@@ -67,7 +72,7 @@ The commands of the reference run need CMake and a C++ compiler; they are on the
 1. Actual model tests: G01 compares the [pinned GGUF](MODEL.md) with a reference on x86-64 and ARM64. Keep its workflow green when the reader changes.
 2. Reference tokens and logits of the pinned files are [recorded](REFERENCE.md). Establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
 3. Formatting, lints and the minimum Rust version are checked by CI. Keep it green.
-4. RMSNorm, SwiGLU, softmax and the residual addition are [implemented](OPERATORS.md) with expected words from an independent oracle; so are the [embedding lookup and RoPE](POSITIONS.md) and the [grouped-query attention](ATTENTION.md) (GQA). The [configuration of a model](CONFIGURATION.md) is read from its file, the first slice of TG-005; the block that puts the operators together, with the weights of the file, is next.
+4. RMSNorm, SwiGLU, softmax and the residual addition are [implemented](OPERATORS.md) with expected words from an independent oracle; so are the [embedding lookup and RoPE](POSITIONS.md) and the [grouped-query attention](ATTENTION.md) (GQA). The [configuration of a model](CONFIGURATION.md) is read from its file, the first slice of TG-005, and its [weights](WEIGHTS.md) are given as views, the second; the block that puts the operators together, with these weights, is next.
 5. Serialize model architecture, validate F32 dense generation against golden logits.
 6. Implement NEON microkernels and measure whether prepacking/bit planes pay.
 7. Implement WASM SIMD, worker, then WGSL. No NPU claim before testing.
