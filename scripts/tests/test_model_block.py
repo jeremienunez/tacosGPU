@@ -392,7 +392,8 @@ def script_cases(views, figures, blocks, power, slower):
     must_start("a table whose product by its drawn row is wrong in the last value",
                with_patch(block_mirror, "product", first_product_wrong, model_block.product_lines, tokens, {}),
                f"block oracle: {model_block.TOKENS_TABLE}: row 4 is ")
-    assert len(calls) == 1, "the script stops at the first wrong product"
+    if len(calls) != 1:
+        problems.append(f"a table whose product is wrong: the script went on for {len(calls)} products")
     must_start("a first step wrong in the last value of its state",
                with_patch(block_mirror, "step", wrong_state, model_block.text_lines, views, figures, blocks, power, slower, {}),
                "operator oracle: add")
