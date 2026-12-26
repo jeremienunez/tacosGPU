@@ -5,6 +5,8 @@ script computes its lines again, then writes them or compares them with the file
 script here imports the Rust code or reads its output.
 """
 import hashlib
+import json
+import re
 import sys
 
 # No record of this folder comes near this length: a longer file is not a record.
@@ -55,6 +57,22 @@ def read_lines(script, path):
     if not text.endswith("\n"):
         stop(script, f"{path}: the last line is not ended")
     return [line for line in text.split("\n")[:-1] if not line.startswith("#")]
+
+
+def listed(script, path, key):
+    """The entries that a JSON file lists under `key`, each with a name and a text."""
+    try:
+        entries = json.loads(read_bytes(script, path, LONGEST_RECORD).decode("utf-8"))[key]
+    except (ValueError, KeyError, TypeError):
+        stop(script, f"{path}: not a JSON file with `{key}`")
+    if not isinstance(entries, list) or not entries:
+        stop(script, f"{path}: `{key}` lists nothing")
+    for entry in entries:
+        if not (isinstance(entry, dict) and isinstance(entry.get("name"), str) and isinstance(entry.get("text"), str)):
+            stop(script, f"{path}: an entry has no name or no text")
+        if re.fullmatch(r"[a-z0-9-]+", entry["name"]) is None:
+            stop(script, f"{path}: `{entry['name']}` is not a name")
+    return entries
 
 
 def difference(fresh, recorded):

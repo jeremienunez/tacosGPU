@@ -33,3 +33,10 @@ add_subdirectory("${LLAMA_SOURCE}" llama.cpp EXCLUDE_FROM_ALL)
 add_executable(reference_run reference_run.cpp)
 target_link_libraries(reference_run PRIVATE llama)
 target_compile_features(reference_run PRIVATE cxx_std_17)
+
+# reference_pieces records where the runtime cuts a text into pieces. It reads
+# two headers that llama.cpp keeps in its source folder.
+add_executable(reference_pieces reference_pieces.cpp)
+target_link_libraries(reference_pieces PRIVATE llama)
+target_include_directories(reference_pieces PRIVATE "${LLAMA_SOURCE}/src")
+target_compile_features(reference_pieces PRIVATE cxx_std_17)

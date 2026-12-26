@@ -1,0 +1,56 @@
+# Where llama.cpp, at the pinned revision, cuts fixed texts into pieces, before any merge.
+# Written by scripts/reference_pieces.py: do not edit by hand.
+# Lines and fields are described in the README.md of this folder.
+count	texts	52
+pieces	empty	-	0	-
+pieces	one-space	20	1	1
+pieces	last-space	61626320	2	3 4
+pieces	double	202066696e202020	3	1 5 8
+pieces	thai	e0b884e0b8a7e0b8b2e0b8a1e0b8a3e0b8b9e0b989	2	15 21
+pieces	thai2	e0b884e0b8a7e0b8b2e0b8a1e0b8a3e0b8b9e0b989e0b884e0b8b7e0b8ade0b89ee0b8a5e0b8b1e0b887	5	15 21 24 36 42
+pieces	hindi	e0a495e0a4bfe0a4a4e0a4bee0a4ac	3	3 9 15
+pieces	hindi2	e0a4b9e0a4bfe0a4a8e0a58de0a4a6e0a58020e0a4b9e0a4bfe0a482e0a4a6e0a580	8	3 9 15 18 22 28 31 34
+pieces	arabic	d985d98fd8add98ed985d98ed991d8af	5	2 6 10 14 16
+pieces	hebrew	d7a9d6b8d781d79cd795d6b9d79d	4	2 6 10 14
+pieces	tamil	e0aea4e0aeaee0aebfe0aeb4e0af8d	3	6 12 15
+pieces	cjk	e69db1e4baace38081e4b8ade59bbde8aa9ee38082ed959ceab5adec96b4	3	6 18 30
+pieces	roman	49e285a662	3	1 4 5
+pieces	fr-nfc	636166c3a969c3a87265	1	10
+pieces	fr-nfd	63616665cc8169c3a87265	2	4 11
+pieces	nfd-break	65cc81636f6c65	2	1 7
+pieces	nfc-break	c3a9636f6c65	1	6
+pieces	emoji	f09f91a9f09f8fbfe2808df09f92bb20f09f87abf09f87b72031efb88fe283a320f09f918df09f8fbd	6	15 24 25 26 32 41
+pieces	caps	49274d2077652776652054484559274c4c2049276d20492752652027642027735a	14	1 3 6 9 14 17 19 21 23 26 28 29 31 33
+pieces	long-s	4127c5bf6f72742027c5bf42	5	1 4 7 9 12
+pieces	curly	7765e280997265206ee280996573742d636520706173	6	2 7 9 15 18 22
+pieces	digits	d9a1d9a2d9a320efbc97efbc98efbc992033c2bd20c2b2e285a3	13	2 4 6 7 10 13 16 17 18 20 21 23 26
+pieces	punct	612c626320213f7878	4	1 4 7 9
+pieces	nel	21c28521	3	1 3 4
+pieces	bom	21efbbbf21	1	5
+pieces	bom-head	efbbbf54657374	1	7
+pieces	ws	c2a02020e28089616263	2	4 10
+pieces	ws2	612020090d0a202062	4	1 6 7 9
+pieces	ws3	0920e38080210a	3	2 5 7
+pieces	nul	61006200	3	1 3 4
+pieces	zwj	61e2808d62	2	1 5
+pieces	line-separators	78e280a879e280a9	3	1 5 8
+pieces	new-digit	61f090b58062	2	1 6
+pieces	new-letter	6869e0a28f627965	2	2 8
+pieces	arabic-new	e0a28f2121	1	5
+pieces	implicit-control	68656c6c6f3c7c696d5f656e647c3e68657265	6	5 7 9 13 15 19
+pieces	crlf	610d0a620d0a0a20092063	6	1 3 4 7 9 11
+pieces	suffix	61275362274c4c6327645427566578	9	1 3 4 7 8 10 11 14 15
+pieces	flag	f09f87abf09f87b7f09f87abf09f87b7	1	16
+pieces	code	666e20636166c3a928783a20265b75385d29202d3e207538207b20785b305d207d0d0a	17	2 8 10 11 14 15 16 18 21 23 24 26 28 29 30 31 35
+pieces	unicode-max	61f48fbfbf61	2	1 6
+pieces	nonchar	61efbfbf61	2	1 5
+pieces	latin	c3a974c3a920636f6d6d6520c3a7612c20696c207920612064c3a96ac3a0204e6fc3ab6c2e	10	5 11 15 16 19 21 23 30 36 37
+pieces	ascii	476f206e6f772e20203132333421	10	2 6 7 8 9 10 11 12 13 14
+pieces	arabic-indic	d9a3d9a4d9abd9a5d9a6	5	2 4 6 8 10
+pieces	space-end	2009200a202020	2	4 7
+pieces	nel-space	20c28521	3	1 3 4
+pieces	bom-space	20efbbbf21	1	5
+pieces	nel-double	2020c28561	2	2 5
+pieces	bom-double	2020efbbbf61	3	1 5 6
+pieces	nel-tight	c2853a3a	2	2 4
+pieces	bom-tight	efbbbf3a3a	1	5
