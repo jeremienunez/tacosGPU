@@ -117,9 +117,10 @@ below.
 One shared virtual machine, x86-64, eight threads of a Xeon Platinum 8167M at 2.0 GHz,
 Linux 6.12. rustc 1.95.0 and 1.81.0, Node.js 26.15.1, Python 3.9.25 and 3.12.16.
 llama.cpp built at the pinned revision `868803eb50d0c014f8c68a6ab94a877e90920416`, with
-`llama-tokenize` and `reference_pieces`; the pinned model file, 248,302,272 bytes. Every
-run on two cores at the lowest priority. Clippy 1.100.1 was installed after the first
-run of the CI: see [the lint of the CI](#the-lint-of-the-ci).
+`llama-tokenize` and `reference_pieces`; the pinned model file, 248,302,272 bytes. The
+commands and the series of faults ran on two cores at the lowest priority; the builds
+compared for the speed ran in turn on one core. Clippy 1.100.1 was installed after the
+first run of the CI: see [the lint of the CI](#the-lint-of-the-ci).
 
 ## Local results
 
@@ -330,8 +331,9 @@ of the CI: it could not see this.
 
 The first run of the faults on the real file was started without the compiler on its
 path. Each fault was written as tested, with no scenario failing and none passing: an
-empty result that the list should have refused. It was run again; the table above is
-that second run, where the copy without a fault passes both scenarios.
+empty result that the list should have refused. It was run again; the table of
+[On the real file](#on-the-real-file) is that second run, where the copy without a
+fault passes both scenarios.
 
 ## Limits of this evidence
 
