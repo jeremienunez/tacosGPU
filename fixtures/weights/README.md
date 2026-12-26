@@ -74,4 +74,6 @@ python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv
 ```
 
 The pinned model needs no record here: what its views must hold is in its
-[reference manifest](../bonsai-1.7b/README.md), from the reader of llama.cpp.
+[reference manifest](../bonsai-1.7b/README.md), from the reader of llama.cpp. The script would not write one: it
+holds every value as a Python number, and refuses a model of more than 2,000,000 values
+before it draws one weight. The pinned model holds 1,720,028,160.

@@ -8,6 +8,65 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 second slice: review of pull request 23
+
+- **Where** — [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23), the same branch
+  `correction/tg-005-model-weights/pr-22`, commits `8b13c68` to `6c25fec` and the
+  records. Not merged at this commit: the owner gave his word for the merge, with the
+  points below to do before it.
+- **Why** — the owner reviewed #23 at `9276f5c`. The case of `--check` for the pinned
+  model gave the committed record to the script and then looked at another path: it held
+  nothing about the record that is checked. The largest count of tokens that I gave,
+  2^55 − 1, holds for one embedding width. The description lacked the commit that it
+  corrects.
+- **Done as written** — `8b13c68`: the case is `(BONSAI, "--check", record,
+  RECORD.read_bytes())`, a copy of the record that must keep its bytes. `6c25fec`:
+  `for an embedding width of 256`; a width of 128 lets 2^56 − 1 tokens through. The
+  description of #23 starts with: fixes the memory exhaustion introduced in `e304017`,
+  reviewed in #22 at `fe5b72e`.
+- **Of the same kind** — `71d5f95`, in a commit of its own: the check against a manifest
+  far too long gave the committed record too; it checks the copy and requires its bytes.
+- **Evidence** — "Core correctness" [51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934) and [51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420) on `6c25fec`, six
+  jobs each; the test under Python 3.9.25, 3.12.16 and, in CI, 3.12.3. Two deliberate
+  faults, a refused check that empties its record: reported by the case of the review;
+  with the test as it was, they emptied the committed record of the copy.
+  [Validation record](icm/runs/s2-model-weights/03-validation.md), section "Review of pull request 23".
+- **No change** — to the script, the crate, the scenarios, the workflows or the fixtures.
+- **Next** — merge #23 into the feature branch on the owner's word, then run the
+  validations of #22 again there.
+
+## 2026-12-26 — TG-005 second slice, review of pull request 22: a ceiling for the Python script
+
+- **Where** — branch `correction/tg-005-model-weights/pr-22`, cut from the feature
+  branch at `fe5b72e`, commits `e351646` to `7c4ee4b` and the records;
+  [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into `feature/tg-005-model-weights`. Not merged.
+- **The review** — the owner's, on #22 at `fe5b72e`: `scripts/model_weights.py --manifest`,
+  written in `e304017`, took any manifest that the configuration accepts, and the
+  manifest of the pinned model made the script draw weights until the memory was
+  exhausted. Reproduced first, with 48 MiB: `MemoryError` after 27 to 50 seconds.
+- **Corrected as written** — the script counts the values of the tensors and refuses a
+  model of more than 2,000,000 before anything of its file is asked for:
+  `model exceeds oracle limit of 2000000 values`, and no record is written. The pinned
+  model holds 1,720,028,160 values and is refused in about a second; the small model
+  holds 1,313,536 and its record is found again.
+- **Tests first** — alone in `e351646`, 9 problems in [run 51935591578](https://github.com/jeremienunez/tacosGPU/actions/runs/51935591578) on both
+  runners. They hold the two counts, the refusal before the file is started, a model of
+  exactly 2,000,000 values recorded whole, 128 values less and more, the ceiling moved
+  to one value under a model, and no record written or overwritten.
+- **Of the same kind** — in a commit of its own: a manifest of 10^15 tokens, and of the
+  most tokens that the configuration lets through for an embedding width of 256,
+  2^55 − 1, refused the same way with 48 MiB.
+- **Evidence** — "Core correctness" [51937247977](https://github.com/jeremienunez/tacosGPU/actions/runs/51937247977) and [51937254079](https://github.com/jeremienunez/tacosGPU/actions/runs/51937254079) on `7c4ee4b`, six
+  jobs each; the test under Python 3.9.25, 3.12.16 and, in CI, 3.12.3. 17 deliberate
+  faults in the script, each caught; the first one showed a fault of my test, corrected
+  in `7c4ee4b`. [Validation record](icm/runs/s2-model-weights/03-validation.md), section "Review of pull request 22".
+- **No change** — to the crate, the scenarios, the workflows or the fixtures.
+- **The owner's** — the ceiling counts values, not bytes: a model at the ceiling took up
+  to 74 MiB, measured once, and with less memory the script still ends on the memory
+  error of Python. Merging #23 into the feature branch.
+- **Next** — on the owner's word, merge #23 into the feature branch and run the
+  validations of #22 again there.
+
 ## 2026-12-26 — TG-005 second slice: the weights of a model, as views
 
 - **Where** — branch `feature/tg-005-model-weights`, commits `5a02c96` to `78eecb4` and

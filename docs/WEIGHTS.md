@@ -164,13 +164,30 @@ The script refuses what this page refuses, in the same order: a manifest that th
 script of the configuration refuses, then a file cut short, then a value that is no
 number. It opens the manifest once and the record once.
 
+The script reads small models only. It holds every value of a model as a Python number,
+so it first counts the values that the tensors of the manifest hold. A model of more
+than 2,000,000 values is refused before one weight is drawn, and no record is written:
+`model exceeds oracle limit of 2000000 values`. The small model holds 1,313,536 values.
+The pinned model holds 1,720,028,160: the script refuses its manifest, and what its
+views must hold comes from another source, on the real file (next section). This limit
+is of the script alone: the engine reads the pinned file.
+
+The limit counts values, not bytes of memory. Measured once, on one machine: a model of
+exactly 2,000,000 values is recorded in 10 to 13 seconds and takes up to 74 MiB, the
+small model up to 58 MiB, and the manifest of the pinned model is refused in about one
+second. Before the limit, that manifest made the script draw weights until the memory
+was exhausted.
+
 The Rust tests build the same file from the record and must find its length and its
 fingerprint, then every line: the 24 views, the lookup, the 9 normalizations, word for
 word.
 
 The test of the script cuts the file before each payload ends, puts each value that is
 no number in each tensor, alters each line of the record and each draw, and puts a wrong
-value in each mirror to see the exact check refuse it.
+value in each mirror to see the exact check refuse it. It gives the script a model of
+exactly 2,000,000 values, models of 128 values less and more, the limit moved to one
+value under the count of a model, and the manifests of the pinned model and of a far
+larger one with 48 MiB of memory: over the limit nothing is drawn and nothing is written.
 
 ```sh
 python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv
@@ -210,6 +227,9 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
 - The Python check of the normalization holds a result within the distance that the
   [operators page](OPERATORS.md) states, not to the word. A result one step away from the right one
   would pass that check. The Rust test and the script must still give the same words.
+- The Python script never wrote the weights of the pinned model a second time: it
+  refuses a model of more than 2,000,000 values. With less memory than a model under
+  that limit needs, it still stops with the memory error of Python, not with words.
 - V04 packs a table again from scales over zero, which is what the pinned file holds. A
   file with a negative scale would fail that test without being wrong.
 - Only the pinned file was read. The caller holds the whole file, 248 megabytes for

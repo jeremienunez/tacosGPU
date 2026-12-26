@@ -3,8 +3,10 @@
 No model file: the script writes the file of the small model in memory. Each case alters
 that file, its manifest or its record at one place, so that each part of each control is
 seen to refuse alone. The cases of the file are those of the Rust test V03: a payload cut
-by one byte, a scale or a gain that is no number, the order of the table. The last cases
-give each mirror a wrong value, late in its result, to see its exact check refuse it.
+by one byte, a scale or a gain that is no number, the order of the table. Other cases
+give each mirror a wrong value, late in its result, to see its exact check refuse it. The
+last ones are models of more values than the script may hold: it refuses them before it
+draws one weight, and writes nothing.
 """
 import os
 import subprocess
@@ -26,6 +28,7 @@ from oracle_gguf import read_gguf  # noqa: E402
 FIXTURES = SCRIPTS.parent / "fixtures"
 RECORD = FIXTURES / "weights" / "small_weights.tsv"
 MANIFEST = FIXTURES / "configuration" / "small_manifest.tsv"
+BONSAI = FIXTURES / "bonsai-1.7b" / "reference_directory.tsv"
 RECORDED = RECORD.read_text(encoding="utf-8")
 SMALL_TEXT = MANIFEST.read_text(encoding="utf-8")
 # Half-floats and floats that are no number: both infinities and two NaN.
@@ -37,6 +40,18 @@ SCALES = {0x7BFF: 65504.0, 0xFBFF: -65504.0, 0x0000: 0.0, 0x8000: -0.0, 0x0001: 
           0x03FF: 1023 * 2.0 ** -24, 0x0400: 2.0 ** -14}
 GAINS = (0x7F7FFFFF, 0xFF7FFFFF, 0x00800000, 0x00000001, 0x00000000, 0x80000000)
 PREFIX = "model_weights.py: "
+# How many values the script may hold, how it refuses a model of more, and what is
+# answered here when the script starts to write the file of a model.
+CEILING = 2_000_000
+TOO_LARGE = PREFIX + "model exceeds oracle limit of {} values"
+STARTED = "the file of the model was started"
+# The address space of a script run under a limit, in MiB: for a file far too long, and
+# for the manifest of the pinned model, which took all of it before the ceiling.
+LONG_FILE_LIMIT, PINNED_LIMIT = 96, 48
+# A count of tokens that no memory holds, then the most that the configuration lets
+# through for an embedding width of 256, the one of the small model: one token more and
+# the table of tokens holds 2^63 values, which the configuration refuses first.
+MANY_TOKENS, MOST_TOKENS = 10 ** 15, 2 ** 55 - 1
 problems = []
 
 
@@ -54,10 +69,10 @@ def must(what, found, expected):
         problems.append(f"{what}: expected `{expected}`, got: {shown}")
 
 
-def run(*arguments, limit=False):
+def run(*arguments, limit=None):
     def limit_memory():
         import resource
-        resource.setrlimit(resource.RLIMIT_AS, (96 << 20, 96 << 20))
+        resource.setrlimit(resource.RLIMIT_AS, (limit << 20, limit << 20))
 
     script = str(SCRIPTS / "model_weights.py")
     return subprocess.run([sys.executable, script, *map(str, arguments)], capture_output=True,
@@ -299,11 +314,126 @@ def record_cases():
     return 1 + 4 + len(recorded) + 2
 
 
+class Started(Exception):
+    """Raised in place of the first text, bytes or values of a file: nothing is held."""
+
+
+def drawing(path, ceiling=None):
+    """What the script answers to a manifest when the first thing that it would put in
+    the file stops it, a text of the directory or the bytes or values of a payload: the
+    text of its refusal, or STARTED. The pinned model is never drawn, and no list of
+    tokens is held. With a ceiling, the limit of the script is replaced meanwhile."""
+    def stop(*_):
+        raise Started
+
+    real = (weights_file.gguf_string, weights_file.drawn_bytes, weights_file.uniform,
+            getattr(model_weights, "MAX_ORACLE_VALUES", None))
+    weights_file.gguf_string = weights_file.drawn_bytes = weights_file.uniform = stop
+    model_weights.MAX_ORACLE_VALUES = real[3] if ceiling is None else ceiling
+    try:
+        return answer(model_weights.lines, path)
+    except Started:
+        return STARTED
+    finally:
+        (weights_file.gguf_string, weights_file.drawn_bytes, weights_file.uniform,
+         model_weights.MAX_ORACLE_VALUES) = real
+
+
+def sized(tokens, blocks=2):
+    """The small manifest with another count of tokens, and with one block or two: the
+    table of tokens and the header line follow."""
+    kept = [line for line in SMALL_TEXT.splitlines() if not line.startswith("#")]
+    out = []
+    for line in (line for line in kept if blocks == 2 or "\tblk.1." not in line):
+        line = line.replace("block_count\tUINT32\t2", f"block_count\tUINT32\t{blocks}")
+        line = line.replace("STRING:5:51:", f"STRING:{tokens}:{8 * tokens + 11}:")
+        out.append(line.replace("256x5\t0\t180\tpayload=00000000\tblocks=10",
+                                f"256x{tokens}\t0\t{36 * tokens}\tpayload=00000000\tblocks={2 * tokens}"))
+    stored = [int(line.split("\t")[5]) for line in out if line.startswith("tensor\t")]
+    out[0] = f"header\tversion=3\talignment=32\tpairs=17\ttensors={len(stored)}\ttensor_bytes={sum(stored)}"
+    return "\n".join(out) + "\n"
+
+
+def values_in(text):
+    """How many values the tensors of a manifest hold, counted here from its lines."""
+    total = 0
+    for line in text.splitlines():
+        if line.startswith("tensor\t"):
+            count = 1
+            for size in line.split("\t")[3].split("x"):
+                count *= int(size)
+            total += count
+    return total
+
+
+def ceiling_cases(work):
+    """A model of more values than the script may hold is refused before one byte of its
+    file is written; a model of exactly that many is drawn, decoded and recorded."""
+    found = getattr(model_weights, "MAX_ORACLE_VALUES", None)
+    if found != CEILING:
+        problems.append(f"the ceiling of the script is {found}, not {CEILING}")
+    assert sized(5) == "".join(line + "\n" for line in SMALL_TEXT.splitlines() if not line.startswith("#"))
+    path = work / "sized.tsv"
+    models = (("the small model", SMALL_TEXT, 1_313_536),
+              ("the pinned model", BONSAI.read_text(encoding="utf-8"), 1_720_028_160),
+              ("one block and 5249 tokens", sized(5249, 1), CEILING),
+              ("two blocks and 2686 tokens", sized(2686), CEILING - 128),
+              ("two blocks and 2687 tokens", sized(2687), CEILING + 128),
+              ("one block and 5250 tokens", sized(5250, 1), CEILING + 256),
+              # Far more than the pinned model: nothing is held for each value before the refusal.
+              (f"{MANY_TOKENS} tokens", sized(MANY_TOKENS), 256 * MANY_TOKENS + 1_312_256))
+    for what, text, values in models:
+        if values_in(text) != values:
+            problems.append(f"{what}: {values_in(text)} values, not {values}")
+        path.write_text(text, encoding="utf-8")
+        must(f"{what}, {values} values", drawing(path),
+             STARTED if values <= CEILING else TOO_LARGE.format(CEILING))
+    # The ceiling moved to the count of a model, then one value under it.
+    moved_ceilings = ((MANIFEST, 1_313_536), (BONSAI, 1_720_028_160))
+    for manifest, values in moved_ceilings:
+        must(f"{manifest.name}, a ceiling of its {values} values", drawing(manifest, values), STARTED)
+        must(f"{manifest.name}, a ceiling one value under", drawing(manifest, values - 1),
+             TOO_LARGE.format(values - 1))
+
+    # At the ceiling, the whole record: eight tables and five gains.
+    text = sized(5249, 1)
+    path.write_text(text, encoding="utf-8")
+    stored = [line.split("\t") for line in text.splitlines() if line.startswith("tensor\t")]
+    blocks = sum(int(fields[7][len("blocks="):]) for fields in stored if fields[2] == "Q1_0")
+    census = f"census\ttables=8\tgains=5\tbytes={sum(int(fields[5]) for fields in stored)}\tblocks={blocks}"
+    found = answer(model_weights.lines, path)
+    if isinstance(found, str) or (len(found), found[-1]) != (34, census):
+        problems.append(f"a model of {CEILING} values: {str(found)[-120:]}")
+
+    # Through the command, under a limit of memory: refused in words, and nothing written.
+    # A record that is checked, or written over, keeps its bytes.
+    refusal, record = TOO_LARGE.format(CEILING), work / "refused.tsv"
+    path.write_text(sized(MOST_TOKENS), encoding="utf-8")
+    commands = ((BONSAI, "--write", record, None), (BONSAI, "--check", record, RECORD.read_bytes()),
+                (BONSAI, "--write", record, RECORD.read_bytes()), (path, "--write", record, None))
+    for manifest, action, target, kept in commands:
+        if record.exists():
+            record.unlink()
+        if kept is not None:
+            record.write_bytes(kept)
+        refused = run("--manifest", manifest, action, target, limit=PINNED_LIMIT)
+        if refused.returncode == 0 or refused.stdout or refused.stderr.strip() != refusal:
+            problems.append(f"{action} for {manifest.name} under {PINNED_LIMIT} MiB:"
+                            f" exit {refused.returncode}, {refused.stderr.strip()[-80:]}")
+        if (record.read_bytes() if record.exists() else None) != kept:
+            problems.append(f"{action} for {manifest.name}: the record was written")
+    path.write_text(sized(MOST_TOKENS + 1), encoding="utf-8")
+    must("a table of tokens of 2^63 values", drawing(path),
+         "model_configuration.py: token_embd.weight: element count exceeds int64")
+    return len(models) + 2 * len(moved_ceilings) + 1, len(commands)
+
+
 with TemporaryDirectory() as temporary:
     work = Path(temporary)
     manifest, record_file = work / "manifest.tsv", work / "record.tsv"
     counts = [cut_cases(), not_finite_cases(), order_cases(), extreme_cases(), exact_check_cases(),
               record_cases()]
+    ceilings = ceiling_cases(work)
 
     # The committed record is reproduced, and written again byte for byte.
     assert "60 lines identical" in run("--check", RECORD).stdout
@@ -321,12 +451,15 @@ with TemporaryDirectory() as temporary:
         assert refused.returncode != 0 and "--write" in refused.stderr and "--check" in refused.stderr
         assert record_file.read_bytes() == before
 
-    # A file far longer than a manifest or a record is refused without being read in full.
+    # A file far longer than a manifest or a record is refused without being read in full,
+    # and the record that is checked against the long manifest keeps its bytes.
     with (work / "long.tsv").open("wb") as long:
         long.truncate(256 << 20)
-    for arguments in (("--check", work / "long.tsv"), ("--manifest", work / "long.tsv", "--check", RECORD)):
-        refused = run(*arguments, limit=True)
+    for arguments in (("--check", work / "long.tsv"), ("--manifest", work / "long.tsv", "--check", record_file)):
+        refused = run(*arguments, limit=LONG_FILE_LIMIT)
         assert refused.returncode != 0 and "longer than 1048576 bytes" in refused.stderr, refused
+        if record_file.read_bytes() != before:
+            problems.append(f"{arguments[0]} for a file far too long: the record was written")
 
     # A manifest that the configuration refuses gives no file and no record.
     record_file.unlink()
@@ -365,4 +498,7 @@ print(f"model_weights.py: the record reproduced and written again; {counts[0]} f
       f"naming the tensor; {counts[3]} finite extremes read; {counts[4]} wrong values of the mirrors "
       f"refused by the exact checks; {counts[5]} wrong draws and altered records refused; "
       f"{len(refusals)} manifests refused by the configuration first, 2 overlong files refused; "
-      f"the manifest and the record opened once each.")
+      f"the manifest and the record opened once each; {ceilings[0]} models at the ceiling of "
+      f"{CEILING} values, under it and over it, the models over it refused before their file is started, "
+      f"one model at the ceiling recorded whole, {ceilings[1]} commands for the pinned model "
+      f"and for a larger one refused under {PINNED_LIMIT} MiB with nothing written.")

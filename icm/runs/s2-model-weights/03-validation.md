@@ -259,3 +259,158 @@ more is claimed from it.
   that both writings share would be seen on the real file, not on the small one.
 - The local machine is one x86-64 virtual machine; ARM64 results come from the CI
   runners. The series of faults and the measure of time are one-time local runs.
+
+## Review of pull request 22, `e351646` to `7c4ee4b`
+
+The owner's review of [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22) and what was done are in the
+[implementation record](02-implementation.md#review-of-pull-request-22). The correction is [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into the
+feature branch. This section holds what was run.
+
+### Before the correction
+
+The defect of the review, with the uncorrected script and 48 MiB of address space
+(`ulimit -v 49152`):
+
+```sh
+python3 scripts/model_weights.py --manifest fixtures/bonsai-1.7b/reference_directory.tsv --write <new path>
+```
+
+`MemoryError` while the first table is drawn, exit code 1, no file: after 50 seconds
+under Python 3.9.25 and 27 under 3.12.16.
+
+The tests alone, `e351646`, on the uncorrected script: 9 problems, the same under Python
+3.9.25 and 3.12.16 locally, and on both runners under 3.12.3 in
+[run 51935591578](https://github.com/jeremienunez/tacosGPU/actions/runs/51935591578), where the two `test` jobs fail and the four others pass.
+
+| Problem | Before |
+|---|---|
+| the ceiling of the script | none |
+| the pinned model, 1,720,028,160 values | the file is started |
+| two blocks and 2,687 tokens, 2,000,128 values | the file is started |
+| one block and 5,250 tokens, 2,000,256 values | the file is started |
+| the small manifest, a ceiling one value under its count | the file is started |
+| the pinned manifest, a ceiling one value under its count | the file is started |
+| `--write` for the pinned model with 48 MiB | `MemoryError` |
+| `--check` for the pinned model with 48 MiB | `MemoryError` |
+| `--write` over an existing record, with 48 MiB | `MemoryError` |
+
+The cases that must be accepted passed on that commit: the small model, a model of
+exactly 2,000,000 values recorded whole, and one of 128 values less.
+
+### After the correction
+
+`Core correctness` passed on `7c4ee4b`, the last commit that changes code or a test, on
+the push ([51937247977](https://github.com/jeremienunez/tacosGPU/actions/runs/51937247977)) and on pull request 23 ([51937254079](https://github.com/jeremienunez/tacosGPU/actions/runs/51937254079)), six jobs each. It
+had passed on `c593c3f` too ([51936559565](https://github.com/jeremienunez/tacosGPU/actions/runs/51936559565), [51936714668](https://github.com/jeremienunez/tacosGPU/actions/runs/51936714668)). The test of the script passes
+on the x86-64 and ARM64 runners under Python 3.12.3: the limit of 48 MiB leaves room
+there for the refusal.
+
+Locally, on the tree of `7c4ee4b`, under Python 3.9.25 and 3.12.16:
+
+| Command | Result |
+|---|---|
+| `python3 scripts/tests/test_model_weights.py` | passes: 12 models at the ceiling, under it and over it; one model at the ceiling recorded whole; 4 commands with 48 MiB refused with nothing written; and every earlier case |
+| `python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv` | 60 lines identical |
+| `check_bdd.py`, `check_oracle.py`, `check_icm.py`, `check_layout.py`, `tests/test_layout.py` | pass: 61 mapped tests, 12 planned, 73 in total; 121 code files within 200 lines |
+| `git diff --check` | clean |
+
+No Rust code changed: the Rust commands were not run again locally. CI ran them on the
+three architectures and with Rust 1.81. The workflow of the real model does not read
+this script and did not run.
+
+### Deliberate faults in the corrected script
+
+One at a time on a throwaway copy of `7c4ee4b`, under Python 3.12.16 without compiled
+files, the clean copy run before and after each series: 17 faults, each makes the test
+of the script fail.
+
+| | Fault | The test reports |
+|---|---|---|
+| L01 | no ceiling | 10 problems; first, the pinned model is not refused |
+| L02 | a model of exactly the ceiling is refused | 4 problems; first, the model of 2,000,000 values |
+| L03 | a model one value over the ceiling is accepted | 2 problems: the ceiling one value under the small model, and under the pinned one |
+| L04 | the ceiling is 2,000,001 | 9 problems; first, the constant |
+| L05 | the ceiling is 2,000,128 | 9 problems; first, the constant |
+| L06 | the ceiling is 1,999,999 | 11 problems; first, the constant |
+| L07 | the gains are not counted | 4 problems; first, the model of 2,000,128 values |
+| L08 | the first size of a tensor only | 10 problems; first, the pinned model |
+| L09 | blocks of 128 are counted, not values | 4 problems; first, the model of 2,000,128 values |
+| L10 | the last tensor is not counted | 4 problems; first, the model of 2,000,128 values |
+| L11 | the first tensor is not counted | 6 problems; first, the model of 2,000,128 values |
+| L12 | the ceiling holds each tensor alone, not their sum | 4 problems; first, the model of 2,000,128 values |
+| L13 | the model is counted after its file is drawn | 10 problems; first, the pinned model: its file is started |
+| L14 | the refusal is in other words | 10 problems; first, the words for the pinned model |
+| L15 | the refusal states the count of the model, not the limit | 10 problems; first, the words for the pinned model |
+| L16 | the record is opened for writing before the manifest is read | an earlier case stops the test: a manifest that the configuration refuses left a record |
+| L17 | the record is opened for writing once the configuration is read, before the model is counted | 3 problems, of the new cases alone: a record written for the pinned model, an existing record emptied, a record written for the larger model |
+
+L17 was added after L16: an earlier case already refused L16, so it did not show that
+the new cases see a record written.
+
+The first series, on `c593c3f`, was stopped after its first fault. With the ceiling
+removed the test ended on a memory error of Python instead of listing its problems: a
+fault of the test, corrected in `7c4ee4b`. The series above is the one run after it.
+
+Not listed, since it changes nothing: the count placed after the lines that name the
+seeds and before the file is built. Those lines draw nothing.
+
+### One measure
+
+On the development machine, two cores at low priority, one run each:
+
+| | Python 3.9.25 | Python 3.12.16 |
+|---|---|---|
+| the pinned manifest with 48 MiB, before | `MemoryError` after 50 s | `MemoryError` after 27 s |
+| the pinned manifest, after | refused in 1.1 s, 25 MiB at most | refused in 0.5 s, 28 MiB at most |
+| least address space in which it is refused in words | 16 MiB | 32 MiB |
+| the small model, no limit | 8.9 s, 56 MiB at most | 6.6 s, 58 MiB at most |
+| the small model with 48 MiB | recorded | `MemoryError`; recorded with 64 MiB |
+| a model of 2,000,000 values, no limit | 13 s, 73 MiB at most | 9.6 s, 74 MiB at most |
+| a model of 2,000,000 values with 64 MiB | recorded; `MemoryError` with 56 MiB | `MemoryError` |
+| the test of the script | 74 s | 62 s |
+
+The memory "at most" is the largest resident size that the system reports for the run.
+
+### Limits of this evidence
+
+- The ceiling is a count of values. These runs do not show that an accepted model fits
+  in a given memory: the table above shows that it does not fit in 48 MiB under one of
+  the two Pythons. With too little memory the script ends on the memory error of
+  Python, as before.
+- The limit of 48 MiB is a limit of address space set on the script by the test. It was
+  run on three machines and three versions of Python; another build of Python could
+  need more room before the refusal.
+- The series of faults ran under one Python. The measures are one run on one machine.
+- The manifests with very large widths, heads and blocks were tried once by hand and
+  are not cases of the test.
+
+## Review of pull request 23, `8b13c68` to `6c25fec`
+
+What the owner's review of [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) asked is in the
+[implementation record](02-implementation.md#review-of-pull-request-23). This section holds what was run.
+
+`Core correctness` passed on `6c25fec`, on the push ([51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934)) and on pull
+request 23 ([51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420)), six jobs each. Locally, on the same tree, the test of the
+script passes under Python 3.9.25 and 3.12.16, the record of the small model is found
+again, and `check_icm.py`, `check_layout.py` and `git diff --check` pass.
+
+Two faults in the script, one at a time on a throwaway copy of `6c25fec`, under Python
+3.12.16 without compiled files, the clean copy passing before and after. Each was run
+with the test of the tree and with the test as it was at `9276f5c`:
+
+| Fault | The test of the tree | The test before the review |
+|---|---|---|
+| L18: a check that is refused empties the record that it checks | 2 problems: the case of the review, and the case of a manifest far too long; the committed record untouched | the committed record of the copy is emptied; the test ends on a later assertion, with no word about a record |
+| L19: a check refused by the ceiling empties the record that it checks | 1 problem: the case of the review alone; the committed record untouched | the committed record of the copy is emptied; the test ends on the same later assertion |
+
+The most tokens for a width, by hand, with 48 MiB:
+
+| Embedding width | Tokens | Answer |
+|---|---|---|
+| 256 | 2^55 − 1 | refused by the ceiling |
+| 256 | 2^55 | refused by the configuration: `element count exceeds int64` |
+| 128 | 2^56 − 1 | refused by the ceiling |
+| 128 | 2^56 | refused by the configuration: `element count exceeds int64` |
+
+The width of 128 is not a case of the test: its manifests were written once by hand.
+The two faults ran under one Python.

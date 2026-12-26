@@ -37,3 +37,40 @@ less, it says so too: the local run of 52 commands is on the tree of `f374b3a`, 
 Rust commands alone were run again after the two commits that change Rust code; the
 series of faults in the script ran under one Python; the [limits](03-validation.md#limits-of-this-evidence) name what these
 runs do not show.
+
+Review of pull request 22 (#22), 2026-12-26.
+
+`Core correctness` passed for `7c4ee4b` with its six jobs, on the push
+([51937247977](https://github.com/jeremienunez/tacosGPU/actions/runs/51937247977)) and on pull request 23 (#23) ([51937254079](https://github.com/jeremienunez/tacosGPU/actions/runs/51937254079)). The tests of the review,
+pushed alone, failed first with 9 problems on both runners ([51935591578](https://github.com/jeremienunez/tacosGPU/actions/runs/51935591578)).
+
+- The defect was reproduced before the correction as the review gives it: the manifest
+  of the pinned model with 48 MiB, `MemoryError`, under both local Pythons.
+- Each thing that the review asks to test has its cases, and they pass under Python
+  3.9.25, 3.12.16 and, in CI, 3.12.3 on x86-64 and ARM64: the small model accepted, the
+  pinned one refused in words before its file is started, the ceiling at its bounds on
+  both sides, no record written or overwritten.
+- The [section of the review](03-validation.md#review-of-pull-request-22-e351646-to-7c4ee4b) holds 17 deliberate faults in the corrected script,
+  each caught, the clean copy passing before and after. One fault was added because an
+  earlier case already refused the one before it.
+- The record of the small model is found again, 60 lines. No Rust code, scenario,
+  workflow or fixture changed; the checks of the repository are green.
+
+Where the record says less than one could wish, it says so: the ceiling is not a
+promise of memory, and the measures show an accepted model that does not fit in 48 MiB
+under one of the two Pythons; the faults ran under one Python; the Rust commands were
+run by CI alone, since no Rust code changed.
+
+Review of pull request 23 (#23), 2026-12-26.
+
+`Core correctness` passed for `6c25fec` with its six jobs, on the push
+([51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934)) and on pull request 23 ([51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420)).
+
+- The case that the review writes is in the test as written, and the test passes under
+  Python 3.9.25, 3.12.16 and, in CI, 3.12.3 on x86-64 and ARM64.
+- [Two faults](03-validation.md#review-of-pull-request-23-8b13c68-to-6c25fec) show what it holds: a refused check that empties its record is
+  reported by the case of the review, alone for one of them, and the committed record
+  is no longer given to a script that could write it.
+- The count of tokens that the review corrects was found again by hand for both widths.
+
+The width of 128 is not a case of the test, and the record says so.
