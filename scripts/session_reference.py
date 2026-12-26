@@ -40,9 +40,11 @@ SHA256 = {
 # How many of the highest scores are recorded with their tokens, and one score in how many.
 HIGHEST, PROBE_STEP = 5, 1024
 # The order of the highest scores is recorded only if it is decided: no two neighbours
-# among the HIGHEST + 1 highest scores of a token may be closer than this. The test S08
-# takes each score of the engine within a fifth of it.
-SMALLEST_GAP = 0.001
+# among the HIGHEST + 1 highest scores of a token may be closer than this. It is a power
+# of two, so that two 32-bit scores can be exactly that far apart: the test of this
+# script holds that edge. The test S08 takes each score of the engine within 0.0002 of
+# the recorded one, less than a quarter of it.
+SMALLEST_GAP = 1 / 1024
 HEADER = [
     "# The scores of the pinned model for 12 tokens, as another engine computes them.",
     "# Written by scripts/session_reference.py from files of BitGPU: do not edit by hand.",
@@ -76,7 +78,7 @@ def highest(place, row):
     for first, second in zip(order, order[1:]):
         require(row[first] - row[second] >= SMALLEST_GAP,
                 f"token {place}: the scores of tokens {first} and {second}, among its {HIGHEST + 1} highest, "
-                f"are closer than {SMALLEST_GAP}")
+                f"are closer than 1/{round(1 / SMALLEST_GAP)}")
     return order[:HIGHEST]
 
 

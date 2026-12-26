@@ -180,7 +180,8 @@ BitGPU keeps the scores of 12 tokens after its last block: 151,669 scores for ea
 each held to its length and to its SHA-256, and writes a [small record](../fixtures/bonsai-1.7b/README.md#scores-after-every-block-as-another-engine-computes-them): for each
 token, its five highest scores with the tokens that they name, the size of the row of
 its scores, and one score in 1,024. It refuses to write when two of the six highest
-scores of a token are closer than 0.001: the closest two are 0.0025 apart.
+scores of a token are closer than 1/1024, a little under 0.001: the closest two are
+0.0025 apart.
 
 Scenario S08 takes the 12 tokens through every block of the whole pinned file, in a
 cache of context 512, and writes the scores of each:

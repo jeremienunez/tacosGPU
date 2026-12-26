@@ -5,7 +5,7 @@ the lengths that the pinned configuration gives, and give the script their SHA-2
 line of the record is computed again here another way. Then a file is cut, lengthened,
 altered in its last byte, given a token outside the vocabulary or a score that is no
 number, or two high scores too close to be put in order, and the script must refuse it
-and write nothing. A vocabulary of six tokens gives lines that are written here by hand.
+and write nothing; two high scores exactly as far apart as it asks are taken. A vocabulary of six tokens gives lines that are written here by hand.
 The command is then run in this process with the SHA-256 of these files: what it writes,
 each altered record that a check refuses, and each file opened once. The committed
 record is held to what it says of itself and to the record of the first block; with the
@@ -40,10 +40,13 @@ LENGTHS = {IDS: 4 * TOKENS, SCORES: 4 * TOKENS * VOCABULARY}
 LONG_FILE_LIMIT = 96
 # Where the cases put the seven highest scores of a row: the first and the last token,
 # a token that the record probes, and four others. Two neighbours are 1/512 apart, which
-# the script takes, but the last two, 1/1024 apart: the seventh is not looked at.
+# the script takes, but the last two, 1/2048 apart: the seventh is not looked at.
 HIGH_TOKENS = (VOCABULARY - 1, 0, 2_048, 77, 150_001, 5, 1_023)
 HIGH_SCORES = (20.0, 20.0 - 1 / 512, 20.0 - 2 / 512, 20.0 - 3 / 512, 20.0 - 4 / 512, 20.0 - 5 / 512,
-               20.0 - 5 / 512 - 1 / 1024)
+               20.0 - 5 / 512 - 1 / 2048)
+# The closest that two of the six highest scores may be, and the step between two 32-bit
+# floats from 16 to 32: a gap one step under the first is the widest that is refused.
+GAP, STEP = 1 / 1024, 2.0 ** -19
 problems = []
 
 
@@ -288,21 +291,33 @@ with TemporaryDirectory() as temporary:
     for name, last, start in values:
         end = len(right[name]) - 4
         cases += refused_case(work, f"{name} ending with {last.hex()}", {**right, name: right[name][:end] + last}, start)
-    # Two neighbours among the six highest scores of the last token, 1/1024 apart or
-    # equal: each of the five pairs alone, every other pair 1/512 apart.
+    # Two neighbours among the six highest scores of the last token, one step of a
+    # 32-bit float closer than 1/1024, or equal: each of the five pairs alone, every
+    # other pair 1/512 apart. Exactly 1/1024 apart, the pair is taken.
+    assert session_reference.SMALLEST_GAP == GAP
+    edges = 0
     for pair in range(5):
-        for gap in (1 / 1024, 0.0):
+        for gap in (GAP, GAP - STEP, 0.0):
             high = [20.0]
             for place in range(1, 6):
                 high.append(high[-1] - (gap if place == pair + 1 else 1 / 512))
+            words = struct.unpack("<6f", floats(high))
+            assert list(words) == high and words[pair] - words[pair + 1] == gap, high
             first, second = HIGH_TOKENS[pair], HIGH_TOKENS[pair + 1]
             if gap == 0.0:
                 # Of two equal scores, the one of the lower token is found first.
                 first, second = sorted((first, second))
-            content = floats(scores_with(drawn, TOKENS - 1, high + [high[-1] - 1 / 1024]))
-            cases += refused_case(work, f"high scores {high}", {**right, SCORES: content},
+            contents = {**right, SCORES: floats(scores_with(drawn, TOKENS - 1, high + [high[-1] - 1 / 2048]))}
+            if gap == GAP:
+                edge, own = written(work, "edge", contents)
+                if answer(session_reference.lines, edge, own) != expected(contents, own):
+                    problems.append(f"high scores {high}, two of them exactly 1/1024 apart: not the lines computed another way")
+                shutil.rmtree(edge)
+                edges += 1
+                continue
+            cases += refused_case(work, f"high scores {high}", contents,
                                   f"token 11: the scores of tokens {first} and {second}, among its 6 highest, "
-                                  "are closer than 0.001")
+                                  "are closer than 1/1024")
     small_vocabulary_cases(work)
 
     # Through the command, the SHA-256 are those of the files of BitGPU: files written
@@ -346,7 +361,7 @@ with TemporaryDirectory() as temporary:
 assert not problems, "\n".join([f"{len(problems)} problems"] + problems)
 print(f"session_reference.py: the {LINES} lines of files written here are those computed another way; {cases} "
       f"files cut, lengthened, altered, missing, holding what is no token or no number, or with two high "
-      f"scores too close refused; a vocabulary of six tokens gives the lines written by hand and one of five "
+      f"scores too close refused, and {edges} with two high scores exactly 1/1024 apart taken; a vocabulary of six tokens gives the lines written by hand and one of five "
       f"is refused; {len(commands)} commands refused with nothing written; a file far too long refused under "
       f"{LONG_FILE_LIMIT} MiB; the command writes the record of these files byte for byte, takes it back, "
       f"refuses {altered} altered records and opens each file once; {said}.")

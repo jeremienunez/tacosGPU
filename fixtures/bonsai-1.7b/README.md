@@ -219,7 +219,7 @@ pinned file after its 28 blocks: the output scores of the same 12 tokens, as the
 - Read by the Rust test of scenario S08, [tests/model_session.rs](../../crates/tacosgpu-core/tests/model_session.rs), which takes
   the same tokens through every block of the real file, in a cache.
 - The script refuses to write the record when, among the six highest scores of a
-  token, two neighbours are closer than 0.001: the order of the five highest would not
+  token, two neighbours are closer than 1/1024: the order of the five highest would not
   be decided. In the files of BitGPU the closest two are 0.0025 apart.
 - `logits.bin` is not copied here. Of its 1,820,028 values the record holds one in
   1,024, 1,788 values, and the five highest of each token. BitGPU is under the MIT

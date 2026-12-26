@@ -68,7 +68,8 @@ Branch `feature/tg-005-session`, cut from `main` at `fbc3634`.
 - **Expected values of the real file from another engine**, as for the first block:
   one score in 1,024, the five highest with their tokens, and the size of the row. The
   order of the five highest is recorded only when it is decided: the script refuses
-  two neighbours closer than 0.001 among the six highest.
+  two neighbours closer than 1/1024 among the six highest, and its test holds a pair
+  exactly that far apart, which is taken.
 
 ## Against the scope
 
