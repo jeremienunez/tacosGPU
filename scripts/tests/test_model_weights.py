@@ -41,10 +41,10 @@ SCALES = {0x7BFF: 65504.0, 0xFBFF: -65504.0, 0x0000: 0.0, 0x8000: -0.0, 0x0001: 
 GAINS = (0x7F7FFFFF, 0xFF7FFFFF, 0x00800000, 0x00000001, 0x00000000, 0x80000000)
 PREFIX = "model_weights.py: "
 # How many values the script may hold, how it refuses a model of more, and what is
-# answered here when the script starts to draw the weights of a model.
+# answered here when the script starts to write the file of a model.
 CEILING = 2_000_000
 TOO_LARGE = PREFIX + "model exceeds oracle limit of {} values"
-STARTED = "the drawing of the weights started"
+STARTED = "the file of the model was started"
 # The address space of a script run under a limit, in MiB: for a file far too long, and
 # for the manifest of the pinned model, which took all of it before the ceiling.
 LONG_FILE_LIMIT, PINNED_LIMIT = 96, 48
@@ -314,25 +314,28 @@ def record_cases():
 
 
 class Started(Exception):
-    """Raised in place of the first draw: the script stops there, nothing is drawn."""
+    """Raised in place of the first text, bytes or values of a file: nothing is held."""
 
 
 def drawing(path, ceiling=None):
-    """What the script answers to a manifest when its first draw of bytes or of values
-    stops it: the text of its refusal, or STARTED. The pinned model is never drawn. With
-    a ceiling, the limit of the script is replaced meanwhile."""
+    """What the script answers to a manifest when the first thing that it would put in
+    the file stops it, a text of the directory or the bytes or values of a payload: the
+    text of its refusal, or STARTED. The pinned model is never drawn, and no list of
+    tokens is held. With a ceiling, the limit of the script is replaced meanwhile."""
     def stop(*_):
         raise Started
 
-    real = weights_file.drawn_bytes, weights_file.uniform, getattr(model_weights, "MAX_ORACLE_VALUES", None)
-    weights_file.drawn_bytes = weights_file.uniform = stop
-    model_weights.MAX_ORACLE_VALUES = real[2] if ceiling is None else ceiling
+    real = (weights_file.gguf_string, weights_file.drawn_bytes, weights_file.uniform,
+            getattr(model_weights, "MAX_ORACLE_VALUES", None))
+    weights_file.gguf_string = weights_file.drawn_bytes = weights_file.uniform = stop
+    model_weights.MAX_ORACLE_VALUES = real[3] if ceiling is None else ceiling
     try:
         return answer(model_weights.lines, path)
     except Started:
         return STARTED
     finally:
-        weights_file.drawn_bytes, weights_file.uniform, model_weights.MAX_ORACLE_VALUES = real
+        (weights_file.gguf_string, weights_file.drawn_bytes, weights_file.uniform,
+         model_weights.MAX_ORACLE_VALUES) = real
 
 
 def sized(tokens, blocks=2):
@@ -363,8 +366,8 @@ def values_in(text):
 
 
 def ceiling_cases(work):
-    """A model of more values than the script may hold is refused before one weight is
-    drawn; a model of exactly that many is drawn, decoded and recorded."""
+    """A model of more values than the script may hold is refused before one byte of its
+    file is written; a model of exactly that many is drawn, decoded and recorded."""
     found = getattr(model_weights, "MAX_ORACLE_VALUES", None)
     if found != CEILING:
         problems.append(f"the ceiling of the script is {found}, not {CEILING}")
@@ -491,6 +494,6 @@ print(f"model_weights.py: the record reproduced and written again; {counts[0]} f
       f"refused by the exact checks; {counts[5]} wrong draws and altered records refused; "
       f"{len(refusals)} manifests refused by the configuration first, 2 overlong files refused; "
       f"the manifest and the record opened once each; {ceilings[0]} models at the ceiling of "
-      f"{CEILING} values, under it and over it, the models over it refused before any draw, "
+      f"{CEILING} values, under it and over it, the models over it refused before their file is started, "
       f"one model at the ceiling recorded whole, {ceilings[1]} commands for the pinned model "
       f"and for a larger one refused under {PINNED_LIMIT} MiB with nothing written.")
