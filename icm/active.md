@@ -12,8 +12,8 @@ run_id: s2-tokenizer
   [03-validation.check.md](runs/s2-tokenizer/03-validation.check.md).
 - Delivery: [04-delivery.md](runs/s2-tokenizer/04-delivery.md), gate
   [04-delivery.check.md](runs/s2-tokenizer/04-delivery.check.md).
-- Branch `feature/tg-005-tokenizer`, cut from `main` at `c08c1ad`, proposed as
-  [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26). Not merged.
+- Branch `feature/tg-005-tokenizer`, cut from `main` at `c08c1ad`, merged into `main` as
+  `fbc3634` through [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26).
 - Previous item: TG-005 third slice, run [s2-block](runs/s2-block/04-delivery.md),
   merged into `main` as `c08c1ad` through [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24),
   with its correction [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25).

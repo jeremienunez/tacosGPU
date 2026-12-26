@@ -8,6 +8,27 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 fourth slice merged
+
+- **Merged** — [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26) into `main` as `fbc3634`, by the owner, at
+  21:25 UTC, without a remark. The automatic review that the repository runs on a pull
+  request ended on `d8bed8b` without a finding.
+- **On `main`** — "Core correctness" [52010905648](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905648), six jobs passed; "Real model import"
+  [52010905753](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905753), on x86-64 and on native ARM64; "Reference runtime" [52010905576](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905576), on both.
+  The tree is the tree of `d8bed8b`, the one that was validated: nothing was replayed
+  locally.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its fourth slice is merged: the tokens of a text, and the bytes of a
+  token. No token of a text goes through the 28 blocks yet, nothing keeps the keys and
+  the values of a text, and nothing chooses a next token.
+- **Still the owner's** — the licence of this project, with records that derive from
+  llama.cpp, from Unicode data and from the owner's study; which table of the classes
+  is the default once both are measured on a device; the other decisions of the
+  [delivery record](icm/runs/s2-tokenizer/04-delivery.md).
+- **Next** — scope the fifth slice of TG-005 on `feature/tg-005-session`: the bounded
+  cache of the keys and the values, and the blocks chained for the tokens of a text.
+
 ## 2026-12-26 — TG-005 fourth slice: the tokenizer
 
 - **Where** — branch `feature/tg-005-tokenizer`, commits `969eca5` to `8410d36` and the

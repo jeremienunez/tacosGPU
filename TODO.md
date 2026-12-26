@@ -352,6 +352,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   records that derive from llama.cpp, from Unicode data and from the study; one
   property of the merges that only the real file shows; 18 modules still outside the
   lists of paths of the real-model workflow.
+- [x] Merged by the owner into `main` as `fbc3634` on 2026-12-26, without a remark. CI
+  green there: [52010905648](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905648), six jobs; on the real file [52010905753](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905753); llama.cpp built and the
+  four records found again [52010905576](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905576).
 - [ ] Bounded KV cache, session and sampler.
 
 ### After TG-005

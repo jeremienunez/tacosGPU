@@ -1,7 +1,7 @@
 # TG-005 delivery — the tokenizer
 
 Branch `feature/tg-005-tokenizer`, cut from `main` at `c08c1ad`, proposed as
-[pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26). Not merged.
+[pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26). Merged into `main` as `fbc3634`: see "Merged" below.
 
 | Commit | Content |
 |---|---|
@@ -105,9 +105,20 @@ tested tree is the one of `8410d36`.
   than once, `scripts/model_reference.py` and `scripts/reference_outputs.py`; the
   ceiling of the script of the weights counts values, not bytes of memory.
 
+## Merged, 2026-12-26
+
+- [Pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26) into `main`: merge commit `fbc3634`, by the owner, at 21:25 UTC,
+  without a remark. The automatic review that the repository runs on a pull request
+  ended on `d8bed8b` without a finding.
+- CI on `main`: [run 52010905648](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905648), six jobs passed; [run 52010905753](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905753) on the real file, on
+  both architectures; [run 52010905576](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905576), where llama.cpp is built and the four records are
+  found again, on both. The tree is the tree of `d8bed8b`: nothing was replayed locally.
+
+The decisions listed for the owner stay as delivered.
+
 ## Next action
 
-Once the owner has merged pull request 26, cut `feature/tg-005-session` from `main` and
+On `feature/tg-005-session`, cut from `main` at `fbc3634`,
 scope the fifth slice of TG-005: the bounded cache of the keys and the values, and the
 28 blocks chained for the tokens of a text. What the study asks of the consumer of the
 tokenizer goes into that scope: the template alone writes markers as tokens; the parts
