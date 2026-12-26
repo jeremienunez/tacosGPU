@@ -36,5 +36,28 @@ Review, 2026-12-26, on Linux x86-64, on the commit that adds this record.
   scales, and the slow check of the script.
 - `python3 scripts/check_icm.py` and `git diff --check` pass.
 
+Review of pull request 22 (#22), 2026-12-26, on the commit that adds this paragraph.
+
+- The correction is the one that the review writes: the constant, the sum of the
+  products of the sizes and the `require` with its words, in `lines()`, before anything
+  of the file is asked for. It has its commit; the regression tests come before it,
+  alone.
+- What is of the same kind and not in the review has a commit of its own that can be
+  refused apart: a model far larger than the pinned one.
+- Nothing of the crate changes, and no scenario, workflow or fixture. The record of the
+  small model is the committed one.
+- `python3 scripts/check_layout.py`: 121 code files within 200 lines. `model_weights.py`
+  is 191 lines long.
+- A claim of the page is asserted by the test, not only implied: the counts of values
+  of the small model and of the pinned one; the refusal and its words; that nothing of
+  the file is started and no record written; a model of exactly 2,000,000 values
+  recorded. The times and the memory are given as one measure and are not asserted.
+- Each part of the control has a refusal of its own, and the [deliberate faults](03-validation.md#review-of-pull-request-22-e351646-to-7c4ee4b)
+  remove each alone. The first one showed a fault of my test, which is recorded with
+  its correction in the [section of the review](02-implementation.md#review-of-pull-request-22).
+- What the ceiling does not promise, and what was tried by hand and not kept as a case,
+  is in that section.
+- `python3 scripts/check_icm.py` and `git diff --check` pass.
+
 This gate covers structure and review. Compiler, test and platform results belong to
 stage 03.

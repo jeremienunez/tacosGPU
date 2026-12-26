@@ -271,6 +271,18 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   native ARM64, WASM32 and Rust 1.81 ([51868781586](https://github.com/jeremienunez/tacosGPU/actions/runs/51868781586), [51868867030](https://github.com/jeremienunez/tacosGPU/actions/runs/51868867030)), V04 on the
   real file on both architectures ([51868866991](https://github.com/jeremienunez/tacosGPU/actions/runs/51868866991)). Proposed as [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22).
   Evidence: [validation record](icm/runs/s2-model-weights/03-validation.md).
+- [x] Owner's review of [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22): the Python script of the weights took any
+  manifest that the configuration accepts, and the manifest of the pinned model
+  (1,720,028,160 values) made it draw weights until the memory was exhausted
+  (`MemoryError` with 48 MiB). Tests first, red in run [51935591578](https://github.com/jeremienunez/tacosGPU/actions/runs/51935591578); corrected as
+  written on `correction/tg-005-model-weights/pr-22`: a model of more than 2,000,000
+  values is refused in words before its file is started, and no record is written. The
+  small model (1,313,536 values) is still recorded, a model of exactly 2,000,000 too.
+  One addition of the same kind in a commit of its own; 17 deliberate faults, each
+  caught; the limit is in the [weights page](docs/WEIGHTS.md). Proposed as [correction pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23)
+  (#23), green in runs [51937247977](https://github.com/jeremienunez/tacosGPU/actions/runs/51937247977) and [51937254079](https://github.com/jeremienunez/tacosGPU/actions/runs/51937254079). Left to the owner: the ceiling
+  counts values, not bytes of memory. Evidence: [validation record](icm/runs/s2-model-weights/03-validation.md),
+  section "Review of pull request 22".
 - [ ] Third slice: one block on one token, with these weights: the product of a table
   through its view, then the operators put together.
 - [ ] Tokenizer.

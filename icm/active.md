@@ -14,6 +14,8 @@ run_id: s2-model-weights
   [04-delivery.check.md](runs/s2-model-weights/04-delivery.check.md).
 - Branch `feature/tg-005-model-weights`, cut from `main` at `0ca192e`, proposed as
   [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22). Not merged.
+- Owner's review of #22, 2026-12-26: corrected on `correction/tg-005-model-weights/pr-22`,
+  proposed as [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into the feature branch. Not merged.
 - Previous item: TG-005 first slice, run [s2-model-configuration](runs/s2-model-configuration/04-delivery.md),
   merged into `main` as `0ca192e` through [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20),
   with its correction [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21).

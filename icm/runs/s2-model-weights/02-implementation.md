@@ -174,6 +174,83 @@ each series.
 - **One measure of time**, which the scope did not ask. It is on the page, as one
   measure on one machine.
 
+## Review of pull request 22
+
+The owner reviewed [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22) on 2026-12-26: one defect, in the Python
+second writing, with its correction and the tests to add.
+
+**The script could take all the memory.** `--manifest` takes any manifest that the
+script of the configuration accepts, and `lines()` then drew the file of that model and
+decoded every weight, each held as a Python number. The manifest of the pinned model is
+such a manifest: 1,720,028,160 values. Reproduced before the correction, as the review
+gives it, with 48 MiB of address space (`ulimit -v 49152`): `MemoryError` while the
+first table is drawn, after 50 seconds under Python 3.9.25 and 27 under 3.12.16.
+Without a limit of memory the script would have gone on; that was not tried.
+
+Corrected as the review writes it, in `cbafae1`: the constant
+`MAX_ORACLE_VALUES = 2_000_000`, the sum of `math.prod(sizes)` over the tensors, and the
+`require` with its words, `model exceeds oracle limit of 2000000 values`. It stands in
+`lines()` after the configuration has given the tensors and before anything of the file
+is asked for. The script is 191 lines long. The record of the small model, 60 lines, is
+found again.
+
+The tests came first, alone, in `e351646`, and gave 9 problems: locally under both
+Pythons, and in [run 51935591578](https://github.com/jeremienunez/tacosGPU/actions/runs/51935591578) on both runners. Each thing that the review asks
+for has its cases in [the test of the script](../../../scripts/tests/test_model_weights.py):
+
+| Asked | Cases |
+|---|---|
+| the small model stays accepted | its 1,313,536 values, counted from the lines of its manifest; its record written again byte for byte, as before |
+| the pinned model refused in words before any weight | its 1,720,028,160 values, counted the same way; the refusal, with the script stopped at the first text, byte or value that it would put in a file; through the command with 48 MiB, the refusal alone on the error stream |
+| the bounds of the ceiling | a model of exactly 2,000,000 values, one block and 5,249 tokens, recorded whole: 34 lines, 8 tables and 5 gains; 128 values less, accepted; 128 and 256 values more, refused; the ceiling moved to the count of the small model and of the pinned one, accepted, then one value under each, refused; the constant itself |
+| no file written on a refusal | `--write` to a path that does not exist, which is still absent; `--write` over an existing record, which keeps its bytes; `--check` |
+| the limit documented | the [weights page](../../../docs/WEIGHTS.md), the [README of the record](../../../fixtures/weights/README.md) and the head of the script, in `c593c3f` |
+
+The count of a model is written in the test from the lines of its manifest, another way
+than the script counts it from the record of the configuration.
+
+Of the same kind, in a commit of its own, `d0f5952`: a model far larger than the pinned
+one. A manifest of 10^15 tokens is refused the same way; through the command with 48
+MiB, the most tokens that the configuration lets through, 2^55 − 1; one token more and
+the configuration refuses the table first, `element count exceeds int64`. Nothing is
+held for each value before the refusal.
+
+**Found by the first deliberate fault**, and corrected in `7c4ee4b`: a fault of my own
+test. With the ceiling removed, the test did not list its problems: for the manifest of
+10^15 tokens the script asked for the 8 bytes of each text of the list of tokens before
+any payload, which the test did not stop, and the run ended on a memory error of
+Python. The cases now stop the script at the first text of the directory as well. No
+expected answer changed; without the ceiling the test reports 10 problems in one
+assertion.
+
+**Measured once**, on the development machine, two cores at low priority:
+
+| | Python 3.9.25 | Python 3.12.16 |
+|---|---|---|
+| the pinned manifest with 48 MiB, before | `MemoryError` after 50 s | `MemoryError` after 27 s |
+| the pinned manifest, after | refused in 1.1 s, 25 MiB at most | refused in 0.5 s, 28 MiB at most |
+| least address space in which it is refused in words | 16 MiB | 32 MiB |
+| the small model, no limit | 8.9 s, 56 MiB at most | 6.6 s, 58 MiB at most |
+| a model of 2,000,000 values, no limit | 13 s, 73 MiB at most | 9.6 s, 74 MiB at most |
+| the test of the script | 74 s, 69 s before the review | 62 s, 51 s before |
+
+**Looked for and left as it is.**
+
+- The ceiling counts values, as the review writes it. It is not a promise of bytes: with
+  less memory than an accepted model needs, the script still ends on the memory error
+  of Python. With 48 MiB the small model is recorded under Python 3.9.25 and not under
+  3.12.16, which needs 64; a model at the ceiling needs 64 MiB under 3.9.25 and more
+  under 3.12.16. The page says so. Whether the script should answer in words there, or
+  the ceiling be lower, is the owner's.
+- Other sizes of a manifest, tried once by hand with 48 MiB and not kept as cases:
+  widths of 2^20 and 2^28 values, 2^20 and 2^30 heads, 1,000 blocks. Each is refused in
+  words by the ceiling within a second and 23 MiB; a feed-forward of 2^40 values is
+  refused by the configuration.
+- The two other scripts that take a manifest, of the configuration and of the memory
+  plan, draw nothing: they count, and check the plans of one head, which the limit of
+  256 values of pull request 21 bounds.
+- The script still prints `Weights of the small model` for any manifest.
+
 ## Commands
 
 ```sh

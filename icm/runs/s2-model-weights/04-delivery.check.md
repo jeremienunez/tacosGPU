@@ -14,3 +14,19 @@ Delivery review, 2026-12-26, on the commit that adds this record, on top of `e6f
   as [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22), not merged.
 - The changelog has a new entry on top with the evidence, the decisions left to the
   owner, the limits and one next action.
+
+Review of pull request 22 (#22), 2026-12-26, on the commit that adds this paragraph, on
+top of `7c4ee4b`.
+
+- The status documents say what the [validation record](03-validation.md#review-of-pull-request-22-e351646-to-7c4ee4b) shows and no more: the
+  script refuses a model of more than 2,000,000 values before it starts its file, on
+  x86-64 and ARM64 runners and under three versions of Python. Nothing is claimed of
+  the memory that an accepted model takes beyond one measure on one machine.
+- The commit changes no code, test, workflow or fixture: the evidence is the one of
+  `7c4ee4b`.
+- `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
+  `python3 scripts/check_layout.py` and `git diff --check` pass.
+- What is shipped is named: branch `correction/tg-005-model-weights/pr-22`, published,
+  proposed as [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into `feature/tg-005-model-weights`, not merged.
+- The changelog has a new entry on top, the TODO a line for the review, and the active
+  item names the correction.
