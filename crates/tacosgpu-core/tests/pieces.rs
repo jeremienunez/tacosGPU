@@ -40,7 +40,7 @@ fn bdd_d09_pieces_of_a_text() {
 
     // Alors chaque morceau finit où le relevé le dit
     let shown = |(cut, found): (&record::Cut, &Vec<usize>)| {
-        Some(format!("{}: {found:?}, not {:?}", cut.name, cut.ends)).filter(|_| *found != cut.ends)
+        (*found != cut.ends).then(|| format!("{}: {found:?}, not {:?}", cut.name, cut.ends))
     };
     let differing: Vec<String> = cuts.iter().zip(&found).filter_map(shown).collect();
     assert_eq!(differing, Vec::<String>::new());
