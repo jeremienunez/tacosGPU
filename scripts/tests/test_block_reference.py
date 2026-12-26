@@ -4,9 +4,11 @@ The files of BitGPU are not in the repository: the cases write files of their ow
 the lengths that the pinned configuration gives, and give the script their SHA-256. Each
 line of the record is computed again here another way. Then a file is cut, lengthened,
 altered in its last byte, given a token outside the vocabulary or a value that is no
-number, and the script must refuse it and write nothing. The committed record is held
-to what it says of itself; with the folder of BitGPU in TACOSGPU_BITGPU_FORWARD, it is
-also built again.
+number, and the script must refuse it and write nothing. The command is then run in
+this process with the SHA-256 of these files: what it writes, each altered record that
+a check refuses, and each file opened once. The committed record is held to what it
+says of itself; with the folder of BitGPU in TACOSGPU_BITGPU_FORWARD, it is also built
+again.
 """
 import hashlib
 import math
@@ -14,6 +16,9 @@ import os
 import struct
 import subprocess
 import sys
+from contextlib import redirect_stdout
+from fractions import Fraction
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -82,7 +87,9 @@ def expected(contents, pinned):
             print_ = ((print_ ^ word) * 0x100000001B3) % (1 << 64)
         row = states[place * WIDTH:(place + 1) * WIDTH]
         values = struct.unpack(f"<{WIDTH}f", contents[STATES][4 * place * WIDTH:4 * (place + 1) * WIDTH])
-        size = struct.unpack("<I", struct.pack("<f", math.sqrt(sum(x * x for x in values))))[0]
+        # The sum of the squares on fractions: no rounding before the square root.
+        squares = sum(Fraction(x) * Fraction(x) for x in values)
+        size = struct.unpack("<I", struct.pack("<f", math.sqrt(squares)))[0]
         probes = ",".join(f"{word:08x}" for word in row[::32])
         out.append(f"row\ttoken={token}\tposition={place}\tlookup=fnv:{print_:016x}\tsize={size:08x}\t{probes}")
     return out
@@ -90,6 +97,68 @@ def expected(contents, pinned):
 
 def floats(values):
     return struct.pack(f"<{len(values)}f", *values)
+
+
+def command(pinned, *arguments, opened=None, replaced=None):
+    """What the command answers and prints, in this process, with the SHA-256 of files
+    written here. `opened` counts the openings of each file; `replaced` is a file and
+    the one that takes its place as soon as it is opened."""
+    real, real_arguments, real_open = block_reference.SHA256, sys.argv, Path.open
+
+    def counted(self, *given, **named):
+        stream = real_open(self, *given, **named)
+        opened[self] = opened.get(self, 0) + 1
+        if replaced and self == replaced[0] and opened[self] == 1:
+            os.replace(replaced[1], self)
+        return stream
+
+    block_reference.SHA256, sys.argv = pinned, ["block_reference.py", *map(str, arguments)]
+    if opened is not None:
+        Path.open = counted
+    try:
+        with redirect_stdout(StringIO()) as said:
+            found = answer(block_reference.main)
+        return found, said.getvalue()
+    finally:
+        block_reference.SHA256, sys.argv, Path.open = real, real_arguments, real_open
+
+
+def command_cases(work, folder, pinned, lines):
+    """The command on files written here: the record that it writes, byte for byte; a
+    check that takes it, with other comments too; each altered record refused, and
+    never written; each file opened once."""
+    record, text = work / "own.tsv", "\n".join(block_reference.HEADER + lines) + "\n"
+    found, said = command(pinned, "--from", folder, "--write", record)
+    if found is not None or record.read_bytes() != text.encode("utf-8") or "17 lines written" not in said:
+        problems.append(f"the record written from files written here: {found}, {said}")
+
+    def other_line(line):
+        return line[:-1] + ("1" if line.endswith("0") else "0")
+
+    records = [("the record", text, None), ("the record with other comments", "# another\n" + "\n".join(lines) + "\n", None),
+               ("a record one line short", "\n".join(lines[:-1]) + "\n", "16 lines, computed 17"),
+               ("a record one line longer", "\n".join(lines + lines[-1:]) + "\n", "18 lines, computed 17"),
+               ("a record with two lines exchanged", "\n".join(lines[:5] + [lines[6], lines[5]] + lines[7:]) + "\n",
+                "line 6 differs: ")]
+    records += [(f"line {number} altered", "\n".join(other_line(line) if theirs is line else theirs for theirs in lines) + "\n",
+                 f"line {number} differs: ") for number, line in enumerate(lines, start=1)]
+    for what, given, expected in records:
+        record.write_text(given, encoding="utf-8")
+        found, said = command(pinned, "--from", folder, "--check", record)
+        right = (found is None and "17 lines identical" in said) if expected is None else (
+            str(found).startswith(f"{PREFIX}{record}: {expected}") and not said)
+        if not right or record.read_text(encoding="utf-8") != given:
+            problems.append(f"a check of {what}: {found}, {said}")
+    # Each file is opened once: a record replaced by an altered one as soon as it is
+    # opened is still found identical.
+    record.write_text(text, encoding="utf-8")
+    (work / "replacement.tsv").write_text(text[:-2] + other_line(text[-2:-1]) + "\n", encoding="utf-8")
+    opened = {}
+    found, _ = command(pinned, "--from", folder, "--check", record, opened=opened, replaced=(record, work / "replacement.tsv"))
+    once = {record: 1, block_reference.CONFIGURATION: 1, **{folder / name: 1 for name in (IDS, LOOKUP, STATES)}}
+    if found is not None or opened != once:
+        problems.append(f"a record replaced once opened: {found}; opened {sorted(map(str, opened.items()))}")
+    return len(records) - 2
 
 
 def committed_record_cases():
@@ -109,7 +178,8 @@ def committed_record_cases():
     if not folder:
         return f"the committed record was not built again: {VARIABLE} names no folder"
     again = run("--from", folder, "--check", RECORD)
-    assert again.returncode == 0 and "17 lines identical" in again.stdout, again
+    if again.returncode != 0 or "17 lines identical" not in again.stdout:
+        problems.append(f"the committed record, built again from {folder}: {again.stderr.strip()[-200:]}")
     return "the committed record built again from the files of BitGPU"
 
 
@@ -192,9 +262,12 @@ with TemporaryDirectory() as temporary:
                              capture_output=True, text=True, preexec_fn=limit_memory)
     if bounded.returncode == 0 or bounded.stderr.strip() != f"{PREFIX}{long_folder / STATES}: not {LENGTHS[STATES]} bytes":
         problems.append(f"a file far too long under {LONG_FILE_LIMIT} MiB: {bounded.stderr.strip()[-160:]}")
+    altered = command_cases(work, folder, pinned, expected(right, pinned))
     said = committed_record_cases()
 
 assert not problems, "\n".join([f"{len(problems)} problems"] + problems)
 print(f"block_reference.py: the 17 lines of files written here are those computed another way; {cases} files "
       f"cut, lengthened, altered, missing or holding what is no token or no number refused; {len(commands)} "
-      f"commands refused with nothing written; a file far too long refused under {LONG_FILE_LIMIT} MiB; {said}.")
+      f"commands refused with nothing written; a file far too long refused under {LONG_FILE_LIMIT} MiB; the "
+      f"command writes the record of these files byte for byte, takes it back, refuses {altered} altered "
+      f"records and opens each file once; {said}.")

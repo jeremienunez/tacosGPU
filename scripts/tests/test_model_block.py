@@ -8,6 +8,7 @@ step the weights, the rows or the position of another, replace the sum of produc
 another way to add, alter the record, and give the script the manifest of the pinned
 model with little memory.
 """
+import os
 import subprocess
 import sys
 from contextlib import redirect_stdout
@@ -379,6 +380,28 @@ def record_cases(work, fresh):
                 problems.append(f"a check of {what}: {found}")
             if record.read_text(encoding="utf-8") != text:
                 problems.append(f"a check of {what} wrote the record")
+        # The record is opened once: replaced by an altered one as soon as it is opened,
+        # it is still found identical.
+        record.write_text(RECORDED, encoding="utf-8")
+        (work / "replacement.tsv").write_text(RECORDED[:-1] + "0\n", encoding="utf-8")
+        opened, real_open = [], Path.open
+
+        def counted(self, *arguments, **named):
+            stream = real_open(self, *arguments, **named)
+            if self == record:
+                opened.append(arguments)
+                if len(opened) == 1:
+                    os.replace(work / "replacement.tsv", record)
+            return stream
+
+        Path.open = counted
+        try:
+            with redirect_stdout(StringIO()):
+                found = answer(model_block.main)
+        finally:
+            Path.open = real_open
+        if found is not None or len(opened) != 1:
+            problems.append(f"a record replaced once opened: opened {len(opened)} times, answered: {found}")
     finally:
         model_block.lines, sys.argv = real_lines, real_arguments
 
@@ -447,5 +470,5 @@ print(f"model_block.py: the record written again byte for byte; {counts[0][0]} s
       f"twice the value, {counts[3][2]} steps made with the weights, rows, position or state of another "
       f"refused, {counts[3][3]} wrong scores refused; "
       f"{counts[4]} wrong answers of the mirror give no record; {counts[5][0]} altered records refused, "
-      f"{counts[5][1]} checks write nothing, {counts[5][2]} commands refused at once; the manifest of the "
+      f"{counts[5][1]} checks write nothing, the record opened once, {counts[5][2]} commands refused at once; the manifest of the "
       f"pinned model refused under {PINNED_LIMIT} MiB.")
