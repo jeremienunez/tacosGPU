@@ -8,13 +8,20 @@ impl ModelConfiguration {
     /// value per head of keys.
     ///
     /// Four bytes a value: it is the count of the memory plan in 32-bit
-    /// values, `ModelShape::kv_cache_bytes`, and is refused as the plan
-    /// refuses it. A context of zero or past the trained context is refused
-    /// (`ContextOutOfRange`), and so is a count of bytes that the machine
-    /// cannot hold (`SizeOverflow`).
+    /// values, `ModelShape::kv_cache_bytes`. A context of zero or past the
+    /// trained context is refused (`ContextOutOfRange`). So is a count whose
+    /// bytes no row can hold (`SizeOverflow`): a row is at most `isize::MAX`
+    /// bytes long, half of what the machine addresses. The plan counts bytes
+    /// up to twice that, so it gives figures that no row of a cache has.
     pub fn cache_len(&self, context: usize) -> Result<usize, ModelRefusal> {
         let storage = KvStorage::F32;
-        Ok(self.shape().kv_cache_bytes(context, storage)? / storage.bytes_per_value())
+        let bytes = self.shape().kv_cache_bytes(context, storage)?;
+
+        if bytes > isize::MAX as usize {
+            return Err(ModelRefusal::SizeOverflow);
+        }
+
+        Ok(bytes / storage.bytes_per_value())
     }
 }
 
