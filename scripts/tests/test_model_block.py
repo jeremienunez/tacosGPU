@@ -216,7 +216,7 @@ def order_cases(views):
     (first, made), = [(weights[start:start + cols], block_orders.made_for(weights[start:start + cols]))
                       for start in range(0, rows * cols, cols)
                       if [(name, row) for name, row, _ in block_orders.made_for(weights[start:start + cols])] == written][:1]
-    assert [name for name, _, _ in made] == ["order", "sum", "rounding"]
+    assert [name for name, _, _ in made] == ["order", "sum", "rounding", "lanes", "groups"]
     told = 0
     for name, row, ways in made:
         defined = attention_mirror.dot(first, row)
@@ -225,13 +225,14 @@ def order_cases(views):
             if bits(way(first, row)) == bits(defined):
                 problems.append(f"the row `{name}` gives the same word with {way.__name__}")
     ways = (block_orders.narrow_sum, block_orders.wide_products, block_orders.factored,
-            block_orders.reverse, block_orders.pairs)
+            block_orders.reverse, block_orders.pairs, block_orders.by_groups) + block_orders.LANES
+    assert [way.__name__ for way in block_orders.LANES] == ["lanes_2", "lanes_4", "lanes_8", "lanes_16"]
     assert told == len(ways)
     for way in ways:
         found = with_patch(attention_mirror, "dot", way, model_block.product_lines, {model_block.TOKENS_TABLE: tokens}, {})
         must_start(f"a mirror that adds as {way.__name__}", found, "block oracle: ")
     lines = answer(model_block.product_lines, {model_block.TOKENS_TABLE: tokens}, {})
-    if isinstance(lines, str) or len(lines) != 4:
+    if isinstance(lines, str) or len(lines) != 6:
         problems.append(f"the product lines of the table of tokens: {str(lines)[:120]}")
     # A table of zeros: every way gives zero, and no row can be made.
     nothing = ((rows, cols), [0.0] * (rows * cols))
@@ -385,15 +386,15 @@ def record_cases(work, fresh):
     """The record: written byte for byte, each line held, read once and never written
     by a check."""
     recorded = [line for line in RECORDED.splitlines() if not line.startswith("#")]
-    assert fresh == recorded and len(recorded) == 34
+    assert fresh == recorded and len(recorded) == 36
     assert recorded[0] == read_lines(WEIGHTS_RECORD)[3], "the file is the one of the record of the weights"
     for number, line in enumerate(recorded, start=1):
         other = [line + "0" if theirs is line else theirs for theirs in recorded]
         found = model_weights.problem(recorded, other)
         if not (found and found.startswith(f"line {number} differs: ")):
             problems.append(f"line {number} altered: {found}")
-    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "33 lines, computed 34")
-    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "35 lines, computed 34")
+    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "35 lines, computed 36")
+    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "37 lines, computed 36")
 
     # The command, with the lines already computed: a check compares and writes nothing.
     record, real_lines, real_arguments = work / "record.tsv", model_block.lines, sys.argv
@@ -401,7 +402,7 @@ def record_cases(work, fresh):
     try:
         for what, text, expected in (("the record", RECORDED, None),
                                      ("a record altered in its last line", RECORDED[:-1] + "0\n",
-                                      f"{PREFIX}{record}: line 34 differs: ")):
+                                      f"{PREFIX}{record}: line 36 differs: ")):
             record.write_text(text, encoding="utf-8")
             sys.argv = ["model_block.py", "--check", str(record)]
             with redirect_stdout(StringIO()):
@@ -485,7 +486,7 @@ with TemporaryDirectory() as temporary:
 
     # The whole script, once: it writes the committed record again, byte for byte.
     written = run("--write", work / "written.tsv")
-    assert written.returncode == 0 and written.stdout == f"Block of the small model written: 34 lines. {DISTANCES}\n", written
+    assert written.returncode == 0 and written.stdout == f"Block of the small model written: 36 lines. {DISTANCES}\n", written
     if (work / "written.tsv").read_bytes() != RECORD.read_bytes():
         problems.append("the script does not write the committed record")
     fresh = [line for line in (work / "written.tsv").read_text(encoding="utf-8").splitlines() if not line.startswith("#")]

@@ -12,7 +12,7 @@ Fonctionnalité: Un token dans un bloc, et les scores de sortie
     Étant donné les poids du petit modèle, dont le fichier est octet pour octet celui du relevé
     Quand je multiplie chacune des 15 tables par la rangée tirée pour elle
     Alors chaque résultat a l'empreinte que le script Python a relevée
-    Et la table des tokens, multipliée par les trois rangées écrites en toutes lettres, donne mot pour mot les résultats relevés
+    Et la table des tokens, multipliée par les cinq rangées écrites en toutes lettres, donne mot pour mot les résultats relevés
     Et une somme qui sort des 32 bits en cours de route puis y revient est un résultat comme un autre
 
   @implemented @bdd_b02_product_refused

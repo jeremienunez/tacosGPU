@@ -83,7 +83,7 @@ def prints(found):
 
 
 def product_lines(views, measured):
-    """Each table by a drawn row, then the table of tokens by the three rows that tell
+    """Each table by a drawn row, then the table of tokens by the five rows that tell
     the sum of products from the other ways to add."""
     out = []
     tables = [(name, view) for name, view in views.items() if isinstance(view, tuple)]

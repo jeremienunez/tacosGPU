@@ -209,10 +209,10 @@ fn bdd_b01_table_by_row() {
             assert_expected(name, &output, expected);
         }
 
-        // Et la table des tokens, multipliée par les trois rangées écrites en toutes lettres, donne mot pour mot les résultats relevés
+        // Et la table des tokens, multipliée par les cinq rangées écrites en toutes lettres, donne mot pour mot les résultats relevés
         let (tokens, written) = (weights.tokens(), fields("written"));
         let labels: Vec<&str> = written.iter().map(|line| line[0]).collect();
-        assert_eq!(labels, ["order", "sum", "rounding"]);
+        assert_eq!(labels, ["order", "sum", "rounding", "lanes", "groups"]);
         for line in &written {
             let [label, tensor, input, expected] = line[..] else { panic!("{line:?}") };
             assert_eq!(tensor, "token_embd.weight");
