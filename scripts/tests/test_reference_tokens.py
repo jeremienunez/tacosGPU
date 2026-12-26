@@ -24,8 +24,11 @@ TEXTS = {"texts": [{"name": "first", "text": "ab"}, {"name": "empty", "text": ""
                    {"name": "last", "text": "\u00e9\n"}]}
 PROMPTS = {"prompts": [{"name": "said", "special": False, "text": "hi"},
                        {"name": "written", "special": True, "text": "<x>"}]}
-OUTPUTS = "model\tnot read\ntokens\tsaid\tplain\t3\t11 104 105\nadded\tsaid\tlimit\t1\t7\n" \
-          "tokens\twritten\tspecial\t4\t11 1060 1120 1062\n"
+# The file that stands for a model, and the first token that the stand-in prints for it.
+MODEL = b"eleven byte"
+MARK = sum(MODEL)
+OUTPUTS = f"model\tnot read\ntokens\tsaid\tplain\t3\t{MARK} 104 105\nadded\tsaid\tlimit\t1\t7\n" \
+          f"tokens\twritten\tspecial\t4\t{MARK} 1060 1120 1062\n"
 failures, cases = [], []
 
 
@@ -52,28 +55,36 @@ with TemporaryDirectory() as temporary:
     texts.write_text(json.dumps(TEXTS), encoding="utf-8")
     small = [program, "--vocabulary", vocabulary, "--texts", texts]
     built = vocabulary_file.build(read_lines("test", vocabulary))
+    # The third way is given another file of the same length: the two user-defined markers
+    # of the vocabulary are control markers in it, and the type of each is one lower.
+    plain = vocabulary_file.build([line.replace("\tuser\t", "\tcontrol\t") for line in read_lines("test", vocabulary)])
+    mark, other_mark = sum(built), sum(plain)
+    assert len(plain) == len(built) and other_mark == mark - 2
 
     written = run(*small, "--write", record)
-    assert written.returncode == 0 and "8 lines written" in written.stdout, written
+    assert written.returncode == 0 and "11 lines written" in written.stdout, written
     size = len(built)
     assert record.read_text(encoding="utf-8").split("\n")[3:] == [
         f"vocabulary\tvocabulary.tsv\tbytes={size}\tfnv:{fnv1a64(built):016x}", "count\ttexts\t3",
-        f"tokens\tfirst\tspecial\t6162\t3\t{size} 1097 1098", f"tokens\tfirst\tplain\t6162\t3\t{size} 97 98",
-        f"tokens\tempty\tspecial\t-\t1\t{size}", f"tokens\tempty\tplain\t-\t1\t{size}",
-        f"tokens\tlast\tspecial\tc3a90a\t4\t{size} 1195 1169 1010",
-        f"tokens\tlast\tplain\tc3a90a\t4\t{size} 195 169 10", ""], record.read_text(encoding="utf-8")
+        f"tokens\tfirst\tspecial\t6162\t3\t{mark} 1097 1098", f"tokens\tfirst\tplain\t6162\t3\t{mark} 97 98",
+        f"tokens\tfirst\ttext\t6162\t3\t{other_mark} 97 98",
+        f"tokens\tempty\tspecial\t-\t1\t{mark}", f"tokens\tempty\tplain\t-\t1\t{mark}",
+        f"tokens\tempty\ttext\t-\t1\t{other_mark}",
+        f"tokens\tlast\tspecial\tc3a90a\t4\t{mark} 1195 1169 1010",
+        f"tokens\tlast\tplain\tc3a90a\t4\t{mark} 195 169 10",
+        f"tokens\tlast\ttext\tc3a90a\t4\t{other_mark} 195 169 10", ""], record.read_text(encoding="utf-8")
     kept = record.read_bytes()
     checked = run(*small, "--check", record)
-    assert checked.returncode == 0 and "8 lines identical" in checked.stdout, checked
+    assert checked.returncode == 0 and "11 lines identical" in checked.stdout, checked
     assert record.read_bytes() == kept
 
     # A record that says otherwise, the difference late in it.
     other = work / "other.tsv"
     lines = kept.decode("utf-8").split("\n")
     for what, changed, words in [
-            ("one token", lines[:-2] + [lines[-2][:-2] + "11"] + lines[-1:], "line 8 differs"),
-            ("one line less", lines[:-2] + lines[-1:], "7 lines, found again 8"),
-            ("one line more", lines[:-1] + lines[-2:], "9 lines, found again 8"),
+            ("one token", lines[:-2] + [lines[-2][:-2] + "11"] + lines[-1:], "line 11 differs"),
+            ("one line less", lines[:-2] + lines[-1:], "10 lines, found again 11"),
+            ("one line more", lines[:-1] + lines[-2:], "12 lines, found again 11"),
             ("another vocabulary", lines[:3] + [lines[3][:-1] + "0"] + lines[4:], "line 1 differs"),
             ("no final line end", lines[:-1], "the last line is not ended")]:
         other.write_text("\n".join(changed), encoding="utf-8")
@@ -84,8 +95,8 @@ with TemporaryDirectory() as temporary:
 
     # Texts that the record does not hold.
     for what, entries, words in [
-            ("a text renamed", TEXTS["texts"][:2] + [{"name": "final", "text": "\u00e9\n"}], "line 7 differs"),
-            ("a text changed", TEXTS["texts"][:2] + [{"name": "last", "text": "\u00e9"}], "line 7 differs"),
+            ("a text renamed", TEXTS["texts"][:2] + [{"name": "final", "text": "\u00e9\n"}], "line 9 differs"),
+            ("a text changed", TEXTS["texts"][:2] + [{"name": "last", "text": "\u00e9"}], "line 9 differs"),
             ("a text more", TEXTS["texts"] + [{"name": "more", "text": "a"}], "line 2 differs")]:
         texts.write_text(json.dumps({"texts": entries}), encoding="utf-8")
         refused(what, run(*small, "--check", record), words)
@@ -101,7 +112,7 @@ with TemporaryDirectory() as temporary:
     texts.write_text(json.dumps(TEXTS), encoding="utf-8")
 
     # A program that fails, or that prints something else than token ids.
-    for fault, words in [("other token", "line 8 differs"), ("fails", "failed with code 1"),
+    for fault, words in [("other token", "line 10 differs"), ("fails", "failed with code 1"),
                          ("log line", "something else than token ids"), ("no list", "something else than token ids"),
                          ("no line end", "something else than token ids"), ("two lists", "something else than token ids"),
                          ("not ids", "something else than token ids"), ("nothing", "something else than token ids")]:
@@ -112,7 +123,7 @@ with TemporaryDirectory() as temporary:
 
     # The options: one source, one action, the prompts with their outputs.
     model = work / "model.gguf"
-    model.write_bytes(b"eleven byte")
+    model.write_bytes(MODEL)
     for what, arguments, words in [
             ("both actions", small + ["--write", target, "--check", record], "not allowed with"),
             ("no action", small, "one of the arguments --write --check is required"),
@@ -131,7 +142,7 @@ with TemporaryDirectory() as temporary:
     assert held.returncode == 0 and "12 lines written" in held.stdout, held
     first = target.read_text(encoding="utf-8").split("\n")[3:6]
     assert first[0].startswith("model\tmodel.gguf\t11\t") and len(first[0].split("\t")[3]) == 64, first
-    assert first[1:] == ["count\ttexts\t5", "tokens\tsaid\tspecial\t6869\t3\t11 1104 1105"], first
+    assert first[1:] == ["count\ttexts\t5", f"tokens\tsaid\tspecial\t6869\t3\t{MARK} 1104 1105"], first
     target.unlink()
     for what, content, words in [
             ("one token of a prompt", OUTPUTS.replace("1062\n", "1063\n"), "written: the reference run holds"),
@@ -145,14 +156,15 @@ with TemporaryDirectory() as temporary:
     refused("a prompt without `special`", run(*whole, "--write", target), "written: no `special`", absent=target)
 
 # The committed records, held against the files they were written from.
-for folder, name, sources in [(SMALL, "small_tokens.tsv", [("small_texts.json", "texts")]),
-                              (PINNED, "token_ids.tsv", [("prompts.json", "prompts"), ("token_texts.json", "texts")])]:
+for folder, name, ways, sources in [
+        (SMALL, "small_tokens.tsv", ("special", "plain", "text"), [("small_texts.json", "texts")]),
+        (PINNED, "token_ids.tsv", ("special", "plain"), [("prompts.json", "prompts"), ("token_texts.json", "texts")])]:
     record = read_lines("test", folder / name)
     entries = [entry for file, key in sources
                for entry in json.loads((folder / file).read_text(encoding="utf-8"))[key]]
     assert record[1] == f"count\ttexts\t{len(entries)}", (name, record[1])
     wanted = [(entry["name"], mode, entry["text"].encode("utf-8").hex() or "-")
-              for entry in entries for mode in ("special", "plain")]
+              for entry in entries for mode in ways]
     found = [line.split("\t") for line in record[2:]]
     assert [tuple(fields[1:4]) for fields in found] == wanted, f"{name}: not the texts of {sources}"
     for fields in found:
@@ -171,6 +183,12 @@ assert len(prompts) == 20 and sorted(outputs) == sorted(prompt["name"] for promp
 for prompt in prompts:
     mode = "special" if prompt["special"] else "plain"
     assert outputs[prompt["name"]] == [mode] + ids[(prompt["name"], mode)], prompt["name"]
+# The texts named `study-` are those of the record of pieces, in its order, but the empty one.
+texts = json.loads((PINNED / "token_texts.json").read_text(encoding="utf-8"))["texts"]
+pieces = json.loads((SMALL / "piece_texts.json").read_text(encoding="utf-8"))["texts"]
+study = [(entry["name"], entry["text"]) for entry in texts if entry["name"].startswith("study-")]
+assert study == [("study-" + entry["name"], entry["text"]) for entry in pieces if entry["text"]], "the texts of the study"
+assert len(study) == 51 and len(texts) == 102, (len(study), len(texts))
 
 assert not failures, "\n" + "\n".join(failures)
 print(f"reference_tokens.py: the record is kept, and {len(cases)} other cases are refused; "

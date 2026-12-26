@@ -2,8 +2,9 @@
 """Stands in for llama-tokenize in the tests: no llama.cpp and no model.
 
 It wants the options that reference_tokens.py must give. The first token it prints is
-the length of the file given as the model; then one token per byte of the text, each
-1,000 higher when markers are read as tokens. An environment variable makes it
+the sum of the bytes of the file given as the model, which tells two files of one length
+apart; then one token per byte of the text, each 1,000 higher when markers are read as
+tokens. An environment variable makes it
 misbehave in a chosen way, on every run or, for `other token`, on one kind of text.
 
     llama-tokenize -m <file> -f <text file> --ids --no-escape --log-disable [--no-parse-special]
@@ -20,7 +21,7 @@ if len(arguments) < 7 or arguments[0] != "-m" or arguments[2] != "-f" \
     sys.exit("stand-in: not the options of llama-tokenize: " + " ".join(arguments))
 if fault == "fails":
     sys.exit("stand-in: asked to fail")
-tokens = [Path(arguments[1]).stat().st_size]
+tokens = [sum(Path(arguments[1]).read_bytes())]
 tokens += [byte + (0 if plain else 1000) for byte in Path(arguments[3]).read_bytes()]
 if fault == "other token" and plain and Path(arguments[3]).read_bytes().endswith(b"\n"):
     tokens[-1] += 1  # only where a text ends with a line feed and markers are text: late in a record

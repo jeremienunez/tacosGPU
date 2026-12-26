@@ -13,8 +13,11 @@ token: it gives the texts to the program and keeps what it prints.
                         (--write | --check) <tokens.tsv>
 
 With --vocabulary, the file given to the program is built from the record of a small
-vocabulary. With --prompts, the prompts of the reference run are cut before the texts,
-and the tokens of each must be those that --outputs holds for it.
+vocabulary, and each text is cut a third time with no marker read at all (`text`): the
+program is then given the same vocabulary with its user-defined markers written as
+control markers, and told to read the control markers as ordinary text. With --prompts,
+the prompts of the reference run are cut before the texts, and the tokens of each must
+be those that --outputs holds for it.
 Needs Python 3.9 and nothing else. See docs/TOKENIZER.md.
 """
 import argparse
@@ -26,7 +29,7 @@ import tempfile
 from pathlib import Path
 
 import vocabulary_file
-from reference_record import LONGEST_RECORD, fnv1a64, read_bytes, read_lines, settle, stop
+from reference_record import fnv1a64, listed, read_lines, settle, stop
 
 SCRIPT = "reference_tokens.py"
 HEADER = [
@@ -38,7 +41,8 @@ HEADER = [
 PRINTED = re.compile(r"\[(?:\d+(?:, \d+)*)?\]\n")
 # Longer than any run on the pinned file, which takes under a second.
 SECONDS = 120
-MODES = {"special": [], "plain": ["--no-parse-special"]}
+# The option that each way to read a text gives to the program.
+WAYS = {"special": [], "plain": ["--no-parse-special"], "text": ["--no-parse-special"]}
 
 
 def require(condition, message):
@@ -46,27 +50,12 @@ def require(condition, message):
         stop(SCRIPT, message)
 
 
-def listed(path, key):
-    """The entries that a JSON file lists under `key`, each with a name and a text."""
-    try:
-        entries = json.loads(read_bytes(SCRIPT, path, LONGEST_RECORD).decode("utf-8"))[key]
-    except (ValueError, KeyError, TypeError):
-        stop(SCRIPT, f"{path}: not a JSON file with `{key}`")
-    require(isinstance(entries, list) and entries, f"{path}: `{key}` lists nothing")
-    for entry in entries:
-        require(isinstance(entry, dict) and isinstance(entry.get("name"), str)
-                and isinstance(entry.get("text"), str), f"{path}: an entry has no name or no text")
-        require(re.fullmatch(r"[a-z0-9-]+", entry["name"]) is not None,
-                f"{path}: `{entry['name']}` is not a name")
-    return entries
-
-
-def cut(program, model, text, mode, work):
+def cut(program, model, text, way, work):
     """The token ids that one run of the program gives for a text."""
     (work / "text").write_bytes(text)
     command = [program, "-m", model, "-f", work / "text", "--ids", "--no-escape", "--log-disable"]
     try:
-        done = subprocess.run([str(part) for part in command + MODES[mode]], capture_output=True,
+        done = subprocess.run([str(part) for part in command + WAYS[way]], capture_output=True,
                               timeout=SECONDS, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
         stop(SCRIPT, f"the program did not run to its end: {error}")
@@ -78,17 +67,24 @@ def cut(program, model, text, mode, work):
     return json.loads(printed)
 
 
-def lines_of(program, model, entries, work):
-    """Two lines for each text: its name, how markers were read, its bytes, its tokens."""
+def without_markers(record):
+    """The record of a vocabulary with each user-defined marker written as a control
+    marker: told to read no control marker, the program then reads no marker at all."""
+    return [re.sub(r"^(token\t\d+\t)user\t", r"\1control\t", line) for line in record]
+
+
+def lines_of(program, models, entries, work):
+    """A line for each text and each way to read it: its name, how markers were read,
+    its bytes, its tokens. `models` gives, for each way, the file that the program reads."""
     lines = []
     for entry in entries:
         try:
             text = entry["text"].encode("utf-8")
         except UnicodeEncodeError:
             stop(SCRIPT, f"{entry['name']}: the text is not made of whole characters")
-        for mode in MODES:
-            tokens = cut(program, model, text, mode, work)
-            lines.append("\t".join(["tokens", entry["name"], mode, text.hex() or "-", str(len(tokens)),
+        for way, model in models.items():
+            tokens = cut(program, model, text, way, work)
+            lines.append("\t".join(["tokens", entry["name"], way, text.hex() or "-", str(len(tokens)),
                                     " ".join(map(str, tokens)) or "-"]))
     return lines
 
@@ -125,8 +121,8 @@ def main():
     require((arguments.prompts is None) == (arguments.outputs is None),
             "give --prompts and --outputs together")
     recorded = read_lines(SCRIPT, arguments.check) if arguments.check else None
-    prompts = listed(arguments.prompts, "prompts") if arguments.prompts else []
-    entries = prompts + listed(arguments.texts, "texts")
+    prompts = listed(SCRIPT, arguments.prompts, "prompts") if arguments.prompts else []
+    entries = prompts + listed(SCRIPT, arguments.texts, "texts")
     names = [entry["name"] for entry in entries]
     twice = sorted({name for name in names if names.count(name) > 1})
     require(not twice, f"several texts have the same name: {', '.join(twice)}")
@@ -134,9 +130,12 @@ def main():
     with tempfile.TemporaryDirectory() as temporary:
         work = Path(temporary)
         if arguments.vocabulary:
-            built = vocabulary_file.build(read_lines(SCRIPT, arguments.vocabulary))
-            model = work / "vocabulary.gguf"
+            record = read_lines(SCRIPT, arguments.vocabulary)
+            built = vocabulary_file.build(record)
+            model, plain = work / "vocabulary.gguf", work / "no_marker.gguf"
             model.write_bytes(built)
+            plain.write_bytes(vocabulary_file.build(without_markers(record)))
+            models = {"special": model, "plain": model, "text": plain}
             first = f"vocabulary\t{arguments.vocabulary.name}\tbytes={len(built)}\tfnv:{fnv1a64(built):016x}"
         else:
             model = arguments.model
@@ -145,8 +144,9 @@ def main():
             with model.open("rb") as stream:
                 for piece in iter(lambda: stream.read(1 << 20), b""):
                     digest.update(piece)
+            models = {"special": model, "plain": model}
             first = f"model\t{model.name}\t{model.stat().st_size}\t{digest.hexdigest()}"
-        lines = lines_of(arguments.program, model, entries, work)
+        lines = lines_of(arguments.program, models, entries, work)
     if prompts:
         held_by_outputs(prompts, lines, read_lines(SCRIPT, arguments.outputs))
     fresh = [first, f"count\ttexts\t{len(entries)}"] + lines
