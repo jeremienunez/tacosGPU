@@ -45,10 +45,20 @@ jobs:
       - run: python3 scripts/tests/test_model_block.py
       - run: python3 scripts/tests/test_block_reference.py
       - run: python3 scripts/tests/test_workflow_paths.py
+      - run: python3 scripts/tokenizer_table.py --check
+      - run: python3 scripts/tests/test_tokenizer_table.py
+      - run: python3 scripts/tests/test_reference_classes.py
+      - run: python3 scripts/tests/test_reference_tokens.py
+      - run: python3 scripts/tests/test_reference_pieces.py
       - run: cargo test --workspace --locked --offline
+      # The same tests of the core, built with the tiny table of the classes of characters.
+      - run: cargo test --locked --offline -p tacosgpu-core --features tiny-character-table
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 ternary
+      # The cut of a text into pieces, measured with each table on this runner.
+      - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces
+      - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --features tiny-character-table
   # Formatting and lints. Both steps always run, so one push shows every failure.
   lint:
     runs-on: ubuntu-24.04
@@ -59,6 +69,10 @@ jobs:
       - run: cargo fmt --all --check
       - if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+      - if: ${{ !cancelled() }}
+        run: >-
+          cargo clippy --locked --offline -p tacosgpu-core -p tacosgpu-bench --all-targets
+          --features tacosgpu-core/tiny-character-table,tacosgpu-bench/tiny-character-table -- -D warnings
   # The oldest Rust that the workspace declares must still build and pass the tests.
   minimum-rust:
     runs-on: ubuntu-24.04
@@ -73,6 +87,7 @@ jobs:
       - run: rustup toolchain install "$MINIMUM_RUST" --profile minimal
       - run: cargo "+$MINIMUM_RUST" --version
       - run: cargo "+$MINIMUM_RUST" test --workspace --locked --offline
+      - run: cargo "+$MINIMUM_RUST" test --locked --offline -p tacosgpu-core --features tiny-character-table
   wasm-check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -80,6 +95,9 @@ jobs:
       - uses: actions/checkout@v5
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
+      - run: >-
+          cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
+          --features tiny-character-table
   wasm-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -90,3 +108,9 @@ jobs:
       - run: rustup target add wasm32-wasip1
       - run: rustc --version && cargo --version && node --version
       - run: cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
+      - run: cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1 --features tiny-character-table
+      # The cut of a text into pieces, measured with each table under Node.
+      - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --target wasm32-wasip1
+      - run: >-
+          cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --target wasm32-wasip1
+          --features tiny-character-table
