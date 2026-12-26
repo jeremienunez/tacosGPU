@@ -8,6 +8,42 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 second slice: the weights of a model, as views
+
+- **Where** — branch `feature/tg-005-model-weights`, commits `5a02c96` to `78eecb4` and
+  the records; [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22). Not merged.
+- **What** — `ModelWeights::read` reads the configuration of a file, then gives each of
+  its tables and gains as a view: a table as the `Q1Matrix` that the lookup of tokens
+  takes, gains as `Gains`, written into a row of the caller. `block(N)` gives the 7
+  tables and the 4 gains of a block, each under the name of what it does. Nothing is
+  copied. [Weights page](docs/WEIGHTS.md).
+- **Checked once, at reading** — every payload whole in the bytes given, then every
+  scale and every gain a finite number. Refusals in this order: those of the
+  configuration, `TensorTruncated`, `TensorNotFinite`; the last two name the first
+  tensor at fault in the order in which a block uses its weights.
+- **Second writing** — `scripts/weights_file.py` writes the file of the small model, one
+  seed per tensor; `scripts/model_weights.py` reads it back with the independent reader
+  and writes [the record](fixtures/weights/README.md), 60 lines. The small file is not committed.
+- **Evidence** — V01 to V03 on x86-64, native ARM64, WASM32 and Rust 1.81: "Core
+  correctness" [51868781586](https://github.com/jeremienunez/tacosGPU/actions/runs/51868781586) and [51868867030](https://github.com/jeremienunez/tacosGPU/actions/runs/51868867030), six jobs each. V04 on the real file on
+  both architectures: "Real model import" [51868866991](https://github.com/jeremienunez/tacosGPU/actions/runs/51868866991): 197 tables and 113 gains, every
+  weight and every gain with the checksum of the reference manifest. One local run of 52
+  commands, the Python ones under Python 3.9.25 and 3.12.16. 39 deliberate faults in the
+  Rust code and 42 in the script, each caught. [Validation record](icm/runs/s2-model-weights/03-validation.md).
+- **Found by the faults** — two controls that no file could reach. The bound of `block`
+  is removed; the length check of the view built inside the crate is kept, with the
+  first unit test of the core.
+- **Measured once** — on the pinned file, on the development machine: 61 ms to read the
+  weights, 0.2 ms to ask for the 28 blocks, 32 ms with a second walk of the scales.
+- **The owner's** — two slices where the TODO had one; finite but unlikely values
+  accepted; gains written into a row that is not yet in the memory plan; a unit test in
+  the core; the decisions of the [scope gate](icm/runs/s2-model-weights/01-scope.check.md).
+- **Limits** — no table is multiplied through its view; one real file; the Python check
+  of the normalization is a distance; no device, no browser.
+- **Next** — once pull request 22 is merged, cut `feature/tg-005-block` from `main` and
+  scope the third slice of TG-005: one block on one token, with the product of a table
+  through its view and a second writing of that product in Python.
+
 ## 2026-12-25 — TG-005 first slice merged
 
 - **Merged** — [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21), the correction of the owner's two reviews,

@@ -260,9 +260,17 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   validations of pull request 20 passed again there ([51851862853](https://github.com/jeremienunez/tacosGPU/actions/runs/51851862853), [51851866793](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866793), on the real
   file [51851866789](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866789), and a full local run); the owner then merged the feature into `main`
   as `0ca192e`, CI green there ([51859772440](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772440), [51859772486](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772486)).
-- [ ] Second slice: the weights of the file, as the views of its tables and gains that the
-  operators read, each checked once at reading. BDD V01–V04;
-  [scope](icm/runs/s2-model-weights/01-scope.md). On `feature/tg-005-model-weights`.
+- [x] Second slice: the weights of the file, as the views of its tables and gains that the
+  operators read. Nothing is copied. Every payload must be whole, then every scale and
+  every gain a finite number, checked once at reading; a file that fails gives no weight
+  and the refusal names the tensor. BDD V01–V04; [weights page](docs/WEIGHTS.md);
+  [scope](icm/runs/s2-model-weights/01-scope.md). The expected views come from a second writing in Python, which
+  writes the file of a small model and reads it back; on the pinned file every weight is
+  held against the checksums of the reference reader. 39 deliberate faults in the Rust
+  code and 42 in the script, each caught. CI green on `78eecb4`: V01 to V03 on x86-64,
+  native ARM64, WASM32 and Rust 1.81 ([51868781586](https://github.com/jeremienunez/tacosGPU/actions/runs/51868781586), [51868867030](https://github.com/jeremienunez/tacosGPU/actions/runs/51868867030)), V04 on the
+  real file on both architectures ([51868866991](https://github.com/jeremienunez/tacosGPU/actions/runs/51868866991)). Proposed as [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22).
+  Evidence: [validation record](icm/runs/s2-model-weights/03-validation.md).
 - [ ] Third slice: one block on one token, with these weights: the product of a table
   through its view, then the operators put together.
 - [ ] Tokenizer.

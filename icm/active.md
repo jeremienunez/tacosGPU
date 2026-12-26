@@ -6,7 +6,14 @@ run_id: s2-model-weights
   as the views that the operators read, each checked once at reading.
 - Scope: [01-scope.md](runs/s2-model-weights/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s2-model-weights/01-scope.check.md).
-- Branch `feature/tg-005-model-weights`, cut from `main` at `0ca192e`.
+- Implementation: [02-implementation.md](runs/s2-model-weights/02-implementation.md), gate
+  [02-implementation.check.md](runs/s2-model-weights/02-implementation.check.md).
+- Validation: [03-validation.md](runs/s2-model-weights/03-validation.md), gate
+  [03-validation.check.md](runs/s2-model-weights/03-validation.check.md).
+- Delivery: [04-delivery.md](runs/s2-model-weights/04-delivery.md), gate
+  [04-delivery.check.md](runs/s2-model-weights/04-delivery.check.md).
+- Branch `feature/tg-005-model-weights`, cut from `main` at `0ca192e`, proposed as
+  [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22). Not merged.
 - Previous item: TG-005 first slice, run [s2-model-configuration](runs/s2-model-configuration/04-delivery.md),
   merged into `main` as `0ca192e` through [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20),
   with its correction [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21).
