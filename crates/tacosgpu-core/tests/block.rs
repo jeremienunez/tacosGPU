@@ -538,6 +538,15 @@ fn bdd_b06_output_scores() {
         // Alors les cinq scores sont mot pour mot ceux du script Python
         assert_eq!(lines, recorded("scores"));
 
+        // Et la rangée du token 0, prise telle quelle dans la table, où l'epsilon du fichier pèse, a mot pour mot les scores relevés
+        let mut direct = vec![f32::NAN; width];
+        embedding_f32(&weights.tokens(), &[0], &mut direct).unwrap();
+        let (mut scores, mut working) = (vec![f32::NAN; vocabulary], vec![f32::NAN; 2 * width]);
+        assert_eq!(weights.write_scores(&direct, &mut working, &mut scores), Ok(()));
+        let words: Vec<String> =
+            scores.iter().map(|score| format!("{:08x}", score.to_bits())).collect();
+        assert_eq!(vec![format!("direct\ttoken=0\t{}", words.join(","))], recorded("direct"));
+
         // What a refusal leaves: whether the working row and the scores are as they were.
         let attempt = |state: &[f32], working: usize, scores: usize| {
             let (mut working, mut scores) = (vec![UNWRITTEN; working], vec![UNWRITTEN; scores]);

@@ -59,6 +59,7 @@ Fonctionnalité: Un token dans un bloc, et les scores de sortie
     Étant donné l'état de chacun des trois tokens après le dernier bloc
     Quand je demande ses scores de sortie
     Alors les cinq scores sont mot pour mot ceux du script Python
+    Et la rangée du token 0, prise telle quelle dans la table, où l'epsilon du fichier pèse, a mot pour mot les scores relevés
     Et une rangée de travail plus longue est acceptée, sa fin intacte
     Et un état, des scores ou une rangée de travail d'une longueur fautive sont refusés, et rien n'est écrit
     Et un état dont la dernière valeur est infinie ou n'est pas un nombre est refusé, et rien n'est écrit
