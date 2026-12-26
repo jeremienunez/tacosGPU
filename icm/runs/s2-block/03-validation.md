@@ -501,3 +501,100 @@ tokens in the same order for each of the 12.
 - The local machine is one x86-64 virtual machine; ARM64 results come from the CI
   runners. The series of faults and the measures of time are one-time local runs; the
   faults in the scripts ran under one Python.
+
+## Review of pull request 24, `ce4910c` to `5151e47`
+
+The owner asked that the whole of the validation not be replayed for four remarks of
+the third priority. What ran is what the changes touch, once. The 65 local commands and
+the three series of deliberate faults above were not run again, and the tests alone
+were not pushed apart to see them fail on the runners: their failures are local.
+
+### Before the correction
+
+On `5a82d14`, by programs that are not in the repository:
+
+- the mirror of the positions gives the same table at 16,777,216 and at 16,777,217, for
+  the plan of the small model and for the one of the pinned model, and other tables one
+  place before and one place after;
+- the two lists of the workflow of the real model hold neither
+  `scripts/tests/test_block_reference.py` nor `scripts/model_weights.py`, nor 18
+  modules that its scripts import in chain;
+- the record whose line of token 0 at position 3 holds the state computed without the
+  rows of the first token, `becd7bfbeee5715c` for `cf0d2a919b645680`, passes `distinct`;
+  the comparison with the committed record answers `line 25 differs`;
+- of the 100 ways to give one of the ten ways to add the code of another or of the
+  definition, four pass the 25 sums: `reverse` as `pairs`, `pairs` as `reverse`,
+  `wide_products` as `factored`, `by_groups` as `factored`.
+
+The tests of `ce4910c`, before any correction, under Python 3.12.16 and Rust 1.95.0:
+
+| Test | Answer |
+|---|---|
+| `test_workflow_paths.py` | 4 problems: each of the two files is in the paths of neither event |
+| `test_model_block.py` | 7 problems in one run: no `alone` line in the record; `a record whose second token saw nothing of the first` is not refused; 37 lines for 38, four times |
+| B03 | fails: the engine gives `alone … state=fnv:becd7bfbeee5715c`, and the record has no such line |
+
+The sum of the review and the step of B03 at 16,777,216 pass at that commit: the first
+is refused only when one way is written as the other, the second states a limit.
+
+### After the correction
+
+On the tree of `5151e47`, on two cores at the lowest priority, once:
+
+| Command | Result |
+|---|---|
+| `cargo fmt --all --check`, Clippy with `-D warnings` | clean |
+| `cargo test --workspace --locked --offline`, Rust 1.95.0 | 71 passed, 5 ignored |
+| the same with Rust 1.81.0 | 71 passed, 5 ignored |
+| B07 without the file | fails |
+| B07 on the pinned file | passes in 10.57 s, with the three distances of before, digit for digit |
+| `test_workflow_paths.py`, Python 3.9.25 and 3.12.16 | 28 paths in each list, 58 altered workflows refused |
+| `model_block.py --check`, Python 3.9.25 and 3.12.16 | 38 lines identical, the eight largest distances unchanged; 106 s and 74 s |
+| `test_model_block.py`, Python 3.9.25 and 3.12.16 | passes: 29 sums made by hand, 2 states of the second token, 40 altered records refused; 149 s and 101 s |
+| `test_block_reference.py`, Python 3.9.25 | passes |
+| `check_bdd.py`, `check_layout.py`, `check_icm.py`, `git diff --check` | pass: 68 mapped tests, 12 planned; `model_block.py` is 198 lines long |
+
+Not run locally: the WASM32 target, left to the runners.
+
+The engine and the script give the new line the same fingerprint, and neither reads the
+answer of the other: B03 failed on `alone … state=fnv:becd7bfbeee5715c` while the
+record held no such line, and the script, run after it, wrote that fingerprint.
+
+Faults, each made once by a program outside the repository, the tree untouched:
+
+| Fault | Answer |
+|---|---|
+| the script makes the step of token 0 at position 3 in block 0 without the rows of the first token, mirror and exact check alike | refused: `two results hold the same values` |
+| the same in block 1 | a record of 38 lines is given, which `distinct` lets through; the comparison with the committed record answers `line 26 differs` |
+| the same for token 2 at position 11 in block 0 | the same: a record is given, and the comparison answers `line 27 differs` |
+| each of the 30 ways to give one of the six named ways to add the code of another | each reported by a sum made by hand |
+| `reverse` as `pairs`, `pairs` as `reverse`, the two of the review | reported, each by the sum of the review |
+
+The last two faults in the script show what `distinct` does not hold, as the page now
+says: the committed record does.
+
+### On the runners
+
+[51975294800](https://github.com/jeremienunez/tacosGPU/actions/runs/51975294800) and [51975381401](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381401) passed on `5151e47` with their six jobs: B01
+to B06 with the new steps of B03 on x86-64, on native ARM64, as WASM32 under Node.js and
+with Rust 1.81; the script writes the same 38 lines on both Linux runners, and the test
+of the paths passes there. [51975381420](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381420), the workflow of the real model, ran because
+the pull request changes its own file: B07 and the four other scenarios of the real
+file pass on x86-64 and on ARM64.
+
+The commit of the records after `5151e47` changes no code, test, workflow or fixture:
+the records of this run, the TODO, the changelog and the BDD matrix. It carries
+`[skip ci]`: the owner asked that the whole of
+the checks not be replayed, and they ran on the tree that it leaves unchanged.
+
+### Limits of this correction
+
+- Nothing of the 229 deliberate faults of the slice was run again. The faults above are
+  those that the four remarks name, and the exchanges between ways to add.
+- The `alone` line holds one token in one block. A step that saw too little anywhere
+  else is refused by the comparison with the committed record, not by `distinct`.
+- The test of the paths holds the scripts that the steps name and the two files of the
+  review, not the modules imported in chain: the 18 are named in the
+  [implementation record](02-implementation.md#review-of-pull-request-24).
+- B03 holds the shared table at 16,777,216 on the small model. On the pinned plan it
+  was seen once with the mirror of the positions, and is held by no test.

@@ -46,3 +46,16 @@ other points above stand: `check_bdd.py`, `check_layout.py`, `check_icm.py` and
 
 This gate covers structure and review. Compiler, test and platform results belong to
 stage 03.
+
+Review of pull request 24 (#24), 2026-12-26, on the commit that adds this paragraph, on
+top of `5151e47`.
+
+- Each of the four remarks was reproduced on `5a82d14` before a change, and has a test
+  that fails without its correction or, for the sum of the review, when one way to add
+  is written as the other.
+- The fixes of the review are applied as written: the two paths, the sum. What is of
+  the same kind is in a commit of its own, `39fd040`.
+- The core stays `no_std`, without dependency and without `unsafe`: no file of the crate
+  changes outside its tests. `model_block.py` is 198 lines long.
+- What was seen and not done is named for the owner in the [record](02-implementation.md#review-of-pull-request-24): 18 modules
+  imported in chain that the lists of the workflow do not hold.

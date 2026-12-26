@@ -312,6 +312,21 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   Evidence: [validation record](icm/runs/s2-block/03-validation.md). Left to the owner: the record of B07
   derives from a repository under the MIT licence, and the workflow of the real model
   fetches three of its files; the licence of this project is not chosen.
+- [x] Owner's review of [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) at `5a82d14`: no blocking
+  fault, four remarks of the third priority. The page promised of positions more than
+  B07 shows, and neighbouring positions share a table from 16,777,216 on; two files
+  that the workflow of the real model depends on were in neither of its lists of paths;
+  the script did not refuse a record where a token saw nothing of those before it,
+  though it said so; `reverse` and `pairs` passed for each other on the sums made by
+  hand. Corrected on `correction/tg-005-block/pr-24`, tests first: the page and B07 say
+  what is tested, and B03 holds the shared table; both paths are listed, and
+  [a test](scripts/tests/test_workflow_paths.py) holds the lists; the record holds the second token alone, 38 lines,
+  which the engine builds too in B03; 29 sums, where no way passes for another.
+  Proposed as [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25), green in runs
+  [51975294800](https://github.com/jeremienunez/tacosGPU/actions/runs/51975294800) and [51975381401](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381401), on the real file [51975381420](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381420). The whole of the validation was
+  not replayed, on the owner's word. Evidence: [validation record](icm/runs/s2-block/03-validation.md#review-of-pull-request-24-ce4910c-to-5151e47). Left to
+  the owner: 18 modules that the scripts of that workflow import in chain are not in
+  its lists.
 - [ ] Tokenizer.
 - [ ] Bounded KV cache, session and sampler.
 

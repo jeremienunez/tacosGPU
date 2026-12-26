@@ -14,6 +14,9 @@ run_id: s2-block
   [04-delivery.check.md](runs/s2-block/04-delivery.check.md).
 - Branch `feature/tg-005-block`, cut from `main` at `3a43ec7`, proposed as
   [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24). Not merged.
+- Its review by the owner at `5a82d14`, four remarks of the third priority, is corrected
+  on `correction/tg-005-block/pr-24`, proposed as [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25)
+  into the feature branch. Not merged.
 - Previous item: TG-005 second slice, run [s2-model-weights](runs/s2-model-weights/04-delivery.md),
   merged into `main` as `3a43ec7` through [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22),
   with its correction [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23).
