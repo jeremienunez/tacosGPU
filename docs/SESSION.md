@@ -44,13 +44,30 @@ In each block, one token keeps one key and one value per head of keys.
 | [pinned model](MODEL.md) | 57,344: 28 blocks, 8 heads of 128 values, a key and a value | 29,360,128 values at context 512: 117,440,512 bytes |
 
 `cache_len` is the count of the [memory plan](MEMORY.md) in 32-bit values: four times the count is
-the figure of `kv_cache_bytes`, at every context that S03 tries. It refuses what the
-plan refuses:
+the figure of `kv_cache_bytes`, at every context whose bytes one row can hold. It
+refuses:
 
 - a context of zero, or past the context that the model was trained for
   (`ContextOutOfRange`, with the context asked and the trained one);
-- a count of bytes that the machine cannot hold (`SizeOverflow`). Where a count is 32
-  bits, as in WASM32, the pinned model is refused from a context of 18,725 tokens on.
+- a count whose bytes no row can hold (`SizeOverflow`). A row is at most half of what
+  the machine addresses, less one byte: `isize::MAX`, the longest that a slice of Rust
+  can be.
+
+Where a count is 32 bits, as in WASM32, a row holds at most 2,147,483,647 bytes:
+
+| Context of the pinned model | Bytes of its cache | Length of the row |
+|---|---|---|
+| 512 | 117,440,512 | given |
+| 9,362 | 2,147,418,112 | given: the last |
+| 9,363 | 2,147,647,488 | refused |
+| 18,724 | 4,294,836,224 | refused; the last that the plan can count |
+| 18,725 and up to the trained 32,768 | more than a count holds | refused, as by the plan |
+
+So 9,362 of the 32,768 contexts of the pinned model have a row there; S03 tries each of
+them. Between 9,363 and 18,724 tokens the plan still gives a count of bytes, a figure
+for a budget, and no row of a cache has it. On a 64-bit machine every context of the
+pinned model has a row, and no file is known to reach the limit: that refusal is held
+as WASM32 alone.
 
 `KvCache::new` takes the configuration of a model and a row. The length of the row
 states the context: it is `cache_len` for some context, to the value. A row that is
@@ -112,7 +129,7 @@ A token is refused for one of four reasons, looked for in this order:
 
 | Order | Fault | Refusal |
 |---|---|---|
-| 1 | a cache that was cut for a model with another number of blocks, or with keys of another length; a state that is not one row of the width; a working row that is too short | `InvalidLength` |
+| 1 | a cache that was cut for a model with another number of blocks, or with keys of another length, or for a longer context than the weights were trained for; a state that is not one row of the width; a working row that is too short | `InvalidLength` |
 | 2 | a cache that is full | `ContextFull`, with its context |
 | 3 | a token that is not in the vocabulary | `RowOutOfRange` |
 | 4 | a result that leaves the 32-bit range, in any block | `NonFiniteOutput` |
@@ -224,9 +241,10 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cache is cut again and starts empty.
 - Keys and values are 32-bit floats. The memory plan also counts 16-bit values, because
   llama.cpp stores them so: the engine does not. No 8-bit cache, no cache in pages.
-- A cache knows two sizes of the model that it was cut for: the number of blocks and the
-  length of a key. A cache that was cut for another model with these two sizes is
-  taken, and what comes out means nothing. So does a cache that other weights filled.
+- A cache knows two sizes of the model that it was cut for, the number of blocks and the
+  length of a key, and its own context. A cache that was cut for another model with
+  these two sizes, for a context that the weights were trained for, is taken, and what
+  comes out means nothing. So does a cache that other weights filled.
 - Three refusals are written and reached by no test, because no file gives what
   reaches them: `SizeOverflow` from `KvCache::new`, when the values of one token pass
   the largest number of the machine; `SizeOverflow` from `advance`, for a place that
@@ -239,8 +257,10 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
 - The record of S08 comes from the repository of another project. The workflow of the
   real model fetches two of its files at a pinned revision: if that repository goes,
   the step that rebuilds the record fails, and the committed record stays.
-- The workflow of the real model starts when a path of its two lists changes. As the
-  [block page](BLOCK.md#what-this-page-does-not-say) says, the modules that its scripts import in chain are not listed.
+- The workflow of the real model starts when a path of its two lists changes. The two
+  modules that the scripts of the records of B07 and S08 import for their words and
+  their fields are listed. As the [block page](BLOCK.md#what-this-page-does-not-say) says, the other modules that its
+  scripts import in chain are not.
 - The Python check holds the normalization and the gated activation within their stated
   distance, not to the word, as for a block. The refusals of a token are held by Rust
   tests alone: the script computes what is accepted, and refuses a count for a context
