@@ -100,7 +100,12 @@ fn first_piece_len(text: &str) -> Option<usize> {
 /// The class and the length in bytes of the character at a place; `END` and
 /// no length at the end of the text. A byte of ASCII is a character: it is
 /// not decoded.
-#[inline]
+///
+/// Always in line. Left to the compiler, the build for WebAssembly with the
+/// standard table called it as a function for each character, and cut the
+/// texts of the benchmark up to twice as slowly on the machine where it was
+/// measured (docs/TOKENIZER.md).
+#[inline(always)]
 fn read(text: &str, place: usize) -> (u8, usize) {
     match text.as_bytes().get(place) {
         None => (END, 0),
