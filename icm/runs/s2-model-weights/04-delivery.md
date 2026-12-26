@@ -1,7 +1,7 @@
 # TG-005 delivery — the weights of a model, as the views that the operators read
 
 Branch `feature/tg-005-model-weights`, cut from `main` at `0ca192e`, proposed as
-[pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22). Not merged at this commit.
+[pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22). Merged into `main` as `3a43ec7`: see "Merged" below.
 
 | Commit | Content |
 |---|---|
@@ -75,8 +75,8 @@ The owner reviewed pull request 22 (#22) at `fe5b72e`: the Python script of the 
 written in `e304017`, took any manifest that the configuration accepts, and the manifest of the pinned model
 made it draw weights until the memory was exhausted. The correction is on
 `correction/tg-005-model-weights/pr-22`, cut from the feature branch at that commit and
-proposed as [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into the feature branch. Not merged: merging is the
-owner's decision.
+proposed as [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into the feature branch, and merged there as `3f03fc1`
+after the owner's review of it.
 
 | Commit | Content |
 |---|---|
@@ -132,13 +132,22 @@ on a throwaway copy, are reported by the case of the review; with the test as it
 they emptied the committed record of the copy. The record of the small model is the
 committed one.
 
-Not merged at this commit. Left to the owner, as before: the ceiling counts values,
+Merged after this commit, as `3f03fc1`. Left to the owner, as before: the ceiling counts values,
 not bytes of memory.
+
+## Merged, 2026-12-26
+
+- [Pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into the feature branch: merge commit `3f03fc1`, on the owner's
+  word, once the three things of his review were done. The validations of pull request
+  22 passed again there: [validation record](03-validation.md), section "After the merge of the
+  correction".
+- [Pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22) into `main`: merge commit `3a43ec7`, by the owner, without a
+  further remark. CI on `main`: [run 51947846318](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846318), six jobs passed, and
+  [run 51947846316](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846316) on the real file.
+
+The decisions listed for the owner stay as delivered.
 
 ## Next action
 
-Merge pull request 23 (#23) into the feature branch, on the owner's word. Run the
-validations of pull request 22 again there and say so in its description, before any
-merge into `main`, which is the owner's decision. Once pull request 22 is merged, cut
-`feature/tg-005-block` from `main` and scope the third slice of TG-005: one block on one token, with the product of a table through its
-view and a second writing of that product in Python.
+On `feature/tg-005-block`, scope the third slice of TG-005: one block on one token, with
+the product of a table through its view and a second writing of that product in Python.

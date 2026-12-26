@@ -8,6 +8,30 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 second slice merged
+
+- **Merged** — [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23), the correction of the owner's two reviews,
+  into `feature/tg-005-model-weights` as `3f03fc1`, on the owner's word; then
+  [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22) into `main` as `3a43ec7`, by the owner.
+- **Between the two** — the validations of pull request 22 were run again on `3f03fc1`:
+  "Core correctness" [51943614020](https://github.com/jeremienunez/tacosGPU/actions/runs/51943614020) and [51943617604](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617604), six jobs each, "Real model import"
+  [51943617578](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617578), and one full local run of 52 commands, the Python ones under Python 3.9.25
+  and 3.12.16, all passed. V01 to V03 pass on x86-64, on native ARM64, as WASM32 and with
+  Rust 1.81; V04, R05, M08 and G01 on the real file on both architectures; the record of
+  the small weights is found again on both Linux runners, 60 lines.
+- **On `main`** — "Core correctness" [51947846318](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846318), six jobs passed, and "Real model import"
+  [51947846316](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846316). The tree is the tree that was validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its second slice is merged: the weights of a model, as the views that the
+  operators read, each checked once at reading. Nothing is computed with them yet.
+- **Still the owner's** — the ceiling of the Python script counts values, not bytes of
+  memory; the script prints `Weights of the small model` for any manifest. The decisions
+  listed in pull requests 22 and 23 stay as delivered.
+- **Next** — scope the third slice of TG-005 on `feature/tg-005-block`: one block on one
+  token, with the product of a table through its view and a second writing of that
+  product in Python.
+
 ## 2026-12-26 — TG-005 second slice: review of pull request 23
 
 - **Where** — [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23), the same branch

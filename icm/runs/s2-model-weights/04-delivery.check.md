@@ -43,3 +43,7 @@ top of `6c25fec`.
   merged at this commit; the owner gave his word for the merge once this is done.
 - The changelog has a new entry on top, the TODO a line for this review, and the
   description of the pull request names the commit that it corrects.
+
+Merged, 2026-12-26: pull request 23 into the feature branch as `3f03fc1`, then pull
+request 22 into `main` as `3a43ec7`. The validations of pull request 22 passed again
+between the two, and CI passed on `main`. Recorded in the first commit of the next branch.

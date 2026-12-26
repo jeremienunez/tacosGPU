@@ -12,12 +12,11 @@ run_id: s2-model-weights
   [03-validation.check.md](runs/s2-model-weights/03-validation.check.md).
 - Delivery: [04-delivery.md](runs/s2-model-weights/04-delivery.md), gate
   [04-delivery.check.md](runs/s2-model-weights/04-delivery.check.md).
-- Branch `feature/tg-005-model-weights`, cut from `main` at `0ca192e`, proposed as
-  [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22). Not merged.
-- Owner's review of #22, 2026-12-26: corrected on `correction/tg-005-model-weights/pr-22`,
-  proposed as [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into the feature branch. The owner reviewed #23 the
-  same day and gave his word for its merge once three things are done; they are. Not
-  merged at this commit.
+- Branch `feature/tg-005-model-weights`, cut from `main` at `0ca192e`, merged into `main` as `3a43ec7`
+  through [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22).
+- The owner's reviews, of pull request 22 and then of its correction, were corrected on
+  `correction/tg-005-model-weights/pr-22`, merged into the feature branch as `3f03fc1`
+  through [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23).
 - Previous item: TG-005 first slice, run [s2-model-configuration](runs/s2-model-configuration/04-delivery.md),
   merged into `main` as `0ca192e` through [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20),
   with its correction [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21).

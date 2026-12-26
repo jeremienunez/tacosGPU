@@ -292,6 +292,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   `e304017`, and the review of #22 at `fe5b72e`. Green in runs [51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934) and
   [51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420). Evidence: [validation record](icm/runs/s2-model-weights/03-validation.md), section "Review of pull
   request 23".
+- [x] Correction merged into the feature branch as `3f03fc1` on the owner's word; the
+  validations of pull request 22 passed again there ([51943614020](https://github.com/jeremienunez/tacosGPU/actions/runs/51943614020), [51943617604](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617604), on the real
+  file [51943617578](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617578), and a full local run); the owner then merged the feature into `main`
+  as `3a43ec7`, CI green there ([51947846318](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846318), [51947846316](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846316)).
 - [ ] Third slice: one block on one token, with these weights: the product of a table
   through its view, then the operators put together.
 - [ ] Tokenizer.
