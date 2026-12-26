@@ -450,12 +450,15 @@ with TemporaryDirectory() as temporary:
         assert refused.returncode != 0 and "--write" in refused.stderr and "--check" in refused.stderr
         assert record_file.read_bytes() == before
 
-    # A file far longer than a manifest or a record is refused without being read in full.
+    # A file far longer than a manifest or a record is refused without being read in full,
+    # and the record that is checked against the long manifest keeps its bytes.
     with (work / "long.tsv").open("wb") as long:
         long.truncate(256 << 20)
-    for arguments in (("--check", work / "long.tsv"), ("--manifest", work / "long.tsv", "--check", RECORD)):
+    for arguments in (("--check", work / "long.tsv"), ("--manifest", work / "long.tsv", "--check", record_file)):
         refused = run(*arguments, limit=LONG_FILE_LIMIT)
         assert refused.returncode != 0 and "longer than 1048576 bytes" in refused.stderr, refused
+        if record_file.read_bytes() != before:
+            problems.append(f"{arguments[0]} for a file far too long: the record was written")
 
     # A manifest that the configuration refuses gives no file and no record.
     record_file.unlink()
