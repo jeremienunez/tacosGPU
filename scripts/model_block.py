@@ -111,6 +111,11 @@ def text_lines(views, figures, blocks, power, slower, measured):
     of_block = [{short: views[f"blk.{block}.{short}.weight"] for short in IN_A_BLOCK} for block in range(blocks)]
     seen, scored = [([], []) for _ in of_block], []
 
+    def step_of(own, position, state, keys, values):
+        found = block_mirror.step(own, figures, position, state, keys, values)
+        keep(measured, block_exact.check_step(own, figures, power, slower, position, state, keys, values, found))
+        return found
+
     def scores_of(state):
         normalized, result = block_mirror.scores(tokens, views[OUTPUT_GAINS], figures.epsilon, state)
         keep(measured, block_exact.check_scores(tokens, views[OUTPUT_GAINS], figures.epsilon, state, normalized, result))
@@ -124,8 +129,7 @@ def text_lines(views, figures, blocks, power, slower, measured):
         state = weights[token * cols:(token + 1) * cols]
         for block, own in enumerate(of_block):
             keys, values = seen[block]
-            found = block_mirror.step(own, figures, position, state, keys, values)
-            keep(measured, block_exact.check_step(own, figures, power, slower, position, state, keys, values, found))
+            found = step_of(own, position, state, keys, values)
             seen[block] = (keys + found.key_turned, values + found.value)
             visible = len(seen[block][0]) // len(found.key_turned)
             out.append(f"step\tblock={block}\ttoken={token}\tposition={position}\tvisible={visible}" + prints(found))
@@ -134,8 +138,7 @@ def text_lines(views, figures, blocks, power, slower, measured):
     keys, values = seen[0]
     for name, position in EDGES:
         state = [0.0] * cols if name == "zeros" else weights[cols:2 * cols]
-        found = block_mirror.step(of_block[0], figures, position, state, keys, values)
-        keep(measured, block_exact.check_step(of_block[0], figures, power, slower, position, state, keys, values, found))
+        found = step_of(of_block[0], position, state, keys, values)
         out.append(f"edge\t{name}\tblock=0\tposition={position}\tvisible={len(text) + 1}" + prints(found))
     working = [f"working\tvisible={count}\tvalues={block_mirror.working_len(figures, count)}"
                for count in range(1, len(text) + 1)]
