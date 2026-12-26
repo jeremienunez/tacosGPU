@@ -41,6 +41,8 @@ BLOCK_BYTES, BLOCK_WEIGHTS = 18, 128
 # The inputs of the normalizations are drawn between -1 and 1, one seed per gain.
 NORM_SEED_STEP = 0x85EBCA6B
 NORM_LOW, NORM_HIGH = "bf800000", "3f800000"
+# Every value of the model is held here as a Python number: a model of more is refused.
+MAX_ORACLE_VALUES = 2_000_000
 
 
 def payloads(data, tensors):
@@ -137,6 +139,13 @@ def lines(manifest):
     # first: the file and what its views must give come from that one reading.
     record = model_configuration.lines(manifest)
     pairs, tensors = described(record)
+    total_values = sum(
+        math.prod(sizes) for _, _, sizes in tensors
+    )
+    require(
+        total_values <= MAX_ORACLE_VALUES,
+        f"model exceeds oracle limit of {MAX_ORACLE_VALUES} values",
+    )
     sources = [source(place, storage, sizes) for place, (_, storage, sizes) in enumerate(tensors)]
     data = build(pairs, tensors, sources)
     held = views(data, tensors)
