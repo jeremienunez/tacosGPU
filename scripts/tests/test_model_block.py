@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 from contextlib import redirect_stdout
+from fractions import Fraction
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -123,6 +124,18 @@ def whole_number_cases():
     rows += [(uniform(length, 0x3000 + length, -4.0, 4.0), uniform(length, 0x4000 + length, -4.0, 4.0))
              for length in (1, 2, 3, 8, 64, 200)]
     rows += [([a, b], [c, d]) for a in edges for b in edges[:4] for c in edges[6:] for d in edges[:3]]
+    # Two sums made to tell. 1 + 2^-24 + 2^-53 is 1 when the 64-bit sum keeps 53 digits,
+    # and one step more with 54. Two products out of the range, of opposite signs, give
+    # no word: they do not cancel.
+    made = [([1.0, from_bits(0x33800000), from_bits(0x25000000)], [1.0, 1.0, 1.0]),
+            ([edges[6], edges[6]], [2.0, -2.0])]
+    rows += made
+    one, cancelled = (block_whole.sum_of_products(list(map(block_whole.whole, first)), list(map(block_whole.whole, second)))
+                      for first, second in made)
+    if one is None or bits(one[0]) != 0x3F800000:
+        problems.append(f"1 + 2^-24 + 2^-53 on whole numbers: expected 1.0, got {one}")
+    if cancelled is not None:
+        problems.append(f"two products out of the range, of opposite signs, on whole numbers: expected no word, got {cancelled}")
     same = refused = 0
     for first, second in rows:
         found = block_whole.sum_of_products(list(map(block_whole.whole, first)), list(map(block_whole.whole, second)))
@@ -137,7 +150,8 @@ def whole_number_cases():
             same += 1
         if found is not None and bits(found[0]) != bits(attention_mirror.dot(first, second)):
             problems.append(f"whole numbers give {found[0]!r}, the mirror another word, for {first} by {second}")
-    assert same > 400 and refused > 40, (same, refused)
+    # The counts that docs/BLOCK.md gives.
+    assert (same, refused) == (779, 209), (same, refused)
     return same, refused
 
 
@@ -177,6 +191,11 @@ def product_cases():
     refusal = answer(block_exact.check_product, "p", table, [large] * 5, result)
     if not (isinstance(refusal, str) and refusal.startswith(start + "row ") and refusal.endswith(" leaves the 32-bit range")):
         problems.append(f"check of a product, a row that takes a sum out of range: {refusal}")
+    # A word further from the exact sum than its page states is refused: seen with a
+    # share of the sizes far under the stated one, which the right word itself exceeds.
+    must_start("check of a product, the right words held to a share of 2^-60",
+               with_patch(block_whole, "SUM_SHARE", Fraction(1, 1 << 60), block_exact.check_product, "p", table, row, result),
+               start + "row 0 uses ")
     # The mirror refuses the rows that the engine refuses.
     for what, given, expected in (("a row one value short", row[:-1], "Refused: InvalidLength"),
                                   ("a late value that is no number", moved(row, -1, lambda x: INFINITY * 0.0),
@@ -184,7 +203,7 @@ def product_cases():
                                   ("a late infinite value", moved(row, -1, lambda x: -INFINITY), "Refused: NonFiniteInput"),
                                   ("a result out of range", [large] * 5, "Refused: NonFiniteOutput")):
         must(f"the product of the mirror, {what}", answer(block_mirror.product, table, given), expected)
-    return len(cases) + 4
+    return len(cases) + 5
 
 
 def order_cases(views):
@@ -327,6 +346,11 @@ def step_cases(figures, power, slower):
     must_start("scores that are one short", check_scores(normalized, result[:-1]), "block oracle: scores: 4 results")
     must("a step from a state of another length", answer(block_mirror.step, weights, small, 9, states[2][:-1], keys, values),
          "Refused: InvalidLength")
+    # A state of twice the width is two rows for a normalization: only the mirror of the
+    # block refuses its length, and before it looks at a value that is no number.
+    twice = moved(states[2] + states[2], -1, lambda x: INFINITY * 0.0)
+    must("a step from a state of twice the width, whose last value is no number",
+         answer(block_mirror.step, weights, small, 9, twice, keys, values), "Refused: InvalidLength")
     return 2 * len(REFUSED_BY), len(ONE_STEP_PASSES), len(others) + 4, 3
 
 
