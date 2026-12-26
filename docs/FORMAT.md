@@ -20,7 +20,7 @@ This is a deliberately small synthetic format for kernel experiments. It is not 
 
 Each contiguous group of 128 columns takes 18 bytes. A binary16 scale precedes 16 sign bytes. Bit 0 of the first sign byte controls column 0. A set bit yields +d and an unset bit yields −d. Rows must be a nonzero multiple of 128 columns wide. The scale can be any finite binary16 value. The implementation rejects NaNs and infinities. A borrowed matrix view retains the single raw layout and validates dimensions, length and scale fields before use.
 
-`decode_row` fills the caller's row buffer. `gemv_f32` accumulates directly from the packed blocks in column order. The Q11–Q14 tests exercise synthetic inputs. Results against model weights still require a separate comparison.
+`decode_row` fills the caller's row buffer. `gemv_f32` reads the packed blocks directly: each weight times its value is a 32-bit product, the products are added in column order in a 64-bit sum, and the sum is rounded once to 32 bits. The Q11–Q14 tests exercise synthetic inputs whose sums are exact. The [block page](BLOCK.md) defines that product, holds it word for word against a second writing on a small model (B01, B02), and compares one block of the pinned file with another engine (B07).
 
 Pinned upstream ggml-org/llama.cpp references
 

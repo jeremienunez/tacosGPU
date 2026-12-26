@@ -1,8 +1,9 @@
 # Reference files of the pinned Bonsai 1.7B Q1_0 model
 
-Five small text files describe the [pinned model](../../docs/MODEL.md). Three
-hold what other programs see in it; the last two are computed from the first.
-None of them holds weights.
+Six small text files describe the [pinned model](../../docs/MODEL.md). Three
+hold what the programs of llama.cpp see in it; two are computed from the first;
+the last holds what another engine, BitGPU, computes with it. None of them
+holds weights.
 
 | File | What it holds | Written by |
 |---|---|---|
@@ -11,6 +12,7 @@ None of them holds weights.
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
 | `memory_plan.tsv` | the bytes that the file fixes: weights, scales, stored tokenizer, one row of logits, KV cache | a script of this repository, from `reference_directory.tsv` |
 | `configuration.tsv` | what the file fixes about the computation: the keys that are read, the sorts of tensors, the figures and the two plans | a script of this repository, from `reference_directory.tsv` |
+| `first_block.tsv` | 12 tokens, a fingerprint of the row of each in the table of tokens, and one value in 32 of the state of each after the first block | a script of this repository, from three files of BitGPU; it computes nothing |
 
 ## Reference directory
 
@@ -135,3 +137,37 @@ of tensors, the figures and the words of the two plans. It follows from
 - Its lines are described with the [records of configuration](../configuration/README.md).
 - Do not edit it by hand. Write it again with `--write` after a change of
   `reference_directory.tsv`; the usual CI compares it with `--check`.
+
+## First block, as another engine computes it
+
+`first_block.tsv` holds what the reference computation of [BitGPU](https://github.com/stfurkan/bitgpu) gives for
+the pinned file after its first block, as the [block page](../../docs/BLOCK.md) explains. That
+computation is a NumPy script: it shares no code with this repository nor with
+llama.cpp.
+
+- Written by [block_reference.py](../../scripts/block_reference.py), from three files of the folder
+  `test-fixtures/forward-1.7b-gguf` of BitGPU at the revision
+  `fb2d6c00a9a6800a1d92722b87af03007c59ab10`: `ids.i32.bin`, the 12 tokens;
+  `embed.bin`, their rows in the table of tokens; `layer0.bin`, their states
+  after the first block. Each file is held to its length and to a SHA-256
+  written in the script. The script copies values and computes none, apart from
+  a fingerprint and the size of a row.
+- Read by the Rust test of scenario B07, [tests/model_block.rs](../../crates/tacosgpu-core/tests/model_block.rs), which
+  takes the same tokens through the first block of the real file.
+- BitGPU is under the MIT licence, copyright (c) 2026 Sait Furkan Teke. The
+  three files are not copied here: the record holds 768 of their values.
+- Do not edit it by hand. Write it again with `--from <folder> --write`, or
+  compare it with `--check`; the workflow of the real model fetches the three
+  files at the pinned revision and compares.
+
+| First field | Then |
+|---|---|
+| `source` | the repository, the revision and the folder that the three files come from |
+| `file` | a file name, its size in bytes, its SHA-256 |
+| `text` | the 12 tokens, and the position of each: 0 to 11 |
+| `row` | a token, its position, the fingerprint of its row in the table of tokens, the size of its state after the first block, then one value of that state in 32: 64 values |
+
+The fingerprint is 64 bits over the 32-bit words of the 2,048 values of the
+row, as in the [fixture of the operators](../operators/README.md). The size of a state is the square
+root of the sum of the squares of its 2,048 values, as a 32-bit word. The 64
+values are the values 0, 32, 64 and so on, each as a 32-bit word.
