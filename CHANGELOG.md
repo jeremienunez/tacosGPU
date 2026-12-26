@@ -8,6 +8,31 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 third slice merged
+
+- **Merged** — [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25), the correction of the owner's review,
+  into `feature/tg-005-block` as `a738cf8`, on the owner's word; then
+  [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) into `main` as `c08c1ad`, by the owner.
+- **Between the two** — the checks of pull request 24 started by themselves on `a738cf8`
+  and passed: "Core correctness" [51976394092](https://github.com/jeremienunez/tacosGPU/actions/runs/51976394092) and [51976401443](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401443), six jobs each, and "Real model
+  import" [51976401442](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401442). B01 to B06 pass on x86-64, on native ARM64, as WASM32 and with Rust
+  1.81; B07, V04, R05, M08 and G01 on the real file on both architectures; the record of
+  the block is found again on both Linux runners, 38 lines. Nothing was replayed
+  locally, on the owner's word: the tree is the one that was checked before the merge.
+- **On `main`** — "Core correctness" [51976900479](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900479), six jobs passed, and "Real model import"
+  [51976900473](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900473). The tree is the tree that was validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its third slice is merged: one token through one block, with the product
+  of a table through its view, and the output scores. No text is cut into tokens yet,
+  and no token goes through the 28 blocks in a test.
+- **Still the owner's** — 18 modules that the scripts of the workflow of the real model
+  import in chain are in neither of its lists; the record of B07 derives from a
+  repository under the MIT licence, and that workflow fetches three of its files; the
+  licence of this project is not chosen.
+- **Next** — scope the fourth slice of TG-005 on `feature/tg-005-tokenizer`: the
+  tokenizer of the pinned model, held against the token ids of the reference run.
+
 ## 2026-12-26 — TG-005 third slice: review of pull request 24
 
 - **Where** — branch `correction/tg-005-block/pr-24`, cut from `feature/tg-005-block` at

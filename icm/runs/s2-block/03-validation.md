@@ -598,3 +598,26 @@ the checks not be replayed, and they ran on the tree that it leaves unchanged.
   [implementation record](02-implementation.md#review-of-pull-request-24).
 - B03 holds the shared table at 16,777,216 on the small model. On the pinned plan it
   was seen once with the mirror of the positions, and is held by no test.
+
+## After the merge of the correction, 2026-12-26
+
+[Pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25) was merged into the feature branch as `a738cf8` at 16:36 UTC, on the
+owner's word. Its tree is the tree of `41b5598`, the head of the correction. The checks
+of pull request 24 started by themselves on `a738cf8` and were read there:
+
+| Check | Result |
+|---|---|
+| "Core correctness", push [51976394092](https://github.com/jeremienunez/tacosGPU/actions/runs/51976394092) and pull request [51976401443](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401443) | six jobs passed in each |
+| `test (ubuntu-24.04)` and `test (ubuntu-24.04-arm)`, Python 3.12.3 | 71 tests pass on each, B01 to B06 among them, 5 ignored; the record of the block is found again, 38 lines; the test of the script passes with its 29 sums; the test of the paths of the workflow passes |
+| `wasm-test`, `minimum-rust` | 70 tests pass as `wasm32-wasip1` under Node.js and 71 with Rust 1.81.0, B01 to B06 among them |
+| `lint`, `wasm-check` | passed |
+| "Real model import", [51976401442](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401442) | B07, V04, R05, M08 and G01 pass on the real file on x86-64 and on native ARM64, each after failing when asked to run without it; B07 at the same distances, 1.2874603e-5 for a value and 4.5776367e-5 for a size |
+
+Nothing was run again locally after this merge: the owner asked that the whole of the
+validation not be replayed for remarks of this size, and the tree is the one that was
+checked before the merge.
+
+The owner merged the feature into `main` as `c08c1ad` at 16:40 UTC. The tree of `main`
+is the tree of `a738cf8`. "Core correctness" passed on it with its six jobs,
+[run 51976900479](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900479), with the same counts of tests, and "Real model import" on both
+architectures, [run 51976900473](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900473).

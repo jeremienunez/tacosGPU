@@ -327,6 +327,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   not replayed, on the owner's word. Evidence: [validation record](icm/runs/s2-block/03-validation.md#review-of-pull-request-24-ce4910c-to-5151e47). Left to
   the owner: 18 modules that the scripts of that workflow import in chain are not in
   its lists.
+- [x] Correction merged into the feature branch as `a738cf8` on the owner's word; the
+  checks of pull request 24 passed again there ([51976394092](https://github.com/jeremienunez/tacosGPU/actions/runs/51976394092), [51976401443](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401443), on the real
+  file [51976401442](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401442)), read and not replayed locally; the owner then merged the feature into
+  `main` as `c08c1ad`, CI green there ([51976900479](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900479), [51976900473](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900473)).
 - [ ] Tokenizer.
 - [ ] Bounded KV cache, session and sampler.
 
