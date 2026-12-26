@@ -19,6 +19,7 @@
 - The [configuration of a model](CONFIGURATION.md) is read from the directory of its file alone, before any weight. Every key is required with one type, as for the memory plan: the defaults of llama.cpp are not reproduced. The reader fails closed on what it does not read: a key of the `qwen3.` family or of the `prism.` family that is not in its list, and a tensor that is not one of the 13 sorts that the reference runtime creates for a dense Qwen3, give no configuration. A configuration cannot be written by hand, so the two plans that drive the computation are those of a checked file. A second writing in Python, from the reference manifest, gives the expected lines; a small model with a different size in each place shows a dimension taken for another, which the pinned model, 2048 in four places, would hide.
 - The [weights of a model](WEIGHTS.md) are views of the bytes of its file: a 1-bit table as the `Q1Matrix` that the lookup of tokens takes, gains as 32-bit floats written into a row of the caller. Nothing is copied. They are read after the configuration and keep it; every payload must be whole, then every scale and every gain finite, once, at reading. A block is then found by the names of its eleven tensors, without a weight being read. A second writing in Python builds the file of the small model and records what each view must hold; on the pinned file every weight is held against the checksums of the reference reader. No table is multiplied through its view yet.
 - [One token goes through one block](BLOCK.md) with these weights. The product of a 1-bit table by a row adds 32-bit products in column order in a 64-bit sum that is rounded once, as the attention adds a sum of products and as the scalar code of llama.cpp does: the crate has one way to add. A block takes the state of a token, its position, the rows of keys and values of the tokens that it sees and one working row whose length the configuration gives; it allocates nothing and takes its figures from the configuration that came with its weights. The order of its steps was read in llama.cpp at the pinned revision and in the NumPy reference of BitGPU at a pinned revision. A second writing in Python records every word for a small model. On the pinned file the first block is compared with the values that BitGPU keeps for 12 tokens: the two engines add in other orders, so the test holds a distance, 0.0001, and not the words. The scripts refuse the pinned model; the workflow of the real model fetches three files of BitGPU at the pinned revision to rebuild the record.
+- The [tokenizer](TOKENIZER.md) of a file gives the tokens of the reference runtime for a text, and the bytes of a token. The lists stay in the file; the caller lends a row that is kept to search them, a row for the reading and a working row for the merges. The markers of a text are read in one of three ways, and what a person typed can be read with none. The cut into pieces reads the class of a character in one of two tables, the standard one or a tiny one behind a feature, both written from a record of the reference runtime. Every expected token and every expected end of a piece comes from a program of llama.cpp at the pinned revision; the owner's study of 2026-12-26 gave the tables, the texts and a campaign of 133,481 texts. The text of several tokens put back together and the template of a conversation are left to the session.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -45,8 +46,15 @@ python3 scripts/model_block.py --check fixtures/block/small_block.tsv
 python3 scripts/tests/test_model_block.py
 python3 scripts/tests/test_block_reference.py
 python3 scripts/tests/test_workflow_paths.py
+python3 scripts/tokenizer_table.py --check
+python3 scripts/tests/test_tokenizer_table.py
+python3 scripts/tests/test_reference_classes.py
+python3 scripts/tests/test_reference_tokens.py
+python3 scripts/tests/test_reference_pieces.py
 cargo test --workspace --locked --offline
+cargo test --locked --offline -p tacosgpu-core --features tiny-character-table
 cargo build --workspace --release --locked --offline
+cargo run --release --locked --offline -p tacosgpu-bench --bin pieces
 cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
 bash scripts/fetch_pinned_model.sh /path/outside/bonsai
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
@@ -62,6 +70,8 @@ python3 scripts/block_reference.py --from /path/outside/bitgpu/test-fixtures/for
   --check fixtures/bonsai-1.7b/first_block.tsv
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored
+TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release --locked --offline -p tacosgpu-core --test model_tokenizer -- --ignored
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 rustup toolchain install 1.81 --profile minimal

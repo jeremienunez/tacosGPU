@@ -11,8 +11,8 @@ them holds weights.
 | `reference_directory.tsv` | the directory of the GGUF file: names, shapes, positions, checksums | the reader of llama.cpp |
 | `prompts.json` | the fixed prompts given to the reference runtime | hand |
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
-| `token_texts.json` | 48 more texts, each with what it is there for | hand |
-| `token_ids.tsv` | the token ids of the 20 prompts and of these 48 texts, each read both ways | the program `llama-tokenize` of llama.cpp |
+| `token_texts.json` | 102 more texts, each with what it is there for | hand; 51 are texts of the owner's study of 2026-12-26 |
+| `token_ids.tsv` | the token ids of the 20 prompts and of these 102 texts, each read two ways | the program `llama-tokenize` of llama.cpp |
 | `memory_plan.tsv` | the bytes that the file fixes: weights, scales, stored tokenizer, one row of logits, KV cache | a script of this repository, from `reference_directory.tsv` |
 | `configuration.tsv` | what the file fixes about the computation: the keys that are read, the sorts of tensors, the figures and the two plans | a script of this repository, from `reference_directory.tsv` |
 | `first_block.tsv` | 12 tokens, a fingerprint of the row of each in the table of tokens, and one value in 32 of the state of each after the first block | a script of this repository, from three files of BitGPU; it computes nothing |
@@ -107,14 +107,18 @@ recorded as they are, close or not.
 
 [token_texts.json](token_texts.json) lists texts that are only cut into tokens: one or more for each
 rule of the [tokenizer](../../docs/TOKENIZER.md), in several scripts, with every marker of the
-model. Each has a name, and `shows` says why it is there. The texts were written for
-this project; two take the words of the checks of BitGPU.
+model. Each has a name, and `shows` says why it is there. The first 48 were written for
+this project; two of them take the words of the checks of BitGPU. The 51 named `study-`
+are the texts of the [record of pieces](../tokenizer/README.md#the-texts-and-their-pieces), but the empty one, which is already
+there: a test of the script holds the two files against each other. The last three are
+a word given whole, then its two parts given alone.
 
-`token_ids.tsv` holds the tokens of the 20 prompts, then of these 48 texts.
+`token_ids.tsv` holds the tokens of the 20 prompts, then of these 102 texts.
 
 - Written by [reference_tokens.py](../../scripts/reference_tokens.py), which gives each text twice to the program
   `llama-tokenize` of llama.cpp at the pinned revision: with control markers read as
-  tokens, and with control markers read as ordinary text. The script computes no token.
+  tokens (`special`), and with control markers read as ordinary text (`plain`). The
+  script computes no token. A user-defined marker is a token both ways.
 - For each prompt, the script wants the tokens that `reference_outputs.tsv` holds for
   the way this prompt reads markers. That file was written by another program.
 - Read by the Rust test of scenario D08, which must give the same tokens for the same

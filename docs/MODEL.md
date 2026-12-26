@@ -119,7 +119,8 @@ ignored, not as passed. Asked to run without the file, it fails.
 
 ## What G01 does not check
 
-- No tokenizer is implemented: no text is encoded or decoded.
+- No text is encoded or decoded by G01. The [tokenizer](TOKENIZER.md) came later, with a
+  scenario of its own on this file, D08.
 - No inference, no logits, no generated token.
 - Only the first row of each Q1_0 tensor is decoded as numbers; the rest of
   each payload is compared by checksum.
