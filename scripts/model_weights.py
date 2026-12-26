@@ -135,7 +135,9 @@ def operator_lines(held, record):
     return out
 
 
-def lines(manifest):
+def small_model(manifest):
+    """The record of the configuration of a small model, its tensors, how each payload is
+    drawn, the bytes of its file and what each view holds."""
     # The manifest is opened once, by the script of the configuration, which refuses it
     # first: the file and what its views must give come from that one reading.
     record = model_configuration.lines(manifest)
@@ -149,7 +151,11 @@ def lines(manifest):
     )
     sources = [source(place, storage, sizes) for place, (_, storage, sizes) in enumerate(tensors)]
     data = build(pairs, tensors, sources)
-    held = views(data, tensors)
+    return record, tensors, sources, data, views(data, tensors)
+
+
+def lines(manifest):
+    record, tensors, sources, data, held = small_model(manifest)
     out = [f"file\tbytes={len(data)}\tfnv:{fnv1a64(data):016x}"]
     out += [f"payload\t{name}\t{field}" for (name, _, _), field in zip(tensors, sources)]
     out += view_lines(held) + operator_lines(held, record)

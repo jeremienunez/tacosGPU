@@ -1,0 +1,451 @@
+"""model_block.py reproduces the record of the block and refuses what contradicts it.
+
+No model file: the script builds the file of the small model in memory. The cases give
+each exact check a wrong value, late in a result, to see it refuse: the product of a
+table on whole numbers, held first against the check on fractions of the attention, then
+each of the eighteen results of one step of a block, and the scores. Other cases give a
+step the weights, the rows or the position of another, replace the sum of products by
+another way to add, alter the record, and give the script the manifest of the pinned
+model with little memory.
+"""
+import subprocess
+import sys
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+SCRIPTS = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SCRIPTS))
+
+import attention_exact  # noqa: E402
+import attention_mirror  # noqa: E402
+import block_exact  # noqa: E402
+import block_mirror  # noqa: E402
+import block_orders  # noqa: E402
+import block_whole  # noqa: E402
+import model_block  # noqa: E402
+import model_configuration  # noqa: E402
+import model_weights  # noqa: E402
+from model_memory import read_lines  # noqa: E402
+from operator_float32 import bits, from_bits, uniform  # noqa: E402
+from operator_mirror import Refused  # noqa: E402
+
+FIXTURES = SCRIPTS.parent / "fixtures"
+RECORD = FIXTURES / "block" / "small_block.tsv"
+WEIGHTS_RECORD = FIXTURES / "weights" / "small_weights.tsv"
+BONSAI = FIXTURES / "bonsai-1.7b" / "reference_directory.tsv"
+PINNED_RECORD = FIXTURES / "bonsai-1.7b" / "configuration.tsv"
+RECORDED = RECORD.read_text(encoding="utf-8")
+PREFIX = "model_block.py: "
+TOO_LARGE = "model_weights.py: model exceeds oracle limit of 2000000 values"
+# The address space of a script run under a limit, in MiB.
+PINNED_LIMIT, LONG_FILE_LIMIT = 48, 96
+INFINITY = float("inf")
+problems = []
+
+
+def answer(action, *arguments):
+    """What a function of the script gives, or the text of its refusal."""
+    try:
+        return action(*arguments)
+    except SystemExit as refused:
+        return str(refused.code)
+    except Refused as refused:
+        return f"Refused: {refused}"
+
+
+def must(what, found, expected):
+    if found != expected:
+        shown = found if isinstance(found, str) else f"no refusal: {str(found)[:80]}"
+        problems.append(f"{what}: expected `{expected}`, got: {shown}")
+
+
+def must_start(what, found, start):
+    if not (isinstance(found, str) and found.startswith(start)):
+        problems.append(f"{what}: expected a refusal that starts with `{start}`, got: {str(found)[:120]}")
+
+
+def run(*arguments, limit=None, code=None):
+    def limit_memory():
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (limit << 20, limit << 20))
+
+    command = ["-c", code] if code else [str(SCRIPTS / "model_block.py")]
+    return subprocess.run([sys.executable, *command, *map(str, arguments)], capture_output=True,
+                          text=True, preexec_fn=limit_memory if limit else None)
+
+
+def with_patch(module, name, replacement, action, *arguments):
+    """What an action answers while a function of a module is replaced."""
+    real = getattr(module, name)
+    setattr(module, name, replacement)
+    try:
+        return answer(action, *arguments)
+    finally:
+        setattr(module, name, real)
+
+
+def moved(values, place, change):
+    """The values with one of them changed; -1 is the last."""
+    place %= len(values)
+    return values[:place] + [change(values[place])] + values[place + 1:]
+
+
+def one_step(value):
+    return from_bits(bits(value) + 1)
+
+
+def words(count, seed):
+    """Finite 32-bit floats of every size and sign: xorshift32, one word per step. A word
+    whose exponent is all ones loses a bit of it."""
+    state, values = seed, []
+    for _ in range(count):
+        state ^= (state << 13) & 0xFFFFFFFF
+        state ^= state >> 17
+        state ^= (state << 5) & 0xFFFFFFFF
+        values.append(from_bits(state & 0xFF7FFFFF if state >> 23 & 0xFF == 0xFF else state))
+    return values
+
+
+def whole_number_cases():
+    """The sum of products on whole numbers gives the words and the shares of the check
+    on fractions of the attention, on short rows of every kind of value."""
+    edges = [from_bits(word) for word in (0, 0x80000000, 1, 0x80000001, 0x007FFFFF, 0x00800000,
+                                          0x7F7FFFFF, 0xFF7FFFFF, 0x3F800000, 0x3F800001, 0x33800000)]
+    rows = [(words(length, 0x1000 + length + 7 * number), words(length, 0x2000 + length + 11 * number))
+            for number in range(40) for length in range(1, 9)]
+    rows += [(uniform(length, 0x3000 + length, -4.0, 4.0), uniform(length, 0x4000 + length, -4.0, 4.0))
+             for length in (1, 2, 3, 8, 64, 200)]
+    rows += [([a, b], [c, d]) for a in edges for b in edges[:4] for c in edges[6:] for d in edges[:3]]
+    same = refused = 0
+    for first, second in rows:
+        found = block_whole.sum_of_products(list(map(block_whole.whole, first)), list(map(block_whole.whole, second)))
+        wanted = answer(attention_exact.dot_again, "sum", first, second)
+        if found is None or isinstance(wanted, str):
+            refused += 1
+            if not (found is None and isinstance(wanted, str) and "leaves the 32-bit range" in wanted):
+                problems.append(f"a sum out of range: whole numbers {found}, fractions {wanted}")
+        elif (bits(found[0]), found[1]) != (bits(wanted[0]), wanted[1]):
+            problems.append(f"whole numbers give {found}, fractions {wanted}, for {first} by {second}")
+        else:
+            same += 1
+        if found is not None and bits(found[0]) != bits(attention_mirror.dot(first, second)):
+            problems.append(f"whole numbers give {found[0]!r}, the mirror another word, for {first} by {second}")
+    assert same > 400 and refused > 40, (same, refused)
+    return same, refused
+
+
+def product_cases():
+    """The exact check of a product refuses a wrong word wherever it is."""
+    table = ((6, 5), uniform(30, 0x51, -3.0, 3.0))
+    row = uniform(5, 0x52, -2.0, 2.0)
+    result = block_mirror.product(table, row)
+    zeros = block_mirror.product(table, [0.0] * 5)
+    assert [bits(value) for value in zeros] == [0] * 6
+    large = from_bits(0x7F7FFFFF)
+    start = "block oracle: p: "
+    cases = [
+        ("the product of the mirror", row, result, None),
+        ("the last value one step away", row, moved(result, -1, one_step), start + "row 5 is "),
+        ("the first value one step away", row, moved(result, 0, one_step), start + "row 0 is "),
+        ("the last value with the other sign", row, moved(result, -1, lambda y: -y), start + "row 5 is "),
+        ("the last value not a number", row, moved(result, -1, lambda y: y * INFINITY * 0.0), start + "row 5 is "),
+        ("the last value infinite", row, moved(result, -1, lambda y: INFINITY), start + "row 5 is "),
+        ("one value short", row, result[:-1], start + "5 results and a row of 5 for a table of 6 by 5"),
+        ("one value more", row, result + result[-1:], start + "7 results and a row of 5 for a table of 6 by 5"),
+        ("a row one value short", row[:-1], result, start + "6 results and a row of 4 for a table of 6 by 5"),
+        ("a negative zero for a sum of zeros", [0.0] * 5, moved(zeros, -1, lambda y: -0.0), start + "row 5 is "),
+        ("an infinite value late in the row", moved(row, -1, lambda x: INFINITY), result,
+         start + "a value of the row is infinite or not a number"),
+        ("a value that is no number late in the row", moved(row, -1, lambda x: INFINITY * 0.0), result,
+         start + "a value of the row is infinite or not a number"),
+    ]
+    for what, given, found, expected in cases:
+        refusal = answer(block_exact.check_product, "p", table, given, found)
+        if expected is None:
+            if isinstance(refusal, str):
+                problems.append(f"check of a product, {what}: {refusal}")
+        else:
+            must_start(f"check of a product, {what}", refusal, expected)
+    # A row that takes a sum out of the 32-bit range has no word to hold a result to.
+    refusal = answer(block_exact.check_product, "p", table, [large] * 5, result)
+    if not (isinstance(refusal, str) and refusal.startswith(start + "row ") and refusal.endswith(" leaves the 32-bit range")):
+        problems.append(f"check of a product, a row that takes a sum out of range: {refusal}")
+    # The mirror refuses the rows that the engine refuses.
+    for what, given, expected in (("a row one value short", row[:-1], "Refused: InvalidLength"),
+                                  ("a late value that is no number", moved(row, -1, lambda x: INFINITY * 0.0),
+                                   "Refused: NonFiniteInput"),
+                                  ("a late infinite value", moved(row, -1, lambda x: -INFINITY), "Refused: NonFiniteInput"),
+                                  ("a result out of range", [large] * 5, "Refused: NonFiniteOutput")):
+        must(f"the product of the mirror, {what}", answer(block_mirror.product, table, given), expected)
+    return len(cases) + 4
+
+
+def order_cases(views):
+    """Each row made for it tells the sum of products from the other ways to add, and a
+    mirror that adds another way writes no record."""
+    tokens = views[model_block.TOKENS_TABLE]
+    (rows, cols), weights = tokens
+    written = block_orders.written_rows(tokens, None)
+    # The row of the table that the written rows were made for.
+    (first, made), = [(weights[start:start + cols], block_orders.made_for(weights[start:start + cols]))
+                      for start in range(0, rows * cols, cols)
+                      if [(name, row) for name, row, _ in block_orders.made_for(weights[start:start + cols])] == written][:1]
+    assert [name for name, _, _ in made] == ["order", "sum", "rounding"]
+    told = 0
+    for name, row, ways in made:
+        defined = attention_mirror.dot(first, row)
+        for way in ways:
+            told += 1
+            if bits(way(first, row)) == bits(defined):
+                problems.append(f"the row `{name}` gives the same word with {way.__name__}")
+    ways = (block_orders.narrow_sum, block_orders.wide_products, block_orders.factored,
+            block_orders.reverse, block_orders.pairs)
+    assert told == len(ways)
+    for way in ways:
+        found = with_patch(attention_mirror, "dot", way, model_block.product_lines, {model_block.TOKENS_TABLE: tokens}, {})
+        must_start(f"a mirror that adds as {way.__name__}", found, "block oracle: ")
+    lines = answer(model_block.product_lines, {model_block.TOKENS_TABLE: tokens}, {})
+    if isinstance(lines, str) or len(lines) != 4:
+        problems.append(f"the product lines of the table of tokens: {str(lines)[:120]}")
+    # A table of zeros: every way gives zero, and no row can be made.
+    nothing = ((rows, cols), [0.0] * (rows * cols))
+    must("a table whose rows tell nothing apart", answer(block_orders.written_rows, nothing, model_block.require),
+         PREFIX + "no row of the table tells the sum of products from the other ways to add")
+    return told, len(ways)
+
+
+# A block small enough for every check to be run many times: a width of 8, a feed-forward
+# of 6, 2 heads of queries on 1 head of keys, with the positions of the small model.
+SIZES = {"attn_norm": 8, "attn_q": (128, 8), "attn_k": (64, 8), "attn_v": (64, 8), "attn_q_norm": 64,
+         "attn_k_norm": 64, "attn_output": (8, 128), "ffn_norm": 8, "ffn_gate": (6, 8), "ffn_up": (6, 8),
+         "ffn_down": (8, 6)}
+REFUSED_BY = {"normalized": "operator oracle: rms_norm", "queries": "block oracle: queries: row 127 is ",
+              "key": "block oracle: key: row 63 is ", "value": "block oracle: value: row 63 is ",
+              "table": "position oracle: table", "queries_normalized": "operator oracle: rms_norm",
+              "queries_turned": "position oracle: rotate", "key_normalized": "operator oracle: rms_norm",
+              "key_turned": "position oracle: rotate", "mixed": "attention oracle: value 63 of head 1",
+              "attention": "block oracle: attention: row 7 is ", "middle": "operator oracle: add",
+              "feed_normalized": "operator oracle: rms_norm", "gate": "block oracle: gate: row 5 is ",
+              "up": "block oracle: up: row 5 is ", "activated": "operator oracle: swiglu",
+              "feed_forward": "block oracle: feed-forward: row 7 is ", "state": "operator oracle: add"}
+# Held within a stated distance, not to the word: the normalizations and the gated
+# activation. A doubled value does not pass their checks; a mirror whose normalization
+# or whose activation is one step away does.
+BY_DISTANCE = ("normalized", "queries_normalized", "key_normalized", "feed_normalized", "activated")
+ONE_STEP_PASSES = ("rms_norm", "swiglu")
+
+
+def small_block(figures):
+    weights = {}
+    for place, (name, size) in enumerate(SIZES.items()):
+        count = size if isinstance(size, int) else size[0] * size[1]
+        values = uniform(count, 0x6000 + place, -1.5, 1.5)
+        weights[name] = values if isinstance(size, int) else (size, values)
+    return weights, block_mirror.Figures(8, 6, figures.epsilon, attention_mirror.plan(2, 1, 64), figures.rotary)
+
+
+def step_cases(figures, power, slower):
+    """Each of the eighteen results of a step, wrong in its last value, is refused by the
+    check of its own operation; so is a step made with the weights, the rows, the state
+    or the position of another."""
+    weights, small = small_block(figures)
+    assert block_mirror.Step._fields == tuple(REFUSED_BY) and block_mirror.working_len(small, 3) == 3 * 8 + 2 * 128 + 2 * 64 + 2 * 6 + 3
+    states = [uniform(8, 0x7000 + token, -2.0, 2.0) for token in range(3)]
+    keys, values = [], []
+    for token, position in ((0, 0), (1, 5)):
+        found = block_mirror.step(weights, small, position, states[token], keys, values)
+        keys, values = keys + found.key_turned, values + found.value
+    found = block_mirror.step(weights, small, 9, states[2], keys, values)
+
+    def check(step, own=weights, position=9, state=states[2], seen=(keys, values)):
+        return answer(block_exact.check_step, own, small, power, slower, position, state, seen[0], seen[1], step)
+
+    right = check(found)
+    if isinstance(right, str):
+        problems.append(f"the step of the mirror: {right}")
+    elif set(right) != {"rms_norm", "product", "rotate", "score", "softmax", "mix", "add", "swiglu"}:
+        problems.append(f"the distances of a step: {sorted(right)}")
+    for name, start in REFUSED_BY.items():
+        change = (lambda y: 2 * y) if name in BY_DISTANCE else one_step
+        must_start(f"a step whose `{name}` is wrong in its last value",
+                   check(found._replace(**{name: moved(getattr(found, name), -1, change)})), start)
+        must_start(f"a step whose `{name}` is one value short", check(found._replace(**{name: getattr(found, name)[:-1]})),
+                   start.split(": row")[0].split(" value 63")[0])
+    for name in ONE_STEP_PASSES:
+        # The stated limit: a whole step made by a mirror whose operation is one step
+        # away in its last value passes the exact checks, and twice the value does not.
+        real = getattr(block_mirror, name)
+        for change, passes in ((one_step, True), (lambda y: 2 * y, False)):
+            other = with_patch(block_mirror, name, lambda *given: moved(real(*given), -1, change),
+                               block_mirror.step, weights, small, 9, states[2], keys, values)
+            refusal = check(other)
+            if passes and isinstance(refusal, str):
+                problems.append(f"a mirror whose {name} is one step away is refused: the page says that it passes: {refusal}")
+            if not passes:
+                must_start(f"a mirror whose {name} gives twice its last value", refusal, f"operator oracle: {name}")
+
+    def swapped(first, second):
+        return {**weights, first: weights[second], second: weights[first]}
+
+    others = [("the gains of queries and of keys exchanged", swapped("attn_q_norm", "attn_k_norm"), "operator oracle: rms_norm"),
+              ("the gains of the two normalizations exchanged", swapped("attn_norm", "ffn_norm"), "operator oracle: rms_norm"),
+              ("the tables of keys and of values exchanged", swapped("attn_k", "attn_v"), "block oracle: key: row 0 is "),
+              ("the tables of the gate and of the widening exchanged", swapped("ffn_gate", "ffn_up"), "block oracle: gate: row 0 is ")]
+    for what, own, start in others:
+        must_start(f"a step made with {what}", check(block_mirror.step(own, small, 9, states[2], keys, values)), start)
+    half = len(keys) // 2
+    must_start("a step that saw the keys of the two tokens in the other order, not their values",
+               check(block_mirror.step(weights, small, 9, states[2], keys[half:] + keys[:half], values)),
+               "attention oracle: ")
+    must_start("a step that saw one token only",
+               check(block_mirror.step(weights, small, 9, states[2], keys[half:], values[half:])), "attention oracle: ")
+    must_start("a step made at another position", check(block_mirror.step(weights, small, 10, states[2], keys, values)),
+               "position oracle: table")
+    must_start("a step made from another state", check(block_mirror.step(weights, small, 9, states[1], keys, values)),
+               "operator oracle: rms_norm")
+
+    # The scores: a normalization, then the product by the table of tokens.
+    tokens, gains = ((5, 8), uniform(40, 0x8000, -1.5, 1.5)), weights["attn_norm"]
+    normalized, result = block_mirror.scores(tokens, gains, small.epsilon, found.state)
+
+    def check_scores(first, second):
+        return answer(block_exact.check_scores, tokens, gains, small.epsilon, found.state, first, second)
+
+    if isinstance(check_scores(normalized, result), str):
+        problems.append(f"the scores of the mirror: {check_scores(normalized, result)}")
+    must_start("scores from a normalization doubled in its last value",
+               check_scores(moved(normalized, -1, lambda y: 2 * y), result), "operator oracle: rms_norm")
+    must_start("scores wrong in the last one", check_scores(normalized, moved(result, -1, one_step)),
+               "block oracle: scores: row 4 is ")
+    must_start("scores that are one short", check_scores(normalized, result[:-1]), "block oracle: scores: 4 results")
+    must("a step from a state of another length", answer(block_mirror.step, weights, small, 9, states[2][:-1], keys, values),
+         "Refused: InvalidLength")
+    return 2 * len(REFUSED_BY), len(ONE_STEP_PASSES), len(others) + 4, 3
+
+
+def script_cases(views, figures, blocks, power, slower):
+    """Through the script: a wrong result of a mirror, or a refusal, gives no line."""
+    real_step = block_mirror.step
+
+    def wrong_state(*arguments):
+        found = real_step(*arguments)
+        return found._replace(state=moved(found.state, -1, one_step))
+
+    def refusing(*arguments):
+        raise Refused("NonFiniteOutput")
+
+    must_start("a first step wrong in the last value of its state",
+               with_patch(block_mirror, "step", wrong_state, model_block.text_lines, views, figures, blocks, power, slower, {}),
+               "operator oracle: add")
+    # The first product is refused: the script stops there, with the name of the refusal.
+    must("a product that the mirror refuses", with_patch(block_mirror, "product", refusing, model_block.lines),
+         PREFIX + "a step of the small model is refused: NonFiniteOutput")
+    recorded = [line for line in RECORDED.splitlines() if not line.startswith("#")]
+    must("two steps with the same state", answer(model_block.distinct, recorded[:-6] + [recorded[-7]] + recorded[-6:]),
+         PREFIX + "two results hold the same values")
+    if answer(model_block.distinct, recorded) is not None:
+        problems.append("the results of the record are refused as not distinct")
+    return 3
+
+
+def record_cases(work, fresh):
+    """The record: written byte for byte, each line held, read once and never written
+    by a check."""
+    recorded = [line for line in RECORDED.splitlines() if not line.startswith("#")]
+    assert fresh == recorded and len(recorded) == 32
+    assert recorded[0] == read_lines(WEIGHTS_RECORD)[3], "the file is the one of the record of the weights"
+    for number, line in enumerate(recorded, start=1):
+        other = [line + "0" if theirs is line else theirs for theirs in recorded]
+        found = model_weights.problem(recorded, other)
+        if not (found and found.startswith(f"line {number} differs: ")):
+            problems.append(f"line {number} altered: {found}")
+    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "31 lines, computed 32")
+    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "33 lines, computed 32")
+
+    # The command, with the lines already computed: a check compares and writes nothing.
+    record, real_lines, real_arguments = work / "record.tsv", model_block.lines, sys.argv
+    model_block.lines = lambda: (fresh, {})
+    try:
+        for what, text, expected in (("the record", RECORDED, None),
+                                     ("a record altered in its last line", RECORDED[:-1] + "0\n",
+                                      f"{PREFIX}{record}: line 32 differs: ")):
+            record.write_text(text, encoding="utf-8")
+            sys.argv = ["model_block.py", "--check", str(record)]
+            with redirect_stdout(StringIO()):
+                found = answer(model_block.main)
+            if (found is not None) if expected is None else not str(found).startswith(expected):
+                problems.append(f"a check of {what}: {found}")
+            if record.read_text(encoding="utf-8") != text:
+                problems.append(f"a check of {what} wrote the record")
+    finally:
+        model_block.lines, sys.argv = real_lines, real_arguments
+
+    # Without a computation: both actions at once, a manifest on the command line, and a
+    # file far too long are refused at once, and the record keeps its bytes.
+    before = record.read_bytes()
+    with (work / "long.tsv").open("wb") as long:
+        long.truncate(256 << 20)
+    commands = ((("--check", record, "--write", record), "not allowed with argument", None),
+                (("--write", record, "--check", record), "not allowed with argument", None),
+                (("--manifest", BONSAI, "--check", record), "unrecognized arguments: --manifest", None),
+                (("--manifest", BONSAI, "--write", record), "unrecognized arguments: --manifest", None),
+                (("--check", work / "long.tsv"), "longer than 1048576 bytes", LONG_FILE_LIMIT))
+    for arguments, message, limit in commands:
+        refused = run(*arguments, limit=limit)
+        if refused.returncode == 0 or message not in refused.stderr or refused.stdout:
+            problems.append(f"{arguments[0]} {arguments[2:3]}: exit {refused.returncode}, {refused.stderr.strip()[-120:]}")
+        if record.read_bytes() != before:
+            problems.append(f"{arguments[0]} {arguments[2:3]}: the record was written")
+    return len(recorded) + 2, 2, len(commands)
+
+
+def ceiling_case():
+    """The manifest of the pinned model, with little memory: refused in words by the
+    limit of the script of the weights, before anything of its file is held."""
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path; import model_block; "
+            "model_block.lines(Path(sys.argv[2]))")
+    refused = run(SCRIPTS, BONSAI, limit=PINNED_LIMIT, code=code)
+    if refused.returncode == 0 or refused.stdout or refused.stderr.strip() != TOO_LARGE:
+        problems.append(f"the pinned manifest under {PINNED_LIMIT} MiB: exit {refused.returncode}, "
+                        f"{refused.stderr.strip()[-120:]}")
+    # The working row of the pinned model, from its record: 22,784 values and one per
+    # visible token.
+    pinned, _, _, _ = model_block.figures_of(read_lines(PINNED_RECORD))
+    for visible, values in ((1, 22_785), (512, 23_296)):
+        must(f"the working row of the pinned model for {visible} visible tokens",
+             block_mirror.working_len(pinned, visible), values)
+
+
+with TemporaryDirectory() as temporary:
+    work = Path(temporary)
+    counts = [whole_number_cases(), product_cases()]
+    record, _, _, _, held = model_weights.small_model(model_block.MANIFEST)
+    assert record == model_configuration.lines(model_block.MANIFEST)
+    views = {name: values if shape is None else (shape, values) for name, shape, values, _ in held}
+    figures, blocks, power, slower = model_block.figures_of(record)
+    assert (figures.width, figures.feed_forward, blocks, figures.heads[:3]) == (256, 512, 2, (6, 2, 64))
+    counts += [order_cases(views), step_cases(figures, power, slower),
+               script_cases(views, figures, blocks, power, slower)]
+    ceiling_case()
+
+    # The whole script, once: it writes the committed record again, byte for byte.
+    written = run("--write", work / "written.tsv")
+    assert written.returncode == 0 and "32 lines" in written.stdout, written
+    if (work / "written.tsv").read_bytes() != RECORD.read_bytes():
+        problems.append("the script does not write the committed record")
+    fresh = [line for line in (work / "written.tsv").read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
+    counts.append(record_cases(work, fresh))
+
+assert not problems, "\n".join([f"{len(problems)} problems"] + problems)
+print(f"model_block.py: the record written again byte for byte; {counts[0][0]} sums on whole numbers give "
+      f"the words of the check on fractions and {counts[0][1]} leave the range for both; {counts[1]} wrong "
+      f"products refused; {counts[2][0]} other ways to add told apart by the written rows and {counts[2][1]} "
+      f"mirrors that add another way refused; {counts[3][0]} wrong results of a step refused, each by the "
+      f"check of its operation, {counts[3][1]} operations whose mirror passes one step away and not at "
+      f"twice the value, {counts[3][2]} steps made with the weights, rows, position or state of another "
+      f"refused, {counts[3][3]} wrong scores refused; "
+      f"{counts[4]} wrong answers of the mirror give no record; {counts[5][0]} altered records refused, "
+      f"{counts[5][1]} checks write nothing, {counts[5][2]} commands refused at once; the manifest of the "
+      f"pinned model refused under {PINNED_LIMIT} MiB.")
