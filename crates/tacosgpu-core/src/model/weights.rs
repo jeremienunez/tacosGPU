@@ -61,6 +61,6 @@ impl<'a, 'i> ModelWeights<'a, 'i> {
     /// The eleven tensors are found again by their names in the index of the
     /// directory: no weight is read.
     pub fn block(&self, index: usize) -> Option<BlockWeights<'a>> {
-        BlockWeights::find(&self.gguf, index)
+        BlockWeights::find(&self.gguf, self.configuration, index)
     }
 }

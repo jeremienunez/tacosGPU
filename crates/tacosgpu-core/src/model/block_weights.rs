@@ -1,4 +1,5 @@
 //! `BlockWeights`: the 7 tables and the 4 gains of one block.
+use super::configuration::ModelConfiguration;
 use super::gains::Gains;
 use super::payloads::{gains, table};
 use crate::{Gguf, Q1Matrix};
@@ -7,10 +8,11 @@ use crate::{Gguf, Q1Matrix};
 /// order that a block uses them.
 ///
 /// They can only come from the weights of a model: their sizes are those
-/// that its configuration gives. The names of the file are listed in
-/// docs/WEIGHTS.md.
+/// that its configuration gives, and they keep that configuration, which a
+/// block computes with. The names of the file are listed in docs/WEIGHTS.md.
 #[derive(Debug, Clone, Copy)]
 pub struct BlockWeights<'a> {
+    configuration: ModelConfiguration,
     attention_gains: Gains<'a>,
     queries: Q1Matrix<'a>,
     keys: Q1Matrix<'a>,
@@ -25,10 +27,16 @@ pub struct BlockWeights<'a> {
 }
 
 impl<'a> BlockWeights<'a> {
-    /// The eleven tensors of `block`, each found by its name.
-    pub(super) fn find(gguf: &Gguf<'a, '_>, block: usize) -> Option<Self> {
+    /// The eleven tensors of `block`, each found by its name, with the
+    /// configuration of their file.
+    pub(super) fn find(
+        gguf: &Gguf<'a, '_>,
+        configuration: ModelConfiguration,
+        block: usize,
+    ) -> Option<Self> {
         let block = Some(block);
         Some(Self {
+            configuration,
             attention_gains: gains(gguf, block, "attn_norm.weight")?,
             queries: table(gguf, block, "attn_q.weight")?,
             keys: table(gguf, block, "attn_k.weight")?,
@@ -41,6 +49,11 @@ impl<'a> BlockWeights<'a> {
             up: table(gguf, block, "ffn_up.weight")?,
             down: table(gguf, block, "ffn_down.weight")?,
         })
+    }
+
+    /// What the file of these weights fixes about the computation.
+    pub const fn configuration(&self) -> ModelConfiguration {
+        self.configuration
     }
 
     /// The gains of the normalization before the attention.
