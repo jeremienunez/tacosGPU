@@ -7,7 +7,7 @@ Branch `feature/tg-005-block`, cut from `main` at `3a43ec7`.
 - [q1.rs](../../../crates/tacosgpu-core/src/q1.rs): `Q1Matrix::gemv_f32` adds its 32-bit products, in the order of the
   columns, in a 64-bit sum that is rounded once to 32 bits. It added them in a 32-bit
   sum. Its refusals and their order are the same.
-- [block/](../../../crates/tacosgpu-core/src/block/), a new folder of three files:
+- [block/](../../../crates/tacosgpu-core/src/block/), a new folder of three files and the `mod.rs` that declares them:
   - `working.rs`: `ModelConfiguration::block_working_len`, the count of values of the
     working row of a block for a count of visible tokens, and the cut of that row into
     the ten rows that a block computes in;
@@ -131,7 +131,7 @@ below were tried.
 ## Found by the deliberate faults
 
 Faults were put one at a time in throwaway copies, each with its own build directory;
-the validation record lists them. The copy without a fault passes before and after
+the [validation record](03-validation.md) lists them. The copy without a fault passes before and after
 each series.
 
 - **In the reference script, 31 faults.** A first run let three pass. One changed
@@ -174,7 +174,15 @@ each series.
   One function now makes a step and holds it, and one the scores.
 - **My own fault during the first series.** I moved the throwaway copy to a newer
   commit while the closing run of the series was still using it: that run failed, and
-  proves nothing. The whole series was run again on the final tree.
+  proves nothing. The whole series was run again, 94 faults on the tree of `80268f9`.
+- **In that second series, one fault passed**: the sum for each group, one of the ten
+  other ways to add, made to add 64 weights at a time and not 128. The script and its
+  test only required each other way to differ from the definition on the written rows,
+  and a way with another size of group still differs: the row `groups` would have been
+  held against a way that the page does not name. The test now holds each of the ten
+  ways to sums short enough to be made by hand, 25 in all (`0fd4d2d`). Three faults of
+  the same kind were added to the series, which has 97; the six that touch the other
+  ways were run again on that test.
 
 ## Deviations from the scope
 

@@ -37,5 +37,12 @@ Review, 2026-12-26, on Linux x86-64, on the commit that adds this record.
   licence yet.
 - `python3 scripts/check_icm.py` and `git diff --check` pass.
 
+Amended with the validation record, 2026-12-26: the record now links to it, names the
+`mod.rs` of the new folder, and says what the second series of faults in the script
+found, one fault that passed and the case that holds it (`0fd4d2d`). That makes twelve
+faults that should have been seen and passed a first run, each with its case now. The
+other points above stand: `check_bdd.py`, `check_layout.py`, `check_icm.py` and
+`git diff --check` pass on the commit that adds this paragraph.
+
 This gate covers structure and review. Compiler, test and platform results belong to
 stage 03.
