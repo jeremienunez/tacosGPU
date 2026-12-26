@@ -9,12 +9,13 @@ workflow running. This test reads each workflow as text, with no YAML library:
 - every path of a list exists; a path with a `*` names at least one file;
 - every script that a step names, and the file of every Rust test that a step runs,
   is in both lists;
-- for model.yml, so are the two files that the review of pull request 24 found missing;
+- for model.yml, so are the two files that the review of pull request 24 found missing,
+  and the two that the review of pull request 27 named;
 - for reference.yml, so are the modules of this repository that its scripts import, in
   chain, and the files that its Rust tests take in with `#[path]`, in chain.
 
-Then it alters the text to see each of these refused. The modules that the scripts of
-model.yml import in chain are not required here: docs/BLOCK.md says so in its limits.
+Then it alters the text to see each of these refused. The other modules that the scripts
+of model.yml import in chain are not required here: docs/BLOCK.md says so in its limits.
 """
 import re
 from fnmatch import fnmatchcase
@@ -26,7 +27,11 @@ ITEM = "      - "
 TESTS = "crates/tacosgpu-core/tests/"
 # block_reference.py reads the configuration and compares the records through
 # model_weights.py, and its test is run by the workflow on the files of BitGPU.
-NAMED_BY_REVIEW = ["scripts/tests/test_block_reference.py", "scripts/model_weights.py"]
+# block_reference.py and session_reference.py write the records that B07 and S08 read:
+# each takes the words of its values from operator_float32.py and the fields of its
+# lines from operator_oracle.py.
+NAMED_BY_REVIEW = ["scripts/tests/test_block_reference.py", "scripts/model_weights.py",
+                   "scripts/operator_float32.py", "scripts/operator_oracle.py"]
 
 
 def path_lists(text):
