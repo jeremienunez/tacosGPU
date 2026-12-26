@@ -99,6 +99,11 @@ For the pinned model that is 13,436,752 scales and 123,904 gains. V04 counts the
 After that, asking for a view checks nothing again. `block(N)` finds its eleven tensors
 by their names in the index of the directory. No weight is read.
 
+One measure, on the x86-64 machine of the development, in release mode, the file already
+in memory: reading the weights of the pinned model took 61 milliseconds, and asking for
+its 28 blocks 0.2 millisecond. With a second walk of the scales each time a table is
+asked, the 28 blocks took 32 milliseconds: that is why a view is built without it.
+
 **Accepted**, because the format allows them and the operators compute with them:
 
 - a scale that is negative, zero, or smaller than the smallest normal half-float, and
@@ -198,8 +203,8 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
   tokens in the small model. No product, no block, no output score: the next slice.
 - A view says which weights the file holds. It does not say that these weights make a
   good model.
-- No time was measured: neither the reading of the weights on a device, nor the eleven
-  lookups that `block(N)` makes each time it is asked.
+- The times above are one measure on one machine. Nothing was measured on a phone or
+  in a browser.
 - The row that receives the gains is not yet in the [memory plan](MEMORY.md). It will be
   counted with the working rows of the block.
 - The Python check of the normalization holds a result within the distance that the
@@ -207,5 +212,5 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
   would pass that check. The Rust test and the script must still give the same words.
 - V04 packs a table again from scales over zero, which is what the pinned file holds. A
   file with a negative scale would fail that test without being wrong.
-- Only the pinned file was read. Nothing ran on a phone or in a browser, where the
-  caller would have to hold 248 megabytes.
+- Only the pinned file was read. The caller holds the whole file, 248 megabytes for
+  the pinned model: how a phone or a browser does that is not decided here.
