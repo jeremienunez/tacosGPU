@@ -54,14 +54,13 @@ impl<'a, 'i> ModelWeights<'a, 'i> {
         self.output_gains
     }
 
-    /// The weights of one block, counted from 0. `None` past the last block.
+    /// The weights of one block, counted from 0. `None` past the last block:
+    /// the file holds no tensor of such a block, or its configuration would
+    /// have been refused.
     ///
     /// The eleven tensors are found again by their names in the index of the
     /// directory: no weight is read.
     pub fn block(&self, index: usize) -> Option<BlockWeights<'a>> {
-        if index >= self.configuration.shape().blocks {
-            return None;
-        }
         BlockWeights::find(&self.gguf, index)
     }
 }
