@@ -206,12 +206,62 @@ def product_cases():
     return len(cases) + 5
 
 
+def way_cases():
+    """Each other way to add, on sums short enough to be made by hand. What is written
+    here is what each way must give: a way that added by groups of another size, or in
+    another count of sums kept apart, would still differ from the definition on the
+    written rows, and would not be the way that docs/BLOCK.md names."""
+    far, near, step = block_orders.FAR, block_orders.NEAR, block_orders.STEP_OVER_ONE
+    ones, steps = [1.0] * 256, [step] * 256
+    kept_apart = dict(zip((2, 4, 8, 16), block_orders.LANES))
+
+    def row(values):
+        return [values.get(column, 0.0) for column in range(256)]
+
+    def apart(gap):
+        """Large, small, then `gap` columns further minus large, small."""
+        return row({0: far, 1: 1.0, gap: -far, gap + 1: 1.0})
+
+    def word(value):
+        return f"{bits(value):08x}"
+
+    # One 32-bit step, and what the product of two values one step over 1 adds to it.
+    one_step_under, kept = 2.0 ** -23, 2.0 ** -23 + 2.0 ** -46
+    cases = [
+        # In order the first small value is lost and the second stays; from the last, or
+        # two by two, both are lost.
+        (ones, apart(2), 1.0, {block_orders.reverse: 0.0, block_orders.pairs: 0.0}),
+        # 2^30 + 1 has 31 digits: a 32-bit sum loses the 1.
+        (ones, row({0: near, 1: 1.0, 2: -near}), 1.0, {block_orders.narrow_sum: 0.0}),
+        # (1 + 2^-23)^2 - (1 + 2^-23): rounded to 32 bits, the product loses its 2^-46.
+        (steps, row({0: step, 1: -1.0}), one_step_under,
+         {block_orders.wide_products: kept, block_orders.factored: kept}),
+        # A group is 128 weights. 64 columns further is the same group: as in order.
+        (ones, row({0: 1.0, 64: far, 65: -far, 66: 1.0}), 1.0,
+         {block_orders.factored: 1.0, block_orders.by_groups: 1.0}),
+        # 128 columns further is the next group: its sum keeps the small value.
+        (ones, row({0: 1.0, 128: far, 129: -far, 130: 1.0}), 1.0,
+         {block_orders.factored: 2.0, block_orders.by_groups: 2.0}),
+    ]
+    # Sums kept apart keep both small values when the two large ones fall in the same
+    # sum: when the count of sums divides the gap. Counts and gaps are powers of two.
+    cases += [(ones, apart(gap), 1.0, {way: 2.0 if count <= gap else 1.0 for count, way in kept_apart.items()})
+              for gap in (2, 4, 8, 16)]
+    held = 0
+    for weights, values, defined, expected in cases:
+        must("the definition, on a sum made by hand", word(attention_mirror.dot(weights, values)), word(defined))
+        for way, value in expected.items():
+            held += 1
+            must(f"{way.__name__}, on a sum made by hand", word(way(weights, values)), word(value))
+    return held
+
+
 def order_cases(views):
     """Each row made for it tells the sum of products from the other ways to add, and a
     mirror that adds another way writes no record."""
     tokens = views[model_block.TOKENS_TABLE]
     (rows, cols), weights = tokens
-    written = block_orders.written_rows(tokens, None)
+    written = block_orders.written_rows(tokens, model_block.require)
     # The row of the table that the written rows were made for.
     (first, made), = [(weights[start:start + cols], block_orders.made_for(weights[start:start + cols]))
                       for start in range(0, rows * cols, cols)
@@ -238,7 +288,7 @@ def order_cases(views):
     nothing = ((rows, cols), [0.0] * (rows * cols))
     must("a table whose rows tell nothing apart", answer(block_orders.written_rows, nothing, model_block.require),
          PREFIX + "no row of the table tells the sum of products from the other ways to add")
-    return told, len(ways)
+    return told, len(ways), way_cases()
 
 
 # A block small enough for every check to be run many times: a width of 8, a feed-forward
@@ -529,8 +579,9 @@ with TemporaryDirectory() as temporary:
 assert not problems, "\n".join([f"{len(problems)} problems"] + problems)
 print(f"model_block.py: the record written again byte for byte; {counts[0][0]} sums on whole numbers give "
       f"the words of the check on fractions and {counts[0][1]} leave the range for both; {counts[1]} wrong "
-      f"products refused; {counts[2][0]} other ways to add told apart by the written rows and {counts[2][1]} "
-      f"mirrors that add another way refused; {counts[3][0]} wrong results of a step refused, each by the "
+      f"products refused; {counts[2][0]} other ways to add told apart by the written rows, held to "
+      f"{counts[2][2]} sums made by hand, and {counts[2][1]} mirrors that add another way refused; "
+      f"{counts[3][0]} wrong results of a step refused, each by the "
       f"check of its operation, {counts[3][1]} operations whose mirror passes one step away and not at "
       f"twice the value, {counts[3][2]} steps made with the weights, rows, position or state of another "
       f"refused, {counts[3][3]} wrong scores refused; "
