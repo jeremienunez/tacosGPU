@@ -17,6 +17,13 @@ SCRIPT = "vocabulary_file.py"
 TYPES = {"normal": 1, "control": 3, "user": 4}
 TOKENS, TOKEN_TYPES, MERGES = "tokenizer.ggml.tokens", "tokenizer.ggml.token_type", "tokenizer.ggml.merges"
 BYTES = re.compile(r"(?:[0-9a-f]{2})+")
+NUMBER = re.compile(r"[0-9]+")
+# What the value of a pair may be, for each type that a record names.
+ALLOWED = {
+    "STRING": lambda value: True,
+    "UINT32": lambda value: NUMBER.fullmatch(value) is not None and int(value) < 1 << 32,
+    "BOOL": lambda value: value in ("false", "true"),
+}
 # A value of a pair: its type, then its bytes.
 STORED = {
     "STRING": lambda value: struct.pack("<I", 8) + text(value),
@@ -61,6 +68,8 @@ def described(record):
     pairs = [tuple(line[1:]) for line in fields if line[0] in ("key", "list")]
     require(all(len(pair) == 3 and pair[1] in STORED for pair in map(tuple, kinds["key"])),
             "a key of the record is not written as its name, its type and its value")
+    for name, kind, value in kinds["key"]:
+        require(ALLOWED[kind](value), f"the key {name} has a value that is not a {kind}: `{value}`")
     require(all(pair in ([TOKENS], [TOKEN_TYPES], [MERGES]) for pair in kinds["list"]),
             "a list of the record is not one of the three that a vocabulary stores")
     require(len({pair[0] for pair in pairs}) == len(pairs), "a key is written twice")

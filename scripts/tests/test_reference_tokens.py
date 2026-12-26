@@ -104,12 +104,56 @@ with TemporaryDirectory() as temporary:
     for what, content, words in [
             ("a name twice", {"texts": TEXTS["texts"] + [{"name": "first", "text": "a"}]}, "the same name: first"),
             ("no text", {"texts": TEXTS["texts"] + [{"name": "bare"}]}, "no name or no text"),
+            ("no name", {"texts": TEXTS["texts"] + [{"text": "a"}]}, "no name or no text"),
+            ("a name that is a number", {"texts": TEXTS["texts"] + [{"name": 7, "text": "a"}]}, "no name or no text"),
+            ("an entry that is no object", {"texts": TEXTS["texts"] + ["first"]}, "no name or no text"),
+            ("texts that are no list", {"texts": {"name": "first", "text": "ab"}}, "lists nothing"),
             ("a name with a tab", {"texts": TEXTS["texts"] + [{"name": "a\tb", "text": "a"}]}, "is not a name"),
             ("half a character", {"texts": TEXTS["texts"] + [{"name": "half", "text": "\ud800"}]}, "whole characters"),
             ("no list", {"texts": []}, "lists nothing"), ("another key", {"prompts": TEXTS["texts"]}, "not a JSON file")]:
         texts.write_text(json.dumps(content), encoding="utf-8")
         refused(what, run(*small, "--write", target), words, absent=target)
     texts.write_text(json.dumps(TEXTS), encoding="utf-8")
+
+    # A vocabulary that is not written as the record of one: the fault is in the last line of its kind.
+    bad = work / "bad.tsv"
+    whole = (SMALL / "small_vocabulary.tsv").read_text(encoding="utf-8")
+    key, number = "key\ttokenizer.ggml.add_bos_token\tBOOL\tfalse", "key\ttokenizer.ggml.padding_token_id\tUINT32\t270"
+    stored, token, merge = "list\ttokenizer.ggml.merges", "token\t330\tnormal\t61f0", "merge\t71\tc2a0\t61"
+    for what, old, new, words in [
+            ("a line of another kind", merge, merge + "\nscore\t0\t1.0", "of no known kind"),
+            ("an empty line", merge, merge + "\n", "of no known kind"),
+            ("a key without its value", key, key[:-6], "a key of the record is not written"),
+            ("a key of a type that is not written", key, key.replace("BOOL\tfalse", "INT32\t0"),
+             "a key of the record is not written"),
+            ("a truth value that is none", key, key[:-5] + "no", "add_bos_token has a value that is not a BOOL: `no`"),
+            ("a number that is none", number, number[:-3] + "27x", "has a value that is not a UINT32: `27x`"),
+            ("a number with a sign", number, number[:-3] + "+270", "has a value that is not a UINT32: `+270`"),
+            ("a number that 32 bits do not hold", number, number[:-3] + "4294967296",
+             "has a value that is not a UINT32: `4294967296`"),
+            ("a list that a vocabulary does not store", stored, "list\ttokenizer.ggml.scores", "not one of the three"),
+            ("a list with a value", stored, stored + "\t0", "not one of the three"),
+            ("a key twice", key, key + "\n" + key, "a key is written twice"),
+            ("a list twice", stored, stored + "\n" + stored, "a key is written twice"),
+            ("a token without its text", token, token[:-5], "token 330 is not written as"),
+            ("a token of another number", token, token.replace("330", "331"), "token 330 is not written as"),
+            ("a token of an unknown type", token, token.replace("normal", "unused"), "token 330 is not written as"),
+            ("a token of an empty text", token, token[:-4], "token 330 is not written as"),
+            ("a marker of an empty text", "token\t259\tcontrol\t<|end|>", "token\t259\tcontrol\t",
+             "token 259 is not written as"),
+            ("a token that is not bytes", token, token[:-1] + "g", "token 330: `61fg` is not bytes in hexadecimal"),
+            ("a token of half a byte", token, token[:-1], "token 330: `61f` is not bytes in hexadecimal"),
+            ("a merge of one text", merge, merge[:-3], "merge 71 is not written as"),
+            ("a merge of another rank", merge, merge.replace("71", "72"), "merge 71 is not written as"),
+            ("a merge that is not bytes", merge, merge[:-1] + "G", "merge 71: `6G` is not bytes in hexadecimal")]:
+        assert whole.count(old + "\n") == 1, old
+        bad.write_text(whole.replace(old + "\n", new + "\n"), encoding="utf-8")
+        refused(what, run(program, "--vocabulary", bad, "--texts", texts, "--write", target), words, absent=target)
+    # The largest number that 32 bits hold is written.
+    bad.write_text(whole.replace(number, number[:-3] + "4294967295"), encoding="utf-8")
+    largest = run(program, "--vocabulary", bad, "--texts", texts, "--write", target)
+    assert largest.returncode == 0 and target.exists(), largest
+    target.unlink()
 
     # A program that fails, or that prints something else than token ids.
     for fault, words in [("other token", "line 10 differs"), ("fails", "failed with code 1"),
