@@ -8,6 +8,56 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 fifth slice: review of pull request 27
+
+- **Where** — branch `correction/tg-005-session/pr-27`, cut from
+  `feature/tg-005-session` at `e0be4d8`, commits `447316b` to `ca2bf60` and the records;
+  [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into the feature branch. Not merged.
+- **Review** — the owner reviewed [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) at `e0be4d8`: one fault of
+  the second priority, and two optional remarks of the third.
+- **The longest row** — `cache_len` gave a length for every count of bytes that a
+  `usize` holds. A row of Rust is at most `isize::MAX` bytes long, half of that. Where
+  a count is 32 bits, as in WASM32, the pinned model had a length up to a context of
+  18,724 tokens, and a row exists up to 9,362: 2,147,418,112 bytes there, 2,147,647,488
+  at 9,363. `cache_len` now refuses bytes past `isize::MAX` with `SizeOverflow`, as the
+  review writes it. The memory plan still counts bytes up to what a count holds: its
+  figure is for a budget. S03 holds the limit against exact arithmetic for each of the
+  32,768 contexts of the pinned model. Fault of `23453a8`.
+- **A cache against the weights** — `advance` refuses with `InvalidLength` a cache of a
+  longer context than the weights were trained for, as the review writes it, before
+  the full cache and before the token. S05 holds it. Gap of `23453a8`.
+- **Paths** — `scripts/operator_float32.py` and `scripts/operator_oracle.py` join both
+  lists of paths of the workflow of the real model, 39 each: the scripts of the two
+  records of BitGPU import them themselves. Lists of `2c377ec`, kept by `1354880`.
+- **Checks** — tests first, failing locally before the corrections: S03 as WASM32 at
+  the context 9,363, S05 natively, 4 problems for the paths. After them, once, on two
+  cores: formatting, Clippy 1.95.0 and 1.100.1, the tests of the workspace with Rust
+  1.95.0 and 1.81.0, the core as WASM32 under Node.js, each with both tables of the
+  classes. 14 deliberate faults on the new lines, each caught. Runs [52026948801](https://github.com/jeremienunez/tacosGPU/actions/runs/52026948801) and
+  [52026973571](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973571) on `ca2bf60`, six jobs each, and [52026973564](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973564) on the real file, where
+  S08 prints the same largest distances on both architectures.
+  [Validation record](icm/runs/s2-session/03-validation.md#review-of-pull-request-27-447316b-to-ca2bf60).
+- **One job run again** — in [52026973564](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973564) the x86-64 job stopped at its first attempt
+  on the step that fetches the files of BitGPU: the server that holds them answered
+  503 four times in seven seconds, while the ARM64 job passed the same step. Run again
+  once, it passed.
+- **Not done** — the 35 local commands and the faults of the slice were not run again,
+  S08 was not run locally, and the tests alone were not pushed apart. The commit of the
+  records carries `[skip ci]`.
+- **Limits** — the control of the row is held where a count is 32 bits, by the
+  `wasm-test` job alone: no 64-bit machine reaches it with a model that exists, and a
+  fault in it passes every native run. The cache against the trained context is held on
+  the small model.
+- **Left to the owner** — three other lengths, in slices that are merged, are held
+  against `usize` alone, as `cache_len` was: `block_working_len`,
+  `Tokenizer::working_len` and `Q1Matrix::byte_len`; B05 and D07 hold that limit as the
+  largest length given. 16 Python modules and two support files of the Rust tests are
+  still in neither list of the workflow of the real model. The step that fetches the
+  files of BitGPU waits seven seconds in all before it gives up.
+- **Next** — on the owner's word, merge [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into
+  `feature/tg-005-session`; its checks then run once on the feature branch, and the
+  merge of #27 into `main` is his.
+
 ## 2026-12-26 — TG-005 fifth slice: the tokens of a text through every block
 
 - **Where** — branch `feature/tg-005-session`, commits `a2366c5` to `abd6c8a` and the

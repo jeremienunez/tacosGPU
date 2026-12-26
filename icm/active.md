@@ -11,6 +11,8 @@ run_id: s2-session
 - Delivery: [04-delivery.md](runs/s2-session/04-delivery.md).
 - Branch `feature/tg-005-session`, cut from `main` at `fbc3634`, proposed as
   [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27). Not merged.
+- Its correction after the owner's review: branch `correction/tg-005-session/pr-27`,
+  proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into the feature branch. Not merged.
 - Previous item: TG-005 fourth slice, run [s2-tokenizer](runs/s2-tokenizer/04-delivery.md),
   merged into `main` as `fbc3634` through [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26).
 - Before it: TG-005 third slice, run [s2-block](runs/s2-block/04-delivery.md),

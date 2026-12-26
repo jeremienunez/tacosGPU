@@ -88,10 +88,54 @@ is the one of `abd6c8a`.
   `scripts/reference_outputs.py`; the ceiling of the script of the weights counts
   values, not bytes of memory.
 
+## Correction of pull request 27
+
+The owner reviewed [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) at `e0be4d8`: one fault of the second
+priority and two optional remarks of the third. The correction is on
+`correction/tg-005-session/pr-27`, cut from the feature branch at that commit and
+proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into the feature branch. Not merged.
+
+| Commit | Content |
+|---|---|
+| `447316b` | the regression cases of S03 and S05, scenario and tests alone |
+| `964cdc2` | the test of the paths requires two modules more, test alone |
+| `a01af6d` | P2: `cache_len` refuses a length whose bytes pass `isize::MAX`, as the review writes it |
+| `87241ab` | P3: `advance` refuses a cache of a longer context than the weights were trained for, as the review writes it |
+| `66cb701` | P3: `operator_float32.py` and `operator_oracle.py` in both lists of the workflow of the real model |
+| `b5a43de` | the pages of the cache, of the block and of the memory plan |
+| `ca2bf60` | the comment of the refusal in the code |
+
+The commit that adds this section carries the records and changes no code, test,
+workflow or fixture: the tested tree is the one of `ca2bf60`.
+
+Evidence: [validation record](03-validation.md#review-of-pull-request-27-447316b-to-ca2bf60). Runs [52026948801](https://github.com/jeremienunez/tacosGPU/actions/runs/52026948801) and
+[52026973571](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973571) passed on `ca2bf60`, six jobs each, and [52026973564](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973564) on the real file, on
+x86-64 at its second attempt: the first stopped on a 503 answer of the server that
+holds the files of BitGPU. The tests ran once locally, more widely than for remarks of
+the third priority because the fault is in the core; the failures before the
+correction are local. 14 deliberate faults on the new lines, each caught.
+
+Left to the owner:
+
+- three other lengths, in slices that are merged, are held against `usize` alone, as
+  `cache_len` was: `block_working_len`, `Tokenizer::working_len` and
+  `Q1Matrix::byte_len`. B05 and D07 hold that limit as the largest length given. No
+  file known comes near it; a correction of their own can follow;
+- the control of the row is held by the WASM32 job alone: no 64-bit machine reaches it
+  with a model that exists;
+- 16 Python modules and two support files of the Rust tests are still in neither list
+  of the workflow of the real model;
+- the step that fetches the files of BitGPU asks four times in seven seconds. A longer
+  wait might have passed the 503 of this run; the workflow is not changed for it here.
+
 ## Next action
 
-Once pull request 27 is merged, cut `feature/tg-005-text` from `main` and scope the
-sixth slice of TG-005: a text through the model. The template of the model alone writes
-the markers as tokens, and what a person typed is read with `Markers::AsText`; the
-parts of a text that arrive apart are joined before the cut; a long piece is never cut
-to fit a row; a text is put back together from tokens that share a character.
+On the owner's word, merge pull request 28 into `feature/tg-005-session`, and read the
+checks of pull request 27 that start on the feature branch. The merge of pull request
+27 into `main` is his.
+
+What follows it is the sixth slice of TG-005, a text through the model, on
+`feature/tg-005-text` cut from `main`. The template of the model alone writes the
+markers as tokens, and what a person typed is read with `Markers::AsText`; the parts of
+a text that arrive apart are joined before the cut; a long piece is never cut to fit a
+row; a text is put back together from tokens that share a character.

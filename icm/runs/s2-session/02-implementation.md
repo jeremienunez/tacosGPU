@@ -122,3 +122,42 @@ cargo test --locked --offline -p tacosgpu-core --test session --test session_all
 TACOSGPU_BONSAI_GGUF=/path/to/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored
 ```
+
+## Review of pull request 27
+
+The owner reviewed [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) at `e0be4d8`: one fault of the second
+priority and two optional remarks of the third. The correction is on
+`correction/tg-005-session/pr-27`, cut from the feature branch at that commit and
+proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into the feature branch. Each remark was
+reproduced on `e0be4d8` before anything changed, and the tests came first, in `447316b`
+and `964cdc2`.
+
+1. **The longest row of a cache (P2).** `cache_len` divided by four the bytes that the
+   memory plan counts, and the plan counts up to what a `usize` holds. A row of Rust is
+   at most `isize::MAX` bytes long, half of that. Where a count is 32 bits, the pinned
+   model was given a length up to a context of 18,724 tokens, and a row exists up to
+   9,362. `a01af6d` adds the control that the review writes: bytes past `isize::MAX` are
+   refused with `SizeOverflow`. The memory plan is unchanged: `kv_cache_bytes` still
+   counts bytes for a budget, up to what a count holds. S03 holds the new limit against
+   exact arithmetic, at 13 contexts of each model and at each of the 32,768 contexts of
+   the pinned one. Fault of `23453a8`.
+2. **A cache of a longer context than the weights (P3).** `advance` held a cache
+   against two sizes of the model, the number of blocks and the length of a key. A
+   cache cut with the configuration of a model of the same sizes and of a longer
+   trained context was taken, and could take more tokens than the weights were trained
+   for. `87241ab` adds the control that the review writes, with the other lengths:
+   `InvalidLength`, before the full cache and before the token. S05 holds it with
+   weights said to be trained for two tokens. Gap of `23453a8`.
+3. **Two paths of the workflow of the real model (P3).** `block_reference.py` and
+   `session_reference.py` import `operator_float32.py` and `operator_oracle.py`
+   themselves; a change limited to one of the two did not start the workflow. `66cb701`
+   lists them in both lists, 39 paths each, and the test of the paths names them. Lists
+   of `2c377ec`, kept by `1354880`.
+
+`b5a43de` updates the pages of the cache, of the block and of the memory plan, and
+`ca2bf60` the comment of the refusal in the code.
+
+Not changed, and left to the owner: three other lengths, in slices that are merged, are
+held against `usize` alone, `block_working_len`, `Tokenizer::working_len` and
+`Q1Matrix::byte_len`; 16 Python modules and two support files of the Rust tests are
+still in neither list.
