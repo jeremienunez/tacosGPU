@@ -27,6 +27,8 @@ step	block=0	token=0	position=3	visible=2	state=fnv:cf0d2a919b645680	key=fnv:653
 step	block=1	token=0	position=3	visible=2	state=fnv:44af9173323a9c63	key=fnv:54178f6cfe272d1e	value=fnv:9765378f352e8c95
 step	block=0	token=2	position=11	visible=3	state=fnv:001c0d360ecc5b0b	key=fnv:f862b1a14c7fdaa6	value=fnv:b295d0d817a92f3b
 step	block=1	token=2	position=11	visible=3	state=fnv:f5389643a09eaf7c	key=fnv:fe4e7be0f8605ed1	value=fnv:97a2abf748e9edac
+edge	last-position	block=0	position=4294967295	visible=4	state=fnv:38935d6d2b5f0834	key=fnv:e9c99c73da8d29b2	value=fnv:a8de3a9f05929cc6
+edge	zeros	block=0	position=12	visible=4	state=fnv:c0fd6725c5aaddfa	key=fnv:eca440906c7ced25	value=fnv:8421ae126c7ced25
 scores	token=4	position=0	bc41a6b3,bfefe162,bcd91933,bfe92d0d,3fdad971
 scores	token=0	position=3	3c87cb43,c00cd0ee,3c94836f,c11186dd,41146b37
 scores	token=2	position=11	3b64dfc2,c0338a46,bd10f264,c0952828,bf43bff0

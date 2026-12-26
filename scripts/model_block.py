@@ -44,6 +44,9 @@ IN_A_BLOCK = ("attn_norm", "attn_q", "attn_k", "attn_v", "attn_q_norm", "attn_k_
 ROW_SEED_STEP, ROW_LOW, ROW_HIGH = 0xC2B2AE35, "bf800000", "3f800000"
 # Where the three tokens of the text are: a position is not a place among the rows.
 POSITIONS = (0, 3, 11)
+# Two more tokens in front of the first block, each seeing the three of the text: the row
+# of token 1 at the largest position that 32 bits hold, and a state of zeros.
+EDGES = (("last-position", 0xFFFFFFFF), ("zeros", 12))
 
 
 def require(condition, message):
@@ -73,6 +76,12 @@ def figures_of(record):
     return figures, counts["blocks"], power, slower
 
 
+def prints(found):
+    """The fingerprints of what a step leaves: the state, the key and the value."""
+    return (f"\tstate=fnv:{fingerprint(found.state):016x}\tkey=fnv:{fingerprint(found.key_turned):016x}"
+            f"\tvalue=fnv:{fingerprint(found.value):016x}")
+
+
 def product_lines(views, measured):
     """Each table by a drawn row, then the table of tokens by the three rows that tell
     the sum of products from the other ways to add."""
@@ -93,8 +102,9 @@ def product_lines(views, measured):
 
 
 def text_lines(views, figures, blocks, power, slower, measured):
-    """Three tokens through every block, each seeing those before it; then the scores of
-    each, and the length of the working row for each count of visible tokens."""
+    """Three tokens through every block, each seeing those before it; two more in front
+    of the first block; then the scores of each of the three, and the length of the
+    working row for each count of visible tokens."""
     (rows, cols), weights = tokens = views[TOKENS_TABLE]
     text = [rows - 1, 0, rows // 2]
     out = [f"text\ttokens={','.join(map(str, text))}\tpositions={','.join(map(str, POSITIONS))}"]
@@ -109,13 +119,17 @@ def text_lines(views, figures, blocks, power, slower, measured):
             keep(measured, block_exact.check_step(own, figures, power, slower, position, state, keys, values, found))
             seen[block] = (keys + found.key_turned, values + found.value)
             visible = len(seen[block][0]) // len(found.key_turned)
-            out.append(f"step\tblock={block}\ttoken={token}\tposition={position}\tvisible={visible}"
-                       f"\tstate=fnv:{fingerprint(found.state):016x}\tkey=fnv:{fingerprint(found.key_turned):016x}"
-                       f"\tvalue=fnv:{fingerprint(found.value):016x}")
+            out.append(f"step\tblock={block}\ttoken={token}\tposition={position}\tvisible={visible}" + prints(found))
             state = found.state
         normalized, result = block_mirror.scores(tokens, views[OUTPUT_GAINS], figures.epsilon, state)
         keep(measured, block_exact.check_scores(tokens, views[OUTPUT_GAINS], figures.epsilon, state, normalized, result))
         scored.append(f"scores\ttoken={token}\tposition={position}\t{field(result)}")
+    keys, values = seen[0]
+    for name, position in EDGES:
+        state = [0.0] * cols if name == "zeros" else weights[cols:2 * cols]
+        found = block_mirror.step(of_block[0], figures, position, state, keys, values)
+        keep(measured, block_exact.check_step(of_block[0], figures, power, slower, position, state, keys, values, found))
+        out.append(f"edge\t{name}\tblock=0\tposition={position}\tvisible={len(text) + 1}" + prints(found))
     working = [f"working\tvisible={count}\tvalues={block_mirror.working_len(figures, count)}"
                for count in range(1, len(text) + 1)]
     return out + scored + working

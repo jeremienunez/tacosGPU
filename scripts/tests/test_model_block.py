@@ -43,6 +43,10 @@ TOO_LARGE = "model_weights.py: model exceeds oracle limit of 2000000 values"
 # The address space of a script run under a limit, in MiB.
 PINNED_LIMIT, LONG_FILE_LIMIT = 48, 96
 INFINITY = float("inf")
+# What the script says of its largest distances to exact arithmetic: docs/BLOCK.md gives
+# the two that are held to a stated distance, not to the word.
+DISTANCES = ("Largest distances: add 0.500, mix 0.539, product 0.371, rms_norm 2.725, rotate 0.593, score 0.301, "
+             "softmax 0.343, swiglu 2.152.")
 problems = []
 
 
@@ -355,15 +359,15 @@ def record_cases(work, fresh):
     """The record: written byte for byte, each line held, read once and never written
     by a check."""
     recorded = [line for line in RECORDED.splitlines() if not line.startswith("#")]
-    assert fresh == recorded and len(recorded) == 32
+    assert fresh == recorded and len(recorded) == 34
     assert recorded[0] == read_lines(WEIGHTS_RECORD)[3], "the file is the one of the record of the weights"
     for number, line in enumerate(recorded, start=1):
         other = [line + "0" if theirs is line else theirs for theirs in recorded]
         found = model_weights.problem(recorded, other)
         if not (found and found.startswith(f"line {number} differs: ")):
             problems.append(f"line {number} altered: {found}")
-    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "31 lines, computed 32")
-    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "33 lines, computed 32")
+    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "33 lines, computed 34")
+    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "35 lines, computed 34")
 
     # The command, with the lines already computed: a check compares and writes nothing.
     record, real_lines, real_arguments = work / "record.tsv", model_block.lines, sys.argv
@@ -371,7 +375,7 @@ def record_cases(work, fresh):
     try:
         for what, text, expected in (("the record", RECORDED, None),
                                      ("a record altered in its last line", RECORDED[:-1] + "0\n",
-                                      f"{PREFIX}{record}: line 32 differs: ")):
+                                      f"{PREFIX}{record}: line 34 differs: ")):
             record.write_text(text, encoding="utf-8")
             sys.argv = ["model_block.py", "--check", str(record)]
             with redirect_stdout(StringIO()):
@@ -455,7 +459,7 @@ with TemporaryDirectory() as temporary:
 
     # The whole script, once: it writes the committed record again, byte for byte.
     written = run("--write", work / "written.tsv")
-    assert written.returncode == 0 and "32 lines" in written.stdout, written
+    assert written.returncode == 0 and written.stdout == f"Block of the small model written: 34 lines. {DISTANCES}\n", written
     if (work / "written.tsv").read_bytes() != RECORD.read_bytes():
         problems.append("the script does not write the committed record")
     fresh = [line for line in (work / "written.tsv").read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
