@@ -48,6 +48,9 @@ STARTED = "the drawing of the weights started"
 # The address space of a script run under a limit, in MiB: for a file far too long, and
 # for the manifest of the pinned model, which took all of it before the ceiling.
 LONG_FILE_LIMIT, PINNED_LIMIT = 96, 48
+# A count of tokens that no memory holds. One token more than the second count and the
+# table of tokens holds 2^63 values: the configuration refuses it first.
+MANY_TOKENS, MOST_TOKENS = 10 ** 15, 2 ** 55 - 1
 problems = []
 
 
@@ -372,7 +375,9 @@ def ceiling_cases(work):
               ("one block and 5249 tokens", sized(5249, 1), CEILING),
               ("two blocks and 2686 tokens", sized(2686), CEILING - 128),
               ("two blocks and 2687 tokens", sized(2687), CEILING + 128),
-              ("one block and 5250 tokens", sized(5250, 1), CEILING + 256))
+              ("one block and 5250 tokens", sized(5250, 1), CEILING + 256),
+              # Far more than the pinned model: nothing is held for each value before the refusal.
+              (f"{MANY_TOKENS} tokens", sized(MANY_TOKENS), 256 * MANY_TOKENS + 1_312_256))
     for what, text, values in models:
         if values_in(text) != values:
             problems.append(f"{what}: {values_in(text)} values, not {values}")
@@ -398,20 +403,24 @@ def ceiling_cases(work):
 
     # Through the command, under a limit of memory: refused in words, and nothing written.
     refusal, record = TOO_LARGE.format(CEILING), work / "refused.tsv"
-    for arguments, kept in ((("--manifest", BONSAI, "--write", record), None),
-                            (("--manifest", BONSAI, "--check", RECORD), None),
-                            (("--manifest", BONSAI, "--write", record), RECORD.read_bytes())):
+    path.write_text(sized(MOST_TOKENS), encoding="utf-8")
+    commands = ((BONSAI, "--write", record, None), (BONSAI, "--check", RECORD, None),
+                (BONSAI, "--write", record, RECORD.read_bytes()), (path, "--write", record, None))
+    for manifest, action, target, kept in commands:
         if record.exists():
             record.unlink()
         if kept is not None:
             record.write_bytes(kept)
-        refused = run(*arguments, limit=PINNED_LIMIT)
+        refused = run("--manifest", manifest, action, target, limit=PINNED_LIMIT)
         if refused.returncode == 0 or refused.stdout or refused.stderr.strip() != refusal:
-            problems.append(f"{' '.join(map(str, arguments[2:3]))} for the pinned model under {PINNED_LIMIT} MiB:"
+            problems.append(f"{action} for {manifest.name} under {PINNED_LIMIT} MiB:"
                             f" exit {refused.returncode}, {refused.stderr.strip()[-80:]}")
         if (record.read_bytes() if record.exists() else None) != kept:
-            problems.append(f"{arguments[2]} for the pinned model: the record was written")
-    return len(models) + 2 * len(moved_ceilings), 3
+            problems.append(f"{action} for {manifest.name}: the record was written")
+    path.write_text(sized(MOST_TOKENS + 1), encoding="utf-8")
+    must("a table of tokens of 2^63 values", drawing(path),
+         "model_configuration.py: token_embd.weight: element count exceeds int64")
+    return len(models) + 2 * len(moved_ceilings) + 1, len(commands)
 
 
 with TemporaryDirectory() as temporary:
@@ -484,4 +493,4 @@ print(f"model_weights.py: the record reproduced and written again; {counts[0]} f
       f"the manifest and the record opened once each; {ceilings[0]} models at the ceiling of "
       f"{CEILING} values, under it and over it, the models over it refused before any draw, "
       f"one model at the ceiling recorded whole, {ceilings[1]} commands for the pinned model "
-      f"refused under {PINNED_LIMIT} MiB with nothing written.")
+      f"and for a larger one refused under {PINNED_LIMIT} MiB with nothing written.")
