@@ -60,3 +60,17 @@ Where the record says less than one could wish, it says so: the ceiling is not a
 promise of memory, and the measures show an accepted model that does not fit in 48 MiB
 under one of the two Pythons; the faults ran under one Python; the Rust commands were
 run by CI alone, since no Rust code changed.
+
+Review of pull request 23 (#23), 2026-12-26.
+
+`Core correctness` passed for `6c25fec` with its six jobs, on the push
+([51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934)) and on pull request 23 ([51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420)).
+
+- The case that the review writes is in the test as written, and the test passes under
+  Python 3.9.25, 3.12.16 and, in CI, 3.12.3 on x86-64 and ARM64.
+- [Two faults](03-validation.md#review-of-pull-request-23-8b13c68-to-6c25fec) show what it holds: a refused check that empties its record is
+  reported by the case of the review, alone for one of them, and the committed record
+  is no longer given to a script that could write it.
+- The count of tokens that the review corrects was found again by hand for both widths.
+
+The width of 128 is not a case of the test, and the record says so.

@@ -283,6 +283,15 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   (#23), green in runs [51937247977](https://github.com/jeremienunez/tacosGPU/actions/runs/51937247977) and [51937254079](https://github.com/jeremienunez/tacosGPU/actions/runs/51937254079). Left to the owner: the ceiling
   counts values, not bytes of memory. Evidence: [validation record](icm/runs/s2-model-weights/03-validation.md),
   section "Review of pull request 22".
+- [x] Owner's review of [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23), with his word for its merge once done:
+  the case of `--check` for the pinned model gave the committed record to the script and
+  looked at another path; replaced by the case that he writes, which checks a copy and
+  requires its bytes. One case of the same kind in a commit of its own. The largest
+  count of tokens, 2^55 − 1, holds `for an embedding width of 256`; a width of 128 lets
+  2^56 − 1 through. The description of #23 names the commit that brought the defect,
+  `e304017`, and the review of #22 at `fe5b72e`. Green in runs [51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934) and
+  [51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420). Evidence: [validation record](icm/runs/s2-model-weights/03-validation.md), section "Review of pull
+  request 23".
 - [ ] Third slice: one block on one token, with these weights: the product of a table
   through its view, then the operators put together.
 - [ ] Tokenizer.

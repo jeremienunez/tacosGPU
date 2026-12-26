@@ -59,5 +59,18 @@ Review of pull request 22 (#22), 2026-12-26, on the commit that adds this paragr
   is in that section.
 - `python3 scripts/check_icm.py` and `git diff --check` pass.
 
+Review of pull request 23 (#23), 2026-12-26, on the commit that adds this paragraph.
+
+- The case of `--check` for the pinned model is the one that the review writes, in a
+  commit of its own. What is of the same kind has its own commit too: the check against
+  a manifest far too long.
+- The sentence about the most tokens says for which embedding width it holds, in the
+  changelog, in the implementation record and in the test. That it was wrong as I had
+  written it is recorded.
+- The description of pull request 23 names the commit that brought the defect and the
+  review that found it, as the review asks; the changelog and the ICM name them too.
+- No code of the script and nothing of the crate changes. `python3 scripts/check_icm.py`,
+  `python3 scripts/check_layout.py` and `git diff --check` pass.
+
 This gate covers structure and review. Compiler, test and platform results belong to
 stage 03.

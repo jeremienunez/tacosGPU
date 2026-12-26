@@ -179,8 +179,9 @@ each series.
 The owner reviewed [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22) on 2026-12-26: one defect, in the Python
 second writing, with its correction and the tests to add.
 
-**The script could take all the memory.** `--manifest` takes any manifest that the
-script of the configuration accepts, and `lines()` then drew the file of that model and
+**The script could take all the memory.** Since the script was written, in `e304017`,
+`--manifest` takes any manifest that the script of the configuration accepts, and
+`lines()` then drew the file of that model and
 decoded every weight, each held as a Python number. The manifest of the pinned model is
 such a manifest: 1,720,028,160 values. Reproduced before the correction, as the review
 gives it, with 48 MiB of address space (`ulimit -v 49152`): `MemoryError` while the
@@ -250,6 +251,43 @@ assertion.
   plan, draw nothing: they count, and check the plans of one head, which the limit of
   256 values of pull request 21 bounds.
 - The script still prints `Weights of the small model` for any manifest.
+
+## Review of pull request 23
+
+The owner reviewed [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) on 2026-12-26, at `9276f5c`, and gave his word
+for its merge into the feature branch, with three things to do before it. The beginning
+of his message reached me cut: of the first point I read the instruction, which is to
+replace one case of the test by the one that he writes.
+
+**The case of `--check` for the pinned model held nothing.** It gave the committed
+record to the script and then looked at another path, which a check never writes.
+Replaced as the review writes it, in `8b13c68`:
+`(BONSAI, "--check", record, RECORD.read_bytes())`. The script now checks a copy of the
+record, and the copy must keep its bytes after the refusal.
+
+Shown with two faults on a throwaway copy. A refused check that empties the record that
+it checks: with the test as it was, the committed record of the copy is emptied, and
+the test ends on a later assertion about another thing; with the case of the review,
+the test reports `the record was written` and the committed record is not touched. The
+second fault empties the record only when the ceiling refuses: the case of the review
+is alone to report it.
+
+Of the same kind, in a commit of its own, `71d5f95`: the case of a manifest far too
+long with `--check` gave the committed record too, and looked at nothing after the
+refusal. It checks the copy and requires its bytes; a difference is reported with the
+other problems.
+
+**The most tokens depend on the width.** I had written that 2^55 − 1 is the most
+tokens that the configuration lets through. That holds for the embedding width of 256
+of the small model, whose table of tokens then stays under 2^63 values. The owner
+confirmed that a width of 128 lets 2^56 − 1 through. Found again here by hand: with a
+width of 128, 2^56 − 1 tokens reach the ceiling and 2^56 are refused by the
+configuration. `6c25fec` says `for an embedding width of 256` in the changelog, in this
+record and in the comment of the test.
+
+**Traceability.** The description of pull request 23 now starts with the sentence that
+the review gives: it names the commit that brought the defect, `e304017`, and the
+review of #22 at `fe5b72e`. The changelog and the delivery record name them too.
 
 ## Commands
 

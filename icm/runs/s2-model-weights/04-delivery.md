@@ -71,8 +71,8 @@ changes no code, test, workflow or fixture: the tested tree is the one of `78eec
 
 ## Correction of pull request 22
 
-The owner reviewed pull request 22 (#22) at `fe5b72e`: the Python script of the weights
-took any manifest that the configuration accepts, and the manifest of the pinned model
+The owner reviewed pull request 22 (#22) at `fe5b72e`: the Python script of the weights,
+written in `e304017`, took any manifest that the configuration accepts, and the manifest of the pinned model
 made it draw weights until the memory was exhausted. The correction is on
 `correction/tg-005-model-weights/pr-22`, cut from the feature branch at that commit and
 proposed as [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into the feature branch. Not merged: merging is the
@@ -108,9 +108,37 @@ Left to the owner:
 - what was seen and left: the script prints `Weights of the small model` for any
   manifest. See the [implementation record](02-implementation.md#review-of-pull-request-22).
 
+## Review of pull request 23
+
+The owner reviewed pull request 23 (#23) at `9276f5c` and gave his word for its merge
+into the feature branch, with three things to do before it: one case of the test
+replaced by the one that he writes, the width for which the largest count of tokens
+holds, and one sentence of traceability in the description. On the same branch, in the
+same pull request:
+
+| Commit | Content |
+|---|---|
+| `9276f5c` | the records of the correction of pull request 22 |
+| `8b13c68` | the case of `--check` for the pinned model, as the review writes it |
+| `71d5f95` | of the same kind: the check against a manifest far too long |
+| `6c25fec` | `for an embedding width of 256`, in the changelog, the record and the test |
+
+The commit that adds this section carries the records and changes no code, test,
+workflow or fixture: the tested tree is the one of `6c25fec`.
+
+Evidence: [validation record](03-validation.md), section "Review of pull request 23". Runs
+[51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934) and [51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420) passed with six jobs each. Two faults, one at a time
+on a throwaway copy, are reported by the case of the review; with the test as it was,
+they emptied the committed record of the copy. The record of the small model is the
+committed one.
+
+Not merged at this commit. Left to the owner, as before: the ceiling counts values,
+not bytes of memory.
+
 ## Next action
 
-Once pull request 23 is merged into the feature branch on the owner's word, run the
-validations of pull request 22 again there. Once pull request 22 is merged, cut
+Merge pull request 23 (#23) into the feature branch, on the owner's word. Run the
+validations of pull request 22 again there and say so in its description, before any
+merge into `main`, which is the owner's decision. Once pull request 22 is merged, cut
 `feature/tg-005-block` from `main` and scope the third slice of TG-005: one block on one token, with the product of a table through its
 view and a second writing of that product in Python.

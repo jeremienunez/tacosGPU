@@ -383,3 +383,34 @@ The memory "at most" is the largest resident size that the system reports for th
 - The series of faults ran under one Python. The measures are one run on one machine.
 - The manifests with very large widths, heads and blocks were tried once by hand and
   are not cases of the test.
+
+## Review of pull request 23, `8b13c68` to `6c25fec`
+
+What the owner's review of [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) asked is in the
+[implementation record](02-implementation.md#review-of-pull-request-23). This section holds what was run.
+
+`Core correctness` passed on `6c25fec`, on the push ([51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934)) and on pull
+request 23 ([51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420)), six jobs each. Locally, on the same tree, the test of the
+script passes under Python 3.9.25 and 3.12.16, the record of the small model is found
+again, and `check_icm.py`, `check_layout.py` and `git diff --check` pass.
+
+Two faults in the script, one at a time on a throwaway copy of `6c25fec`, under Python
+3.12.16 without compiled files, the clean copy passing before and after. Each was run
+with the test of the tree and with the test as it was at `9276f5c`:
+
+| Fault | The test of the tree | The test before the review |
+|---|---|---|
+| L18: a check that is refused empties the record that it checks | 2 problems: the case of the review, and the case of a manifest far too long; the committed record untouched | the committed record of the copy is emptied; the test ends on a later assertion, with no word about a record |
+| L19: a check refused by the ceiling empties the record that it checks | 1 problem: the case of the review alone; the committed record untouched | the committed record of the copy is emptied; the test ends on the same later assertion |
+
+The most tokens for a width, by hand, with 48 MiB:
+
+| Embedding width | Tokens | Answer |
+|---|---|---|
+| 256 | 2^55 − 1 | refused by the ceiling |
+| 256 | 2^55 | refused by the configuration: `element count exceeds int64` |
+| 128 | 2^56 − 1 | refused by the ceiling |
+| 128 | 2^56 | refused by the configuration: `element count exceeds int64` |
+
+The width of 128 is not a case of the test: its manifests were written once by hand.
+The two faults ran under one Python.
