@@ -63,3 +63,13 @@ Fonctionnalité: Un token dans un bloc, et les scores de sortie
     Et un état dont la dernière valeur est infinie ou n'est pas un nombre est refusé, et rien n'est écrit
     Et une longueur fautive passe avant une valeur fautive
     Et un état des plus grandes valeurs finies est refusé parce que son résultat sort des 32 bits
+
+  @implemented @bdd_b07_pinned_first_block
+  Scénario: Le premier bloc du vrai modèle figé, face aux valeurs d'un autre moteur
+    Étant donné le GGUF Bonsai 1.7B figé, en entier, et les 12 tokens des valeurs de référence d'un autre moteur
+    Quand chaque token traverse le premier bloc à sa position, en voyant ceux qui le précèdent
+    Alors la rangée de chaque token dans la table des tokens a, mot pour mot, l'empreinte relevée
+    Et chaque valeur relevée de son état après le bloc, une sur 32, est à moins d'un dix-millième de la nôtre
+    Et la taille de son état est à moins de deux dix-millièmes de la taille relevée
+    Et les mêmes tokens, tous une position plus loin, restent à ces distances : seuls les écarts entre positions comptent
+    Et les mêmes tokens, deux fois plus espacés, s'écartent de plus de mille fois ces distances
