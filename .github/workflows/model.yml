@@ -2,7 +2,8 @@ name: Real model import
 # The 248 MB model is fetched only when the reader, the memory accounting, the
 # configuration, the weights, a block and the operators that it computes with,
 # the tests, the manifest or these scripts change.
-# Keep both lists of paths identical.
+# Keep both lists of paths identical: scripts/tests/test_workflow_paths.py holds them
+# against each other and against what the steps below run.
 on:
   push:
     branches: [main]
@@ -32,6 +33,8 @@ on:
       - scripts/model_configuration.py
       - scripts/model_memory.py
       - scripts/model_reference.py
+      - scripts/model_weights.py
+      - scripts/tests/test_block_reference.py
       - .github/workflows/model.yml
   pull_request:
     paths:
@@ -60,6 +63,8 @@ on:
       - scripts/model_configuration.py
       - scripts/model_memory.py
       - scripts/model_reference.py
+      - scripts/model_weights.py
+      - scripts/tests/test_block_reference.py
       - .github/workflows/model.yml
   workflow_dispatch:
 permissions:
