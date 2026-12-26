@@ -368,7 +368,7 @@ def script_cases(views, figures, blocks, power, slower):
     def refusing(*arguments):
         raise Refused("NonFiniteOutput")
 
-    real_scores = block_mirror.scores
+    real_scores, real_product, calls = block_mirror.scores, block_mirror.product, []
 
     def other_epsilon(tokens, gains, epsilon, state):
         return real_scores(tokens, gains, epsilon / 10, state)
@@ -377,12 +377,22 @@ def script_cases(views, figures, blocks, power, slower):
         normalized, result = real_scores(*arguments)
         return normalized, moved(result, -1, one_step)
 
+    def first_product_wrong(*arguments):
+        calls.append(arguments)
+        return moved(real_product(*arguments), -1, one_step) if len(calls) == 1 else real_product(*arguments)
+
     # The scores of the row of a token, straight from the table, come first: there the
     # epsilon weighs, and scores made with a tenth of it are refused at once.
     for what, wrong, start in (("scores made with a tenth of the epsilon", other_epsilon, "operator oracle: rms_norm"),
                                ("scores wrong in the last one", last_score_wrong, "block oracle: scores: row 4 is ")):
         must_start(what, with_patch(block_mirror, "scores", wrong, model_block.text_lines, views, figures, blocks, power, slower, {}),
                    start)
+    # The product of a table by its drawn row is held too: the written rows are right here.
+    tokens = {model_block.TOKENS_TABLE: views[model_block.TOKENS_TABLE]}
+    must_start("a table whose product by its drawn row is wrong in the last value",
+               with_patch(block_mirror, "product", first_product_wrong, model_block.product_lines, tokens, {}),
+               f"block oracle: {model_block.TOKENS_TABLE}: row 4 is ")
+    assert len(calls) == 1, "the script stops at the first wrong product"
     must_start("a first step wrong in the last value of its state",
                with_patch(block_mirror, "step", wrong_state, model_block.text_lines, views, figures, blocks, power, slower, {}),
                "operator oracle: add")
@@ -395,7 +405,7 @@ def script_cases(views, figures, blocks, power, slower):
          PREFIX + "two results hold the same values")
     if answer(model_block.distinct, recorded) is not None:
         problems.append("the results of the record are refused as not distinct")
-    return 5
+    return 6
 
 
 def record_cases(work, fresh):
