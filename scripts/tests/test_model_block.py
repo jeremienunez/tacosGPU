@@ -351,6 +351,8 @@ def step_cases(figures, power, slower):
     twice = moved(states[2] + states[2], -1, lambda x: INFINITY * 0.0)
     must("a step from a state of twice the width, whose last value is no number",
          answer(block_mirror.step, weights, small, 9, twice, keys, values), "Refused: InvalidLength")
+    must("scores from a state of twice the width, whose last value is no number",
+         answer(block_mirror.scores, tokens, gains, small.epsilon, twice), "Refused: InvalidLength")
     return 2 * len(REFUSED_BY), len(ONE_STEP_PASSES), len(others) + 4, 3
 
 

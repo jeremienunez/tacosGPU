@@ -68,6 +68,8 @@ def step(weights, figures, position, state, keys, values):
 def scores(tokens, gains, epsilon, state):
     """The output scores of one token: its last state, normalized with the output gains,
     then the product by the table of tokens. Returns the normalized state too."""
+    if len(state) != len(gains):
+        raise Refused("InvalidLength")
     normalized = rms_norm(state, gains, epsilon)
     return normalized, product(tokens, normalized)
 
