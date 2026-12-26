@@ -59,4 +59,21 @@ Decisions taken here, open to the owner's correction:
   workflow of the reference run already starts on `scripts/reference_*.py`.
 - **A new letter for the scenarios: D.** T is taken by two planned scenarios.
 
+Addition reviewed, 2026-12-26: the owner's study of the cut came after this gate, with
+its sources. The [scope](01-scope.md#addition-of-2026-12-26--the-owners-study-of-the-cut) says what it replaces and what it adds; the gate still
+holds. Three decisions above are replaced by it, and are left as they were written:
+
+- the table of the classes is the table of the study, 8,328 bytes, with a second one of
+  4,473 bytes behind a feature, and no longer the 797 runs;
+- a third way to read a text reads no marker at all: `<think>` and the five others are
+  tokens in the two ways of the reference runtime only;
+- the cut is measured, on the runners of the CI and on no device.
+
+The sources of the study were read as data: its tables were held byte for byte against
+the tables that the script of this repository writes from the record of the reference
+runtime, and its campaign against the reference runtime itself, before either was
+relied on. The texts of the study and the tables derive from the reference runtime and
+from the Unicode data files; the archive carries the notices of both, and the licence of
+this project is still the owner's to choose.
+
 No code or runtime success is implied by this gate.

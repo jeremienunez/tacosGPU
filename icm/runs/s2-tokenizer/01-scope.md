@@ -205,3 +205,70 @@ The checks of the repository stay green: `check_bdd.py`, `check_oracle.py`,
 None added. Python 3.9 for the scripts, as for the others. The two scripts that read
 the reference runtime need its source or its program `llama-tokenize`, which the
 workflow of the reference run already fetches and builds.
+
+## Addition of 2026-12-26 — the owner's study of the cut
+
+The owner gave, the same day, a study of the cut into pieces ("[TG-005] R&D —
+Optimisation de la pré-tokenisation Unicode"), "to take into account for
+`feature/tg-005-tokenizer` before the implementation of the Rust tokenizer", and then
+its sources: a prototype in C++, in JavaScript and in Rust, two tables, 52 texts with
+their pieces and their tokens, and a campaign of 133,481 texts. Most of the Rust code of
+this slice was already written when it came. The scope above stays as it was written;
+this section says what the study adds to it and what it replaces.
+
+**Replaced.**
+
+- *The table of the classes.* The scope kept the 797 runs of the record as a table of
+  about 6 kB. The crate now holds the table of the study: two bits for each code point,
+  found through pages, 8,328 bytes, with the first 256 code points read in one step.
+  A second table of 4,473 bytes, slower to read, takes its place when the crate is
+  built with the feature `tiny-character-table`. Both are files that a script writes
+  from the record of the reference runtime and that the usual CI finds again; they are
+  byte for byte the tables of the study. The standard one is the default, as the study
+  asks, until both are measured on a device.
+- *User-defined markers in a text that a person gives.* The scope read `<think>` and the
+  five others as tokens in every text, as the reference runtime does. The study asks to
+  keep the markers for the template and to read what a person types as text. A third
+  way to read a text is added, where no marker is read at all. The two ways of the
+  reference runtime are unchanged and are still held against it.
+- *"Speed. Nothing is measured on a device."* Still no device. But a program measures
+  the cut on six texts of the study with each table, and the CI runs it on x86-64, on
+  an ARM64 runner and as WASM. These are shared machines: an order of magnitude.
+
+**Added.**
+
+- The cut into pieces is given to the caller: `text_pieces(text)` gives each piece as a
+  part of the text itself, without a copy and without a row. The tokenizer uses the
+  same function.
+- Two records, none written by the engine: `fixtures/tokenizer/piece_texts.json`, the
+  52 texts of the study, and `fixtures/tokenizer/piece_ends.tsv`, where a small program
+  built with the reference runtime (`reference/reference_pieces.cpp`, which calls its
+  own cut) ends each of their pieces.
+- The campaign of the study, rebuilt by a script from its rules: 133,481 texts and
+  3,583,260 ends, held to the SHA-256 of the files of the study. It is not committed
+  (two files, 29.6 MB together): the workflow of the reference run builds it with the reference runtime.
+- The 52 texts join the texts of the pinned file, and the three ways are recorded for
+  the small vocabulary: the third one is what `llama-tokenize` gives for the same
+  vocabulary whose markers are all declared as control markers.
+
+| Scenario | Proof |
+|---|---|
+| D03, more | the class of every code point with the table that the crate was built with, and the sizes of both tables |
+| D04 to D06, more | the three ways to read the markers |
+| D08, more | the 52 texts of the study on the pinned file; a text read with no marker; a word given whole and in two parts |
+| D09 | the pieces of the 52 texts end where the reference runtime ends them; each piece is a part of the text; the pieces end to end are the text |
+| D10 | the cut asks for no memory: a program that counts every request sees none |
+| D11 | the campaign: every end of every text, with each table. Ignored by default, failing when asked to run without the campaign, run by the workflow of the reference run |
+
+**What the study asks and where it is held**: parity with the reference runtime at
+`868803e` (D08, D09, D11); every classification (D03); French composed and decomposed,
+Arabic, Thai, Hindi, Chinese, Japanese, Korean, emojis, U+0085, U+FEFF, line ends and
+several spaces (its 52 texts, D08 and D09); the bytes kept (D09, D11); no allocation
+(D10); both tables (every test with each); benchmarks that can be run again on ARM64
+and WASM (the program, in the CI).
+
+**Left for the next slices**, with the study's own words for them: the template, which
+alone writes markers as tokens; the parts of one text that arrive one after the other,
+which must be joined before the cut ("Hel" and "lo" do not give the tokens of "Hello":
+D08 and D09 show it, and nothing joins them yet); a measure on a stable ARM64 device
+before one table is kept.
