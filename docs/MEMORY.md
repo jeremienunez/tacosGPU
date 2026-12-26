@@ -6,7 +6,7 @@ today, gives the figures of the [pinned model](MODEL.md), and says what these
 figures leave out.
 
 Every figure on this page is arithmetic on the directory of the file. Nothing
-was loaded and nothing was measured: there is no engine to measure yet.
+was loaded and nothing was measured: no engine runs a whole text yet.
 
 ## The nine items of a plan
 
@@ -181,7 +181,13 @@ nothing more.
 ## What is not counted
 
 - Scratch, staging and margin. They come with the operators and the
-  generation (TG-004 to TG-006) and their measure with TG-007.
+  generation (TG-004 to TG-006) and their measure with TG-007. A first part of
+  the scratch is known since the third slice of TG-005: the working row of a
+  [block](BLOCK.md), 22,784 values and one per visible token for the pinned
+  model, at most 222,208 bytes at its trained context, and the working row of
+  the scores, 4,096 values, 16,384 bytes. One row of each serves the whole
+  model. `ModelConfiguration::block_working_len` gives the first; the caller
+  still states its scratch, and no plan adds these rows by itself.
 - The memory of a tokenizer at work (TG-005).
 - The rest of the file. A program that keeps the whole file in memory holds
   248,302,272 bytes: 19,640 more than weights, scales and tokenizer together.

@@ -12,9 +12,9 @@ with it, and what it checks before it does.
 | `block` | the 7 tables and the 4 gains of one block, as a `BlockWeights` |
 | `Gains::len`, `Gains::write` | how many gains, and their writing into a row of the caller |
 
-They are in [model/](../crates/tacosgpu-core/src/model/). Nothing here computes with a table yet:
-the product of a table by a row through these views, and the block on one token, come
-with the next slice.
+They are in [model/](../crates/tacosgpu-core/src/model/). Nothing here computes with a table: the
+product of a table by a row through these views, and the block on one token, are on the
+[block page](BLOCK.md), the next slice.
 
 ## In plain words
 
@@ -216,14 +216,15 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
 
 ## What this page does not say
 
-- Nothing was computed with a table through its view, apart from the lookup of four
-  tokens in the small model. No product, no block, no output score: the next slice.
+- This slice computed nothing with a table through its view, apart from the lookup of
+  four tokens in the small model. The product, the block and the output scores came
+  with the next slice: the [block page](BLOCK.md).
 - A view says which weights the file holds. It does not say that these weights make a
   good model.
 - The times above are one measure on one machine. Nothing was measured on a phone or
   in a browser.
-- The row that receives the gains is not yet in the [memory plan](MEMORY.md). It will be
-  counted with the working rows of the block.
+- The row that receives the gains is not in the [memory plan](MEMORY.md). It is part of the
+  working row of a block, whose length the [block page](BLOCK.md) gives.
 - The Python check of the normalization holds a result within the distance that the
   [operators page](OPERATORS.md) states, not to the word. A result one step away from the right one
   would pass that check. The Rust test and the script must still give the same words.

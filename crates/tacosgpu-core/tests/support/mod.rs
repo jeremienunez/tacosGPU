@@ -18,4 +18,7 @@
 //!   builds its file with the payload of each tensor, and writes the lines
 //!   of the views of some weights. `tests/weights.rs` and
 //!   `tests/model_weights.rs` include it by its path.
+//! - `block_record`: reads the record of what one block gives for the small
+//!   model, whose file `weights_record` builds. `tests/block.rs` includes it
+//!   by its path.
 pub mod qwen3_directory;

@@ -1,48 +1,70 @@
 name: Real model import
 # The 248 MB model is fetched only when the reader, the memory accounting, the
-# configuration, the weights, the tests, the manifest or these scripts change.
-# Keep both lists of paths identical.
+# configuration, the weights, a block and the operators that it computes with,
+# the tests, the manifest or these scripts change.
+# Keep both lists of paths identical: scripts/tests/test_workflow_paths.py holds them
+# against each other and against what the steps below run.
 on:
   push:
     branches: [main]
     paths:
+      - crates/tacosgpu-core/src/attention/**
+      - crates/tacosgpu-core/src/block/**
+      - crates/tacosgpu-core/src/elementary/**
       - crates/tacosgpu-core/src/gguf/**
       - crates/tacosgpu-core/src/memory/**
       - crates/tacosgpu-core/src/model/**
+      - crates/tacosgpu-core/src/operators/**
+      - crates/tacosgpu-core/src/positions/**
       - crates/tacosgpu-core/src/q1.rs
       - crates/tacosgpu-core/tests/model.rs
+      - crates/tacosgpu-core/tests/model_block.rs
       - crates/tacosgpu-core/tests/model_memory.rs
       - crates/tacosgpu-core/tests/model_configuration.rs
       - crates/tacosgpu-core/tests/model_weights.rs
+      - crates/tacosgpu-core/tests/support/block_record.rs
       - crates/tacosgpu-core/tests/support/configuration_record.rs
       - crates/tacosgpu-core/tests/support/weights_record.rs
       - fixtures/bonsai-1.7b/**
+      - scripts/block_reference.py
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_reader.sh
       - scripts/model_census.py
       - scripts/model_configuration.py
       - scripts/model_memory.py
       - scripts/model_reference.py
+      - scripts/model_weights.py
+      - scripts/tests/test_block_reference.py
       - .github/workflows/model.yml
   pull_request:
     paths:
+      - crates/tacosgpu-core/src/attention/**
+      - crates/tacosgpu-core/src/block/**
+      - crates/tacosgpu-core/src/elementary/**
       - crates/tacosgpu-core/src/gguf/**
       - crates/tacosgpu-core/src/memory/**
       - crates/tacosgpu-core/src/model/**
+      - crates/tacosgpu-core/src/operators/**
+      - crates/tacosgpu-core/src/positions/**
       - crates/tacosgpu-core/src/q1.rs
       - crates/tacosgpu-core/tests/model.rs
+      - crates/tacosgpu-core/tests/model_block.rs
       - crates/tacosgpu-core/tests/model_memory.rs
       - crates/tacosgpu-core/tests/model_configuration.rs
       - crates/tacosgpu-core/tests/model_weights.rs
+      - crates/tacosgpu-core/tests/support/block_record.rs
       - crates/tacosgpu-core/tests/support/configuration_record.rs
       - crates/tacosgpu-core/tests/support/weights_record.rs
       - fixtures/bonsai-1.7b/**
+      - scripts/block_reference.py
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_reader.sh
       - scripts/model_census.py
       - scripts/model_configuration.py
       - scripts/model_memory.py
       - scripts/model_reference.py
+      - scripts/model_weights.py
+      - scripts/tests/test_block_reference.py
       - .github/workflows/model.yml
   workflow_dispatch:
 permissions:
@@ -106,3 +128,24 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_weights -- --ignored
+      - name: Fetch the three reference files of BitGPU, at the pinned revision
+        env:
+          BITGPU: https://raw.githubusercontent.com/stfurkan/bitgpu/fb2d6c00a9a6800a1d92722b87af03007c59ab10
+        run: |
+          mkdir "$RUNNER_TEMP/bitgpu"
+          for name in ids.i32.bin embed.bin layer0.bin; do
+            curl --fail --silent --show-error --location --retry 3 --max-filesize 131072 \
+              --output "$RUNNER_TEMP/bitgpu/$name" "$BITGPU/test-fixtures/forward-1.7b-gguf/$name"
+          done
+      - name: Rebuild the record of the first block from them and compare it with the committed one
+        run: >-
+          python3 scripts/block_reference.py --from "$RUNNER_TEMP/bitgpu"
+          --check fixtures/bonsai-1.7b/first_block.tsv
+      - name: The test of that script builds the committed record again
+        run: TACOSGPU_BITGPU_FORWARD="$RUNNER_TEMP/bitgpu" python3 scripts/tests/test_block_reference.py
+      - name: B07 asked to run without the file must fail
+        run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored"
+      - name: B07 on the whole pinned file
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored --nocapture

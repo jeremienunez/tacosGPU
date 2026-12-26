@@ -8,6 +8,127 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 third slice: review of pull request 24
+
+- **Where** — branch `correction/tg-005-block/pr-24`, cut from `feature/tg-005-block` at
+  `5a82d14`, commits `ce4910c` to `5151e47` and the records; [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25)
+  into the feature branch. Not merged.
+- **Review** — the owner reviewed [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) at `5a82d14`: every check
+  passed, no blocking fault, four remarks of the third priority. He asked that the
+  whole of the validation not be replayed for them.
+- **Positions** — the page said that positions count only through their differences, and
+  that B07 shows it. B07 shows one move of one place, for 12 tokens, within its two
+  distances: the page, the scenario and the test now say that and no more. A position
+  becomes a 32-bit float, so 16,777,216 and 16,777,217 share a table: B03 now holds that
+  a block gives the same words at both. Sentence of `97e8c4a`, step of `7ca6fa3`.
+- **Paths** — `scripts/tests/test_block_reference.py` and `scripts/model_weights.py`
+  join both lists of paths of the workflow of the real model, as the review writes
+  them: a change limited to one of them did not start it. Step of `2c377ec`. A new test,
+  `scripts/tests/test_workflow_paths.py`, in the core workflow, holds the two lists
+  against each other and against what the steps run.
+- **What a token sees** — the script of `e67878e` said that it refuses a record where a
+  token saw nothing of those before it, and did not. Its record gains one line, 38 in
+  all: the second token through block 0 with no token before it. A record where it saw
+  nothing of the first now holds one state twice, and is refused. B03 builds that line
+  with the engine, wants another state than with the first token, and the same key and
+  value. The test of the script holds both states, the one of the token alone by hand
+  too, and shows what the refusal does not see: a third token that saw the first only.
+- **Ways to add** — the sum of the review, large, minus large, small, tells `reverse`
+  from `pairs`. Of the same kind: `wide_products` and `by_groups` each passed for
+  `factored`; 29 sums made by hand now, and for each of the ten ways no other way and
+  not the definition gives every word written for it. Sums of `0fd4d2d`.
+- **Checks** — tests first, failing locally before the corrections: 4 problems for the
+  paths, 7 for the script, B03 on the missing line. After them, once, on two cores:
+  formatting, Clippy, the tests of the workspace with Rust 1.95 and 1.81, B07 on the
+  pinned file, the script and its test under Python 3.9.25 and 3.12.16. Runs
+  [51975294800](https://github.com/jeremienunez/tacosGPU/actions/runs/51975294800) and [51975381401](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381401) on `5151e47`, six jobs each, and [51975381420](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381420) on the real file.
+  [Validation record](icm/runs/s2-block/03-validation.md#review-of-pull-request-24-ce4910c-to-5151e47).
+- **Not done** — the 65 local commands and the 229 deliberate faults of the slice were
+  not run again, and the tests alone were not pushed apart: the owner's word. The commit
+  of the records carries `[skip ci]` for the same reason.
+- **Left to the owner** — 18 modules that the scripts of the workflow of the real model
+  import in chain are in neither of its lists: listing them makes it start more often.
+  The `alone` line holds one token in one block; the committed record holds the rest.
+- **Next** — on the owner's word, merge [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25) into
+  `feature/tg-005-block`; its checks then run once on the feature branch, and the merge
+  of #24 into `main` is his.
+
+## 2026-12-26 — TG-005 third slice: one token through one block
+
+- **Where** — branch `feature/tg-005-block`, commits `b5c0c88` to `98d2b5a` and the
+  records; [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24). Not merged.
+- **What** — `BlockWeights::advance` takes one token through one block: its state, its
+  position, and the keys and the values of the tokens that it sees.
+  `ModelWeights::write_scores` gives the scores of the output from the last state.
+  `ModelConfiguration::block_working_len` counts the one working row that a block
+  computes in: 22,784 values and one per visible token for the pinned model. Nothing is
+  allocated; the caller owns every row. [Block page](docs/BLOCK.md).
+- **One way to add** — `Q1Matrix::gemv_f32` adds its 32-bit products, column after
+  column, in a 64-bit sum that is rounded once, as the attention does. It added them in
+  a 32-bit sum. Q11 to Q14 did not change by one word.
+- **Second writing** — `scripts/model_block.py` and four modules compute a block of the
+  small model in Python, each result through an exact check, a product on whole numbers
+  to the word. [The record](fixtures/block/README.md), 37 lines: 15 products, 5 rows made to tell the
+  definition from ten other ways to add, six steps, two tokens at an edge, four rows of
+  scores, the length of the working row.
+- **On the real file** — the owner pointed to BitGPU, another reference of the project.
+  `scripts/block_reference.py` records what that engine gives after the first block of
+  the pinned file for 12 tokens, from three of its files, each held to its SHA-256. B07
+  finds each recorded value within 0.0001 and each size within 0.0002. It holds a
+  distance, not words: BitGPU adds in another order.
+- **Evidence** — B01 to B06 on x86-64, native ARM64, WASM32 and Rust 1.81: "Core
+  correctness" [51967101021](https://github.com/jeremienunez/tacosGPU/actions/runs/51967101021) and [51967105351](https://github.com/jeremienunez/tacosGPU/actions/runs/51967105351), six jobs each. B07 on the real file on
+  both architectures: "Real model import" [51967105333](https://github.com/jeremienunez/tacosGPU/actions/runs/51967105333), the same distances to the last
+  digit on both. One local run of 65 commands, the Python ones under Python 3.9.25 and
+  3.12.16. 101 deliberate faults in the Rust code, 97 in the script and 31 in the script
+  of the reference values, each caught. [Validation record](icm/runs/s2-block/03-validation.md).
+- **Found by the faults** — the first series let faults pass, and each has its case now.
+  In the Rust code, two: a sum for each group of 128 weights, the natural way to write
+  the loop, and another epsilon in the output normalization; the record gained two
+  written rows and the scores of a row where the epsilon weighs. In the script, eight:
+  seven checks that no case held, then one other way to add that could have become
+  another; the mirror of the scores refused a value before a length, and was corrected.
+  In the script of the reference values, two holes of its test.
+- **Measured once** — by a throwaway program, held by no test: 12 tokens through the 28
+  blocks of the pinned file give every score within 0.00004 of the one that BitGPU
+  recorded, with the same five highest tokens. 117 seconds on one core: about 10
+  seconds for one token.
+- **The owner's** — the record of B07 derives from a repository under the MIT licence;
+  its page names the source, the revision and the licence, and the licence of this
+  project is not chosen. The workflow of the real model fetches three files of that
+  repository at a pinned revision. B07 is one scenario more than the scope. The other
+  decisions are in the [delivery record](icm/runs/s2-block/04-delivery.md).
+- **Limits** — a block is not a model: nothing chains the 28 blocks in a test, keeps the
+  keys and the values of a text or cuts a text into tokens. B07 is one block, 12 tokens,
+  a distance. Nothing is compared with the reference runtime. No device, no browser.
+- **Next** — once pull request 24 is merged, cut `feature/tg-005-tokenizer` from `main`
+  and scope the fourth slice of TG-005: the tokenizer of the pinned model, held against
+  the token ids of the reference run.
+
+## 2026-12-26 — TG-005 second slice merged
+
+- **Merged** — [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23), the correction of the owner's two reviews,
+  into `feature/tg-005-model-weights` as `3f03fc1`, on the owner's word; then
+  [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22) into `main` as `3a43ec7`, by the owner.
+- **Between the two** — the validations of pull request 22 were run again on `3f03fc1`:
+  "Core correctness" [51943614020](https://github.com/jeremienunez/tacosGPU/actions/runs/51943614020) and [51943617604](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617604), six jobs each, "Real model import"
+  [51943617578](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617578), and one full local run of 52 commands, the Python ones under Python 3.9.25
+  and 3.12.16, all passed. V01 to V03 pass on x86-64, on native ARM64, as WASM32 and with
+  Rust 1.81; V04, R05, M08 and G01 on the real file on both architectures; the record of
+  the small weights is found again on both Linux runners, 60 lines.
+- **On `main`** — "Core correctness" [51947846318](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846318), six jobs passed, and "Real model import"
+  [51947846316](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846316). The tree is the tree that was validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its second slice is merged: the weights of a model, as the views that the
+  operators read, each checked once at reading. Nothing is computed with them yet.
+- **Still the owner's** — the ceiling of the Python script counts values, not bytes of
+  memory; the script prints `Weights of the small model` for any manifest. The decisions
+  listed in pull requests 22 and 23 stay as delivered.
+- **Next** — scope the third slice of TG-005 on `feature/tg-005-block`: one block on one
+  token, with the product of a table through its view and a second writing of that
+  product in Python.
+
 ## 2026-12-26 — TG-005 second slice: review of pull request 23
 
 - **Where** — [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23), the same branch

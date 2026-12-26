@@ -41,6 +41,10 @@ jobs:
       - run: python3 scripts/tests/test_model_configuration.py
       - run: python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv
       - run: python3 scripts/tests/test_model_weights.py
+      - run: python3 scripts/model_block.py --check fixtures/block/small_block.tsv
+      - run: python3 scripts/tests/test_model_block.py
+      - run: python3 scripts/tests/test_block_reference.py
+      - run: python3 scripts/tests/test_workflow_paths.py
       - run: cargo test --workspace --locked --offline
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary

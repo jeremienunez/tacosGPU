@@ -79,8 +79,19 @@ impl<'a> Q1Matrix<'a> {
         Ok(())
     }
 
-    /// Scalar F32 projection in row order, with no intermediate row allocation.
-    /// On numerical overflow, discard any partially written output.
+    /// The product of the table by a row of values: one value per row of the
+    /// table, with no intermediate row allocation.
+    ///
+    /// For each row of the table, each weight is multiplied by its value in
+    /// 32 bits; the products are added in order in a 64-bit sum, which is
+    /// rounded once to 32 bits: the scalar product of the reference runtime.
+    /// A sum that leaves the 32-bit range on the way and comes back is a
+    /// result like another.
+    ///
+    /// Bad lengths (`InvalidLength`) and an infinite or NaN value
+    /// (`NonFiniteInput`) are refused before anything is written. On
+    /// `NonFiniteOutput` a product or a sum has left the 32-bit range and the
+    /// output may be partly written: discard it.
     pub fn gemv_f32(&self, input: &[f32], output: &mut [f32]) -> Result<(), Error> {
         if input.len() != self.cols || output.len() != self.rows {
             return Err(Error::InvalidLength);
@@ -89,16 +100,17 @@ impl<'a> Q1Matrix<'a> {
             return Err(Error::NonFiniteInput);
         }
         for (row, dst) in self.bytes.chunks_exact(self.stride).zip(output.iter_mut()) {
-            let mut dot = 0.0_f32;
+            let mut sum = 0.0_f64;
             for (block, xs) in row.chunks_exact(Q1_BYTES).zip(input.chunks_exact(Q1_WEIGHTS)) {
                 let d = scale(block)?;
                 for (&bits, chunk) in block[2..].iter().zip(xs.chunks_exact(8)) {
                     for (bit, &x) in chunk.iter().enumerate() {
                         let weight = if bits & (1 << bit) != 0 { d } else { -d };
-                        dot += weight * x;
+                        sum += f64::from(weight * x);
                     }
                 }
             }
+            let dot = sum as f32;
             if !dot.is_finite() {
                 return Err(Error::NonFiniteOutput);
             }

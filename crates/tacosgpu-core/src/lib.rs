@@ -9,10 +9,14 @@
 //! `GroupedAttention` gives what one token takes from the tokens that it sees.
 //! `ModelConfiguration` reads these figures in the directory of a model file.
 //! `ModelWeights` gives the weights of that file as the views that the operators read.
+//! `BlockWeights::advance` takes one token through one block, with the working row that
+//! `ModelConfiguration::block_working_len` counts; `ModelWeights::write_scores` gives the
+//! scores of the output.
 #![no_std]
 #![forbid(unsafe_code)]
 
 mod attention;
+mod block;
 mod elementary;
 mod gguf;
 mod matrix;

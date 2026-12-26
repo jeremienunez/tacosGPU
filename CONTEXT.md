@@ -21,6 +21,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Grouped-query attention: shape of the heads, scale of the scores, shares of one head, attention of one token over the tokens that it sees | [ATTENTION.md](docs/ATTENTION.md), [attention/](crates/tacosgpu-core/src/attention/), [attention.feature](features/attention.feature), [tests/attention.rs](crates/tacosgpu-core/tests/attention.rs), [expected words](fixtures/attention/README.md), [oracle](scripts/attention_oracle.py) |
 | Configuration of a model: keys and tensors read in its file, the two plans built from them, refusals | [CONFIGURATION.md](docs/CONFIGURATION.md), [model/](crates/tacosgpu-core/src/model/), [configuration.feature](features/configuration.feature), [tests/configuration.rs](crates/tacosgpu-core/tests/configuration.rs), [tests/model_configuration.rs](crates/tacosgpu-core/tests/model_configuration.rs), [records](fixtures/configuration/README.md), [second writing](scripts/model_configuration.py) |
 | Weights of a model: each table and each gain of its file as a view that the operators read, checked once at reading, refusals | [WEIGHTS.md](docs/WEIGHTS.md), [model/](crates/tacosgpu-core/src/model/), [weights.feature](features/weights.feature), [tests/weights.rs](crates/tacosgpu-core/tests/weights.rs), [tests/model_weights.rs](crates/tacosgpu-core/tests/model_weights.rs), [record](fixtures/weights/README.md), [second writing](scripts/model_weights.py) |
+| One token through one block: the product of a table by a row, the steps of a block, the working row, the scores of the output, the first block of the pinned file against another engine | [BLOCK.md](docs/BLOCK.md), [block/](crates/tacosgpu-core/src/block/), [q1.rs](crates/tacosgpu-core/src/q1.rs), [block.feature](features/block.feature), [tests/block.rs](crates/tacosgpu-core/tests/block.rs), [tests/model_block.rs](crates/tacosgpu-core/tests/model_block.rs), [record of the small model](fixtures/block/README.md), [record of the pinned file](fixtures/bonsai-1.7b/README.md), [second writing](scripts/model_block.py) |
 | Benchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
@@ -30,14 +31,15 @@ Read this map before loading the entire repository. Navigate by task.
 
 - `tacosgpu-core`: portable math, memory accounting, GGUF directory and borrowed tensor data,
   the first operators of the reference path, on rows of values, the configuration that
-  a model file fixes, read from its directory, and the weights of that file as borrowed
-  views, checked once at reading.
+  a model file fixes, read from its directory, the weights of that file as borrowed
+  views, checked once at reading, and one token through one block with these weights.
 - `tacosgpu-bench`: synthetic microbenchmarks, not model generation.
 - `icm/`: work orchestration and compact evidence; not runtime code.
 - The GGUF reader locates tensors in bytes the caller already holds. The configuration
-  reads no weight. The weights are views: nothing is copied, and no table is multiplied
-  through them yet. Tokenizer, the block that computes with the weights, generation and
-  optimized target backends are separate future slices.
+  reads no weight. The weights are views: nothing is copied. A block takes one token at
+  a time, in rows that the caller owns; nothing chains the blocks or keeps the rows of a
+  text yet. Tokenizer, session, generation and optimized target backends are separate
+  future slices.
 
 Do not infer model-level support or acceleration from a passing microkernel test.
 Use the active work item for exact scope and acceptance criteria.

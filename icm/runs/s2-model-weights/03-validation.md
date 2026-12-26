@@ -414,3 +414,25 @@ The most tokens for a width, by hand, with 48 MiB:
 
 The width of 128 is not a case of the test: its manifests were written once by hand.
 The two faults ran under one Python.
+
+## After the merge of the correction, 2026-12-26
+
+[Pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) was merged into the feature branch as `3f03fc1` at 11:50 UTC, on the
+owner's word, once the three things of his review were done. Its tree is the tree of
+`afef092`, the head that had been checked. The validations of pull request 22 were run
+again on `3f03fc1`:
+
+| Check | Result |
+|---|---|
+| "Core correctness", push [51943614020](https://github.com/jeremienunez/tacosGPU/actions/runs/51943614020) and pull request [51943617604](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617604) | six jobs passed in each |
+| `test (ubuntu-24.04)` and `test (ubuntu-24.04-arm)`, Python 3.12.3 | 65 tests pass on each, V01 to V03 among them; the record of the small weights is found again, 60 lines; the test of the script passes with the cases of both reviews, the pinned manifest refused under 48 MiB among them |
+| `wasm-test`, `minimum-rust` | 64 tests pass as `wasm32-wasip1` under Node.js and 65 with Rust 1.81.0, V01 to V03 among them |
+| `lint`, `wasm-check` | passed |
+| "Real model import", [51943617578](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617578) | V04, R05, M08 and G01 pass on the real file on x86-64 and on native ARM64, each after failing when asked to run without it |
+| local, one run on two cores at the lowest priority: 52 commands | all passed; the scripts find their 137, 268, 54, 11, twice 38 and 60 lines under Python 3.9.25 and 3.12.16; the test of the script of the weights passes under both, in 91 and 66 seconds; 65 tests on x86-64 and with Rust 1.81.0, 64 as WASM32, 4 ignored; V04, R05, M08 and G01 pass on the real file, and V04 and R05 fail without it; formatting, Clippy, the release build and the release tests pass |
+
+The owner merged the feature into `main` as `3a43ec7` at 12:29 UTC. The tree of `main`
+is the tree of `3f03fc1`. "Core correctness" passed on it with its six jobs,
+[run 51947846318](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846318), and "Real model import" on both architectures, [run 51947846316](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846316).
+
+The local run was made once.
