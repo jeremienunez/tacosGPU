@@ -34,6 +34,7 @@ edge	zeros	block=0	position=12	visible=4	state=fnv:c0fd6725c5aaddfa	key=fnv:eca4
 scores	token=4	position=0	bc41a6b3,bfefe162,bcd91933,bfe92d0d,3fdad971
 scores	token=0	position=3	3c87cb43,c00cd0ee,3c94836f,c11186dd,41146b37
 scores	token=2	position=11	3b64dfc2,c0338a46,bd10f264,c0952828,bf43bff0
+direct	token=0	3b317ffd,bd07899a,3c3369b9,3ffa0882,3fba8053
 working	visible=1	values=2689
 working	visible=2	values=2690
 working	visible=3	values=2691

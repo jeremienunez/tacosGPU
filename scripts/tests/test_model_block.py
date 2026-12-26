@@ -368,6 +368,21 @@ def script_cases(views, figures, blocks, power, slower):
     def refusing(*arguments):
         raise Refused("NonFiniteOutput")
 
+    real_scores = block_mirror.scores
+
+    def other_epsilon(tokens, gains, epsilon, state):
+        return real_scores(tokens, gains, epsilon / 10, state)
+
+    def last_score_wrong(*arguments):
+        normalized, result = real_scores(*arguments)
+        return normalized, moved(result, -1, one_step)
+
+    # The scores of the row of a token, straight from the table, come first: there the
+    # epsilon weighs, and scores made with a tenth of it are refused at once.
+    for what, wrong, start in (("scores made with a tenth of the epsilon", other_epsilon, "operator oracle: rms_norm"),
+                               ("scores wrong in the last one", last_score_wrong, "block oracle: scores: row 4 is ")):
+        must_start(what, with_patch(block_mirror, "scores", wrong, model_block.text_lines, views, figures, blocks, power, slower, {}),
+                   start)
     must_start("a first step wrong in the last value of its state",
                with_patch(block_mirror, "step", wrong_state, model_block.text_lines, views, figures, blocks, power, slower, {}),
                "operator oracle: add")
@@ -375,26 +390,27 @@ def script_cases(views, figures, blocks, power, slower):
     must("a product that the mirror refuses", with_patch(block_mirror, "product", refusing, model_block.lines),
          PREFIX + "a step of the small model is refused: NonFiniteOutput")
     recorded = [line for line in RECORDED.splitlines() if not line.startswith("#")]
-    must("two steps with the same state", answer(model_block.distinct, recorded[:-6] + [recorded[-7]] + recorded[-6:]),
+    again = [line for line in recorded if line.startswith("step\t")][-1:]
+    must("two steps with the same state", answer(model_block.distinct, recorded + again),
          PREFIX + "two results hold the same values")
     if answer(model_block.distinct, recorded) is not None:
         problems.append("the results of the record are refused as not distinct")
-    return 3
+    return 5
 
 
 def record_cases(work, fresh):
     """The record: written byte for byte, each line held, read once and never written
     by a check."""
     recorded = [line for line in RECORDED.splitlines() if not line.startswith("#")]
-    assert fresh == recorded and len(recorded) == 36
+    assert fresh == recorded and len(recorded) == 37
     assert recorded[0] == read_lines(WEIGHTS_RECORD)[3], "the file is the one of the record of the weights"
     for number, line in enumerate(recorded, start=1):
         other = [line + "0" if theirs is line else theirs for theirs in recorded]
         found = model_weights.problem(recorded, other)
         if not (found and found.startswith(f"line {number} differs: ")):
             problems.append(f"line {number} altered: {found}")
-    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "35 lines, computed 36")
-    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "37 lines, computed 36")
+    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "36 lines, computed 37")
+    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "38 lines, computed 37")
 
     # The command, with the lines already computed: a check compares and writes nothing.
     record, real_lines, real_arguments = work / "record.tsv", model_block.lines, sys.argv
@@ -402,7 +418,7 @@ def record_cases(work, fresh):
     try:
         for what, text, expected in (("the record", RECORDED, None),
                                      ("a record altered in its last line", RECORDED[:-1] + "0\n",
-                                      f"{PREFIX}{record}: line 36 differs: ")):
+                                      f"{PREFIX}{record}: line 37 differs: ")):
             record.write_text(text, encoding="utf-8")
             sys.argv = ["model_block.py", "--check", str(record)]
             with redirect_stdout(StringIO()):
@@ -486,7 +502,7 @@ with TemporaryDirectory() as temporary:
 
     # The whole script, once: it writes the committed record again, byte for byte.
     written = run("--write", work / "written.tsv")
-    assert written.returncode == 0 and written.stdout == f"Block of the small model written: 36 lines. {DISTANCES}\n", written
+    assert written.returncode == 0 and written.stdout == f"Block of the small model written: 37 lines. {DISTANCES}\n", written
     if (work / "written.tsv").read_bytes() != RECORD.read_bytes():
         problems.append("the script does not write the committed record")
     fresh = [line for line in (work / "written.tsv").read_text(encoding="utf-8").splitlines() if not line.startswith("#")]

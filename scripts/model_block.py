@@ -103,13 +103,22 @@ def product_lines(views, measured):
 
 def text_lines(views, figures, blocks, power, slower, measured):
     """Three tokens through every block, each seeing those before it; two more in front
-    of the first block; then the scores of each of the three, and the length of the
-    working row for each count of visible tokens."""
+    of the first block; then the scores of each of the three and of a row of the table,
+    and the length of the working row for each count of visible tokens."""
     (rows, cols), weights = tokens = views[TOKENS_TABLE]
     text = [rows - 1, 0, rows // 2]
     out = [f"text\ttokens={','.join(map(str, text))}\tpositions={','.join(map(str, POSITIONS))}"]
     of_block = [{short: views[f"blk.{block}.{short}.weight"] for short in IN_A_BLOCK} for block in range(blocks)]
     seen, scored = [([], []) for _ in of_block], []
+
+    def scores_of(state):
+        normalized, result = block_mirror.scores(tokens, views[OUTPUT_GAINS], figures.epsilon, state)
+        keep(measured, block_exact.check_scores(tokens, views[OUTPUT_GAINS], figures.epsilon, state, normalized, result))
+        return field(result)
+
+    # The row of token 0, straight from the table: it is small, so the epsilon of the
+    # output normalization weighs. The states after the blocks are too large to show it.
+    direct = f"direct\ttoken=0\t{scores_of(weights[:cols])}"
     for token, position in zip(text, POSITIONS):
         # The row of the token: the script of the weights decoded and checked every row.
         state = weights[token * cols:(token + 1) * cols]
@@ -121,9 +130,7 @@ def text_lines(views, figures, blocks, power, slower, measured):
             visible = len(seen[block][0]) // len(found.key_turned)
             out.append(f"step\tblock={block}\ttoken={token}\tposition={position}\tvisible={visible}" + prints(found))
             state = found.state
-        normalized, result = block_mirror.scores(tokens, views[OUTPUT_GAINS], figures.epsilon, state)
-        keep(measured, block_exact.check_scores(tokens, views[OUTPUT_GAINS], figures.epsilon, state, normalized, result))
-        scored.append(f"scores\ttoken={token}\tposition={position}\t{field(result)}")
+        scored.append(f"scores\ttoken={token}\tposition={position}\t{scores_of(state)}")
     keys, values = seen[0]
     for name, position in EDGES:
         state = [0.0] * cols if name == "zeros" else weights[cols:2 * cols]
@@ -132,7 +139,7 @@ def text_lines(views, figures, blocks, power, slower, measured):
         out.append(f"edge\t{name}\tblock=0\tposition={position}\tvisible={len(text) + 1}" + prints(found))
     working = [f"working\tvisible={count}\tvalues={block_mirror.working_len(figures, count)}"
                for count in range(1, len(text) + 1)]
-    return out + scored + working
+    return out + scored + [direct] + working
 
 
 def distinct(out):
