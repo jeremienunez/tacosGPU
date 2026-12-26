@@ -33,6 +33,7 @@ Fonctionnalité: Un token dans un bloc, et les scores de sortie
     Alors après chacune des six étapes, l'état, la clé et la valeur du token ont l'empreinte relevée par le script Python
     Et les mêmes mots sortent quand la rangée de travail et la place du token ne contenaient aucun nombre
     Et les clés et les valeurs des tokens précédents restent intactes
+    Et un quatrième token à la plus grande position que 32 bits tiennent, puis un état de zéros, ont devant le premier bloc les empreintes relevées
 
   @implemented @bdd_b04_block_refused
   Scénario: Un bloc refuse les longueurs fautives, puis les valeurs fautives

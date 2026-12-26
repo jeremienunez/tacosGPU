@@ -151,6 +151,43 @@ impl Step {
     }
 }
 
+/// The two `edge` lines: one more token in front of the first block, seeing
+/// the three of the text. First the row of token 1 at the largest position
+/// that 32 bits hold, then a state of zeros at position 12.
+fn edge_lines(weights: &ModelWeights<'_, '_>) -> Vec<String> {
+    let configuration = weights.configuration();
+    let (width, row) = (configuration.shape().embedding, configuration.attention().key_len());
+    let block = weights.block(0).expect("the first block");
+    let visible = text().len() + 1;
+    let mut working = vec![f32::NAN; configuration.block_working_len(visible).unwrap()];
+    let (mut keys, mut values) = (vec![f32::NAN; visible * row], vec![f32::NAN; visible * row]);
+    for (before, (token, position)) in text().into_iter().enumerate() {
+        let mut state = vec![f32::NAN; width];
+        embedding_f32(&weights.tokens(), &[token], &mut state).unwrap();
+        let (seen_keys, seen_values) =
+            (&mut keys[..(before + 1) * row], &mut values[..(before + 1) * row]);
+        block.advance(position, &mut state, seen_keys, seen_values, &mut working).unwrap();
+    }
+    let mut second_row = vec![f32::NAN; width];
+    embedding_f32(&weights.tokens(), &[1], &mut second_row).unwrap();
+    let edges = [("last-position", u32::MAX, second_row), ("zeros", 12, vec![0.0; width])];
+    let line = |(name, position, mut state): (&str, u32, Vec<f32>)| {
+        assert_eq!(
+            block.advance(position, &mut state, &mut keys, &mut values, &mut working),
+            Ok(())
+        );
+        let own = keys.len() - row;
+        format!(
+            "edge\t{name}\tblock=0\tposition={position}\tvisible={visible}\
+             \tstate=fnv:{:016x}\tkey=fnv:{:016x}\tvalue=fnv:{:016x}",
+            fingerprint(&state),
+            fingerprint(&keys[own..]),
+            fingerprint(&values[own..])
+        )
+    };
+    edges.into_iter().map(line).collect()
+}
+
 #[test]
 fn bdd_b01_table_by_row() {
     // Étant donné les poids du petit modèle, dont le fichier est octet pour octet celui du relevé
@@ -320,6 +357,11 @@ fn bdd_b03_tokens_through_blocks() {
         let seeing: Vec<&String> =
             lines.iter().filter(|line| !line.contains("\tvisible=1\t")).collect();
         assert_eq!(seeing.len(), 4);
+
+        // Et un quatrième token à la plus grande position que 32 bits tiennent, puis un état de zéros, ont devant le premier bloc les empreintes relevées
+        let edges = edge_lines(weights);
+        assert_eq!(edges, recorded("edge"));
+        assert!(edges[0].contains("\tposition=4294967295\t") && edges.len() == 2);
     });
 }
 
