@@ -211,9 +211,9 @@ than the script counts it from the record of the configuration.
 
 Of the same kind, in a commit of its own, `d0f5952`: a model far larger than the pinned
 one. A manifest of 10^15 tokens is refused the same way; through the command with 48
-MiB, the most tokens that the configuration lets through, 2^55 − 1; one token more and
-the configuration refuses the table first, `element count exceeds int64`. Nothing is
-held for each value before the refusal.
+MiB, the most tokens that the configuration lets through for an embedding width of 256,
+2^55 − 1; one token more and the configuration refuses the table first,
+`element count exceeds int64`. Nothing is held for each value before the refusal.
 
 **Found by the first deliberate fault**, and corrected in `7c4ee4b`: a fault of my own
 test. With the ceiling removed, the test did not list its problems: for the manifest of

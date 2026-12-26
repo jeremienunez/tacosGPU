@@ -27,7 +27,8 @@ Workspace version: `0.1.0` (development; no release asserted).
   exactly 2,000,000 values recorded whole, 128 values less and more, the ceiling moved
   to one value under a model, and no record written or overwritten.
 - **Of the same kind** — in a commit of its own: a manifest of 10^15 tokens, and of the
-  most tokens that the configuration lets through, refused the same way with 48 MiB.
+  most tokens that the configuration lets through for an embedding width of 256,
+  2^55 − 1, refused the same way with 48 MiB.
 - **Evidence** — "Core correctness" [51937247977](https://github.com/jeremienunez/tacosGPU/actions/runs/51937247977) and [51937254079](https://github.com/jeremienunez/tacosGPU/actions/runs/51937254079) on `7c4ee4b`, six
   jobs each; the test under Python 3.9.25, 3.12.16 and, in CI, 3.12.3. 17 deliberate
   faults in the script, each caught; the first one showed a fault of my test, corrected

@@ -48,8 +48,9 @@ STARTED = "the file of the model was started"
 # The address space of a script run under a limit, in MiB: for a file far too long, and
 # for the manifest of the pinned model, which took all of it before the ceiling.
 LONG_FILE_LIMIT, PINNED_LIMIT = 96, 48
-# A count of tokens that no memory holds. One token more than the second count and the
-# table of tokens holds 2^63 values: the configuration refuses it first.
+# A count of tokens that no memory holds, then the most that the configuration lets
+# through for an embedding width of 256, the one of the small model: one token more and
+# the table of tokens holds 2^63 values, which the configuration refuses first.
 MANY_TOKENS, MOST_TOKENS = 10 ** 15, 2 ** 55 - 1
 problems = []
 
