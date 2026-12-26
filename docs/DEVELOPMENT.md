@@ -20,6 +20,7 @@
 - The [weights of a model](WEIGHTS.md) are views of the bytes of its file: a 1-bit table as the `Q1Matrix` that the lookup of tokens takes, gains as 32-bit floats written into a row of the caller. Nothing is copied. They are read after the configuration and keep it; every payload must be whole, then every scale and every gain finite, once, at reading. A block is then found by the names of its eleven tensors, without a weight being read. A second writing in Python builds the file of the small model and records what each view must hold; on the pinned file every weight is held against the checksums of the reference reader. No table is multiplied through its view yet.
 - [One token goes through one block](BLOCK.md) with these weights. The product of a 1-bit table by a row adds 32-bit products in column order in a 64-bit sum that is rounded once, as the attention adds a sum of products and as the scalar code of llama.cpp does: the crate has one way to add. A block takes the state of a token, its position, the rows of keys and values of the tokens that it sees and one working row whose length the configuration gives; it allocates nothing and takes its figures from the configuration that came with its weights. The order of its steps was read in llama.cpp at the pinned revision and in the NumPy reference of BitGPU at a pinned revision. A second writing in Python records every word for a small model. On the pinned file the first block is compared with the values that BitGPU keeps for 12 tokens: the two engines add in other orders, so the test holds a distance, 0.0001, and not the words. The scripts refuse the pinned model; the workflow of the real model fetches three files of BitGPU at the pinned revision to rebuild the record.
 - The [tokenizer](TOKENIZER.md) of a file gives the tokens of the reference runtime for a text, and the bytes of a token. The lists stay in the file; the caller lends a row that is kept to search them, a row for the reading and a working row for the merges. The markers of a text are read in one of three ways, and what a person typed can be read with none. The cut into pieces reads the class of a character in one of two tables, the standard one or a tiny one behind a feature, both written from a record of the reference runtime. Every expected token and every expected end of a piece comes from a program of llama.cpp at the pinned revision; the owner's study of 2026-12-26 gave the tables, the texts and a campaign of 133,481 texts. The text of several tokens put back together and the template of a conversation are left to the session.
+- [The tokens of a text go through every block](SESSION.md) in a cache. The cache is cut in one row that the caller lends: the configuration gives its length for a context, the count of the memory plan in 32-bit values, so the memory of a text is known before its first token. One call writes the state of a token from the table of tokens and takes it through each block, at the position that the count of tokens held gives. A full cache refuses the next token with its context: nothing slides and nothing is dropped. A refused token leaves the tokens held as they were. A second writing in Python chains the mirrors of a block for two texts on the small model; on the pinned file the scores of 12 tokens after the 28 blocks are compared with those that BitGPU keeps, within 0.0002. It takes numbers of tokens and chooses none.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
@@ -45,6 +46,9 @@ python3 scripts/tests/test_model_weights.py
 python3 scripts/model_block.py --check fixtures/block/small_block.tsv
 python3 scripts/tests/test_model_block.py
 python3 scripts/tests/test_block_reference.py
+python3 scripts/model_session.py --check fixtures/session/small_session.tsv
+python3 scripts/tests/test_model_session.py
+python3 scripts/tests/test_session_reference.py
 python3 scripts/tests/test_workflow_paths.py
 python3 scripts/tokenizer_table.py --check
 python3 scripts/tests/test_tokenizer_table.py
@@ -72,6 +76,10 @@ TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_tokenizer -- --ignored
+python3 scripts/session_reference.py --from /path/outside/bitgpu/test-fixtures/forward-1.7b-gguf \
+  --check fixtures/bonsai-1.7b/all_blocks.tsv
+TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 rustup toolchain install 1.81 --profile minimal
@@ -91,7 +99,7 @@ The commands of the reference run need CMake and a C++ compiler; they are on the
 1. Actual model tests: G01 compares the [pinned GGUF](MODEL.md) with a reference on x86-64 and ARM64. Keep its workflow green when the reader changes.
 2. Reference tokens and logits of the pinned files are [recorded](REFERENCE.md). Establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
 3. Formatting, lints and the minimum Rust version are checked by CI. Keep it green.
-4. RMSNorm, SwiGLU, softmax and the residual addition are [implemented](OPERATORS.md) with expected words from an independent oracle; so are the [embedding lookup and RoPE](POSITIONS.md) and the [grouped-query attention](ATTENTION.md) (GQA). The [configuration of a model](CONFIGURATION.md) is read from its file, the first slice of TG-005, and its [weights](WEIGHTS.md) are given as views, the second; [one token goes through one block](BLOCK.md) with these weights, the third. The tokenizer, then the chain of the blocks with a bounded cache, the session and the sampler are next.
+4. RMSNorm, SwiGLU, softmax and the residual addition are [implemented](OPERATORS.md) with expected words from an independent oracle; so are the [embedding lookup and RoPE](POSITIONS.md) and the [grouped-query attention](ATTENTION.md) (GQA). The [configuration of a model](CONFIGURATION.md) is read from its file, the first slice of TG-005, and its [weights](WEIGHTS.md) are given as views, the second; [one token goes through one block](BLOCK.md) with these weights, the third; the [tokenizer](TOKENIZER.md) gives the tokens of a text, the fourth; the [tokens of a text go through every block](SESSION.md) in a bounded cache, the fifth. A text given as text to the model, then the sampler and two sessions in turn, are next.
 5. Serialize model architecture, validate F32 dense generation against golden logits.
 6. Implement NEON microkernels and measure whether prepacking/bit planes pay.
 7. Implement WASM SIMD, worker, then WGSL. No NPU claim before testing.
