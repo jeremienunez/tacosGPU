@@ -143,4 +143,4 @@ jobs:
       - name: B07 on the whole pinned file
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
-          cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored
+          cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored --nocapture
