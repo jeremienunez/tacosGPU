@@ -25,7 +25,7 @@ from pathlib import Path
 
 import model_weights
 from model_memory import read_lines
-from operator_float32 import bits, fingerprint, to_f32
+from operator_float32 import bits, fingerprint
 from operator_oracle import field
 
 CONFIGURATION = model_weights.FIXTURES / "bonsai-1.7b" / "configuration.tsv"
@@ -82,7 +82,7 @@ def lines(folder, pinned=None):
     for place, token in enumerate(tokens):
         lookup, state = (struct.unpack_from(f"<{width}f", data[name], 4 * width * place) for name in (LOOKUP, STATES))
         require(all(map(math.isfinite, lookup + state)), f"token {place}: a value is infinite or not a number")
-        size = to_f32(math.sqrt(math.fsum(x * x for x in state)))
+        size = math.sqrt(math.fsum(x * x for x in state))
         out.append(f"row\ttoken={token}\tposition={place}\tlookup=fnv:{fingerprint(lookup):016x}"
                    f"\tsize={bits(size):08x}\t{field(state[::PROBE_STEP])}")
     return out
