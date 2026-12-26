@@ -118,9 +118,21 @@ that number less the fixed part: 2,688 for the small model, 22,784 for the pinne
 A block never meets that refusal: rows of keys for that many tokens cannot exist.
 
 A position is any number that 32 bits hold: B03 takes a token through a block at the
-largest one. It need not be the count of the tokens seen before. Positions count only
-through their differences: the same tokens all moved by the same number of places give
-the same result, up to the last digits. B07 shows it on the real file.
+largest one. It need not be the count of the tokens seen before.
+
+With exact numbers, the rotations would let positions count only through their
+differences. The engine promises less: what a test shows. On the real file, B07 moves
+the 12 tokens of its record, at the positions 0 to 11, one place further: each recorded
+value stays within 0.0001 of ours and the size of each state within 0.0002, the two
+distances that it requires at their own places. Twice as far apart, the same tokens
+leave those distances by more than a thousand times. No other move, no other text and
+no closer distance is tested.
+
+Far enough, a difference of one place is lost. A position becomes a 32-bit float before
+its angles are computed, and from 16,777,216 on that float no longer tells every
+position from the next: [the limits of the positions](POSITIONS.md#limits) say so. B03 gives the same
+token to a block at 16,777,216 and at 16,777,217: the same words come out, and other
+words one place before and one place after. The pinned model stops at 32,768 positions.
 
 A state of zeros is a state like another, when the epsilon of the file is over zero:
 B03 holds what it gives.
@@ -190,6 +202,9 @@ queries on 2 heads of keys of 64 values, a feed-forward layer of 512, 5 tokens. 
   other ways to add (next section);
 - three tokens, 4, 0 and 2, at the positions 0, 3 and 11, through the two blocks: after
   each of the six steps, a fingerprint of the state, of the key and of the value;
+- the second of them again, token 0 at position 3, through the first block with no
+  token before it: the fingerprint of its state, which is another one than in its step,
+  where it sees token 4;
 - two more tokens in front of the first block, each seeing these three: one at the
   largest position that 32 bits hold, 4,294,967,295, and one whose state is zeros;
 - the five scores of each of the three tokens, word for word;
@@ -202,7 +217,12 @@ queries on 2 heads of keys of 64 values, a feed-forward layer of 512, 5 tokens. 
 - the length of the working row for one, two and three visible tokens.
 
 No two results of the record hold the same values: the script refuses to write a record
-where a block changed nothing or a token saw nothing of those before it.
+where two do. That holds one thing about what a token saw. The `alone` line is the state
+of the second token when it sees none, so a second token that saw nothing of the first
+would give that state twice. It shows nothing else of what a token saw, nor that each
+block changed its state: a third token that saw the first one only gives a record of
+distinct results. The committed record holds those: the script compares with it, and
+the engine builds every line of it too.
 
 Each step of the second writing is the mirror of an earlier slice, and each result goes
 through the exact check of that slice before it is recorded:
@@ -218,7 +238,8 @@ through the exact check of that slice before it is recorded:
   2.152 for 5 stated.
 
 The Rust tests build the same file from the record and must find every line, word for
-word: B01 for the products, B03 for the six steps and the two tokens at an edge, B06
+word: B01 for the products, B03 for the six steps, the second token alone and the two
+tokens at an edge, B06
 for the four rows of scores, B05 for the length of the working row.
 
 The test of the script puts a wrong value in each result of a step and in each product,
@@ -226,13 +247,21 @@ gives a step the weights, the rows, the position or the state of another, alters
 line of the record, and wants each refused. It gives the script the manifest of the
 pinned model with 48 MiB of memory: refused in words, nothing written.
 
+It also takes the second token through the first block twice, from the same state at
+the same position: with the rows of the first token, and with none. The two states
+differ, and each is the line of the record. The state of the token alone is held by
+hand too: a token that sees none has one share, 1, so each head hears the value of its
+group of keys, word for word. A record where the second token saw nothing is refused as
+not distinct; one where the third token saw the first only is not, and the comparison
+with the committed record refuses it.
+
 ```sh
 python3 scripts/model_block.py --check fixtures/block/small_block.tsv
 python3 scripts/tests/test_model_block.py
 ```
 
-On the development machine, under Python 3.9, the script takes about a minute and a
-half and its test a little over two minutes.
+On the development machine, under Python 3.9, the script takes a little under two
+minutes and its test about two and a half.
 
 ### Five rows that tell one way to add from another
 
@@ -256,8 +285,10 @@ tell it apart. B01 must find the five results word for word.
 
 The ten ways are code too, and could be wrong: a sum for each group of 64 weights also
 differs from the definition on the row `groups`. The test of the script holds each way
-to sums short enough to be made by hand, 25 in all: a group is 128 weights, and 2, 4, 8
-and 16 sums kept apart each give their own results.
+to sums short enough to be made by hand, 29 in all: a group is 128 weights, and 2, 4, 8
+and 16 sums kept apart each give their own results. No way passes for another on them:
+for each of the ten, every other way and the definition give another word on one sum at
+least. Large, minus large, small is such a sum: from the last it gives 0, two by two 1.
 
 ## On the real file
 
@@ -283,8 +314,9 @@ file, each seeing those before it:
 | the same tokens, twice as far apart | more than a thousand times further | 1.34 and 6.08 |
 
 The last two lines show that the comparison sees the positions: a block that turned by
-a wrong angle is as far as the last line, and a block that counted its positions from
-another start is not a wrong block.
+a wrong angle is as far as the last line. They show one move only, of one place, that
+keeps these 12 tokens within the two distances: [the rows of the caller](#the-rows-of-the-caller) say what
+that does not promise.
 
 The test needs the file of 248 megabytes, so a default test run reports it as ignored.
 The [workflow of the real model](../.github/workflows/model.yml) fetches the three files of BitGPU at the pinned revision,
@@ -314,6 +346,12 @@ token. A test of it belongs to the slice that chains the blocks in one call.
 - The distances of B07 are those of two engines that add in other orders. They say
   nothing of the distance to the reference runtime, which rounds to 8 bits: that
   comparison is TG-006.
+- The workflow of the real model starts when a path of its two lists changes: the
+  scripts that its steps run, the test of the reference script and the script of the
+  weights are among them, and [a test](../scripts/tests/test_workflow_paths.py) holds the lists. The modules that
+  those scripts import in chain, 18 files of the earlier slices, are not listed. A
+  change limited to one of them runs its own checks in the core workflow, on every
+  push, and not the steps on the real file.
 - The record of B07 comes from the repository of another project. The workflow of the
   real model fetches three of its files at a pinned revision: if that repository goes,
   the step that rebuilds the record fails, and the committed record stays.

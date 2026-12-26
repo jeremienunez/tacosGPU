@@ -44,6 +44,7 @@ python3 scripts/tests/test_model_weights.py
 python3 scripts/model_block.py --check fixtures/block/small_block.tsv
 python3 scripts/tests/test_model_block.py
 python3 scripts/tests/test_block_reference.py
+python3 scripts/tests/test_workflow_paths.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
 cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf

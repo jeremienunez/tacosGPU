@@ -75,5 +75,5 @@ Fonctionnalité: Un token dans un bloc, et les scores de sortie
     Alors la rangée de chaque token dans la table des tokens a, mot pour mot, l'empreinte relevée
     Et chaque valeur relevée de son état après le bloc, une sur 32, est à moins d'un dix-millième de la nôtre
     Et la taille de son état est à moins de deux dix-millièmes de la taille relevée
-    Et les mêmes tokens, tous une position plus loin, restent à ces distances : seuls les écarts entre positions comptent
+    Et les mêmes tokens, tous une position plus loin, restent à ces mêmes distances des valeurs relevées
     Et les mêmes tokens, deux fois plus espacés, s'écartent de plus de mille fois ces distances

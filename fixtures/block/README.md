@@ -84,7 +84,7 @@ scores depend on the epsilon.
   numbers. Every other step goes through the exact check of the slice that it comes
   from: the [operators](../operators/README.md), the [positions](../positions/README.md), the [attention](../attention/README.md). The
   normalization and the gated activation are held to the distance that their page
-  states, not to the word. The script takes about a minute and a half.
+  states, not to the word. The script takes a little under two minutes.
 - The Rust tests of scenarios B01 to B06, [tests/block.rs](../../crates/tacosgpu-core/tests/block.rs): they build the file, read
   its weights with the crate, and must find every line.
 

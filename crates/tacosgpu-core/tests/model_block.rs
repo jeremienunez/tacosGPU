@@ -140,7 +140,7 @@ fn bdd_b07_pinned_first_block() {
     // Et la taille de son état est à moins de deux dix-millièmes de la taille relevée
     assert!(size < SIZE_TOLERANCE, "{size:e}");
 
-    // Et les mêmes tokens, tous une position plus loin, restent à ces distances : seuls les écarts entre positions comptent
+    // Et les mêmes tokens, tous une position plus loin, restent à ces mêmes distances des valeurs relevées
     let (value, size, _) = distances(&weights, &text, |position| position + 1);
     println!("one position further: {value:e}; of a size: {size:e}");
     assert!(value < VALUE_TOLERANCE && size < SIZE_TOLERANCE, "{value:e} {size:e}");
