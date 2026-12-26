@@ -1,0 +1,24 @@
+//! The tokens of a text through every block, and what each block keeps of them.
+//!
+//! A block needs, for the token that it works on, the key and the value of
+//! every token that came before in the text. Here these keys and these values
+//! are kept, for every block, in one row that the caller lends: the cache.
+//! Its length states how many tokens it can hold, its context, and that
+//! length is known before anything is lent. One call takes a token through
+//! every block: the token reads what the cache holds and adds its own key and
+//! value to it.
+//!
+//! A cache that is full refuses the next token and says so. Nothing is
+//! dropped and nothing slides: what to do with a text that is too long is
+//! the caller's decision. Nothing is allocated. The definitions are in
+//! docs/SESSION.md.
+//!
+//! What each file of this folder holds:
+//!
+//! - `cache`: `KvCache`, the keys and the values of the tokens of a text, cut
+//!   in a row of the caller, and how long that row is for a context.
+//! - `advance`: one token through every block.
+mod advance;
+mod cache;
+
+pub use cache::KvCache;
