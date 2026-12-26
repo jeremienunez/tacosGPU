@@ -1,0 +1,39 @@
+pass
+
+Validation review, 2026-12-26.
+
+`Core correctness` passed for `78eecb4` with its six jobs, on the push
+([51868781586](https://github.com/jeremienunez/tacosGPU/actions/runs/51868781586)) and on pull request 22 (#22) ([51868867030](https://github.com/jeremienunez/tacosGPU/actions/runs/51868867030)), and `Real model import`
+passed on both architectures ([51868866991](https://github.com/jeremienunez/tacosGPU/actions/runs/51868866991)). V01 to V03 pass on x86-64, on native
+ARM64, as 32-bit WebAssembly under WASI and with Rust 1.81; V04 passes on the real
+pinned file on x86-64 and on native ARM64, and fails without the file. On both Linux
+runners the Python script writes the committed record again, line for line.
+
+Slice acceptance, against the [scope](01-scope.md):
+
+- Each scenario of the acceptance table has its test, and the tests count what they
+  compared: 24 views, 15 tables and 9 gains, for the small model; 310, 197 and 113 for
+  the pinned one, with its 242,357,152 bytes, 13,436,752 scales and 123,904 gains.
+- V01 to V03 run in the default test run on the three architectures and with the
+  minimum Rust version; V04 runs in the workflow of the real model.
+- The script runs in CI on both Linux runners, under Python 3.12.3, and locally under
+  3.9.25 and 3.12.16; its own test alters the file, the manifest and the record, and
+  each file is opened once.
+- The [validation record](03-validation.md) holds the deliberate faults in the Rust code: 39 on the
+  final tree, each caught. The first series found two controls that no file could
+  reach; one was removed and the other has a test of its own.
+- It holds the faults in the script, each part of each control removed alone: 42, each
+  caught.
+- The lines of the configuration, the words of the three slices of TG-004 and the
+  figures of the memory plan did not change: 38, 38, 137, 268, 54 and 11 lines are found
+  again by their scripts and by the Rust tests, and G01, M08 and R05 pass on the real
+  file.
+- The checks of the repository are green: registry, oracle, ICM, layout, formatting,
+  Clippy, both WASM32 targets.
+
+Where the record says more than the scope asked, it says so: the values at the edges on
+both sides, and one measure of time, given as one run on one machine. Where it says
+less, it says so too: the local run of 52 commands is on the tree of `f374b3a`, and the
+Rust commands alone were run again after the two commits that change Rust code; the
+series of faults in the script ran under one Python; the [limits](03-validation.md#limits-of-this-evidence) name what these
+runs do not show.
