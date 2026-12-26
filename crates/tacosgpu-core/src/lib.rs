@@ -12,6 +12,8 @@
 //! `BlockWeights::advance` takes one token through one block, with the working row that
 //! `ModelConfiguration::block_working_len` counts; `ModelWeights::write_scores` gives the
 //! scores of the output.
+//! `Tokenizer` reads the vocabulary of that file and gives the tokens of a text; the
+//! caller lends the row that it keeps and the row in which it merges.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -25,6 +27,7 @@ mod model;
 mod operators;
 mod positions;
 mod q1;
+mod tokenizer;
 pub use attention::GroupedAttention;
 pub use elementary::{cos_f32, exp_f32, ln_f32, sin_f32, sqrt_f32};
 pub use gguf::{
@@ -38,6 +41,10 @@ pub use model::{BlockWeights, Gains, ModelConfiguration, ModelWeights};
 pub use operators::{add_f32, embedding_f32, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32};
 pub use positions::{RotaryPositions, RotaryScaling};
 pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
+pub use tokenizer::{
+    character_class, text_pieces, CharacterClass, Markers, MergeFault, TextPieces, TokenKind,
+    Tokenizer, TokenizerRefusal, TokenizerRows,
+};
 
 /// Typed failures: no allocation or panic is necessary on malformed input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
