@@ -8,6 +8,58 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 fifth slice: the tokens of a text through every block
+
+- **Where** — branch `feature/tg-005-session`, commits `a2366c5` to `abd6c8a` and the
+  records; [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27). Not merged.
+- **What** — `ModelConfiguration::cache_len` gives the length of the row of a cache for
+  a context; `KvCache::new` cuts an empty cache in a row of the caller, whose length
+  states the context; `ModelWeights::advance` takes one token through every block and
+  the cache holds one token more. A full cache refuses the next token with a new
+  refusal, `ContextFull`: nothing slides and nothing is dropped. A refused token leaves
+  the cache as it was. Nothing is allocated. For the pinned model at context 512, in
+  bytes: 117,440,512 for the cache, 8,192 for the state, 93,184 for the working row,
+  606,676 for the scores. [Page of the cache](docs/SESSION.md).
+- **The owner's study** — of its four requests to the consumer of the tokenizer, this
+  slice holds one: a limit of capacity is reported, never worked around. The three
+  others need a text, and are requirements of the next slice in the [TODO](TODO.md).
+- **Where the expected values come from** — none from the engine. For the small model,
+  [model_session.py](scripts/model_session.py) chains the Python second writing of a block for two texts
+  and writes a [record](fixtures/session/README.md) of 27 lines. For the real file, [session_reference.py](scripts/session_reference.py)
+  reads the scores that BitGPU keeps after its last block, at a pinned revision, and
+  writes a [record](fixtures/bonsai-1.7b/README.md) of 16 lines; the "Real model import" workflow fetches the
+  files and wants the record found again.
+- **Evidence** — S02 to S07 on x86-64, native ARM64, WASM32 and Rust 1.81, with each
+  table of the classes of characters: "Core correctness" [52021468471](https://github.com/jeremienunez/tacosGPU/actions/runs/52021468471) and
+  [52021588032](https://github.com/jeremienunez/tacosGPU/actions/runs/52021588032), six jobs each. S08 on the real file on both architectures: "Real model
+  import" [52021588039](https://github.com/jeremienunez/tacosGPU/actions/runs/52021588039), 14.72 seconds on x86-64 and 23.20 on ARM64, with the same
+  largest distances as the local run, 2.861023e-5 for a score and 4.8828125e-4 for a
+  size, where the test requires less than 2.0e-4 and 2.0e-3. One local run of 35
+  commands, the script ones under Python 3.9.25 and 3.12.16. 44 deliberate faults in
+  the Rust code, each caught. [Validation record](icm/runs/s2-session/03-validation.md).
+- **Found by the faults** — in the scripts, 32 faults, 31 caught. The one that passed
+  made a `>=` a `>` on a gap of 0.001 between two 32-bit scores: no two such scores
+  are exactly that far apart, so the control had no edge and the fault changed nothing.
+  The gap is now 1/1024, and the test holds a pair exactly that far apart. In the Rust
+  tests, three gaps were seen while the faults were listed, before any series: every
+  test lent the working row of the context; no state of a wrong length met a full
+  cache; one cache of another model stood for two different sizes. S02, S04 and S05
+  hold them now.
+- **The owner's** — three refusals are written and reached by no test: `SizeOverflow`
+  from `KvCache::new`, `SizeOverflow` and `InvalidShape` from `advance`. A cache knows
+  two sizes of its model, the number of blocks and the length of a key: a cache cut for
+  another model with these two sizes is taken. The memory plan does not add the rows of
+  a text by itself. The other decisions are in the [delivery record](icm/runs/s2-session/04-delivery.md).
+- **Limits** — numbers of tokens, not a text; no token is chosen, and S01 stays
+  planned. On the real file, one text of 12 tokens against one other engine, within a
+  distance: nothing about llama.cpp, which is TG-006. A full cache is held on the small
+  model alone. Keys and values are 32-bit floats. No device, no browser; between one
+  and two seconds for a token on the runners of the CI, and no test holds a speed.
+- **Next** — once pull request 27 is merged, cut `feature/tg-005-text` from `main` and
+  scope the sixth slice of TG-005: a text through the model, with the template that
+  alone writes the markers, the parts of a text joined before the cut, and a long piece
+  never cut to fit a row.
+
 ## 2026-12-26 — TG-005 fourth slice merged
 
 - **Merged** — [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26) into `main` as `fbc3634`, by the owner, at

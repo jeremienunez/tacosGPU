@@ -355,9 +355,23 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] Merged by the owner into `main` as `fbc3634` on 2026-12-26, without a remark. CI
   green there: [52010905648](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905648), six jobs; on the real file [52010905753](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905753); llama.cpp built and the
   four records found again [52010905576](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905576).
-- [ ] Fifth slice: the tokens of a text, given as numbers, through every block, with
-  their keys and their values in a bounded cache that the caller lends.
-  [scope](icm/runs/s2-session/01-scope.md).
+- [x] Fifth slice: the tokens of a text, given as numbers, through every block, with
+  their keys and their values in a bounded cache that the caller lends. The length of
+  the row states the context, is known before the first token and never grows; a full
+  cache refuses the next token with `ContextFull`, and nothing slides. BDD S02–S08;
+  [page of the cache](docs/SESSION.md); [scope](icm/runs/s2-session/01-scope.md). The expected words of the small
+  model come from a Python second writing that chains the mirrors of a block for two
+  texts; on the real file, the scores of 12 tokens after the 28 blocks are within
+  0.0002 of those that BitGPU keeps, the five highest in the same order. For the pinned
+  model at context 512: 117,440,512 bytes for the cache, 8,192 for the state, 93,184
+  for the working row, 606,676 for the scores. 44 deliberate faults in the Rust code,
+  each caught; 32 in the scripts, 31 caught and one that changed nothing, whose control
+  was given an edge and a test of it. CI green on `abd6c8a`: S02 to S07 on x86-64,
+  native ARM64, WASM32 and Rust 1.81, with each table ([52021468471](https://github.com/jeremienunez/tacosGPU/actions/runs/52021468471), [52021588032](https://github.com/jeremienunez/tacosGPU/actions/runs/52021588032)); S08 on the
+  real file on both architectures, with the same distances ([52021588039](https://github.com/jeremienunez/tacosGPU/actions/runs/52021588039)). Proposed as
+  [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27). Evidence: [validation record](icm/runs/s2-session/03-validation.md). Left to the owner:
+  three refusals that no test reaches; a cache knows two sizes of its model only; the
+  memory plan does not add the rows of a text by itself.
 - [ ] A text through the model. The four requests of the owner's study of 2026-12-26
   to the consumer of the tokenizer: the template alone writes the special tokens, and
   a marker that a person typed is text (`Markers::AsText`); the parts of a text that

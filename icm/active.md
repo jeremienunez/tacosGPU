@@ -6,7 +6,11 @@ run_id: s2-session
   block, with their keys and their values in a bounded cache.
 - Scope: [01-scope.md](runs/s2-session/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s2-session/01-scope.check.md).
-- Branch `feature/tg-005-session`, cut from `main` at `fbc3634`. Not proposed yet.
+- Implementation: [02-implementation.md](runs/s2-session/02-implementation.md).
+- Validation: [03-validation.md](runs/s2-session/03-validation.md).
+- Delivery: [04-delivery.md](runs/s2-session/04-delivery.md).
+- Branch `feature/tg-005-session`, cut from `main` at `fbc3634`, proposed as
+  [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27). Not merged.
 - Previous item: TG-005 fourth slice, run [s2-tokenizer](runs/s2-tokenizer/04-delivery.md),
   merged into `main` as `fbc3634` through [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26).
 - Before it: TG-005 third slice, run [s2-block](runs/s2-block/04-delivery.md),
