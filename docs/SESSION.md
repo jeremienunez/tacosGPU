@@ -201,7 +201,9 @@ The measures are those of one run on the development machine, x86-64, on 2026-12
 125 seconds on one core at the lowest priority, for 13 tokens and their scores. The
 test needs the file of 248 megabytes, so a default test run reports it as ignored. The
 [workflow of the real model](../.github/workflows/model.yml) fetches the two files of BitGPU at the pinned revision,
-wants the committed record rebuilt from them, then runs S08 on x86-64 and ARM64.
+wants the committed record rebuilt from them, then runs S08 on x86-64 and ARM64. Both
+runners print the same four distances as that run, to the last digit printed, in 15 and
+23 seconds: see the [validation record](../icm/runs/s2-session/03-validation.md#s08-on-three-machines).
 
 ```sh
 bash scripts/fetch_pinned_model.sh /path/to/bonsai
