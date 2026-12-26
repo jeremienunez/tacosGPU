@@ -13,7 +13,8 @@ and compare. See docs/WEIGHTS.md.
     model_weights.py --write <file.tsv>
     model_weights.py --check <file.tsv>
 
-Needs Python 3.9 and nothing else.
+Every value is held as a Python number: a model of more than MAX_ORACLE_VALUES values,
+as the pinned one, is refused before a weight is drawn. Needs Python 3.9 and nothing else.
 """
 import argparse
 import math
