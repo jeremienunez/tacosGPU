@@ -135,6 +135,11 @@ def text_lines(views, figures, blocks, power, slower, measured):
             out.append(f"step\tblock={block}\ttoken={token}\tposition={position}\tvisible={visible}" + prints(found))
             state = found.state
         scored.append(f"scores\ttoken={token}\tposition={position}\t{scores_of(state)}")
+    # The second token again in front of block 0, seeing no token: a state that its step
+    # must not have, or it saw nothing of the first token there.
+    token, position = text[1], POSITIONS[1]
+    found = step_of(of_block[0], position, weights[token * cols:(token + 1) * cols], [], [])
+    out.append(f"alone\tblock=0\ttoken={token}\tposition={position}\tvisible=1\tstate=fnv:{fingerprint(found.state):016x}")
     keys, values = seen[0]
     for name, position in EDGES:
         state = [0.0] * cols if name == "zeros" else weights[cols:2 * cols]
@@ -146,8 +151,10 @@ def text_lines(views, figures, blocks, power, slower, measured):
 
 
 def distinct(out):
-    """No two results of the record hold the same values: a block that changed nothing,
-    or a token that saw nothing of those before it, would give some twice."""
+    """No two results of the record hold the same values. This refuses a second token
+    that saw nothing of the first in block 0: its state would be the one of the `alone`
+    line. It shows nothing else of what a token saw, nor that each block changed its
+    state: the committed record, which the engine builds too, holds those."""
     prints = [part.split("fnv:")[1] for line in out[1:] for part in line.split("\t") if "fnv:" in part]
     require(len(set(prints)) == len(prints), "two results hold the same values")
 

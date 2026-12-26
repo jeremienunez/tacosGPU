@@ -20,6 +20,7 @@ Fields are separated by tabs. Lines that start with `#` are comments.
 | `written` | a name, the table of tokens, a row written word for word, and the result word for word |
 | `text` | the tokens of a text, and the position of each |
 | `step` | one token through one block: the block, the token, its position, how many tokens it sees, itself among them, and the fingerprints of its state after the block, of its key and of its value |
+| `alone` | the second token of the text in front of block 0 again, at its position, seeing no token: the block, the token, its position, the one token that it sees, itself, and the fingerprint of its state after the block |
 | `edge` | a name, then one more token in front of block 0, which sees the three of the text: its position, how many tokens it sees, and the fingerprints of its state after the block, of its key and of its value |
 | `scores` | a token, its position, and its five output scores, word for word |
 | `direct` | a token, and the five output scores of its row as the table of tokens holds it, with no block between |
@@ -56,7 +57,14 @@ through block 0, then block 1. In a block, it sees the tokens before it: the key
 the values that this block made for them. The scores of a token are computed from its
 state after the last block.
 
-Two `edge` lines follow the six steps. Each is one more token in front of block 0, which
+One `alone` line follows the six steps: token 0 at position 3 through block 0, from the
+same row, with no token before it. Its state is another one than in its step, where it
+sees token 4; its key and its value are the same, so the line does not repeat them. The
+script refuses to write a record where two results hold the same values: a second token
+that saw nothing of the first would give that state twice. Nothing else of what a token
+saw is held that way: the comparison with this record holds it.
+
+Two `edge` lines follow it. Each is one more token in front of block 0, which
 sees the three of the text:
 
 | Name | The state that goes in | Position |
