@@ -8,6 +8,96 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 fourth slice: the tokenizer
+
+- **Where** — branch `feature/tg-005-tokenizer`, commits `969eca5` to `8410d36` and the
+  records; [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26). Not merged.
+- **What** — `Tokenizer::read` gives the tokenizer that a model file stores, checked
+  token by token and merge by merge; `Tokenizer::encode` the tokens of a text;
+  `Tokenizer::token_bytes` the bytes of a token. The lists stay in the file: for the
+  pinned model the caller lends one row of 4,520,472 bytes that is kept and one of
+  2,097,152 bytes for the reading, and at work seven 32-bit numbers per byte of the
+  longest piece of a text. Nothing is allocated. [Tokenizer page](docs/TOKENIZER.md).
+- **The owner's study** — on 2026-12-26 the owner gave a study of the cut of Unicode
+  text, with its sources. The slice takes it in: its two tables of the classes of
+  characters, byte for byte (8,328 bytes, and 4,473 behind the feature
+  `tiny-character-table`); the cut as borrowed slices, `text_pieces`; its 52 named
+  texts and its campaign of 133,481 texts; a third way to read markers,
+  `Markers::AsText`, for what a person typed. The table of the first writing, the 797
+  runs of the record, is replaced.
+- **Where the expected values come from** — none from the engine. The classes are read
+  in the source of llama.cpp at the pinned revision; the tokens are those of its
+  `llama-tokenize`, for a [small vocabulary](fixtures/tokenizer/README.md) that a person can read whole and
+  for the pinned file; the ends of the pieces are those of its own cut, through
+  `reference/reference_pieces.cpp`, a short program built with it. The "Reference
+  runtime" workflow builds llama.cpp and wants the four records found again on both
+  Linux runners.
+- **Evidence** — D01 to D07, D09 and D10 on x86-64, native ARM64, WASM32 and Rust 1.81,
+  with each table: "Core correctness" [52007046815](https://github.com/jeremienunez/tacosGPU/actions/runs/52007046815) and [52007053070](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053070), six jobs each. D08
+  on the real file on both architectures, with each table: "Real model import"
+  [52007053120](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053120). D11, the campaign, 3,583,260 ends without a difference, with each
+  table on both architectures: "Reference runtime" [52007053013](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053013). One local run of 24
+  Rust commands and one of 35 script commands, these under Python 3.9.25 and 3.12.16.
+  136 deliberate faults in the Rust code with the standard table, 47 with the tiny one,
+  115 in the scripts. [Validation record](icm/runs/s2-tokenizer/03-validation.md).
+- **Found by the faults** — in the Rust code, four cases that no text held: a type of
+  token that shares its low byte with a type that is read, a carriage return in white
+  space, a letter that begins with the first byte of the long s, a form feed between
+  two letters. In the scripts, 21 faults passed a first series, 14 of them in the
+  script that writes the small vocabulary, which had no refusal test; it has 22, and a
+  control that it lacked.
+- **Found by the runners** — two things that the development machine could not show.
+  The Clippy of the CI, 1.100, has a lint that the local 1.95 has not: one line of a
+  test. And the benchmark as WebAssembly showed the standard table slower than the
+  tiny one on texts of ASCII: with that table and that target the compiler did not
+  put the read of a character in line. It is now always in line; the standard build
+  cuts as WebAssembly up to twice as fast, and the three other builds are byte for
+  byte the same files as before.
+- **Measured once** — by throwaway programs, held by no test: the 1,110,404 tokens that
+  the study computed for 131,236 texts of its campaign are those of the engine on the
+  pinned file; the tokens of `Markers::AsText` on the pinned file are those of
+  `llama-tokenize` on a copy of the file whose user-defined markers are typed as
+  control markers.
+- **The owner's** — the licence of what is derived: the classes from a table of
+  llama.cpp (MIT), the tables from Unicode data, the texts and the campaign from the
+  study; the licence of this project is not chosen. Two files of bytes are committed,
+  with an exception in `.gitignore`. A merge that waited and whose pair has changed
+  must be dropped: only D08, on the real file, sees that fault. The other decisions are
+  in the [delivery record](icm/runs/s2-tokenizer/04-delivery.md).
+- **Limits** — a text is given whole, with its markers. No template writes a
+  conversation, nothing joins the parts of a text, no text is put back together from
+  several tokens. No normalization: a text that is not composed gives other tokens
+  than the tokenizer of the publisher, as in llama.cpp. No device, no browser; the
+  figures of the benchmark are those of shared machines.
+- **Next** — once pull request 26 is merged, cut `feature/tg-005-session` from `main`
+  and scope the fifth slice of TG-005: the bounded cache of the keys and the values,
+  and the 28 blocks chained for the tokens of a text.
+
+## 2026-12-26 — TG-005 third slice merged
+
+- **Merged** — [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25), the correction of the owner's review,
+  into `feature/tg-005-block` as `a738cf8`, on the owner's word; then
+  [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) into `main` as `c08c1ad`, by the owner.
+- **Between the two** — the checks of pull request 24 started by themselves on `a738cf8`
+  and passed: "Core correctness" [51976394092](https://github.com/jeremienunez/tacosGPU/actions/runs/51976394092) and [51976401443](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401443), six jobs each, and "Real model
+  import" [51976401442](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401442). B01 to B06 pass on x86-64, on native ARM64, as WASM32 and with Rust
+  1.81; B07, V04, R05, M08 and G01 on the real file on both architectures; the record of
+  the block is found again on both Linux runners, 38 lines. Nothing was replayed
+  locally, on the owner's word: the tree is the one that was checked before the merge.
+- **On `main`** — "Core correctness" [51976900479](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900479), six jobs passed, and "Real model import"
+  [51976900473](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900473). The tree is the tree that was validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its third slice is merged: one token through one block, with the product
+  of a table through its view, and the output scores. No text is cut into tokens yet,
+  and no token goes through the 28 blocks in a test.
+- **Still the owner's** — 18 modules that the scripts of the workflow of the real model
+  import in chain are in neither of its lists; the record of B07 derives from a
+  repository under the MIT licence, and that workflow fetches three of its files; the
+  licence of this project is not chosen.
+- **Next** — scope the fourth slice of TG-005 on `feature/tg-005-tokenizer`: the
+  tokenizer of the pinned model, held against the token ids of the reference run.
+
 ## 2026-12-26 — TG-005 third slice: review of pull request 24
 
 - **Where** — branch `correction/tg-005-block/pr-24`, cut from `feature/tg-005-block` at

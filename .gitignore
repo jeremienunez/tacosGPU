@@ -2,6 +2,10 @@
 /artifacts/
 *.gguf
 *.bin
+# Not weights: the two tables of the classes of characters, 8,328 and 4,473 bytes, which
+# scripts/tokenizer_table.py writes from a record and the tokenizer reads.
+!/crates/tacosgpu-core/src/tokenizer/character_table.bin
+!/crates/tacosgpu-core/src/tokenizer/character_table_tiny.bin
 *.logits
 *.safetensors
 .env

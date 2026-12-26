@@ -9,3 +9,8 @@ repository.workspace = true
 path = "src/lib.rs"
 
 [dependencies]
+
+[features]
+# Read the classes of characters in the table of 4,473 bytes, in four steps,
+# in the place of the standard one of 8,328 bytes, in two steps.
+tiny-character-table = []

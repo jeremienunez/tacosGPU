@@ -1,15 +1,18 @@
 # Reference files of the pinned Bonsai 1.7B Q1_0 model
 
-Six small text files describe the [pinned model](../../docs/MODEL.md). Three
-hold what the programs of llama.cpp see in it; two are computed from the first;
-the last holds what another engine, BitGPU, computes with it. None of them
-holds weights.
+Eight small text files describe the [pinned model](../../docs/MODEL.md). Two
+list fixed texts, written by hand; three hold what the programs of llama.cpp
+give for the file and for these texts; two are computed from the first of
+these; one holds what another engine, BitGPU, computes with the file. None of
+them holds weights.
 
 | File | What it holds | Written by |
 |---|---|---|
 | `reference_directory.tsv` | the directory of the GGUF file: names, shapes, positions, checksums | the reader of llama.cpp |
 | `prompts.json` | the fixed prompts given to the reference runtime | hand |
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
+| `token_texts.json` | 102 more texts, each with what it is there for | hand; 51 are texts of the owner's study of 2026-12-26 |
+| `token_ids.tsv` | the token ids of the 20 prompts and of these 102 texts, each read two ways | the program `llama-tokenize` of llama.cpp |
 | `memory_plan.tsv` | the bytes that the file fixes: weights, scales, stored tokenizer, one row of logits, KV cache | a script of this repository, from `reference_directory.tsv` |
 | `configuration.tsv` | what the file fixes about the computation: the keys that are read, the sorts of tensors, the figures and the two plans | a script of this repository, from `reference_directory.tsv` |
 | `first_block.tsv` | 12 tokens, a fingerprint of the row of each in the table of tokens, and one value in 32 of the state of each after the first block | a script of this repository, from three files of BitGPU; it computes nothing |
@@ -99,6 +102,35 @@ second pair by 1.0 or more: the reference runtime itself differs by up to
 0.15 on a logit between x86-64 and ARM64, so a closer choice could go the
 other way on another processor. The rows of the other positions are
 recorded as they are, close or not.
+
+## Texts and token ids
+
+[token_texts.json](token_texts.json) lists texts that are only cut into tokens: one or more for each
+rule of the [tokenizer](../../docs/TOKENIZER.md), in several scripts, with every marker of the
+model. Each has a name, and `shows` says why it is there. The first 48 were written for
+this project; two of them take the words of the checks of BitGPU. The 51 named `study-`
+are the texts of the [record of pieces](../tokenizer/README.md#the-texts-and-their-pieces), but the empty one, which is already
+there: a test of the script holds the two files against each other. The last three are
+a word given whole, then its two parts given alone.
+
+`token_ids.tsv` holds the tokens of the 20 prompts, then of these 102 texts.
+
+- Written by [reference_tokens.py](../../scripts/reference_tokens.py), which gives each text twice to the program
+  `llama-tokenize` of llama.cpp at the pinned revision: with control markers read as
+  tokens (`special`), and with control markers read as ordinary text (`plain`). The
+  script computes no token. A user-defined marker is a token both ways.
+- For each prompt, the script wants the tokens that `reference_outputs.tsv` holds for
+  the way this prompt reads markers. That file was written by another program.
+- Read by the Rust test of scenario D08, which must give the same tokens for the same
+  bytes on the real file.
+- Do not edit it by hand. Its lines are those of the [small record](../tokenizer/README.md), with a
+  first line `model`: the name of the file, its size in bytes and its SHA-256.
+
+```sh
+python3 scripts/reference_tokens.py <build>/bin/llama-tokenize --model <Bonsai-1.7B-Q1_0.gguf> \
+  --texts fixtures/bonsai-1.7b/token_texts.json --prompts fixtures/bonsai-1.7b/prompts.json \
+  --outputs fixtures/bonsai-1.7b/reference_outputs.tsv --write fixtures/bonsai-1.7b/token_ids.tsv
+```
 
 ## Memory figures
 

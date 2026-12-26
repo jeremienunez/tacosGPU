@@ -33,3 +33,8 @@ top of `5151e47`.
   as [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25) into `feature/tg-005-block`, not merged.
 - The changelog has a new entry on top, the TODO a line for the review, the BDD matrix
   the new steps of B03 with their run, and the active item names the correction.
+
+Merged, 2026-12-26: pull request 25 into the feature branch as `a738cf8`, then pull
+request 24 into `main` as `c08c1ad`. The checks of pull request 24 passed again between
+the two, read on the feature branch and not replayed locally on the owner's word, and
+CI passed on `main`. Recorded in the first commit of the next branch.

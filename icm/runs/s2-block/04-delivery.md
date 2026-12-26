@@ -1,7 +1,7 @@
 # TG-005 delivery — one token through one block
 
 Branch `feature/tg-005-block`, cut from `main` at `3a43ec7`, proposed as
-[pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24). Not merged.
+[pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24). Merged into `main` as `c08c1ad`: see "Merged" below.
 
 | Commit | Content |
 |---|---|
@@ -107,7 +107,7 @@ is the one of `98d2b5a`.
 The owner reviewed [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) at `5a82d14`: four remarks of the third
 priority, no blocking fault. The correction is on `correction/tg-005-block/pr-24`, cut
 from the feature branch at that commit and proposed as [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25)
-into the feature branch. Not merged.
+into the feature branch, and merged there as `a738cf8` on the owner's word.
 
 | Commit | Content |
 |---|---|
@@ -135,8 +135,18 @@ Left to the owner:
 - the `alone` line holds one token in one block. More such lines would hold more, each
   for the time of one step of the script, about ten seconds.
 
+## Merged, 2026-12-26
+
+- [Pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25) into the feature branch: merge commit `a738cf8`, on the owner's
+  word. The checks of pull request 24 passed again there, read and not replayed
+  locally: [validation record](03-validation.md#after-the-merge-of-the-correction-2026-12-26).
+- [Pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) into `main`: merge commit `c08c1ad`, by the owner, without a
+  further remark. CI on `main`: [run 51976900479](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900479), six jobs passed, and
+  [run 51976900473](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900473) on the real file.
+
+The decisions listed for the owner stay as delivered.
+
 ## Next action
 
-Once pull request 25 is merged into the feature branch and pull request 24 into `main`, cut `feature/tg-005-tokenizer` from `main` and scope the
-fourth slice of TG-005: the tokenizer of the pinned model, held against the token ids
-of the [reference run](../../../docs/REFERENCE.md).
+On `feature/tg-005-tokenizer`, scope the fourth slice of TG-005: the tokenizer of the
+pinned model, held against the token ids of the [reference run](../../../docs/REFERENCE.md).

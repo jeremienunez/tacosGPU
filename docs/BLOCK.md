@@ -349,7 +349,8 @@ token. A test of it belongs to the slice that chains the blocks in one call.
 - The workflow of the real model starts when a path of its two lists changes: the
   scripts that its steps run, the test of the reference script and the script of the
   weights are among them, and [a test](../scripts/tests/test_workflow_paths.py) holds the lists. The modules that
-  those scripts import in chain, 18 files of the earlier slices, are not listed. A
+  those scripts import in chain, 18 files of the earlier slices, are not listed: the
+  test requires them of the workflow of the reference runtime, not of this one. A
   change limited to one of them runs its own checks in the core workflow, on every
   push, and not the steps on the real file.
 - The record of B07 comes from the repository of another project. The workflow of the

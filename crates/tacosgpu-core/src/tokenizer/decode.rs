@@ -1,0 +1,40 @@
+//! The bytes that a token stands for.
+use super::alphabet::Decoded;
+use super::kinds::TokenKind;
+use super::refusal::TokenizerRefusal;
+use super::vocabulary::Tokenizer;
+
+impl Tokenizer<'_, '_> {
+    /// Write the bytes of `token` in `bytes` and give their count.
+    ///
+    /// An ordinary token gives the bytes that its stored text stands for;
+    /// they may be a part of a character, which the tokens around it
+    /// complete. A marker gives its text as the file stores it, whatever its
+    /// kind: `kind` tells a caller which markers not to show.
+    ///
+    /// An empty row asks for the count alone; a token has at least one byte.
+    /// Any other row must hold every byte: if it is too short, the refusal
+    /// gives the count, and the row holds the first bytes.
+    pub fn token_bytes(&self, token: u32, bytes: &mut [u8]) -> Result<usize, TokenizerRefusal> {
+        let kind = self.kind(token).ok_or(TokenizerRefusal::UnknownToken { token })?;
+        let stored = self.stored(token);
+        let mut count = 0;
+        let mut write = |byte: u8| {
+            if let Some(place) = bytes.get_mut(count) {
+                *place = byte;
+            }
+            count += 1;
+        };
+        if kind == TokenKind::Ordinary {
+            // Checked when the vocabulary was read: each character stands for a byte.
+            Decoded::of(stored).flatten().for_each(&mut write);
+        } else {
+            stored.iter().copied().for_each(&mut write);
+        }
+        if bytes.is_empty() || count <= bytes.len() {
+            Ok(count)
+        } else {
+            Err(TokenizerRefusal::BytesTooShort { bytes: count })
+        }
+    }
+}

@@ -327,7 +327,31 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   not replayed, on the owner's word. Evidence: [validation record](icm/runs/s2-block/03-validation.md#review-of-pull-request-24-ce4910c-to-5151e47). Left to
   the owner: 18 modules that the scripts of that workflow import in chain are not in
   its lists.
-- [ ] Tokenizer.
+- [x] Correction merged into the feature branch as `a738cf8` on the owner's word; the
+  checks of pull request 24 passed again there ([51976394092](https://github.com/jeremienunez/tacosGPU/actions/runs/51976394092), [51976401443](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401443), on the real
+  file [51976401442](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401442)), read and not replayed locally; the owner then merged the feature into
+  `main` as `c08c1ad`, CI green there ([51976900479](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900479), [51976900473](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900473)).
+- [x] Fourth slice: the tokenizer of a model file, from a text to its tokens and from a
+  token back to its bytes. The lists stay in the file, the caller lends every row, and
+  nothing is allocated. The markers of a text are read in one of three ways, with none
+  for what a person typed. The cut into pieces reads the class of a character in one of
+  two tables, 8,328 bytes or, behind a feature, 4,473. BDD D01–D11;
+  [tokenizer page](docs/TOKENIZER.md); [scope](icm/runs/s2-tokenizer/01-scope.md). The owner's study of the cut of Unicode
+  text, of 2026-12-26, is taken in: its two tables byte for byte, its 52 texts, its
+  campaign of 133,481 texts, its criteria. Every expected token and every expected end
+  of a piece comes from a program of llama.cpp at the pinned revision: `llama-tokenize`
+  for 111 texts with a small vocabulary and 122 with the pinned file, the cut of
+  llama.cpp itself for the campaign, 3,583,260 ends without a difference, with each
+  table. 136 deliberate faults in the Rust code, 135 caught by the usual run and one on
+  the real file only; 47 with the tiny table and 115 in the scripts, each caught. CI
+  green on `8410d36`: D01 to D07, D09 and D10 on x86-64, native ARM64, WASM32 and Rust
+  1.81, with each table ([52007046815](https://github.com/jeremienunez/tacosGPU/actions/runs/52007046815), [52007053070](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053070)); D08 on the real file on both
+  architectures ([52007053120](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053120)); D11 and the four records written again from llama.cpp
+  on both ([52007053013](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053013)). Proposed as [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26).
+  Evidence: [validation record](icm/runs/s2-tokenizer/03-validation.md). Left to the owner: the licence of the
+  records that derive from llama.cpp, from Unicode data and from the study; one
+  property of the merges that only the real file shows; 18 modules still outside the
+  lists of paths of the real-model workflow.
 - [ ] Bounded KV cache, session and sampler.
 
 ### After TG-005

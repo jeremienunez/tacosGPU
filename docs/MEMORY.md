@@ -188,7 +188,10 @@ nothing more.
   the scores, 4,096 values, 16,384 bytes. One row of each serves the whole
   model. `ModelConfiguration::block_working_len` gives the first; the caller
   still states its scratch, and no plan adds these rows by itself.
-- The memory of a tokenizer at work (TG-005).
+- The memory of a [tokenizer](TOKENIZER.md) at work. Its two rows are counted from the
+  file, 4,520,472 bytes kept and 2,097,152 more while it is read for the pinned model,
+  and its working row is seven numbers per byte of the longest piece of a text. No
+  plan adds them yet: they join the plan with the rows of the session.
 - The rest of the file. A program that keeps the whole file in memory holds
   248,302,272 bytes: 19,640 more than weights, scales and tokenizer together.
   They are the other keys, the list of tensors and the padding.

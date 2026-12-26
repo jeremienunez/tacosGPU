@@ -4,6 +4,13 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+# `cargo run -p tacosgpu-bench` stays the benchmark of the kernels; the other
+# program, `--bin pieces`, measures the cut of a text into pieces.
+default-run = "tacosgpu-bench"
 
 [dependencies]
 tacosgpu-core = { path = "../tacosgpu-core" }
+
+[features]
+# Measure with the smaller table of the classes of characters: see docs/TOKENIZER.md.
+tiny-character-table = ["tacosgpu-core/tiny-character-table"]

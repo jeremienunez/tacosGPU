@@ -1,26 +1,44 @@
 name: Reference runtime
 # llama.cpp is built and the 248 MB model fetched only when the reference
-# program, the prompts, the recorded outputs or these scripts change.
-# Keep both lists of paths identical.
+# programs, the prompts, the recorded outputs, the records of the tokenizer, the
+# tokenizer of the engine or these scripts change.
+# Keep both lists of paths identical: scripts/tests/test_workflow_paths.py holds them
+# against each other and against what the steps below run.
 on:
   push:
     branches: [main]
     paths:
       - reference/**
+      - crates/tacosgpu-core/src/tokenizer/**
+      - crates/tacosgpu-core/tests/pieces_campaign.rs
+      - crates/tacosgpu-core/tests/support/piece_record.rs
       - fixtures/bonsai-1.7b/prompts.json
       - fixtures/bonsai-1.7b/reference_outputs.tsv
+      - fixtures/bonsai-1.7b/token_ids.tsv
+      - fixtures/bonsai-1.7b/token_texts.json
+      - fixtures/tokenizer/**
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_runtime.sh
       - scripts/reference_*.py
+      - scripts/tokenizer_table.py
+      - scripts/vocabulary_file.py
       - .github/workflows/reference.yml
   pull_request:
     paths:
       - reference/**
+      - crates/tacosgpu-core/src/tokenizer/**
+      - crates/tacosgpu-core/tests/pieces_campaign.rs
+      - crates/tacosgpu-core/tests/support/piece_record.rs
       - fixtures/bonsai-1.7b/prompts.json
       - fixtures/bonsai-1.7b/reference_outputs.tsv
+      - fixtures/bonsai-1.7b/token_ids.tsv
+      - fixtures/bonsai-1.7b/token_texts.json
+      - fixtures/tokenizer/**
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_runtime.sh
       - scripts/reference_*.py
+      - scripts/tokenizer_table.py
+      - scripts/vocabulary_file.py
       - .github/workflows/reference.yml
   workflow_dispatch:
 permissions:
@@ -52,10 +70,11 @@ jobs:
         run: bash scripts/fetch_pinned_model.sh "$(dirname "$MODEL")"
       - name: Fetch the source of the reference runtime at the pinned revision
         run: bash scripts/fetch_reference_runtime.sh "$RUNNER_TEMP/llama"
-      - name: Build the reference program and the two upstream programs
+      - name: Build the two reference programs and the two upstream programs
         run: |
           cmake -S reference -B "$RUNNER_TEMP/build" -DLLAMA_SOURCE="$RUNNER_TEMP/llama"
-          cmake --build "$RUNNER_TEMP/build" --parallel 4 --target reference_run llama-tokenize llama-debug
+          cmake --build "$RUNNER_TEMP/build" --parallel 4 \
+            --target reference_run reference_pieces llama-tokenize llama-debug
       - name: The build left the pinned source as it was
         run: bash scripts/fetch_reference_runtime.sh "$RUNNER_TEMP/llama"
       - name: Run the reference runtime on the fixed prompts and compare with the recorded file
@@ -69,6 +88,43 @@ jobs:
           --check "$RUNNER_TEMP/reference_outputs.tsv" --exact --threads 1
       - name: The upstream programs agree with the reference program
         run: python3 scripts/reference_upstream.py "$RUNNER_TEMP/build" "$MODEL" "$RUNNER_TEMP/kept"
+      - name: The classes of characters are those of the pinned source
+        run: >-
+          python3 scripts/reference_classes.py --from "$RUNNER_TEMP/llama"
+          --check fixtures/tokenizer/character_classes.tsv
+      - name: The two tables of the engine are those of these classes
+        run: python3 scripts/tokenizer_table.py --check
+      - name: llama-tokenize gives the recorded tokens with the small vocabulary, read three ways
+        run: >-
+          python3 scripts/reference_tokens.py "$RUNNER_TEMP/build/bin/llama-tokenize"
+          --vocabulary fixtures/tokenizer/small_vocabulary.tsv --texts fixtures/tokenizer/small_texts.json
+          --check fixtures/tokenizer/small_tokens.tsv
+      - name: llama-tokenize gives the recorded tokens with the pinned model, read two ways
+        run: >-
+          python3 scripts/reference_tokens.py "$RUNNER_TEMP/build/bin/llama-tokenize" --model "$MODEL"
+          --texts fixtures/bonsai-1.7b/token_texts.json --prompts fixtures/bonsai-1.7b/prompts.json
+          --outputs fixtures/bonsai-1.7b/reference_outputs.tsv --check fixtures/bonsai-1.7b/token_ids.tsv
+      - name: The rules of the reference runtime cut the recorded texts where the record says
+        run: >-
+          python3 scripts/reference_pieces.py "$RUNNER_TEMP/build/reference_pieces"
+          --texts fixtures/tokenizer/piece_texts.json --check fixtures/tokenizer/piece_ends.tsv
+      - name: They cut the 133,481 texts of the campaign, and the ends are those that were pinned
+        run: |
+          mkdir "$RUNNER_TEMP/campaign"
+          python3 scripts/reference_campaign.py "$RUNNER_TEMP/build/reference_pieces" \
+            --texts fixtures/tokenizer/piece_texts.json --prompts fixtures/bonsai-1.7b/prompts.json \
+            --folder "$RUNNER_TEMP/campaign"
+      - name: D11 asked to run without the campaign must fail
+        run: "! cargo test --release --locked --offline -p tacosgpu-core --test pieces_campaign -- --ignored"
+      - name: D11, the engine on the campaign, with the standard table
+        run: >-
+          TACOSGPU_PIECE_CAMPAIGN="$RUNNER_TEMP/campaign"
+          cargo test --release --locked --offline -p tacosgpu-core --test pieces_campaign -- --ignored
+      - name: D11 with the tiny table
+        run: >-
+          TACOSGPU_PIECE_CAMPAIGN="$RUNNER_TEMP/campaign"
+          cargo test --release --locked --offline -p tacosgpu-core --features tiny-character-table
+          --test pieces_campaign -- --ignored
       - name: Keep what this runner computed
         if: always()
         uses: actions/upload-artifact@v7
