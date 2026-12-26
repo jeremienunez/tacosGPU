@@ -1,23 +1,16 @@
 # Active work item
 
-run_id: s2-block
+run_id: s2-tokenizer
 
-- Task: TG-005 / S2 — model and session, third slice: one token through one block, with the
-  product of a table through its view, and the output scores.
-- Scope: [01-scope.md](runs/s2-block/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s2-block/01-scope.check.md).
-- Implementation: [02-implementation.md](runs/s2-block/02-implementation.md), gate
-  [02-implementation.check.md](runs/s2-block/02-implementation.check.md).
-- Validation: [03-validation.md](runs/s2-block/03-validation.md), gate
-  [03-validation.check.md](runs/s2-block/03-validation.check.md).
-- Delivery: [04-delivery.md](runs/s2-block/04-delivery.md), gate
-  [04-delivery.check.md](runs/s2-block/04-delivery.check.md).
-- Branch `feature/tg-005-block`, cut from `main` at `3a43ec7`, merged into `main` as `c08c1ad`
-  through [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24).
-- Its review by the owner at `5a82d14`, four remarks of the third priority, was corrected
-  on `correction/tg-005-block/pr-24`, merged into the feature branch as `a738cf8`
-  through [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25).
-- Previous item: TG-005 second slice, run [s2-model-weights](runs/s2-model-weights/04-delivery.md),
+- Task: TG-005 / S2 — model and session, fourth slice: the tokenizer of the pinned file, from a
+  text to its tokens and from a token to its bytes.
+- Scope: [01-scope.md](runs/s2-tokenizer/01-scope.md).
+- Scope gate: [01-scope.check.md](runs/s2-tokenizer/01-scope.check.md).
+- Branch `feature/tg-005-tokenizer`, cut from `main` at `c08c1ad`. Not proposed yet.
+- Previous item: TG-005 third slice, run [s2-block](runs/s2-block/04-delivery.md),
+  merged into `main` as `c08c1ad` through [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24),
+  with its correction [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25).
+- Before it: TG-005 second slice, run [s2-model-weights](runs/s2-model-weights/04-delivery.md),
   merged into `main` as `3a43ec7` through [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22),
   with its correction [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23).
 - Before it: TG-005 first slice, run [s2-model-configuration](runs/s2-model-configuration/04-delivery.md),
