@@ -117,10 +117,13 @@ largest number of the machine (`SizeOverflow`). The largest count that it accept
 that number less the fixed part: 2,688 for the small model, 22,784 for the pinned one.
 A block never meets that refusal: rows of keys for that many tokens cannot exist.
 
-A position is any number that 32 bits hold. It need not be the count of the tokens seen
-before. Positions count only through their differences: the same tokens all moved by
-the same number of places give the same result, up to the last digits. B07 shows it on
-the real file.
+A position is any number that 32 bits hold: B03 takes a token through a block at the
+largest one. It need not be the count of the tokens seen before. Positions count only
+through their differences: the same tokens all moved by the same number of places give
+the same result, up to the last digits. B07 shows it on the real file.
+
+A state of zeros is a state like another, when the epsilon of the file is over zero:
+B03 holds what it gives.
 
 ## The scores of the output
 
@@ -183,11 +186,19 @@ queries on 2 heads of keys of 64 values, a feed-forward layer of 512, 5 tokens. 
 [record](../fixtures/block/README.md) holds:
 
 - the product of each of the 15 tables by a drawn row;
-- three products whose row is written word for word, made to tell the definition from
+- five products whose row is written word for word, made to tell the definition from
   other ways to add (next section);
 - three tokens, 4, 0 and 2, at the positions 0, 3 and 11, through the two blocks: after
   each of the six steps, a fingerprint of the state, of the key and of the value;
+- two more tokens in front of the first block, each seeing these three: one at the
+  largest position that 32 bits hold, 4,294,967,295, and one whose state is zeros;
 - the five scores of each of the three tokens, word for word;
+- the five scores of the row of token 0 as the table holds it, with no block between.
+  That row is small, so the epsilon of the output normalization weighs in it: with a
+  tenth of the epsilon, the test of the script sees its scores refused. The three
+  states after the blocks are large. When a deliberate fault gave the output
+  normalization of the crate an epsilon of 0.000001 for 0.00001, none of their scores
+  changed by one word;
 - the length of the working row for one, two and three visible tokens.
 
 No two results of the record hold the same values: the script refuses to write a record
@@ -199,16 +210,16 @@ through the exact check of that slice before it is recorded:
 - **A product** is computed again on whole numbers, without the arithmetic of the
   processor: each value must be that word. The check is new, because the one of the
   attention works on fractions and would take minutes for one block. The two are held
-  against each other on 778 short sums, and 208 more that both find out of range.
+  against each other on 779 short sums, and 209 more that both find out of range.
 - **An addition, a rotation, the shares and the mix of the attention** must be the word
   that exact arithmetic fixes, as in their slices.
 - **A normalization and a gated activation** are held within the distance that the
   [operators page](OPERATORS.md) states, not to the word: at most 2.725 steps away for 6 stated, and
-  2.133 for 5 stated.
+  2.152 for 5 stated.
 
 The Rust tests build the same file from the record and must find every line, word for
-word: B01 for the products, B03 for the six steps, B06 for the scores, B05 for the
-length of the working row.
+word: B01 for the products, B03 for the six steps and the two tokens at an edge, B06
+for the four rows of scores, B05 for the length of the working row.
 
 The test of the script puts a wrong value in each result of a step and in each product,
 gives a step the weights, the rows, the position or the state of another, alters each
@@ -222,10 +233,10 @@ python3 scripts/tests/test_model_block.py
 
 The script takes about 80 seconds under Python 3.9, and its test about two minutes.
 
-### Three rows that tell one way to add from another
+### Five rows that tell one way to add from another
 
 A drawn row gives nearly the same result however its products are added: a wrong order
-or a wrong rounding could pass. Three rows are made for the table of tokens of the small
+or a wrong rounding could pass. Five rows are made for the table of tokens of the small
 model, and each gives another word with another way to add:
 
 | Row | Told apart from |
@@ -233,9 +244,14 @@ model, and each gives another word with another way to add:
 | `order` | the products added from the last to the first, or two by two |
 | `sum` | the products added in a 32-bit sum |
 | `rounding` | products kept in 64 bits, or the values added first and multiplied once by the scale |
+| `lanes` | the products added in 2, 4, 8 or 16 sums kept apart, one column after the other, then the sums added |
+| `groups` | the products of each group of 128 weights added in a sum of their own, then the groups added |
 
-The script computes each other way and refuses to write a row that does not tell it
-apart. B01 must find the three results word for word.
+The last two are what a faster product would do: several values at once, or one group
+at a time. Such a product gives another word than the definition, and B01 says so.
+
+The script computes each other way, ten in all, and refuses to write a row that does not
+tell it apart. B01 must find the five results word for word.
 
 ## On the real file
 
@@ -298,8 +314,10 @@ token. A test of it belongs to the slice that chains the blocks in one call.
 - The Python check holds the normalization and the gated activation within their stated
   distance, not to the word. A result one step away from the right one would pass that
   check. The Rust test and the script must still give the same words.
-- The refusals of a block and of the scores are held by Rust tests alone: the Python
-  script computes what is accepted.
+- The refusals of a block and of the scores are held by Rust tests. The Python mirror
+  has two of them, held by its test: the refusals of a product, and a state of another
+  length, refused before its values are looked at. The script computes what is
+  accepted.
 - Nothing was measured on a phone or in a browser. The product multiplies one weight at
   a time: about 10 seconds for one token of the pinned model on one core of the
   development machine. Speed is TG-008.
