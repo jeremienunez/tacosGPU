@@ -1,7 +1,7 @@
 name: Real model import
 # The 248 MB model is fetched only when the reader, the memory accounting, the
-# configuration, the tests, the manifest or these scripts change. Keep both lists
-# of paths identical.
+# configuration, the weights, the tests, the manifest or these scripts change.
+# Keep both lists of paths identical.
 on:
   push:
     branches: [main]
@@ -13,7 +13,9 @@ on:
       - crates/tacosgpu-core/tests/model.rs
       - crates/tacosgpu-core/tests/model_memory.rs
       - crates/tacosgpu-core/tests/model_configuration.rs
+      - crates/tacosgpu-core/tests/model_weights.rs
       - crates/tacosgpu-core/tests/support/configuration_record.rs
+      - crates/tacosgpu-core/tests/support/weights_record.rs
       - fixtures/bonsai-1.7b/**
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_reader.sh
@@ -31,7 +33,9 @@ on:
       - crates/tacosgpu-core/tests/model.rs
       - crates/tacosgpu-core/tests/model_memory.rs
       - crates/tacosgpu-core/tests/model_configuration.rs
+      - crates/tacosgpu-core/tests/model_weights.rs
       - crates/tacosgpu-core/tests/support/configuration_record.rs
+      - crates/tacosgpu-core/tests/support/weights_record.rs
       - fixtures/bonsai-1.7b/**
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_reader.sh
@@ -96,3 +100,9 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_configuration -- --ignored
+      - name: V04 asked to run without the file must fail
+        run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_weights -- --ignored"
+      - name: V04 on the whole pinned file
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-core --test model_weights -- --ignored

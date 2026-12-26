@@ -11,8 +11,8 @@ file must hold for the engine to compute with it.
 | `shape`, `feed_forward`, `rms_epsilon`, `freq_base`, `scaling` | what was read |
 | `attention`, `positions` | the two plans, built from what was read |
 
-They are in [model/](../crates/tacosgpu-core/src/model/). Nothing here reads a weight: the views
-of the tables of a block, and the block itself, come with the next slice.
+They are in [model/](../crates/tacosgpu-core/src/model/). Nothing here reads a weight: the
+[weights](WEIGHTS.md) are read after the configuration, and keep it.
 
 ## In plain words
 

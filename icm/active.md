@@ -1,22 +1,27 @@
 # Active work item
 
-run_id: s2-model-configuration
+run_id: s2-model-weights
 
-- Task: TG-005 / S2 — model and session, first slice: the configuration of a dense Qwen3 model,
-  read from the directory of its file and checked against every tensor that it must hold.
-- Scope: [01-scope.md](runs/s2-model-configuration/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s2-model-configuration/01-scope.check.md).
-- Records: [implementation](runs/s2-model-configuration/02-implementation.md), [validation](runs/s2-model-configuration/03-validation.md),
-  [delivery](runs/s2-model-configuration/04-delivery.md).
-- Branch `feature/tg-005-model-configuration`, cut from `main` at `9c958b6`, proposed as
-  [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20). Not merged: merging is the owner's decision.
-- Owner's review of pull request 20, 2026-12-25: one P2 and three P3 in the Python
-  validation, corrected on `correction/tg-005-model-configuration/pr-20`, proposed as
-  [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21) into the feature branch.
-- Owner's review of #21, 2026-12-25: the script opened the manifest twice; corrected on
-  the same branch, in the same pull request. Not merged at this commit: the owner gave
-  his word for the merge. After it, the validations of pull request 20 run again.
-- Previous item: TG-004 third slice, run [s2-attention](runs/s2-attention/04-delivery.md),
+- Task: TG-005 / S2 — model and session, second slice: the weights of a dense Qwen3 file, given
+  as the views that the operators read, each checked once at reading.
+- Scope: [01-scope.md](runs/s2-model-weights/01-scope.md).
+- Scope gate: [01-scope.check.md](runs/s2-model-weights/01-scope.check.md).
+- Implementation: [02-implementation.md](runs/s2-model-weights/02-implementation.md), gate
+  [02-implementation.check.md](runs/s2-model-weights/02-implementation.check.md).
+- Validation: [03-validation.md](runs/s2-model-weights/03-validation.md), gate
+  [03-validation.check.md](runs/s2-model-weights/03-validation.check.md).
+- Delivery: [04-delivery.md](runs/s2-model-weights/04-delivery.md), gate
+  [04-delivery.check.md](runs/s2-model-weights/04-delivery.check.md).
+- Branch `feature/tg-005-model-weights`, cut from `main` at `0ca192e`, proposed as
+  [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22). Not merged.
+- Owner's review of #22, 2026-12-26: corrected on `correction/tg-005-model-weights/pr-22`,
+  proposed as [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into the feature branch. The owner reviewed #23 the
+  same day and gave his word for its merge once three things are done; they are. Not
+  merged at this commit.
+- Previous item: TG-005 first slice, run [s2-model-configuration](runs/s2-model-configuration/04-delivery.md),
+  merged into `main` as `0ca192e` through [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20),
+  with its correction [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21).
+- Before it: TG-004 third slice, run [s2-attention](runs/s2-attention/04-delivery.md),
   merged into `main` as `9c958b6` through [pull request 18](https://github.com/jeremienunez/tacosGPU/pull/18),
   with its correction [pull request 19](https://github.com/jeremienunez/tacosGPU/pull/19).
 - Before it: TG-004 second slice, run [s2-embedding-rope](runs/s2-embedding-rope/04-delivery.md),

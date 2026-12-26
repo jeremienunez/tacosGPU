@@ -1,0 +1,63 @@
+# What the views of the weights of the small model must hold: sizes and fingerprints.
+# Written by scripts/model_weights.py from small_manifest.tsv: do not edit by hand.
+# Lines and fields are described in fixtures/weights/README.md.
+file	bytes=192768	fnv:b59f14741d0b78c9
+payload	token_embd.weight	bytes:180:9e3779b9
+payload	output_norm.weight	draw:256:3c6ef372:c0000000:40000000
+payload	blk.0.attn_norm.weight	draw:256:daa66d2b:c0000000:40000000
+payload	blk.0.attn_q.weight	bytes:13824:78dde6e4
+payload	blk.0.attn_k.weight	bytes:4608:1715609d
+payload	blk.0.attn_v.weight	bytes:4608:b54cda56
+payload	blk.0.attn_q_norm.weight	draw:64:5384540f:c0000000:40000000
+payload	blk.0.attn_k_norm.weight	draw:64:f1bbcdc8:c0000000:40000000
+payload	blk.0.attn_output.weight	bytes:13824:8ff34781
+payload	blk.0.ffn_norm.weight	draw:256:2e2ac13a:c0000000:40000000
+payload	blk.0.ffn_gate.weight	bytes:18432:cc623af3
+payload	blk.0.ffn_up.weight	bytes:18432:6a99b4ac
+payload	blk.0.ffn_down.weight	bytes:18432:08d12e65
+payload	blk.1.attn_norm.weight	draw:256:a708a81e:c0000000:40000000
+payload	blk.1.attn_q.weight	bytes:13824:454021d7
+payload	blk.1.attn_k.weight	bytes:4608:e3779b90
+payload	blk.1.attn_v.weight	bytes:4608:81af1549
+payload	blk.1.attn_q_norm.weight	draw:64:1fe68f02:c0000000:40000000
+payload	blk.1.attn_k_norm.weight	draw:64:be1e08bb:c0000000:40000000
+payload	blk.1.attn_output.weight	bytes:13824:5c558274
+payload	blk.1.ffn_norm.weight	draw:256:fa8cfc2d:c0000000:40000000
+payload	blk.1.ffn_gate.weight	bytes:18432:98c475e6
+payload	blk.1.ffn_up.weight	bytes:18432:36fbef9f
+payload	blk.1.ffn_down.weight	bytes:18432:d5336958
+table	token_embd.weight	5	256	fnv:00c970f51df64725
+gains	output_norm.weight	256	fnv:9cf6fe96b05f4631
+gains	blk.0.attn_norm.weight	256	fnv:df843df294796a45
+table	blk.0.attn_q.weight	384	256	fnv:90f9f3706b52e325
+table	blk.0.attn_k.weight	128	256	fnv:7b0eb8e3fe15a325
+table	blk.0.attn_v.weight	128	256	fnv:d5391e6f9bfca325
+gains	blk.0.attn_q_norm.weight	64	fnv:7a7ee6e36a28a099
+gains	blk.0.attn_k_norm.weight	64	fnv:c4b0679778656433
+table	blk.0.attn_output.weight	256	384	fnv:66dbf58ab51ce325
+gains	blk.0.ffn_norm.weight	256	fnv:9a836f7732cd120d
+table	blk.0.ffn_gate.weight	512	256	fnv:e33b9fcc6aeee325
+table	blk.0.ffn_up.weight	512	256	fnv:7e259895fe8b2325
+table	blk.0.ffn_down.weight	256	512	fnv:5e62137481b22325
+gains	blk.1.attn_norm.weight	256	fnv:44960f0ae734057d
+table	blk.1.attn_q.weight	384	256	fnv:bab52d6ba1b2a325
+table	blk.1.attn_k.weight	128	256	fnv:72b183c732f1e325
+table	blk.1.attn_v.weight	128	256	fnv:e5ce3874555d6325
+gains	blk.1.attn_q_norm.weight	64	fnv:3ef5ebd041b1d049
+gains	blk.1.attn_k_norm.weight	64	fnv:796e321ebb5e6a25
+table	blk.1.attn_output.weight	256	384	fnv:134f690edab06325
+gains	blk.1.ffn_norm.weight	256	fnv:6de8c92ef39f8127
+table	blk.1.ffn_gate.weight	512	256	fnv:b980892597c8a325
+table	blk.1.ffn_up.weight	512	256	fnv:fc09c7c7daeb2325
+table	blk.1.ffn_down.weight	256	512	fnv:c15a33e18b3d2325
+lookup	token_embd.weight	4,0,2,2	fnv:f2c98a83aa1df325
+norm	output_norm.weight	draw:256:85ebca6b:bf800000:3f800000	fnv:628d6d440cc0bb64
+norm	blk.0.attn_norm.weight	draw:256:0bd794d6:bf800000:3f800000	fnv:8f2343b69704897f
+norm	blk.0.attn_q_norm.weight	draw:384:91c35f41:bf800000:3f800000	fnv:1b0cba803a087b4b
+norm	blk.0.attn_k_norm.weight	draw:128:17af29ac:bf800000:3f800000	fnv:3c68f9822212edc7
+norm	blk.0.ffn_norm.weight	draw:256:9d9af417:bf800000:3f800000	fnv:14b215de81102479
+norm	blk.1.attn_norm.weight	draw:256:2386be82:bf800000:3f800000	fnv:3441fbcbb384caf4
+norm	blk.1.attn_q_norm.weight	draw:384:a97288ed:bf800000:3f800000	fnv:0801c413063c1a97
+norm	blk.1.attn_k_norm.weight	draw:128:2f5e5358:bf800000:3f800000	fnv:7e33464a99f62b8c
+norm	blk.1.ffn_norm.weight	draw:256:b54a1dc3:bf800000:3f800000	fnv:55417721e5fdfa6b
+census	tables=15	gains=9	bytes=190644	blocks=10250

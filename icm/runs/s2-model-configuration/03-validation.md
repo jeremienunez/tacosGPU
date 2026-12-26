@@ -580,3 +580,22 @@ the script, through `Path.open`, the way by which the scripts open a manifest: a
 opening made another way would be counted as none, and the test requires exactly one.
 It does not show a file replaced by another program at a moment of its choice. The
 faults are one-time local runs on a copy.
+
+## After the merge of the correction, 2026-12-25
+
+[Pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21) was merged into the feature branch as `62140a2` at 21:39 UTC, on the
+owner's word. Its tree is the tree of `cb46898`, the head that had been checked. The
+validations of pull request 20 were run again on `62140a2`:
+
+| Check | Result |
+|---|---|
+| "Core correctness", push [51851862853](https://github.com/jeremienunez/tacosGPU/actions/runs/51851862853) and pull request [51851866793](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866793) | six jobs passed in each |
+| `test (ubuntu-24.04)` and `test (ubuntu-24.04-arm)`, Python 3.12.3 | 61 tests pass on each, R01 to R04 among them; both records are found again, 38 lines each, and the 11 lines of the memory figures; the tests of both scripts pass |
+| `wasm-test`, `minimum-rust` | 60 tests pass as `wasm32-wasip1` under Node.js and 61 with Rust 1.81.0, R01 to R04 among them |
+| `lint`, `wasm-check` | passed |
+| "Real model import", [51851866789](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866789) | R05, M08 and G01 pass on the real file on x86-64 and on native ARM64, each after failing when asked to run without it |
+| local, one run on one core at the lowest priority: the 41 commands of the section "Review of pull request 20" | all passed; the scripts find their 137, 268, 54, 11 and twice 38 lines under Python 3.9.25 and 3.12.16; 61 tests on x86-64 and with Rust 1.81.0, 60 as WASM32; R05, M08 and G01 pass on the real file and R05 fails without it |
+
+The owner merged the feature into `main` as `0ca192e` at 22:48 UTC. The tree of `main`
+is the tree of `62140a2`. "Core correctness" passed on it with its six jobs,
+[run 51859772440](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772440), and "Real model import" on both architectures, [run 51859772486](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772486).

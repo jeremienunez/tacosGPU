@@ -14,4 +14,8 @@
 //!   directory that it describes and writes the lines of a configuration.
 //!   `tests/configuration.rs` and `tests/model_configuration.rs` include it
 //!   by its path.
+//! - `weights_record`: reads the record of the weights of the small model,
+//!   builds its file with the payload of each tensor, and writes the lines
+//!   of the views of some weights. `tests/weights.rs` and
+//!   `tests/model_weights.rs` include it by its path.
 pub mod qwen3_directory;

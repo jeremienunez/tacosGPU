@@ -39,6 +39,8 @@ jobs:
           python3 scripts/model_configuration.py --manifest fixtures/configuration/small_manifest.tsv
           --check fixtures/configuration/small_model.tsv
       - run: python3 scripts/tests/test_model_configuration.py
+      - run: python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv
+      - run: python3 scripts/tests/test_model_weights.py
       - run: cargo test --workspace --locked --offline
       - run: cargo build --workspace --release --locked --offline
       - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary

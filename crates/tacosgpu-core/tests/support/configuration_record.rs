@@ -11,7 +11,7 @@
 pub mod directory;
 #[path = "operator_fixture.rs"]
 #[allow(dead_code)]
-mod words;
+pub mod words;
 
 use directory::{f32_value, text, texts, u32_value, Directory, Tensor, F32_ID, Q1_ID};
 use std::collections::BTreeSet;

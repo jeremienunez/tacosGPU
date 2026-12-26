@@ -8,6 +8,126 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 second slice: review of pull request 23
+
+- **Where** — [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23), the same branch
+  `correction/tg-005-model-weights/pr-22`, commits `8b13c68` to `6c25fec` and the
+  records. Not merged at this commit: the owner gave his word for the merge, with the
+  points below to do before it.
+- **Why** — the owner reviewed #23 at `9276f5c`. The case of `--check` for the pinned
+  model gave the committed record to the script and then looked at another path: it held
+  nothing about the record that is checked. The largest count of tokens that I gave,
+  2^55 − 1, holds for one embedding width. The description lacked the commit that it
+  corrects.
+- **Done as written** — `8b13c68`: the case is `(BONSAI, "--check", record,
+  RECORD.read_bytes())`, a copy of the record that must keep its bytes. `6c25fec`:
+  `for an embedding width of 256`; a width of 128 lets 2^56 − 1 tokens through. The
+  description of #23 starts with: fixes the memory exhaustion introduced in `e304017`,
+  reviewed in #22 at `fe5b72e`.
+- **Of the same kind** — `71d5f95`, in a commit of its own: the check against a manifest
+  far too long gave the committed record too; it checks the copy and requires its bytes.
+- **Evidence** — "Core correctness" [51942567934](https://github.com/jeremienunez/tacosGPU/actions/runs/51942567934) and [51942572420](https://github.com/jeremienunez/tacosGPU/actions/runs/51942572420) on `6c25fec`, six
+  jobs each; the test under Python 3.9.25, 3.12.16 and, in CI, 3.12.3. Two deliberate
+  faults, a refused check that empties its record: reported by the case of the review;
+  with the test as it was, they emptied the committed record of the copy.
+  [Validation record](icm/runs/s2-model-weights/03-validation.md), section "Review of pull request 23".
+- **No change** — to the script, the crate, the scenarios, the workflows or the fixtures.
+- **Next** — merge #23 into the feature branch on the owner's word, then run the
+  validations of #22 again there.
+
+## 2026-12-26 — TG-005 second slice, review of pull request 22: a ceiling for the Python script
+
+- **Where** — branch `correction/tg-005-model-weights/pr-22`, cut from the feature
+  branch at `fe5b72e`, commits `e351646` to `7c4ee4b` and the records;
+  [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23) into `feature/tg-005-model-weights`. Not merged.
+- **The review** — the owner's, on #22 at `fe5b72e`: `scripts/model_weights.py --manifest`,
+  written in `e304017`, took any manifest that the configuration accepts, and the
+  manifest of the pinned model made the script draw weights until the memory was
+  exhausted. Reproduced first, with 48 MiB: `MemoryError` after 27 to 50 seconds.
+- **Corrected as written** — the script counts the values of the tensors and refuses a
+  model of more than 2,000,000 before anything of its file is asked for:
+  `model exceeds oracle limit of 2000000 values`, and no record is written. The pinned
+  model holds 1,720,028,160 values and is refused in about a second; the small model
+  holds 1,313,536 and its record is found again.
+- **Tests first** — alone in `e351646`, 9 problems in [run 51935591578](https://github.com/jeremienunez/tacosGPU/actions/runs/51935591578) on both
+  runners. They hold the two counts, the refusal before the file is started, a model of
+  exactly 2,000,000 values recorded whole, 128 values less and more, the ceiling moved
+  to one value under a model, and no record written or overwritten.
+- **Of the same kind** — in a commit of its own: a manifest of 10^15 tokens, and of the
+  most tokens that the configuration lets through for an embedding width of 256,
+  2^55 − 1, refused the same way with 48 MiB.
+- **Evidence** — "Core correctness" [51937247977](https://github.com/jeremienunez/tacosGPU/actions/runs/51937247977) and [51937254079](https://github.com/jeremienunez/tacosGPU/actions/runs/51937254079) on `7c4ee4b`, six
+  jobs each; the test under Python 3.9.25, 3.12.16 and, in CI, 3.12.3. 17 deliberate
+  faults in the script, each caught; the first one showed a fault of my test, corrected
+  in `7c4ee4b`. [Validation record](icm/runs/s2-model-weights/03-validation.md), section "Review of pull request 22".
+- **No change** — to the crate, the scenarios, the workflows or the fixtures.
+- **The owner's** — the ceiling counts values, not bytes: a model at the ceiling took up
+  to 74 MiB, measured once, and with less memory the script still ends on the memory
+  error of Python. Merging #23 into the feature branch.
+- **Next** — on the owner's word, merge #23 into the feature branch and run the
+  validations of #22 again there.
+
+## 2026-12-26 — TG-005 second slice: the weights of a model, as views
+
+- **Where** — branch `feature/tg-005-model-weights`, commits `5a02c96` to `78eecb4` and
+  the records; [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22). Not merged.
+- **What** — `ModelWeights::read` reads the configuration of a file, then gives each of
+  its tables and gains as a view: a table as the `Q1Matrix` that the lookup of tokens
+  takes, gains as `Gains`, written into a row of the caller. `block(N)` gives the 7
+  tables and the 4 gains of a block, each under the name of what it does. Nothing is
+  copied. [Weights page](docs/WEIGHTS.md).
+- **Checked once, at reading** — every payload whole in the bytes given, then every
+  scale and every gain a finite number. Refusals in this order: those of the
+  configuration, `TensorTruncated`, `TensorNotFinite`; the last two name the first
+  tensor at fault in the order in which a block uses its weights.
+- **Second writing** — `scripts/weights_file.py` writes the file of the small model, one
+  seed per tensor; `scripts/model_weights.py` reads it back with the independent reader
+  and writes [the record](fixtures/weights/README.md), 60 lines. The small file is not committed.
+- **Evidence** — V01 to V03 on x86-64, native ARM64, WASM32 and Rust 1.81: "Core
+  correctness" [51868781586](https://github.com/jeremienunez/tacosGPU/actions/runs/51868781586) and [51868867030](https://github.com/jeremienunez/tacosGPU/actions/runs/51868867030), six jobs each. V04 on the real file on
+  both architectures: "Real model import" [51868866991](https://github.com/jeremienunez/tacosGPU/actions/runs/51868866991): 197 tables and 113 gains, every
+  weight and every gain with the checksum of the reference manifest. One local run of 52
+  commands, the Python ones under Python 3.9.25 and 3.12.16. 39 deliberate faults in the
+  Rust code and 42 in the script, each caught. [Validation record](icm/runs/s2-model-weights/03-validation.md).
+- **Found by the faults** — two controls that no file could reach. The bound of `block`
+  is removed; the length check of the view built inside the crate is kept, with the
+  first unit test of the core.
+- **Measured once** — on the pinned file, on the development machine: 61 ms to read the
+  weights, 0.2 ms to ask for the 28 blocks, 32 ms with a second walk of the scales.
+- **The owner's** — two slices where the TODO had one; finite but unlikely values
+  accepted; gains written into a row that is not yet in the memory plan; a unit test in
+  the core; the decisions of the [scope gate](icm/runs/s2-model-weights/01-scope.check.md).
+- **Limits** — no table is multiplied through its view; one real file; the Python check
+  of the normalization is a distance; no device, no browser.
+- **Next** — once pull request 22 is merged, cut `feature/tg-005-block` from `main` and
+  scope the third slice of TG-005: one block on one token, with the product of a table
+  through its view and a second writing of that product in Python.
+
+## 2026-12-25 — TG-005 first slice merged
+
+- **Merged** — [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21), the correction of the owner's two reviews,
+  into `feature/tg-005-model-configuration` as `62140a2`, on the owner's word; then
+  [pull request 20](https://github.com/jeremienunez/tacosGPU/pull/20) (#20) into `main` as `0ca192e`, by the owner.
+- **Between the two** — the validations of pull request 20 were run again on `62140a2`:
+  "Core correctness" [51851862853](https://github.com/jeremienunez/tacosGPU/actions/runs/51851862853) and [51851866793](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866793), six jobs each, "Real model import"
+  [51851866789](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866789), and one full local run of 41 commands, the Python ones under Python 3.9.25
+  and 3.12.16, all passed. R01 to R04 pass on x86-64, on native ARM64, as WASM32 and with
+  Rust 1.81; R05, M08 and G01 on the real file on both architectures; both records are
+  found again on both Linux runners, 38 lines each.
+- **On `main`** — "Core correctness" [51859772440](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772440), six jobs passed, and "Real model import"
+  [51859772486](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772486). The tree is the tree that was validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its first slice is merged: the configuration of a model, read from the
+  directory of its file. No weight is read by it.
+- **Still the owner's** — the value of 256 for the limit of the script; what a manifest
+  states that no script reads; two merged tools outside the slice,
+  `scripts/model_reference.py` and `scripts/reference_outputs.py`, that look at a file
+  more than once. The decisions listed in pull requests 20 and 21 stay as delivered.
+- **Next** — scope the second slice of TG-005 on `feature/tg-005-model-weights`: the
+  weights of the file, as the views that the operators read. The block on one token
+  follows.
+
 ## 2026-12-25 — TG-005 first slice: review of pull request 21
 
 - **Where** — [pull request 21](https://github.com/jeremienunez/tacosGPU/pull/21) (#21), the same branch

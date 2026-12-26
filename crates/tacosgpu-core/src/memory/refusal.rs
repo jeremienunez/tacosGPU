@@ -1,8 +1,10 @@
 //! Every reason a model gives no figure and no configuration.
 
-/// Why no figure, or no configuration, is given for a model, or for a requested
-/// context. The memory plan gives the first six. The configuration gives every
-/// one but `ContextOutOfRange`: it is asked for no context.
+/// Why no figure, no configuration, or no weight is given for a model, or for
+/// a requested context. The memory plan gives the first six. The configuration
+/// gives every one but `ContextOutOfRange`, which it is not asked, and the
+/// last two, which are about payloads. The weights give those of the
+/// configuration, then the last two.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModelRefusal {
     /// `general.architecture` is absent, is not text, or is not `qwen3`.
@@ -36,6 +38,11 @@ pub enum ModelRefusal {
     /// A tensor that the engine does not read. `tensor` is its place among
     /// the tensors of the file, from 0.
     UnknownTensor { tensor: usize },
+    /// The bytes given end before the payload of this tensor does.
+    TensorTruncated { block: Option<usize>, tensor: &'static str },
+    /// A scale of this table, or one of these gains, is infinite or is not a
+    /// number.
+    TensorNotFinite { block: Option<usize>, tensor: &'static str },
 }
 
 impl core::fmt::Display for ModelRefusal {
