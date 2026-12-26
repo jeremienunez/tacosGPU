@@ -20,13 +20,13 @@ impl BlockWeights<'_> {
     /// Refused before anything is written, the lengths first: a state that
     /// is not as wide as the model, no row of keys, keys that are not whole
     /// rows, values that are not as many as the keys, or a working row that
-    /// is too short (`InvalidLength`), or whose needed length the machine
-    /// cannot hold (`SizeOverflow`); then an infinite or NaN value in the
+    /// is too short (`InvalidLength`); then an infinite or NaN value in the
     /// state, or in a row of keys or of values before the last
     /// (`NonFiniteInput`). The last row of keys and of values may hold
-    /// anything. On `NonFiniteOutput` a result has left the 32-bit range;
-    /// the state, the last row of keys and of values and the working row
-    /// may be partly written: discard them.
+    /// anything. The count of the working row cannot overflow here: rows of
+    /// keys for that many tokens cannot exist. On `NonFiniteOutput` a result
+    /// has left the 32-bit range; the state, the last row of keys and of
+    /// values and the working row may be partly written: discard them.
     pub fn advance(
         &self,
         position: u32,
