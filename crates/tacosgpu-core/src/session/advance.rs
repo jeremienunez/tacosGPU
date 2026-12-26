@@ -17,9 +17,10 @@ impl ModelWeights<'_, '_> {
     /// read, and what it holds on the way out means nothing.
     ///
     /// Refused before anything is written, in this order: a cache that was
-    /// cut for a model of other sizes, a state that is not as wide as the
-    /// model, or a working row that is too short (`InvalidLength`); a cache
-    /// that is full (`ContextFull`, with its context); a token that is not
+    /// cut for a model of other sizes or for a longer context than these
+    /// weights were trained for, a state that is not as wide as the model,
+    /// or a working row that is too short (`InvalidLength`); a cache that
+    /// is full (`ContextFull`, with its context); a token that is not
     /// in the vocabulary (`RowOutOfRange`). For a full cache the working row
     /// is the one of its context: a caller that lends that row once is told
     /// that the cache is full, not that the row is short.
@@ -41,6 +42,7 @@ impl ModelWeights<'_, '_> {
         // A cache never holds more tokens than its context: no count wraps.
         let visible = if held < context { held + 1 } else { context };
         if !cache.fits(shape.blocks, configuration.attention().key_len())
+            || context > shape.trained_context
             || state.len() != shape.embedding
             || working.len() < configuration.block_working_len(visible)?
         {
