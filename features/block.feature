@@ -34,6 +34,8 @@ Fonctionnalité: Un token dans un bloc, et les scores de sortie
     Et les mêmes mots sortent quand la rangée de travail et la place du token ne contenaient aucun nombre
     Et les clés et les valeurs des tokens précédents restent intactes
     Et un quatrième token à la plus grande position que 32 bits tiennent, puis un état de zéros, ont devant le premier bloc les empreintes relevées
+    Et le deuxième token, à la même position et depuis le même état mais sans voir le premier, sort du premier bloc avec un autre état, celui que le script a relevé pour lui seul, et avec la même clé et la même valeur
+    Et aux positions 16 777 216 et 16 777 217, qu'un nombre flottant à 32 bits ne sépare plus, le bloc donne les mêmes mots, et d'autres à la position d'avant comme à celle d'après
 
   @implemented @bdd_b04_block_refused
   Scénario: Un bloc refuse les longueurs fautives, puis les valeurs fautives
@@ -73,5 +75,5 @@ Fonctionnalité: Un token dans un bloc, et les scores de sortie
     Alors la rangée de chaque token dans la table des tokens a, mot pour mot, l'empreinte relevée
     Et chaque valeur relevée de son état après le bloc, une sur 32, est à moins d'un dix-millième de la nôtre
     Et la taille de son état est à moins de deux dix-millièmes de la taille relevée
-    Et les mêmes tokens, tous une position plus loin, restent à ces distances : seuls les écarts entre positions comptent
+    Et les mêmes tokens, tous une position plus loin, restent à ces mêmes distances des valeurs relevées
     Et les mêmes tokens, deux fois plus espacés, s'écartent de plus de mille fois ces distances

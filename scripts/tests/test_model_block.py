@@ -6,7 +6,8 @@ table on whole numbers, held first against the check on fractions of the attenti
 each of the eighteen results of one step of a block, and the scores. Other cases give a
 step the weights, the rows or the position of another, replace the sum of products by
 another way to add, alter the record, and give the script the manifest of the pinned
-model with little memory.
+model with little memory. One token is taken through a block with and without the rows
+of the token before it: two states, each the one of the record.
 """
 import os
 import subprocess
@@ -29,8 +30,9 @@ import block_whole  # noqa: E402
 import model_block  # noqa: E402
 import model_configuration  # noqa: E402
 import model_weights  # noqa: E402
+import position_mirror  # noqa: E402
 from model_memory import read_lines  # noqa: E402
-from operator_float32 import bits, from_bits, uniform  # noqa: E402
+from operator_float32 import bits, fingerprint, from_bits, uniform  # noqa: E402
 from operator_mirror import Refused  # noqa: E402
 
 FIXTURES = SCRIPTS.parent / "fixtures"
@@ -210,7 +212,8 @@ def way_cases():
     """Each other way to add, on sums short enough to be made by hand. What is written
     here is what each way must give: a way that added by groups of another size, or in
     another count of sums kept apart, would still differ from the definition on the
-    written rows, and would not be the way that docs/BLOCK.md names."""
+    written rows, and would not be the way that docs/BLOCK.md names. Nor may one way
+    pass for another, or for the definition."""
     far, near, step = block_orders.FAR, block_orders.NEAR, block_orders.STEP_OVER_ONE
     ones, steps = [1.0] * 256, [step] * 256
     kept_apart = dict(zip((2, 4, 8, 16), block_orders.LANES))
@@ -231,22 +234,37 @@ def way_cases():
         # In order the first small value is lost and the second stays; from the last, or
         # two by two, both are lost.
         (ones, apart(2), 1.0, {block_orders.reverse: 0.0, block_orders.pairs: 0.0}),
+        # Large, minus large, small: from the last the small value is lost; two by two
+        # the large ones cancel first and it stays. Review of pull request 24: before
+        # this sum, each of the two ways passed for the other.
+        (ones, row({0: far, 1: -far, 2: 1.0}), 1.0, {block_orders.reverse: 0.0, block_orders.pairs: 1.0}),
         # 2^30 + 1 has 31 digits: a 32-bit sum loses the 1.
         (ones, row({0: near, 1: 1.0, 2: -near}), 1.0, {block_orders.narrow_sum: 0.0}),
         # (1 + 2^-23)^2 - (1 + 2^-23): rounded to 32 bits, the product loses its 2^-46.
+        # A sum for each group adds rounded products, as the definition does.
         (steps, row({0: step, 1: -1.0}), one_step_under,
-         {block_orders.wide_products: kept, block_orders.factored: kept}),
+         {block_orders.wide_products: kept, block_orders.factored: kept, block_orders.by_groups: one_step_under}),
         # A group is 128 weights. 64 columns further is the same group: as in order.
         (ones, row({0: 1.0, 64: far, 65: -far, 66: 1.0}), 1.0,
          {block_orders.factored: 1.0, block_orders.by_groups: 1.0}),
-        # 128 columns further is the next group: its sum keeps the small value.
+        # 128 columns further is the next group: its sum keeps the small value. Products
+        # kept in 64 bits are still added in order, and lose it.
         (ones, row({0: 1.0, 128: far, 129: -far, 130: 1.0}), 1.0,
-         {block_orders.factored: 2.0, block_orders.by_groups: 2.0}),
+         {block_orders.factored: 2.0, block_orders.by_groups: 2.0, block_orders.wide_products: 1.0}),
     ]
     # Sums kept apart keep both small values when the two large ones fall in the same
     # sum: when the count of sums divides the gap. Counts and gaps are powers of two.
     cases += [(ones, apart(gap), 1.0, {way: 2.0 if count <= gap else 1.0 for count, way in kept_apart.items()})
               for gap in (2, 4, 8, 16)]
+    # No way passes for another: each gives, on one sum at least, another word than the
+    # one written for the other. Before the review of pull request 24, four did.
+    ways = sorted({way for *_, expected in cases for way in expected}, key=lambda way: way.__name__)
+    assert len(ways) == 10
+    for way in ways:
+        for other in ways + [attention_mirror.dot]:
+            if other is not way and all(word(other(weights, values)) == word(expected[way])
+                                        for weights, values, _, expected in cases if way in expected):
+                problems.append(f"{other.__name__} passes every sum made by hand for {way.__name__}")
     held = 0
     for weights, values, defined, expected in cases:
         must("the definition, on a sum made by hand", word(attention_mirror.dot(weights, values)), word(defined))
@@ -459,19 +477,95 @@ def script_cases(views, figures, blocks, power, slower):
     return 6
 
 
+def history_cases(views, figures):
+    """What a token sees of those before it, on the second token of the text in front of
+    block 0: the same weights, token, position and state, once with the rows that the
+    first token left and once with none. The two states differ. Each is the one of the
+    committed record, which the Rust test of B03 builds with the engine, and the state of
+    the token alone follows from what it hears: its own value. Then what `distinct`
+    holds of it, and what it does not. Review of pull request 24."""
+    (_, cols), weights = views[model_block.TOKENS_TABLE]
+    own = {short: views[f"blk.0.{short}.weight"] for short in model_block.IN_A_BLOCK}
+    recorded = [line for line in RECORDED.splitlines() if not line.startswith("#")]
+    assert "text\ttokens=4,0,2\tpositions=0,3,11" in recorded
+
+    def words(values):
+        return [bits(value) for value in values]
+
+    def row(token):
+        return weights[token * cols:(token + 1) * cols]
+
+    def with_state(start, state):
+        """The record, with another state in the line that starts so."""
+        (place, line), = [(place, line) for place, line in enumerate(recorded) if line.startswith(start + "\t")]
+        fields = [f"state=fnv:{fingerprint(state):016x}" if field.startswith("state=") else field
+                  for field in line.split("\t")]
+        return place + 1, recorded[:place] + ["\t".join(fields)] + recorded[place + 1:]
+
+    first = block_mirror.step(own, figures, 0, row(4), [], [])
+    seeing = block_mirror.step(own, figures, 3, row(0), first.key_turned, first.value)
+    alone = block_mirror.step(own, figures, 3, row(0), [], [])
+    if words(seeing.state) == words(alone.state):
+        problems.append("the second token leaves block 0 with the same state whether it sees the first or not")
+    # What it leaves for the tokens after it does not depend on what it saw.
+    if (words(seeing.key_turned), words(seeing.value)) != (words(alone.key_turned), words(alone.value)):
+        problems.append("the key or the value of the second token depends on the rows that it sees")
+    second, lone = "step\tblock=0\ttoken=0\tposition=3\tvisible=2", "alone\tblock=0\ttoken=0\tposition=3\tvisible=1"
+    for what, line in (("seeing the first", second + model_block.prints(seeing)),
+                       ("alone", f"{lone}\tstate=fnv:{fingerprint(alone.state):016x}")):
+        if line not in recorded:
+            problems.append(f"the second token {what}: the committed record has no line `{line}`")
+    # By hand: a token that sees none has one share, 1, so each head hears the value of
+    # its group of keys, word for word. Seeing the first token, it hears something else.
+    heads = figures.heads
+    group = heads.heads // heads.kv_heads
+    own_value = [alone.value[head // group * heads.head + place] for head in range(heads.heads) for place in range(heads.head)]
+    if words(alone.mixed) != words(own_value):
+        problems.append("a token that sees none does not hear its own value, word for word")
+    if words(seeing.mixed) == words(own_value):
+        problems.append("the second token hears its own value only, though it sees the first")
+    # `distinct` refuses the record of a second token that saw nothing: the `alone` line
+    # holds that state already.
+    _, forgot = with_state(second, alone.state)
+    must("a record whose second token saw nothing of the first", answer(model_block.distinct, forgot),
+         PREFIX + "two results hold the same values")
+    # It sees nothing else of what a token saw: the third token seeing the first only is
+    # a record of distinct results. The comparison with the committed record refuses it.
+    partly = block_mirror.step(own, figures, 11, row(2), first.key_turned, first.value)
+    number, short = with_state("step\tblock=0\ttoken=2\tposition=11\tvisible=3", partly.state)
+    if short == recorded:
+        problems.append("the third token leaves block 0 with the same state whether it sees one token or two")
+    if answer(model_block.distinct, short) is not None:
+        problems.append("a record whose third token saw the first only is refused as not distinct: the page says that it is not")
+    must_start("a record whose third token saw the first only, against the committed record",
+               model_weights.problem(short, recorded), f"line {number} differs: ")
+
+    # A position becomes a 32-bit float before its angles: 2^24 and 2^24 + 1 are the
+    # same float and share a table; one place before and one after have their own.
+    def table(position):
+        return words(position_mirror.table(figures.rotary, position))
+
+    limit = 1 << 24
+    if not (table(limit) == table(limit + 1) != table(limit + 2) and table(limit - 1) != table(limit)):
+        problems.append("the tables of the positions around 2^24 are not shared as docs/POSITIONS.md says")
+    return 2, 2
+
+
 def record_cases(work, fresh):
     """The record: written byte for byte, each line held, read once and never written
     by a check."""
     recorded = [line for line in RECORDED.splitlines() if not line.startswith("#")]
-    assert fresh == recorded and len(recorded) == 37
+    assert fresh == recorded
+    if len(recorded) != 38:
+        problems.append(f"the record holds {len(recorded)} lines, not 38")
     assert recorded[0] == read_lines(WEIGHTS_RECORD)[3], "the file is the one of the record of the weights"
     for number, line in enumerate(recorded, start=1):
         other = [line + "0" if theirs is line else theirs for theirs in recorded]
         found = model_weights.problem(recorded, other)
         if not (found and found.startswith(f"line {number} differs: ")):
             problems.append(f"line {number} altered: {found}")
-    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "36 lines, computed 37")
-    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "38 lines, computed 37")
+    must("a record one line short", model_weights.problem(recorded, recorded[:-1]), "37 lines, computed 38")
+    must("a record one line longer", model_weights.problem(recorded, recorded + recorded[-1:]), "39 lines, computed 38")
 
     # The command, with the lines already computed: a check compares and writes nothing.
     record, real_lines, real_arguments = work / "record.tsv", model_block.lines, sys.argv
@@ -481,7 +575,7 @@ def record_cases(work, fresh):
     try:
         for what, text, expected in (("the record", RECORDED, None),
                                      ("a record altered in its last line", RECORDED[:-1] + "0\n",
-                                      f"{PREFIX}{record}: line 37 differs: ")):
+                                      f"{PREFIX}{record}: line 38 differs: ")):
             record.write_text(text, encoding="utf-8")
             sys.argv = ["model_block.py", "--check", str(record)]
             with redirect_stdout(StringIO()):
@@ -566,11 +660,14 @@ with TemporaryDirectory() as temporary:
     assert (figures.width, figures.feed_forward, blocks, figures.heads[:3]) == (256, 512, 2, (6, 2, 64))
     counts += [order_cases(views), step_cases(figures, power, slower),
                script_cases(views, figures, blocks, power, slower)]
+    history = history_cases(views, figures)
     ceiling_case()
 
     # The whole script, once: it writes the committed record again, byte for byte.
     written = run("--write", work / "written.tsv")
-    assert written.returncode == 0 and written.stdout == f"Block of the small model written: 37 lines. {DISTANCES}\n", written
+    assert written.returncode == 0, written
+    must("what the script says once the record is written", written.stdout,
+         f"Block of the small model written: 38 lines. {DISTANCES}\n")
     if (work / "written.tsv").read_bytes() != RECORD.read_bytes():
         problems.append("the script does not write the committed record")
     fresh = [line for line in (work / "written.tsv").read_text(encoding="utf-8").splitlines() if not line.startswith("#")]
@@ -585,6 +682,9 @@ print(f"model_block.py: the record written again byte for byte; {counts[0][0]} s
       f"check of its operation, {counts[3][1]} operations whose mirror passes one step away and not at "
       f"twice the value, {counts[3][2]} steps made with the weights, rows, position or state of another "
       f"refused, {counts[3][3]} wrong scores refused; "
-      f"{counts[4]} wrong answers of the mirror give no record; {counts[5][0]} altered records refused, "
+      f"{counts[4]} wrong answers of the mirror give no record; the second token leaves a block with "
+      f"{history[0]} states, with and without the first, each as recorded, and of {history[1]} records where a "
+      f"token saw too little the one where it saw nothing is refused as not distinct; "
+      f"{counts[5][0]} altered records refused, "
       f"{counts[5][1]} checks write nothing, the record opened once, {counts[5][2]} commands refused at once; the manifest of the "
       f"pinned model refused under {PINNED_LIMIT} MiB.")

@@ -26,6 +26,8 @@ const NO_NUMBER: [f32; 3] = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY];
 const HALF: u16 = 0x3800;
 const ONE: u16 = 0x3c00;
 const TWO: u16 = 0x4000;
+/// The first position that a 32-bit float does not tell from the next one.
+const SHARED_FROM: u32 = 1 << 24;
 /// What a case changes in a step, and the value that a case replaces in it.
 type Alter = fn(&mut Step);
 type Place = fn(&mut Step) -> &mut f32;
@@ -362,6 +364,35 @@ fn bdd_b03_tokens_through_blocks() {
         let edges = edge_lines(weights);
         assert_eq!(edges, recorded("edge"));
         assert!(edges[0].contains("\tposition=4294967295\t") && edges.len() == 2);
+
+        // Et le deuxième token, à la même position et depuis le même état mais sans voir le premier, sort du premier bloc avec un autre état, celui que le script a relevé pour lui seul, et avec la même clé et la même valeur
+        let block = weights.block(0).expect("the first block");
+        let row = weights.configuration().attention().key_len();
+        let mut seeing = Step::second_token(weights);
+        let mut alone = seeing.clone();
+        // Only the rows of the first token go: the token keeps its own place.
+        (alone.keys, alone.values) = (alone.keys.split_off(row), alone.values.split_off(row));
+        assert_eq!((seeing.advance(&block), alone.advance(&block)), (Ok(()), Ok(())));
+        assert_ne!(bits(&seeing.state), bits(&alone.state));
+        let state_of = |step: &Step| format!("\tstate=fnv:{:016x}", fingerprint(&step.state));
+        let second =
+            format!("step\tblock=0\ttoken=0\tposition=3\tvisible=2{}\t", state_of(&seeing));
+        assert!(lines[2].starts_with(&second), "{}", lines[2]);
+        let lone = format!("alone\tblock=0\ttoken=0\tposition=3\tvisible=1{}", state_of(&alone));
+        assert_eq!(vec![lone], recorded("alone"));
+        assert_eq!(bits(&seeing.keys[row..]), bits(&alone.keys));
+        assert_eq!(bits(&seeing.values[row..]), bits(&alone.values));
+
+        // Et aux positions 16 777 216 et 16 777 217, qu'un nombre flottant à 32 bits ne sépare plus, le bloc donne les mêmes mots, et d'autres à la position d'avant comme à celle d'après
+        let at = |position: u32| {
+            let mut step = Step::second_token(weights);
+            step.position = position;
+            assert_eq!(step.advance(&block), Ok(()));
+            step.words()
+        };
+        assert_eq!(at(SHARED_FROM), at(SHARED_FROM + 1));
+        assert_ne!(at(SHARED_FROM - 1), at(SHARED_FROM));
+        assert_ne!(at(SHARED_FROM + 1), at(SHARED_FROM + 2));
     });
 }
 

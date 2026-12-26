@@ -8,6 +8,51 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 third slice: review of pull request 24
+
+- **Where** — branch `correction/tg-005-block/pr-24`, cut from `feature/tg-005-block` at
+  `5a82d14`, commits `ce4910c` to `5151e47` and the records; [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25)
+  into the feature branch. Not merged.
+- **Review** — the owner reviewed [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) at `5a82d14`: every check
+  passed, no blocking fault, four remarks of the third priority. He asked that the
+  whole of the validation not be replayed for them.
+- **Positions** — the page said that positions count only through their differences, and
+  that B07 shows it. B07 shows one move of one place, for 12 tokens, within its two
+  distances: the page, the scenario and the test now say that and no more. A position
+  becomes a 32-bit float, so 16,777,216 and 16,777,217 share a table: B03 now holds that
+  a block gives the same words at both. Sentence of `97e8c4a`, step of `7ca6fa3`.
+- **Paths** — `scripts/tests/test_block_reference.py` and `scripts/model_weights.py`
+  join both lists of paths of the workflow of the real model, as the review writes
+  them: a change limited to one of them did not start it. Step of `2c377ec`. A new test,
+  `scripts/tests/test_workflow_paths.py`, in the core workflow, holds the two lists
+  against each other and against what the steps run.
+- **What a token sees** — the script of `e67878e` said that it refuses a record where a
+  token saw nothing of those before it, and did not. Its record gains one line, 38 in
+  all: the second token through block 0 with no token before it. A record where it saw
+  nothing of the first now holds one state twice, and is refused. B03 builds that line
+  with the engine, wants another state than with the first token, and the same key and
+  value. The test of the script holds both states, the one of the token alone by hand
+  too, and shows what the refusal does not see: a third token that saw the first only.
+- **Ways to add** — the sum of the review, large, minus large, small, tells `reverse`
+  from `pairs`. Of the same kind: `wide_products` and `by_groups` each passed for
+  `factored`; 29 sums made by hand now, and for each of the ten ways no other way and
+  not the definition gives every word written for it. Sums of `0fd4d2d`.
+- **Checks** — tests first, failing locally before the corrections: 4 problems for the
+  paths, 7 for the script, B03 on the missing line. After them, once, on two cores:
+  formatting, Clippy, the tests of the workspace with Rust 1.95 and 1.81, B07 on the
+  pinned file, the script and its test under Python 3.9.25 and 3.12.16. Runs
+  [51975294800](https://github.com/jeremienunez/tacosGPU/actions/runs/51975294800) and [51975381401](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381401) on `5151e47`, six jobs each, and [51975381420](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381420) on the real file.
+  [Validation record](icm/runs/s2-block/03-validation.md#review-of-pull-request-24-ce4910c-to-5151e47).
+- **Not done** — the 65 local commands and the 229 deliberate faults of the slice were
+  not run again, and the tests alone were not pushed apart: the owner's word. The commit
+  of the records carries `[skip ci]` for the same reason.
+- **Left to the owner** — 18 modules that the scripts of the workflow of the real model
+  import in chain are in neither of its lists: listing them makes it start more often.
+  The `alone` line holds one token in one block; the committed record holds the rest.
+- **Next** — on the owner's word, merge [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25) into
+  `feature/tg-005-block`; its checks then run once on the feature branch, and the merge
+  of #24 into `main` is his.
+
 ## 2026-12-26 — TG-005 third slice: one token through one block
 
 - **Where** — branch `feature/tg-005-block`, commits `b5c0c88` to `98d2b5a` and the

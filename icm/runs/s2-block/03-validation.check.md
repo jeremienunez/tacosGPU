@@ -50,3 +50,17 @@ whose sources did not change and whose tests only gained cases; the faults in th
 scripts ran under one Python; the 28 blocks of the real file were looked at once, by a
 program that is not in the repository. The [limits](03-validation.md#limits-of-this-evidence) name what these runs do not
 show.
+
+Review of pull request 24 (#24), 2026-12-26, on the commit that adds this paragraph, on
+top of `5151e47`.
+
+- The [section of the record](03-validation.md#review-of-pull-request-24-ce4910c-to-5151e47) says what ran and what did not: the commands that
+  the changes touch, once; not the 65 commands nor the 229 faults of the slice, on the
+  owner's word. The failures before the correction are local.
+- B01 to B06 pass on x86-64, native ARM64, WASM32 and Rust 1.81 in [51975294800](https://github.com/jeremienunez/tacosGPU/actions/runs/51975294800) and
+  [51975381401](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381401), and B07 on the real file on both architectures in [51975381420](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381420), all on
+  `5151e47`.
+- The engine and the script give the same fingerprint for the token alone; the engine
+  gave it while the record held no such line.
+- No figure is stated that no command printed: 38 lines, 29 sums, 28 paths, 58 altered
+  workflows, 198 lines.

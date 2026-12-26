@@ -213,12 +213,81 @@ each series.
   pinned file by a throwaway program, compared with the scores that BitGPU recorded.
   No test holds the second.
 
+## Review of pull request 24
+
+The owner reviewed [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) at `5a82d14`: every check passed, no blocking
+fault, four remarks of the third priority. He asked that the whole of the validation not
+be replayed for them. The correction is on `correction/tg-005-block/pr-24`, cut from the
+feature branch at that commit and proposed as [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25) into the
+feature branch. Each remark was reproduced on `5a82d14` before anything changed.
+
+1. **What B07 shows of positions (P3.1).** The page said that positions count only
+   through their differences, up to the last digits, and that B07 shows it; the scenario
+   said it too. B07 shows one move, of one place, of 12 tokens at the positions 0 to 11,
+   within its two distances. Far enough the sentence is false: a position becomes a
+   32-bit float before its angles are computed, so 16,777,216 and 16,777,217 share a
+   table. Reproduced with the mirror of the positions, on the plan of the small model
+   and on the one of the pinned model. The page, the scenario and the comment of the
+   test now say what is tested and no more, and the page points to the limits of the
+   [positions page](../../../docs/POSITIONS.md). B03 gained a step that no test of the block held: at those two
+   positions a block gives the same words, and other words one place before and one
+   place after. The sentence came in `97e8c4a`, the step of the scenario in `7ca6fa3`.
+2. **The paths of the workflow of the real model (P3.2).** A change limited to
+   `scripts/tests/test_block_reference.py` or to `scripts/model_weights.py` did not
+   start that workflow, though its steps run the first on the files of BitGPU and the
+   reference script reads the configuration and compares the records through the
+   second. The step came in `2c377ec`. Both paths are added to both lists, as the review
+   writes them. A new test, [test_workflow_paths.py](../../../scripts/tests/test_workflow_paths.py), run by the core workflow,
+   reads the workflow as text: the two lists are the same, every path exists, every
+   script and every Rust test that a step runs is in both, and so are these two files.
+   It alters the text 58 times and wants each alteration reported by its name.
+3. **What a token sees (P3.3).** The script said that it refuses a record where a token
+   saw nothing of those before it. It did not: with the state of token 0 at position 3
+   computed without the rows of the first token, `distinct`, written in `e67878e`,
+   found 37 distinct results. Only the comparison with the committed record refused.
+   The script now takes that token through block 0 a second time, from the same state
+   at the same position with no row before it, and records its state: one `alone`
+   line, 38 lines in all. The engine gives the same fingerprint in a new step of B03,
+   which also requires another state than with the first token, and the same key and
+   value. A second token that saw nothing would now give that state twice, and
+   `distinct` refuses it. The docstring, the page and the README of the record say
+   what `distinct` holds and what it does not. The test of the script takes the token
+   through the block both ways, wants each state as a line of the record, and holds
+   the state of the token alone by hand: with one share of 1, each head hears the
+   value of its group of keys, word for word. It also gives `distinct` a record where
+   the third token saw the first only: not refused, as the page now says, and refused
+   by the comparison with the committed record.
+4. **From the last, and two by two (P3.4).** With `reverse` written as `pairs`, or
+   `pairs` as `reverse`, the 25 sums made by hand of `0fd4d2d` still passed: both give
+   0 on the one sum that held them. The sum of the review is added as written: large,
+   minus large, small gives 0 from the last and 1 two by two. Of the same kind, in a
+   commit of its own: a table of every way against every other showed two more
+   exchanges that passed, `wide_products` written as `factored` and `by_groups` written
+   as `factored`. Each is now held on a sum where the two differ: 29 sums. The test
+   also requires that, for each of the ten ways, no other way and not the definition
+   gives every word written for it.
+
+Seen and left to the owner, in the limits of the [block page](../../../docs/BLOCK.md): the scripts that
+the workflow of the real model runs import 18 modules of the earlier slices in chain:
+`attention_exact`, `attention_mirror`, `operator_cases`, `operator_exact`,
+`operator_float32`, `operator_fractions`, `operator_mirror`, `operator_oracle`,
+`oracle_gguf`, `oracle_gguf_fixture`, `position_cases`, `position_elementary`,
+`position_exact`, `position_exact_rotary`, `position_fractions`, `position_mirror`,
+`position_oracle` and `weights_file`. They are in neither list. A
+change limited to one of them runs its own checks in the core workflow on every push,
+and not the steps on the real file. Listing them makes that workflow, which fetches the
+248 MB model on two runners, start more often: his choice.
+
+Kept as it was: the `alone` line holds one token in one block. What the other steps saw
+is held by the committed record and by the engine that builds it, not by `distinct`.
+
 ## Commands
 
 ```sh
 python3 scripts/model_block.py --check fixtures/block/small_block.tsv
 python3 scripts/tests/test_model_block.py
 python3 scripts/tests/test_block_reference.py
+python3 scripts/tests/test_workflow_paths.py
 cargo test --locked --offline -p tacosgpu-core --test block
 TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored

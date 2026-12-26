@@ -102,8 +102,41 @@ is the one of `98d2b5a`.
   `scripts/model_reference.py` and `scripts/reference_outputs.py`; the ceiling of the
   script of the weights counts values, not bytes of memory.
 
+## Correction of pull request 24
+
+The owner reviewed [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) at `5a82d14`: four remarks of the third
+priority, no blocking fault. The correction is on `correction/tg-005-block/pr-24`, cut
+from the feature branch at that commit and proposed as [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25)
+into the feature branch. Not merged.
+
+| Commit | Content |
+|---|---|
+| `ce4910c` | the regression cases, tests alone |
+| `cd50196` | P3.2: the two paths in both lists of the workflow of the real model, as the review writes them |
+| `9e6fc12` | P3.3: the script records the second token alone, 38 lines; what `distinct` holds |
+| `39fd040` | of the same kind as P3.4: two more exchanges between ways to add, 29 sums |
+| `5151e47` | P3.1 and the pages: what B07 shows of positions, the limit at 16,777,216, the `alone` line, the paths |
+
+The sum of P3.4 is in `ce4910c`: it passes on the code as it was, and fails when one of
+the two ways is written as the other. The commit that adds this section carries the
+records and changes no code, test, workflow or fixture: the tested tree is the one of
+`5151e47`.
+
+Evidence: [validation record](03-validation.md#review-of-pull-request-24-ce4910c-to-5151e47). Runs [51975294800](https://github.com/jeremienunez/tacosGPU/actions/runs/51975294800) and
+[51975381401](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381401) passed on `5151e47`, six jobs each, and [51975381420](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381420) on the real file. The owner
+asked that the whole of the validation not be replayed: the tests ran once locally,
+those that the changes touch, and the failures before the correction are local.
+
+Left to the owner:
+
+- 18 modules that the scripts of the workflow of the real model import in chain are in
+  neither of its lists. Listing them makes it start more often;
+- a commit of the same kind that can be refused apart, `39fd040`;
+- the `alone` line holds one token in one block. More such lines would hold more, each
+  for the time of one step of the script, about ten seconds.
+
 ## Next action
 
-Once pull request 24 is merged, cut `feature/tg-005-tokenizer` from `main` and scope the
+Once pull request 25 is merged into the feature branch and pull request 24 into `main`, cut `feature/tg-005-tokenizer` from `main` and scope the
 fourth slice of TG-005: the tokenizer of the pinned model, held against the token ids
 of the [reference run](../../../docs/REFERENCE.md).
