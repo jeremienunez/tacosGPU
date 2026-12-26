@@ -41,6 +41,8 @@ on:
       - scripts/model_memory.py
       - scripts/model_reference.py
       - scripts/model_weights.py
+      - scripts/operator_float32.py
+      - scripts/operator_oracle.py
       - scripts/session_reference.py
       - scripts/tests/test_block_reference.py
       - scripts/tests/test_session_reference.py
@@ -80,6 +82,8 @@ on:
       - scripts/model_memory.py
       - scripts/model_reference.py
       - scripts/model_weights.py
+      - scripts/operator_float32.py
+      - scripts/operator_oracle.py
       - scripts/session_reference.py
       - scripts/tests/test_block_reference.py
       - scripts/tests/test_session_reference.py
