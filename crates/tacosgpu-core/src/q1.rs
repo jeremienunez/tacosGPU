@@ -106,4 +106,61 @@ impl<'a> Q1Matrix<'a> {
         }
         Ok(())
     }
+
+    /// The same view, over scales that the caller has already walked. Kept
+    /// inside the crate: the weights of a model walk every scale once, at
+    /// reading, then give the tables of a block without walking them again.
+    pub(crate) fn over_walked_scales(
+        rows: usize,
+        cols: usize,
+        bytes: &'a [u8],
+    ) -> Result<Self, Error> {
+        let len = Self::byte_len(rows, cols)?;
+        if bytes.len() != len {
+            return Err(Error::InvalidLength);
+        }
+        Ok(Self { bytes, rows, cols, stride: len / rows })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Error, Q1Matrix, Q1_BYTES};
+
+    type View<'a> = Result<Q1Matrix<'a>, Error>;
+
+    fn walked(rows: usize, cols: usize, bytes: &[u8]) -> View<'_> {
+        Q1Matrix::over_walked_scales(rows, cols, bytes)
+    }
+
+    /// `over_walked_scales` is kept inside the crate and is only given the
+    /// payload of a tensor, whose length the reader has checked: no scenario
+    /// reaches its refusals. They are held here.
+    #[test]
+    fn a_view_over_walked_scales_keeps_the_sizes_of_the_view() {
+        let mut bytes = [0_u8; 2 * Q1_BYTES];
+        bytes[..2].copy_from_slice(&0x3c00_u16.to_le_bytes());
+        bytes[2] = 1;
+        let mut rows = [[7.0_f32; 128]; 2];
+        for view in [walked(2, 128, &bytes), Q1Matrix::new(2, 128, &bytes)] {
+            let view = view.expect("two rows of one block");
+            assert_eq!((view.rows(), view.cols()), (2, 128));
+            assert_eq!(view.decode_row(0, &mut rows[0]), Ok(()));
+            assert_eq!(view.decode_row(1, &mut rows[1]), Ok(()));
+            assert_eq!((rows[0][0], rows[0][1], rows[0][127]), (1.0, -1.0, -1.0));
+            assert!(rows[1].iter().all(|weight| weight.to_bits() == (-0.0_f32).to_bits()));
+        }
+        for len in [0, Q1_BYTES, 2 * Q1_BYTES - 1] {
+            assert_eq!(walked(2, 128, &bytes[..len]).err(), Some(Error::InvalidLength), "{len}");
+        }
+        assert_eq!(walked(1, 128, &bytes).err(), Some(Error::InvalidLength));
+        assert_eq!(walked(2, 127, &bytes).err(), Some(Error::InvalidShape));
+        assert_eq!(walked(0, 128, &bytes).err(), Some(Error::InvalidShape));
+        // The one difference: a scale that is no number is not looked for.
+        bytes[Q1_BYTES..Q1_BYTES + 2].copy_from_slice(&0x7e00_u16.to_le_bytes());
+        assert_eq!(Q1Matrix::new(2, 128, &bytes).err(), Some(Error::InvalidScale));
+        let unwalked = walked(2, 128, &bytes).expect("the scales are not walked");
+        assert_eq!(unwalked.decode_row(0, &mut rows[0]), Ok(()));
+        assert_eq!(unwalked.decode_row(1, &mut rows[1]), Err(Error::InvalidScale));
+    }
 }

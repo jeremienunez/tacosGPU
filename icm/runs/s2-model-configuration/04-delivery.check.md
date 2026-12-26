@@ -47,3 +47,7 @@ Review of pull request 21 (#21), 2026-12-25, on the commit that adds this paragr
   the limits and one next action.
 - `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
   `python3 scripts/check_layout.py` and `git diff --check` pass.
+
+Merged, 2026-12-25: pull request 21 into the feature branch as `62140a2`, then pull
+request 20 into `main` as `0ca192e`. The validations of pull request 20 passed again
+between the two, and CI passed on `main`. Recorded in the first commit of the next branch.
