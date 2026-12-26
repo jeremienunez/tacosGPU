@@ -355,7 +355,16 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] Merged by the owner into `main` as `fbc3634` on 2026-12-26, without a remark. CI
   green there: [52010905648](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905648), six jobs; on the real file [52010905753](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905753); llama.cpp built and the
   four records found again [52010905576](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905576).
-- [ ] Bounded KV cache, session and sampler.
+- [ ] Fifth slice: the tokens of a text, given as numbers, through every block, with
+  their keys and their values in a bounded cache that the caller lends.
+  [scope](icm/runs/s2-session/01-scope.md).
+- [ ] A text through the model. The four requests of the owner's study of 2026-12-26
+  to the consumer of the tokenizer: the template alone writes the special tokens, and
+  a marker that a person typed is text (`Markers::AsText`); the parts of a text that
+  arrive apart are joined before the cut; a long piece is never cut to fit a row;
+  every limit of capacity is reported. And a text put back together from tokens that
+  share a character.
+- [ ] Sampler; two sessions on one model that generate in turn (S01).
 
 ### After TG-005
 
