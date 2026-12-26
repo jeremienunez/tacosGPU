@@ -17,3 +17,8 @@ before its commits:
 
 This gate says that the implementation is ready to be validated. It asserts no test
 result: those are in the validation record.
+
+Addition reviewed, 2026-12-26: the section "After the first runs of the CI" names the
+two changes of code made after the first review, a line of a test and an attribute.
+Neither changes what a scenario asks; the core keeps no dependency, no `unsafe` and no
+allocation, and `split.rs` has 142 lines.

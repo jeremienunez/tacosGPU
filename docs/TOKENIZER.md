@@ -294,22 +294,30 @@ microseconds for one cut of the whole text:
 
 | Text | Bytes | Pieces | Standard, native | Tiny, native | Standard, WASM | Tiny, WASM |
 |---|---|---|---|---|---|---|
-| `code` | 8,253 | 3,275 | 78.5 | 82.7 | 109.9 | 87.2 |
-| `fr` | 8,262 | 2,142 | 56.2 | 61.0 | 66.7 | 63.8 |
-| `mixed` | 8,288 | 1,344 | 50.9 | 71.2 | 57.5 | 82.5 |
-| `cjk` | 8,250 | 750 | 40.5 | 60.6 | 37.5 | 72.5 |
-| `thai` | 8,330 | 735 | 40.9 | 61.0 | 40.2 | 71.1 |
-| `blanks` | 8,208 | 1,217 | 50.5 | 51.0 | 119.9 | 57.1 |
+| `code` | 8,253 | 3,275 | 69.7 | 83.6 | 81.4 | 86.3 |
+| `fr` | 8,262 | 2,142 | 56.3 | 60.8 | 54.7 | 61.3 |
+| `mixed` | 8,288 | 1,344 | 51.2 | 71.0 | 46.3 | 92.2 |
+| `cjk` | 8,250 | 750 | 40.8 | 60.4 | 32.9 | 72.1 |
+| `thai` | 8,330 | 735 | 41.2 | 61.1 | 34.3 | 70.7 |
+| `blanks` | 8,208 | 1,217 | 50.2 | 50.7 | 55.0 | 55.7 |
 
-Native is x86-64, one core of a Xeon Platinum 8167M at 2.0 GHz; WASM is the same program
-as `wasm32-wasip1` under Node.js 26.15.1 on that core. Natively the standard table was
-the faster one on every text, by 1 to 50 %. As WebAssembly, the build with the tiny
-table cut the two texts made of ASCII, `code` and `blanks`, faster than the build with
-the standard one, though neither reads its pages for ASCII: the cause was not looked
-for. This is one run on a shared machine: no figure here chooses between the tables.
+Native is x86-64, two cores of a Xeon Platinum 8167M at 2.0 GHz, at the lowest priority;
+WASM is the same program as `wasm32-wasip1` under Node.js 26.15.1 there. In this run the
+standard table was the faster one on every text: the tiny one took between 1.01 and
+1.48 times as long natively, and between 1.01 and 2.19 times as long as WebAssembly.
+This is one run on a shared machine: no figure here chooses between the tables.
 
-Putting the four steps of the tiny table in line made the native cut of ASCII text
-slower on that machine, though ASCII never takes them: they are kept out of line.
+Where the compiler puts two functions counts, and both were measured on that machine:
+
+- **The read of a character is always put in line.** Left to the compiler, the build
+  for WebAssembly with the standard table called it as a function for each character:
+  it cut `blanks` in 118 microseconds, where it now takes 55, and `code` in 108, where
+  it now takes 81. The first runs of the CI showed it: as WebAssembly, the build with
+  the tiny table was there the faster one on four texts of six. The native build and the
+  builds with the tiny table, run one after the other with and without it, measured the
+  same within 4 %.
+- **The four steps of the tiny table are kept out of line.** Put in line, they slowed
+  the native cut of ASCII text, which never takes them.
 
 ## Measured once, held by no test
 

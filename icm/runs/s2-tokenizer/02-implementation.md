@@ -153,3 +153,19 @@ Said openly, where the code is not what the [scope](01-scope.md) wrote:
   no text put back together from tokens that share a character: the session.
 - No measure on a device. The standard table is the default.
 - The index of the tokenizer is not in the memory plan: with the rows of the session.
+
+## After the first runs of the CI
+
+Two changes of code after this record was written, each found by the runners:
+
+- `6121406` — one line of [tests/pieces.rs](../../../crates/tacosgpu-core/tests/pieces.rs). The CI runs Clippy 1.100, which has a
+  lint that the Clippy 1.95 of the development machine does not have. D09 builds the
+  same list of the cuts that differ, written the way that lint asks.
+- `61ad01a` — one attribute in
+  [split.rs](../../../crates/tacosgpu-core/src/tokenizer/split.rs). The benchmark of the CI showed the build for WebAssembly with the
+  standard table slower than the one with the tiny table on texts made of ASCII, where
+  neither reads its pages. The compiler did not put `read`, which gives the class of
+  the character at a place, in line in that build: the attribute `#[inline]` only
+  asks. It is now `#[inline(always)]`. The pieces and the tokens cannot change; the
+  figures before and after are on [the page](../../../docs/TOKENIZER.md#measured), and what was tried in the
+  validation record.
