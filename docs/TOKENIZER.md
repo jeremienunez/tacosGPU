@@ -313,9 +313,9 @@ Where the compiler puts two functions counts, and both were measured on that mac
   for WebAssembly with the standard table called it as a function for each character:
   it cut `blanks` in 118 microseconds, where it now takes 55, and `code` in 108, where
   it now takes 81. The first runs of the CI showed it: as WebAssembly, the build with
-  the tiny table was there the faster one on four texts of six. The native build and the
-  builds with the tiny table, run one after the other with and without it, measured the
-  same within 4 %.
+  the tiny table was there the faster one on four texts of six. On x86-64 the native
+  build, and both builds with the tiny table, are byte for byte the same files with
+  and without it. The tables of these runs are in the [validation record](../icm/runs/s2-tokenizer/03-validation.md#the-speed-and-where-the-read-of-a-character-is-put).
 - **The four steps of the tiny table are kept out of line.** Put in line, they slowed
   the native cut of ASCII text, which never takes them.
 
@@ -389,4 +389,4 @@ TACOSGPU_PIECE_CAMPAIGN=/path/campaign \
   every scenario of the usual run and the campaign, and fails D08, on the real file.
   And a queue that forgets the place of an entry that goes up gives the right tokens for
   every text of the records: a unit test of the queue alone refuses it. Both are in the
-  validation record of this slice.
+  [validation record](../icm/runs/s2-tokenizer/03-validation.md#deliberate-faults-in-the-rust-code).
