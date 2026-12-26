@@ -405,9 +405,10 @@ def ceiling_cases(work):
         problems.append(f"a model of {CEILING} values: {str(found)[-120:]}")
 
     # Through the command, under a limit of memory: refused in words, and nothing written.
+    # A record that is checked, or written over, keeps its bytes.
     refusal, record = TOO_LARGE.format(CEILING), work / "refused.tsv"
     path.write_text(sized(MOST_TOKENS), encoding="utf-8")
-    commands = ((BONSAI, "--write", record, None), (BONSAI, "--check", RECORD, None),
+    commands = ((BONSAI, "--write", record, None), (BONSAI, "--check", record, RECORD.read_bytes()),
                 (BONSAI, "--write", record, RECORD.read_bytes()), (path, "--write", record, None))
     for manifest, action, target, kept in commands:
         if record.exists():
