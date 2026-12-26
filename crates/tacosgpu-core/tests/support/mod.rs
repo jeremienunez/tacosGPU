@@ -21,4 +21,18 @@
 //! - `block_record`: reads the record of what one block gives for the small
 //!   model, whose file `weights_record` builds. `tests/block.rs` includes it
 //!   by its path.
+//! - `vocabulary_record`: reads the record of the small vocabulary, builds
+//!   its file, and reads the records of the tokens that the reference
+//!   runtime gives. `tests/tokenizer.rs`, `tests/tokenizer_refusals.rs` and
+//!   `tests/model_tokenizer.rs` include it by its path.
+//! - `crowded_index`: vocabularies made to crowd one place of an index of
+//!   the tokenizer. `tests/tokenizer_refusals.rs` includes it by its path.
+//! - `token_calls`: the calls that the tests of the tokenizer make, each
+//!   counted with no row and then written in a row of that length.
+//!   `tests/tokenizer.rs` and `tests/model_tokenizer.rs` include it by its
+//!   path.
+//! - `piece_record`: reads the record of where the reference runtime ends
+//!   each piece of a text, and gives the ends that the engine finds.
+//!   `tests/pieces.rs`, `tests/pieces_allocation.rs` and
+//!   `tests/pieces_campaign.rs` include it by its path.
 pub mod qwen3_directory;
