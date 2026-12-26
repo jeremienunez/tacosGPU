@@ -62,7 +62,7 @@ def table(text):
         require(found is not None, f"not an entry of the table: {line!r}")
         entries.append((int(found.group(1), 16), int(found.group(2), 16)))
     starts = [start for start, _ in entries]
-    require(len(entries) > 1 and starts[0] == 0 and entries[-1] == (CODE_POINTS, 0),
+    require(entries and starts[0] == 0 and entries[-1] == (CODE_POINTS, 0),
             "the table does not go from 0 to the end of the code points")
     require(all(low < high for low, high in zip(starts, starts[1:])), "the runs are not in order")
     classes = []
