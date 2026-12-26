@@ -231,7 +231,8 @@ python3 scripts/model_block.py --check fixtures/block/small_block.tsv
 python3 scripts/tests/test_model_block.py
 ```
 
-The script takes about 80 seconds under Python 3.9, and its test about two minutes.
+On the development machine, under Python 3.9, the script takes about a minute and a
+half and its test a little over two minutes.
 
 ### Five rows that tell one way to add from another
 
@@ -252,6 +253,11 @@ at a time. Such a product gives another word than the definition, and B01 says s
 
 The script computes each other way, ten in all, and refuses to write a row that does not
 tell it apart. B01 must find the five results word for word.
+
+The ten ways are code too, and could be wrong: a sum for each group of 64 weights also
+differs from the definition on the row `groups`. The test of the script holds each way
+to sums short enough to be made by hand, 25 in all: a group is 128 weights, and 2, 4, 8
+and 16 sums kept apart each give their own results.
 
 ## On the real file
 
