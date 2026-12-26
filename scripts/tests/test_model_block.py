@@ -424,6 +424,8 @@ def record_cases(work, fresh):
 
     # The command, with the lines already computed: a check compares and writes nothing.
     record, real_lines, real_arguments = work / "record.tsv", model_block.lines, sys.argv
+    with (work / "long.tsv").open("wb") as long:
+        long.truncate(256 << 20)
     model_block.lines = lambda: (fresh, {})
     try:
         for what, text, expected in (("the record", RECORDED, None),
@@ -459,14 +461,19 @@ def record_cases(work, fresh):
             Path.open = real_open
         if found is not None or len(opened) != 1:
             problems.append(f"a record replaced once opened: opened {len(opened)} times, answered: {found}")
+        # A file that cannot be a record is refused before anything is computed.
+        computed = []
+        model_block.lines = lambda: computed.append("lines") or (fresh, {})
+        sys.argv = ["model_block.py", "--check", str(work / "long.tsv")]
+        found = answer(model_block.main)
+        if not (isinstance(found, str) and found.endswith("longer than 1048576 bytes")) or computed:
+            problems.append(f"a check of a file far too long: computed {len(computed)} times, answered: {found}")
     finally:
         model_block.lines, sys.argv = real_lines, real_arguments
 
     # Without a computation: both actions at once, a manifest on the command line, and a
     # file far too long are refused at once, and the record keeps its bytes.
     before = record.read_bytes()
-    with (work / "long.tsv").open("wb") as long:
-        long.truncate(256 << 20)
     commands = ((("--check", record, "--write", record), "not allowed with argument", None),
                 (("--write", record, "--check", record), "not allowed with argument", None),
                 (("--manifest", BONSAI, "--check", record), "unrecognized arguments: --manifest", None),
