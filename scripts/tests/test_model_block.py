@@ -212,7 +212,8 @@ def way_cases():
     """Each other way to add, on sums short enough to be made by hand. What is written
     here is what each way must give: a way that added by groups of another size, or in
     another count of sums kept apart, would still differ from the definition on the
-    written rows, and would not be the way that docs/BLOCK.md names."""
+    written rows, and would not be the way that docs/BLOCK.md names. Nor may one way
+    pass for another, or for the definition."""
     far, near, step = block_orders.FAR, block_orders.NEAR, block_orders.STEP_OVER_ONE
     ones, steps = [1.0] * 256, [step] * 256
     kept_apart = dict(zip((2, 4, 8, 16), block_orders.LANES))
@@ -240,19 +241,30 @@ def way_cases():
         # 2^30 + 1 has 31 digits: a 32-bit sum loses the 1.
         (ones, row({0: near, 1: 1.0, 2: -near}), 1.0, {block_orders.narrow_sum: 0.0}),
         # (1 + 2^-23)^2 - (1 + 2^-23): rounded to 32 bits, the product loses its 2^-46.
+        # A sum for each group adds rounded products, as the definition does.
         (steps, row({0: step, 1: -1.0}), one_step_under,
-         {block_orders.wide_products: kept, block_orders.factored: kept}),
+         {block_orders.wide_products: kept, block_orders.factored: kept, block_orders.by_groups: one_step_under}),
         # A group is 128 weights. 64 columns further is the same group: as in order.
         (ones, row({0: 1.0, 64: far, 65: -far, 66: 1.0}), 1.0,
          {block_orders.factored: 1.0, block_orders.by_groups: 1.0}),
-        # 128 columns further is the next group: its sum keeps the small value.
+        # 128 columns further is the next group: its sum keeps the small value. Products
+        # kept in 64 bits are still added in order, and lose it.
         (ones, row({0: 1.0, 128: far, 129: -far, 130: 1.0}), 1.0,
-         {block_orders.factored: 2.0, block_orders.by_groups: 2.0}),
+         {block_orders.factored: 2.0, block_orders.by_groups: 2.0, block_orders.wide_products: 1.0}),
     ]
     # Sums kept apart keep both small values when the two large ones fall in the same
     # sum: when the count of sums divides the gap. Counts and gaps are powers of two.
     cases += [(ones, apart(gap), 1.0, {way: 2.0 if count <= gap else 1.0 for count, way in kept_apart.items()})
               for gap in (2, 4, 8, 16)]
+    # No way passes for another: each gives, on one sum at least, another word than the
+    # one written for the other. Before the review of pull request 24, four did.
+    ways = sorted({way for *_, expected in cases for way in expected}, key=lambda way: way.__name__)
+    assert len(ways) == 10
+    for way in ways:
+        for other in ways + [attention_mirror.dot]:
+            if other is not way and all(word(other(weights, values)) == word(expected[way])
+                                        for weights, values, _, expected in cases if way in expected):
+                problems.append(f"{other.__name__} passes every sum made by hand for {way.__name__}")
     held = 0
     for weights, values, defined, expected in cases:
         must("the definition, on a sum made by hand", word(attention_mirror.dot(weights, values)), word(defined))
