@@ -1,6 +1,6 @@
 # TacosGPU — executable backlog
 
-Last reviewed: 2026-12-25. Priority is an end-to-end reference model on low-end ARM,
+Last reviewed: 2026-12-26. Priority is an end-to-end reference model on low-end ARM,
 then measured optimizations and browser/mobile portability. The [PO](docs/PO.md)
 owns requirements; the [BDD matrix](docs/BDD.md) owns acceptance status.
 Completed boxes mean evidence exists, not that the whole sprint is delivered.
@@ -296,8 +296,22 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   validations of pull request 22 passed again there ([51943614020](https://github.com/jeremienunez/tacosGPU/actions/runs/51943614020), [51943617604](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617604), on the real
   file [51943617578](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617578), and a full local run); the owner then merged the feature into `main`
   as `3a43ec7`, CI green there ([51947846318](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846318), [51947846316](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846316)).
-- [ ] Third slice: one block on one token, with these weights: the product of a table
-  through its view, then the operators put together.
+- [x] Third slice: one token through one block, with these weights, and the scores of the
+  output. The product of a table by a row adds its 32-bit products in a 64-bit sum that
+  is rounded once, as the attention does. A block takes its figures from its weights;
+  the caller owns every row, and one working row, counted by the configuration, serves
+  all its steps. Nothing is allocated. BDD B01–B07; [block page](docs/BLOCK.md);
+  [scope](icm/runs/s2-block/01-scope.md). The expected words come from a second writing in Python on the
+  small model, each result through an exact check; five written rows tell the definition
+  from ten other ways to add. On the pinned file, B07 holds the first block within
+  0.0001 of the values that another engine, BitGPU, publishes for 12 tokens. 101
+  deliberate faults in the Rust code, 97 in the script and 31 in the script of the
+  reference values, each caught. CI green on `98d2b5a`: B01 to B06 on x86-64, native
+  ARM64, WASM32 and Rust 1.81 ([51967101021](https://github.com/jeremienunez/tacosGPU/actions/runs/51967101021), [51967105351](https://github.com/jeremienunez/tacosGPU/actions/runs/51967105351)), B07 on the real file on
+  both architectures ([51967105333](https://github.com/jeremienunez/tacosGPU/actions/runs/51967105333)). Proposed as [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24).
+  Evidence: [validation record](icm/runs/s2-block/03-validation.md). Left to the owner: the record of B07
+  derives from a repository under the MIT licence, and the workflow of the real model
+  fetches three of its files; the licence of this project is not chosen.
 - [ ] Tokenizer.
 - [ ] Bounded KV cache, session and sampler.
 

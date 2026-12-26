@@ -8,6 +8,58 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-26 — TG-005 third slice: one token through one block
+
+- **Where** — branch `feature/tg-005-block`, commits `b5c0c88` to `98d2b5a` and the
+  records; [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24). Not merged.
+- **What** — `BlockWeights::advance` takes one token through one block: its state, its
+  position, and the keys and the values of the tokens that it sees.
+  `ModelWeights::write_scores` gives the scores of the output from the last state.
+  `ModelConfiguration::block_working_len` counts the one working row that a block
+  computes in: 22,784 values and one per visible token for the pinned model. Nothing is
+  allocated; the caller owns every row. [Block page](docs/BLOCK.md).
+- **One way to add** — `Q1Matrix::gemv_f32` adds its 32-bit products, column after
+  column, in a 64-bit sum that is rounded once, as the attention does. It added them in
+  a 32-bit sum. Q11 to Q14 did not change by one word.
+- **Second writing** — `scripts/model_block.py` and four modules compute a block of the
+  small model in Python, each result through an exact check, a product on whole numbers
+  to the word. [The record](fixtures/block/README.md), 37 lines: 15 products, 5 rows made to tell the
+  definition from ten other ways to add, six steps, two tokens at an edge, four rows of
+  scores, the length of the working row.
+- **On the real file** — the owner pointed to BitGPU, another reference of the project.
+  `scripts/block_reference.py` records what that engine gives after the first block of
+  the pinned file for 12 tokens, from three of its files, each held to its SHA-256. B07
+  finds each recorded value within 0.0001 and each size within 0.0002. It holds a
+  distance, not words: BitGPU adds in another order.
+- **Evidence** — B01 to B06 on x86-64, native ARM64, WASM32 and Rust 1.81: "Core
+  correctness" [51967101021](https://github.com/jeremienunez/tacosGPU/actions/runs/51967101021) and [51967105351](https://github.com/jeremienunez/tacosGPU/actions/runs/51967105351), six jobs each. B07 on the real file on
+  both architectures: "Real model import" [51967105333](https://github.com/jeremienunez/tacosGPU/actions/runs/51967105333), the same distances to the last
+  digit on both. One local run of 65 commands, the Python ones under Python 3.9.25 and
+  3.12.16. 101 deliberate faults in the Rust code, 97 in the script and 31 in the script
+  of the reference values, each caught. [Validation record](icm/runs/s2-block/03-validation.md).
+- **Found by the faults** — the first series let faults pass, and each has its case now.
+  In the Rust code, two: a sum for each group of 128 weights, the natural way to write
+  the loop, and another epsilon in the output normalization; the record gained two
+  written rows and the scores of a row where the epsilon weighs. In the script, eight:
+  seven checks that no case held, then one other way to add that could have become
+  another; the mirror of the scores refused a value before a length, and was corrected.
+  In the script of the reference values, two holes of its test.
+- **Measured once** — by a throwaway program, held by no test: 12 tokens through the 28
+  blocks of the pinned file give every score within 0.00004 of the one that BitGPU
+  recorded, with the same five highest tokens. 117 seconds on one core: about 10
+  seconds for one token.
+- **The owner's** — the record of B07 derives from a repository under the MIT licence;
+  its page names the source, the revision and the licence, and the licence of this
+  project is not chosen. The workflow of the real model fetches three files of that
+  repository at a pinned revision. B07 is one scenario more than the scope. The other
+  decisions are in the [delivery record](icm/runs/s2-block/04-delivery.md).
+- **Limits** — a block is not a model: nothing chains the 28 blocks in a test, keeps the
+  keys and the values of a text or cuts a text into tokens. B07 is one block, 12 tokens,
+  a distance. Nothing is compared with the reference runtime. No device, no browser.
+- **Next** — once pull request 24 is merged, cut `feature/tg-005-tokenizer` from `main`
+  and scope the fourth slice of TG-005: the tokenizer of the pinned model, held against
+  the token ids of the reference run.
+
 ## 2026-12-26 — TG-005 second slice merged
 
 - **Merged** — [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23), the correction of the owner's two reviews,

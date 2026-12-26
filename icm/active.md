@@ -6,7 +6,14 @@ run_id: s2-block
   product of a table through its view, and the output scores.
 - Scope: [01-scope.md](runs/s2-block/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s2-block/01-scope.check.md).
-- Branch `feature/tg-005-block`, cut from `main` at `3a43ec7`. Not proposed yet.
+- Implementation: [02-implementation.md](runs/s2-block/02-implementation.md), gate
+  [02-implementation.check.md](runs/s2-block/02-implementation.check.md).
+- Validation: [03-validation.md](runs/s2-block/03-validation.md), gate
+  [03-validation.check.md](runs/s2-block/03-validation.check.md).
+- Delivery: [04-delivery.md](runs/s2-block/04-delivery.md), gate
+  [04-delivery.check.md](runs/s2-block/04-delivery.check.md).
+- Branch `feature/tg-005-block`, cut from `main` at `3a43ec7`, proposed as
+  [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24). Not merged.
 - Previous item: TG-005 second slice, run [s2-model-weights](runs/s2-model-weights/04-delivery.md),
   merged into `main` as `3a43ec7` through [pull request 22](https://github.com/jeremienunez/tacosGPU/pull/22) (#22),
   with its correction [pull request 23](https://github.com/jeremienunez/tacosGPU/pull/23) (#23).
