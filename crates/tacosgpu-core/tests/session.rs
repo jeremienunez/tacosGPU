@@ -209,6 +209,10 @@ fn bdd_s02_text_through_blocks() {
     });
 }
 
+/// The most bytes that one row holds: half of what the machine addresses,
+/// less one. No slice is longer.
+const LONGEST_ROW: u128 = isize::MAX as u128;
+
 /// The bytes of a cache of 32-bit values for a context, on whole numbers
 /// that hold any count.
 fn exact_bytes(configuration: &ModelConfiguration, context: usize) -> u128 {
@@ -245,30 +249,53 @@ fn bdd_s03_cache_row() {
     assert_eq!(pinned.block_working_len(512).map(|values| 4 * values), Ok(93_184));
     assert_eq!(4 * pinned.shape().vocabulary, 606_676);
 
-    // Et à chaque contexte essayé, quatre fois le compte est le chiffre du plan mémoire en valeurs de 32 bits, ou les deux refusent ; un compte que la machine ne peut pas tenir est refusé, face à une arithmétique exacte
-    let mut refused = 0;
+    // Et à chaque contexte essayé, face à une arithmétique exacte : quatre fois le compte est le chiffre du plan mémoire en valeurs de 32 bits tant qu'une rangée peut tenir ces octets ; au-delà le compte est refusé, même là où le plan sait encore compter les octets
+    let (mut too_long, mut uncounted) = (0, 0);
     for configuration in [&small, &pinned] {
         let trained = configuration.shape().trained_context;
-        // The last context whose bytes 32 bits hold for the pinned model, and the next.
-        for context in [1, 2, 3, 511, 512, 513, 2_048, 4_096, 18_724, 18_725, trained] {
+        // For the pinned model where a count is 32 bits: 9,362 tokens are the last whose
+        // bytes a row can hold, and 18,724 the last whose bytes the plan can count.
+        let tried = [1, 2, 3, 511, 512, 513, 2_048, 4_096, 9_362, 9_363, 18_724, 18_725, trained];
+        for context in tried {
             let context = context.min(trained);
             let planned = configuration.shape().kv_cache_bytes(context, KvStorage::F32);
             let exact = exact_bytes(configuration, context);
-            match usize::try_from(exact) {
-                Ok(bytes) => {
-                    assert_eq!((planned, bytes % 4), (Ok(bytes), 0));
-                    assert_eq!(configuration.cache_len(context), Ok(bytes / 4));
-                }
-                Err(_) => {
-                    assert_eq!(planned, Err(ModelRefusal::SizeOverflow));
-                    assert_eq!(configuration.cache_len(context), Err(ModelRefusal::SizeOverflow));
-                    refused += 1;
-                }
+            let counted = usize::try_from(exact).map_err(|_| ModelRefusal::SizeOverflow);
+            assert_eq!(planned, counted, "{context}");
+            if exact <= LONGEST_ROW {
+                let bytes = counted.unwrap();
+                assert_eq!(bytes % 4, 0);
+                assert_eq!(configuration.cache_len(context), Ok(bytes / 4), "{context}");
+            } else {
+                let found = configuration.cache_len(context);
+                assert_eq!(found, Err(ModelRefusal::SizeOverflow), "{context}");
+                too_long += 1;
+                uncounted += usize::from(planned.is_err());
             }
         }
     }
-    // The pinned model at 18,725 tokens and at its trained context, where a count is 32 bits.
-    assert_eq!(refused, if usize::BITS == 32 { 2 } else { 0 });
+    // Where a count is 32 bits, the pinned model at 9,363 and 18,724 tokens, whose bytes
+    // the plan counts, then at 18,725 and at its trained context, where it cannot.
+    assert_eq!((too_long, uncounted), if usize::BITS == 32 { (4, 2) } else { (0, 0) });
+
+    // Et une rangée tient au plus la moitié de ce que la machine adresse : là où un compte fait 32 bits, 2 147 483 647 octets, et le modèle figé est pris jusqu'au contexte 9 362 et refusé à partir de 9 363, soit 9 362 contextes pris sur ses 32 768 ; sur 64 bits, tous sont pris
+    assert_eq!(LONGEST_ROW, if usize::BITS == 32 { 2_147_483_647 } else { (1 << 63) - 1 });
+    assert_eq!(pinned.shape().trained_context, 32_768);
+    let taken = (1..=32_768).filter(|&context| {
+        let found = pinned.cache_len(context);
+        let fits = exact_bytes(&pinned, context) <= LONGEST_ROW;
+        assert_eq!(found.is_ok(), fits, "{context}");
+        assert!(found == Ok(57_344 * context) || found == Err(ModelRefusal::SizeOverflow));
+        fits
+    });
+    assert_eq!(taken.count(), if usize::BITS == 32 { 9_362 } else { 32_768 });
+    assert_eq!(pinned.cache_len(9_362), Ok(536_854_528));
+    let next = pinned.cache_len(9_363);
+    if usize::BITS == 32 {
+        assert_eq!(next, Err(ModelRefusal::SizeOverflow));
+    } else {
+        assert_eq!(next, Ok(536_911_872));
+    }
     for line in PINNED_PLAN.lines().filter(|line| line.starts_with("kv\tF32\t")) {
         let [_, _, context, bytes] = line.split('\t').collect::<Vec<_>>()[..] else { panic!() };
         let (context, bytes): (usize, u128) = (context.parse().unwrap(), bytes.parse().unwrap());
@@ -416,6 +443,14 @@ fn overflowing_in_second_block() -> ModelFile {
     file
 }
 
+/// The small model, said to be trained for another context: every size that
+/// a cache is cut from is the same.
+fn trained_for(context: u32) -> ModelFile {
+    let mut file = ModelFile::small();
+    file.directory.set("qwen3.context_length", u32_value(context));
+    file
+}
+
 #[test]
 fn bdd_s05_token_refused() {
     with_small(|weights| {
@@ -482,6 +517,49 @@ fn bdd_s05_token_refused() {
             assert_eq!((one_block.tokens(), short_keys.tokens()), (0, 0));
             assert!(apart_rows.iter().flatten().all(|value| *value == UNWRITTEN));
             assert_eq!((cache.tokens(), held(&cache, blocks)), (1, before.clone()));
+
+            // Et un cache coupé pour un modèle des mêmes tailles, mais d'un contexte plus long que celui pour lequel ces poids ont été entraînés, est refusé pour sa longueur, plein ou non, et rien n'est écrit ; un cache de leur contexte d'entraînement est pris
+            with_model(&trained_for(2), |short| {
+                // The same model, but for the context that it was trained for.
+                let shorter = short.configuration();
+                assert_eq!(shorter.shape().trained_context, 2);
+                assert_eq!(configuration.shape().trained_context, 4_096);
+                assert_eq!((shorter.shape().blocks, shorter.attention().key_len()), (blocks, key));
+                assert_eq!(shorter.shape().embedding, width);
+                assert_eq!(shorter.block_working_len(4), Ok(working.len()));
+                // The cache of four tokens that holds one, then an empty one of three, then a
+                // full one of three: each cut by the model trained for 4,096 tokens.
+                for token in [tokens[1], 5] {
+                    let found = short.advance(token, &mut cache, &mut state, &mut working);
+                    assert_eq!(found, Err(Error::InvalidLength), "a cache of four tokens");
+                }
+                assert_eq!((cache.tokens(), held(&cache, blocks)), (1, before.clone()));
+                let mut long_row = cache_row(&configuration, 3, UNWRITTEN);
+                let mut long = KvCache::new(&configuration, &mut long_row).unwrap();
+                for token in [tokens[0], 5] {
+                    let found = short.advance(token, &mut long, &mut state, &mut working);
+                    assert_eq!(found, Err(Error::InvalidLength), "a cache of three tokens");
+                }
+                assert_eq!(long.tokens(), 0);
+                assert!(unwritten(&state) && unwritten(&working) && unwritten(&long_row));
+                let mut row_of_two = cache_row(&configuration, 2, UNWRITTEN);
+                let mut edge = KvCache::new(&configuration, &mut row_of_two).unwrap();
+                let (mut state, mut working) = (state.clone(), working.clone());
+                for (place, &token) in tokens[..2].iter().enumerate() {
+                    let found = short.advance(token, &mut edge, &mut state, &mut working);
+                    assert_eq!((found, edge.tokens()), (Ok(()), place + 1));
+                }
+                let found = short.advance(tokens[2], &mut edge, &mut state, &mut working);
+                assert_eq!(found, Err(Error::ContextFull { context: 2 }));
+            });
+            with_full_cache(|_, full, before| {
+                with_model(&trained_for(2), |short| {
+                    let found = short.advance(tokens[3], full, &mut state, &mut working);
+                    assert_eq!(found, Err(Error::InvalidLength), "a full cache of three tokens");
+                });
+                assert_eq!((full.tokens(), held(full, blocks)), (3, before));
+            });
+            assert!(unwritten(&state) && unwritten(&working));
 
             // Et un token hors du vocabulaire est refusé, et rien n'est écrit
             for token in [5, 6, u32::MAX] {
