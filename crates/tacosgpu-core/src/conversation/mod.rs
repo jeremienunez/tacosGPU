@@ -4,9 +4,10 @@
 //! conversation out as one text. The engine runs no template. It knows the
 //! template of the pinned model by the fingerprint of its text, and writes
 //! the layout that this template writes for messages that are plain texts.
-//! What the template writes is read with every marker; the text of a
-//! message is read with none. The layout, the refusals and where each
-//! expected token comes from are in docs/TEXT.md.
+//! The markers of the template are written by the tokens that the
+//! vocabulary gives for them; the roles, the new lines and the text of a
+//! message are read with no marker. The layout, the refusals and where
+//! each expected token comes from are in docs/TEXT.md.
 //!
 //! What each file of this folder holds:
 //!
