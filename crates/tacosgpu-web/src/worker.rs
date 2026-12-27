@@ -17,6 +17,7 @@ thread_local! {
     static WORKER: RefCell<Worker> = RefCell::new(Worker::default());
 }
 
+#[link(wasm_import_module = "env")]
 extern "C" {
     fn prefill(tokens: usize);
     fn fragment(id: i32, offset: *const u8, size: usize);
