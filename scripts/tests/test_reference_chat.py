@@ -70,10 +70,10 @@ def outputs_of(talks):
                                          for _, name, count, tokens in wholes[:3])
 
 
-def run(*arguments, fault="", keep=""):
+def run(*arguments, fault="", keep="", folder=None):
     environment = {**os.environ, "STAND_IN_CHAT_FAULT": fault, "STAND_IN_CHAT_KEEP": str(keep)}
     return subprocess.run([sys.executable, "-B", str(SCRIPTS / "reference_chat.py"), *map(str, arguments)],
-                          capture_output=True, text=True, env=environment)
+                          capture_output=True, text=True, env=environment, cwd=folder)
 
 
 def refused(what, done, words, absent=None):
@@ -83,6 +83,7 @@ def refused(what, done, words, absent=None):
         failures.append(f"{what}: not refused with `{words}`: {done.returncode} {done.stderr[-300:]!r}")
     if absent is not None and absent.exists():
         failures.append(f"{what}: {absent.name} was written")
+        absent.unlink()
 
 
 with TemporaryDirectory() as temporary:
@@ -177,6 +178,17 @@ with TemporaryDirectory() as temporary:
             ("a prompt read without markers", TALKS, held[:3] + [held[3].replace("special", "plain")] + held[4:],
              "chat-in-french: the reference run holds"),
             ("a prompt less", TALKS, held[:1] + held[3:], "chat: no tokens in the outputs of the reference run"),
+            ("the tokens of a prompt stated twice, the first time wrong", TALKS,
+             held[:5] + [held[5][:-2] + "63"] + held[5:], "bad or duplicate tokens"),
+            ("the tokens of a prompt stated twice, the second time wrong", TALKS,
+             held[:6] + [held[5][:-2] + "63"] + held[6:], "bad or duplicate tokens"),
+            ("the tokens of a prompt stated twice, the same", TALKS, held[:6] + held[5:], "bad or duplicate tokens"),
+            ("a line of tokens with nothing after its first word", TALKS, held[:1] + ["tokens"] + held[1:],
+             "bad or duplicate tokens"),
+            ("a line of tokens cut after its count", TALKS, held[:1] + ["tokens\tearlier\tspecial\t1"] + held[1:],
+             "bad or duplicate tokens"),
+            ("a line of tokens with a field more", TALKS, held[:1] + ["tokens\tearlier\tspecial\t1\t7\t7"] + held[1:],
+             "bad or duplicate tokens"),
             ("a typed marker, held part by part", typed, apart, "62] whole"),
             ("a typed marker, held whole", typed, whole, "62] part by part")]:
         talks.write_text(json.dumps({"conversations": given}), encoding="utf-8")
@@ -205,6 +217,16 @@ with TemporaryDirectory() as temporary:
         if fault not in ("other token", "other whole"):
             refused(f"{fault}, written", run(*pinned, "--write", target, fault=fault), words, absent=target)
     refused("no program", run(work / "absent", *pinned[1:], "--write", target), "no such program", absent=target)
+    idle = work / "idle"
+    idle.write_bytes(STAND_IN.read_bytes())
+    idle.chmod(0o644)
+    refused("a program that may not be run", run(idle, *pinned[1:], "--write", target),
+            "the program did not run to its end", absent=target)
+    # The program named from its own folder is that file, not a command to look for elsewhere.
+    for near in ("./reference_chat", "reference_chat"):
+        done = run(near, *pinned[1:], "--check", record, folder=work)
+        if done.returncode != 0 or "46 lines identical" not in done.stdout:
+            failures.append(f"the program named {near} from its folder: {done.returncode} {done.stderr[-300:]!r}")
     refused("no model", run(program, "--model", work / "absent", *pinned[3:], "--write", target), "no such file",
             absent=target)
 
