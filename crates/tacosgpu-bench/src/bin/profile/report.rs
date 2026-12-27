@@ -10,6 +10,7 @@ pub fn write(
     width: usize,
     work: usize,
     samples: &[Times],
+    panel: Option<&[Times]>,
 ) -> Result<()> {
     let rss = std::fs::read_to_string("/proc/self/status")
         .ok()
@@ -21,15 +22,16 @@ pub fn write(
         .and_then(|line| line.split('\t').nth(3))
         .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
         .ok_or("missing model pin")?;
-    writeln!(
-        io::stdout().lock(),
+    let mut out = io::stdout().lock();
+    write!(
+        out,
         concat!(
             "{{\"block\":0,\"prompt_id\":\"even-numbers-cycled\",\"visible\":{},",
             "\"model_sha\":\"{}\",\"arch\":\"{}\",\"threads\":1,\"backend\":\"scalar-f32\",",
             "\"kv_bytes\":{},\"state_bytes\":{},\"work_bytes\":{},\"verification_bytes\":{},",
             "\"rss_peak_bytes\":{},\"bit_exact\":true,",
             "\"columns\":[\"query\",\"key\",\"value\",\"output\",\"gate\",\"up\",\"down\",\"attention\"],",
-            "\"warmup_ns\":{:?},\"measured_ns\":{:?}}}"
+            "\"warmup_ns\":{:?},\"measured_ns\":{:?}"
         ),
         visible,
         pin,
@@ -42,5 +44,10 @@ pub fn write(
         &samples[..WARMUPS],
         &samples[WARMUPS..]
     )
-    .map_err(|_| "cannot write result")
+    .map_err(|_| "cannot write result")?;
+    if let Some(times) = panel {
+        write!(out, r#","panel4":{{"order":"alternating-scalar-first","warmup_ns":{:?},"measured_ns":{:?}}}"#,
+            &times[..WARMUPS], &times[WARMUPS..]).map_err(|_| "cannot write result")?;
+    }
+    writeln!(out, "}}").map_err(|_| "cannot write result")
 }

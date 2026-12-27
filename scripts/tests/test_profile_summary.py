@@ -32,6 +32,31 @@ class Summary(unittest.TestCase):
             self.assertEqual(group[8]["mad_ns"], "1")
             self.assertEqual(group[8]["rss_peak_bytes"], "")
 
+    def test_paired_kernels(self):
+        def pair(n):
+            data = run(n)
+            data["panel4"] = dict(order="alternating-scalar-first",
+                                  warmup_ns=[[777] * 8] * 3, measured_ns=[[1] * 8] * 5)
+            return data
+        buf = io.StringIO()
+        summarize(pair(32), pair(512), buf)
+        rows = list(csv.DictReader(io.StringIO(buf.getvalue())))
+        for index in (8, 17):
+            self.assertEqual(rows[index]["median_ns"], "12")
+            self.assertEqual(rows[index]["panel4_median_ns"], "7")
+            self.assertEqual(rows[index]["panel4_mad_ns"], "0")
+            self.assertEqual(float(rows[index]["scalar_over_panel4"]), 12 / 7)
+        for change in (None, dict(order="wrong"), dict(measured_ns=[])):
+            long = pair(512)
+            if change is None:
+                del long["panel4"]
+            else:
+                long["panel4"].update(change)
+            buf = io.StringIO()
+            with self.assertRaises(ValueError):
+                summarize(pair(32), long, buf)
+            self.assertEqual(buf.getvalue(), "")
+
     def test_refuse_before_output(self):
         for change in (dict(measured_ns=[]), dict(bit_exact=False), dict(arch="other"),
                        dict(columns=COLUMNS[::-1]), dict(warmup_ns=[[0] * 8] * 3),

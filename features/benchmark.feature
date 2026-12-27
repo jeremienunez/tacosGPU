@@ -39,3 +39,10 @@ Fonctionnalité: Mesures de génération du modèle Bonsai figé
     Quand je rejoue le dernier token du premier bloc de Bonsai
     Alors les trois échauffements et cinq mesures reproduisent chacun les bits de l'état et des nouvelles clés et valeurs
     Et le profil sépare sept projections, l'attention et les tailles des tampons en octets
+
+  @implemented @bdd_gb07_panel_pair
+  Scénario: Mesurer deux projections sur le même dernier token du premier bloc
+    Étant donné les 32 premières positions du profil Bonsai de référence
+    Quand je compare le noyau scalaire et le panneau de quatre lignes en alternance
+    Alors chaque noyau reproduit tous les mots de l'état et des lignes KV de production
+    Et le profil contient trois échauffements et cinq mesures par noyau

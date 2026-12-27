@@ -156,3 +156,28 @@ fn bdd_gb06_profile() {
         }
     }
 }
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn bdd_gb07_panel_pair() {
+    let output = Command::new(env!("CARGO_BIN_EXE_profile"))
+        .args(["32", "--compare-panels"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let line = String::from_utf8(output.stdout).unwrap();
+    let (scalar, panel) =
+        line.split_once(r#","panel4":{"order":"alternating-scalar-first","#).unwrap();
+    assert!(scalar.contains(r#""bit_exact":true"#));
+    for part in [scalar, panel] {
+        for (field, n) in [("warmup_ns", 3), ("measured_ns", 5)] {
+            let durations =
+                part.split_once(&format!("\"{field}\":[[")).unwrap().1.split_once("]]").unwrap().0;
+            assert_eq!(durations.split("], [").count(), n);
+            for sample in durations.split("], [") {
+                assert_eq!(sample.split(", ").count(), 8);
+                assert!(sample.split(", ").all(|t| t.parse::<u128>().unwrap() > 0));
+            }
+        }
+    }
+}
