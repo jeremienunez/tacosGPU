@@ -1,13 +1,16 @@
 # Active work item
 
-run_id: s3-arm-panels
+run_id: s3-arm-generation
+
+- TG-008 · [Full-model comparison](runs/s3-arm-generation/01-scope.md)
+  on `feature/tg-008-arm-projections`, synchronized with `ebb137a`.
 
 - TG-008 · [Four-row Q1_0 projection](runs/s3-arm-panels/04-delivery.md)
   on `feature/tg-008-arm-projections` from the profiler tip `2373b9a` (#38).
 
 - TG-007 / S2 · [First block profiling](runs/s2-profiling/04-delivery.md)
   on `feature/tg-007-profiling`. [#38](https://github.com/jeremienunez/tacosGPU/pull/38)
-  now targets main at `6150960`. It remains a draft at `2373b9a`.
+  merged into main at `ebb137a` with head `2373b9a`.
 
 - TG-007 · [Short CPU and memory sweep](runs/s2-ramp/04-delivery.md)
   on `feature/tg-007-generation`. Parallel development of the first-block
@@ -82,4 +85,4 @@ run_id: s3-arm-panels
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: compare full-generation output and throughput with the opt-in panel candidate before considering automatic dispatch.
+Next action: compare both projection paths in full generation.
