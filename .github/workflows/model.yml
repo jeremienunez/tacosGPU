@@ -196,3 +196,5 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-bench --test generation -- --ignored --test-threads=1
+      - name: Compare all native decision fingerprints with the pinned four-thread replay
+        run: TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf" cargo test --release --locked --offline -p tacosgpu-cli --lib -- --ignored --test-threads=1

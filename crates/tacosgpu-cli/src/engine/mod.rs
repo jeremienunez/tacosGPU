@@ -1,7 +1,10 @@
 //! One scheduler per request. No worker survives the generation call.
 //! - jobs exchanges model views and preallocated rows with each worker.
+//! - pinned verifies all score words from one recorded request.
 //! - tests checks selection, row parity, startup fallback and teardown.
 mod jobs;
+#[cfg(test)]
+mod pinned;
 #[cfg(test)]
 mod tests;
 
