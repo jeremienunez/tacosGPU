@@ -1,9 +1,11 @@
-# TG-005 · Local validation of the greedy loop, 2026-12-27
+# TG-005 · Validation of the greedy loop, 2026-12-27
+
+## Initial local run
 
 Local patch on `9feb411ed85eaf1aad4e3d0741239e00bf276d33`. The checks
 of the published baseline are separate. Linux x86-64, Rust 1.81.0,
 Python 3.13.5, Node 24.24.0. Inputs were read-only in a sandbox without
-credentials or network access. The native ARM64 gate is still open.
+credentials or network access. Native ARM64 was still outstanding at this point.
 
 ## Inputs tested
 
@@ -71,5 +73,45 @@ Without the file each filtered test failed as expected. The remaining
 ignored tests were not replayed locally. See [generation](../../../docs/GENERATION.md)
 for how to run both sequentially.
 
-These samples compare IDs only. No timing, general logit tolerance,
-mobile, browser, native ARM64 or A01 acceptance is claimed.
+These local samples compare IDs only.
+
+## Native results and correction, 2026-12-27
+
+The original gate read `fail: native ARM64 execution has not yet been verified for this patch`.
+GitHub Actions then ran the candidate on native Linux x86-64 and ARM64.
+Each row names the PR head, the temporary merge tested by Actions and
+the two passing workflows.
+
+| PR | Head | Tested merge | Core (6 jobs) | Pinned model (2 jobs) |
+|---|---|---|---|---|
+| [#31](https://github.com/jeremienunez/tacosGPU/pull/31) | [2d11072](https://github.com/jeremienunez/tacosGPU/commit/2d1107251d50aa88bc25a63aed4c02c35ac6372b) | `80c7242` | [52096348782](https://github.com/jeremienunez/tacosGPU/actions/runs/52096348782) | [52096348759](https://github.com/jeremienunez/tacosGPU/actions/runs/52096348759) |
+| [#32](https://github.com/jeremienunez/tacosGPU/pull/32) | [09e09d4](https://github.com/jeremienunez/tacosGPU/commit/09e09d4cc7d83e34e943ccd5962e46a270f457b6) | `d5d3312` | [52098617727](https://github.com/jeremienunez/tacosGPU/actions/runs/52098617727) | [52098617736](https://github.com/jeremienunez/tacosGPU/actions/runs/52098617736) |
+
+S01 and S09–S11 passed with both character tables on both Linux runners
+and under WASI. The core workflow also passed the minimum Rust 1.81 job,
+formatting, Clippy, release builds and the bare WASM check. In the model
+workflow the two missing-file probes failed as intended. With the pinned
+file, X10 and S12 passed serially on [ARM64](https://github.com/jeremienunez/tacosGPU/actions/runs/52098617736/job/161094031643)
+and [x86-64](https://github.com/jeremienunez/tacosGPU/actions/runs/52098617736/job/161094031940).
+S12 gave the same eight IDs and `Limit`, then `Blue` and `Eos` on the second prompt.
+
+### Reproducing the correction
+
+On Linux x86-64, the release test executable reached 518,980 KiB peak RSS
+with default parallelism and 261,324 KiB with one test thread. Both runs
+passed. Each test reads a separate copy of the file. These figures apply
+only to the test process on that host. Use the [serial command](../../../docs/GENERATION.md)
+with the pinned file, and omit `--test-threads=1` to compare.
+
+- [f01c3dd](https://github.com/jeremienunez/tacosGPU/commit/f01c3dd1f1d03373540e85846e4ba5f7e1735e09)
+  exposed three parallel examples. The two guides and the test header
+  passed after `09e09d4`. Both examples already using one thread still passed.
+- [0d7a32e](https://github.com/jeremienunez/tacosGPU/commit/0d7a32e9917a32c40a58c038150bc62909e197f9)
+  reproduced four false passes with `--skip bdd_s12`, `bdd_x10`, `--list`
+  or Cargo's `--no-run`. At [41fa9f3](https://github.com/jeremienunez/tacosGPU/commit/41fa9f314e47cd52645e53c1cf9e1de1efe61a1e),
+  `python3 scripts/tests/test_model_text_commands.py` passed locally on
+  all five sources and rejected all seven invalid variants. This update
+  changes only the Python check. The runtime evidence above still applies.
+
+Throughput, long contexts on a device, browser execution, CLI support,
+general logit thresholds and A01 remain outside this result.
