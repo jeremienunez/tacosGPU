@@ -24,7 +24,8 @@ to `Greedy::new_with` and reuse it for `step_with`. No new crate is needed.
 ## A request
 
 1. The loader verifies the file and constructs the checked views.
-   Each request owns its cache, state, working and score rows.
+   One [session arena](MEMORY.md#native-buffer-budget) holds the cache,
+   state, working and score rows.
 2. Before evaluating the prompt, the scheduler starts at most three
    helpers. A failure to reserve helper rows or launch a worker closes
    any open queues and joins all started helpers before scalar prefill.

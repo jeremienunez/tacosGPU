@@ -5,8 +5,9 @@ need, and refuse one that does not fit. This page says what the crate counts
 today, gives the figures of the [pinned model](MODEL.md), and says what these
 figures leave out.
 
-Every figure on this page is arithmetic on the directory of the file. Nothing
-was loaded and nothing was measured: no engine runs a whole text yet.
+The original M01–M08 figures come from the directory. The [native buffer
+budget](#native-buffer-budget) adds the CLI storage for TG-009. See the
+[session tests](../crates/tacosgpu-cli/tests/allocation.rs) for actual allocation counts.
 
 ## The nine items of a plan
 
@@ -178,7 +179,7 @@ The same log gives `compute buffer size = 3.17 MiB` for a batch of 5 tokens.
 That is the scratch of llama.cpp, not of this engine: an order of magnitude,
 nothing more.
 
-## What is not counted
+## What the directory alone leaves out
 
 - Scratch, staging and margin. They come with the operators and the
   generation (TG-004 to TG-006) and their measure with TG-007. A first part of
@@ -187,7 +188,7 @@ nothing more.
   model, at most 222,208 bytes at its trained context, and the working row of
   the scores, 4,096 values, 16,384 bytes. One row of each serves the whole
   model. `ModelConfiguration::block_working_len` gives the first; the caller
-  still states its scratch, and no plan adds these rows by itself. Since the
+  still states its scratch to the portable planner. Since the
   fifth slice the rows of a text are counted: the [page of the cache](SESSION.md#what-a-text-of-the-pinned-model-needs-at-context-512)
   lists them for the pinned model at context 512.
 - A cache in 16-bit values. The plan counts both sizes because llama.cpp can
@@ -197,8 +198,8 @@ nothing more.
   and a row is [at most half as long](SESSION.md#the-row-of-a-cache).
 - The memory of a [tokenizer](TOKENIZER.md) at work. Its two rows are counted from the
   file, 4,520,472 bytes kept and 2,097,152 more while it is read for the pinned model,
-  and its working row is seven numbers per byte of the longest piece of a text. No
-  plan adds them yet: they join the plan with the rows of the session.
+  and its working row is seven numbers per byte of the longest piece of a text. The
+  native plan below includes these rows.
 - The rest of the file. A program that keeps the whole file in memory holds
   248,302,272 bytes: 19,640 more than weights, scales and tokenizer together.
   They are the other keys, the list of tensors and the padding.
@@ -206,7 +207,54 @@ nothing more.
 - Other architectures, 8-bit or 4-bit caches, paged caches, several sessions.
 - The rounding of llama.cpp, which gives a small context at least 256 cells.
   The crate counts exactly the requested context.
-- Any device. No phone, board or browser was measured for this page.
+- Device-specific allocator behaviour and system memory pressure.
+
+## Native buffer budget
+
+The [CLI](CLI.md#check-a-budget) reads exactly the pinned 5,945,120-byte
+directory and verifies its SHA-256 before using its dimensions. The
+[planner](../crates/tacosgpu-cli/src/budget.rs) drops that prefix and the
+temporary tokenizer before the full-file loader runs. A budget below the
+file plus its probe byte fails without opening the file, with 248,302,273
+as a lower bound. Otherwise `InsufficientMemory` reports the computed total
+and the supplied budget. The generation path still verifies all file bytes.
+
+| Context | KV F32 | Session arena | Scalar budget | Four-thread budget |
+|---:|---:|---:|---:|---:|
+| 512 | 117,440,512 | 118,148,564 | 375,037,112 | 375,565,856 |
+| 2,048 | 469,762,048 | 470,476,244 | 733,269,176 | 733,797,920 |
+
+All values are bytes. Sum only the nine fields in `ledger` to reproduce
+`required_bytes`. The top-level arena, text and helper totals are views of
+those same entries. The CLI reserves for one request using these rules.
+
+- The file includes the scales, weights and stored tokenizer. Staging
+  includes the other 19,640 bytes, the probe byte and the temporary
+  tokenizer building row. Scratch includes the tokenizer index.
+- A single F32 [arena](../crates/tacosgpu-core/src/memory/arena.rs) holds
+  the cache, state, block work and logits. The state and work count toward
+  scratch. The ledger lists the cache and logits separately.
+- Text includes both maximum input buffers and probe bytes, the merging
+  row, prompt IDs and UTF-8 output buffers. This deliberately overestimates
+  peak usage since several allocations have disjoint lifetimes.
+- [Projection helpers](NATIVE.md#a-request) add two rows each. Three
+  helpers cost 528,744 bytes in total. The calling thread uses the arena.
+
+The budget bounds these buffer requests only. Leave separate room for
+allocator overhead, code, stacks, channels, I/O runtime and the system.
+The default margin field is zero. This check neither reserves RAM nor
+predicts RSS. No application memory ceiling applies without a budget.
+
+### Cancellation and restart
+
+`Prepared::run_cancellable` accepts a cancellation predicate and a token
+sink. The predicate can read an application-owned atomic flag. It runs
+before each prompt or output token. A previously reached stop takes
+precedence. Cancellation returns `Completion::Cancelled` with final worker
+counts. Already emitted tokens stay visible. A new call reuses the arena
+with a logically empty KV cache. Discard `Prepared` to release its arena.
+The allocator test counts setup and teardown for ten scalar requests per
+context with one already loaded model. Worker teardown is tested separately.
 
 ## Commands
 

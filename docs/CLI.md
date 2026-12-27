@@ -53,12 +53,18 @@ the end token as part of the answer or the trace.
 ## Command contract
 
 ```text
-tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids] [--threads T]
+tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids] [--threads T] [--memory-budget-bytes B]
+tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-bytes B]
 ```
 
-- Supply all three required options once. Run `tacosgpu --help` for usage.
+- For generation supply the model, context and token limit once. Run `tacosgpu --help` for usage.
   For a filename beginning with a dash, use a path such as `./-model.gguf`.
-  The program checks the file size and SHA-256 before parsing.
+  Generation checks the file size and SHA-256 before parsing the full file.
+- `--memory-plan` prints a JSON buffer estimate without reading tensor
+  payloads or stdin. Omit the token limit, chat and trace flags in this mode.
+- `--memory-budget-bytes B` takes a decimal byte count. Both modes refuse a
+  shortfall before loading the weights. Omit it for no application budget.
+  See [buffer accounting](MEMORY.md#native-buffer-budget).
 - N is the total capacity for input and output, from 1 to 2048 tokens.
   K is a nonnegative decimal output quota that fits the platform's
   `usize`. K may exceed N. A zero quota still validates and prefills the prompt.
@@ -85,6 +91,20 @@ tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH
 
 Invalid input leaves stdout empty. If a write or flush fails, generation
 ends immediately. A prefix already written may remain visible.
+
+## Check a budget
+
+```sh
+target/release/tacosgpu --model "$TACOSGPU_BONSAI_GGUF" --context 512 \
+  --threads 4 --memory-plan
+printf '%s' Hello | target/release/tacosgpu --model "$TACOSGPU_BONSAI_GGUF" \
+  --context 512 --threads 4 --max-new-tokens 1 --memory-budget-bytes 375565856
+```
+
+The second command prints `:`. Reduce the budget by one byte to see
+`InsufficientMemory` on stderr with exit code 1. Automatic selection uses
+the CPU count at planning time for the rest of that invocation. A fallback
+at worker startup can reduce the actual number.
 
 ## Memory and reproducibility
 
