@@ -436,9 +436,13 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [validation record](icm/runs/s2-text/03-validation.md#review-of-pull-request-29). Left to the owner: the tokenizer used alone
   still names that working row; three scripts merged earlier run their program as it is
   named; what llama.cpp writes with a longer marker is in no record.
-- [ ] Merge pull request 30 into `feature/tg-005-text` on the owner's word, and read the
-  checks of pull request 29 that start there.
-- [ ] Sampler; two sessions on one model that generate in turn (S01).
+- [x] [#30](https://github.com/jeremienunez/tacosGPU/pull/30) landed in the text branch at
+  `9f2b345`. [#29](https://github.com/jeremienunez/tacosGPU/pull/29) landed on main at
+  `9feb411`. The [core](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396046),
+  [model](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396132) and
+  [reference](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396108) jobs passed there.
+- [ ] [Greedy generation](docs/GENERATION.md) and alternating sessions (S01, S09–S12).
+  Verify this change on native ARM64 and record its checks in [s2-sampler](icm/runs/s2-sampler/).
 
 ### After TG-005
 

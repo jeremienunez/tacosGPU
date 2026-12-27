@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-005 seventh slice, local draft
+
+- [#30](https://github.com/jeremienunez/tacosGPU/pull/30) landed in the text
+  branch at `9f2b345` and [#29](https://github.com/jeremienunez/tacosGPU/pull/29)
+  on main at `9feb411`. The three workflows passed on that baseline.
+- [Greedy generation](docs/GENERATION.md) adds one decision per call, shared
+  weights and separate caches. S01 and S09–S12 cover isolation, ordering,
+  refusals, allocations and two pinned continuations.
+- [Local evidence](icm/runs/s2-sampler/03-validation.md) covers x86-64 and
+  WASI on synthetic inputs and x86-64 on Bonsai. No publication or merge.
+  Next, run the candidate on native ARM64 and attach CI evidence before delivery.
+
 ## 2026-12-27 — TG-005 sixth slice: review of pull request 29
 
 - **Where** — branch `correction/tg-005-text/pr-29`, cut from `feature/tg-005-text` at

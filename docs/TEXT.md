@@ -329,8 +329,8 @@ runners the lines are the same: token 10331, 23.883062 ahead of 19.453402, then 
 
 ## What this page does not say
 
-- **No choice of a token and no loop.** X10 reads the highest score in the test itself.
-  A sampler, and the loop that generates a text, are the next slice.
+- **Choice of the next token.** X10 reads the highest score in the test itself.
+  [S12](GENERATION.md) exercises the engine's own loop on the same conversation.
 - **No other template, and no template run.** A file with another template gives no
   conversation. The layout was written from a reading of one template; a new template
   is a new variant, with records of its own.

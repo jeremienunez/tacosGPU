@@ -158,8 +158,8 @@ own. Nothing is kept in the state or in the working row between two calls, so on
 each serves every text. S06 takes the tokens of two texts in turn, then in another
 order, with one state and one working row: each token gives the words of its own text.
 
-This is not yet two conversations that answer in turn: no token is chosen by the engine.
-Scenario S01 stays planned.
+S06 supplies every token in advance. [S01](GENERATION.md) also tests generated tokens
+and keeps a separate last state per session.
 
 ## The independent computation
 
@@ -235,8 +235,7 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
   back together from tokens: [the next slice](TEXT.md), with what the [owner's study](TOKENIZER.md#the-study-of-2026-12-26) asks of
   it. Of the four requests of that study, this slice holds one: a limit of capacity is
   reported, never worked around.
-- No token is chosen. The scores are written; the sampler is a later slice, and with
-  it S01.
+- The [greedy loop](GENERATION.md) chooses the next ID from scores in a separate step.
 - Nothing goes back in a cache, and no start of a text is kept for another text. A
   cache is cut again and starts empty.
 - Keys and values are 32-bit floats. The memory plan also counts 16-bit values, because
