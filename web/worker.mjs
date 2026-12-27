@@ -19,7 +19,7 @@ function prefill(tokens) {
 // Copy the text before returning to WASM.
 // Re-read memory.buffer because allocations can detach earlier views.
 function fragment(id, offset, length) {
-  const text = decoder.decode(new Uint8Array(wasm.memory.buffer, offset, length));
+  const text = decoder.decode(new Uint8Array(wasm.memory.buffer, offset >>> 0, length));
   if (id < 0) tail = text;
   else self.postMessage({ type: "token", id, text });
 }
@@ -37,7 +37,7 @@ async function load({ file, backend }) {
   wasm = result.instance.exports;
   if (Boolean(wasm.simd()) !== simd) return fail("BackendUnavailable");
   if (!(file instanceof Blob) || file.size !== wasm.model_bytes()) return fail("InvalidModel");
-  const offset = wasm.reserve_file();
+  const offset = wasm.reserve_file() >>> 0;
   if (!offset) return fail("InsufficientMemory");
   const step = 1024 * 1024;
   try {
@@ -59,7 +59,7 @@ async function load({ file, backend }) {
 function generate({ input, limit }) {
   if (!(input instanceof Uint8Array) || input.length === 0 || input.length > 65536 ||
       !Number.isInteger(limit) || limit < 1 || limit > 128) return fail("InvalidPrompt");
-  const offset = wasm.prompt_buffer(input.length);
+  const offset = wasm.prompt_buffer(input.length) >>> 0;
   if (!offset) return fail("InvalidModel");
   const row = new Uint8Array(wasm.memory.buffer, offset, input.length);
   row.set(input);
