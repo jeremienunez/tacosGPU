@@ -50,3 +50,25 @@ and workflow paths. No remote CI run. No runtime change to the core.
 After those changes the Clippy, workspace, GB06 and release build checks
 passed again. The final JSON and CSV were cross-checked against the five
 sample rows per context, including sums and median absolute deviations.
+
+## Branch synchronization · 2026-12-27
+
+Merged the generation base `08c411b` from [#37](https://github.com/jeremienunez/tacosGPU/pull/37)
+into the local profiler tip `c14d22d` as `9d70373`. Resolved the journal,
+backlog and active pointer. Checked that every code, test, workflow and
+scenario file in the profiler tree still matches `c14d22d`. Both parents
+remain reachable. The 25 paths in the profiler diff match its original
+scope. Both SVG previews are byte-identical across the two features and
+all 44 task IDs and weights match main.
+
+The first Clippy attempt reused a Cargo target directory across worktrees
+and reported E0599 for the profiler-only `Model::weights` method. The method
+was present in the checkout. Using a fresh CARGO_TARGET_DIR for profiling
+resolved the failure without a source change. Workspace tests passed
+(113 passed, 17 ignored), as did format, Clippy, release build, Python
+generation, profile summary, workflow paths and roadmap tests, BDD (114
+mapped, 11 planned), ICM, layout, independent oracles and whitespace.
+
+The [separate OnePlus record](../s2-ramp/03-validation.md#independent-follow-up-on-the-same-phone)
+also covers the profiler on ARM64. Its samples remain separate from host
+measurements.
