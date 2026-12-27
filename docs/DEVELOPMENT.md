@@ -90,6 +90,8 @@ TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
+TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release --locked --offline -p tacosgpu-core --test model_logits -- --ignored --nocapture --test-threads=1
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 rustup toolchain install 1.81 --profile minimal

@@ -1,17 +1,15 @@
 # Reference run: tokens and logits of the pinned model
 
-The engine cannot run the [pinned model](MODEL.md) yet. When it can, its
-numbers will need something to be compared with. This page describes that
-something: what another program, llama.cpp, computes on the same file for a
-fixed set of prompts, and how those numbers are produced, recorded and
-checked.
+This page describes how llama.cpp computes and records scores for fixed
+prompts on the [pinned model](MODEL.md). The [S12 comparison](LOGITS.md)
+measures the engine against both these records and a scalar F32 oracle.
 
 Two words used below. A *token* is a piece of text with a number; the model
 reads and writes tokens. The *logits* are the scores that the model gives,
 after reading a token, to every token of its vocabulary as a possible next
 one: 151,669 numbers each time. The highest score is the model's first choice.
 
-All figures on this page were measured on 2026-12-24.
+The original llama.cpp measurements date from 2026-12-24.
 
 ## The reference runtime
 
@@ -76,13 +74,10 @@ What was measured:
 
 And one consequence for the engine:
 
-- **The reference is not an exact computation.** Its logits are those of the
-  rounded products. An engine that multiplies 32-bit floats by the 1-bit
-  weights without rounding will be close to them, not equal. How close is
-  not measured yet. The engine is therefore not judged on these logits with
-  the tolerances of this page: its own thresholds are to be defined in
-  [TG-006](../TODO.md), against an independent scalar oracle in 32-bit
-  floats.
+- **The rounded products change the scores.** [TG-006](LOGITS.md) measures
+  the differences over two complete S12 sequences and sets the engine's
+  thresholds against an independent scalar F32 oracle. The tolerances
+  below apply only to comparisons between builds of llama.cpp.
 
 ## The prompts
 

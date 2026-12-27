@@ -1,4 +1,4 @@
-"""Keep both real-model suites serial and unfiltered, in CI and in examples."""
+"""Keep real-model suites serial and unfiltered, in CI and in examples."""
 import shlex
 from pathlib import Path
 
@@ -13,6 +13,7 @@ CORE = (
     ".github/workflows/model.yml",
 )
 CLI = ("docs/CLI.md", ".github/workflows/model.yml")
+LOGITS = ("docs/LOGITS.md", "docs/DEVELOPMENT.md", ".github/workflows/model.yml")
 
 
 def check(name, text, package, suite):
@@ -36,6 +37,7 @@ def check(name, text, package, suite):
 errors = []
 for sources, package, suite, only, skip in (
     (CORE, "tacosgpu-core", "model_text", "bdd_x10", "bdd_s12"),
+    (LOGITS, "tacosgpu-core", "model_logits", "bdd_s13", "bdd_s13"),
     (CLI, "tacosgpu-cli", "pinned", "bdd_l03", "bdd_l04"),
 ):
     for name in sources:
@@ -51,4 +53,4 @@ for sources, package, suite, only, skip in (
             errors.append(f"accepted an invalid joint run: {wrong}")
 if errors:
     raise SystemExit("\n".join(errors))
-print("The model_text and pinned suites run serially in the examples and model workflow.")
+print("The model_text, model_logits and pinned suites run serially in the examples and model workflow.")

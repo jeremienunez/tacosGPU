@@ -22,13 +22,7 @@ on:
       - crates/tacosgpu-core/src/text/**
       - crates/tacosgpu-core/src/tokenizer/**
       - crates/tacosgpu-core/tests/model*.rs
-      - crates/tacosgpu-core/tests/support/block_record.rs
-      - crates/tacosgpu-core/tests/support/configuration_record.rs
-      - crates/tacosgpu-core/tests/support/conversation_record.rs
-      - crates/tacosgpu-core/tests/support/qwen3_directory.rs
-      - crates/tacosgpu-core/tests/support/token_calls.rs
-      - crates/tacosgpu-core/tests/support/vocabulary_record.rs
-      - crates/tacosgpu-core/tests/support/weights_record.rs
+      - crates/tacosgpu-core/tests/support/**
       - fixtures/bonsai-1.7b/**
       - scripts/block_reference.py
       - scripts/fetch_pinned_model.sh
@@ -63,13 +57,7 @@ on:
       - crates/tacosgpu-core/src/text/**
       - crates/tacosgpu-core/src/tokenizer/**
       - crates/tacosgpu-core/tests/model*.rs
-      - crates/tacosgpu-core/tests/support/block_record.rs
-      - crates/tacosgpu-core/tests/support/configuration_record.rs
-      - crates/tacosgpu-core/tests/support/conversation_record.rs
-      - crates/tacosgpu-core/tests/support/qwen3_directory.rs
-      - crates/tacosgpu-core/tests/support/token_calls.rs
-      - crates/tacosgpu-core/tests/support/vocabulary_record.rs
-      - crates/tacosgpu-core/tests/support/weights_record.rs
+      - crates/tacosgpu-core/tests/support/**
       - fixtures/bonsai-1.7b/**
       - scripts/block_reference.py
       - scripts/fetch_pinned_model.sh
@@ -188,11 +176,16 @@ jobs:
       - run: |
           if cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored bdd_x10; then exit 1; fi
           if cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored bdd_s12; then exit 1; fi
+          if cargo test --release --locked --offline -p tacosgpu-core --test model_logits -- --ignored; then exit 1; fi
           if cargo test --release --locked --offline -p tacosgpu-cli --test pinned -- --ignored --test-threads=1; then exit 1; fi
       - name: X10 and S12, the conversation and the greedy loop on the pinned model
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
+      - name: S13, every score of both S12 sequences against the scalar F32 oracle
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-core --test model_logits -- --ignored --nocapture --test-threads=1
       - name: L03 to L05 and input refusals through the local CLI
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"

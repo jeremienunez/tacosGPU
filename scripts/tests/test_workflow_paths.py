@@ -34,6 +34,9 @@ NAMED_BY_REVIEW = ["scripts/tests/test_block_reference.py", "scripts/model_weigh
                    "scripts/operator_float32.py", "scripts/operator_oracle.py"]
 CLI = ["Cargo.toml", "Cargo.lock", "crates/tacosgpu-cli/Cargo.toml"]
 CLI += sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "crates/tacosgpu-cli/src").rglob("*.rs"))
+LOGITS = ["fixtures/bonsai-1.7b/scalar_logits.tsv"]
+LOGITS += sorted(path.relative_to(ROOT).as_posix() for path in
+                 (ROOT / "crates/tacosgpu-core/tests/support/logits").glob("*.rs"))
 # test_reference_chat.py, which reference.yml runs, starts this file as a program: no
 # import names it.
 RUN_AS_A_PROGRAM = ["scripts/tests/stand_in_chat.py"]
@@ -182,9 +185,11 @@ def held(name, named, chain, problems):
 
 
 problems = []
-said = [held("model.yml", NAMED_BY_REVIEW + CLI, False, problems),
+said = [held("model.yml", NAMED_BY_REVIEW + CLI + LOGITS, False, problems),
         held("reference.yml", RUN_AS_A_PROGRAM, True, problems)]
-assert "crates/tacosgpu-cli/tests/pinned.rs" in run_by((WORKFLOWS / "model.yml").read_text())[1]
+model_tests = run_by((WORKFLOWS / "model.yml").read_text())[1]
+assert "crates/tacosgpu-cli/tests/pinned.rs" in model_tests
+assert "crates/tacosgpu-core/tests/model_logits.rs" in model_tests
 # A pattern covers the files of its folder that it names, and no file of a folder below.
 assert covered("scripts/reference_rows.py", ["scripts/reference_*.py"])
 assert not covered("scripts/tests/reference_rows.py", ["scripts/*.py"])
