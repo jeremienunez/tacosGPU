@@ -15,11 +15,11 @@ FIELDS = ("load_ms", "ttft_ms", "prefill_tps", "decode_tps", "ms_per_token",
           "request_ms", "request_tps", "load_and_request_tps", "rss_peak_bytes")
 
 
-def verify(raw, rows):
+def verify(raw, rows, control="scalar", candidate="panel4"):
     reference = workload.case("even-numbers")
     require(len(rows) == 16, "incomplete campaign")
     audit = []
-    for index, (row, (pair, kernel)) in enumerate(zip(rows, schedule()), 1):
+    for index, (row, (pair, kernel)) in enumerate(zip(rows, schedule(control, candidate)), 1):
         require((row["pair"], row["kernel_variant"], row["run"]) == (pair, kernel, index),
                 "unexpected kernel or order")
         require(row["phase"] == ("warmup" if pair <= 3 else "measured")
@@ -67,16 +67,16 @@ def distribution(values):
                 minimum=min(values), maximum=max(values))
 
 
-def summarize(rows):
+def summarize(rows, control="scalar", candidate="panel4"):
     by_mode = {}
-    for kernel in ("scalar", "panel4"):
+    for kernel in (control, candidate):
         kept = [row for row in rows if row["kernel_variant"] == kernel and row["phase"] == "measured"]
         require([r["pair"] for r in kept] == [4, 5, 6, 7, 8], "unmatched observations")
         by_mode[kernel] = kept
     ratios = {}
     for name in ("prefill_tps", "decode_tps", "request_tps", "load_and_request_tps"):
-        a = [r[name] for r in by_mode["scalar"]]
-        b = [r[name] for r in by_mode["panel4"]]
+        a = [r[name] for r in by_mode[control]]
+        b = [r[name] for r in by_mode[candidate]]
         ratios[name] = dict(ratio_of_medians=statistics.median(b)/statistics.median(a),
                             paired_ratios=distribution([y/x for x, y in zip(a, b)]))
     samples = {k: {key: distribution([row[key] for row in trials]) for key in FIELDS}

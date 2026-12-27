@@ -8,6 +8,26 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-008 · Thread reuse submitted for review
+
+- [#39](https://github.com/jeremienunez/tacosGPU/pull/39) reached main at
+  `6da3194`. [#40](https://github.com/jeremienunez/tacosGPU/pull/40)
+  targets main with the isolated thread experiment. The [handoff](icm/runs/s3-thread-reuse/04-delivery.md)
+  separates local device and lab evidence from [CI](https://github.com/jeremienunez/tacosGPU/pull/40/checks).
+  Default dispatch remains unchanged.
+
+## 2026-12-27 — TG-008 · Thread reuse on the OnePlus
+
+- The [four-row PR #39](https://github.com/jeremienunez/tacosGPU/pull/39)
+  is open against main. The [thread experiment](research/oneplus/reuse/README.md)
+  is on a separate local branch.
+- [Five paired measurements](icm/runs/s3-thread-reuse/03-validation.md)
+  gave 2.641 tok/s with three helpers for one response, versus 1.629
+  with helpers recreated on every projection. Both used the same four
+  threads and 4 GB ceiling. One pair was repeated after USB reconnection.
+- [Handoff](icm/runs/s3-thread-reuse/04-delivery.md). Next, check longer
+  inputs and cleanup. Default dispatch and A02 remain unchanged.
+
 ## 2026-12-27 — TG-008 · Five measured pairs complete
 
 - After USB reconnection, the [completed comparison](icm/runs/s3-arm-generation/03-validation.md#completed-five-pairs-after-reconnect)
