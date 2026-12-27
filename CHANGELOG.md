@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-008 · Five measured pairs complete
+
+- After USB reconnection, the [completed comparison](icm/runs/s3-arm-generation/03-validation.md#completed-five-pairs-after-reconnect)
+  replaces the interrupted pair in full. At four threads on the OnePlus,
+  median decode improved from 0.702 to 1.627 tok/s and request time
+  for 128 tokens fell from 200.91 to 86.15 s. Swap on the repeated pair
+  is documented. Excluding that pair gives a 2.31 ratio instead of 2.32.
+- [Local handoff](icm/runs/s3-arm-generation/04-delivery.md). Next compare
+  a longer input at matched quality before any default change.
+
 ## 2026-12-27 — TG-008 · Full four-thread Android comparison
 
 - [#38](https://github.com/jeremienunez/tacosGPU/pull/38) landed at

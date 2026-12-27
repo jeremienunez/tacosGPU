@@ -61,3 +61,12 @@ tokens and 3.94 at 512 on the tested phone. Neither the attention operator nor
 model-wide generation speed is covered by this ratio. [A02](../features/roadmap.feature)
 requires separate comparisons with llama.cpp, thread counts and sustained
 workloads before any shipping decision.
+
+## Four-thread generation
+
+The [full model experiment](../research/oneplus/pairs/README.md) uses a
+separate matched scalar baseline for the same four-thread schedule. The
+[completed results](../icm/runs/s3-arm-generation/03-validation.md#completed-five-pairs-after-reconnect)
+give 0.702 and 1.627 decode tok/s for a 15-ID prompt and 128 generated
+IDs on the OnePlus. The 2.32 ratio includes all 28 blocks, the output head
+and scheduling. It must not be multiplied by the single-block ratio.
