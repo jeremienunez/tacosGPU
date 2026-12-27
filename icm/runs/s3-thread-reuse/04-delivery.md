@@ -1,11 +1,14 @@
 # TG-008 · One-response worker reuse ready for review
 
 The parent [#39](https://github.com/jeremienunez/tacosGPU/pull/39)
-is open against main at `ebb137a`. Its head is `55beed3`.
-The separate local branch `feature/tg-008-thread-reuse` starts there.
-The [adapter](../../../research/oneplus/reuse/README.md) and
-[paired driver](../../../research/oneplus/reuse-run/README.md) are
-isolated from the production engine. No push or PR for worker reuse.
+landed on main at [6da3194](https://github.com/jeremienunez/tacosGPU/commit/6da3194df5973aada7996154ae89c6e80d92896e).
+The merge tree matches the tested parent `55beed3`.
+[PR #40](https://github.com/jeremienunez/tacosGPU/pull/40) publishes
+`feature/tg-008-thread-reuse` against main. The
+[adapter](../../../research/oneplus/reuse/README.md) and
+[paired driver](../../../research/oneplus/reuse-run/README.md) remain
+isolated from the production engine. The [PR checks](https://github.com/jeremienunez/tacosGPU/pull/40/checks)
+cover the standard workflows. The lab tests were run separately.
 
 [Validation](03-validation.md) covers the phone and fresh control,
 initial disconnection, replayed pair and all five measured pairs.

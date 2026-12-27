@@ -3,10 +3,11 @@
 run_id: s3-thread-reuse
 
 - TG-008 · [Reuse projection threads](runs/s3-thread-reuse/04-delivery.md)
-  on local `feature/tg-008-thread-reuse` from [#39](https://github.com/jeremienunez/tacosGPU/pull/39) at `55beed3`.
+  in [#40](https://github.com/jeremienunez/tacosGPU/pull/40) on
+  `feature/tg-008-thread-reuse`, targeting main after #39.
 
 - TG-008 · [Full-model comparison](runs/s3-arm-generation/01-scope.md)
-  on `feature/tg-008-arm-projections`, synchronized with `ebb137a`.
+  merged through [#39](https://github.com/jeremienunez/tacosGPU/pull/39) at `6da3194`.
   [Five measured pairs](runs/s3-arm-generation/04-delivery.md) completed
   after reconnecting the OnePlus. No change to automatic dispatch.
 

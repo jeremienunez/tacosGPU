@@ -542,7 +542,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   compare longer inputs and a compatible llama.cpp baseline. A02 remains open.
   [Worker reuse](icm/runs/s3-thread-reuse/03-validation.md) increased
   median decode from 1.629 to 2.641 tok/s on the same short input.
-  The candidate stays in the isolated lab.
+  [PR #40](https://github.com/jeremienunez/tacosGPU/pull/40) keeps the candidate in the isolated lab.
 - [ ] <!-- eta:S3/arena:5 --> TG-009 — bound the scratch arena and KV cache. Count allocations
   at contexts 512 and 2,048, reject a budget shortfall before loading and
   check cleanup over ten sessions. Support cancellation and restart.
