@@ -6,8 +6,8 @@ run_id: s3-arm-panels
   on `feature/tg-008-arm-projections` from the profiler tip `2373b9a` (#38).
 
 - TG-007 / S2 · [First block profiling](runs/s2-profiling/04-delivery.md)
-  on `feature/tg-007-profiling`. Based on `690f9cb` and synchronized
-  with [#37](https://github.com/jeremienunez/tacosGPU/pull/37) at `08c411b`.
+  on `feature/tg-007-profiling`. [#38](https://github.com/jeremienunez/tacosGPU/pull/38)
+  now targets main at `6150960`. It remains a draft at `2373b9a`.
 
 - TG-007 · [Short CPU and memory sweep](runs/s2-ramp/04-delivery.md)
   on `feature/tg-007-generation`. Parallel development of the first-block
@@ -15,7 +15,9 @@ run_id: s3-arm-panels
 - The owner replaced the [single-thread endurance trial](runs/s2-endurance/03-validation.md)
   with short CPU and memory trials. Endurance remains open independently.
 - TG-007 / S2 · [Generation benchmark](runs/s2-generation/04-delivery.md)
-  on [`feature/tg-007-generation`](https://github.com/jeremienunez/tacosGPU/tree/feature/tg-007-generation) from `5937a01`.
+  merged into main through [#37](https://github.com/jeremienunez/tacosGPU/pull/37)
+  at `6150960`. [Branch checks](runs/s3-arm-panels/04-delivery.md#parent-branches)
+  passed before and after the merge.
   [OnePlus and Linux results](runs/s2-generation/03-validation.md) include
   a capped rehearsal. A01 remains planned on physical 4 GB ARM64 hardware.
 - [Roadmap publication](runs/s2-roadmap-eta/04-delivery.md) reached main via

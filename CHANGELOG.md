@@ -8,6 +8,14 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-007 merge and profiling base
+
+- [#37](https://github.com/jeremienunez/tacosGPU/pull/37) reached main at
+  `6150960`. All ten main checks passed. The roadmap now shows 86/138.
+- [#38](https://github.com/jeremienunez/tacosGPU/pull/38) now targets main
+  with the same 25-file diff. [Evidence](icm/runs/s3-arm-panels/04-delivery.md#parent-branches)
+  distinguishes the PR checks from the post-merge runs. TG-008 is local.
+
 ## 2026-12-27 — TG-008 · Matched Q1_0 panels on ARM64
 
 - [Four rows](docs/PANELS.md) share activation loads and retain ordered
