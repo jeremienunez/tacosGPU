@@ -115,3 +115,17 @@ with the pinned file, and omit `--test-threads=1` to compare.
 
 Throughput, long contexts on a device, browser execution, CLI support,
 general logit thresholds and A01 remain outside this result.
+
+### Follow-up checks on 4d84bde
+
+At [4d84bde](https://github.com/jeremienunez/tacosGPU/commit/4d84bdef0a3dcd1ae76108ef0b3e091b535c8e88),
+the [x86-64 model job](https://github.com/jeremienunez/tacosGPU/actions/runs/52106107890/job/161118122648)
+passed V04 and stopped before B07. While fetching the pinned BitGPU
+files, curl received HTTP 503 four times and exited with code 22.
+The [ARM64 job](https://github.com/jeremienunez/tacosGPU/actions/runs/52106107890/job/161118122923)
+passed that download step. The x86-64 attempt gives no X10 or S12 result.
+
+The [core run](https://github.com/jeremienunez/tacosGPU/actions/runs/52106107895)
+and that failed attempt remain in the history. The follow-up changes
+only this record and its gate note. Check the [latest #32 runs](https://github.com/jeremienunez/tacosGPU/pull/32/checks)
+for both architectures before integrating into [#31](https://github.com/jeremienunez/tacosGPU/pull/31).
