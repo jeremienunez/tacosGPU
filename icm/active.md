@@ -66,4 +66,4 @@ run_id: s2-generation
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next unpassed stage: implement TG-007.
+Next unpassed stage: validate TG-007.
