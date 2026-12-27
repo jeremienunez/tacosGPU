@@ -16,5 +16,6 @@ async function example(file: File, signal: AbortSignal): Promise<Generation> {
 
 // @ts-expect-error Remote paths cannot stand in for local files.
 void loadBonsai("model.gguf");
-// @ts-expect-error This worker has no GPU backend.
+void loadBonsai(new Blob(), { backend: "webgpu", gpuBudgetBytes: 243099464 });
+// @ts-expect-error A WebGPU request needs an explicit device budget.
 void loadBonsai(new Blob(), { backend: "webgpu" });

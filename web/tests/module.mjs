@@ -9,25 +9,29 @@ const limit = Number(process.env.TACOSGPU_WEB_MEMORY_BYTES ?? 536870912);
 const dir = resolve(process.argv[2] ?? "artifacts/web");
 const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
 
-for (const name of ["simd", "scalar"]) {
+for (const name of ["simd", "scalar", "webgpu"]) {
   test(name + " module, memory cap and unopened state", async () => {
     const bytes = await readFile(dir + "/" + name + ".wasm");
     const unexpected = () => assert.fail("output without a model");
-    const { instance, module } = await WebAssembly.instantiate(bytes, {
-      env: { fragment: unexpected, prefill: unexpected },
-    });
+    const callbacks = ["fragment", "prefill"];
+    if (name === "webgpu") callbacks.push("project");
+    const env = Object.fromEntries(callbacks.map(key => [key, unexpected]));
+    const { instance, module } = await WebAssembly.instantiate(bytes, { env });
     const wasm = instance.exports;
     assert.equal(wasm.simd(), Number(name === "simd"));
     const imports = WebAssembly.Module.imports(module);
-    assert.deepEqual(imports.map(i => [i.module, i.name, i.kind]).sort(), [
-      ["env", "fragment", "function"],
-      ["env", "prefill", "function"],
-    ]);
-    // Neither callback may become an internal stub or an optional binding.
-    for (const supplied of ["prefill", "fragment"]) {
+    assert.deepEqual(imports.map(i => [i.module, i.name, i.kind]).sort(),
+      callbacks.map(key => ["env", key, "function"]));
+    // Every expected callback must be required, never a linker stub.
+    for (const omitted of callbacks) {
       await assert.rejects(WebAssembly.instantiate(module, {
-        env: { [supplied]: unexpected },
+        env: { ...env, [omitted]: undefined },
       }), WebAssembly.LinkError);
+    }
+    if (name === "webgpu") {
+      assert.equal(wasm.gpu_bytes(), 243099464);
+      assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes()), 65535);
+      assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes() - 1), 0);
     }
     assert.equal(wasm.model_bytes(), 248302272);
     assert.ok(wasm.memory.buffer instanceof ArrayBuffer);
@@ -89,4 +93,14 @@ test("automatic fallback and bounded sequential copies using a stand-in module",
   assert.deepEqual(new Uint8Array(memory.buffer, 1, bytes.length), bytes);
   assert.equal(new Uint8Array(memory.buffer).at(0), 0);
   assert.equal(new Uint8Array(memory.buffer).at(-1), 0);
+});
+
+test("reject a missing or invalid device budget before starting a worker", async () => {
+  class SizedBlob extends Blob {
+    get size() { return 248302272; }
+  }
+  for (const gpuBudgetBytes of [undefined, 0, -1, 1.5, 2 ** 32, NaN, Infinity]) {
+    const load = loadBonsai(new SizedBlob(), { backend: "webgpu", gpuBudgetBytes });
+    await assert.rejects(load, { code: "InvalidBudget" });
+  }
 });

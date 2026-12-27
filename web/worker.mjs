@@ -2,6 +2,7 @@
 const errors = [null, null, "InvalidModel", "InvalidPrompt", "InsufficientMemory", "GenerationFailed"];
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 let wasm;
+let device;
 let tail;
 
 // A function returning v128 with i32.const 0 followed by i8x16.splat.
@@ -28,14 +29,30 @@ function fail(code) {
   self.postMessage({ type: "error", code });
 }
 
-async function load({ file, backend }) {
-  const simd = backend === "auto" && supportsSimd();
+async function cpu(simd) {
   const name = simd ? "simd" : "scalar";
   const response = await fetch(new URL(name + ".wasm", import.meta.url), { credentials: "omit" });
-  if (!response.ok) return fail("BackendUnavailable");
+  if (!response.ok) throw Error("BackendUnavailable");
   const result = await WebAssembly.instantiate(await response.arrayBuffer(), { env: { fragment, prefill } });
   wasm = result.instance.exports;
-  if (Boolean(wasm.simd()) !== simd) return fail("BackendUnavailable");
+  if (Boolean(wasm.simd()) !== simd) throw Error("BackendUnavailable");
+  return name;
+}
+
+async function load({ file, backend, gpuBudgetBytes }) {
+  const ready = { type: "ready" };
+  if (backend === "webgpu") {
+    try {
+      const { prepare } = await import("./gpu/generation.mjs");
+      device = await prepare({ fragment, prefill }, gpuBudgetBytes);
+      wasm = device.wasm;
+      ready.backend = backend;
+    } catch (e) {
+      const reasons = ["NoJSPI", "InsufficientMemory", "DeviceLimits", "DeviceLost", "GPUError"];
+      ready.fallback = reasons.includes(e.message) ? e.message : "BackendUnavailable";
+    }
+  }
+  if (!device) ready.backend = await cpu(backend !== "scalar" && supportsSimd());
   if (!(file instanceof Blob) || file.size !== wasm.model_bytes()) return fail("InvalidModel");
   const offset = wasm.reserve_file() >>> 0;
   if (!offset) return fail("InsufficientMemory");
@@ -53,10 +70,10 @@ async function load({ file, backend }) {
   const status = wasm.seal();
   if (status !== 0) return fail(errors[status] ?? "InvalidModel");
   state = "ready";
-  self.postMessage({ type: "ready", backend: name });
+  self.postMessage(ready);
 }
 
-function generate({ input, limit }) {
+async function generate({ input, limit }) {
   if (!(input instanceof Uint8Array) || input.length === 0 || input.length > 65536 ||
       !Number.isInteger(limit) || limit < 1 || limit > 128) return fail("InvalidPrompt");
   const offset = wasm.prompt_buffer(input.length) >>> 0;
@@ -64,9 +81,11 @@ function generate({ input, limit }) {
   const row = new Uint8Array(wasm.memory.buffer, offset, input.length);
   row.set(input);
   tail = "";
-  const status = wasm.generate(input.length, limit);
+  const { status, gpu } = device
+    ? await device.generate(input.length, limit)
+    : { status: wasm.generate(input.length, limit) };
   if (status > 1) return fail(errors[status] ?? "GenerationFailed");
-  self.postMessage({ type: "done", stop: status === 0 ? "limit" : "eos", tail });
+  self.postMessage({ type: "done", stop: status === 0 ? "limit" : "eos", tail, gpu });
 }
 
 let state = "empty";
@@ -76,11 +95,14 @@ self.onmessage = async ({ data }) => {
       state = "loading";
       await load(data);
     } else if (state === "ready" && data.type === "generate") {
-      generate(data);
+      state = "generating";
+      await generate(data);
+      state = "ready";
     } else {
       fail("Busy");
     }
-  } catch {
+  } catch (e) {
+    if (device && ["DeviceLost", "GPUError"].includes(e.message)) return fail(e.message);
     fail(state === "loading" ? "BackendUnavailable" : "GenerationFailed");
   }
 };
