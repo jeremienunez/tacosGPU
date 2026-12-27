@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s2-generation
+run_id: s2-endurance
+
+- TG-007 · [OnePlus sustained campaign](runs/s2-endurance/01-scope.md)
+  on the same local feature branch.
 
 - TG-007 / S2 · [Generation benchmark](runs/s2-generation/04-delivery.md)
   on local `feature/tg-007-generation` from `5937a01`.
@@ -68,5 +71,4 @@ run_id: s2-generation
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: repeat both [512-slot trials](../docs/BENCHMARK.md#arm64-and-a01)
-on a physical 4 GB ARM64 Linux device and record quality, IDs and memory.
+Next action: monitor the capped OnePlus campaign.
