@@ -1,6 +1,6 @@
 # TacosGPU — executable backlog
 
-Last reviewed: 2026-12-26. Priority is an end-to-end reference model on low-end ARM,
+Last reviewed: 2026-12-27. Priority is an end-to-end reference model on low-end ARM,
 then measured optimizations and browser/mobile portability. The [PO](docs/PO.md)
 owns requirements; the [BDD matrix](docs/BDD.md) owns acceptance status.
 Completed boxes mean evidence exists, not that the whole sprint is delivered.
@@ -389,8 +389,11 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   that are merged, are held against `usize` alone (`block_working_len`,
   `Tokenizer::working_len`, `Q1Matrix::byte_len`); 18 files are still outside the lists
   of that workflow.
-- [ ] Merge pull request 28 into `feature/tg-005-session` on the owner's word, and read
-  the checks of pull request 27 that start there.
+- [x] Correction merged into the feature branch as `c5b47c3` on the owner's word, on
+  2026-12-27; the checks of pull request 27 passed again there ([52068740912](https://github.com/jeremienunez/tacosGPU/actions/runs/52068740912),
+  [52068743700](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743700), on the real file [52068743722](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743722)), read and not replayed locally. The
+  feature was then merged into `main` as `b84bf96`, on his word too, CI green there
+  ([52069339470](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339470), [52069339456](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339456)).
 - [ ] A text through the model. The four requests of the owner's study of 2026-12-26
   to the consumer of the tokenizer: the template alone writes the special tokens, and
   a marker that a person typed is text (`Markers::AsText`); the parts of a text that

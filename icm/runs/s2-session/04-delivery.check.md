@@ -32,3 +32,8 @@ paragraph, on top of `ca2bf60`.
 - The changelog has a new entry on top, the TODO a line for the review, the BDD matrix
   the new cases of S03 and S05 with their run, and the active item names the
   correction.
+
+Merged, 2026-12-27, on the owner's word for both: pull request 28 into the feature
+branch as `c5b47c3`, then pull request 27 into `main` as `b84bf96`. The checks of pull
+request 27 passed again between the two, read on the feature branch and not replayed
+locally, and CI passed on `main`. Recorded in the first commit of the next branch.

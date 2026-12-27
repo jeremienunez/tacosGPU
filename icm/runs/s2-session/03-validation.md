@@ -350,3 +350,25 @@ the records of this run, the TODO, the changelog and the BDD matrix. It carries
 - **18 files are still in neither list of the workflow of the real model**: 16 Python
   modules that its scripts import in chain, and two support files that its Rust tests
   take in, `tests/support/operator_fixture.rs` and `tests/support/position_fixture.rs`.
+
+## After the merge of the correction, 2026-12-27
+
+[Pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) was merged into the feature branch as `c5b47c3` at 06:26 UTC, on the
+owner's word. Its tree is the tree of `c3e98e2`, the head of the correction. The checks
+of pull request 27 started by themselves on `c5b47c3` and were read there:
+
+| Check | Result |
+|---|---|
+| "Core correctness", push [52068740912](https://github.com/jeremienunez/tacosGPU/actions/runs/52068740912) and pull request [52068743700](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743700) | six jobs passed in each |
+| `test (ubuntu-24.04)` and `test (ubuntu-24.04-arm)` | 175 tests pass on each for the two tables, 16 ignored; S03 and S05 are printed `ok` with each table; the test of the paths passes, 39 paths in each list |
+| `wasm-test`, `minimum-rust` | 172 tests pass as `wasm32-wasip1` under Node.js and 175 with Rust 1.81.0, S03 and S05 among them with each table |
+| `lint`, `wasm-check` | passed |
+| "Real model import", [52068743722](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743722) | S08, D08, B07, V04, R05, M08 and G01 pass on the real file on x86-64 and on native ARM64, each after failing when asked to run without it; S08 at the same largest distances, 2.861023e-5 for a score and 4.8828125e-4 for a size; the step that fetches the files of BitGPU passed at once on both |
+
+Nothing was run again locally after this merge: the tree is the one that was checked
+before it.
+
+[Pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) was merged into `main` as `b84bf96` at 06:32 UTC, on the owner's
+word. The tree of `main` is the tree of `c5b47c3`. "Core correctness" passed on it with
+its six jobs, [52069339470](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339470), with the same counts of tests, and "Real model
+import" on both architectures, [52069339456](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339456), with the same distances for S08.

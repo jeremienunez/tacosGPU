@@ -1,7 +1,7 @@
 # TG-005 delivery — the tokens of a text through every block
 
 Branch `feature/tg-005-session`, cut from `main` at `fbc3634`, proposed as
-[pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27). Not merged.
+[pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27). Merged into `main` as `b84bf96`: see "Merged" below.
 
 | Commit | Content |
 |---|---|
@@ -93,7 +93,8 @@ is the one of `abd6c8a`.
 The owner reviewed [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) at `e0be4d8`: one fault of the second
 priority and two optional remarks of the third. The correction is on
 `correction/tg-005-session/pr-27`, cut from the feature branch at that commit and
-proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into the feature branch. Not merged.
+proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into the feature branch, and merged there as
+`c5b47c3` on the owner's word.
 
 | Commit | Content |
 |---|---|
@@ -128,14 +129,26 @@ Left to the owner:
 - the step that fetches the files of BitGPU asks four times in seven seconds. A longer
   wait might have passed the 503 of this run; the workflow is not changed for it here.
 
+## Merged, 2026-12-27
+
+The owner gave his word for both merges at once.
+
+- [Pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into the feature branch: merge commit `c5b47c3`, at 06:26 UTC. The
+  checks of pull request 27 passed again there, read and not replayed locally:
+  [validation record](03-validation.md#after-the-merge-of-the-correction-2026-12-27).
+- [Pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) into `main`: merge commit `b84bf96`, at 06:32 UTC, once those
+  checks were green. CI on `main`: [run 52069339470](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339470), six jobs passed, and
+  [run 52069339456](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339456) on the real file, on both architectures.
+- The automatic review that the repository runs on a pull request found nothing on
+  `e0be4d8`. It did not run on pull request 28: the account had reached its limit of
+  reviews.
+
+The decisions listed for the owner stay as delivered.
+
 ## Next action
 
-On the owner's word, merge pull request 28 into `feature/tg-005-session`, and read the
-checks of pull request 27 that start on the feature branch. The merge of pull request
-27 into `main` is his.
-
-What follows it is the sixth slice of TG-005, a text through the model, on
-`feature/tg-005-text` cut from `main`. The template of the model alone writes the
+Scope the sixth slice of TG-005, a text through the model, on `feature/tg-005-text`
+cut from `main` at `b84bf96`. The template of the model alone writes the
 markers as tokens, and what a person typed is read with `Markers::AsText`; the parts of
 a text that arrive apart are joined before the cut; a long piece is never cut to fit a
 row; a text is put back together from tokens that share a character.

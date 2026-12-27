@@ -8,6 +8,34 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-005 fifth slice merged
+
+- **Merged** — [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28), the correction of the owner's review, into
+  `feature/tg-005-session` as `c5b47c3`; then [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) into `main` as
+  `b84bf96`. Both on the owner's word, given for the two at once.
+- **Between the two** — the checks of pull request 27 started by themselves on `c5b47c3`
+  and passed: "Core correctness" [52068740912](https://github.com/jeremienunez/tacosGPU/actions/runs/52068740912) and [52068743700](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743700), six jobs each, and "Real
+  model import" [52068743722](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743722). S02 to S07 pass on x86-64, on native ARM64, as WASM32 and
+  with Rust 1.81, with each table of the classes; S08, D08, B07, V04, R05, M08 and G01
+  on the real file on both architectures, S08 at the same largest distances. Nothing
+  was replayed locally: the tree is the one that was checked before the merge.
+- **On `main`** — "Core correctness" [52069339470](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339470), six jobs passed, and "Real model import"
+  [52069339456](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339456). The tree is the tree that was validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its fifth slice is merged: numbers of tokens through every block, with
+  their keys and their values in a cache that the caller lends. No text goes through
+  the model yet, and nothing chooses a next token.
+- **Still the owner's** — three other lengths, in slices that are merged, are held
+  against `usize` alone, as `cache_len` was: `block_working_len`,
+  `Tokenizer::working_len` and `Q1Matrix::byte_len`; 16 Python modules and two support
+  files of the Rust tests are in neither list of the workflow of the real model; the
+  step that fetches the files of BitGPU waits seven seconds in all before it gives up;
+  the licence of this project is not chosen; the other decisions of the
+  [delivery record](icm/runs/s2-session/04-delivery.md).
+- **Next** — scope the sixth slice of TG-005 on `feature/tg-005-text`: a text through
+  the model, with the three requests of the owner's study that need a text.
+
 ## 2026-12-26 — TG-005 fifth slice: review of pull request 27
 
 - **Where** — branch `correction/tg-005-session/pr-27`, cut from
