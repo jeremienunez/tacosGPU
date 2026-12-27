@@ -446,16 +446,27 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   at `09e09d4` passed the core and pinned-model checks on x86-64 and native ARM64.
   S01 and S09–S11 also passed on WASI. The serial command keeps the two model
   tests from loading the file concurrently. See [evidence](icm/runs/s2-sampler/03-validation.md).
+- [x] [#32](https://github.com/jeremienunez/tacosGPU/pull/32) merged at `8443081`,
+  then [#31](https://github.com/jeremienunez/tacosGPU/pull/31) reached `main` at
+  `295fc9d`. All six [core jobs](https://github.com/jeremienunez/tacosGPU/actions/runs/52108020709)
+  and both [model jobs](https://github.com/jeremienunez/tacosGPU/actions/runs/52108020731) passed there.
 
-### After TG-005
+### TG-006 · Local CLI and reference generation
 
-- [ ] TG-006 — CLI and reference generation; reproduce golden logits/tokens and
-  run a model on real ARM for at least 128 generated tokens or EOS (A01).
+- [ ] [CLI scope](icm/runs/s2-cli/01-scope.md) · Register CLI tests alongside core
+  tests. Check refusals and UTF-8 streaming first, then replay both S12 inputs
+  and check stops at the context boundary ([L01–L05](features/cli.feature)).
+- [ ] Define and verify golden logit tolerances for the scalar engine.
   The [recorded reference](docs/REFERENCE.md) rounds activations to 8 bits before each
   product with Q1_0 weights, and its tolerances (0.5 and 0.06) serve only its own
-  comparison between architectures. Owner's review of pull request 7: define the
-  validation thresholds of the engine separately, against an independent scalar F32
-  oracle; measure how far that oracle is from the recorded reference.
+  comparison between architectures. As requested in the review of #7, use an
+  independent scalar F32 oracle and measure its distance from the recorded reference.
+- [ ] [A01](features/roadmap.feature) · Run Bonsai on a physical 4 GB ARM64
+  device at context 512 until 128 generated tokens or EOS. Report quality,
+  memory and throughput.
+
+### After TG-006
+
 - [ ] TG-007 — measure end-to-end cold start, first-token latency, prefill/decode,
   peak memory and sustained performance; no inference claims before measurement.
 

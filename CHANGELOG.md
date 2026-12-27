@@ -8,6 +8,20 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-005 merged and TG-006 CLI scoped
+
+- [#32](https://github.com/jeremienunez/tacosGPU/pull/32) merged at `8443081`.
+  [#31](https://github.com/jeremienunez/tacosGPU/pull/31) brought the same tree
+  to `main` at [295fc9d](https://github.com/jeremienunez/tacosGPU/commit/295fc9d984672cc048d223a7177c5d311e874670).
+  [Core](https://github.com/jeremienunez/tacosGPU/actions/runs/52108020709)
+  and [Bonsai](https://github.com/jeremienunez/tacosGPU/actions/runs/52108020731)
+  passed on that merge, including native ARM64.
+- The [CLI scope](icm/runs/s2-cli/01-scope.md) starts from S12. The
+  [scope check](icm/runs/s2-cli/01-scope.check.md) records the baseline.
+  [L01–L05](features/cli.feature) are planned. Next, make the BDD registry
+  check CLI tests alongside core tests and cover invalid input and streaming.
+  Logit thresholds and the physical device trial remain open.
+
 ## 2026-12-27 — TG-005 seventh slice, native results and correction
 
 - [#31](https://github.com/jeremienunez/tacosGPU/pull/31) at [2d11072](https://github.com/jeremienunez/tacosGPU/commit/2d1107251d50aa88bc25a63aed4c02c35ac6372b)

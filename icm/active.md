@@ -1,13 +1,17 @@
 # Active work item
 
-run_id: s2-sampler
+run_id: s2-cli
 
-- Task: TG-005 / S2, seventh slice. Greedy choice and alternating generation.
-- [Scope](runs/s2-sampler/01-scope.md). [#31](https://github.com/jeremienunez/tacosGPU/pull/31) from `feature/tg-005-sampler` into `main`.
-- [Implementation](runs/s2-sampler/02-implementation.md) and [validation](runs/s2-sampler/03-validation.md).
-- [Native checks](runs/s2-sampler/03-validation.check.md) passed. [#32](https://github.com/jeremienunez/tacosGPU/pull/32) targets the sampler branch.
-- [Delivery](runs/s2-sampler/04-delivery.md) for review. Next task after integration is the TG-006 CLI.
-- Previous item: [s2-text](runs/s2-text/04-delivery.md), merged into `main`
+- TG-006 / S2 starts with a local CPU CLI on `feature/tg-006-cli`.
+  The [scope](runs/s2-cli/01-scope.md) and [scope check](runs/s2-cli/01-scope.check.md)
+  cover [L01–L05](../features/cli.feature). All five scenarios are planned.
+- Next, extend the BDD registry to discover CLI tests, then write L01 and L02.
+  The independent logit comparison and A01 on a 4 GB ARM64 device remain open.
+- Previous item [s2-sampler](runs/s2-sampler/04-delivery.md) reached `main`
+  at [295fc9d](https://github.com/jeremienunez/tacosGPU/commit/295fc9d984672cc048d223a7177c5d311e874670)
+  through [#31](https://github.com/jeremienunez/tacosGPU/pull/31) after
+  [#32](https://github.com/jeremienunez/tacosGPU/pull/32) merged at `8443081`.
+- Before it: [s2-text](runs/s2-text/04-delivery.md), merged into `main`
   at `9feb411` through [#29](https://github.com/jeremienunez/tacosGPU/pull/29)
   with [#30](https://github.com/jeremienunez/tacosGPU/pull/30) at `9f2b345`.
 - Before it: TG-005 fifth slice, run [s2-session](runs/s2-session/04-delivery.md),
