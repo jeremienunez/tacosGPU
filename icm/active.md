@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s5-webgpu-projection
+run_id: s5-webgpu-generation
+
+- TG-011 · [Greedy Bonsai with WebGPU projections](runs/s5-webgpu-generation/01-scope.md)
+  on `feature/tg-011-webgpu-generation` from `72349a5`.
 
 - TG-011 · [Bounded Q1_0 WebGPU projection](runs/s5-webgpu-projection/04-delivery.md)
   on `feature/tg-011-webgpu` from the [#42 merge](https://github.com/jeremienunez/tacosGPU/pull/42)
