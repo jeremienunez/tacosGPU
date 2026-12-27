@@ -1,7 +1,7 @@
 name: Reference runtime
 # llama.cpp is built and the 248 MB model fetched only when the reference
-# programs, the prompts, the recorded outputs, the records of the tokenizer, the
-# tokenizer of the engine or these scripts change.
+# programs, the prompts, the recorded outputs, the records of the tokenizer and of the
+# conversations, the tokenizer of the engine or these scripts change.
 # Keep both lists of paths identical: scripts/tests/test_workflow_paths.py holds them
 # against each other and against what the steps below run.
 on:
@@ -12,14 +12,19 @@ on:
       - crates/tacosgpu-core/src/tokenizer/**
       - crates/tacosgpu-core/tests/pieces_campaign.rs
       - crates/tacosgpu-core/tests/support/piece_record.rs
+      - fixtures/bonsai-1.7b/conversation_tokens.tsv
+      - fixtures/bonsai-1.7b/conversations.json
       - fixtures/bonsai-1.7b/prompts.json
       - fixtures/bonsai-1.7b/reference_outputs.tsv
       - fixtures/bonsai-1.7b/token_ids.tsv
       - fixtures/bonsai-1.7b/token_texts.json
+      - fixtures/text/**
       - fixtures/tokenizer/**
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_runtime.sh
       - scripts/reference_*.py
+      - scripts/tests/stand_in_chat.py
+      - scripts/tests/test_reference_chat.py
       - scripts/tokenizer_table.py
       - scripts/vocabulary_file.py
       - .github/workflows/reference.yml
@@ -29,14 +34,19 @@ on:
       - crates/tacosgpu-core/src/tokenizer/**
       - crates/tacosgpu-core/tests/pieces_campaign.rs
       - crates/tacosgpu-core/tests/support/piece_record.rs
+      - fixtures/bonsai-1.7b/conversation_tokens.tsv
+      - fixtures/bonsai-1.7b/conversations.json
       - fixtures/bonsai-1.7b/prompts.json
       - fixtures/bonsai-1.7b/reference_outputs.tsv
       - fixtures/bonsai-1.7b/token_ids.tsv
       - fixtures/bonsai-1.7b/token_texts.json
+      - fixtures/text/**
       - fixtures/tokenizer/**
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_reference_runtime.sh
       - scripts/reference_*.py
+      - scripts/tests/stand_in_chat.py
+      - scripts/tests/test_reference_chat.py
       - scripts/tokenizer_table.py
       - scripts/vocabulary_file.py
       - .github/workflows/reference.yml
@@ -70,11 +80,11 @@ jobs:
         run: bash scripts/fetch_pinned_model.sh "$(dirname "$MODEL")"
       - name: Fetch the source of the reference runtime at the pinned revision
         run: bash scripts/fetch_reference_runtime.sh "$RUNNER_TEMP/llama"
-      - name: Build the two reference programs and the two upstream programs
+      - name: Build the three reference programs and the two upstream programs
         run: |
           cmake -S reference -B "$RUNNER_TEMP/build" -DLLAMA_SOURCE="$RUNNER_TEMP/llama"
           cmake --build "$RUNNER_TEMP/build" --parallel 4 \
-            --target reference_run reference_pieces llama-tokenize llama-debug
+            --target reference_run reference_pieces reference_chat llama-tokenize llama-debug
       - name: The build left the pinned source as it was
         run: bash scripts/fetch_reference_runtime.sh "$RUNNER_TEMP/llama"
       - name: Run the reference runtime on the fixed prompts and compare with the recorded file
@@ -114,6 +124,22 @@ jobs:
           python3 scripts/reference_campaign.py "$RUNNER_TEMP/build/reference_pieces" \
             --texts fixtures/tokenizer/piece_texts.json --prompts fixtures/bonsai-1.7b/prompts.json \
             --folder "$RUNNER_TEMP/campaign"
+      - name: The chat template of the small vocabulary gives the recorded conversations, read three ways
+        run: >-
+          python3 scripts/reference_chat.py "$RUNNER_TEMP/build/reference_chat"
+          --vocabulary fixtures/text/small_vocabulary.tsv --template "$(dirname "$MODEL")/chat_template.jinja"
+          --conversations fixtures/text/small_conversations.json --check fixtures/text/small_tokens.tsv
+      - name: The chat template of the pinned model gives the recorded conversations, read two ways
+        run: >-
+          python3 scripts/reference_chat.py "$RUNNER_TEMP/build/reference_chat" --model "$MODEL"
+          --outputs fixtures/bonsai-1.7b/reference_outputs.tsv
+          --conversations fixtures/bonsai-1.7b/conversations.json --check fixtures/bonsai-1.7b/conversation_tokens.tsv
+      - name: The test of that script, with the part that needs the pinned template
+        run: |
+          TACOSGPU_CHAT_TEMPLATE="$(dirname "$MODEL")/chat_template.jinja" \
+            python3 scripts/tests/test_reference_chat.py > "$RUNNER_TEMP/chat_test.txt"
+          cat "$RUNNER_TEMP/chat_test.txt"
+          grep -q ", with the part that needs the pinned template" "$RUNNER_TEMP/chat_test.txt"
       - name: D11 asked to run without the campaign must fail
         run: "! cargo test --release --locked --offline -p tacosgpu-core --test pieces_campaign -- --ignored"
       - name: D11, the engine on the campaign, with the standard table

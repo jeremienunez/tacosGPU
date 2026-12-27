@@ -53,6 +53,9 @@ jobs:
       - run: python3 scripts/tests/test_reference_classes.py
       - run: python3 scripts/tests/test_reference_tokens.py
       - run: python3 scripts/tests/test_reference_pieces.py
+      - run: python3 scripts/tests/test_reference_chat.py
+      - run: python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
+      - run: python3 scripts/tests/test_text_fingerprints.py
       - run: cargo test --workspace --locked --offline
       # The same tests of the core, built with the tiny table of the classes of characters.
       - run: cargo test --locked --offline -p tacosgpu-core --features tiny-character-table

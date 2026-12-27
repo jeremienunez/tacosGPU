@@ -12,7 +12,8 @@ workflow running. This test reads each workflow as text, with no YAML library:
 - for model.yml, so are the two files that the review of pull request 24 found missing,
   and the two that the review of pull request 27 named;
 - for reference.yml, so are the modules of this repository that its scripts import, in
-  chain, and the files that its Rust tests take in with `#[path]`, in chain.
+  chain, the files that its Rust tests take in with `#[path]`, in chain, and the
+  stand-in that one of its script tests runs as a program.
 
 Then it alters the text to see each of these refused. The other modules that the scripts
 of model.yml import in chain are not required here: docs/BLOCK.md says so in its limits.
@@ -32,6 +33,9 @@ TESTS = "crates/tacosgpu-core/tests/"
 # lines from operator_oracle.py.
 NAMED_BY_REVIEW = ["scripts/tests/test_block_reference.py", "scripts/model_weights.py",
                    "scripts/operator_float32.py", "scripts/operator_oracle.py"]
+# test_reference_chat.py, which reference.yml runs, starts this file as a program: no
+# import names it.
+RUN_AS_A_PROGRAM = ["scripts/tests/stand_in_chat.py"]
 
 
 def path_lists(text):
@@ -174,7 +178,7 @@ def held(name, named, chain, problems):
 
 
 problems = []
-said = [held("model.yml", NAMED_BY_REVIEW, False, problems), held("reference.yml", [], True, problems)]
+said = [held("model.yml", NAMED_BY_REVIEW, False, problems), held("reference.yml", RUN_AS_A_PROGRAM, True, problems)]
 # A pattern covers the files of its folder that it names, and no file of a folder below.
 assert covered("scripts/reference_rows.py", ["scripts/reference_*.py"])
 assert not covered("scripts/tests/reference_rows.py", ["scripts/*.py"])
