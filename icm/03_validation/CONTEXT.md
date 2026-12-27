@@ -26,7 +26,7 @@ python3 scripts/check_layout.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
 cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
-CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/scripts/wasi_runner.mjs" \
+CARGO_TARGET_WASM32_WASIP1_RUNNER="node --no-incremental-marking $PWD/scripts/wasi_runner.mjs" \
   cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
 ```
 For core changes, confirm x86-64 and native ARM64 tests using actual runners,
