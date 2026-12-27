@@ -394,12 +394,16 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [52068743700](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743700), on the real file [52068743722](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743722)), read and not replayed locally. The
   feature was then merged into `main` as `b84bf96`, on his word too, CI green there
   ([52069339470](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339470), [52069339456](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339456)).
-- [ ] A text through the model. The four requests of the owner's study of 2026-12-26
-  to the consumer of the tokenizer: the template alone writes the special tokens, and
-  a marker that a person typed is text (`Markers::AsText`); the parts of a text that
-  arrive apart are joined before the cut; a long piece is never cut to fit a row;
-  every limit of capacity is reported. And a text put back together from tokens that
-  share a character.
+- [ ] Sixth slice, in progress on `feature/tg-005-text`: a text through the model. The
+  four requests of the owner's study of 2026-12-26 to the consumer of the tokenizer:
+  the template alone writes the special tokens, and a marker that a person typed is
+  text (`Markers::AsText`); the parts of a text that arrive apart are joined before the
+  cut; a long piece is never cut to fit a row; every limit of capacity is reported.
+  And a text put back together from tokens that share a character. [Scope](icm/runs/s2-text/01-scope.md):
+  the template of the pinned model, recognised by its SHA-256, is written as a layout
+  and held against what llama.cpp writes when it runs it; scenarios X01 to X10, the
+  last on the real file, from the messages of a conversation to the text of the
+  answer of the reference run.
 - [ ] Sampler; two sessions on one model that generate in turn (S01).
 
 ### After TG-005
