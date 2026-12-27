@@ -72,7 +72,7 @@ def asked(script, program, model, conversations):
     if not program.is_file():
         stop(script, f"{program}: no such program")
     try:
-        done = subprocess.run([str(program), str(model)], input=packed(conversations), capture_output=True,
+        done = subprocess.run([str(program.absolute()), str(model)], input=packed(conversations), capture_output=True,
                               timeout=SECONDS, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
         stop(script, f"the program did not run to its end: {error}")
