@@ -1,0 +1,37 @@
+"""Check one-to-one binding across the core and command test binaries."""
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+def check(root, error=None):
+    result = subprocess.run([sys.executable, "scripts/check_bdd.py"], cwd=root,
+                            text=True, capture_output=True)
+    if error is None:
+        result.check_returncode()
+        assert "2 mapped Rust tests, 1 future" in result.stdout, result.stdout
+    else:
+        assert result.returncode and error in result.stderr, result.stderr
+
+
+with TemporaryDirectory() as work:
+    root = Path(work)
+    (root / "scripts").mkdir()
+    shutil.copyfile(Path(__file__).resolve().parents[1] / "check_bdd.py", root / "scripts/check_bdd.py")
+    (root / "features").mkdir()
+    (root / "features/test.feature").write_text(
+        "@implemented @bdd_first\nScénario: premier\n"
+        "@implemented @bdd_second\nScénario: second\n"
+        "@planned @bdd_future\nScénario: à venir\n", encoding="utf-8")
+    core = root / "crates/tacosgpu-core/tests/example.rs"
+    cli = root / "crates/tacosgpu-cli/tests/example.rs"
+    core.parent.mkdir(parents=True)
+    cli.parent.mkdir(parents=True)
+    core.write_text("#[test]\nfn bdd_first() {}\n")
+    check(root, "bdd_second")
+    cli.write_text('#[ignore = "model"]\n#[test]\nfn bdd_second() {}\n')
+    check(root)
+    cli.write_text(cli.read_text() + core.read_text())
+    check(root, "Rust test defined more than once: ['bdd_first']")
