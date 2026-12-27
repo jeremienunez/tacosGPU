@@ -1,23 +1,33 @@
 use super::{check_request, row, Bonsai, Failure, Stop, CONTEXT};
 use tacosgpu_core::{
-    Error, GenerationStep, Gguf, GgufLimits, Greedy, Markers, ModelWeights, Projection,
-    ProjectionKind, Q1Matrix, TextOut, Tokenizer,
+    GenerationStep, Gguf, GgufLimits, Greedy, Markers, ModelWeights, TextOut, Tokenizer,
 };
 
-struct Cpu;
+#[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
+use super::device::Device as Engine;
 
-impl<'a> Projection<'a> for Cpu {
-    fn project(
-        &mut self,
-        _: ProjectionKind,
-        matrix: Q1Matrix<'a>,
-        input: &[f32],
-        output: &mut [f32],
-    ) -> Result<(), Error> {
-        if cfg!(all(target_arch = "wasm32", target_feature = "simd128")) {
-            matrix.gemv_f32_panel4(input, output)
-        } else {
-            matrix.gemv_f32(input, output)
+#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
+use cpu::Cpu as Engine;
+
+#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
+mod cpu {
+    use tacosgpu_core::{Error, Projection, ProjectionKind, Q1Matrix};
+
+    pub(super) struct Cpu;
+
+    impl<'a> Projection<'a> for Cpu {
+        fn project(
+            &mut self,
+            _: ProjectionKind,
+            matrix: Q1Matrix<'a>,
+            input: &[f32],
+            output: &mut [f32],
+        ) -> Result<(), Error> {
+            if cfg!(all(target_arch = "wasm32", target_feature = "simd128")) {
+                matrix.gemv_f32_panel4(input, output)
+            } else {
+                matrix.gemv_f32(input, output)
+            }
         }
     }
 }
@@ -65,7 +75,7 @@ impl Bonsai {
             tokenizer.end_token(),
             limit,
             (&mut cache, &mut state, &mut work),
-            &mut Cpu,
+            &mut Engine,
         )
         .map_err(|_| GenerationFailed)?;
 
@@ -76,7 +86,7 @@ impl Bonsai {
         let mut output = TextOut::new();
         let stop = loop {
             let step = session
-                .step_with(&mut work, &mut scores, &mut Cpu)
+                .step_with(&mut work, &mut scores, &mut Engine)
                 .map_err(|_| GenerationFailed)?;
             match step {
                 GenerationStep::Token(id) => {

@@ -1,9 +1,14 @@
-//! Single-threaded CPU backend for one dedicated worker.
+//! Single-threaded backend for one dedicated worker.
 //! - generation runs the existing tokenizer, greedy session and text decoder.
+//! - resident plans device buffers for the optional WebGPU variant.
+//! - device lends the active projection to its private JSPI import.
 //! - worker owns the memory exposed only to the companion JavaScript module.
 #![deny(unsafe_code)]
 
+#[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
+mod device;
 mod generation;
+pub mod resident;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod worker;
 
