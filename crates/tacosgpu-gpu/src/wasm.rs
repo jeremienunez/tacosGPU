@@ -61,15 +61,15 @@ pub extern "C" fn input() -> usize {
 /// Check each tile before upload, or compute the scalar reference in place.
 /// Return a live result address on success, zero on invalid data.
 #[no_mangle]
-pub extern "C" fn process(rows: usize, scalar: bool) -> usize {
+pub extern "C" fn process(rows: usize, scalar: u32) -> usize {
     TILE.with(|slot| {
         let Tile { packed, x, y } = &mut *slot.borrow_mut();
-        if rows > y.len() || !x.iter().all(|v| v.is_finite()) {
+        if scalar > 1 || rows > y.len() || !x.iter().all(|v| v.is_finite()) {
             return 0;
         }
         let Ok(n) = Q1Matrix::byte_len(rows, x.len()) else { return 0 };
         let Ok(weights) = Q1Matrix::new(rows, x.len(), &packed[..n]) else { return 0 };
-        if scalar && weights.gemv_f32(x, &mut y[..rows]).is_err() {
+        if scalar == 1 && weights.gemv_f32(x, &mut y[..rows]).is_err() {
             return 0;
         }
         y.as_ptr() as usize
