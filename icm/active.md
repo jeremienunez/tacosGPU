@@ -1,9 +1,13 @@
 # Active work item
 
-run_id: s3-arm-default
+run_id: s3-session-memory
+
+- TG-009 · [Session memory](runs/s3-session-memory/04-delivery.md)
+  on `feature/tg-009-memory` from [#41](https://github.com/jeremienunez/tacosGPU/pull/41)
+  merged into main as `54329cd`. TG-010 has an independent worktree.
 
 - TG-008 · [Default native generation](runs/s3-arm-default/04-delivery.md)
-  on `feature/tg-008-arm-default` from `5fccffa`.
+  merged through [#41](https://github.com/jeremienunez/tacosGPU/pull/41) at `54329cd`.
 
 - TG-008 · [Reuse projection threads](runs/s3-thread-reuse/04-delivery.md)
   merged via [#40](https://github.com/jeremienunez/tacosGPU/pull/40)

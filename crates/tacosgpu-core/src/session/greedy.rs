@@ -73,6 +73,20 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
         rows: (&'s mut [f32], &'s mut [f32], &mut [f32]),
         projection: &mut impl Projection<'a>,
     ) -> Result<Self, Error> {
+        Self::new_interruptible(weights, prompt, eos, limit, rows, projection, || false)
+    }
+
+    /// Check for cancellation before each prompt token, after validating
+    /// the complete prompt. A subsequent call starts with an empty cache.
+    pub fn new_interruptible(
+        weights: &'s ModelWeights<'a, 'i>,
+        prompt: &[u32],
+        eos: u32,
+        limit: usize,
+        rows: (&'s mut [f32], &'s mut [f32], &mut [f32]),
+        projection: &mut impl Projection<'a>,
+        mut cancelled: impl FnMut() -> bool,
+    ) -> Result<Self, Error> {
         let (row, state, working) = rows;
         let config = weights.configuration();
         let shape = config.shape();
@@ -92,6 +106,9 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
             return Err(Error::RowOutOfRange);
         }
         for &token in prompt {
+            if cancelled() {
+                return Err(Error::Cancelled);
+            }
             weights.advance_with(token, &mut cache, state, working, projection)?;
         }
         Ok(Self { weights, cache, state, eos, left: limit, terminal: None })
@@ -125,11 +142,27 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
         scores: &mut [f32],
         projection: &mut impl Projection<'a>,
     ) -> Result<GenerationStep, Error> {
+        self.step_interruptible(working, scores, projection, || false)
+    }
+
+    /// A stop already reached wins. Otherwise cancellation before scoring
+    /// is terminal and does not change any visible token.
+    pub fn step_interruptible(
+        &mut self,
+        working: &mut [f32],
+        scores: &mut [f32],
+        projection: &mut impl Projection<'a>,
+        cancelled: impl FnOnce() -> bool,
+    ) -> Result<GenerationStep, Error> {
         if let Some(result) = self.terminal {
             return result;
         }
         if self.left == 0 {
             return Ok(GenerationStep::Limit);
+        }
+        if cancelled() {
+            self.terminal = Some(Err(Error::Cancelled));
+            return Err(Error::Cancelled);
         }
         let config = self.weights.configuration();
         if working.len() < config.block_working_len(self.cache.context())?
