@@ -1,119 +1,135 @@
-# Greedy Bonsai with WebGPU projections
+# GPU-resident greedy generation
 
-This optional TG-011 path runs the [pinned Bonsai model](MODEL.md)
-in the [single-worker API](WEB.md). Every Q1_0 matrix-vector product
-uses the [baseline WGSL kernel](../web/gpu/q1.wgsl). Rust in WASM
-handles model verification, tokenization, embedding lookup, normalization,
-rotary positions, attention, the F32 KV cache, activations, greedy choice
-and UTF-8 output. The default `auto` and explicit `scalar` modes stay on CPU.
+The opt-in WebGPU path keeps the 28 blocks, F32 KV cache, normalization,
+rotary transforms, attention, gated feed-forward layers, logits and greedy
+token choice on the device. The dedicated worker verifies the local file
+and runs the Rust tokenizer and UTF-8 decoder in WASM. The default CPU
+worker and the standalone [projection API](WEBGPU.md) remain available.
 
 ## Use
 
-Run `scripts/build_web.sh` and serve the full `artifacts/web` directory,
-including `gpu/`, on a secure origin. Enable module workers and WASM.
-Select the pinned GGUF locally. The model stays off the server.
+Run `scripts/build_web.sh` and serve all of `artifacts/web` on one secure
+origin, including the `gpu` subdirectory. Use a local file input to select
+the [pinned Bonsai 1.7B Q1_0](MODEL.md). No weights are served by the site.
 
 ```js
 import { loadBonsai } from "./index.mjs";
 
-async function generate(file, prompt, output, signal) {
-  const model = await loadBonsai(file, {
-    backend: "webgpu", gpuBudgetBytes: 243099464, signal,
+const model = await loadBonsai(file, {
+  backend: "webgpu", gpuBudgetBytes: 384 * 1024 * 1024, precision: "int8",
+});
+try {
+  console.log(model.backend, model.fallback);
+  const answer = await model.generate(prompt, {
+    maxNewTokens: 128,
+    signal,
+    onToken({text}) { output.append(document.createTextNode(text)); },
   });
-  try {
-    console.log(model.backend, model.fallback);
-    const answer = await model.generate(prompt, {
-      maxNewTokens: 128,
-      signal,
-      onToken({ text }) { output.append(document.createTextNode(text)); },
-    });
-    output.textContent = answer.text;
-    return { stop: answer.stop, gpu: answer.gpu };
-  } finally {
-    model.dispose();
-  }
+  output.textContent = answer.text;
+  console.log(answer.stop, answer.gpu);
+} finally {
+  model.dispose();
 }
 ```
 
-The [types](../web/index.d.mts) require a positive 32-bit integer device
-budget in bytes. An absent or malformed value rejects with `InvalidBudget`.
-WebGPU requires a compatible device and JSPI in the worker. If startup
-cannot prepare that path, the worker selects the usual SIMD or scalar
-module and reports the reason in `model.fallback`. For GPU-only checks
-require `model.backend === "webgpu"` before generation. Software adapters
-can implement WebGPU. The desktop test checks the actual adapter separately.
+- A positive integer budget in bytes is mandatory for GPU selection.
+  `precision` defaults to `int8` when WebGPU is explicitly selected.
+  Choose `f32` to avoid activation quantization. Both retain F32 KV.
+- WebGPU and WebAssembly JSPI must be available in the worker. Before
+  generation, missing support, a device limit or insufficient budget
+  selects a CPU backend with a fallback reason. Check `model.backend`.
+  A WebGPU implementation can be software. The desktop validation also
+  checks the adapter vendor and fallback flag.
+- Invalid input leaves the model usable. The worker accepts one request
+  at a time. On active device loss, a GPU failure or cancellation, discard
+  the partial response and reopen. No replay duplicates streamed tokens.
+  Terminating a worker releases its instance and device resources. See
+  the [client API](../web/index.d.mts).
 
-During generation, a device loss or submission failure rejects the
-request with `DeviceLost` or `GPUError` and terminates the worker. No
-automatic replay follows a streamed ID. Discard any partial answer and
-load a fresh model to retry, for example on CPU. The normal
-[busy, abort, disposal and request limits](WEB.md#lifecycle) still apply.
+## Device graph and memory
 
-## Ownership and memory
+`webgpu.wasm` enters [a single service loop](../crates/tacosgpu-web/src/device.rs)
+once per verified model. JSPI keeps the tokenizer, per-layer gains,
+checked Q1 views and 512-position rotation table live across requests.
+The host copies input only while Rust awaits it. No typed array view
+across a possible memory growth and no WASM reentry during suspension.
+The [loader](../web/gpu/tables.mjs) separates masks and binary16 scales
+in bounded chunks and uploads each of the 197 source tables once.
+Q/K/V and gate/up share their respective projections. The output head
+reuses the token embedding weights.
 
-A separate `webgpu.wasm` binary imports `env.project`. The worker wraps
-this import in `WebAssembly.Suspending` and the generation entry in
-`WebAssembly.promising`. Each call from [Projection](../crates/tacosgpu-web/src/device.rs)
-lends the current validated packed matrix, input and output to one
-[worker-side operation](../web/gpu/generation.mjs). No other call may
-enter WASM while that operation is pending. The host writes the exact
-output slice before resuming the Rust stack. On failure it discards
-the instance. JS retains only numerical offsets into the sealed model
-and obtains fresh views after potential memory growth.
-
-The [resident plan](../crates/tacosgpu-web/src/resident.rs) admits
-the pinned shapes only. The worker keeps one device and pipeline. Each
-table is uploaded lazily at first use and stays on the GPU between
-requests. The device needs room for at least 6,144 workgroups in one
-dimension and a 1,769,472-byte storage binding and buffer, in addition
-to the [kernel limits](WEBGPU.md#limits). The head uses whole-row
-tiles capped by the storage, buffer and dispatch limits. Each tile has
-one weight buffer. After each dispatch the valid output range is copied
-into the corresponding readback range. One map per projection completes
-before the next projection begins.
-
-| Explicit GPU buffers per worker | Bytes |
+| Device buffers | Bytes |
 |---|---:|
-| 28 blocks × 7 packed matrices and the shared token table | 241,861,536 |
-| Input, up to 6,144 F32 | 24,576 |
-| Output, up to 151,669 F32 | 606,676 |
-| Readback | 606,676 |
-| Total | 243,099,464 |
+| Packed Q1 weights and scales | 241,861,536 |
+| Keys and values, 28 blocks at 512 slots | 117,440,512 |
+| Gains and precomputed rotary pairs | 757,760 |
+| Activations, positions, logits and reductions | 786,432 |
+| Two readbacks of nine words | 72 |
+| Total | 360,846,312 |
 
-This sum excludes [WASM memory](WEB.md#budgets), the original file,
-queue staging, pipeline objects, driver allocation granularity and
-browser overhead. A device can still fail to allocate a buffer. Each
-additional worker has independent budgets. There is no memory paging.
+The [plan](../crates/tacosgpu-web/src/resident.rs) covers explicit GPU
+buffers. Allow additional room for the original file, WASM memory, JavaScript
+staging, queue copies, driver alignment and pipelines. Each worker owns
+its own budget. A single storage binding must fit the 43,680,672-byte
+embedding table. The KV buffer binds one 4 MiB slice per layer.
 
-## What to check
+[Command recording](../web/gpu/graph.mjs) advances a GPU cursor through
+the prompt and generated positions. Every request starts at position zero.
+Each block overwrites the current K/V row before attending to its prefix.
+Keys are packed in stripes of 32 positions and values are grouped by head.
+The last prompt position predicts the first token. The next step consumes
+that ID directly. A final ID need not be fed back into a discarded session.
 
-Each successful GPU answer includes the following counters.
+The [device loop](../web/gpu/generation.mjs) submits at most eight
+positions at a time, with bounded prompt work. The first token is read
+immediately. Later IDs arrive in batches of up to eight, with two slots
+for overlapping submission and readback. Each transfer contains an error
+word and IDs. At EOS, speculative work can finish but Rust discards the
+suffix, including the stop ID. Reported counters include this work.
+For 15 input and 128 output IDs at the limit the graph does 27,832 block
+projections and 128 heads, with 19 submissions and 17 readbacks.
+`uploads` counts new table uploads during that request, normally zero.
+`tables` counts the already resident matrices.
 
-- `blocks` counts individual projections, seven per block on every
-  prompt and emitted ID. Greedy feeds the final emitted ID back too.
-- `heads` counts scoring calls, including a possible final EOS.
-  `dispatches` counts all tiles across both kinds. `tileRows` is the
-  planned maximum number of rows for the head.
-- `uploads` counts newly uploaded matrices in this request, `tables`
-  counts all resident matrices, and `gpuBytes` sums requested buffer sizes.
+The [product shader](../web/gpu/products.wgsl) uses groups of 32
+symmetric signed INT8 activations with seven magnitude planes and one sign
+plane. It sums selected magnitudes by popcount, subtracts the complement
+and applies both scales. The F32 path builds eight signed sums per four
+inputs and uses sign symmetry for the other eight. Neither requires
+subgroups or shader-f16. The Xe-LPG layout uses four cooperating lanes
+per pair of rows, other adapters use sixteen. [Normalization and attention](../web/gpu/state.wgsl)
+use F32. Ties in the final selection prefer the lower token ID.
+Matching a greedy trace does not guarantee bit-identical logits or
+corpus-level accuracy. Both GPU paths can differ from ordered CPU F64 sums.
 
-To reproduce in Chrome, install Playwright locally, set `CHROME` and
-`TACOSGPU_BONSAI_GGUF` to the browser and pinned file paths, and run
+## Desktop checks and reproduction
+
+Use the [browser test](../web/gpu/tests/generation.mjs) with Playwright
+available to Node, `CHROME` set to the executable and `TACOSGPU_BONSAI_GGUF`
+set to the pinned file. `CHROME_ARGS` accepts a JSON array for a test
+browser. Set `HEADED=1 REQUIRE_HARDWARE=1 LONG=1` to require hardware and
+the full 128-ID replay. The test checks dispatches, actual map calls,
+offline generation, device loss, budget fallback and abort.
+
+For the optional paired benchmark, clone [BitGPU](https://github.com/stfurkan/bitgpu)
+outside this workspace. The build below uses Node 24 and esbuild from
+the development environment. The comparison imports the local engine,
+manifest and auxiliary table. No external runtime code is vendored.
 
 ```sh
+export BITGPU_REPO=/absolute/path/to/bitgpu
+export BITGPU_MODULE=/absolute/path/to/bitgpu.mjs
+(
+  cd "$BITGPU_REPO" || exit 1
+  git checkout --detach fb2d6c00a9a6800a1d92722b87af03007c59ab10
+  node scripts/gen-shaders.ts
+  esbuild src/index.ts --bundle --platform=browser --target=es2023 --format=esm --outfile="$BITGPU_MODULE"
+)
 scripts/build_web.sh
-node web/tests/module.mjs
-HEADED=1 REQUIRE_HARDWARE=1 node web/gpu/tests/generation.mjs
-HEADED=1 REQUIRE_HARDWARE=1 LONG=1 node web/gpu/tests/generation.mjs
+VENDOR=nvidia PRECISION=int8 node web/gpu/tests/comparison.mjs artifacts/web artifacts
 ```
 
-The [test](../web/gpu/tests/generation.mjs) uses loopback, disconnects
-after loading, independently counts actual dispatch calls, and compares
-the public one-token fixture followed by eight IDs or the 128-ID
-[native digest](../crates/tacosgpu-cli/src/engine/pinned.rs). It then
-induces device loss, tests a one-byte budget shortfall and cancels a
-fresh GPU request. Extra Chrome switches are accepted through
-`CHROME_ARGS` as a JSON array. Timings include test instrumentation.
-The WGSL reduction sums in F32 and can change other choices relative
-to the ordered F64 CPU sum. Matching these greedy IDs establishes
-neither general logit parity nor a speedup.
+Use `VENDOR=intel` for Intel and `PRECISION=f32` for the floating path.
+`FLAGS` is an optional JSON array of Chrome flags for this benchmark.
+See the [desktop comparison](../icm/runs/s5-resident-decode/03-validation.md)
+for exact hardware, measurement boundaries and limitations.

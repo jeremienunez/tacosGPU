@@ -6,7 +6,7 @@ module. Both binaries use the same Rust tokenizer, greedy sampler,
 ordered products and streamed UTF-8 output. The browser chooses CPU
 placement. No WebGPU, SharedArrayBuffer, multithreading or native CLI
 is required. An explicit [WebGPU option](WEBGPU_GENERATION.md) loads a separate
-binary for device projections. The [mobile and GPU scenarios](../features/roadmap.feature)
+binary for a device-resident decoder. The [mobile and GPU scenarios](../features/roadmap.feature)
 are still open.
 
 [Chrome on a physical OnePlus](../icm/runs/s4-mobile-generation/03-validation.md)
