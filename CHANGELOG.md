@@ -8,6 +8,19 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 local CPU command
+
+- [The CLI](docs/CLI.md) accepts plain input or one chat turn and streams
+  complete UTF-8 fragments. Diagnostics, optional generated IDs and the
+  stop reason go to stderr. [Implementation](icm/runs/s2-cli/02-implementation.md)
+  covers the workspace, the cross-crate registry and the serial model tests.
+- [Local validation](icm/runs/s2-cli/03-validation.md) on Linux x86-64
+  passed L01–L05. Both S12 cases matched the recorded IDs, bytes and
+  stops. WASI passed with both Unicode tables. ARM64 cross-builds passed.
+- Next, verify the core and model workflows on both Linux runners for the
+  CLI branch. [Stage 03](icm/runs/s2-cli/03-validation.check.md) still
+  needs native ARM64 evidence. Logit thresholds and A01 remain open.
+
 ## 2026-12-27 — TG-005 merged and TG-006 CLI scoped
 
 - [#32](https://github.com/jeremienunez/tacosGPU/pull/32) merged at `8443081`.
