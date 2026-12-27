@@ -29,6 +29,10 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | M06 | ContextOutOfRange for 0 and 4,097 with trained 4,096; bounds accepted; SizeOverflow against exact 128-bit arithmetic | Passed (x86-64 / ARM64 / WASM32) |
 | M07 | plan from the file plus stated working bytes: admitted at 808,891, refused at 808,890; context 2,048 refused with required 3,168,187 | Passed (x86-64 / ARM64 / WASM32) |
 | M08 | File position and buffer length both equal the first tensor offset of 5,945,120 bytes. All 11 [reference lines](../fixtures/bonsai-1.7b/memory_plan.tsv) match, including 117,440,512 bytes of F32 KV cache at context 512. | [Passed on x86-64 and ARM64](https://github.com/jeremienunez/tacosGPU/actions/runs/51614105195) with the pinned file. Ignored by default. |
+| M09 | One checked F32 arena, short row refused, guard values preserved | [Passed on Linux, Android ARM64 and WASI](../icm/runs/s3-session-memory/03-validation.md) |
+| M10 | Interrupt prefill and decode, preserve a terminal cancellation and restart on the same storage | Passed on Linux, Android ARM64 and WASI |
+| M11 | Pinned directory plan at 512 and 2,048, exact admission and a one-byte shortfall, payload integrity after admission | [Passed on Linux](../crates/tacosgpu-cli/tests/pinned.rs), four-thread CLI cases also verified on Android |
+| M12 | One allocation and free for each of ten scalar sessions per context, separate helper cleanup and restart | [Passed on Linux and Android ARM64](../crates/tacosgpu-cli/tests/allocation.rs) |
 | G02 | hostile GGUF: every truncated prefix, excessive counts, lengths and dimensions, overflow, 712 directory bytes × 3 alterations | Passed (x86-64 / ARM64) |
 | G03 | Q1_0 tensor by name: 72 bytes borrowed at offset 736, projection [-192, -96] | Passed (x86-64 / ARM64) |
 | G04 | F32 and F16 ranges of 12 bytes at 832 and 864; TypeMismatch; alignment 32, 64 and default | Passed (x86-64 / ARM64) |

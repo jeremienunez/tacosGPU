@@ -7,7 +7,10 @@ run_id: s4-mobile-generation
 
 - TG-010 · [WASM worker preparation](runs/s4-wasm-worker/04-delivery.md)
   on `feature/tg-010-wasm-worker` from the [#41 merge](https://github.com/jeremienunez/tacosGPU/pull/41)
-  at `54329cd`. TG-009 has a separate worktree.
+  at `54329cd`.
+
+- TG-009 · [Session memory](runs/s3-session-memory/04-delivery.md)
+  merged through [#42](https://github.com/jeremienunez/tacosGPU/pull/42) at `6377911`.
 
 - TG-008 · [Default native generation](runs/s3-arm-default/04-delivery.md)
   merged through [#41](https://github.com/jeremienunez/tacosGPU/pull/41) at `54329cd`.

@@ -29,6 +29,17 @@ Workspace version: `0.1.0` (development; no release asserted).
   same worker in a mobile browser and reconcile TG-009 memory planning.
   W01, W04 and W05 remain open.
 
+## 2026-12-27 — TG-009 · Session memory
+
+- [#41](https://github.com/jeremienunez/tacosGPU/pull/41) merged into main
+  at `54329cd`. The [CLI](docs/CLI.md#check-a-budget) now offers a JSON plan
+  and an optional byte budget checked before reading tensor payloads.
+- [M09–M12](icm/runs/s3-session-memory/03-validation.md) cover one checked
+  F32 arena, cancellation and restart. Ten scalar sessions per context
+  each allocated and released one arena on Linux and Android.
+- [Handoff](icm/runs/s3-session-memory/04-delivery.md). Keep browser
+  runtime memory separate when integrating the TG-010 worker.
+
 ## 2026-12-27 — TG-008 · Native ARM64 defaults
 
 - [#40](https://github.com/jeremienunez/tacosGPU/pull/40) merged at

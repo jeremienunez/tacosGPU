@@ -165,3 +165,90 @@ fn invalid_stdin_with_a_verified_model() {
         assert_eq!(output.stderr, format!("tacosgpu: {message}\n").as_bytes());
     }
 }
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn bdd_m11_admission() {
+    use std::io::Read;
+    use tacosgpu_cli::{NativePlan, PlanError};
+    use tacosgpu_core::Error;
+
+    let source = model();
+    // A copy of just the verified directory. Extend the file sparsely to
+    // the expected size so an early full-file read would fail the hash.
+    let path = std::env::temp_dir().join(format!("tg009-directory-{}", std::process::id()));
+    let mut file = File::create_new(&path).unwrap();
+    let tmp = SystemFile(path);
+    let mut prefix = File::open(&source).unwrap().take(5_945_120);
+    assert_eq!(std::io::copy(&mut prefix, &mut file).unwrap(), 5_945_120);
+    file.set_len(248_302_272).unwrap();
+    drop(file);
+    for n in [512usize, 2048] {
+        let arena = 4 * (n * 57_344 + 2_048 + 22_784 + n + 151_669);
+        // Longest decoded token 128, seven u32 work words per input byte.
+        let text = (2 * (128 * n + 1)) + 7 * 4 * 128 * n + 4 * n + 128 + (128 + 3) * 3;
+        let scalar = 248_302_273 + 4_520_472 + 2_097_152 + text + arena;
+        for threads in 1..=4 {
+            let helpers = (threads - 1) * 4 * (6144 + 151_669usize.div_ceil(threads));
+            let exact = scalar + helpers;
+            let plan = NativePlan::read(&tmp.0, n, Some(threads), Some(exact)).unwrap();
+            assert_eq!(plan.ledger.kv_cache, 229_376 * n);
+            assert_eq!(plan.arena_bytes, arena);
+            assert_eq!(plan.text_bytes, text);
+            assert_eq!(plan.helper_bytes, helpers);
+            assert_eq!(plan.threads, threads);
+            assert_eq!(plan.required_bytes, exact);
+            assert_eq!(plan.ledger.total_bytes(), Ok(exact));
+            let err = NativePlan::read(&source, n, Some(threads), Some(exact - 1)).unwrap_err();
+            assert!(
+                matches!(err,PlanError::Memory(Error::InsufficientMemory{required,budget}) if required==exact && budget==exact-1)
+            );
+        }
+
+        let command = |path: &Path, budget: usize, dry: bool| {
+            let mut cmd = Command::new(env!("CARGO_BIN_EXE_tacosgpu"));
+            cmd.arg("--model")
+                .arg(path)
+                .arg("--context")
+                .arg(n.to_string())
+                .args(["--threads", "1", "--memory-budget-bytes"])
+                .arg(budget.to_string());
+            if dry {
+                cmd.arg("--memory-plan");
+            } else {
+                cmd.args(["--max-new-tokens", "1", "--trace-ids"]);
+            }
+            let mut p = cmd
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            if !dry && path == source {
+                p.stdin.take().unwrap().write_all(b"Hello").unwrap();
+            }
+            p.wait_with_output().unwrap()
+        };
+        let report = command(&tmp.0, scalar, true);
+        assert!(report.status.success());
+        let json = String::from_utf8(report.stdout).unwrap();
+        assert!(json.contains(&format!("\"required_bytes\":{scalar},")));
+        let refused = command(&tmp.0, scalar - 1, false);
+        assert_eq!(refused.status.code(), Some(1));
+        assert!(refused.stdout.is_empty());
+        assert_eq!(
+            String::from_utf8(refused.stderr).unwrap(),
+            format!(
+                "tacosgpu: InsufficientMemory {{ required: {scalar}, budget: {} }}\n",
+                scalar - 1
+            )
+        );
+        let corrupt = command(&tmp.0, scalar, false);
+        assert_eq!(corrupt.status.code(), Some(1));
+        assert!(String::from_utf8(corrupt.stderr).unwrap().contains("SHA-256"));
+        let valid = command(&source, scalar, false);
+        assert!(valid.status.success(), "{valid:?}");
+        assert_eq!(valid.stdout, b":");
+        assert_eq!(valid.stderr, b"token 25\nstop Limit\n");
+    }
+}

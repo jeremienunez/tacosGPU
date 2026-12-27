@@ -8,6 +8,7 @@
 //!
 //! What each file of this folder holds:
 //!
+//! - `arena`: partition one borrowed F32 slice for a session.
 //! - `ledger`: the nine items of a plan, their total and the admission
 //!   against a budget.
 //! - `refusal`: every reason a model gives no figure.
@@ -19,6 +20,7 @@
 //! - `tokenizer_bytes`: the bytes of the stored tokenizer.
 //! - `model_bytes`: the bytes that the file fixes, item by item, and the plan
 //!   they start.
+mod arena;
 mod block_name;
 mod kv_storage;
 mod ledger;
@@ -28,6 +30,7 @@ mod refusal;
 mod shape_check;
 mod tokenizer_bytes;
 
+pub use arena::{SessionLayout, SessionRows};
 pub(crate) use block_name::BlockName;
 pub use kv_storage::KvStorage;
 pub use ledger::MemoryPlan;

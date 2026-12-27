@@ -546,9 +546,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [Native integration](icm/runs/s3-arm-default/03-validation.md) gave
   2.656 tok/s on the OnePlus with automatic dispatch. Longer inputs, A02
   and a compatible llama.cpp comparison remain open.
-- [ ] <!-- eta:S3/arena:5 --> TG-009 — bound the scratch arena and KV cache. Count allocations
-  at contexts 512 and 2,048, reject a budget shortfall before loading and
-  check cleanup over ten sessions. Support cancellation and restart.
+- [x] <!-- eta:S3/arena:5 --> TG-009 — [native buffer admission](docs/MEMORY.md#native-buffer-budget),
+  bounded session arena and contiguous F32 KV. [Linux and OnePlus checks](icm/runs/s3-session-memory/03-validation.md)
+  covered ten scalar sessions each at 512 and 2,048, one byte short,
+  cancellation in both phases, helper teardown and fresh restart.
 
 ### S4 · Offline web demo
 

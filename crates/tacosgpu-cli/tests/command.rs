@@ -183,3 +183,19 @@ fn bdd_l06_threads() {
     refused(&[base.as_slice(), &["--threads"]].concat(), 2, "Usage:");
     refused(&[base.as_slice(), &["--threads", "4", "--threads", "1"]].concat(), 2, "Usage:");
 }
+
+#[test]
+fn memory_options_are_strict() {
+    let base = ["--model", "private.gguf", "--context", "512", "--max-new-tokens", "1"];
+    for invalid in ["", "-1", "+1", "1.5", "18446744073709551616"] {
+        refused(&[&base[..], &["--memory-budget-bytes", invalid]].concat(), 2, "decimal");
+    }
+    for flags in [
+        &["--memory-plan", "--memory-plan"][..],
+        &["--memory-budget-bytes", "1", "--memory-budget-bytes", "2"],
+    ] {
+        refused(&[&base[..], flags].concat(), 2, "repeated");
+    }
+    // Even the pinned file cannot fit. Never open it or wait for stdin.
+    refused(&[&base[..], &["--memory-budget-bytes", "0"]].concat(), 1, "InsufficientMemory");
+}
