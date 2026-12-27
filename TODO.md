@@ -394,16 +394,37 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [52068743700](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743700), on the real file [52068743722](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743722)), read and not replayed locally. The
   feature was then merged into `main` as `b84bf96`, on his word too, CI green there
   ([52069339470](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339470), [52069339456](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339456)).
-- [ ] Sixth slice, in progress on `feature/tg-005-text`: a text through the model. The
-  four requests of the owner's study of 2026-12-26 to the consumer of the tokenizer:
-  the template alone writes the special tokens, and a marker that a person typed is
-  text (`Markers::AsText`); the parts of a text that arrive apart are joined before the
-  cut; a long piece is never cut to fit a row; every limit of capacity is reported.
-  And a text put back together from tokens that share a character. [Scope](icm/runs/s2-text/01-scope.md):
-  the template of the pinned model, recognised by its SHA-256, is written as a layout
-  and held against what llama.cpp writes when it runs it; scenarios X01 to X10, the
-  last on the real file, from the messages of a conversation to the text of the
-  answer of the reference run.
+- [x] Sixth slice: a text through the model. The messages of a conversation become
+  the tokens of the pinned model, written as the chat template of its file writes
+  them; the parts of a text are joined before the cut; the bytes of the tokens that
+  come out become a text again, whole characters only. The four requests of the
+  owner's study of 2026-12-26 to the consumer of the tokenizer are in it: the template
+  alone writes the special tokens, and a marker that a person typed is text
+  (`Markers::AsText`); the parts of a text that arrive apart are joined; a long piece
+  is never cut to fit a row; every limit of capacity is reported. BDD X01–X10;
+  [page of a text](docs/TEXT.md); [scope](icm/runs/s2-text/01-scope.md). The engine runs no template: it knows
+  the one of the pinned model by its SHA-256 and writes its layout. Every expected
+  token comes from llama.cpp at the pinned revision, which runs the template on 31
+  conversations with a small vocabulary and 33 with the pinned file. On the real file,
+  a conversation of two messages gives the 33 tokens of the reference run, and through
+  the 28 blocks the highest score names `Blue`, then the end token: the whole answer
+  that the reference run recorded. 72 deliberate faults in the Rust code, 71 caught and
+  one that changes nothing; 45 in the scripts, 44 caught and one that changes nothing,
+  with four cases added to the test of the script on the way. CI green on `6ab2487`:
+  X01 to X09 on x86-64, native ARM64, WASM32 and Rust 1.81, with each table
+  ([52083212208](https://github.com/jeremienunez/tacosGPU/actions/runs/52083212208), [52083339867](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339867)); both records written again by llama.cpp on both
+  architectures ([52083339744](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339744)); X10 on the real file on both, with the same four scores
+  ([52083339745](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339745)). Proposed as [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29). Evidence:
+  [validation record](icm/runs/s2-text/03-validation.md). Left to the owner: the layout typed by hand for one
+  template; the six user-defined markers typed by a person are text, which llama.cpp
+  does in neither of its ways; an earlier answer is text too; the bound of a
+  conversation, held as WASM32 alone.
+- [ ] Owner's review of pull request 29 (#29), 2026-12-27: four remarks of the third
+  priority. A vocabulary that also holds a marker `<|im_end|>\n` loses the end of each
+  turn; where a count is 32 bits, `write` passes on a working row that no row can be;
+  `reference_chat.py` takes a file of the reference run that states the tokens of a
+  conversation twice; `reference_chat_answer.py` does not find a program named
+  `./reference_chat`. To correct on `correction/tg-005-text/pr-29`, tests first.
 - [ ] Sampler; two sessions on one model that generate in turn (S01).
 
 ### After TG-005

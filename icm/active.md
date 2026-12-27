@@ -7,7 +7,13 @@ run_id: s2-text
   a text.
 - Scope: [01-scope.md](runs/s2-text/01-scope.md).
 - Scope gate: [01-scope.check.md](runs/s2-text/01-scope.check.md).
-- Branch `feature/tg-005-text`, cut from `main` at `b84bf96`.
+- Implementation: [02-implementation.md](runs/s2-text/02-implementation.md).
+- Validation: [03-validation.md](runs/s2-text/03-validation.md).
+- Delivery: [04-delivery.md](runs/s2-text/04-delivery.md).
+- Branch `feature/tg-005-text`, cut from `main` at `b84bf96`, proposed as
+  [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29). Not merged.
+- The owner's review of that pull request, four remarks of the third priority, is to
+  correct on `correction/tg-005-text/pr-29`.
 - Previous item: TG-005 fifth slice, run [s2-session](runs/s2-session/04-delivery.md),
   merged into `main` as `b84bf96` through [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27),
   with its correction [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28).

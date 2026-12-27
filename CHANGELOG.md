@@ -8,6 +8,55 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-005 sixth slice: a text through the model
+
+- **Delivered** — on `feature/tg-005-text`, proposed as [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29). Not
+  merged. Run [s2-text](icm/runs/s2-text/04-delivery.md), four records, each gate `pass`.
+- **What it gives** — `ChatTemplate::read` and `write`: the messages of a conversation
+  become the tokens of the pinned model, written as the chat template of its file
+  writes them, then the opening of the answer. `JoinedText`: the parts of a text, put
+  together before the cut. `TextOut`: the bytes of tokens in, whole characters out.
+  `sha256`, by which a template is known. Two folders of the core, `conversation/` and
+  `text/`: no dependency, no `unsafe`, no allocation.
+- **No template is run** — the engine knows one template by the SHA-256 of its text and
+  writes its layout. The text of the template is a file of the publisher: it is nowhere
+  in the repository.
+- **Where the expected tokens come from** — llama.cpp at the pinned revision, through a
+  third short program, `reference_chat`, which has it run the template that a file
+  stores: 31 conversations with a small vocabulary, read three ways, and 33 with the
+  pinned file, read two ways. Both Linux runners write both records again.
+- **The owner's study** — its four requests to the consumer of the tokenizer are held:
+  a marker that a person typed is text (X03, X04, X10), the parts of a text are joined
+  before the cut (X07), nothing is cut to fit a row and each row says what it needs
+  (X06, X07, X08). One difference from llama.cpp, on purpose and shown case by case:
+  the six user-defined markers typed by a person are text.
+- **Evidence** — CI green on `6ab2487`. X01 to X09 on x86-64, native ARM64, WASM32 and
+  Rust 1.81, with each table ([52083212208](https://github.com/jeremienunez/tacosGPU/actions/runs/52083212208), [52083339867](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339867)). Both records of the
+  conversations found again on both architectures, 374 and 356 lines ([52083339744](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339744)).
+  X10 on the real file on both ([52083339745](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339745)): a conversation of two messages gives the
+  33 tokens of the reference run; through the 28 blocks the highest score names token
+  10331, `Blue`, then the end token, the whole answer of the reference run; the four
+  scores printed are the same numbers on both runners and locally. 72 deliberate faults
+  in the Rust code, 71 caught and one that changes nothing; 45 in the scripts, 44
+  caught and one that changes nothing. [Validation record](icm/runs/s2-text/03-validation.md).
+- **Found on the way** — four cases that the test of the script lacked, found by
+  removing its controls one at a time; a branch for a system message in the first
+  place that no record could tell, removed; for an answer in the last place, llama.cpp
+  writes a think block of its own and opens another answer: the engine refuses the
+  conversation.
+- **Limits** — one template, for messages that are a role and a plain text; one
+  conversation of 33 tokens through the real file; X10 holds which token is highest,
+  not a score; the bound of a conversation is held as WASM32 alone; no token is chosen
+  by the engine and nothing generates; no speed.
+- **The owner's review** — received on 2026-12-27 for pull request 29, four remarks of
+  the third priority, listed in the [delivery record](icm/runs/s2-text/04-delivery.md#open-items). None is corrected on the
+  feature branch.
+- **Still the owner's** — the decisions of the [delivery record](icm/runs/s2-text/04-delivery.md#open-items); from earlier
+  slices, three lengths held against `usize` alone, the modules outside the lists of
+  the workflow of the real model, the licence of this project.
+- **Next** — correct the four remarks on `correction/tg-005-text/pr-29`, tests first,
+  as a pull request into `feature/tg-005-text`.
+
 ## 2026-12-27 — TG-005 fifth slice merged
 
 - **Merged** — [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28), the correction of the owner's review, into
