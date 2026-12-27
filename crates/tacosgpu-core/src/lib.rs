@@ -19,6 +19,7 @@
 //! `ChatTemplate` knows the chat template of that file and writes a conversation as
 //! tokens; `JoinedText` joins the parts of a text before it is cut, and `TextOut` gives
 //! the bytes of the tokens that come out as whole characters.
+//! `Greedy` chooses the best-scoring token and feeds it back into a bounded cache.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -50,7 +51,7 @@ pub use model::{BlockWeights, Gains, ModelConfiguration, ModelWeights};
 pub use operators::{add_f32, embedding_f32, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32};
 pub use positions::{RotaryPositions, RotaryScaling};
 pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
-pub use session::KvCache;
+pub use session::{greedy_token, GenerationStep, Greedy, KvCache};
 pub use text::{JoinedText, TextOut, TextRefusal};
 pub use tokenizer::{
     character_class, text_pieces, CharacterClass, Markers, MergeFault, TextPieces, TokenKind,

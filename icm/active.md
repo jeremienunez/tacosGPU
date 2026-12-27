@@ -1,20 +1,16 @@
 # Active work item
 
-run_id: s2-text
+run_id: s2-sampler
 
-- Task: TG-005 / S2 — model and session, sixth slice: a text through the model, from
-  the messages of a conversation to tokens, and from the tokens that come out back to
-  a text.
-- Scope: [01-scope.md](runs/s2-text/01-scope.md).
-- Scope gate: [01-scope.check.md](runs/s2-text/01-scope.check.md).
-- Implementation: [02-implementation.md](runs/s2-text/02-implementation.md).
-- Validation: [03-validation.md](runs/s2-text/03-validation.md).
-- Delivery: [04-delivery.md](runs/s2-text/04-delivery.md).
-- Branch `feature/tg-005-text`, cut from `main` at `b84bf96`, proposed as
-  [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29). Not merged.
-- Its correction after the owner's review: branch `correction/tg-005-text/pr-29`,
-  proposed as [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into the feature branch. Not merged.
-- Previous item: TG-005 fifth slice, run [s2-session](runs/s2-session/04-delivery.md),
+- Task: TG-005 / S2, seventh slice. Greedy choice and alternating generation.
+- [Scope](runs/s2-sampler/01-scope.md). [#31](https://github.com/jeremienunez/tacosGPU/pull/31) from `feature/tg-005-sampler` into `main`.
+- [Implementation](runs/s2-sampler/02-implementation.md) and [validation](runs/s2-sampler/03-validation.md).
+- [Native checks](runs/s2-sampler/03-validation.check.md) passed. [#32](https://github.com/jeremienunez/tacosGPU/pull/32) targets the sampler branch.
+- [Delivery](runs/s2-sampler/04-delivery.md) for review. Next task after integration is the TG-006 CLI.
+- Previous item: [s2-text](runs/s2-text/04-delivery.md), merged into `main`
+  at `9feb411` through [#29](https://github.com/jeremienunez/tacosGPU/pull/29)
+  with [#30](https://github.com/jeremienunez/tacosGPU/pull/30) at `9f2b345`.
+- Before it: TG-005 fifth slice, run [s2-session](runs/s2-session/04-delivery.md),
   merged into `main` as `b84bf96` through [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27),
   with its correction [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28).
 - Before it: TG-005 fourth slice, run [s2-tokenizer](runs/s2-tokenizer/04-delivery.md),

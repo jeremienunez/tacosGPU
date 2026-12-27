@@ -6,11 +6,12 @@
 //! fixtures/bonsai-1.7b/reference_outputs.tsv the tokens of the prompt
 //! `chat-with-system` and the answer that the reference run gave to it. The
 //! test is ignored by default, as G01, M08, R05, V04, B07, D08 and S08 are.
-//! Fetch the file with scripts/fetch_pinned_model.sh, then run:
+//! S12 checks the greedy loop. Run the tests in sequence so that only one
+//! copy of the model is live. Fetch it with scripts/fetch_pinned_model.sh, then run:
 //!
 //! ```sh
 //! TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
-//!   cargo test --release -p tacosgpu-core --test model_text -- --ignored --nocapture
+//!   cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
 //! ```
 #[path = "support/conversation_record.rs"]
 #[allow(dead_code, unused_imports)]
@@ -192,5 +193,85 @@ fn bdd_x10_pinned_text_through_model() {
         }
         assert_eq!((recorded.tokens.len(), alone, waited, over), wanted, "{name}");
         assert_eq!((&whole, out.end()), (&recorded.text, ""), "{name}");
+    }
+}
+
+/// S12 exercises the public loop, independently of X10's two explicit
+/// score computations. The record is read only as an expectation.
+#[ignore = "needs the pinned 248 MB model file: see docs/MODEL.md"]
+#[test]
+fn bdd_s12_pinned_generation() {
+    use std::fmt::Write;
+    use tacosgpu_core::{sha256, GenerationStep, Greedy};
+
+    // Étant donné les poids du modèle figé et son vocabulaire, lus une fois
+    let file = std::fs::read(std::env::var(VARIABLE).expect(VARIABLE)).unwrap();
+    let reference = lines(OUTPUTS);
+    let mut digest = String::with_capacity(64);
+    for byte in sha256(&file) {
+        write!(digest, "{byte:02x}").unwrap();
+    }
+    assert_eq!(digest, reference[0][3]);
+    let mut places = [0; INDEX];
+    let gguf = Gguf::parse(&file, &GgufLimits::default(), &mut places).unwrap();
+    let weights = ModelWeights::read(&gguf).unwrap();
+    let config = weights.configuration();
+    let rows = Tokenizer::rows(&gguf).unwrap();
+    let (mut index, mut building) = (vec![FILL; rows.index], vec![FILL; rows.building]);
+    let tokenizer = Tokenizer::read(&gguf, &mut index, &mut building).unwrap();
+    assert_eq!(tokenizer.end_token(), TURN_END);
+    let mut state = vec![f32::NAN; config.shape().embedding];
+    let mut working = vec![f32::NAN; config.block_working_len(CONTEXT).unwrap()];
+    let mut scores = vec![f32::NAN; config.shape().vocabulary];
+    let mut row = vec![f32::NAN; config.cache_len(CONTEXT).unwrap()];
+
+    // Quand le moteur choisit ses tokens et les relit sans recevoir la suite attendue
+    for (name, limit, stop, text) in [
+        ("even-numbers", 8, GenerationStep::Limit, " 12, 14,"),
+        ("chat-with-system", 128, GenerationStep::Eos, "Blue"),
+    ] {
+        let find = |kind: &str| reference.iter().find(|line| line[..2] == [kind, name]).unwrap();
+        let prompt = if name == "chat-with-system" {
+            let talks = recorded(PINNED);
+            let actual = tokens_of(&tokenizer, &named(&talks, name).messages()).unwrap();
+            assert_eq!(actual, numbers(find("tokens")[4]));
+            actual
+        } else {
+            numbers(find("tokens")[4])
+        };
+        let mut session = Greedy::new(
+            &weights,
+            &prompt,
+            tokenizer.end_token(),
+            limit,
+            &mut row,
+            &mut state,
+            &mut working,
+        )
+        .unwrap();
+        let (mut ids, mut answer, mut out) = (Vec::new(), String::new(), TextOut::new());
+        let reason = loop {
+            let step = session.step(&mut working, &mut scores).unwrap();
+            let GenerationStep::Token(token) = step else { break step };
+            assert!(ids.len() < limit);
+            ids.push(token);
+            let bytes = bytes_of_tokens(&tokenizer, &[token]);
+            answer.push_str(out.push(&bytes, &mut [0; 128]).unwrap());
+        };
+        answer.push_str(out.end());
+
+        // Alors chaque token, le texte et la cause d'arrêt sont ceux du relevé
+        println!("{name}: {ids:?} {answer:?} {reason:?}");
+        assert_eq!(reason, stop);
+        assert_eq!(session.step(&mut [], &mut []), Ok(stop));
+        let added = find("added");
+        assert_eq!(
+            added[2],
+            if reason == GenerationStep::Eos { "end token 151645" } else { "limit" }
+        );
+        assert_eq!(ids.len(), added[3].parse::<usize>().unwrap());
+        assert_eq!(ids, numbers(added[4]));
+        assert_eq!(session.cache().tokens(), prompt.len() + ids.len());
+        assert_eq!(answer, text);
     }
 }

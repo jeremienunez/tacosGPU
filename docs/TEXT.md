@@ -302,10 +302,12 @@ the same scenarios, the standard one by default.
 
 Scenario X10 reads the pinned file. It is ignored by default, fails when asked to run
 without the file, and runs in the workflow of the real model on x86-64 and on ARM64.
+The command also runs [S12](GENERATION.md). Each test loads the 248 MB file.
+Use one test thread so that the first copy is released before the second loads.
 
 ```sh
 TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
-  cargo test --release -p tacosgpu-core --test model_text -- --ignored --nocapture
+  cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
 ```
 
 It finds that the template of the file is recognised; that 27 conversations of the record
@@ -329,8 +331,8 @@ runners the lines are the same: token 10331, 23.883062 ahead of 19.453402, then 
 
 ## What this page does not say
 
-- **No choice of a token and no loop.** X10 reads the highest score in the test itself.
-  A sampler, and the loop that generates a text, are the next slice.
+- **Choice of the next token.** X10 reads the highest score in the test itself.
+  [S12](GENERATION.md) exercises the engine's own loop on the same conversation.
 - **No other template, and no template run.** A file with another template gives no
   conversation. The layout was written from a reading of one template; a new template
   is a new variant, with records of its own.

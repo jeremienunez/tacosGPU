@@ -78,10 +78,3 @@ Fonctionnalité: Validation end-to-end Edge-first
     Quand les pages sont allouées progressivement
     Alors l'état existant est préservé et la mémoire pic est mesurée
     Et la quantification est validée séparément de F32
-
-  @planned @bdd_s01
-  Scénario: Deux sessions partageant le même modèle
-    Étant donné un modèle chargé et deux historiques
-    Quand je les fais générer en alternance
-    Alors les poids ne sont chargés qu'une fois
-    Et aucun token ni état d'une session ne contamine l'autre

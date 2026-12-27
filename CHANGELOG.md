@@ -8,6 +8,31 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-005 seventh slice, native results and correction
+
+- [#31](https://github.com/jeremienunez/tacosGPU/pull/31) at [2d11072](https://github.com/jeremienunez/tacosGPU/commit/2d1107251d50aa88bc25a63aed4c02c35ac6372b)
+  passed native ARM64. [#32](https://github.com/jeremienunez/tacosGPU/pull/32) targets the sampler branch.
+  [09e09d4](https://github.com/jeremienunez/tacosGPU/commit/09e09d4cc7d83e34e943ccd5962e46a270f457b6)
+  runs X10 and S12 serially in the examples. [41fa9f3](https://github.com/jeremienunez/tacosGPU/commit/41fa9f314e47cd52645e53c1cf9e1de1efe61a1e)
+  also rejects filtered or skipped joint runs.
+- [Validation](icm/runs/s2-sampler/03-validation.md) records the original
+  ARM64 gap, the passing workflows and the measured test-process memory.
+  This covers two pinned outputs. A01 and long-context measurements remain open.
+- [Handoff](icm/runs/s2-sampler/04-delivery.md) for review. Next, expose
+  the bounded loop through the TG-006 CLI and replay both S12 prompts.
+
+## 2026-12-27 — TG-005 seventh slice, local draft
+
+- [#30](https://github.com/jeremienunez/tacosGPU/pull/30) landed in the text
+  branch at `9f2b345` and [#29](https://github.com/jeremienunez/tacosGPU/pull/29)
+  on main at `9feb411`. The three workflows passed on that baseline.
+- [Greedy generation](docs/GENERATION.md) adds one decision per call, shared
+  weights and separate caches. S01 and S09–S12 cover isolation, ordering,
+  refusals, allocations and two pinned continuations.
+- [Local evidence](icm/runs/s2-sampler/03-validation.md) covers x86-64 and
+  WASI on synthetic inputs and x86-64 on Bonsai. No publication or merge.
+  Next, run the candidate on native ARM64 and attach CI evidence before delivery.
+
 ## 2026-12-27 — TG-005 sixth slice: review of pull request 29
 
 - **Where** — branch `correction/tg-005-text/pr-29`, cut from `feature/tg-005-text` at
