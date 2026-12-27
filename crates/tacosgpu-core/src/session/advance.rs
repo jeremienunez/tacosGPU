@@ -1,8 +1,9 @@
 //! One token through every block.
 use super::cache::KvCache;
-use crate::{embedding_f32, Error, ModelWeights};
+use crate::block::projection::Scalar;
+use crate::{embedding_f32, Error, ModelWeights, Projection};
 
-impl ModelWeights<'_, '_> {
+impl<'a> ModelWeights<'a, '_> {
     /// Take one token of a text through every block: `state` comes out as the
     /// state of the token after the last block, the one that `write_scores`
     /// reads, and `cache` holds one token more.
@@ -36,6 +37,17 @@ impl ModelWeights<'_, '_> {
         state: &mut [f32],
         working: &mut [f32],
     ) -> Result<(), Error> {
+        self.advance_with(token, cache, state, working, &mut Scalar)
+    }
+
+    pub(super) fn advance_with(
+        &self,
+        token: u32,
+        cache: &mut KvCache<'_>,
+        state: &mut [f32],
+        working: &mut [f32],
+        projection: &mut impl Projection<'a>,
+    ) -> Result<(), Error> {
         let configuration = self.configuration();
         let shape = configuration.shape();
         let (held, context) = (cache.tokens(), cache.context());
@@ -58,7 +70,7 @@ impl ModelWeights<'_, '_> {
             // The file of these weights holds every block of its configuration.
             let block = self.block(index).ok_or(Error::InvalidShape)?;
             let (keys, values) = cache.with_next(index);
-            block.advance(position, state, keys, values, working)?;
+            block.advance_with(position, state, keys, values, working, projection)?;
         }
         cache.keep_next();
         Ok(())

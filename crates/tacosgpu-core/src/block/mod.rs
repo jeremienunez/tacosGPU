@@ -19,6 +19,8 @@
 //!   it is cut into.
 //! - `advance`: one token through one block.
 //! - `scores`: the scores of the output, from the last state of a token.
+//! - `projection`: per-request projection strategy and scalar default.
 mod advance;
+pub(crate) mod projection;
 mod scores;
 mod working;
