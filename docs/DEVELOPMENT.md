@@ -48,9 +48,11 @@ python3 scripts/model_block.py --check fixtures/block/small_block.tsv
 python3 scripts/tests/test_model_block.py
 python3 scripts/tests/test_block_reference.py
 python3 scripts/model_session.py --check fixtures/session/small_session.tsv
+python3 scripts/generation_scores.py --check
 python3 scripts/tests/test_model_session.py
 python3 scripts/tests/test_session_reference.py
 python3 scripts/tests/test_workflow_paths.py
+python3 scripts/tests/test_model_text_commands.py
 python3 scripts/tokenizer_table.py --check
 python3 scripts/tests/test_tokenizer_table.py
 python3 scripts/tests/test_reference_classes.py
@@ -85,7 +87,7 @@ python3 scripts/session_reference.py --from /path/outside/bitgpu/test-fixtures/f
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored
 TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
-  cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture
+  cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked --offline -- -D warnings
 rustup toolchain install 1.81 --profile minimal
