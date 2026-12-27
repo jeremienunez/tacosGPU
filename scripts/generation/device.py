@@ -117,3 +117,17 @@ def command(args, binary, reference):
             yield ["adb", "-d", "shell", "-T", run], None
         finally:
             adb(f"cd {remote} && rm -f generation model system && cd / && rmdir {remote}")
+
+
+def cached_bytes(path, cold=False):
+    """Linux only. Never drop system caches. Inspect the file before loading."""
+    if cold:
+        with path.open("rb") as file:
+            os.posix_fadvise(file.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+    try:
+        resident = int(shell("fincore", "-bnro", "RES", path.resolve()))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        resident = None
+    if cold and resident != 0:
+        raise ValueError("could not verify an empty file cache")
+    return resident

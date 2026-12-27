@@ -43,7 +43,7 @@ def phases(profile):
 
 def measure(base, phase, index, reference, command, sample):
     before, level = sample()
-    row = dict(base, phase=phase, run=index, error=None, battery_start_pct=level,
+    row = dict(base, **report.empty(), phase=phase, run=index, error=None, battery_start_pct=level,
                started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),
                temperature_start_c=before, temperature_end_c=None, valid_quality=None)
     cmd, env = command
@@ -69,6 +69,8 @@ def run(args):
         raise ValueError("need context 1..2048 with room for prompt and 1..256 IDs")
     if not args.model.is_file() or args.model.stat().st_size != reference.model_bytes:
         raise ValueError("expected pinned model file")
+    if args.adb and args.cold_file:
+        raise ValueError("--cold-file requires a local Linux model")
     if args.adb:
         with args.model.open("rb") as file:
             if hashlib.file_digest(file, "sha256").hexdigest() != reference.model_sha:
@@ -82,12 +84,14 @@ def run(args):
                 model_revision="210a9e99f79cb184909d49595906526eb2b3dd9a",
                 model_sha=reference.model_sha, model_bytes=reference.model_bytes,
                 browser=None, gpu_alloc_peak_bytes=None, joules_per_token=None,
-                notes="Fresh process per trial. OS file cache uncontrolled. Reference ID check only.")
+                notes="Fresh process per trial. File cache measured where available. Reference ID check only.")
     args.output.mkdir(parents=True, exist_ok=False)
     rows = []
     with device.command(args, binary, reference) as command:
         for i, phase in enumerate(phases(args.profile), 1):
             print(f"{phase} {i}", file=sys.stderr, flush=True)
+            base["file_cache_bytes_before"] = None if args.adb else device.cached_bytes(
+                args.model, args.cold_file and i == 1)
             row = measure(base, phase, i, reference, command, sample)
             rows.append(row)
             report.export(args.output, rows)
@@ -108,6 +112,8 @@ def main():
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--prompt-id", choices=CASES, default=CASES[0])
     parser.add_argument("--profile", choices=["once", "comparison", "sustained"], default="once")
+    parser.add_argument("--cold-file", action="store_true",
+                        help="evict only this local model and verify with fincore before first trial")
     parser.add_argument("--adb", action="store_true", help="run on the only USB phone")
     parser.add_argument("--cap-4gb", action="store_true", help="require a 4,000,000,000 byte address limit")
     try:

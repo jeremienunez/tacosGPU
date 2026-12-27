@@ -10,32 +10,74 @@ COMPARISON = ["first"] + ["warmup"] * 3 + ["measured"] * 5
 METRICS = ("load_ms", "ttft_ms", "prefill_tps", "decode_tps", "ms_per_token", "rss_peak_bytes")
 
 
+DURATIONS = ("load_ms", "tokenize_ms", "prefill_ms", "request_ms", "prefill_tps",
+             "decode_ms", "decode_tps", "ms_per_token", "ttft_ms")
+WORKER = (*DURATIONS, "rss_peak_bytes", "address_limit_bytes", "output_ids", "stop_reason")
+
+
+def empty():
+    return dict.fromkeys((*WORKER, "prompt_tokens", "output_tokens", "reference_tokens",
+                          "cold_load_ms", "warm_load_ms", "load_to_first_ms"))
+
+
+def check_times(packet, inputs, outputs):
+    for key in DURATIONS:
+        value = packet[key]
+        if value is not None and (type(value) not in (int, float)
+                                  or not math.isfinite(value) or value < 0):
+            raise ValueError("invalid measurement")
+    for key in ("rss_peak_bytes", "address_limit_bytes"):
+        value = packet[key]
+        if value is not None and (type(value) is not int or value <= 0):
+            raise ValueError("invalid memory reading")
+
+    def require(key, expected):
+        value = packet[key]
+        if value is None or expected is None:
+            if value != expected:
+                raise ValueError(f"inconsistent {key}")
+        elif not math.isclose(value, expected):
+            raise ValueError(f"inconsistent {key}")
+
+    prefill = packet["prefill_ms"]
+    require("prefill_tps", 1000 * inputs / prefill if prefill else None)
+    if (packet["ttft_ms"] is None) != (outputs == 0):
+        raise ValueError("inconsistent time to first ID")
+    duration = packet["decode_ms"]
+    if (duration is None) != (outputs < 2):
+        raise ValueError("inconsistent decode duration")
+    require("decode_tps", 1000 * (outputs - 1) / duration if duration else None)
+    require("ms_per_token", duration / (outputs - 1) if duration else None)
+    if any(packet[k] is None for k in ("load_ms", "tokenize_ms", "prefill_ms", "request_ms")):
+        raise ValueError("missing trial duration")
+    earliest = packet["tokenize_ms"] + prefill
+    first = packet["ttft_ms"] if outputs else earliest
+    if first + 1e-6 < earliest or packet["request_ms"] + 1e-6 < first + (duration or 0):
+        raise ValueError("inconsistent event order")
+
+
 def check(row, packet, reference):
-    prompt = packet.pop("prompt_ids")
+    if set(packet) != {*WORKER, "prompt_ids"}:
+        raise ValueError("unexpected worker fields")
+    prompt = packet["prompt_ids"]
     ids = packet["output_ids"]
-    if prompt != reference.prompt:
+    if prompt != reference.prompt or not all(type(n) is int for n in prompt):
         raise ValueError("input IDs differ from reference")
     if row["cap_4gb"] and packet["address_limit_bytes"] != 4_000_000_000:
         raise ValueError("unverified process limit")
     if not isinstance(ids, list):
         raise ValueError("invalid output IDs")
     valid = quality(ids, packet["stop_reason"], row["max_new_tokens"], reference)
-    for key in ("load_ms", "tokenize_ms", "prefill_ms", "request_ms", "prefill_tps",
-                "decode_ms", "decode_tps", "ms_per_token", "ttft_ms", "rss_peak_bytes"):
-        value = packet[key]
-        if value is not None and (type(value) not in (int, float)
-                                  or not math.isfinite(value) or value < 0):
-            raise ValueError("invalid measurement")
-    if (packet["ttft_ms"] is None) != (not ids):
-        raise ValueError("inconsistent time to first ID")
-    if len(ids) < 2 and any(packet[k] is not None for k in ("decode_tps", "decode_ms", "ms_per_token")):
-        raise ValueError("decode without two IDs")
-    row.update(packet)
-    first = row["phase"] == "first"
+    check_times(packet, len(prompt), len(ids))
+    row.update({key: packet[key] for key in WORKER})
+    # File-cache measurements are distinct from a fresh process. ADB cannot
+    # tell us if the transfer left every page resident.
+    resident = row["file_cache_bytes_before"]
+    hot = resident is not None and resident >= reference.model_bytes
     row.update(prompt_tokens=len(prompt), output_tokens=len(ids), valid_quality=valid,
                reference_tokens=min(len(reference.expected), len(ids)),
-               cold_load_ms=packet["load_ms"] if first else None,
-               warm_load_ms=None if first else packet["load_ms"],
+               cold_load_ms=packet["load_ms"] if resident == 0 else None,
+               warm_load_ms=packet["load_ms"] if hot else None,
                load_to_first_ms=packet["load_ms"] + packet["ttft_ms"] if ids else None)
     if valid is False:
         raise ValueError("output IDs or stop differ from reference")
