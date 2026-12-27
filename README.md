@@ -6,6 +6,15 @@
 </p>
 
 <p align="center">
+  <a href="#roadmap">
+    <picture>
+      <source media="(max-width: 600px)" srcset="docs/assets/readme/progress-mobile.svg">
+      <img src="docs/assets/readme/progress.svg" alt="Now in S2 on CPU generation. The web MVP is targeted for S6 after ARM, WASM and WebGPU validation. View the roadmap." width="100%">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
   <a href="#quick-start-rust-181">Quick start</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#memory">Memory</a> ·
@@ -200,6 +209,9 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 [Paper](research/edge/paper/) · [Results in French](research/edge/RESULTS.fr.md) · [Sources](research/edge/SOURCES.md)
 
 ## Roadmap
+
+**Web MVP target · S6.** The bar tracks sprint order. The release date
+depends on correctness, offline use and sustained device tests.
 
 | Stage | Next evidence |
 | :--- | :--- |

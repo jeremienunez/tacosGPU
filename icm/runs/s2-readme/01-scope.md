@@ -20,3 +20,7 @@ Check links, anchors, image loading in both themes and widths, prompt
 bytes against fixtures, shell syntax and the baseline checks. Reject
 stale status, broken examples and unqualified performance claims.
 No runtime, weights, workflows, new acceptance scenarios or dependency changes.
+
+The owner also requested a visual ETA and a merge after validation.
+Show the current sprint and the target MVP sprint on wide and narrow
+screens. Use the PO sequence without extrapolating dates or percentages.

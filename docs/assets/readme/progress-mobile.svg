@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="148" viewBox="0 0 560 148" role="img" aria-labelledby="title description" text-anchor="middle">
+  <title id="title">Road to the web MVP</title>
+  <desc id="description">Work is in sprint 2 on CPU generation. The web MVP is targeted for sprint 6 after ARM, WASM and WebGPU validation. The line shows sprint order, not elapsed time.</desc>
+  <rect x="1" y="1" width="558" height="146" rx="4" fill="#FCF4EC" stroke="#D8CDC1" stroke-width="2"/>
+  <path d="M40 72H520" stroke="#D8CDC1" stroke-width="8"/>
+  <path d="M40 72H200" stroke="#17604F" stroke-width="8"/>
+  <g id="s0">
+    <text x="40" y="40" font-family="monospace" font-size="23" font-weight="700" fill="#17604F">S0</text>
+    <circle cx="40" cy="72" r="9" fill="#17604F" stroke="#17604F" stroke-width="4"/>
+  </g>
+  <g id="s1">
+    <text x="120" y="40" font-family="monospace" font-size="23" font-weight="700" fill="#17604F">S1</text>
+    <circle cx="120" cy="72" r="9" fill="#17604F" stroke="#17604F" stroke-width="4"/>
+  </g>
+  <g id="s2">
+    <text x="200" y="40" font-family="monospace" font-size="23" font-weight="700" fill="#AB390B">S2</text>
+    <circle cx="200" cy="72" r="19" fill="#FCF4EC" stroke="#AB390B" stroke-width="5"/>
+    <circle cx="200" cy="72" r="10" fill="#AB390B"/>
+  </g>
+  <g id="s3">
+    <text x="280" y="40" font-family="monospace" font-size="23" font-weight="700" fill="#655E58">S3</text>
+    <circle cx="280" cy="72" r="9" fill="#FCF4EC" stroke="#9D9186" stroke-width="4"/>
+  </g>
+  <g id="s4">
+    <text x="360" y="40" font-family="monospace" font-size="23" font-weight="700" fill="#655E58">S4</text>
+    <circle cx="360" cy="72" r="9" fill="#FCF4EC" stroke="#9D9186" stroke-width="4"/>
+  </g>
+  <g id="s5">
+    <text x="440" y="40" font-family="monospace" font-size="23" font-weight="700" fill="#655E58">S5</text>
+    <circle cx="440" cy="72" r="9" fill="#FCF4EC" stroke="#9D9186" stroke-width="4"/>
+  </g>
+  <g id="s6">
+    <text x="520" y="40" font-family="monospace" font-size="23" font-weight="700" fill="#17604F">S6</text>
+    <path d="M520 55l17 17 -17 17 -17 -17Z" fill="#FCF4EC" stroke="#17604F" stroke-width="5"/>
+  </g>
+  <text x="136" y="126" font-family="sans-serif" font-size="23" font-weight="700" fill="#AB390B">NOW  /  S2 · CPU</text>
+  <text x="411" y="126" font-family="sans-serif" font-size="23" font-weight="700" fill="#17604F">ETA  /  S6 · Web MVP</text>
+</svg>

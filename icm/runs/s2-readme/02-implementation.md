@@ -15,3 +15,7 @@ Check the examples against the pinned fixtures, the memory arithmetic,
 relative links and image variants. Run the existing registry, ICM,
 layout, oracle and workflow checks plus `git diff --check`. Use the
 core CI jobs for Rust, release and WASM checks.
+
+The README and TODO share a linked SVG bar in two widths. Each names
+the current CPU sprint (S2) and the web MVP target (S6). The PO ties
+release to measured results. Neither variant promises a calendar date.

@@ -7,6 +7,15 @@ Completed boxes mean evidence exists, not that the whole sprint is delivered.
 
 ## Current work
 
+<p align="center">
+  <a href="#web-mvp">
+    <picture>
+      <source media="(max-width: 600px)" srcset="docs/assets/readme/progress-mobile.svg">
+      <img src="docs/assets/readme/progress.svg" alt="Now in S2 on CPU generation. The web MVP is targeted for S6 after ARM, WASM and WebGPU validation. View the roadmap." width="100%">
+    </picture>
+  </a>
+</p>
+
 **S2 · Local generation.** The [CPU CLI](docs/CLI.md) shipped on `main`
 in [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
 [Core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819704)
