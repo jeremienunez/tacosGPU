@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s2-ramp
+run_id: s2-profiling
+
+- TG-007 / S2 · [First block profiling](runs/s2-profiling/04-delivery.md)
+  on `feature/tg-007-profiling`. Based on `690f9cb` and synchronized
+  with [#37](https://github.com/jeremienunez/tacosGPU/pull/37) at `08c411b`.
 
 - TG-007 · [Short CPU and memory sweep](runs/s2-ramp/04-delivery.md)
   on `feature/tg-007-generation`. Parallel development of the first-block

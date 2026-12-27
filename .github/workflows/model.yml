@@ -192,7 +192,7 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-cli --test pinned -- --ignored --test-threads=1
-      - name: GB04, stream and time the pinned code continuation
+      - name: GB04 and GB06, pinned generation and first-block profile
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
-          cargo test --release --locked --offline -p tacosgpu-bench --test generation -- --ignored
+          cargo test --release --locked --offline -p tacosgpu-bench --test generation -- --ignored --test-threads=1

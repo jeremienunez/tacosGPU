@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-007 · Real first-block profiling
+
+- [GB05–06](features/benchmark.feature) cover refusals and a checked real
+  block replay. The [profile](docs/BENCHMARK.md#profile-block-zero-at-32-and-512-tokens)
+  exports JSON samples and a paired CSV summary without adding clocks to core.
+- [Linux x86-64 measurements](icm/runs/s2-profiling/03-validation.md) on
+  32 and 512 visible IDs separate seven GEMVs from grouped attention.
+  All 16 replays matched production state and new K/V words exactly.
+- [Local handoff](icm/runs/s2-profiling/04-delivery.md). Next compare a
+  candidate projection at both lengths on the same host and check equality.
+
 ## 2026-12-27 — TG-007 · OnePlus thread and cache trials
 
 - The owner [stopped the 30-minute trial](icm/runs/s2-endurance/03-validation.md)

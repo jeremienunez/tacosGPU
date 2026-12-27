@@ -122,3 +122,39 @@ separate `even_sequence_prefix` check decodes the actual tokens and tests
 the expected ascending list, allowing a partial last number. A wrong list
 can agree with every model choice. This check covers neither distributional
 quality on a corpus nor the full mobile logits. Keep S13 as a separate test.
+
+## Profile block zero at 32 and 512 tokens
+
+With the same verified model in TACOSGPU_BONSAI_GGUF, run on one host.
+
+```sh
+cargo build --release --locked --offline -p tacosgpu-bench --bin profile
+mkdir -p artifacts/profile
+for n in 32 512; do
+  "${CARGO_TARGET_DIR:-target}/release/profile" "$n" > "artifacts/profile/profile-$n.json" || break
+done
+python3 scripts/profile_summary.py artifacts/profile/profile-32.json \
+  artifacts/profile/profile-512.json > artifacts/profile/summary.csv
+```
+
+The [worker](../crates/tacosgpu-bench/src/bin/profile/main.rs) cycles
+the 15 pinned even-numbers input IDs. Both prefixes therefore end with
+the same input ID. It runs the whole prefix through production block zero
+and independently times the last token's operators on that same K/V
+history. Every replay replaces the current K/V rows and scratch with
+NaNs before recomputing them. It must reproduce every finite state, key
+and value word for the last token, including signed zeros.
+
+Three warm-ups precede five measured replays. The [CSV](../scripts/profile_summary.py)
+summarizes nanoseconds by median and median absolute deviation. The
+projections row sums seven calls per replay before taking the median.
+Attention includes the grouped attention operator's validation, softmax
+and value mix. Other operators, model setup, prefill of the prefix and
+verification are outside these time intervals.
+
+The K/V, state, working and verification byte counts cover the lengths
+of live F32 rows in this experiment. Each endpoint has a separate process
+peak RSS when VmHWM is available. The [measurements](../icm/runs/s2-profiling/03-validation.md)
+are specific to this block and host. Check the same CPU, affinity, OS,
+compiler, model and inputs before comparing builds. No model-wide
+throughput or gain can be inferred from this profile.

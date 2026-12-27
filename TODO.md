@@ -522,9 +522,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [ ] <!-- eta:S2/profile:3 --> Profile projections and attention on short and long inputs. Track
   memory by component and confirm that a short-input gain holds at larger
   contexts before tuning for ARM.
-  The [OnePlus sweep and first-block measurements](icm/runs/s2-ramp/03-validation.md)
-  are exploratory. The profiler is on `feature/tg-007-profiling`.
-  Repeat a matched candidate with 32 and 512 visible tokens.
+  The [Linux block-zero baseline](icm/runs/s2-profiling/03-validation.md)
+  and [OnePlus measurements](icm/runs/s2-ramp/03-validation.md#independent-follow-up-on-the-same-phone)
+  cover 32 and 512 visible tokens. Compare a matched candidate at both lengths.
 
 ## Web MVP
 

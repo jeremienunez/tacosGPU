@@ -27,3 +27,15 @@ Fonctionnalité: Mesures de génération du modèle Bonsai figé
     Quand je demande trois tokens avec un contexte de 512
     Alors les identifiants du flux et du relevé correspondent à la référence
     Et le relevé indique un arrêt à la limite et les mesures de génération
+
+  @implemented @bdd_gb05_profile_bounds
+  Scénario: Refuser les profils non reproductibles
+    Quand je demande une longueur autre que 32 ou 512, un argument supplémentaire ou un modèle absent
+    Alors le profil échoue sans publier de mesures
+
+  @implemented @bdd_gb06_profile
+  Scénario: Isoler les projections et l'attention sur un préfixe connu
+    Étant donné les identifiants de référence de « even-numbers » répétés sur 32 tokens
+    Quand je rejoue le dernier token du premier bloc de Bonsai
+    Alors les trois échauffements et cinq mesures reproduisent chacun les bits de l'état et des nouvelles clés et valeurs
+    Et le profil sépare sept projections, l'attention et les tailles des tampons en octets
