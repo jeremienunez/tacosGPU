@@ -35,6 +35,8 @@ class NativeTrials(unittest.TestCase):
                 self.assertEqual(row["helpers_joined"], n-1)
                 self.assertEqual(row["kernel_variant"], "panel4" if n > 1 else "scalar")
                 self.assertEqual(row["setup_ms"], 1.5)
+                self.assertEqual(row["request_tps"], 2.5)
+                self.assertAlmostEqual(row["load_and_request_tps"], 3000/2700)
 
     def test_fallback_is_visible_and_excluded_from_comparison(self):
         for launched in (0, 1, 2):
@@ -44,7 +46,11 @@ class NativeTrials(unittest.TestCase):
             with self.assertRaises(ValueError):
                 report.summarize([dict(row, phase=p) for p in report.COMPARISON])
         rows = [dict(checked(4), phase=p) for p in report.COMPARISON]
-        report.summarize(rows)
+        self.assertEqual(report.summarize(rows)["metrics"]["setup_ms"]["median"], 1.5)
+        legacy = rows[-1].copy()
+        del legacy["requested_threads"]
+        with self.assertRaises(ValueError):
+            report.summarize(rows[:-1] + [legacy])
         rows[-1] = dict(checked(3), phase="measured")
         with self.assertRaises(ValueError):
             report.summarize(rows)

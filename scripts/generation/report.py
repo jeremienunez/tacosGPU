@@ -15,12 +15,13 @@ DURATIONS = ("load_ms", "tokenize_ms", "prefill_ms", "request_ms", "prefill_tps"
 WORKER = (*DURATIONS, "rss_peak_bytes", "address_limit_bytes", "output_ids", "stop_reason")
 
 
-EXECUTION = ("kernel_variant", "threads", "helpers_created", "helpers_joined",
-             "block_projections", "head_projections", "setup_ms")
+COUNTERS = ("threads", "helpers_created", "helpers_joined", "block_projections", "head_projections")
+EXECUTION = ("kernel_variant", *COUNTERS, "setup_ms")
+NATIVE_METRICS = ("setup_ms", "request_ms", "request_tps", "load_and_request_tps")
 
 
 def check_execution(row, packet, inputs, outputs):
-    for key in EXECUTION[1:-1]:
+    for key in COUNTERS:
         if type(packet[key]) is not int or packet[key] < 0:
             raise ValueError("invalid native counter")
     requested = row["requested_threads"]
@@ -33,6 +34,8 @@ def check_execution(row, packet, inputs, outputs):
     if created != packet["helpers_joined"]:
         raise ValueError("unjoined helper")
     if count == 1:
+        # A partial startup falls back before prefill. At least one helper
+        # must have failed to start, so at most N-2 were created.
         if packet["kernel_variant"] != "scalar" or created > max(0, (requested or 4) - 2):
             raise ValueError("inconsistent scalar execution")
     elif packet["kernel_variant"] != "panel4" or created != count - 1:
@@ -42,15 +45,20 @@ def check_execution(row, packet, inputs, outputs):
     if packet["head_projections"] != outputs + (packet["stop_reason"] == "eos"):
         raise ValueError("inconsistent vocabulary projection count")
     row.update({key: packet[key] for key in EXECUTION})
+    duration = packet["request_ms"]
+    total = duration + packet["load_ms"]
+    row["request_tps"] = outputs * 1000 / duration if duration else None
+    row["load_and_request_tps"] = outputs * 1000 / total if total else None
 
 
 def empty():
-    return dict.fromkeys((*WORKER, *EXECUTION, "prompt_tokens", "output_tokens", "reference_tokens",
+    return dict.fromkeys((*WORKER, *EXECUTION, *NATIVE_METRICS, "prompt_tokens", "output_tokens", "reference_tokens",
                           "cold_load_ms", "warm_load_ms", "load_to_first_ms"))
 
 
 def check_times(packet, inputs, outputs):
-    for key in DURATIONS + (("setup_ms",) if "setup_ms" in packet else ()):
+    durations = (*DURATIONS, "setup_ms") if "setup_ms" in packet else DURATIONS
+    for key in durations:
         value = packet[key]
         if value is not None and (type(value) not in (int, float)
                                   or not math.isfinite(value) or value < 0):
@@ -129,7 +137,10 @@ def summarize(rows):
                   "prompt_id", "context", "max_new_tokens", "address_limit_bytes"):
         if any(r[field] != rows[0][field] for r in rows):
             raise ValueError("divergent comparison")
-    if "requested_threads" in rows[0]:
+    native = "requested_threads" in rows[0]
+    if any(("requested_threads" in r) != native for r in rows):
+        raise ValueError("mixed packet formats")
+    if native:
         for key in ("requested_threads", "kernel_variant", "threads", "helpers_created", "helpers_joined"):
             if any(row[key] != rows[0][key] for row in rows):
                 raise ValueError("mixed execution modes")
@@ -137,7 +148,8 @@ def summarize(rows):
             raise ValueError("requested parallelism unavailable")
     samples = [r for r in rows if r["phase"] == "measured"]
     summary = {}
-    for key in METRICS:
+    metrics = METRICS + NATIVE_METRICS if native else METRICS
+    for key in metrics:
         values = [r[key] for r in samples]
         if any(v is None for v in values):
             summary[key] = None
