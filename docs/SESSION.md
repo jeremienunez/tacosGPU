@@ -232,7 +232,7 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
 
 - No text. `advance` takes numbers of tokens. Nothing writes a conversation with the
   template of the model, joins the parts of a text that arrive apart, or puts a text
-  back together from tokens: the next slice, with what the [owner's study](TOKENIZER.md#the-study-of-2026-12-26) asks of
+  back together from tokens: [the next slice](TEXT.md), with what the [owner's study](TOKENIZER.md#the-study-of-2026-12-26) asks of
   it. Of the four requests of that study, this slice holds one: a limit of capacity is
   reported, never worked around.
 - No token is chosen. The scores are written; the sampler is a later slice, and with

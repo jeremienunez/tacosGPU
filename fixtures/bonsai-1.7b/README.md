@@ -1,10 +1,10 @@
 # Reference files of the pinned Bonsai 1.7B Q1_0 model
 
-Nine small text files describe the [pinned model](../../docs/MODEL.md). Two
-list fixed texts, written by hand; three hold what the programs of llama.cpp
-give for the file and for these texts; two are computed from the first of
-these; two hold what another engine, BitGPU, computes with the file. None of
-them holds weights.
+Eleven small text files describe the [pinned model](../../docs/MODEL.md). Three
+list fixed texts and conversations, written by hand; four hold what the
+programs of llama.cpp give for the file and for these; two are computed from
+the first of these; two hold what another engine, BitGPU, computes with the
+file. None of them holds weights.
 
 | File | What it holds | Written by |
 |---|---|---|
@@ -13,6 +13,8 @@ them holds weights.
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
 | `token_texts.json` | 102 more texts, each with what it is there for | hand; 51 are texts of the owner's study of 2026-12-26 |
 | `token_ids.tsv` | the token ids of the 20 prompts and of these 102 texts, each read two ways | the program `llama-tokenize` of llama.cpp |
+| `conversations.json` | 33 conversations, each with what it is there for | hand; the first three are prompts of `prompts.json`, as messages |
+| `conversation_tokens.tsv` | the text that the chat template of the file writes for each of them, part by part, and its tokens, read two ways | the program `reference_chat` of this repository, built with llama.cpp |
 | `memory_plan.tsv` | the bytes that the file fixes: weights, scales, stored tokenizer, one row of logits, KV cache | a script of this repository, from `reference_directory.tsv` |
 | `configuration.tsv` | what the file fixes about the computation: the keys that are read, the sorts of tensors, the figures and the two plans | a script of this repository, from `reference_directory.tsv` |
 | `first_block.tsv` | 12 tokens, a fingerprint of the row of each in the table of tokens, and one value in 32 of the state of each after the first block | a script of this repository, from three files of BitGPU; it computes nothing |
@@ -131,6 +133,39 @@ a word given whole, then its two parts given alone.
 python3 scripts/reference_tokens.py <build>/bin/llama-tokenize --model <Bonsai-1.7B-Q1_0.gguf> \
   --texts fixtures/bonsai-1.7b/token_texts.json --prompts fixtures/bonsai-1.7b/prompts.json \
   --outputs fixtures/bonsai-1.7b/reference_outputs.tsv --write fixtures/bonsai-1.7b/token_ids.tsv
+```
+
+## Conversations
+
+[conversations.json](conversations.json) lists conversations: messages, each a role and a text. Each
+has a name, and `shows` says why it is there. They are those of the
+[small record](../text/README.md#the-conversations-and-their-tokens), with real words, and one more: two private
+characters, which another part of the runtime removes from a text and which stay here.
+
+`conversation_tokens.tsv` holds what the chat template that the file stores writes for
+each of them, and the tokens of that text.
+
+- Written by [reference_chat.py](../../scripts/reference_chat.py), which gives the conversations to the program
+  [reference_chat](../../reference/reference_chat.cpp), built with llama.cpp at the pinned revision. The script
+  computes no token and writes no text of its own.
+- The first three conversations are the prompts `chat`, `chat-in-french` and
+  `chat-with-system` of the reference run, which `prompts.json` writes by hand with the
+  markers of the template. The script wants, for each, the tokens that
+  `reference_outputs.tsv` holds, part by part and whole: the template gives the text
+  that was written by hand.
+- Read by the Rust test of scenario X10, [tests/model_text.rs](../../crates/tacosgpu-core/tests/model_text.rs), which must write
+  the same tokens for the same messages on the real file.
+- Do not edit it by hand. Its lines are those of the [small record](../text/README.md#the-conversations-and-their-tokens), with a
+  first line `model` in the place of `vocabulary` and `template`, and no `text` line:
+  the name of the file, its size in bytes and its SHA-256.
+- Where no user-defined marker is in the text of a message, the engine must give the
+  tokens of the parts, one after the other. Four conversations hold one: there, the
+  engine reads it as text, and the record of the small vocabulary holds what it gives.
+
+```sh
+python3 scripts/reference_chat.py <build>/reference_chat --model <Bonsai-1.7B-Q1_0.gguf> \
+  --outputs fixtures/bonsai-1.7b/reference_outputs.tsv \
+  --conversations fixtures/bonsai-1.7b/conversations.json --write fixtures/bonsai-1.7b/conversation_tokens.tsv
 ```
 
 ## Memory figures

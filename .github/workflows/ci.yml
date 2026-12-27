@@ -53,6 +53,9 @@ jobs:
       - run: python3 scripts/tests/test_reference_classes.py
       - run: python3 scripts/tests/test_reference_tokens.py
       - run: python3 scripts/tests/test_reference_pieces.py
+      - run: python3 scripts/tests/test_reference_chat.py
+      - run: python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
+      - run: python3 scripts/tests/test_text_fingerprints.py
       - run: cargo test --workspace --locked --offline
       # The same tests of the core, built with the tiny table of the classes of characters.
       - run: cargo test --locked --offline -p tacosgpu-core --features tiny-character-table
@@ -105,7 +108,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      CARGO_TARGET_WASM32_WASIP1_RUNNER: node ${{ github.workspace }}/scripts/wasi_runner.mjs
+      # Node 22 stops with SIGSEGV when its collector starts marking while a WASM program
+      # holds more than about 32 MB, as X06 does: see docs/DEVELOPMENT.md.
+      CARGO_TARGET_WASM32_WASIP1_RUNNER: >-
+        node --no-incremental-marking ${{ github.workspace }}/scripts/wasi_runner.mjs
     steps:
       - uses: actions/checkout@v5
       - run: rustup target add wasm32-wasip1

@@ -89,16 +89,22 @@ def strings(values):
     return struct.pack("<IIQ", 9, 8, len(values)) + b"".join(text(value) for value in values)
 
 
-def build(record):
-    """Every byte of the file: the header, then each pair. The file has no tensor."""
+def build(record, more=()):
+    """Every byte of the file: the header, then each pair of the record, then each pair
+    of `more`, a key with its type and its value that the record does not hold: a text
+    of several lines, which a line of a record cannot be. The file has no tensor."""
     pairs, tokens, merges = described(record)
+    for name, kind, value in more:
+        require(kind in STORED and ALLOWED[kind](value), f"the key {name} has a value that is not a {kind}")
+        require(name not in {pair[0] for pair in pairs}, f"the key {name} is in the record already")
+    require(len({name for name, _, _ in more}) == len(more), "a key is given twice")
     lists = {
         TOKENS: strings([stored for _, stored in tokens]),
         TOKEN_TYPES: struct.pack("<IIQ", 9, 5, len(tokens)) + b"".join(
             struct.pack("<i", TYPES[kind]) for kind, _ in tokens),
         MERGES: strings(merges),
     }
-    out = b"GGUF" + struct.pack("<IQQ", 3, 0, len(pairs))
+    out = b"GGUF" + struct.pack("<IQQ", 3, 0, len(pairs) + len(more))
     for pair in pairs:
         out += text(pair[0]) + (lists[pair[0]] if len(pair) == 1 else STORED[pair[1]](pair[2]))
-    return out
+    return out + b"".join(text(name) + STORED[kind](value) for name, kind, value in more)

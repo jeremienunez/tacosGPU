@@ -16,11 +16,15 @@
 //! caller lends the row that it keeps and the row in which it merges.
 //! `KvCache` keeps the keys and the values of the tokens of a text in a row of the
 //! caller; `ModelWeights::advance` takes a token through every block.
+//! `ChatTemplate` knows the chat template of that file and writes a conversation as
+//! tokens; `JoinedText` joins the parts of a text before it is cut, and `TextOut` gives
+//! the bytes of the tokens that come out as whole characters.
 #![no_std]
 #![forbid(unsafe_code)]
 
 mod attention;
 mod block;
+mod conversation;
 mod elementary;
 mod gguf;
 mod matrix;
@@ -30,8 +34,10 @@ mod operators;
 mod positions;
 mod q1;
 mod session;
+mod text;
 mod tokenizer;
 pub use attention::GroupedAttention;
+pub use conversation::{sha256, ChatTemplate, ConversationRefusal, Message, Role};
 pub use elementary::{cos_f32, exp_f32, ln_f32, sin_f32, sqrt_f32};
 pub use gguf::{
     Gguf, GgufArray, GgufError, GgufLimits, GgufMetadata, GgufStrings, GgufTensor, GgufTensorType,
@@ -45,6 +51,7 @@ pub use operators::{add_f32, embedding_f32, rms_norm_f32, rope_f32, softmax_f32,
 pub use positions::{RotaryPositions, RotaryScaling};
 pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
 pub use session::KvCache;
+pub use text::{JoinedText, TextOut, TextRefusal};
 pub use tokenizer::{
     character_class, text_pieces, CharacterClass, Markers, MergeFault, TextPieces, TokenKind,
     Tokenizer, TokenizerRefusal, TokenizerRows,

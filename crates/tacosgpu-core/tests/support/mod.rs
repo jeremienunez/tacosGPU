@@ -40,4 +40,9 @@
 //!   each piece of a text, and gives the ends that the engine finds.
 //!   `tests/pieces.rs`, `tests/pieces_allocation.rs` and
 //!   `tests/pieces_campaign.rs` include it by its path.
+//! - `conversation_record`: builds the file of the small vocabulary made for
+//!   conversations, reads the records of what the reference runtime writes
+//!   for fixed conversations, and makes the calls that write one.
+//!   `tests/conversation.rs`, `tests/text.rs`, `tests/text_allocation.rs`
+//!   and `tests/model_text.rs` include it by its path.
 pub mod qwen3_directory;

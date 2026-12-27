@@ -1,15 +1,16 @@
 name: Real model import
 # The 248 MB model is fetched only when the reader, the memory accounting, the
-# configuration, the weights, a block and the operators that it computes with,
-# the cache of a text, the tokenizer, the tests, the manifest or these scripts change.
-# Keep both lists of paths identical: scripts/tests/test_workflow_paths.py holds them
-# against each other and against what the steps below run.
+# configuration, the weights, a block and its operators, the cache of a text, the
+# tokenizer, a conversation, the text out, a test of the real file (`model*.rs`), the
+# manifest or these scripts change. Keep both lists of paths identical: a test,
+# scripts/tests/test_workflow_paths.py, holds them against each other and the steps.
 on:
   push:
     branches: [main]
     paths:
       - crates/tacosgpu-core/src/attention/**
       - crates/tacosgpu-core/src/block/**
+      - crates/tacosgpu-core/src/conversation/**
       - crates/tacosgpu-core/src/elementary/**
       - crates/tacosgpu-core/src/gguf/**
       - crates/tacosgpu-core/src/memory/**
@@ -18,16 +19,12 @@ on:
       - crates/tacosgpu-core/src/positions/**
       - crates/tacosgpu-core/src/q1.rs
       - crates/tacosgpu-core/src/session/**
+      - crates/tacosgpu-core/src/text/**
       - crates/tacosgpu-core/src/tokenizer/**
-      - crates/tacosgpu-core/tests/model.rs
-      - crates/tacosgpu-core/tests/model_block.rs
-      - crates/tacosgpu-core/tests/model_memory.rs
-      - crates/tacosgpu-core/tests/model_session.rs
-      - crates/tacosgpu-core/tests/model_configuration.rs
-      - crates/tacosgpu-core/tests/model_tokenizer.rs
-      - crates/tacosgpu-core/tests/model_weights.rs
+      - crates/tacosgpu-core/tests/model*.rs
       - crates/tacosgpu-core/tests/support/block_record.rs
       - crates/tacosgpu-core/tests/support/configuration_record.rs
+      - crates/tacosgpu-core/tests/support/conversation_record.rs
       - crates/tacosgpu-core/tests/support/qwen3_directory.rs
       - crates/tacosgpu-core/tests/support/token_calls.rs
       - crates/tacosgpu-core/tests/support/vocabulary_record.rs
@@ -51,6 +48,7 @@ on:
     paths:
       - crates/tacosgpu-core/src/attention/**
       - crates/tacosgpu-core/src/block/**
+      - crates/tacosgpu-core/src/conversation/**
       - crates/tacosgpu-core/src/elementary/**
       - crates/tacosgpu-core/src/gguf/**
       - crates/tacosgpu-core/src/memory/**
@@ -59,16 +57,12 @@ on:
       - crates/tacosgpu-core/src/positions/**
       - crates/tacosgpu-core/src/q1.rs
       - crates/tacosgpu-core/src/session/**
+      - crates/tacosgpu-core/src/text/**
       - crates/tacosgpu-core/src/tokenizer/**
-      - crates/tacosgpu-core/tests/model.rs
-      - crates/tacosgpu-core/tests/model_block.rs
-      - crates/tacosgpu-core/tests/model_memory.rs
-      - crates/tacosgpu-core/tests/model_session.rs
-      - crates/tacosgpu-core/tests/model_configuration.rs
-      - crates/tacosgpu-core/tests/model_tokenizer.rs
-      - crates/tacosgpu-core/tests/model_weights.rs
+      - crates/tacosgpu-core/tests/model*.rs
       - crates/tacosgpu-core/tests/support/block_record.rs
       - crates/tacosgpu-core/tests/support/configuration_record.rs
+      - crates/tacosgpu-core/tests/support/conversation_record.rs
       - crates/tacosgpu-core/tests/support/qwen3_directory.rs
       - crates/tacosgpu-core/tests/support/token_calls.rs
       - crates/tacosgpu-core/tests/support/vocabulary_record.rs
@@ -193,8 +187,14 @@ jobs:
           --test model_tokenizer -- --ignored
       - name: S08 asked to run without the file must fail
         run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored"
-      # The longest step: about two minutes on one core.
       - name: S08, 12 tokens through the 28 blocks of the pinned file, against the scores of BitGPU
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored --nocapture
+      - name: X10 asked to run without the file must fail
+        run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored"
+      # The longest step: 34 tokens through the 28 blocks, about five minutes on one slow core.
+      - name: X10, a conversation of the pinned file from its messages to the text of its answer
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture

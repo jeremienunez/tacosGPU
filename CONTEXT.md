@@ -24,6 +24,7 @@ Read this map before loading the entire repository. Navigate by task.
 | One token through one block: the product of a table by a row, the steps of a block, the working row, the scores of the output, the first block of the pinned file against another engine | [BLOCK.md](docs/BLOCK.md), [block/](crates/tacosgpu-core/src/block/), [q1.rs](crates/tacosgpu-core/src/q1.rs), [block.feature](features/block.feature), [tests/block.rs](crates/tacosgpu-core/tests/block.rs), [tests/model_block.rs](crates/tacosgpu-core/tests/model_block.rs), [record of the small model](fixtures/block/README.md), [record of the pinned file](fixtures/bonsai-1.7b/README.md), [second writing](scripts/model_block.py) |
 | Tokenizer of a model file: the keys read, the two rows lent, the three ways to read the markers, the cut into pieces and its two tables, the merges, the refusals, the owner's study of the cut | [TOKENIZER.md](docs/TOKENIZER.md), [tokenizer/](crates/tacosgpu-core/src/tokenizer/), [tokenizer.feature](features/tokenizer.feature), [tests/tokenizer.rs](crates/tacosgpu-core/tests/tokenizer.rs), [records](fixtures/tokenizer/README.md) |
 | The tokens of a text through every block: the row of a cache for a context, the cache cut in a row of the caller, one call per token, a full cache, the refusals, the scores of the pinned file against another engine | [SESSION.md](docs/SESSION.md), [session/](crates/tacosgpu-core/src/session/), [session.feature](features/session.feature), [tests/session.rs](crates/tacosgpu-core/tests/session.rs), [tests/session_allocation.rs](crates/tacosgpu-core/tests/session_allocation.rs), [tests/model_session.rs](crates/tacosgpu-core/tests/model_session.rs), [record of the small model](fixtures/session/README.md), [record of the pinned file](fixtures/bonsai-1.7b/README.md), [second writing](scripts/model_session.py) |
+| A text through the model: the chat template recognised by its SHA-256, the layout that it writes, a marker typed by a person read as text, the rows of a conversation, a text joined from its parts, a text out of tokens, the refusals | [TEXT.md](docs/TEXT.md), [conversation/](crates/tacosgpu-core/src/conversation/), [text/](crates/tacosgpu-core/src/text/), [text.feature](features/text.feature), [tests/fingerprint.rs](crates/tacosgpu-core/tests/fingerprint.rs), [tests/conversation.rs](crates/tacosgpu-core/tests/conversation.rs), [tests/text.rs](crates/tacosgpu-core/tests/text.rs), [tests/text_allocation.rs](crates/tacosgpu-core/tests/text_allocation.rs), [tests/model_text.rs](crates/tacosgpu-core/tests/model_text.rs), [records of the small vocabulary](fixtures/text/README.md), [record of the pinned file](fixtures/bonsai-1.7b/README.md#conversations), [reference_chat.cpp](reference/reference_chat.cpp), [reference_chat.py](scripts/reference_chat.py), [text_fingerprints.py](scripts/text_fingerprints.py) |
 | Benchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
@@ -45,10 +46,12 @@ Read this map before loading the entire repository. Navigate by task.
   a time, in rows that the caller owns. A cache keeps the keys and the values of a text
   in one row that the caller lends, of a length that the context fixes; one call takes
   a token through every block, and a full cache refuses the next token. It takes
-  numbers of tokens. The tokenizer takes a text that the caller gives whole, with its
-  markers: no template writes a conversation, and nothing joins the parts of a text. A
-  text given as text to the model, the choice of a token, generation and optimized
-  target backends are separate future slices.
+  numbers of tokens. The tokenizer takes a text that the caller gives whole. The
+  template of the pinned model, and no other, writes a conversation: its markers are
+  written by the tokens that the vocabulary gives for them, everything else is read
+  with no marker. The parts of a text are joined in a row that the caller lends, and
+  the bytes of tokens come out as whole characters. The choice of a token, generation
+  and optimized target backends are separate future slices.
 
 Do not infer model-level support or acceleration from a passing microkernel test.
 Use the active work item for exact scope and acceptance criteria.

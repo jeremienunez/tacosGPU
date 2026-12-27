@@ -8,6 +8,121 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-005 sixth slice: review of pull request 29
+
+- **Where** — branch `correction/tg-005-text/pr-29`, cut from `feature/tg-005-text` at
+  `463fa0f`, commits `8ac3211` to `dd79aba` and the records; [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into the
+  feature branch. Not merged.
+- **Review** — the owner reviewed [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29) at `6ab2487`: four remarks of the
+  third priority, each reproduced first.
+- **The markers of the template** — `write` checked its four markers alone, then cut them
+  again with the text beside them. In a vocabulary that also holds `<|im_end|>` followed
+  by a new line, the longer marker won and each turn lost its end token. The four tokens
+  that the check finds are now written as they are, and the roles and the new lines are
+  read with no marker. X02 and X04 hold it. llama.cpp takes the longer marker: this is a
+  second difference on purpose, and the pinned vocabulary has no such marker. Fault of
+  `82437e0`.
+- **A working row that no row can be** — where a count is 32 bits, one piece of 76,695,845
+  letters was refused with a length past `isize::MAX` bytes; it is now `SizeOverflow`.
+  X06 holds both sides of the limit. Fault of `82437e0`.
+- **The scripts** — `reference_chat.py` refuses the tokens of a prompt stated twice or
+  cut; `reference_chat_answer.py` runs its program by its absolute path. Faults of
+  `f6da839`.
+- **Node.js 22** — the new step of X06 made the `wasm-test` job stop with SIGSEGV on
+  `1503071` ([52089781382](https://github.com/jeremienunez/tacosGPU/actions/runs/52089781382), [52089928297](https://github.com/jeremienunez/tacosGPU/actions/runs/52089928297)). A WASM program of a few lines that holds a text of
+  more than about 32 MB stops the same way, with nothing of the engine. The tests now run
+  with `--no-incremental-marking`; no test was changed.
+- **Checks** — tests first, failing locally before the corrections; then, once, what the
+  changes touch. 15 deliberate faults on the new lines, each caught. Green on `dd79aba`:
+  [52090988857](https://github.com/jeremienunez/tacosGPU/actions/runs/52090988857) and [52090990961](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990961), six jobs each; both records found again by llama.cpp,
+  [52090990972](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990972); X10 on the real file with the same four scores, [52090991023](https://github.com/jeremienunez/tacosGPU/actions/runs/52090991023).
+  [Validation record](icm/runs/s2-text/03-validation.md#review-of-pull-request-29).
+- **Not done** — the 72 and 45 faults of the slice were not run again, nor the whole core
+  locally as WASM32. The commit of the records carries `[skip ci]`.
+- **Left to the owner** — `encode`, used alone, still names that working row; three
+  scripts merged earlier run their program as it is named; what llama.cpp writes with
+  the longer marker is in no record; Node.js 22 without the option may stop on a program
+  that holds the pinned model, which may matter for TG-010.
+- **Next** — on the owner's word, merge [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into `feature/tg-005-text`; its
+  checks then run once on the feature branch, and the merge of #29 into `main` is his.
+
+## 2026-12-27 — TG-005 sixth slice: a text through the model
+
+- **Delivered** — on `feature/tg-005-text`, proposed as [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29). Not
+  merged. Run [s2-text](icm/runs/s2-text/04-delivery.md), four records, each gate `pass`.
+- **What it gives** — `ChatTemplate::read` and `write`: the messages of a conversation
+  become the tokens of the pinned model, written as the chat template of its file
+  writes them, then the opening of the answer. `JoinedText`: the parts of a text, put
+  together before the cut. `TextOut`: the bytes of tokens in, whole characters out.
+  `sha256`, by which a template is known. Two folders of the core, `conversation/` and
+  `text/`: no dependency, no `unsafe`, no allocation.
+- **No template is run** — the engine knows one template by the SHA-256 of its text and
+  writes its layout. The text of the template is a file of the publisher: it is nowhere
+  in the repository.
+- **Where the expected tokens come from** — llama.cpp at the pinned revision, through a
+  third short program, `reference_chat`, which has it run the template that a file
+  stores: 31 conversations with a small vocabulary, read three ways, and 33 with the
+  pinned file, read two ways. Both Linux runners write both records again.
+- **The owner's study** — its four requests to the consumer of the tokenizer are held:
+  a marker that a person typed is text (X03, X04, X10), the parts of a text are joined
+  before the cut (X07), nothing is cut to fit a row and each row says what it needs
+  (X06, X07, X08). One difference from llama.cpp, on purpose and shown case by case:
+  the six user-defined markers typed by a person are text.
+- **Evidence** — CI green on `6ab2487`. X01 to X09 on x86-64, native ARM64, WASM32 and
+  Rust 1.81, with each table ([52083212208](https://github.com/jeremienunez/tacosGPU/actions/runs/52083212208), [52083339867](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339867)). Both records of the
+  conversations found again on both architectures, 374 and 356 lines ([52083339744](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339744)).
+  X10 on the real file on both ([52083339745](https://github.com/jeremienunez/tacosGPU/actions/runs/52083339745)): a conversation of two messages gives the
+  33 tokens of the reference run; through the 28 blocks the highest score names token
+  10331, `Blue`, then the end token, the whole answer of the reference run; the four
+  scores printed are the same numbers on both runners and locally. 72 deliberate faults
+  in the Rust code, 71 caught and one that changes nothing; 45 in the scripts, 44
+  caught and one that changes nothing. [Validation record](icm/runs/s2-text/03-validation.md).
+- **Found on the way** — four cases that the test of the script lacked, found by
+  removing its controls one at a time; a branch for a system message in the first
+  place that no record could tell, removed; for an answer in the last place, llama.cpp
+  writes a think block of its own and opens another answer: the engine refuses the
+  conversation.
+- **Limits** — one template, for messages that are a role and a plain text; one
+  conversation of 33 tokens through the real file; X10 holds which token is highest,
+  not a score; the bound of a conversation is held as WASM32 alone; no token is chosen
+  by the engine and nothing generates; no speed.
+- **The owner's review** — received on 2026-12-27 for pull request 29, four remarks of
+  the third priority, listed in the [delivery record](icm/runs/s2-text/04-delivery.md#open-items). None is corrected on the
+  feature branch.
+- **Still the owner's** — the decisions of the [delivery record](icm/runs/s2-text/04-delivery.md#open-items); from earlier
+  slices, three lengths held against `usize` alone, the modules outside the lists of
+  the workflow of the real model, the licence of this project.
+- **Next** — correct the four remarks on `correction/tg-005-text/pr-29`, tests first,
+  as a pull request into `feature/tg-005-text`.
+
+## 2026-12-27 — TG-005 fifth slice merged
+
+- **Merged** — [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28), the correction of the owner's review, into
+  `feature/tg-005-session` as `c5b47c3`; then [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) into `main` as
+  `b84bf96`. Both on the owner's word, given for the two at once.
+- **Between the two** — the checks of pull request 27 started by themselves on `c5b47c3`
+  and passed: "Core correctness" [52068740912](https://github.com/jeremienunez/tacosGPU/actions/runs/52068740912) and [52068743700](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743700), six jobs each, and "Real
+  model import" [52068743722](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743722). S02 to S07 pass on x86-64, on native ARM64, as WASM32 and
+  with Rust 1.81, with each table of the classes; S08, D08, B07, V04, R05, M08 and G01
+  on the real file on both architectures, S08 at the same largest distances. Nothing
+  was replayed locally: the tree is the one that was checked before the merge.
+- **On `main`** — "Core correctness" [52069339470](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339470), six jobs passed, and "Real model import"
+  [52069339456](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339456). The tree is the tree that was validated.
+- **Recorded here** — in the first commit of the next branch, as after each merge: no
+  commit was made on the feature branch while it was under review.
+- **TG-005** — its fifth slice is merged: numbers of tokens through every block, with
+  their keys and their values in a cache that the caller lends. No text goes through
+  the model yet, and nothing chooses a next token.
+- **Still the owner's** — three other lengths, in slices that are merged, are held
+  against `usize` alone, as `cache_len` was: `block_working_len`,
+  `Tokenizer::working_len` and `Q1Matrix::byte_len`; 16 Python modules and two support
+  files of the Rust tests are in neither list of the workflow of the real model; the
+  step that fetches the files of BitGPU waits seven seconds in all before it gives up;
+  the licence of this project is not chosen; the other decisions of the
+  [delivery record](icm/runs/s2-session/04-delivery.md).
+- **Next** — scope the sixth slice of TG-005 on `feature/tg-005-text`: a text through
+  the model, with the three requests of the owner's study that need a text.
+
 ## 2026-12-26 — TG-005 fifth slice: review of pull request 27
 
 - **Where** — branch `correction/tg-005-session/pr-27`, cut from
