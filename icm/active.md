@@ -2,8 +2,8 @@
 
 run_id: s3-thread-reuse
 
-- TG-008 · [Reuse projection threads](runs/s3-thread-reuse/02-implementation.md)
-  on `feature/tg-008-thread-reuse` from `55beed3`.
+- TG-008 · [Reuse projection threads](runs/s3-thread-reuse/04-delivery.md)
+  on local `feature/tg-008-thread-reuse` from [#39](https://github.com/jeremienunez/tacosGPU/pull/39) at `55beed3`.
 
 - TG-008 · [Full-model comparison](runs/s3-arm-generation/01-scope.md)
   on `feature/tg-008-arm-projections`, synchronized with `ebb137a`.
@@ -90,4 +90,4 @@ run_id: s3-thread-reuse
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: validate both thread schedules in matched Android generation.
+Next action: repeat with a longer input and validate cancellation and cleanup before runtime integration.
