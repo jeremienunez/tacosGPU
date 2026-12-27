@@ -8,6 +8,13 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-010 · Explicit WASM imports
+
+- Rust 1.100.1 failed to link the callbacks on [#43](https://github.com/jeremienunez/tacosGPU/pull/43)
+  at `7b04139`. Test `56b3983` requires both env functions. Fix `938af0e`
+  declares their module for the linker. [Local checks](icm/runs/s4-worker-imports/03-validation.md)
+  passed on both tested toolchains. Rerun the feature CI after integration.
+
 ## 2026-12-27 — TG-010 · OnePlus Chrome generation
 
 - [Chrome Android](icm/runs/s4-mobile-generation/03-validation.md) produced

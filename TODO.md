@@ -560,6 +560,8 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   without WebGPU. [Chrome on the OnePlus](icm/runs/s4-mobile-generation/03-validation.md)
   matched the native 128 IDs on nine requests. Mobile offline, cancellation
   and restart checks remain open.
+  [PR #43 linker correction](icm/runs/s4-worker-imports/03-validation.md)
+  covers the two host callbacks on Rust 1.100.1 and 1.93.1.
 - [ ] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.
