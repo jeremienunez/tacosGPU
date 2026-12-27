@@ -517,11 +517,14 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   three warm-ups and five measured runs for comparisons. Keep a separate
   30-minute sustained run. Follow the [PO protocol](docs/PO.md).
   [Exports and comparison](icm/runs/s2-generation/03-validation.md) verified.
-  The separate sustained profile is implemented. Its 30-minute execution
-  is still pending, so this weighted item stays open.
+  The owner [stopped the sustained campaign](icm/runs/s2-endurance/03-validation.md)
+  at 391 seconds. The 30-minute item remains open independently of development.
 - [ ] <!-- eta:S2/profile:3 --> Profile projections and attention on short and long inputs. Track
   memory by component and confirm that a short-input gain holds at larger
   contexts before tuning for ARM.
+  The [OnePlus sweep and first-block measurements](icm/runs/s2-ramp/03-validation.md)
+  are exploratory. The profiler is on `feature/tg-007-profiling`.
+  Repeat a matched candidate with 32 and 512 visible tokens.
 
 ## Web MVP
 

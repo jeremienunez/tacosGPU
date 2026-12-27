@@ -2,12 +2,11 @@
 
 run_id: s2-ramp
 
-- TG-007 · [Short CPU and memory sweep](runs/s2-ramp/01-scope.md).
-  The owner stopped the preceding [sustained run](runs/s2-endurance/03-validation.md).
-
-- TG-007 · [OnePlus sustained campaign](runs/s2-endurance/01-scope.md)
-  on the same local feature branch.
-
+- TG-007 · [Short CPU and memory sweep](runs/s2-ramp/04-delivery.md)
+  on `feature/tg-007-generation`. Parallel development of the first-block
+  profiler reached `c14d22d` on local `feature/tg-007-profiling`.
+- The owner replaced the [single-thread endurance trial](runs/s2-endurance/03-validation.md)
+  with short CPU and memory trials. Endurance remains open independently.
 - TG-007 / S2 · [Generation benchmark](runs/s2-generation/04-delivery.md)
   on local `feature/tg-007-generation` from `5937a01`.
   [OnePlus and Linux results](runs/s2-generation/03-validation.md) include
@@ -74,4 +73,5 @@ run_id: s2-ramp
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: verify the short on-device sweep.
+Next action: compare a reusable Q1 worker pool against scoped row splitting
+at both profile lengths, checking exact outputs before ranking throughput.
