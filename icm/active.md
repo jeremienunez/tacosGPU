@@ -8,7 +8,7 @@ run_id: s2-ramp
 - The owner replaced the [single-thread endurance trial](runs/s2-endurance/03-validation.md)
   with short CPU and memory trials. Endurance remains open independently.
 - TG-007 / S2 · [Generation benchmark](runs/s2-generation/04-delivery.md)
-  on local `feature/tg-007-generation` from `5937a01`.
+  on [`feature/tg-007-generation`](https://github.com/jeremienunez/tacosGPU/tree/feature/tg-007-generation) from `5937a01`.
   [OnePlus and Linux results](runs/s2-generation/03-validation.md) include
   a capped rehearsal. A01 remains planned on physical 4 GB ARM64 hardware.
 - [Roadmap publication](runs/s2-roadmap-eta/04-delivery.md) reached main via
