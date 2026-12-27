@@ -1,2 +1,3 @@
-fail: full baseline awaits PR CI (Rust toolchain unavailable locally)
-Focused Python, Git and SVG tests plus BDD/oracle/layout checks passed locally. Main-only publisher not yet run on GitHub.
+pass
+The [combined branch and merge checks](03-validation.md#completion-checked-after-merge-2026-12-27)
+resolve the original failure pending CI. Both generated views were checked.
