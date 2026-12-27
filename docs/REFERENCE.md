@@ -150,7 +150,7 @@ bash scripts/fetch_pinned_model.sh /path/outside/bonsai
 bash scripts/fetch_reference_runtime.sh /path/outside/llama
 cmake -S reference -B /path/outside/build -DLLAMA_SOURCE=/path/outside/llama
 cmake --build /path/outside/build --parallel 4 \
-  --target reference_run reference_pieces llama-tokenize llama-debug
+  --target reference_run reference_pieces reference_chat llama-tokenize llama-debug
 python3 scripts/reference_outputs.py /path/outside/build/reference_run \
   /path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
   --check fixtures/bonsai-1.7b/reference_outputs.tsv --keep /path/outside/kept
@@ -171,7 +171,8 @@ recorded files, the tokenizer of the engine or these scripts change, because
 it compiles llama.cpp and downloads the model each time. The same workflow
 writes the [records of the tokenizer](TOKENIZER.md#where-the-expected-values-come-from) again, with the same build:
 `reference_pieces` is the second program of this repository that is built
-with llama.cpp.
+with llama.cpp. `reference_chat` is the third: it writes the
+[records of the conversations](TEXT.md#where-the-expected-values-come-from).
 
 ## How a fresh run is compared
 
