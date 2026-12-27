@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s4-mobile-generation
+run_id: s4-worker-imports
+
+- TG-010 · [WASM import correction](runs/s4-worker-imports/04-delivery.md) for
+  [#43](https://github.com/jeremienunez/tacosGPU/pull/43), from `7b04139`.
 
 - TG-010 · [Chrome on the OnePlus](runs/s4-mobile-generation/04-delivery.md)
   measures the existing SIMD worker on `feature/tg-010-wasm-worker`.
