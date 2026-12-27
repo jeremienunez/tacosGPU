@@ -20,6 +20,7 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | Q12 | multi-block projection [-192, -96] | Passed (x86-64 / ARM64) |
 | Q13 | reject invalid sizes, FP16 NaNs/infinities, out-of-range rows | Passed (x86-64 / ARM64) |
 | Q14 | preserve signed zeros, subnormals and finite extreme scales | Passed (x86-64 / ARM64) |
+| [Q15–16](../features/quantization.feature) | Four-row projection, all sign masks, scalar tails and ordered arithmetic with typed errors | [Passed on x86-64, Android ARM64 and WASI](../icm/runs/s3-arm-panels/03-validation.md) |
 | M01 | 800-byte plan admitted at exactly 800 | Passed (x86-64 / ARM64) |
 | M02 | 500 bytes refused at budget 499 | Passed (x86-64 / ARM64) |
 | M03 | SizeOverflow | Passed (x86-64 / ARM64) |
@@ -114,6 +115,7 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [GB01–03](../features/benchmark.feature) | Token intervals, unavailable readings, VmHWM, address limit and rejected workloads | [Offline tests](../crates/tacosgpu-bench/tests/generation.rs) passed on Linux x86-64. |
 | [GB04](../features/benchmark.feature) | Timed code continuation with exact streamed IDs and quota stop | [Passed locally](../icm/runs/s2-generation/03-validation.md#local-baseline) on pinned Bonsai. Ignored by default. |
 | [GB05–06](../features/benchmark.feature) | Reject unsupported workloads, profile pinned block zero with exact state and KV checks | [Passed locally on Linux x86-64](../icm/runs/s2-profiling/03-validation.md). GB06 requires the pin. |
+| [GB07](../features/benchmark.feature) | Paired scalar and panel profile with exact production state, keys and values | [Pinned test on x86-64 and paired profiles on ARM64](../icm/runs/s3-arm-panels/03-validation.md) |
 | A01 | CPU generation on physical 4 GB ARM64, 512 slots, up to 128 IDs or EOS | Planned. The [OnePlus rehearsal](../icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) limits one process. The list skipped 58. |
 | A02 | ARM throughput/energy comparison | Planned |
 | W01–W05 | WASM fallback, WebGPU limits, BitGPU comparison, offline, cancellation | Planned |

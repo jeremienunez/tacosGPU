@@ -2,7 +2,7 @@
 
 run_id: s3-arm-panels
 
-- TG-008 · [Four-row Q1_0 projection](runs/s3-arm-panels/01-scope.md)
+- TG-008 · [Four-row Q1_0 projection](runs/s3-arm-panels/04-delivery.md)
   on `feature/tg-008-arm-projections` from the profiler tip `2373b9a` (#38).
 
 - TG-007 / S2 · [First block profiling](runs/s2-profiling/04-delivery.md)
@@ -80,4 +80,4 @@ run_id: s3-arm-panels
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: implement and test the paired projection profile.
+Next action: compare full-generation output and throughput with the opt-in panel candidate before considering automatic dispatch.

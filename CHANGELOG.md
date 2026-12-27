@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-008 · Matched Q1_0 panels on ARM64
+
+- [Four rows](docs/PANELS.md) share activation loads and retain ordered
+  F64 reductions. The production generation path remains scalar.
+- [Q15–16 and GB07](icm/runs/s3-arm-panels/03-validation.md) cover
+  exact output and paired profile evidence. Across 32 and 512 visible IDs
+  the median sum of seven first-block projection times on a OnePlus
+  dropped from 80.418 to 20.355 ms and 80.393 to 20.398 ms, respectively.
+- This completes the weighted S2 component profile. S3 ARM work remains
+  open. [Next](icm/runs/s3-arm-panels/04-delivery.md), compare full
+  generation at matched quality before any dispatch change.
+
 ## 2026-12-27 — TG-007 · Real first-block profiling
 
 - [GB05–06](features/benchmark.feature) cover refusals and a checked real

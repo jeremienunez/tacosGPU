@@ -30,7 +30,7 @@ passed on [Linux x86-64 and native ARM64](icm/runs/s2-logits/03-validation.md#na
 | Priority | Deliverable | Evidence needed |
 | :--- | :--- | :--- |
 | Next · TG-006 / A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
-| TG-007 · Follow-up | [Generation benchmark](docs/BENCHMARK.md) | [Local trial and exports](icm/runs/s2-generation/03-validation.md) recorded. Collect sustained data separately and profile by component. |
+| TG-007 · Follow-up | [Generation benchmark](docs/BENCHMARK.md) | [Local trial and exports](icm/runs/s2-generation/03-validation.md) recorded. The [component profile](docs/PANELS.md) now has a paired candidate. Sustained evidence stays separate. |
 | In parallel · TG-002 | Owner decisions | Choose the project license and decide how NFR-03 counts the KV cache. |
 
 [Web MVP · S3–S6](#web-mvp) · [Mobile beta and production · S7+](#mobile-beta-and-production)
@@ -519,12 +519,13 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [Exports and comparison](icm/runs/s2-generation/03-validation.md) verified.
   The owner [stopped the sustained campaign](icm/runs/s2-endurance/03-validation.md)
   at 391 seconds. The 30-minute item remains open independently of development.
-- [ ] <!-- eta:S2/profile:3 --> Profile projections and attention on short and long inputs. Track
+- [x] <!-- eta:S2/profile:3 --> Profile projections and attention on short and long inputs. Track
   memory by component and confirm that a short-input gain holds at larger
   contexts before tuning for ARM.
   The [Linux block-zero baseline](icm/runs/s2-profiling/03-validation.md)
   and [OnePlus measurements](icm/runs/s2-ramp/03-validation.md#independent-follow-up-on-the-same-phone)
-  cover 32 and 512 visible tokens. Compare a matched candidate at both lengths.
+  cover 32 and 512 visible tokens. The [matched four-row candidate](icm/runs/s3-arm-panels/03-validation.md)
+  reduced first-block projection time at both lengths. The result is limited to this profile.
 
 ## Web MVP
 
@@ -535,6 +536,8 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   with a scalar fallback. Check numerical accuracy before reporting gains.
   Test the [16 KiB LUT8 candidate](research/edge/RESULTS.fr.md) with caller-owned
   scratch, extreme-input fallback, CPU comparisons and row panels for the head.
+  The [four-row experiment](docs/PANELS.md) covers block zero. Next check
+  full-model output and throughput before considering automatic dispatch.
 - [ ] <!-- eta:S3/arena:5 --> TG-009 — bound the scratch arena and KV cache. Count allocations
   at contexts 512 and 2,048, reject a budget shortfall before loading and
   check cleanup over ten sessions. Support cancellation and restart.
