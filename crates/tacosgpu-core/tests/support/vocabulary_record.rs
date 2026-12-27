@@ -1,8 +1,8 @@
 //! Reads fixtures/tokenizer/small_vocabulary.tsv, a vocabulary written by
-//! hand, and builds the file that it describes, byte for byte as
-//! scripts/vocabulary_file.py builds it. Reads the records of the tokens
-//! that the reference runtime gives for fixed texts.
-//! fixtures/tokenizer/README.md describes the lines.
+//! hand, or another record of the same lines, and builds the file that it
+//! describes, byte for byte as scripts/vocabulary_file.py builds it. Reads
+//! the records of the tokens that the reference runtime gives for fixed
+//! texts. fixtures/tokenizer/README.md describes the lines.
 #[path = "qwen3_directory.rs"]
 #[allow(dead_code)]
 pub mod directory;
@@ -71,8 +71,13 @@ pub struct Vocabulary {
 impl Vocabulary {
     /// The small vocabulary of the record.
     pub fn small() -> Self {
+        Self::read(VOCABULARY)
+    }
+
+    /// The vocabulary that a record describes.
+    pub fn read(record: &str) -> Self {
         let mut read = Self { pairs: Vec::new(), tokens: Vec::new(), merges: Vec::new() };
-        for line in lines(VOCABULARY) {
+        for line in lines(record) {
             match line[..] {
                 ["key", name, "STRING", written] => {
                     read.pairs.push((name.into(), Some(text(written))))
