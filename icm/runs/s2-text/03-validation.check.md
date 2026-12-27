@@ -51,3 +51,21 @@ The owner's review of pull request 29 (#29) arrived while this record was writte
 remarks of the third priority, two on `conversation/write.rs` and two on the scripts of
 the conversations. None is corrected here. They go to
 `correction/tg-005-text/pr-29`, tests first, and this record will gain a section there.
+
+Review of pull request 29 (#29), 2026-12-27, on the commit that adds this paragraph, on
+top of `dd79aba`.
+
+- The [section of the record](03-validation.md#review-of-pull-request-29) says what ran and what did not: the checks
+  that the changes touch, once, as the owner asked; not the faults of the slice, and not
+  the whole core locally as WASM32. The failures before the correction are local.
+- X01 to X09 pass on x86-64, native ARM64, WASM32 and Rust 1.81 in [52090988857](https://github.com/jeremienunez/tacosGPU/actions/runs/52090988857) and
+  [52090990961](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990961), both records of the conversations are written again by llama.cpp in
+  [52090990972](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990972), and X10 passes on the real file on both architectures in [52090991023](https://github.com/jeremienunez/tacosGPU/actions/runs/52090991023),
+  all on `dd79aba` and at the first attempt.
+- The failure of the `wasm-test` job on `1503071`, in [52089781382](https://github.com/jeremienunez/tacosGPU/actions/runs/52089781382) and [52089928297](https://github.com/jeremienunez/tacosGPU/actions/runs/52089928297),
+  stays recorded with its cause as far as it was found: Node.js 22 stops on any WASM
+  program that holds a long text. The test that showed it is unchanged.
+- The arm of `SizeOverflow` is held where a count is 32 bits, by the `wasm-test` job
+  alone, and the longer marker on the small vocabulary alone: the record says so.
+- The local figures were taken from the output of the commands, kept by the session that
+  ran them; those of the runners were read in the log of each job.

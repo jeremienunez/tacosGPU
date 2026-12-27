@@ -12,8 +12,8 @@ run_id: s2-text
 - Delivery: [04-delivery.md](runs/s2-text/04-delivery.md).
 - Branch `feature/tg-005-text`, cut from `main` at `b84bf96`, proposed as
   [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29). Not merged.
-- The owner's review of that pull request, four remarks of the third priority, is to
-  correct on `correction/tg-005-text/pr-29`.
+- Its correction after the owner's review: branch `correction/tg-005-text/pr-29`,
+  proposed as [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into the feature branch. Not merged.
 - Previous item: TG-005 fifth slice, run [s2-session](runs/s2-session/04-delivery.md),
   merged into `main` as `b84bf96` through [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27),
   with its correction [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28).

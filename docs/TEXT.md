@@ -143,11 +143,12 @@ each of the four markers by the token that the vocabulary gives for it alone, an
 the roles and the new lines with no marker: the same 21 tokens as without that marker,
 the end token after the question (X02), and the marker of 280 nowhere, even where a
 person typed it (X04). A new line or the word `assistant` that a vocabulary also holds
-as a marker stays text in what the template writes (X02). The owner's review of pull request 29 asked for it, as the study
-did: the special tokens are kept for the template. The pinned vocabulary and the small
-one hold no such marker, and their tokens stay those of the runtime (X03, X10). What
-the runtime writes with token 280 was measured once, on the development machine, and is
-in no record of the repository: see the [validation record](../icm/runs/s2-text/03-validation.md#review-of-pull-request-29).
+as a marker stays text in what the template writes (X02). The owner's review of pull
+request 29 asked for it, as the study did: the special tokens are kept for the template.
+The pinned vocabulary and the small one hold no such marker, and their tokens stay those
+of the runtime (X03, X10). What the runtime writes with token 280 was measured once, on
+the development machine, and is in no record of the repository: see the
+[validation record](../icm/runs/s2-text/03-validation.md#review-of-pull-request-29).
 
 ## The vocabulary that a template needs
 
@@ -239,7 +240,7 @@ written before all have passed:
 | Refusal | When |
 |---|---|
 | `Marker` | a marker of the template is not one marker of the vocabulary |
-| `EndToken` | the end token of the vocabulary is not `<|im_end|>` |
+| `EndToken` | the end token of the vocabulary is not `<\|im_end\|>` |
 | `NoMessage` | no message |
 | `AnswerLast` | the last message is an answer |
 | `AnswerThinks` | an answer holds `</think>`, with the place of the first such message |

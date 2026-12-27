@@ -68,8 +68,8 @@ is the one of `6ab2487`.
 ## Open items
 
 - **The owner's review of pull request 29 (#29)**, received on 2026-12-27 while the
-  validation record was written. Four remarks of the third priority, none corrected on
-  this branch:
+  validation record was written. Four remarks of the third priority, [corrected since](#correction-of-pull-request-29)
+  on a branch of their own:
   - a vocabulary that also holds a marker `<|im_end|>\n` loses the end of each turn:
     `write` cuts the markers of the template again with the text beside them, and the
     longest marker wins;
@@ -79,8 +79,8 @@ is the one of `6ab2487`.
     conversation are stated twice, and fails without a message on a line that is cut;
   - `reference_chat_answer.py` does not find a program named `./reference_chat`.
 
-  They go to `correction/tg-005-text/pr-29`, cut from this branch, tests first, as a
-  pull request into this branch.
+  They went to `correction/tg-005-text/pr-29`, cut from this branch, tests first, as
+  [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into this branch.
 - Decisions left to the owner, listed in the pull request:
   - the template is recognised by its SHA-256, and its layout was typed by hand from a
     reading of it. A new template is a new variant, with records of its own;
@@ -111,8 +111,51 @@ is the one of `6ab2487`.
   llama.cpp, from Unicode data and from the owner's study; which table of the classes
   is the default once both are measured on a device.
 
+## Correction of pull request 29
+
+The owner reviewed [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29) at `6ab2487`: four remarks of the third priority.
+The correction is on `correction/tg-005-text/pr-29`, cut from the feature branch at
+`463fa0f` and proposed as [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into the feature branch. Not merged.
+
+| Commit | Content |
+|---|---|
+| `8ac3211` | the regression cases of X02, X04 and X06, scenario and tests alone |
+| `842acd0` | the cases of the test of the script, test alone |
+| `a3965ea` | the four markers of the template written by the tokens that the check found; the roles and the new lines read with no marker |
+| `437a345` | a piece whose working row no row can be refused with `SizeOverflow`, as the review writes it |
+| `b4e31f6` | the tokens of a prompt stated twice, or cut, refused in the recorded outputs, as the review writes it |
+| `fcac9cd` | the reference program run by its absolute path, as the review writes it |
+| `d33ba23` | one more step of X02: a new line and the word of a role that are markers too |
+| `1503071` | the page of the text, two comments of the engine, three rows of the BDD matrix |
+| `dd79aba` | the WASM32 tests run under Node.js with `--no-incremental-marking` |
+
+The commit that adds this section carries the records and changes no code, test,
+workflow or fixture: the tested code is the one of `dd79aba`.
+
+Evidence: [validation record](03-validation.md#review-of-pull-request-29). On `dd79aba`, runs [52090988857](https://github.com/jeremienunez/tacosGPU/actions/runs/52090988857) and [52090990961](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990961),
+six jobs each, [52090990972](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990972) with llama.cpp and [52090991023](https://github.com/jeremienunez/tacosGPU/actions/runs/52090991023) on the real file passed at
+their first attempt. On `1503071` the `wasm-test` job had failed: Node.js 22 stopped on
+the long text of the new step of X06. The local checks are those of what the changes
+touch, once, and the failures before the correction are local. 15 deliberate faults on
+the new lines, each caught.
+
+Left to the owner:
+
+- the engine now differs from llama.cpp on purpose in a second place: with a marker made
+  of `<|im_end|>` and a new line, llama.cpp drops the end token too. That was measured
+  once and is in no record; holding it would take a vocabulary of its own in
+  `reference_chat.py`, which is at 200 lines;
+- `encode`, used alone, still names a working row that no row can be. The review says
+  that it comes from the tokenizer, merged earlier;
+- `reference_pieces.py`, `reference_tokens.py` and `reference_outputs.py` run their
+  program as it is named, as `reference_chat_answer.py` did;
+- under Node.js 22 without the option, a WASM program that holds more than about 32 MB
+  may stop. It may matter for the web version (TG-010), which was not tried: the pinned
+  model is 248 MB.
+
 ## Next action
 
-Correct the four remarks of the review on `correction/tg-005-text/pr-29`: a test that
-fails for each first, then the corrections as the review writes them, then a pull
-request into `feature/tg-005-text`.
+On the owner's word, merge pull request 30 into `feature/tg-005-text`, and read the
+checks of pull request 29 that start on the feature branch. The merge of pull request 29
+into `main` is his. What follows it in TG-005 is the sampler, with two sessions on one
+model that generate in turn (S01).
