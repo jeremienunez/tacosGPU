@@ -23,6 +23,7 @@
 - [The tokens of a text go through every block](SESSION.md) in a cache. The cache is cut in one row that the caller lends: the configuration gives its length for a context, the count of the memory plan in 32-bit values, so the memory of a text is known before its first token. One call writes the state of a token from the table of tokens and takes it through each block, at the position that the count of tokens held gives. A full cache refuses the next token with its context: nothing slides and nothing is dropped. A refused token leaves the tokens held as they were. A second writing in Python chains the mirrors of a block for two texts on the small model; on the pinned file the scores of 12 tokens after the 28 blocks are compared with those that BitGPU keeps, within 0.0002. It takes numbers of tokens and chooses none.
 - [A text goes through the model](TEXT.md) as a conversation. The chat template that the pinned file stores is known by its SHA-256, computed by the crate; the engine does not run it and writes its layout for messages that are plain texts, part by part: its four markers are written by the tokens that the vocabulary gives for them, and the roles, the new lines and what a message holds are read as text, so a marker that a person typed is never the token of a turn. The two cases that the template writes otherwise are refused. A text that arrives in parts is joined in a row that the caller lends before it is cut, and the bytes of the tokens that come out are held until a character is whole. No row is shortened: a row that is too short refuses with the length that it needs. Every expected token is one that llama.cpp gives at the pinned revision when it runs the template, through a short program built with it; on the pinned file a conversation of two messages gives the 33 tokens of the reference run, then its whole answer. X10 feeds the recorded answer back to the model.
 - [Greedy generation](GENERATION.md) selects the next ID in the engine. S12 checks both the eight-token continuation and the answer followed by EOS. Run X10 and S12 serially to keep one model copy in memory.
+- [Native dispatch](NATIVE.md) lives in the CLI library. The no_std core takes borrowed projection strategies. Exercise the automatic path and the explicit scalar override separately and check the reported helper counts.
 - The [local CLI](CLI.md) uses the same model for process tests L03–L05. Run the pinned CLI suite separately with one test thread. L01–L02 run offline in the default workspace suite.
 - Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
@@ -31,6 +32,7 @@
 
 ```sh
 python3 scripts/check_bdd.py
+python3 scripts/tests/test_native_generation.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
 python3 scripts/check_layout.py

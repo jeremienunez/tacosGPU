@@ -12,7 +12,7 @@ the scalar contract. One to three remaining rows use the scalar method.
 No matrix copy, scratch allocation, unsafe block or additional dependency.
 The compiler emitted NEON for the measured AArch64 binary. This safe
 Rust implementation uses no optional target features. Other compilers
-can generate different code. The default generation kernel is unchanged.
+can generate different code. The [native engine](NATIVE.md) now selects this kernel automatically on eligible ARM64 devices.
 
 ## Measure
 

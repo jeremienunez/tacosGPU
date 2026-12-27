@@ -29,7 +29,8 @@ Read this map before loading the entire repository. Navigate by task.
 | All S12 logits, scalar F32 limits and differences from llama.cpp | [Measurements](docs/LOGITS.md), [S13 and S14](crates/tacosgpu-core/tests/model_logits.rs), [oracle](crates/tacosgpu-core/tests/support/logits/oracle.rs), [golden scores](fixtures/bonsai-1.7b/scalar_logits.tsv) |
 | Offline command, streaming and process errors | [CLI guide](docs/CLI.md), [scenarios](features/cli.feature), [entry point](crates/tacosgpu-cli/src/main.rs), [command tests](crates/tacosgpu-cli/tests/command.rs), [model tests](crates/tacosgpu-cli/tests/pinned.rs) |
 | Pinned generation, JSON/CSV, memory limits and A01 | [Protocol](docs/BENCHMARK.md), [driver](scripts/benchmark_generation.py), [worker](crates/tacosgpu-bench/src/bin/generation/main.rs), [replay](crates/tacosgpu-bench/examples/verify_choices.rs), [scenarios](features/benchmark.feature), [tests](crates/tacosgpu-bench/tests/generation.rs) |
-| Reusing helpers within one Android generation | [Adapter](research/oneplus/reuse/README.md), [driver](research/oneplus/reuse-run/README.md), [matched trials](icm/runs/s3-thread-reuse/03-validation.md) |
+| Native ARM64 defaults, helper lifetimes and fallback | [Selection](docs/NATIVE.md), [request engine](crates/tacosgpu-cli/src/engine/mod.rs), [core interface](crates/tacosgpu-core/src/block/projection.rs), [pinned score check](crates/tacosgpu-cli/src/engine/pinned.rs) |
+| Lab comparison of helpers within one Android generation | [Adapter](research/oneplus/reuse/README.md), [driver](research/oneplus/reuse-run/README.md), [matched trials](icm/runs/s3-thread-reuse/03-validation.md) |
 | Experimental four-row projections on ARM | [Method](docs/PANELS.md), [kernel](crates/tacosgpu-core/src/q1_panel.rs), [tests](crates/tacosgpu-core/tests/q1_panel.rs), [measurements](icm/runs/s3-arm-panels/03-validation.md) |
 | CPU component profile | [Method](docs/BENCHMARK.md#profile-block-zero-at-32-and-512-tokens), [worker](crates/tacosgpu-bench/src/bin/profile/main.rs), [CSV](scripts/profile_summary.py) |
 | Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
@@ -45,10 +46,11 @@ Read this map before loading the entire repository. Navigate by task.
   views, checked once at reading, one token through one block with these weights, the
   tokens of a text through every block in a cache that the caller lends, and the
   tokenizer of that file: from a text to its tokens, from a token to its bytes.
-- `tacosgpu-cli` owns the local file, input and session buffers. It calls
-  the core for tokenization, chat formatting, generation and UTF-8 decoding.
-- `tacosgpu-bench`: kernel and text microbenchmarks plus a separate scalar generation
-  worker that reuses the CLI loader and prepared session. Python owns repeated
+- `tacosgpu-cli` owns the local file, input and session buffers, CPU selection
+  and bounded native helpers. It calls the core for tokenization, chat
+  formatting, generation and UTF-8 decoding.
+- `tacosgpu-bench`: kernel and text microbenchmarks plus a generation
+  worker that reuses the CLI loader, engine and prepared session. Python owns repeated
   trials, device sensors and result files.
 - `icm/`: work orchestration and compact evidence; not runtime code.
 - The GGUF reader locates tensors in bytes the caller already holds. The configuration
@@ -61,7 +63,7 @@ Read this map before loading the entire repository. Navigate by task.
   written by the tokens that the vocabulary gives for them, everything else is read
   with no marker. The parts of a text are joined in a row that the caller lends, and
   the bytes of tokens come out as whole characters. Greedy generation feeds one
-  chosen ID back into a session per call. Optimized backends remain future work.
+  chosen ID back into a session per call. The native engine can schedule Q1 projections across disjoint stripes.
 
 Do not infer model-level support or acceleration from a passing microkernel test.
 Use the active work item for exact scope and acceptance criteria.

@@ -3,7 +3,7 @@
 Use Python 3.11+, Git, Cargo and the [pinned GGUF](MODEL.md). Run from
 the repository root. The [driver](../scripts/benchmark_generation.py) builds
 the release [worker](../crates/tacosgpu-bench/src/bin/generation/main.rs) offline.
-Each trial runs the checked scalar CPU path in a fresh process. The default
+Each trial runs the [native CPU engine](NATIVE.md) in a fresh process. The default
 kernel benchmark and the text CLI keep their existing commands.
 
 ## Linux
@@ -60,6 +60,19 @@ Keep results local. A capacity rehearsal alone cannot close A01.
 
 ## Timing and reports
 
+- `--threads 1` forces the scalar reference. With no override, eligible
+  ARM64 devices select up to four total threads. The `requested_threads`
+  field is null for automatic selection. `threads` and `kernel_variant`
+  describe the executed request. Always compare those values. An explicit
+  request that fell back to scalar cannot produce a comparison summary.
+- `helpers_created` and `helpers_joined` count successful launches and
+  joins, including partial startup. `block_projections` counts 196 products
+  per prompt or emitted ID. `head_projections` counts one per generated ID
+  plus the terminal EOS decision if present. No EOS enters the cache.
+- `request_tps` divides emitted IDs by request time, including setup
+  and teardown. `load_and_request_tps` also includes model load. The
+  exported lab binaries retain their original packet format.
+
 - `--context` defaults to 512 (maximum 2048). `--max-new-tokens` defaults to
   128 (1–256). Require room for the whole prompt plus quota. The CLI remains
   free to stop at a full context. The benchmark refuses that truncated workload.
@@ -68,16 +81,17 @@ Keep results local. A capacity rehearsal alone cannot close A01.
   transport are outside the clock. `file_cache_bytes_before` is read on Linux
   when possible. Only a verified empty or fully resident cache fills
   `cold_load_ms` or `warm_load_ms` respectively. Android leaves both unknown.
-- `ttft_ms` starts with the loaded request, includes tokenization, prefill and
+- `ttft_ms` starts with the loaded request, includes tokenization, helper setup, prefill and
   the first greedy step, and ends when the first ID is available.
   `load_to_first_ms` adds load. No ID means no TTFT. `prefill_tps` divides
-  input IDs by time inside Greedy initialization, excluding tokenization.
+  input IDs by time inside Greedy initialization, excluding tokenization
+  and the helper startup interval (`setup_ms`).
 - IDs stream to stderr. The [greedy step](GENERATION.md) advances the chosen
   ID before returning it. For N emitted IDs, `decode_tps` is (N−1) divided
   by seconds from first to last ID. `ms_per_token` is the mean interval.
   Earlier trace writes are within this window. Stop handling, including an
   EOS decision, is outside it. EOS is never an emitted ID. Fewer than two
-  IDs or zero elapsed time give no rate. `request_ms` includes the stop.
+  IDs or zero elapsed time give no rate. `request_ms` includes the stop and worker joins.
 - `rss_peak_bytes` is VmHWM × 1024 from /proc/self/status after the last step.
   Temperature is sampled before and after each trial. Android reads battery
   tenths of a degree from dumpsys. Linux reads a named CPU/SoC thermal zone
