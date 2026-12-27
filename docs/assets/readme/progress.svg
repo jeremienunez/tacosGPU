@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="250" viewBox="0 0 1200 250" role="img" aria-labelledby="title description">
 <title id="title">Road to the web MVP</title>
-<desc id="description">89 of 138 weighted points completed. ETA: Collecting history. Web MVP S6.</desc>
+<desc id="description">94 of 138 weighted points completed. ETA: Collecting history. Web MVP S6.</desc>
 <rect width="1200" height="250" rx="5" fill="#201E1B"/>
 <rect x="1" y="1" width="1198" height="248" rx="5" fill="#143D32"/>
 <g font-family="Arial, Helvetica, sans-serif" fill="#FCF4EC">
 <text x="40" y="35" font-size="17" font-weight="700" letter-spacing="2">ROAD TO WEB MVP / S6</text>
-<text x="40" y="99" font-size="55" font-weight="700">64%</text>
-<text x="195" y="94" font-size="17" fill="#B6C7BB">89/138 weighted points</text>
+<text x="40" y="99" font-size="55" font-weight="700">68%</text>
+<text x="195" y="94" font-size="17" fill="#B6C7BB">94/138 weighted points</text>
 <text x="1160" y="35" text-anchor="end" font-size="17" fill="#C38B61">ETA</text>
 <text x="1160" y="94" text-anchor="end" font-size="28" font-weight="700">Collecting history</text>
 <rect x="40" y="119" width="1120" height="15" rx="2" fill="#31554A"/>
-<rect x="40" y="119" width="722.32" height="15" rx="2" fill="#C38B61"/>
+<rect x="40" y="119" width="762.90" height="15" rx="2" fill="#C38B61"/>
 <rect x="40.00" y="160" width="155.00" height="8" fill="#31554A"/>
 <rect x="40.00" y="160" width="121.79" height="8" fill="#C38B61"/>
 <text x="40.00" y="190" font-size="20" font-weight="700">S0</text>
@@ -24,7 +24,7 @@
 <text x="360.00" y="190" font-size="20" font-weight="700">S2</text>
 <text x="360.00" y="210" font-size="16" fill="#B6C7BB">CPU</text>
 <rect x="520.00" y="160" width="155.00" height="8" fill="#31554A"/>
-<rect x="520.00" y="160" width="0.00" height="8" fill="#C38B61"/>
+<rect x="520.00" y="160" width="77.50" height="8" fill="#C38B61"/>
 <text x="520.00" y="190" font-size="20" font-weight="700">S3</text>
 <text x="520.00" y="210" font-size="16" fill="#B6C7BB">ARM</text>
 <rect x="680.00" y="160" width="155.00" height="8" fill="#31554A"/>
