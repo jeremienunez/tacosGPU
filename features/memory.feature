@@ -76,3 +76,17 @@ Fonctionnalité: Admission mémoire avant chargement
     Quand je demande l'arrêt avant le token suivant
     Alors le moteur signale Cancelled sans calculer ce token
     Et le même stockage accepte un nouveau prompt avec les résultats de référence
+
+  @implemented @bdd_m11_admission
+  Scénario: Refuser le chargement avant les poids
+    Étant donné le répertoire du modèle Bonsai figé et les contextes 512 et 2048
+    Quand je calcule le budget de la commande, buffers des auxiliaires compris
+    Alors le budget exact passe et un octet de moins est refusé avant les tenseurs
+    Et le contrôle de l'empreinte complète reste obligatoire après admission
+
+  @implemented @bdd_m12_session_allocations
+  Scénario: Libérer les ressources au fil de dix sessions
+    Étant donné le modèle Bonsai chargé et les contextes 512 et 2048
+    Quand je lance dix sessions scalaires successives à chaque taille
+    Alors chaque arène est allouée une fois puis libérée sans allocation par token
+    Et un arrêt pendant le prompt ou le décodage rejoint les auxiliaires avant la reprise

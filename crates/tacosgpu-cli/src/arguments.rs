@@ -4,12 +4,15 @@ use std::path::PathBuf;
 use tacosgpu_cli::{Mode, Result};
 
 pub const USAGE: &str = "\
-Usage: tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids] [--threads T]
+Usage: tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids] [--threads T] [--memory-budget-bytes B]
+       tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-bytes B]
 Read one UTF-8 prompt from stdin to EOF. Use the pinned Bonsai 1.7B Q1_0 GGUF.
 N is the prompt and output capacity (1..=2048). K is the output quota (0 or more).
 --chat formats one user message and an optional system message.
 --threads selects 1..=4 CPU threads including the caller. 1 uses the scalar reference.
 Without it, use up to 4 threads on supported ARM64 hosts, otherwise the scalar reference.
+--memory-budget-bytes checks a buffer budget before reading the model weights.
+--memory-plan prints the plan as JSON without reading weights or stdin.
 --trace-ids reports generated token IDs on stderr before the stop reason.";
 
 pub struct Options {
@@ -18,6 +21,8 @@ pub struct Options {
     pub limit: usize,
     pub mode: Mode,
     pub trace: bool,
+    pub budget: Option<usize>,
+    pub plan: bool,
     pub threads: Option<usize>,
 }
 
@@ -42,6 +47,7 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Options>
     let (mut model, mut system) = (None, None);
     let (mut context, mut limit) = (None, None);
     let (mut chat, mut trace) = (false, false);
+    let (mut plan, mut budget) = (false, None);
     let mut threads = None;
     let mut first = true;
     while let Some(flag) = args.next() {
@@ -58,11 +64,18 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Options>
                 }
                 threads = Some(n);
             }
+            Some("--memory-budget-bytes") if budget.is_none() => {
+                budget = Some(number(args.next())?)
+            }
+            Some("--memory-plan") if !plan => plan = true,
             Some("--chat") if !chat => chat = true,
             Some("--trace-ids") if !trace => trace = true,
             _ => return Err("unknown, misplaced or repeated argument"),
         }
         first = false;
+    }
+    if plan && (chat || trace || limit.is_some()) {
+        return Err("--memory-plan cannot be combined with generation options");
     }
     let mode = match (chat, system) {
         (true, file) => Mode::Chat(file),
@@ -72,7 +85,9 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Options>
     Ok(Some(Options {
         model: model.ok_or("missing --model")?,
         context: context.filter(|n| (1..=2048).contains(n)).ok_or("expected --context 1..=2048")?,
-        limit: limit.ok_or("missing --max-new-tokens")?,
+        limit: if plan { 0 } else { limit.ok_or("missing --max-new-tokens")? },
+        plan,
+        budget,
         mode,
         trace,
         threads,

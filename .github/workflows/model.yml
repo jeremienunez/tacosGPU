@@ -188,13 +188,11 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_logits -- --ignored --nocapture --test-threads=1
-      - name: L03 to L05 and input refusals through the local CLI
-        run: >-
-          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+      - name: CLI, memory admission, session allocations and native benchmarks
+        run: |
+          export TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-cli --test pinned -- --ignored --test-threads=1
-      - name: GB04, GB06–07 and GB09, generation, profiling and native dispatch
-        run: >-
-          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-cli --test allocation -- --ignored --nocapture --test-threads=1
           cargo test --release --locked --offline -p tacosgpu-bench --test generation -- --ignored --test-threads=1
       - name: Compare all native decision fingerprints with the pinned four-thread replay
         run: TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf" cargo test --release --locked --offline -p tacosgpu-cli --lib -- --ignored --test-threads=1
