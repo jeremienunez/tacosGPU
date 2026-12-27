@@ -149,6 +149,10 @@ with TemporaryDirectory() as temporary:
              "half: a text is not made of whole characters"),
             ("a conversation of the reference run less", TALKS[:2] + TALKS[3:],
              "chat-with-system: the conversation of the reference run is not listed"),
+            ("an entry that is a text", TALKS + ["chat"], "an entry has no name"),
+            ("a message that is a list of its two fields", TALKS + [dict(TALKS[3], name="flat", messages=[
+                ["role", "text"]])], "flat: a message is not a role and a text"),
+            ("a table in the place of the list", {"chat": TALKS[0]}, "lists nothing"),
             ("no list", [], "lists nothing")]:
         talks.write_text(json.dumps({"conversations": content}), encoding="utf-8")
         refused(what, run(*pinned, "--write", target), words, absent=target)
@@ -188,7 +192,8 @@ with TemporaryDirectory() as temporary:
                          ("fails", "failed with code 1"), ("a mark of 2", "last: part 10 has the mark 2"),
                          ("half a character", "part 10 of last is not made of whole characters"),
                          ("a token too large", "a token of the whole text of last is no token"),
-                         ("no part", "last: 0 parts"), ("one conversation less", "stops inside the parts of last"),
+                         ("no part", "last: 0 parts"), ("1,001 parts", "last: 1001 parts"),
+                         ("one conversation less", "stops inside the parts of last"),
                          ("one conversation more", "answered for more than 4 conversations"),
                          ("one byte more", "answered for more than 4 conversations"),
                          ("half a number", "stops inside the whole text of last"),

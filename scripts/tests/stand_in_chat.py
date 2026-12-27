@@ -65,6 +65,8 @@ elif fault == "a token too large":
     whole[-1] = 1 << 31
 elif fault == "no part":
     parts.clear()
+elif fault == "1,001 parts":
+    parts.extend([[0, b"", []]] * (1001 - len(parts)))
 elif fault == "one conversation less":
     answers.pop()
 elif fault == "one conversation more":
