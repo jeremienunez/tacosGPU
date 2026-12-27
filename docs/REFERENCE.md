@@ -101,7 +101,9 @@ And one consequence for the engine:
 
 The three conversations are written by hand, with the markers that the pinned
 [chat template](MODEL.md) produces for these messages, empty reasoning block
-included. No template engine is involved.
+included. No template engine is involved. A later slice has llama.cpp run the
+template on the same messages: the [records of the conversations](TEXT.md#where-the-expected-values-come-from)
+are kept only if it then gives these tokens.
 
 What the model adds, as text:
 

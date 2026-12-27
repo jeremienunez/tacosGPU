@@ -49,7 +49,8 @@ The defaults of the reference runtime are not reproduced.
 | `tokenizer.ggml.eos_token_id` | `UINT32` | a token |
 | `tokenizer.ggml.add_bos_token` | `BOOL` | false |
 
-Two keys are let through without being read: `tokenizer.chat_template` and
+Two keys are let through without being read by the tokenizer:
+`tokenizer.chat_template`, which [the template](TEXT.md#the-template-of-a-file-recognised) reads, and
 `tokenizer.ggml.padding_token_id`. Any other key of the family `tokenizer.` gives no
 tokenizer: the reference runtime reads several of them, and they change its tokens.
 
@@ -371,15 +372,15 @@ TACOSGPU_PIECE_CAMPAIGN=/path/campaign \
 
 ## What this page does not say
 
-- **No chat template.** A conversation is written with its markers by the caller, as
-  the prompts of the reference run are.
+- **No chat template.** `encode` takes one text. A conversation is written by
+  [the template](TEXT.md), a later slice.
 - **No normalization**, as said above. A text that is not composed gives other tokens
   than the tokenizer of the publisher.
 - **No other tokenizer**: another model than `gpt2`, another cut than `qwen2`, scores,
   or a token added in front of a text give no tokenizer.
 - **No text that is not valid UTF-8.** The engine takes a `&str`.
-- **No text put back together.** `token_bytes` gives bytes; the session will hold the
-  bytes of a character that several tokens share.
+- **No text put back together.** `token_bytes` gives bytes; [`TextOut`](TEXT.md#a-text-from-the-tokens-that-come-out), a
+  later slice, holds the bytes of a character that several tokens share.
 - **No speed on a device**, and no measure of a whole tokenizer.
 - **The refusals `SizeOverflow`** guard lengths that 32 bits or `usize` cannot hold. No
   test reaches them: a file of more than 4 GiB of lists would be needed.

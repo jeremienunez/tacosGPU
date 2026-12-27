@@ -16,6 +16,11 @@ two written records by hand: the "Reference runtime" workflow writes `small_toke
 again and wants the same lines, on x86-64 and on ARM64, and the usual CI does the same
 for `fingerprints.tsv`.
 
+The Rust tests of scenarios X01 to X09 read them: [tests/fingerprint.rs](../../crates/tacosgpu-core/tests/fingerprint.rs),
+[tests/conversation.rs](../../crates/tacosgpu-core/tests/conversation.rs), [tests/text.rs](../../crates/tacosgpu-core/tests/text.rs) and [tests/text_allocation.rs](../../crates/tacosgpu-core/tests/text_allocation.rs). They
+build the file of the small vocabulary from its record, and must give the tokens of
+the `text` lines.
+
 ## What is not here
 
 The chat template of the pinned model is a file of its publisher, and the project does

@@ -153,8 +153,8 @@ each of them, and the tokens of that text.
   markers of the template. The script wants, for each, the tokens that
   `reference_outputs.tsv` holds, part by part and whole: the template gives the text
   that was written by hand.
-- Read by the Rust test of scenario X10, which must write the same tokens for the same
-  messages on the real file.
+- Read by the Rust test of scenario X10, [tests/model_text.rs](../../crates/tacosgpu-core/tests/model_text.rs), which must write
+  the same tokens for the same messages on the real file.
 - Do not edit it by hand. Its lines are those of the [small record](../text/README.md#the-conversations-and-their-tokens), with a
   first line `model` in the place of `vocabulary` and `template`, and no `text` line:
   the name of the file, its size in bytes and its SHA-256.
