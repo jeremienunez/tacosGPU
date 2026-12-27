@@ -1,8 +1,9 @@
 # TG-010 · Worker prepared for review
 
-Local branch `feature/tg-010-wasm-worker` starts at the
+The initial branch `feature/tg-010-wasm-worker` starts at the
 [#41 merge](https://github.com/jeremienunez/tacosGPU/pull/41) `54329cd`.
-No push, pull request or release. The [browser guide](../../../docs/WEB.md)
+The [mobile follow-up](../s4-mobile-generation/04-delivery.md) records
+the later publication. The [browser guide](../../../docs/WEB.md)
 and [validation](03-validation.md) refer to tested source `2f0e542`.
 The [typed client](../../../web/index.d.mts) controls one worker.
 Its JavaScript handles transfers and lifecycle. Rust validates and
