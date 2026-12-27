@@ -1,0 +1,86 @@
+// Private to index.mjs. Only this worker receives model bytes or WASM memory.
+const errors = [null, null, "InvalidModel", "InvalidPrompt", "InsufficientMemory", "GenerationFailed"];
+const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+let wasm;
+let tail;
+
+// A function returning v128 with i32.const 0 followed by i8x16.splat.
+function supportsSimd() {
+  return WebAssembly.validate(Uint8Array.of(
+    0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0,
+    10, 8, 1, 6, 0, 65, 0, 253, 15, 11,
+  ));
+}
+
+function prefill(tokens) {
+  self.postMessage({ type: "prefill", tokens });
+}
+
+// Copy the text before returning to WASM.
+// Re-read memory.buffer because allocations can detach earlier views.
+function fragment(id, offset, length) {
+  const text = decoder.decode(new Uint8Array(wasm.memory.buffer, offset >>> 0, length));
+  if (id < 0) tail = text;
+  else self.postMessage({ type: "token", id, text });
+}
+
+function fail(code) {
+  self.postMessage({ type: "error", code });
+}
+
+async function load({ file, backend }) {
+  const simd = backend === "auto" && supportsSimd();
+  const name = simd ? "simd" : "scalar";
+  const response = await fetch(new URL(name + ".wasm", import.meta.url), { credentials: "omit" });
+  if (!response.ok) return fail("BackendUnavailable");
+  const result = await WebAssembly.instantiate(await response.arrayBuffer(), { env: { fragment, prefill } });
+  wasm = result.instance.exports;
+  if (Boolean(wasm.simd()) !== simd) return fail("BackendUnavailable");
+  if (!(file instanceof Blob) || file.size !== wasm.model_bytes()) return fail("InvalidModel");
+  const offset = wasm.reserve_file() >>> 0;
+  if (!offset) return fail("InsufficientMemory");
+  const step = 1024 * 1024;
+  try {
+    for (let i = 0; i < file.size; i += step) {
+      const buffer = await file.slice(i, i + step).arrayBuffer();
+      const length = Math.min(file.size - i, step);
+      if (buffer.byteLength !== length) return fail("InvalidModel");
+      new Uint8Array(wasm.memory.buffer, offset + i, length).set(new Uint8Array(buffer));
+    }
+  } catch {
+    return fail("InvalidModel");
+  }
+  const status = wasm.seal();
+  if (status !== 0) return fail(errors[status] ?? "InvalidModel");
+  state = "ready";
+  self.postMessage({ type: "ready", backend: name });
+}
+
+function generate({ input, limit }) {
+  if (!(input instanceof Uint8Array) || input.length === 0 || input.length > 65536 ||
+      !Number.isInteger(limit) || limit < 1 || limit > 128) return fail("InvalidPrompt");
+  const offset = wasm.prompt_buffer(input.length) >>> 0;
+  if (!offset) return fail("InvalidModel");
+  const row = new Uint8Array(wasm.memory.buffer, offset, input.length);
+  row.set(input);
+  tail = "";
+  const status = wasm.generate(input.length, limit);
+  if (status > 1) return fail(errors[status] ?? "GenerationFailed");
+  self.postMessage({ type: "done", stop: status === 0 ? "limit" : "eos", tail });
+}
+
+let state = "empty";
+self.onmessage = async ({ data }) => {
+  try {
+    if (state === "empty" && data.type === "load") {
+      state = "loading";
+      await load(data);
+    } else if (state === "ready" && data.type === "generate") {
+      generate(data);
+    } else {
+      fail("Busy");
+    }
+  } catch {
+    fail(state === "loading" ? "BackendUnavailable" : "GenerationFailed");
+  }
+};

@@ -1,0 +1,71 @@
+//! Single-threaded CPU backend for one dedicated worker.
+//! - generation runs the existing tokenizer, greedy session and text decoder.
+//! - worker owns the memory exposed only to the companion JavaScript module.
+#![deny(unsafe_code)]
+
+mod generation;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+mod worker;
+
+use tacosgpu_core::sha256;
+
+pub const MODEL_BYTES: usize = 248_302_272;
+pub const PROMPT_BYTES: usize = 65_536;
+pub const CONTEXT: usize = 512;
+pub const MAX_NEW: usize = 128;
+
+const DIGEST: [u8; 32] = [
+    0x3d, 0x7c, 0x6c, 0x90, 0xdd, 0x98, 0x71, 0x7a, 0x20, 0x3a, 0xdb, 0x22, 0xd5, 0xea, 0xcd, 0x25,
+    0x81, 0x85, 0x0e, 0x40, 0xaa, 0x53, 0x27, 0xe1, 0x44, 0xb9, 0x77, 0x66, 0xca, 0xe5, 0xf7, 0xe3,
+];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Failure {
+    InvalidModel = 2,
+    InvalidPrompt,
+    InsufficientMemory,
+    GenerationFailed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u32)]
+pub enum Stop {
+    Limit = 0,
+    Eos = 1,
+}
+
+fn row<T: Default + Copy>(count: usize) -> Result<Vec<T>, Failure> {
+    let mut buffer = Vec::new();
+    buffer.try_reserve_exact(count).map_err(|_| Failure::InsufficientMemory)?;
+    buffer.resize(count, T::default());
+    Ok(buffer)
+}
+
+fn check_input(bytes: usize, limit: usize) -> Result<(), Failure> {
+    if !(1..=PROMPT_BYTES).contains(&bytes) || !(1..=MAX_NEW).contains(&limit) {
+        return Err(Failure::InvalidPrompt);
+    }
+    Ok(())
+}
+
+/// Inspect both encoded and raw lengths. Never add two unchecked sizes.
+pub fn check_request(bytes: usize, tokens: usize, limit: usize) -> Result<(), Failure> {
+    check_input(bytes, limit)?;
+    if !(1..=CONTEXT - limit).contains(&tokens) {
+        return Err(Failure::InvalidPrompt);
+    }
+    Ok(())
+}
+
+/// The model is immutable after admission. Each request owns fresh state.
+pub struct Bonsai(Vec<u8>);
+
+impl Bonsai {
+    pub fn load(bytes: Vec<u8>) -> Result<Self, Failure> {
+        if bytes.len() != MODEL_BYTES || sha256(&bytes) != DIGEST {
+            return Err(Failure::InvalidModel);
+        }
+        Ok(Self(bytes))
+    }
+}

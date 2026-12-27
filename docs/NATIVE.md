@@ -11,7 +11,7 @@ opt-in environment variable or model conversion is needed.
 | No option on other hosts, unknown parallelism or one available CPU | Single-thread scalar reference |
 | `--threads 1` | Force the single-thread scalar reference |
 | `--threads 2`, `3` or `4` on native hosts | Request that many total threads with the portable four-row kernel, including the caller |
-| WebAssembly | Scalar, no helper threads |
+| CLI engine built for WebAssembly | Scalar, no helper threads. The [browser worker](WEB.md) has its own SIMD128 and scalar modules. |
 
 The same selection applies to `Model::generate`, `Model::prepare` and
 the explicit `*_with_threads` variants. Explicit requests can exceed

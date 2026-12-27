@@ -110,6 +110,10 @@ jobs:
       - run: >-
           cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
           --features tiny-character-table
+      - run: scripts/build_web.sh
+      - run: node web/tests/module.mjs
+      - run: node scripts/web_size.mjs
+      - run: web/tests/limits.sh
   wasm-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -124,6 +128,10 @@ jobs:
       - run: rustc --version && cargo --version && node --version
       - run: cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
       - run: cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1 --features tiny-character-table
+      - run: >-
+          RUSTFLAGS="-C target-feature=+simd128"
+          cargo test --release --locked --offline -p tacosgpu-core --target wasm32-wasip1 --test q1_panel
+      - run: cargo test --locked --offline -p tacosgpu-web --target wasm32-wasip1 --test worker
       # The cut of a text into pieces, measured with each table under Node.
       - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --target wasm32-wasip1
       - run: >-
