@@ -29,3 +29,9 @@ Owner follow-up during implementation: exercise a 4 GB task budget on
 the OnePlus. Require a verified process address-space ceiling of
 4,000,000,000 bytes for the capped profile. Report the actual device
 RAM and RSS separately. This does not reproduce physical memory pressure.
+
+During the rehearsal the generated list appeared to skip a number beyond
+the eight reference IDs. Add an offline check of each observed decision
+against the S13 scalar oracle, with a separate check of the even-number
+prefix. Keep this analysis outside the timed process. No new logits
+tolerance, corpus threshold or engine behavior.
