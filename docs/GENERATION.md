@@ -84,5 +84,6 @@ TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
 
 The [scalar CPU checks](../icm/runs/s2-sampler/03-validation.md) passed
 on Linux x86-64 and native ARM64. WASI ran the small-model checks.
-Device memory admission, the CLI, concurrent scheduling, randomized
+The [local CLI](CLI.md) uses this loop for plain input and chat.
+Device memory admission, concurrent scheduling, randomized
 sampling, browser execution and throughput remain separate validations.

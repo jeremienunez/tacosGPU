@@ -14,9 +14,9 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | Portable int8 bit-plane/popcount kernel | Implemented; Rust tests passed, performance validation pending |
 | Memory component ledger | Implemented; Rust tests passed on Linux x86-64/ARM64 |
 | Memory accounting of a model file | Weights, scales, stored tokenizer, one row of logits and KV cache counted from the directory alone; [figures of the pinned model](docs/MEMORY.md) equal in Rust and in an independent Python computation on Linux x86-64/ARM64 (M08). Arithmetic, not measured memory |
-| Gherkin requirements and linked tests | [The registry](scripts/check_bdd.py) maps 101 scenarios to Rust tests. The [BDD matrix](docs/BDD.md) lists 16 planned scenarios, including five for the [local CLI](features/cli.feature). |
+| Gherkin requirements and linked tests | [The registry](scripts/check_bdd.py) maps 106 scenarios to Rust tests. The [BDD matrix](docs/BDD.md) lists 11 planned scenarios. |
 | Independent mathematical oracle and BDD registry check | Executed in Python |
-| Formatting, lints and minimum Rust version | Checked by CI on the two crates of the workspace: `rustfmt`, Clippy with warnings refused, and the tests with Rust 1.81 on Linux x86-64 |
+| Formatting, lints and minimum Rust version | CI checks the workspace with `rustfmt`, Clippy with warnings denied, and Rust 1.81 on Linux x86-64. |
 | GGML Q1_0 tensor payload | Borrowed block decoder and F32 projection tested on Linux x86-64/ARM64 |
 | GGUF v3 directory reader (F32, F16, Q1_0 tensors) | Implemented with synthetic and hostile fixtures; platform status in the [BDD matrix](docs/BDD.md) |
 | Pinned Bonsai 1.7B Q1_0 file | [Pins, fetch script and reference manifest](docs/MODEL.md); its directory read by the Rust reader agrees with the reference on Linux x86-64/ARM64 (G01) |
@@ -31,6 +31,7 @@ Mission: run compact language models on ARM CPUs, phones and browsers, with boun
 | The tokens of a text through every block | A cache keeps the key and the value of each token in each block, in a row that the caller lends: its length is known for a context before anything is lent, and never grows. One call takes a token through every block. A full cache refuses the next token and says so; a refused token leaves the cache as it was. [The same 32-bit words](docs/SESSION.md) in Rust and in an independent Python computation for two texts on a small model, without a request for memory (S02 to S07). On the pinned file, the scores of 12 tokens after the 28 blocks are within 0.0002 of what BitGPU computes, the five highest in the same order (S08). It takes numbers of tokens, not a text, and chooses no token |
 | A conversation written for the model, and a text from its tokens | The chat template that the pinned file stores is recognised by its SHA-256, and the engine writes its layout: the messages of a conversation become the tokens that llama.cpp gives when it runs that template. A marker that a person typed in a message is text, never the token that ends a turn. The parts of a text are joined before the cut, and the bytes of tokens come out as whole characters. A row that is too short refuses and says its length: nothing is shortened. [The tokens of llama.cpp](docs/TEXT.md) at the pinned revision for 31 conversations with a small vocabulary and 33 with the real one, without a request for memory (X01 to X09). On the pinned file, a conversation goes from its two messages through the 28 blocks to the text of the whole answer that the reference run recorded, `Blue` (X10). X10 uses one template and supplies the recorded token |
 | [Greedy generation](docs/GENERATION.md) | Bounded CPU loop and two alternating sessions. The pinned test compares eight tokens up to a limit and one token followed by EOS. [Bonsai passed on x86-64 and native ARM64](https://github.com/jeremienunez/tacosGPU/actions/runs/52098617736). The 4 GB device trial remains open. |
+| [Local CPU CLI](docs/CLI.md) | One plain prompt or chat turn using the pinned Bonsai GGUF. Streams UTF-8 to stdout and reports the stop reason on stderr. See [L01–L05](features/cli.feature). |
 | WASM32 core | Compiles; the tests that need neither the model file nor the campaign of texts also run as 32-bit WebAssembly under WASI with Node.js, with each table of the classes of characters; browser execution not tested |
 | ARM NEON / WASM SIMD / WebGPU / Android / iOS | Planned |
 
@@ -48,6 +49,18 @@ precision on pinned Bonsai weights. These experiments leave the library
 unchanged. Device throughput, energy and the ARM generation milestone remain open.
 
 ## Quick start (Rust 1.81+)
+
+For local generation, build the release command and supply the
+[pinned GGUF](docs/MODEL.md) and a UTF-8 prompt file.
+
+```sh
+cargo build --release --locked --offline -p tacosgpu-cli
+target/release/tacosgpu --model /path/Bonsai-1.7B-Q1_0.gguf \
+  --context 512 --max-new-tokens 128 < prompt.txt
+```
+
+The [CLI guide](docs/CLI.md) covers setup, chat, token tracing and the two
+reference continuations.
 
 Install Rust through official rustup, then from the repository root:
 
