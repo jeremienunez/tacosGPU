@@ -1,7 +1,7 @@
 //! Private WASM ABI for web/worker.mjs. Only one owner and no shared memory.
 //! JS supplies lengths, never addresses. During loading it writes exactly the
 //! advertised ranges, and never writes into the file after calling seal.
-#![allow(unsafe_code)] // Export names and the synchronous host import only.
+#![allow(unsafe_code)] // Export names and the synchronous host imports only.
 
 use super::{row, Bonsai, Failure, MODEL_BYTES, PROMPT_BYTES};
 use std::cell::RefCell;
@@ -18,11 +18,18 @@ thread_local! {
 }
 
 extern "C" {
+    fn prefill(tokens: usize);
     fn fragment(id: i32, offset: *const u8, size: usize);
 }
 
+pub(super) fn start(tokens: usize) {
+    // SAFETY: the matching import receives only a validated token count
+    // and posts a notification without entering WASM again.
+    unsafe { prefill(tokens) }
+}
+
 fn emit(id: Option<u32>, piece: &str) {
-    // SAFETY: the sole import reads exactly this live UTF-8 slice during the
+    // SAFETY: the matching import reads exactly this live UTF-8 slice during the
     // synchronous call. It does not write, retain pointers or reenter WASM.
     unsafe { fragment(id.map_or(-1, |n| n as i32), piece.as_ptr(), piece.len()) }
 }

@@ -57,6 +57,8 @@ impl Bonsai {
         let mut state = row(config.shape().embedding)?;
         let mut work = row(config.block_working_len(CONTEXT).map_err(|_| InvalidModel)?)?;
         let mut scores = row(config.shape().vocabulary)?;
+        #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+        super::worker::start(prompt);
         let mut session = Greedy::new_with(
             &weights,
             &ids[..prompt],
