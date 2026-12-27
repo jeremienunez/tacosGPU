@@ -2,8 +2,10 @@
 
 run_id: s2-generation
 
-- TG-007 / S2 · [Generation benchmark](runs/s2-generation/01-scope.md)
-  on `feature/tg-007-generation` from `5937a01`. A01 remains planned.
+- TG-007 / S2 · [Generation benchmark](runs/s2-generation/04-delivery.md)
+  on local `feature/tg-007-generation` from `5937a01`.
+  [OnePlus and Linux results](runs/s2-generation/03-validation.md) include
+  a capped rehearsal. A01 remains planned on physical 4 GB ARM64 hardware.
 - [Roadmap publication](runs/s2-roadmap-eta/04-delivery.md) reached main via
   [#36](https://github.com/jeremienunez/tacosGPU/pull/36) at `5937a01`.
 - TG-006 / S2 · [Full S12 logits](runs/s2-logits/04-delivery.md) reached
@@ -66,4 +68,5 @@ run_id: s2-generation
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next unpassed stage: validate TG-007.
+Next action: repeat both [512-slot trials](../docs/BENCHMARK.md#arm64-and-a01)
+on a physical 4 GB ARM64 Linux device and record quality, IDs and memory.
