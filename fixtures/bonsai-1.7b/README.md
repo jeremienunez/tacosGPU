@@ -1,16 +1,15 @@
 # Reference files of the pinned Bonsai 1.7B Q1_0 model
 
-Eleven small text files describe the [pinned model](../../docs/MODEL.md). Three
-list fixed texts and conversations, written by hand; four hold what the
-programs of llama.cpp give for the file and for these; two are computed from
-the first of these; two hold what another engine, BitGPU, computes with the
-file. None of them holds weights.
+Twelve small text files describe the [pinned model](../../docs/MODEL.md).
+They cover fixed inputs, the GGUF directory and measurements from
+llama.cpp, BitGPU and a scalar F32 oracle. The weights stay outside Git.
 
 | File | What it holds | Written by |
 |---|---|---|
 | `reference_directory.tsv` | the directory of the GGUF file: names, shapes, positions, checksums | the reader of llama.cpp |
 | `prompts.json` | the fixed prompts given to the reference runtime | hand |
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
+| `scalar_logits.tsv` | five F32 scores per position of the two S12 sequences | [independent oracle](../../docs/LOGITS.md) |
 | `token_texts.json` | 102 more texts, each with what it is there for | hand; 51 are texts of the owner's study of 2026-12-26 |
 | `token_ids.tsv` | the token ids of the 20 prompts and of these 102 texts, each read two ways | the program `llama-tokenize` of llama.cpp |
 | `conversations.json` | 33 conversations, each with what it is there for | hand; the first three are prompts of `prompts.json`, as messages |
@@ -105,6 +104,16 @@ second pair by 1.0 or more: the reference runtime itself differs by up to
 0.15 on a logit between x86-64 and ARM64, so a closer choice could go the
 other way on another processor. The rows of the other positions are
 recorded as they are, close or not.
+
+## Scalar F32 scores
+
+Each of the 57 lines of [scalar_logits.tsv](scalar_logits.tsv) has ten
+fields. The case name, zero-based position and input token ID identify
+the row. Next come the top ID and its score, the second ID and its score,
+then the scores at vocabulary IDs 0, 77777 and 151668. Each score has nine
+significant digits to preserve the F32 value. [S13](../../docs/LOGITS.md#reproduce)
+checks these fixed values against the independent calculation and compares
+the engine against every freshly computed score.
 
 ## Texts and token ids
 

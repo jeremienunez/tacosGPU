@@ -41,3 +41,18 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Alors la suite « 12, 14, » précédée d'une espace s'arrête après huit tokens
     Et « Blue » est suivi de la fin de séquence quand le cache est plein
     Et chaque suite d'identifiants est celle du relevé et le marqueur de fin reste hors du cache
+
+  @implemented @bdd_s13_full_logits
+  Scénario: Comparer tous les scores des deux suites de S12 à un calcul scalaire indépendant
+    Étant donné le modèle Bonsai figé et les identifiants des deux textes et de leurs suites
+    Quand les deux calculs lisent les mêmes identifiants aux mêmes positions
+    Alors les 151669 scores de chacune des 57 positions sont finis et dans les tolérances mesurées
+    Et le premier choix concorde hors quasi-égalité et pour chacune des dix décisions de S12
+    Et les écarts avec les scores enregistrés de llama.cpp sont mesurés séparément
+
+  @implemented @bdd_s14_score_errors
+  Scénario: Détecter une dérive même loin du meilleur score
+    Étant donné deux rangées de scores et les tolérances du calcul scalaire
+    Quand je compare ces rangées
+    Alors une longueur incorrecte, un score non fini ou une seule erreur excessive est refusé
+    Et une quasi-égalité reste distinguée d'un changement de premier choix net

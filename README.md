@@ -161,13 +161,14 @@ additional costs. See the [memory plan](docs/MEMORY.md).
 | [Chat · L04](features/cli.feature) | A 33-token prompt yields `Blue` then `Eos` at context 34. The end token stays out of the answer. |
 | [Boundaries · L01, L02, L05](crates/tacosgpu-cli/tests/) | Invalid inputs, split characters, output failures, a full cache and a zero quota. |
 | [Scores · S08](docs/SESSION.md#on-the-real-file) | The top five IDs match BitGPU in order for each of 12 tokens. The largest observed absolute difference among the recorded logits is 0.0000287. |
+| [Full logits · S13](docs/LOGITS.md) | On Linux x86-64 and ARM64, all 57 first choices matched a separate scalar F32 calculation. The maximum absolute error across 8,645,133 scores was 5.72 × 10⁻⁶ on each runner. |
 | [Tokenizer · D01–D11](docs/TOKENIZER.md) | Token IDs checked against llama.cpp on 111 small-vocabulary texts and 122 real-model texts. The splitting tests cover 133,481 texts. |
 
 The [BDD matrix](docs/BDD.md) links scenarios to tests. The
-[core workflow](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819704)
-also runs eligible tests under WASI with Node.js. Full browser inference
-and independent F32 tolerances for the two [S12 prompts](docs/REFERENCE.md)
-remain open.
+[model workflow](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
+checks the [S12 score limits](docs/LOGITS.md#measurements-and-limits) on both Linux runners.
+The [core workflow](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248)
+also runs eligible tests under WASI with Node.js. Full browser inference remains open.
 
 <details>
 <summary><strong>Run the checks and microbenchmarks</strong></summary>
@@ -215,7 +216,7 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 
 | Stage | Next evidence |
 | :--- | :--- |
-| **S2 · CPU reference** | Compare logits against an independent F32 implementation. Run up to 128 tokens or EOS at context 512 on a physical 4 GB ARM64 device. |
+| **S2 · CPU reference** | Run up to 128 tokens or EOS at context 512 on a physical 4 GB ARM64 device. |
 | **S3 · ARM** | Measure the scalar baseline, compare NEON, enforce memory limits and support cancellation. |
 | **S4 · Browser** | Stream from a WASM SIMD worker, load a local file and demonstrate offline generation. |
 | **S5 · WebGPU** | Run the full model with bounded uploads and a CPU fallback on limited devices. |

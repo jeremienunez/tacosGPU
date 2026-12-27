@@ -1,5 +1,7 @@
 # Validation
 
+## Initial branch
+
 Local Linux x86-64, Python 3 standard library, Git, based on main ac5414a2
 (PR #34). Actual checks:
 
@@ -23,3 +25,19 @@ verified by GitHub Actions; publishing against a temporary local remote is not
 evidence of GitHub write permissions. Do not mark the validation gate passed
 before CI evidence is available. Next: review the PR and CI, then continue S2
 independent scalar F32 comparison and physical A01.
+
+## Synchronization with main after #35
+
+At `0560f32`, [core CI](https://github.com/jeremienunez/tacosGPU/actions/runs/52125111936)
+and [roadmap verification](https://github.com/jeremienunez/tacosGPU/actions/runs/52125112006)
+passed. The publication job is intentionally skipped on pull requests.
+
+Integrating `0664a46` from [#35](https://github.com/jeremienunez/tacosGPU/pull/35)
+preserved all 44 task IDs, stages and weights. Only `f32-oracle` and
+`llama-difference` changed to complete. A01 remains open. Both previews
+now show 83/138 points (60%) and “Collecting history”.
+
+The six roadmap tests, BDD (108 mapped, 11 planned), ICM (22 runs),
+layout, independent Python oracles and whitespace checks passed locally.
+Check the [combined branch](https://github.com/jeremienunez/tacosGPU/pull/36/checks)
+before merging. Publication still needs a run on `main`.

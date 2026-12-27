@@ -2,13 +2,16 @@
 
 run_id: s2-roadmap-eta
 
-- TG-006 / S2 · [Weighted roadmap ETA](runs/s2-roadmap-eta/03-validation.md) on
-  `feature/tg-006-roadmap-eta`. Focused checks passed; baseline CI gate open.
-  No engine status changed.
-
-- TG-006 / S2 · [README and backlog](runs/s2-readme/04-delivery.md) on
-  `feature/tg-006-readme`. The next engine task is the independent
-  scalar F32 comparison for S12. The physical device trial A01 remains open.
+- TG-006 / S2 · [Weighted roadmap ETA](runs/s2-roadmap-eta/03-validation.md)
+  in [#36](https://github.com/jeremienunez/tacosGPU/pull/36) on
+  `feature/tg-006-roadmap-eta`. Verify the combined branch in CI.
+- TG-006 / S2 · [Full S12 logits](runs/s2-logits/04-delivery.md) reached
+  `main` through [#35](https://github.com/jeremienunez/tacosGPU/pull/35) at `0664a46`.
+  [S13 and S14](runs/s2-logits/03-validation.md#native-linux-checks)
+  passed at `83a947c` on Linux x86-64 and native ARM64. Next, run
+  [A01](../features/roadmap.feature) on a physical 4 GB ARM64 device.
+- The [README and backlog](runs/s2-readme/04-delivery.md) reached `main`
+  through [#34](https://github.com/jeremienunez/tacosGPU/pull/34) at `ac5414a`.
 - [Local CPU CLI](runs/s2-cli/04-delivery.md) reached `main` through
   [#33](https://github.com/jeremienunez/tacosGPU/pull/33) at
   [70e3d5d](https://github.com/jeremienunez/tacosGPU/commit/70e3d5d577863ec8114ccbf280060a441ab1df0f).

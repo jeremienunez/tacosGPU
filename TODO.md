@@ -24,11 +24,12 @@ in [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
 [Core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819704)
 and [real-model tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819763)
 passed at [70e3d5d](https://github.com/jeremienunez/tacosGPU/commit/70e3d5d577863ec8114ccbf280060a441ab1df0f).
+The [full S12 comparison](docs/LOGITS.md) in [#35](https://github.com/jeremienunez/tacosGPU/pull/35)
+passed on [Linux x86-64 and native ARM64](icm/runs/s2-logits/03-validation.md#native-linux-checks).
 
 | Priority | Deliverable | Evidence needed |
 | :--- | :--- | :--- |
-| Next · TG-006 | [Independent scalar F32 comparison](#tg-006--local-cli-and-reference-generation) | Reproduce both S12 prompts and measure score differences before setting tolerances. |
-| Device · A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
+| Next · TG-006 / A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
 | Baseline · TG-007 | [End-to-end benchmark](#generation-benchmarks) | Separate load, first token, prefill and decode. Report peak memory. |
 | In parallel · TG-002 | Owner decisions | Choose the project license and decide how NFR-03 counts the KV cache. |
 
@@ -488,14 +489,17 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] <!-- eta:S2/cli-checks:2 --> [L01–L05](features/cli.feature) passed on [Linux x86-64 and native
   ARM64](icm/runs/s2-cli/03-validation.md#native-linux-checks), including
   both reference continuations on pinned Bonsai.
-- [ ] <!-- eta:S2/f32-oracle:5 --> Build an independent scalar F32 oracle for the S12 cases
-  `even-numbers` and `chat-with-system`. Use the same GGUF and input IDs.
-  Compare full score rows at matched positions. Record absolute and relative
-  errors, top choices, near ties and non-finite values. Establish tolerances
-  from those observations and add a regression test.
-- [ ] <!-- eta:S2/llama-difference:3 --> Quantify the difference from the [llama.cpp record](docs/REFERENCE.md).
-  Its Q1_0 path rounds activations to 8 bits. The tolerances of 0.5 and 0.06
-  apply only to its own cross-architecture comparison.
+- [x] <!-- eta:S2/f32-oracle:5 --> [S13 and S14](features/generation.feature) compare every logit of
+  `even-numbers` and `chat-with-system` against an [independent scalar
+  F32 computation](docs/LOGITS.md). The measured limits, finite scores,
+  top choices and near-tie rules passed locally on Linux x86-64.
+- [x] <!-- eta:S2/llama-difference:3 --> [Measure the difference from llama.cpp](docs/LOGITS.md#distance-from-llamacpp)
+  over both full sequences. Its Q1_0 path rounds activations to 8 bits.
+  The limits of 0.5 and 0.06 apply only to its own cross-architecture check.
+- [x] [Model CI](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
+  confirmed S13 on Linux x86-64 and native ARM64 at `83a947c`.
+  [S14](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248)
+  passed on both runners and WASI.
 - [ ] <!-- eta:S2/physical-arm:3 --> Run [A01](features/roadmap.feature) on physical 4 GB ARM64 hardware.
   Stream up to 128 tokens or EOS with 512 slots. Record device and OS, model
   and build revisions, output IDs, stop reason, quality, peak RSS and throughput.
