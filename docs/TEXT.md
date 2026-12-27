@@ -297,6 +297,10 @@ X10 holds which token has the highest score, not the scores themselves: the refe
 run rounds to 8 bits before each product, and the engine does not. Comparing scores with
 it is TG-006.
 
+It prints the two highest scores each time. On the development machine and on both
+runners the lines are the same: token 10331, 23.883062 ahead of 19.453402, then token
+151645, 18.836905 ahead of 17.215971. See the [validation record](../icm/runs/s2-text/03-validation.md#x10-on-three-machines).
+
 ## What this page does not say
 
 - **No choice of a token and no loop.** X10 reads the highest score in the test itself.
@@ -315,8 +319,10 @@ it is TG-006.
 - **The SHA-256 of a row of 2^61 bytes or more** is outside the standard, which writes
   a length in bits on 64 bits. No machine holds such a row; the length is then written
   modulo 2^64.
-- **No speed.** One token of the pinned model takes about 8 seconds on one core of the
-  development machine. The kernels are TG-008.
+- **No speed.** One token of the pinned model takes about 9 seconds on one core of the
+  development machine at the lowest priority, about 1 second on the x86-64 runner of
+  the CI and 1.5 on its ARM64 runner: one run each, on shared machines. The kernels are
+  TG-008.
 
 ## Commands
 
