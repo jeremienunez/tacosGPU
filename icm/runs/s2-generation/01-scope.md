@@ -24,3 +24,8 @@ automated README views. No new external dependency.
   on Linux and rehearse via ADB if available. A01 remains planned until
   physical 4 GB ARM64 and quality evidence. No optimization, A02, 30-minute
   stability claim or change to the owner's KV accounting decision.
+
+Owner follow-up during implementation: exercise a 4 GB task budget on
+the OnePlus. Require a verified process address-space ceiling of
+4,000,000,000 bytes for the capped profile. Report the actual device
+RAM and RSS separately. This does not reproduce physical memory pressure.
