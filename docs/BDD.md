@@ -125,6 +125,7 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | A01 | CPU generation on physical 4 GB ARM64, 512 slots, up to 128 IDs or EOS | Planned. The [OnePlus rehearsal](../icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) limits one process. The list skipped 58. |
 | A02 | ARM throughput/energy comparison | Planned |
 | W01–W05 | WASM fallback, WebGPU limits, BitGPU comparison, offline, cancellation | Planned |
+| [W07](../features/gpu.feature) | Bound Q1_0 transfers, dispatch and readback by whole rows, reject a one-byte shortfall | [Rust on Linux x86-64 and WASI](../icm/runs/s5-webgpu-projection/03-validation.md), separate local GPU execution checks |
 | T01/T02 | sustained mobile + Eco profile | Planned |
 | H01/K01 | hybrid model, paged Q8 | Planned |
 
