@@ -1,0 +1,42 @@
+name: Roadmap status
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/tests/test_roadmap.py
+      - run: python3 scripts/roadmap_status.py --output "$RUNNER_TEMP/roadmap"
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: roadmap-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Generate the latest main status
+        run: |
+          python3 scripts/tests/test_roadmap.py
+          python3 scripts/roadmap_status.py --output "$RUNNER_TEMP/roadmap"
+      - name: Publish only SVGs to the generated branch
+        run: bash scripts/roadmap/publish.sh "$RUNNER_TEMP/roadmap"

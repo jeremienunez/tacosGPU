@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 weighted roadmap ETA
+
+- Replace sprint-order SVGs with weighted evidence checklist progress toward
+  S6; [method and limits](docs/ROADMAP_STATUS.md). Initial state 75/138 points;
+  ETA withheld until measured history qualifies.
+- Read-only PR validation and main-only publication on
+  `automation/roadmap-status`; no automatic commits to main.
+- [Validation](icm/runs/s2-roadmap-eta/03-validation.md): focused Python/Git
+  tests, BDD, oracle and layout passed; Rust/CI gate remains open.
+  Next: review CI and continue S12 independent scalar F32 comparison.
+
 ## 2026-12-27 — TG-006 project page and MVP roadmap
 
 - The [README](README.md) shows how to reproduce L03 after [#33](https://github.com/jeremienunez/tacosGPU/pull/33).

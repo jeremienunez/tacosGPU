@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s2-readme
+run_id: s2-roadmap-eta
+
+- TG-006 / S2 · [Weighted roadmap ETA](runs/s2-roadmap-eta/03-validation.md) on
+  `feature/tg-006-roadmap-eta`. Focused checks passed; baseline CI gate open.
+  No engine status changed.
 
 - TG-006 / S2 · [README and backlog](runs/s2-readme/04-delivery.md) on
   `feature/tg-006-readme`. The next engine task is the independent
@@ -58,4 +62,4 @@ run_id: s2-readme
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next unpassed stage: run `python3 scripts/check_icm.py` from repository root.
+Next unpassed stage: validate the roadmap PR in CI, then resume S12 independent F32 comparison.
