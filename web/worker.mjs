@@ -39,12 +39,13 @@ async function cpu(simd) {
   return name;
 }
 
-async function load({ file, backend, gpuBudgetBytes }) {
+async function load({ file, backend, gpuBudgetBytes, precision, fallback }) {
   const ready = { type: "ready" };
+  if (fallback) ready.fallback = fallback;
   if (backend === "webgpu") {
     try {
       const { prepare } = await import("./gpu/generation.mjs");
-      device = await prepare({ fragment, prefill }, gpuBudgetBytes);
+      device = await prepare({ fragment, prefill }, gpuBudgetBytes, precision);
       wasm = device.wasm;
       ready.backend = backend;
     } catch (e) {
@@ -69,6 +70,18 @@ async function load({ file, backend, gpuBudgetBytes }) {
   }
   const status = wasm.seal();
   if (status !== 0) return fail(errors[status] ?? "InvalidModel");
+  if (device) {
+    try {
+      await device.start();
+    } catch (e) {
+      // Initialization has not exposed any token. Release the failed GPU
+      // instance before starting the normal verified CPU loader.
+      device.dispose();
+      device = wasm = undefined;
+      if (e.message === "InvalidModel") return fail("InvalidModel");
+      return load({ file, backend: "auto", fallback: e.message === "DeviceLost" ? "DeviceLost" : "GPUError" });
+    }
+  }
   state = "ready";
   self.postMessage(ready);
 }
@@ -76,13 +89,14 @@ async function load({ file, backend, gpuBudgetBytes }) {
 async function generate({ input, limit }) {
   if (!(input instanceof Uint8Array) || input.length === 0 || input.length > 65536 ||
       !Number.isInteger(limit) || limit < 1 || limit > 128) return fail("InvalidPrompt");
-  const offset = wasm.prompt_buffer(input.length) >>> 0;
-  if (!offset) return fail("InvalidModel");
-  const row = new Uint8Array(wasm.memory.buffer, offset, input.length);
-  row.set(input);
+  if (!device) {
+    const offset = wasm.prompt_buffer(input.length) >>> 0;
+    if (!offset) return fail("InvalidModel");
+    new Uint8Array(wasm.memory.buffer, offset, input.length).set(input);
+  }
   tail = "";
   const { status, gpu } = device
-    ? await device.generate(input.length, limit)
+    ? await device.generate(input, limit)
     : { status: wasm.generate(input.length, limit) };
   if (status > 1) return fail(errors[status] ?? "GenerationFailed");
   self.postMessage({ type: "done", stop: status === 0 ? "limit" : "eos", tail, gpu });

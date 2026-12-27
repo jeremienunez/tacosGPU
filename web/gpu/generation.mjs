@@ -1,7 +1,8 @@
-// Private to the generation worker. device.mjs checks baseline WebGPU
-// capabilities. q1.wgsl projects one row per workgroup. Rust selects
-// matrices and plans the resident byte bound and maximum tile height.
+// Private to the generation worker. graph.mjs records device-only steps,
+// tables.mjs budgets resident storage, state.wgsl and products.wgsl do the math.
 import { connect, deviceLimits, GPUFailure } from "./device.mjs";
+import { storage } from "./tables.mjs";
+import { graph } from "./graph.mjs";
 
 async function resource(name) {
   const response = await fetch(new URL(name, import.meta.url), { credentials: "omit" });
@@ -9,26 +10,66 @@ async function resource(name) {
   return response;
 }
 
-export async function prepare(env, budget) {
+export async function prepare(env, budget, precision = "int8") {
   if (!WebAssembly.Suspending || !WebAssembly.promising) throw new GPUFailure("NoJSPI");
-  let runtime;
-  const project = new WebAssembly.Suspending((...args) => runtime.project(...args));
+  let runtime, resume, complete, fail, address;
+  const next = new WebAssembly.Suspending((...args) => runtime.next(...args));
+  const request = new WebAssembly.Suspending(async (ptr, status, weights, gains, turns) => {
+    if (!address) await runtime.install(weights >>> 0, gains >>> 0, turns >>> 0);
+    address = ptr >>> 0;
+    return new Promise((resolve) => {
+      resume = resolve;
+      complete(status);
+    });
+  });
   const module = await (await resource("../webgpu.wasm")).arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(module, { env: { ...env, project } });
+  const { instance } = await WebAssembly.instantiate(module, { env: { ...env, next, request } });
   const wasm = instance.exports;
   if (budget < wasm.gpu_bytes()) throw new GPUFailure("InsufficientMemory");
-  const generate = WebAssembly.promising(wasm.generate);
+  const serve = WebAssembly.promising(wasm.serve);
+  const wait = () =>
+    new Promise((ok, reject) => {
+      complete = ok;
+      fail = reject;
+    });
   const device = await connect(self.navigator.gpu);
   try {
-    const rows = wasm.gpu_plan(...deviceLimits(device), budget);
-    if (!rows) throw new GPUFailure("DeviceLimits");
-    const shader = await (await resource("q1.wgsl")).text();
-    runtime = await resident(device, shader, wasm, rows);
+    const [binding, groups] = deviceLimits(device);
+    const l = device.limits;
+    if (
+      !wasm.gpu_plan(binding, groups, budget) ||
+      l.maxStorageBuffersPerShaderStage < 5 ||
+      l.maxBufferSize < 117440512 ||
+      l.maxComputeInvocationsPerWorkgroup < 128 ||
+      l.maxComputeWorkgroupSizeX < 128 ||
+      l.maxComputeWorkgroupStorageSize < 4096
+    ) {
+      throw new GPUFailure("DeviceLimits");
+    }
+    const code = (
+      await Promise.all(["state", "products"].map(async (n) => (await resource(n + ".wgsl")).text()))
+    ).join("\n");
+    runtime = await resident(device, code, wasm, precision);
     return {
       wasm,
-      async generate(bytes, limit) {
+      dispose: () => device.destroy(),
+      // Enter WASM once. The tokenizer and checked model outlive every
+      // request, then disappear with the worker. Never re-enter a suspension.
+      start() {
+        const ready = wait();
+        serve().then(
+          () => fail(new GPUFailure("InvalidModel")),
+          (e) => fail(e),
+        );
+        return ready;
+      },
+      async generate(input, limit) {
         runtime.reset();
-        const status = await generate(bytes, limit);
+        const done = wait();
+        new Uint8Array(wasm.memory.buffer, address, input.length).set(input);
+        resume((limit << 17) | input.length);
+        const status = await done;
+        await runtime.drain();
         return { status, gpu: runtime.report() };
       },
     };
@@ -38,16 +79,14 @@ export async function prepare(env, budget) {
   }
 }
 
-async function resident(device, code, wasm, tileRows) {
+async function resident(device, code, wasm, precision) {
   let lost = false;
-  device.lost.then(() => { lost = true; });
-  // Each operation finishes before its result can be consumed by WASM.
-  // Pop all scopes together to avoid additional round trips per row.
+  device.lost.then(() => {
+    lost = true;
+  });
   async function checked(action) {
     if (lost) throw new GPUFailure("DeviceLost");
-    device.pushErrorScope("internal");
-    device.pushErrorScope("out-of-memory");
-    device.pushErrorScope("validation");
+    for (const scope of ["internal", "out-of-memory", "validation"]) device.pushErrorScope(scope);
     let operation;
     try {
       operation = action();
@@ -55,103 +94,104 @@ async function resident(device, code, wasm, tileRows) {
       operation = Promise.reject(e);
     }
     const [result, ...errors] = await Promise.allSettled([
-      operation, device.popErrorScope(), device.popErrorScope(), device.popErrorScope(),
+      operation,
+      device.popErrorScope(),
+      device.popErrorScope(),
+      device.popErrorScope(),
     ]);
     if (lost) throw new GPUFailure("DeviceLost");
-    if (result.status === "rejected" || errors.some(e => e.status === "rejected" || e.value)) {
+    if (result.status === "rejected" || errors.some((e) => e.status === "rejected" || e.value)) {
       throw new GPUFailure("GPUError");
     }
     return result.value;
   }
-
-  let gpuBytes = 0;
-  const maximum = wasm.gpu_bytes();
-  const usage = GPUBufferUsage;
-  function allocate(size, flags) {
-    if (gpuBytes + size > maximum) throw new GPUFailure("InsufficientMemory");
-    gpuBytes += size;
-    return device.createBuffer({ size, usage: flags });
-  }
-  const inputBytes = wasm.gpu_input_bytes();
-  const outputBytes = wasm.gpu_output_bytes();
-  const pipeline = await checked(() => {
-    const module = device.createShaderModule({ code });
-    return device.createComputePipelineAsync({
-      layout: "auto", compute: { module, entryPoint: "project" },
-    });
-  });
-  const { layout, x, y, readback } = await checked(() => {
-    return {
-      layout: pipeline.getBindGroupLayout(0),
-      x: allocate(inputBytes, usage.STORAGE | usage.COPY_DST),
-      y: allocate(outputBytes, usage.STORAGE | usage.COPY_SRC),
-      readback: allocate(outputBytes, usage.COPY_DST | usage.MAP_READ),
-    };
-  });
-
-  // Keys are offsets in the immutable verified GGUF. No JS view survives
-  // a call, since Rust can grow memory between projection requests.
-  const tables = new Map();
-  function upload(offset, bytes, cols, rows) {
-    const stride = cols / 128 * 18;
-    if (bytes !== rows * stride || cols * 4 > inputBytes || rows * 4 > outputBytes) {
-      throw new GPUFailure("InvalidShape");
+  const ops = await checked(() => graph(device, code, precision === "int8"));
+  const memory = await checked(() => storage(device, wasm, ops.layout));
+  const { state, readers } = memory;
+  const batch = wasm.gpu_batch();
+  let tables, stats, scheduled, index;
+  const flights = [];
+  function encode(count, input, start, reader) {
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    for (let i = 0; i < count; i++) ops.record(pass, tables, !!reader, stats);
+    pass.end();
+    if (reader) {
+      encoder.copyBufferToBuffer(state, 4, reader, 0, 4);
+      encoder.copyBufferToBuffer(state, 8 + 4 * (input + start), reader, 4, 4 * count);
     }
-    const tiles = [];
-    for (let first = 0; first < rows; first += tileRows) {
-      const count = Math.min(tileRows, rows - first);
-      const packed = allocate(count * stride, usage.STORAGE | usage.COPY_DST);
-      device.queue.writeBuffer(packed, 0, wasm.memory.buffer, offset + first * stride, count * stride);
-      const group = device.createBindGroup({ layout, entries: [
-        { binding: 0, resource: { buffer: packed } },
-        { binding: 1, resource: { buffer: x, size: cols * 4 } },
-        { binding: 2, resource: { buffer: y } },
-      ] });
-      tiles.push({ group, first, count });
-    }
-    const table = { tiles, cols, rows };
-    tables.set(offset, table);
-    return table;
+    device.queue.submit([encoder.finish()]);
+    stats.submissions++;
   }
-
-  let stats;
+  function queue(input, limit, depth) {
+    while (scheduled < limit && flights.length < depth) {
+      const start = scheduled;
+      const n = start === 0 ? 1 : Math.min(batch, limit - start);
+      const reader = readers[index++ % readers.length];
+      scheduled += n;
+      const operation = checked(async () => {
+        encode(n, input, start, reader);
+        await reader.mapAsync(GPUMapMode.READ, 0, 4 * (n + 1));
+        try {
+          const words = new Uint32Array(reader.getMappedRange(0, 4 * (n + 1)));
+          if (words[0] !== 0) throw new GPUFailure("GPUError");
+          return words.slice(1);
+        } finally {
+          reader.unmap();
+        }
+      });
+      // Observe rejection immediately even for a speculative batch.
+      flights.push(
+        operation.then(
+          (value) => ({ value }),
+          (error) => ({ error }),
+        ),
+      );
+      stats.readbacks++;
+    }
+  }
   return {
+    async install(weights, gains, turns) {
+      tables = await checked(() => memory.install(weights, gains, turns));
+      await device.queue.onSubmittedWorkDone();
+      if (lost) throw new GPUFailure("DeviceLost");
+    },
     reset() {
-      stats = { blocks: 0, heads: 0, dispatches: 0, uploads: 0 };
+      scheduled = index = 0;
+      stats = { blocks: 0, heads: 0, dispatches: 0, uploads: 0, submissions: 0, readbacks: 0 };
     },
     report() {
-      return { ...stats, gpuBytes, tileRows, tables: tables.size };
+      return { ...stats, precision, gpuBytes: memory.size(), tables: tables ? 197 : 0, batch };
     },
-    project(head, packed, bytes, input, cols, output, rows) {
-      return checked(async () => {
-        let table = tables.get(packed >>> 0);
-        if (!table) {
-          table = upload(packed >>> 0, bytes, cols, rows);
-          stats.uploads++;
+    async drain() {
+      for (const pending of flights.splice(0)) {
+        const { error } = await pending;
+        if (error) throw error;
+      }
+    },
+    async next(ids, input, limit, done, result) {
+      if (done === 0) {
+        // Replacing the cursor hides all previous keys and token IDs.
+        // Bound queued prompt work even at the 512-position limit.
+        const window = batch * 4;
+        for (let base = 0; base < Math.max(input - 1, 1); base += window) {
+          if (base) await device.queue.onSubmittedWorkDone();
+          await checked(() => {
+            if (!base) {
+              device.queue.writeBuffer(state, 0, new Uint32Array(2));
+              device.queue.writeBuffer(state, 8, wasm.memory.buffer, ids >>> 0, input * 4);
+            }
+            const end = Math.min(base + window, input - 1);
+            for (let pos = base; pos < end; pos += batch)
+              encode(Math.min(batch, end - pos), 0, 0, null);
+          });
         }
-        if (table.cols !== cols || table.rows !== rows) throw new GPUFailure("InvalidShape");
-        device.queue.writeBuffer(x, 0, wasm.memory.buffer, input >>> 0, cols * 4);
-        const encoder = device.createCommandEncoder();
-        for (const { group, first, count } of table.tiles) {
-          const pass = encoder.beginComputePass();
-          pass.setPipeline(pipeline);
-          pass.setBindGroup(0, group);
-          pass.dispatchWorkgroups(count);
-          pass.end();
-          encoder.copyBufferToBuffer(y, 0, readback, first * 4, count * 4);
-          stats.dispatches++;
-        }
-        device.queue.submit([encoder.finish()]);
-        await readback.mapAsync(GPUMapMode.READ, 0, rows * 4);
-        try {
-          const dst = new Float32Array(wasm.memory.buffer, output >>> 0, rows);
-          dst.set(new Float32Array(readback.getMappedRange(0, rows * 4)));
-        } finally {
-          readback.unmap();
-        }
-        if (head) stats.heads++;
-        else stats.blocks++;
-      });
+      }
+      queue(input, limit, done === 0 ? 1 : 2);
+      const { value, error } = await flights.shift();
+      if (error) throw error;
+      new Uint32Array(wasm.memory.buffer, result >>> 0, value.length).set(value);
+      return value.length;
     },
   };
 }

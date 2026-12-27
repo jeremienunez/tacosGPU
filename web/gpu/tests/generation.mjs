@@ -17,7 +17,8 @@ const prompt = name => prompts.find(p => p.name === name).text;
 const ids = name => reference.split("\n").find(r => r.startsWith("added\t" + name + "\t"))
   .split("\t")[4].split(" ").map(Number);
 const files = ["/index.mjs", "/worker.mjs", "/simd.wasm", "/scalar.wasm", "/webgpu.wasm",
-  "/gpu/device.mjs", "/gpu/generation.mjs", "/gpu/q1.wgsl"];
+  "/gpu/device.mjs", "/gpu/generation.mjs", "/gpu/graph.mjs", "/gpu/tables.mjs",
+  "/gpu/products.wgsl", "/gpu/state.wgsl"];
 const server = createServer(async (req, res) => {
   if (req.url === "/") {
     res.setHeader("Content-Type", "text/html");
@@ -44,21 +45,29 @@ try {
   page.on("console", m => console.log(m.text()));
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.setInputFiles("input", model);
-  const loaded = await page.evaluate(async () => {
+  const loaded = await page.evaluate(async precision => {
+    window.precision = precision;
     window.api = await import("./index.mjs");
     window.file = document.querySelector("input").files[0];
     window.openModel = async gpuBudgetBytes => {
-      window.engine = await api.loadBonsai(file, { backend: "webgpu", gpuBudgetBytes });
+      window.engine = await api.loadBonsai(file, { backend: "webgpu", gpuBudgetBytes, precision: window.precision });
       return { backend: engine.backend, fallback: engine.fallback };
     };
-    return openModel(243099464);
-  });
+    return openModel(360846312);
+  }, process.env.PRECISION ?? 'int8');
   console.log("Chrome", browser.version(), loaded);
   assert.equal(loaded.backend, "webgpu");
   assert.equal(loaded.fallback, undefined);
   const [worker] = page.workers();
   await worker.evaluate(() => {
-    self.dispatched = 0;
+    self.dispatched = self.reads = self.submissions = 0;
+    for (const [type, name, key] of [[GPUBuffer, "mapAsync", "reads"], [GPUQueue, "submit", "submissions"]]) {
+      const original = type.prototype[name];
+      type.prototype[name] = function (...args) {
+        self[key]++;
+        return original.apply(this, args);
+      };
+    }
     const original = GPUComputePassEncoder.prototype.dispatchWorkgroups;
     GPUComputePassEncoder.prototype.dispatchWorkgroups = function(...args) {
       self.dispatched++;
@@ -73,8 +82,8 @@ try {
   });
   await page.context().setOffline(true);
   const before = requests.length;
-  async function check(name, limit, uploads) {
-    const start = await worker.evaluate(() => self.dispatched);
+  async function check(name, limit) {
+    await worker.evaluate(() => { self.dispatched = self.reads = self.submissions = 0; });
     const result = await page.evaluate(async ({ text, limit }) => {
       const ids = [], ticks = [];
       let count;
@@ -97,13 +106,16 @@ try {
     assert.equal(count, name === "one-token" ? 1 : 15);
     assert.equal(result.stop, "limit");
     assert.equal(result.tokens, limit);
-    assert.equal(gpu.uploads, uploads);
+    assert.equal(gpu.uploads, 0);
     assert.equal(gpu.tables, 197);
-    assert.equal(gpu.gpuBytes, 243099464);
-    assert.equal(gpu.blocks, (count + limit) * 28 * 7);
+    assert.equal(gpu.gpuBytes, 360846312);
+    assert.equal(gpu.blocks, (count + limit - 1) * 28 * 7);
     assert.equal(gpu.heads, limit);
-    assert.equal(gpu.dispatches, gpu.blocks + limit * Math.ceil(151669 / gpu.tileRows));
-    assert.equal(gpu.dispatches, await worker.evaluate(() => self.dispatched) - start);
+    assert.equal(gpu.readbacks, 1 + Math.ceil((limit - 1) / gpu.batch));
+    assert.equal(gpu.submissions, gpu.readbacks + Math.ceil((count - 1) / gpu.batch));
+    assert.equal(gpu.precision, process.env.PRECISION ?? "int8");
+    assert.deepEqual(await worker.evaluate(() => [self.dispatched,self.reads,self.submissions]),
+      [gpu.dispatches,gpu.readbacks,gpu.submissions]);
     const expected = ids(name);
     assert.deepEqual(result.ids.slice(0, expected.length), expected);
     if (limit === 128) {
@@ -111,7 +123,7 @@ try {
     } else assert.equal(result.text, limit === 1 ? ":" : " 12, 14,");
   }
 
-  await check("one-token", 1, 197);
+  await check("one-token", 1);
   const info = await worker.evaluate(() => {
     const { vendor, architecture, description, isFallbackAdapter } = gpuDevice.adapterInfo;
     return { vendor, architecture, description, isFallbackAdapter,
@@ -120,7 +132,7 @@ try {
   console.log("WebGPU", info);
   if (process.env.REQUIRE_HARDWARE === "1") assert.equal(info.isFallbackAdapter, false);
   assert.equal(info.optional, false);
-  await check("even-numbers", process.env.LONG === "1" ? 128 : 8, 0);
+  await check("even-numbers", process.env.LONG === "1" ? 128 : 8);
 
   // Inject device loss after one streamed ID. If this silently reruns on
   // CPU, a duplicate ID or a successful response will fail the test.
@@ -144,7 +156,7 @@ try {
   await page.context().setOffline(false);
 
   const fallback = await page.evaluate(async text => {
-    const backend = await openModel(243099463);
+    const backend = await openModel(360846311);
     const seen = [];
     const answer = await engine.generate(text, {
       maxNewTokens: 1, onToken: t => seen.push(t.id),
@@ -158,7 +170,7 @@ try {
   });
 
   const abort = await page.evaluate(async text => {
-    const { backend } = await openModel(243099464);
+    const { backend } = await openModel(360846312);
     const controller = new AbortController();
     const seen = [];
     const error = await engine.generate(text, {

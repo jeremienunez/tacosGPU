@@ -1,21 +1,10 @@
 use super::{check_request, row, Bonsai, Failure, Stop, CONTEXT};
-use tacosgpu_core::{
-    GenerationStep, Gguf, GgufLimits, Greedy, Markers, ModelWeights, TextOut, Tokenizer,
-};
+use tacosgpu_core::{Gguf, GgufLimits, Markers, ModelWeights, Tokenizer};
 
-#[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
-use super::device::Device as Engine;
-
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
-use cpu::Cpu as Engine;
-
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 mod cpu {
     use tacosgpu_core::{Error, Projection, ProjectionKind, Q1Matrix};
-
-    pub(super) struct Cpu;
-
-    impl<'a> Projection<'a> for Cpu {
+    pub(super) struct Engine;
+    impl<'a> Projection<'a> for Engine {
         fn project(
             &mut self,
             _: ProjectionKind,
@@ -39,7 +28,7 @@ impl Bonsai {
         &self,
         text: &str,
         limit: usize,
-        mut emit: impl FnMut(Option<u32>, &str),
+        emit: impl FnMut(Option<u32>, &str),
     ) -> Result<Stop, Failure> {
         use Failure::*;
         super::check_input(text.len(), limit)?;
@@ -62,6 +51,9 @@ impl Bonsai {
         check_request(text.len(), prompt, limit)?;
 
         let weights = ModelWeights::read(&gguf).map_err(|_| InvalidModel)?;
+        use self::cpu::Engine;
+        use tacosgpu_core::{GenerationStep, Greedy, TextOut};
+        let mut emit = emit;
         let config = weights.configuration();
         let mut cache = row(config.cache_len(CONTEXT).map_err(|_| InvalidModel)?)?;
         let mut state = row(config.shape().embedding)?;

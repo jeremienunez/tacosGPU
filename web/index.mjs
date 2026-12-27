@@ -13,10 +13,11 @@ function checkSignal(signal) {
   if (signal?.aborted) throw new BonsaiError("Cancelled");
 }
 
-export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, signal } = {}) {
+export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, precision = "int8", signal } = {}) {
   checkSignal(signal);
   if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
   if (backend === "webgpu") {
+    if (!["int8","f32"].includes(precision)) throw new BonsaiError("InvalidPrecision");
     if (!Number.isInteger(gpuBudgetBytes) || gpuBudgetBytes < 1 || gpuBudgetBytes > 0xffffffff) {
       throw new BonsaiError("InvalidBudget");
     }
@@ -97,7 +98,7 @@ export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, signa
     });
   }
 
-  const selected = await send({ type: "load", file, backend, gpuBudgetBytes }, signal);
+  const selected = await send({ type: "load", file, backend, gpuBudgetBytes, precision }, signal);
   return {
     backend: selected.backend,
     ...(selected.fallback && { fallback: selected.fallback }),

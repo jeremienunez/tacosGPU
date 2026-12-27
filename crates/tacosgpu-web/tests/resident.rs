@@ -1,4 +1,6 @@
-use tacosgpu_web::resident::{head_rows, GPU_BYTES, INPUT_BYTES, OUTPUT_BYTES};
+use tacosgpu_web::resident::{
+    fits, ARENA_BYTES, BATCH, GAINS, GPU_BYTES, HEAD_BYTES, KV_BYTES, TURNS, WEIGHT_BYTES,
+};
 
 #[test]
 fn bdd_w08_resident_bonsai() {
@@ -16,15 +18,17 @@ fn bdd_w08_resident_bonsai() {
         }
     }
     assert_eq!((count, payload), (197, 241_861_536));
-    assert_eq!((INPUT_BYTES, OUTPUT_BYTES), (input, output));
-    assert_eq!(GPU_BYTES, payload + input + 2 * output);
-    assert_eq!(GPU_BYTES, 243_099_464);
-    let largest = 6144 * 288;
-    assert_eq!(head_rows(largest, 6144, GPU_BYTES), 6144);
-    assert_eq!(head_rows(largest - 1, 6144, GPU_BYTES), 0);
-    assert_eq!(head_rows(largest, 6143, GPU_BYTES), 0);
-    assert_eq!(head_rows(u32::MAX, u32::MAX, GPU_BYTES - 1), 0);
-    assert_eq!(head_rows(u32::MAX, u32::MAX, GPU_BYTES), 151_669);
-    assert_eq!(head_rows(1 << 27, 65_535, GPU_BYTES), 65_535);
-    assert_eq!(head_rows(8192 * 288 - 1, 65_535, GPU_BYTES), 8191);
+    assert_eq!(WEIGHT_BYTES, payload);
+    assert_eq!((input, output), (24576, 606676));
+    assert_eq!(KV_BYTES, 117_440_512);
+    assert_eq!(GAINS, 123_904);
+    assert_eq!(TURNS, 65_536);
+    assert_eq!(
+        GPU_BYTES,
+        payload + KV_BYTES + ARENA_BYTES + 4 * (GAINS + TURNS + 2 * (BATCH + 1)) as u32
+    );
+    assert!(fits(HEAD_BYTES, 512, GPU_BYTES));
+    assert!(!fits(HEAD_BYTES - 1, 512, GPU_BYTES));
+    assert!(!fits(HEAD_BYTES, 511, GPU_BYTES));
+    assert!(!fits(HEAD_BYTES, 512, GPU_BYTES - 1));
 }

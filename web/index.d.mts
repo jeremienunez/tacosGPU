@@ -1,6 +1,6 @@
 export type FailureCode = "InvalidModel" | "InvalidPrompt" | "InsufficientMemory" |
   "GenerationFailed" | "BackendUnavailable" | "Cancelled" | "Busy" | "Disposed" |
-  "ConsumerError" | "GPUError" | "DeviceLost" | "InvalidBudget";
+  "ConsumerError" | "GPUError" | "DeviceLost" | "InvalidBudget" | "InvalidPrecision";
 
 export class BonsaiError extends Error {
   readonly code: FailureCode;
@@ -21,7 +21,10 @@ export interface GpuReport {
   uploads: number;
   gpuBytes: number;
   tables: number;
-  tileRows: number;
+  batch: number;
+  submissions: number;
+  readbacks: number;
+  precision: "int8" | "f32";
 }
 
 export interface Generation {
@@ -46,5 +49,5 @@ export function loadBonsai(
 
 export function loadBonsai(
   file: Blob,
-  options: { backend: "webgpu"; gpuBudgetBytes: number; signal?: AbortSignal }
+  options: { backend: "webgpu"; gpuBudgetBytes: number; precision?: "int8" | "f32"; signal?: AbortSignal }
 ): Promise<Bonsai>;

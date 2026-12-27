@@ -11,8 +11,8 @@ Fonctionnalité: Projection de lignes Q1_0 sur un appareil WebGPU limité
 
   @implemented @bdd_w08_resident_bonsai
   Scénario: Admettre une seule copie des projections de Bonsai
-    Étant donné les 197 matrices Q1_0 du modèle vérifié et trois buffers de travail
+    Étant donné les 197 matrices Q1_0, le cache KV, les activations, les gains et les rotations
     Quand je prépare la génération avec le budget et les limites de l'appareil
-    Alors le plan de 243099464 octets accepte la limite exacte et refuse un octet de moins
-    Et il découpe la tête de sortie en lots compatibles avec les limites de stockage et de dispatch
+    Alors le plan de 360846312 octets accepte la limite exacte et refuse un octet de moins
+    Et il vérifie que la table de sortie tient dans une liaison et accepte la grille de calcul
     Et il refuse un appareil qui ne peut pas projeter une matrice de bloc entière
