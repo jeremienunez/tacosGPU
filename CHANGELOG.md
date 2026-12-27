@@ -8,6 +8,29 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 full S12 scores on both Linux architectures
+
+- [#35](https://github.com/jeremienunez/tacosGPU/pull/35) passed all 14 jobs
+  at `83a947c`. Both [Bonsai runners](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
+  agreed on all 57 first choices and the same maximum absolute error of
+  5.722046e-6 against the F32 oracle. [S14](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248)
+  passed on Linux x86-64, native ARM64 and WASI.
+- The [validation record](icm/runs/s2-logits/03-validation.md#native-linux-checks)
+  distinguishes the complete local llama.cpp comparison from the samples
+  in CI. The [next task](icm/runs/s2-logits/04-delivery.md) is A01 on
+  a physical 4 GB ARM64 device.
+
+## 2026-12-27 — TG-006 full S12 scores on Linux x86-64
+
+- After [#34](https://github.com/jeremienunez/tacosGPU/pull/34), [S13 and S14](features/generation.feature)
+  check every S12 score against an independent scalar F32 calculation.
+  The [measurements](docs/LOGITS.md) cover 8,645,133 scores, 57 matching
+  winners and all ten decisions. The largest absolute engine error was
+  5.722046e-6 against the oracle and 0.20603514 against llama.cpp.
+- [Local validation](icm/runs/s2-logits/03-validation.md) includes the
+  rebuilt llama.cpp records, WASI and ARM64 cross-builds. The next step
+  is native ARM64 validation in model CI. A01 remains separate.
+
 ## 2026-12-27 — TG-006 project page and MVP roadmap
 
 - The [README](README.md) shows how to reproduce L03 after [#33](https://github.com/jeremienunez/tacosGPU/pull/33).

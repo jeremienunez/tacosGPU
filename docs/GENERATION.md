@@ -70,8 +70,9 @@ It does not measure peak RSS. S11 counts requests in the core only.
   gain that overflows at scoring and an allocation counter with a control.
 - S12 reads the two [llama.cpp continuations](../fixtures/bonsai-1.7b/reference_outputs.tsv)
   as expectations. A list reaches its eight-token quota. A chat emits
-  `Blue` then ends at the exact cache boundary. Agreement concerns these
-  token IDs. It does not set a logit tolerance for TG-006.
+  `Blue` then ends at the exact cache boundary.
+- [S13 and S14](LOGITS.md) replay the S12 IDs, check every score against
+  a separate F32 calculation and exercise the comparison on invalid rows.
 
 Run from the root, with the [pinned GGUF](MODEL.md) outside the tree.
 
