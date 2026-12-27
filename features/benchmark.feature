@@ -46,3 +46,15 @@ Fonctionnalité: Mesures de génération du modèle Bonsai figé
     Quand je compare le noyau scalaire et le panneau de quatre lignes en alternance
     Alors chaque noyau reproduit tous les mots de l'état et des lignes KV de production
     Et le profil contient trois échauffements et cinq mesures par noyau
+
+  @implemented @bdd_gb08_threads
+  Scénario: Contrôler le nombre de threads avant le chargement du modèle
+    Quand je lance le processus de mesure avec un nombre de threads hors limites ou absent après l'option
+    Alors le programme refuse la demande avant le chargement et ne produit aucun relevé
+
+  @implemented @bdd_gb09_engine
+  Scénario: Mesurer le chemin natif réellement exécuté par Bonsai
+    Étant donné les huit identifiants de l'entrée « code » et le modèle vérifié
+    Quand je demande trois tokens avec un thread puis quatre threads
+    Alors les deux flux et arrêts correspondent à la référence
+    Et les compteurs indiquent les projections des 28 blocs, la tête, les threads et les jointures
