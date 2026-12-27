@@ -223,3 +223,130 @@ record of the block for its first token.
   `session_reference.py`, which has 129 since.
 - **Clippy**: the version of the CI is installed beside the local one; nothing pins it,
   and a newer one may ask for more.
+
+## Review of pull request 27, `447316b` to `ca2bf60`
+
+The owner reviewed [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) at `e0be4d8`: one fault of the second
+priority, in the length of the row of a cache, and two optional remarks of the third.
+The correction is on `correction/tg-005-session/pr-27`, cut from the feature branch at
+that commit and proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into the feature branch.
+
+The fault is in the Rust core: what the changes touch ran more widely than for remarks
+of the third priority, once. The 35 local commands and the series of deliberate faults
+above were not run again, S08 was not run locally, and the tests alone were not pushed
+apart to see them fail on the runners: their failures are local.
+
+### Before the correction
+
+On `e0be4d8`:
+
+- where a count is 32 bits, `cache_len` gives a length for the pinned model up to a
+  context of 18,724 tokens, 4,294,836,224 bytes. A row is at most `isize::MAX` bytes
+  long, 2,147,483,647 there: the 9,362 contexts from 9,363 to 18,724 have a length and
+  no row. S03 held the limit of the count, not the one of a row;
+- `advance` takes a token in a cache of four tokens, with weights trained for two;
+- the two lists of the workflow of the real model hold neither
+  `scripts/operator_float32.py` nor `scripts/operator_oracle.py`, which the scripts of
+  the two records of BitGPU import themselves.
+
+The tests of `447316b` and `964cdc2`, before any correction, with Rust 1.95.0:
+
+| Test | Answer |
+|---|---|
+| S03 as `wasm32-wasip1` under Node.js | fails at the context 9,363: `left: Ok(536911872)`, `right: Err(SizeOverflow)` |
+| S03 natively, on x86-64 | passes: on 64 bits no context of the two models reaches the limit |
+| S05 natively | fails: `a cache of four tokens`, `left: Ok(())`, `right: Err(InvalidLength)` |
+| `test_workflow_paths.py`, Python 3.9.25 and 3.12.16 | 4 problems: each of the two modules is in the paths of neither event |
+
+### After the correction
+
+On the tree of `b5a43de`, on two cores at the lowest priority, once:
+
+| Command | Result |
+|---|---|
+| `cargo fmt --all --check` | clean |
+| Clippy with `-D warnings`, 1.95.0 and 1.100.1, with each table of the classes | clean |
+| `cargo test --workspace --locked --offline`, Rust 1.95.0 | 89 passed, 8 ignored |
+| the same with Rust 1.81.0 | 89 passed, 8 ignored |
+| the core with the tiny table, Rust 1.95.0 and 1.81.0 | 86 passed, 8 ignored |
+| `cargo check` of the core for `wasm32-unknown-unknown` | clean |
+| the core as `wasm32-wasip1` under Node.js 26.15.1, with each table | 86 passed, 8 ignored |
+| `check_bdd.py`, `check_icm.py`, `check_layout.py`, Python 3.9.25 and 3.12.16 | pass: 86 mapped tests, 12 planned; 162 code files within 200 lines |
+| `test_workflow_paths.py`, both Pythons | 39 paths in each list, 83 altered workflows refused |
+| `model_session.py --check`, both Pythons | 27 lines identical; 141 s and 97 s |
+| `test_model_session.py`, both Pythons | passes: 29 altered records refused; 171 s and 119 s |
+
+`ca2bf60` then changes one comment of the core. On it: the format, Clippy of both
+versions on every target, and the tests of the session and of the memory plan.
+
+Not run locally: S08 on the pinned file, and the other script checks of the core
+workflow. Both are left to the runners.
+
+Faults, each made once and alone in a copy of the tree with its own build folder, by a
+program that is not in the repository; the tests of the session ran natively and as
+WASM32 for each:
+
+| Fault | Native | WASM32 |
+|---|---|---|
+| in `cache_len`: the control removed | green | S03 fails |
+| the bytes held against `usize::MAX` | green | S03 fails |
+| the values held against `isize::MAX`, not the bytes | green | S03 fails |
+| another refusal than `SizeOverflow` | green | S03 fails |
+| half the limit | green | S03 fails |
+| the last context that has a row, 9,362, refused | green | S03 fails |
+| the first context without a row, 9,363, taken | green | S03 fails |
+| in `advance`: the control of the context removed | S05 fails | S05 fails |
+| the trained context itself refused | S05 fails | S05 fails |
+| the tokens held compared, not the context | S05 fails | S05 fails |
+| one token more than trained taken | S05 fails | S05 fails |
+| looked for after the full cache | S05 fails | S05 fails |
+| looked for after the token | S05 fails | S05 fails |
+| said as a full cache | S05 fails | S05 fails |
+
+14 faults, each caught. Not in the list: `>=` for `>` against `isize::MAX`. It changes
+nothing by construction, because the bytes of a cache are a multiple of four and that
+limit is odd.
+
+### On the runners
+
+[52026948801](https://github.com/jeremienunez/tacosGPU/actions/runs/52026948801) and [52026973571](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973571) passed on `ca2bf60` with their six jobs: S02
+to S07, with the new cases of S03 and S05, on x86-64, on native ARM64, as WASM32 under
+Node.js and with Rust 1.81, with each table of the classes of characters. Each job
+prints 175 tests passed and 16 ignored for the two tables, the WASM32 one 172 and 16;
+S03 and S05 are printed `ok` twice in each. The cases of S03 where a count is 32 bits
+ran in the `wasm-test` job. The test of the paths passes on both Linux runners: 39
+paths in each list, 83 altered workflows refused.
+
+[52026973564](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973564), the workflow of the real model, ran because the pull request changes its
+own file and the folder of the cache. On native ARM64 it passed at once. On x86-64 the
+step that fetches the files of BitGPU failed at the first attempt: the server that
+holds them answered 503 to the request for the first file and to its three retries, in
+seven seconds, while the ARM64 job was passing the same step. The job was run again
+once and passed. On both runners the two records of BitGPU are rebuilt line for line,
+17 and 16 lines, and S08 fails without the file and passes with it, in 14.74 s on
+x86-64 and 24.10 s on ARM64, with the largest distances of before, digit for digit:
+2.861023e-5 for a score and 4.8828125e-4 for a size. G01, M08, R05, V04, B07 and D08
+pass there too.
+
+The commit of the records after `ca2bf60` changes no code, test, workflow or fixture:
+the records of this run, the TODO, the changelog and the BDD matrix. It carries
+`[skip ci]`: the checks ran on the tree that it leaves unchanged.
+
+### Limits of this correction
+
+- **The control of the row is held as WASM32 alone.** On a 64-bit machine no context of
+  the small model or of the pinned one comes near `isize::MAX` bytes: the seven faults
+  in it pass every native run. One job of the core workflow, `wasm-test`, holds it.
+- **The cache against the trained context is held on the small model**, said to be
+  trained for two tokens by a file made for the test.
+- **Nothing of the 44 faults in the Rust code and of the 32 in the scripts was run
+  again.** The faults above are those of the lines that the correction adds.
+- **Three other lengths, in slices that are merged, are held against `usize` alone**,
+  as `cache_len` was: `block_working_len`, `Tokenizer::working_len` and
+  `Q1Matrix::byte_len`. B05 and D07 hold that limit as the largest length given. On 32
+  bits the working row of a block has no row from 536,848,128 visible tokens on, and the
+  one of a text from a piece of 76,695,845 bytes on: no file known comes near. They are
+  not changed here, and are left to the owner.
+- **18 files are still in neither list of the workflow of the real model**: 16 Python
+  modules that its scripts import in chain, and two support files that its Rust tests
+  take in, `tests/support/operator_fixture.rs` and `tests/support/position_fixture.rs`.

@@ -28,7 +28,8 @@ Fonctionnalité: Les tokens d'un texte à travers tous les blocs
     Alors le petit modèle en demande 512 valeurs par token, comme le script Python
     Et le modèle figé en demande 57 344 par token, soit 29 360 128 au contexte 512 : quatre fois ce compte donne les 117 440 512 octets du plan mémoire
     Et au contexte 512, les autres rangées d'un texte du modèle figé font 8 192 octets pour l'état, 93 184 pour la rangée de travail et 606 676 pour les scores
-    Et à chaque contexte essayé, quatre fois le compte est le chiffre du plan mémoire en valeurs de 32 bits, ou les deux refusent ; un compte que la machine ne peut pas tenir est refusé, face à une arithmétique exacte
+    Et à chaque contexte essayé, face à une arithmétique exacte : quatre fois le compte est le chiffre du plan mémoire en valeurs de 32 bits tant qu'une rangée peut tenir ces octets ; au-delà le compte est refusé, même là où le plan sait encore compter les octets
+    Et une rangée tient au plus la moitié de ce que la machine adresse : là où un compte fait 32 bits, 2 147 483 647 octets, et le modèle figé est pris jusqu'au contexte 9 362 et refusé à partir de 9 363, soit 9 362 contextes pris sur ses 32 768 ; sur 64 bits, tous sont pris
     Et un contexte de zéro ou plus long que le contexte d'entraînement est refusé, avec le contexte demandé
     Et une rangée de cette longueur donne un cache vide de ce contexte
     Et une rangée vide, d'une valeur de moins ou de plus qu'un nombre entier de tokens, ou plus longue que le contexte d'entraînement est refusée
@@ -51,6 +52,7 @@ Fonctionnalité: Les tokens d'un texte à travers tous les blocs
     Alors le token est refusé, et rien n'est écrit
     Et une longueur fautive passe avant un token hors du vocabulaire
     Et un cache d'un modèle qui n'a pas le même nombre de blocs, ou pas des clés de la même longueur, est refusé même quand sa rangée a une longueur que le petit modèle accepte
+    Et un cache coupé pour un modèle des mêmes tailles, mais d'un contexte plus long que celui pour lequel ces poids ont été entraînés, est refusé pour sa longueur, plein ou non, et rien n'est écrit ; un cache de leur contexte d'entraînement est pris
     Et un token hors du vocabulaire est refusé, et rien n'est écrit
     Et avec des poids faits pour qu'un résultat sorte des 32 bits dans le second bloc, le token est refusé alors que le premier bloc a déjà écrit sa clé et sa valeur, celles du relevé
     Et le cache tient toujours le même token, avec les mêmes mots

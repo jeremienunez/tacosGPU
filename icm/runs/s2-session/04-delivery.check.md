@@ -16,3 +16,19 @@ Delivery review, 2026-12-26, on the commit that adds this record, on top of `e00
   [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27), not merged.
 - The changelog has a new entry on top with the evidence, the decisions left to the
   owner, the limits and one next action.
+
+Correction of pull request 27 (#27), 2026-12-26, on the commit that adds this
+paragraph, on top of `ca2bf60`.
+
+- The status documents say what the [validation record](03-validation.md#review-of-pull-request-27-447316b-to-ca2bf60) shows and no more. The
+  page of the cache gives the longest row and the contexts of the pinned model that
+  have one where a count is 32 bits; S03 holds each figure.
+- The commit changes no code, test, workflow or fixture: the evidence is the one of
+  `ca2bf60`. It carries `[skip ci]`.
+- `python3 scripts/check_icm.py`, `python3 scripts/check_bdd.py`,
+  `python3 scripts/check_layout.py` and `git diff --check` pass.
+- What is shipped is named: branch `correction/tg-005-session/pr-27`, published,
+  proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28) into `feature/tg-005-session`, not merged.
+- The changelog has a new entry on top, the TODO a line for the review, the BDD matrix
+  the new cases of S03 and S05 with their run, and the active item names the
+  correction.

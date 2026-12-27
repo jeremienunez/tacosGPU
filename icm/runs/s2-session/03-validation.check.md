@@ -39,3 +39,20 @@ was run again locally; S08 ran once locally, before the commits of the code, and
 not run again there; equal largest distances on two architectures do not show equal
 scores; three refusals are reached by no test; the times are one run each on shared
 machines. The [limits](03-validation.md#limits-of-this-evidence) name what these runs do not show.
+
+Review of pull request 27 (#27), 2026-12-26, on the commit that adds this paragraph, on
+top of `ca2bf60`.
+
+- The [section of the record](03-validation.md#review-of-pull-request-27-447316b-to-ca2bf60) says what ran and what did not: the commands
+  that the changes touch, once, more widely than for remarks of the third priority
+  because the fault is in the core; not the 35 commands nor the faults of the slice,
+  and not S08 locally. The failures before the correction are local.
+- S02 to S07 pass on x86-64, native ARM64, WASM32 and Rust 1.81 in [52026948801](https://github.com/jeremienunez/tacosGPU/actions/runs/52026948801) and
+  [52026973571](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973571), and S08 on the real file on both architectures in [52026973564](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973564), all on
+  `ca2bf60`. The x86-64 job of the last one passed at its second attempt: the first
+  stopped on a 503 answer of the server that holds the files of BitGPU.
+- The control of the row is held where a count is 32 bits, by the `wasm-test` job
+  alone: the record says so, and the seven faults in it pass natively.
+- No figure is stated that no command printed or that S03 does not hold: 9,362 and
+  9,363 tokens, 536,854,528 and 536,911,872 values, 39 paths, 83 altered workflows, 14
+  faults.
