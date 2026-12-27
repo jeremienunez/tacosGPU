@@ -49,6 +49,7 @@ jobs:
       - run: python3 scripts/tests/test_model_session.py
       - run: python3 scripts/tests/test_session_reference.py
       - run: python3 scripts/tests/test_workflow_paths.py
+      - run: python3 scripts/tests/test_model_text_commands.py
       - run: python3 scripts/tokenizer_table.py --check
       - run: python3 scripts/tests/test_tokenizer_table.py
       - run: python3 scripts/tests/test_reference_classes.py
