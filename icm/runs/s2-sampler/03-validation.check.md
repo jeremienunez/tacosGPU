@@ -1,5 +1,9 @@
-fail: native ARM64 execution has not yet been verified for this patch
-The local x86-64, WASI, release and cross-target checks are recorded in
-03-validation.md. Run the core and pinned model jobs on native ARM64
-for the candidate commit before opening delivery. The passing checks of
-9feb411 cover only the earlier text slice.
+pass
+
+The [validation record](03-validation.md) retains the initial gap in ARM64
+evidence and the subsequent native results for #31 and #32. Core checks
+passed on x86-64, ARM64 and WASI. The pinned X10 and S12 runs passed on
+both Linux architectures. The command check also rejects partial runs.
+The x86-64 download failure on `4d84bde` is recorded separately.
+Only a complete run on the latest head qualifies for integration.
+A01 on a 4 GB ARM64 device remains open.

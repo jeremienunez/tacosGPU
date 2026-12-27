@@ -1,7 +1,8 @@
 # TG-005 · One greedy decision per call
 
-The [scope](01-scope.md) covers a scalar baseline. All changes are in a
-local draft against 9feb411, with no published commit.
+The [scope](01-scope.md) covers a scalar baseline. The draft against
+`9feb411` became [#31](https://github.com/jeremienunez/tacosGPU/pull/31)
+at [2d11072](https://github.com/jeremienunez/tacosGPU/commit/2d1107251d50aa88bc25a63aed4c02c35ac6372b).
 
 - [Greedy](../../../crates/tacosgpu-core/src/session/greedy.rs) borrows
   the validated weights, a private state and a private cache. One working
@@ -27,3 +28,11 @@ Checks before validation: `python3 scripts/check_bdd.py`,
 `python3 scripts/tests/test_workflow_paths.py` and `git diff --check`.
 For execution use the [validation contract](../../03_validation/CONTEXT.md)
 and [generation commands](../../../docs/GENERATION.md).
+
+## Follow-up to #31
+
+[#32](https://github.com/jeremienunez/tacosGPU/pull/32) targets the sampler
+branch. The [command check](../../../scripts/tests/test_model_text_commands.py)
+checks four examples and the model workflow. Each joint invocation runs
+both ignored tests on one thread. The two missing-file probes still run
+separately. This correction leaves Rust behavior and fixtures unchanged.

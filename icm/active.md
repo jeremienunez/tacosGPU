@@ -3,9 +3,10 @@
 run_id: s2-sampler
 
 - Task: TG-005 / S2, seventh slice. Greedy choice and alternating generation.
-- [Scope](runs/s2-sampler/01-scope.md). Proposed branch `feature/tg-005-sampler` into `main`.
+- [Scope](runs/s2-sampler/01-scope.md). [#31](https://github.com/jeremienunez/tacosGPU/pull/31) from `feature/tg-005-sampler` into `main`.
 - [Implementation](runs/s2-sampler/02-implementation.md) and [validation](runs/s2-sampler/03-validation.md).
-- Current gate [03](runs/s2-sampler/03-validation.check.md) needs native ARM64 execution.
+- [Native checks](runs/s2-sampler/03-validation.check.md) passed. [#32](https://github.com/jeremienunez/tacosGPU/pull/32) targets the sampler branch.
+- [Delivery](runs/s2-sampler/04-delivery.md) for review. Next task after integration is the TG-006 CLI.
 - Previous item: [s2-text](runs/s2-text/04-delivery.md), merged into `main`
   at `9feb411` through [#29](https://github.com/jeremienunez/tacosGPU/pull/29)
   with [#30](https://github.com/jeremienunez/tacosGPU/pull/30) at `9f2b345`.

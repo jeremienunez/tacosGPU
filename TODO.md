@@ -441,8 +441,11 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   `9feb411`. The [core](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396046),
   [model](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396132) and
   [reference](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396108) jobs passed there.
-- [ ] [Greedy generation](docs/GENERATION.md) and alternating sessions (S01, S09–S12).
-  Verify this change on native ARM64 and record its checks in [s2-sampler](icm/runs/s2-sampler/).
+- [x] [Greedy generation](docs/GENERATION.md) and alternating sessions (S01, S09–S12).
+  [#31](https://github.com/jeremienunez/tacosGPU/pull/31) at `2d11072` and [#32](https://github.com/jeremienunez/tacosGPU/pull/32)
+  at `09e09d4` passed the core and pinned-model checks on x86-64 and native ARM64.
+  S01 and S09–S11 also passed on WASI. The serial command keeps the two model
+  tests from loading the file concurrently. See [evidence](icm/runs/s2-sampler/03-validation.md).
 
 ### After TG-005
 

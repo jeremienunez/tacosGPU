@@ -6,11 +6,12 @@
 //! fixtures/bonsai-1.7b/reference_outputs.tsv the tokens of the prompt
 //! `chat-with-system` and the answer that the reference run gave to it. The
 //! test is ignored by default, as G01, M08, R05, V04, B07, D08 and S08 are.
-//! Fetch the file with scripts/fetch_pinned_model.sh, then run:
+//! S12 checks the greedy loop. Run the tests in sequence so that only one
+//! copy of the model is live. Fetch it with scripts/fetch_pinned_model.sh, then run:
 //!
 //! ```sh
 //! TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
-//!   cargo test --release -p tacosgpu-core --test model_text -- --ignored --nocapture
+//!   cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
 //! ```
 #[path = "support/conversation_record.rs"]
 #[allow(dead_code, unused_imports)]

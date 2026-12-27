@@ -82,6 +82,7 @@ TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
 ```
 
-See the [run](../icm/runs/s2-sampler/). CPU scalar reference only.
-Native ARM64, device memory admission, the CLI, concurrency, randomized
+The [scalar CPU checks](../icm/runs/s2-sampler/03-validation.md) passed
+on Linux x86-64 and native ARM64. WASI ran the small-model checks.
+Device memory admission, the CLI, concurrent scheduling, randomized
 sampling, browser execution and throughput remain separate validations.

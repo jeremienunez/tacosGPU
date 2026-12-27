@@ -302,10 +302,12 @@ the same scenarios, the standard one by default.
 
 Scenario X10 reads the pinned file. It is ignored by default, fails when asked to run
 without the file, and runs in the workflow of the real model on x86-64 and on ARM64.
+The command also runs [S12](GENERATION.md). Each test loads the 248 MB file.
+Use one test thread so that the first copy is released before the second loads.
 
 ```sh
 TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
-  cargo test --release -p tacosgpu-core --test model_text -- --ignored --nocapture
+  cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
 ```
 
 It finds that the template of the file is recognised; that 27 conversations of the record
