@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 weighted roadmap ETA
+
+- [#36](https://github.com/jeremienunez/tacosGPU/pull/36) tracks
+  [weighted progress toward S6](docs/ROADMAP_STATUS.md). The initial
+  75/138 points became 83/138 after [#35](https://github.com/jeremienunez/tacosGPU/pull/35)
+  completed the F32 oracle and llama.cpp comparison. A01 remains open.
+- PRs verify the graphics. Only the workflow on `main` publishes them
+  to `automation/roadmap-status`. The ETA awaits sufficient history.
+- [Validation](icm/runs/s2-roadmap-eta/03-validation.md) covers the Python
+  and Git tests. Next, check CI on the combined branch.
+
 ## 2026-12-27 — TG-006 full S12 scores on both Linux architectures
 
 - [#35](https://github.com/jeremienunez/tacosGPU/pull/35) passed all 14 jobs

@@ -1,9 +1,12 @@
 # Active work item
 
-run_id: s2-logits
+run_id: s2-roadmap-eta
 
-- TG-006 / S2 · [Full S12 logits](runs/s2-logits/04-delivery.md) in
-  [#35](https://github.com/jeremienunez/tacosGPU/pull/35) on `feature/tg-006-logits`.
+- TG-006 / S2 · [Weighted roadmap ETA](runs/s2-roadmap-eta/03-validation.md)
+  in [#36](https://github.com/jeremienunez/tacosGPU/pull/36) on
+  `feature/tg-006-roadmap-eta`. Verify the combined branch in CI.
+- TG-006 / S2 · [Full S12 logits](runs/s2-logits/04-delivery.md) reached
+  `main` through [#35](https://github.com/jeremienunez/tacosGPU/pull/35) at `0664a46`.
   [S13 and S14](runs/s2-logits/03-validation.md#native-linux-checks)
   passed at `83a947c` on Linux x86-64 and native ARM64. Next, run
   [A01](../features/roadmap.feature) on a physical 4 GB ARM64 device.
@@ -62,4 +65,4 @@ run_id: s2-logits
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next unpassed stage: run `python3 scripts/check_icm.py` from repository root.
+Next unpassed stage: validate the roadmap PR in CI, then resume S12 independent F32 comparison.

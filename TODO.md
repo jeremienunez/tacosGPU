@@ -7,11 +7,14 @@ Completed boxes mean evidence exists, not that the whole sprint is delivered.
 
 ## Current work
 
+The [weighted MVP status](docs/ROADMAP_STATUS.md) uses the marked checklist items below.
+Tags are invisible in GitHub Markdown; keep them when checking or editing a tracked item.
+
 <p align="center">
   <a href="#web-mvp">
     <picture>
-      <source media="(max-width: 600px)" srcset="docs/assets/readme/progress-mobile.svg">
-      <img src="docs/assets/readme/progress.svg" alt="Now in S2 on CPU generation. The web MVP is targeted for S6 after ARM, WASM and WebGPU validation. View the roadmap." width="100%">
+      <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/jeremienunez/tacosGPU/automation/roadmap-status/docs/assets/readme/progress-mobile.svg">
+      <img src="https://raw.githubusercontent.com/jeremienunez/tacosGPU/automation/roadmap-status/docs/assets/readme/progress.svg" alt="Weighted progress and estimated time to the S6 web MVP. View the roadmap." width="100%">
     </picture>
   </a>
 </p>
@@ -35,12 +38,12 @@ passed on [Linux x86-64 and native ARM64](icm/runs/s2-logits/03-validation.md#na
 
 ## Done — foundation (development baseline, not a release)
 
-- [x] Bootstrap a dependency-free Rust workspace and BDD registry.
-- [x] Synthetic binary/ternary GEMV, scalar reference and portable bit-plane kernel.
-- [x] Checked memory ledger, deterministic tests and independent Python oracle.
+- [x] <!-- eta:S0/workspace:2 --> Bootstrap a dependency-free Rust workspace and BDD registry.
+- [x] <!-- eta:S0/kernels:3 --> Synthetic binary/ternary GEMV, scalar reference and portable bit-plane kernel.
+- [x] <!-- eta:S0/memory-ledger:2 --> Checked memory ledger, deterministic tests and independent Python oracle.
 - [x] Borrowed GGML Q1_0 tensor-payload decoder and reference F32 projection.
-- [x] Linux x86-64/ARM64 Rust tests and small release-mode benchmark smoke tests.
-- [x] WASM32 core compilation check (not execution).
+- [x] <!-- eta:S0/ci:2 --> Linux x86-64/ARM64 Rust tests and small release-mode benchmark smoke tests.
+- [x] <!-- eta:S0/wasm-compile:1 --> WASM32 core compilation check (not execution).
 - [x] Agent context map, ICM gates and initial work item.
 - [x] [Edge study](research/edge/RESULTS.fr.md) for TG-008/009/010/015 with
   hosted CPU/Chrome microbenchmarks, numerical stress tests and real-weight probes.
@@ -56,11 +59,11 @@ commit `5c45f09`. Documentation gates and later code require their own evidence.
 [Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G02–G10; [reader contract](docs/GGUF.md).
 Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI run 51441475451](https://github.com/jeremienunez/tacosGPU/actions/runs/51441475451).
 
-- [x] Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
-- [x] Read metadata and tensor directory with checked limits, offsets and alignment.
-- [x] Reject truncation, invalid UTF-8, duplicate names/keys, overlapping ranges,
+- [x] <!-- eta:S1/gguf-directory:3 --> Define a bounded, borrowed little-endian GGUF v3 reader and stable errors.
+- [x] <!-- eta:S1/gguf-bounds:2 --> Read metadata and tensor directory with checked limits, offsets and alignment.
+- [x] <!-- eta:S1/gguf-adversarial:2 --> Reject truncation, invalid UTF-8, duplicate names/keys, overlapping ranges,
   invalid dimensions, unsupported types and arithmetic overflow.
-- [x] Select an actual Q1_0 tensor payload and pass it to the existing Q1Matrix;
+- [x] <!-- eta:S1/q1-payload:3 --> Select an actual Q1_0 tensor payload and pass it to the existing Q1Matrix;
   support the reference path's required F32/F16 tensors without conflating formats.
 - [x] Add synthetic valid/adversarial BDD fixtures and independent expectations;
   preserve G01 as planned until a pinned real model is loaded.
@@ -86,17 +89,17 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 [Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
 [Scope of the second slice](icm/runs/s0-reference-run/01-scope.md): run of the reference runtime, tokens and logits.
 [Scope of the third slice](icm/runs/s0-memory-accounting/01-scope.md): the bytes that the model file fixes, counted from its directory.
-- [ ] Owner selects project license; document compatible third-party licenses.
-- [x] Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
-- [x] Pin the official tokenizer and chat template by revision, size and SHA-256, and the
+- [ ] <!-- eta:S0/license:1 --> Owner selects project license; document compatible third-party licenses.
+- [x] <!-- eta:S0/pinned-model:2 --> Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
+- [x] <!-- eta:S0/tokenizer-pin:2 --> Pin the official tokenizer and chat template by revision, size and SHA-256, and the
   reference reader (`gguf-py` of llama.cpp) by revision: [model page](docs/MODEL.md),
   enforced by [fetch_pinned_model.sh](scripts/fetch_pinned_model.sh).
-- [x] Build and run the reference runtime on the pinned files for end-to-end testing.
+- [x] <!-- eta:S0/reference-runtime:3 --> Build and run the reference runtime on the pinned files for end-to-end testing.
   llama.cpp at the pinned revision is built from its source and run on the pinned model on
   x86-64 and native ARM64 by its own workflow: [reference page](docs/REFERENCE.md),
   [run 51483346636](https://github.com/jeremienunez/tacosGPU/actions/runs/51483346636), [record](icm/runs/s0-reference-run/03-validation.md).
   Merged into `main` as `e032301` through [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7).
-- [x] Define reproducible prompts and record reference tokens and logits:
+- [x] <!-- eta:S0/reference-records:3 --> Define reproducible prompts and record reference tokens and logits:
   [20 prompts](fixtures/bonsai-1.7b/prompts.json) and [what the runtime computes on them](fixtures/bonsai-1.7b/README.md),
   reproduced line for line on x86-64 and within a measured tolerance on ARM64. Same pull request.
 - [x] Owner's review of pull request 7: a row with a NaN or an infinity is refused before
@@ -112,7 +115,7 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   passed on x86-64 and native ARM64. The owner then merged
   [pull request 7](https://github.com/jeremienunez/tacosGPU/pull/7) into `main` as `e032301`; CI on `main` green
   ([51605669397](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669397), [51605669483](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669483), [51605669358](https://github.com/jeremienunez/tacosGPU/actions/runs/51605669358)).
-- [x] Model memory accounting: weights, scales, stored tokenizer, one row of logits and
+- [x] <!-- eta:S0/model-memory:2 --> Model memory accounting: weights, scales, stored tokenizer, one row of logits and
   KV cache counted from the directory of the file, for a chosen context, and fed to the
   ledger. [Memory page](docs/MEMORY.md), BDD M04–M08. On the pinned file the crate and an
   independent Python computation agree on x86-64 and native ARM64:
@@ -127,11 +130,11 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   runs [51628658627](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658627) and [51628658699](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658699) passed on x86-64 and native ARM64,
   WASM32 included. The owner then merged [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10) into `main` as `51a2846`;
   CI on `main` green ([51629066498](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066498), [51629066510](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066510)).
-- [ ] Owner: decide whether the KV cache counts in the 25 % working overhead of NFR-03.
+- [ ] <!-- eta:S0/kv-decision:1 --> Owner: decide whether the KV cache counts in the 25 % working overhead of NFR-03.
   At context 512 it is alone 48.5 % of the tensor bytes in 32-bit values and 24.2 % in
   16-bit values ([arithmetic](docs/MEMORY.md)).
-- [ ] Target-device metadata. Needs the owner's devices.
-- [ ] Record real ARM and BitGPU browser baseline on identical model, quality and workload.
+- [ ] <!-- eta:S0/device-metadata:1 --> Target-device metadata. Needs the owner's devices.
+- [ ] <!-- eta:S0/device-baseline:3 --> Record real ARM and BitGPU browser baseline on identical model, quality and workload.
 - [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.
   The [G01 test](crates/tacosgpu-core/tests/model.rs) reads the whole file and agrees with the
   [reference manifest](fixtures/bonsai-1.7b/README.md) on x86-64 and native ARM64:
@@ -178,7 +181,7 @@ Evidence: [validation record](icm/runs/s2-row-operators/03-validation.md) and CI
 Merged into `main` as `f041b0b` through [pull request 14](https://github.com/jeremienunez/tacosGPU/pull/14), with its correction [pull request 15](https://github.com/jeremienunez/tacosGPU/pull/15);
 CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actions/runs/51662075689)).
 
-- [x] First slice: RMS normalization, gated activation (SwiGLU), softmax and residual
+- [x] <!-- eta:S2/row-operators:3 --> First slice: RMS normalization, gated activation (SwiGLU), softmax and residual
   addition, in place, with typed refusals, and a square root and an exponential that need
   no standard library. The expected 32-bit words come from a Python oracle that shares no
   code with the crate and checks each word against exact arithmetic; the same words are
@@ -199,7 +202,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] Correction merged into the feature branch as `b0b496e` on the owner's word; the
   validations of pull request 14 passed again there ([51659782524](https://github.com/jeremienunez/tacosGPU/actions/runs/51659782524), [51659791342](https://github.com/jeremienunez/tacosGPU/actions/runs/51659791342), and a
   full local run); the owner then merged the feature into `main` as `f041b0b`.
-- [x] Second slice: embedding lookup and rotary positions (RoPE) with the extended
+- [x] <!-- eta:S2/positions:3 --> Second slice: embedding lookup and rotary positions (RoPE) with the extended
   positions (YaRN) of the pinned model, and a logarithm, a sine and a cosine that need no
   standard library. BDD P01–P07; [positions page](docs/POSITIONS.md);
   [scope](icm/runs/s2-embedding-rope/01-scope.md). The expected 32-bit words come from a second Python
@@ -221,7 +224,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   validations of pull request 16 passed again there ([51773725607](https://github.com/jeremienunez/tacosGPU/actions/runs/51773725607), [51773730204](https://github.com/jeremienunez/tacosGPU/actions/runs/51773730204), and a
   full local run); the owner then merged the feature into `main` as `a8f4606`, CI green
   there ([51775021335](https://github.com/jeremienunez/tacosGPU/actions/runs/51775021335)).
-- [x] Third slice: grouped-query attention (GQA): the shape of the heads and the scale
+- [x] <!-- eta:S2/attention:5 --> Third slice: grouped-query attention (GQA): the shape of the heads and the scale
   of the scores, the shares of one head, and the attention of one token over the tokens
   that it sees, with 16 heads of queries on 8 heads of keys and values as the pinned
   model has. BDD C01–C06; [attention page](docs/ATTENTION.md);
@@ -250,7 +253,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 
 ### TG-005 · Model and session
 
-- [x] First slice: the configuration of a model, read from the directory of its file
+- [x] <!-- eta:S2/configuration:3 --> First slice: the configuration of a model, read from the directory of its file
   before any weight: its figures, the plan of its attention and of its positions, and
   the 13 sorts of tensors that a block needs, each stored as the engine reads it. Every
   key is required; a key of the `qwen3.` or `prism.` family or a tensor that the engine
@@ -288,7 +291,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   validations of pull request 20 passed again there ([51851862853](https://github.com/jeremienunez/tacosGPU/actions/runs/51851862853), [51851866793](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866793), on the real
   file [51851866789](https://github.com/jeremienunez/tacosGPU/actions/runs/51851866789), and a full local run); the owner then merged the feature into `main`
   as `0ca192e`, CI green there ([51859772440](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772440), [51859772486](https://github.com/jeremienunez/tacosGPU/actions/runs/51859772486)).
-- [x] Second slice: the weights of the file, as the views of its tables and gains that the
+- [x] <!-- eta:S2/weights:3 --> Second slice: the weights of the file, as the views of its tables and gains that the
   operators read. Nothing is copied. Every payload must be whole, then every scale and
   every gain a finite number, checked once at reading; a file that fails gives no weight
   and the refusal names the tensor. BDD V01–V04; [weights page](docs/WEIGHTS.md);
@@ -324,7 +327,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   validations of pull request 22 passed again there ([51943614020](https://github.com/jeremienunez/tacosGPU/actions/runs/51943614020), [51943617604](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617604), on the real
   file [51943617578](https://github.com/jeremienunez/tacosGPU/actions/runs/51943617578), and a full local run); the owner then merged the feature into `main`
   as `3a43ec7`, CI green there ([51947846318](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846318), [51947846316](https://github.com/jeremienunez/tacosGPU/actions/runs/51947846316)).
-- [x] Third slice: one token through one block, with these weights, and the scores of the
+- [x] <!-- eta:S2/block:5 --> Third slice: one token through one block, with these weights, and the scores of the
   output. The product of a table by a row adds its 32-bit products in a 64-bit sum that
   is rounded once, as the attention does. A block takes its figures from its weights;
   the caller owns every row, and one working row, counted by the configuration, serves
@@ -359,7 +362,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   checks of pull request 24 passed again there ([51976394092](https://github.com/jeremienunez/tacosGPU/actions/runs/51976394092), [51976401443](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401443), on the real
   file [51976401442](https://github.com/jeremienunez/tacosGPU/actions/runs/51976401442)), read and not replayed locally; the owner then merged the feature into
   `main` as `c08c1ad`, CI green there ([51976900479](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900479), [51976900473](https://github.com/jeremienunez/tacosGPU/actions/runs/51976900473)).
-- [x] Fourth slice: the tokenizer of a model file, from a text to its tokens and from a
+- [x] <!-- eta:S2/tokenizer:5 --> Fourth slice: the tokenizer of a model file, from a text to its tokens and from a
   token back to its bytes. The lists stay in the file, the caller lends every row, and
   nothing is allocated. The markers of a text are read in one of three ways, with none
   for what a person typed. The cut into pieces reads the class of a character in one of
@@ -383,7 +386,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] Merged by the owner into `main` as `fbc3634` on 2026-12-26, without a remark. CI
   green there: [52010905648](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905648), six jobs; on the real file [52010905753](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905753); llama.cpp built and the
   four records found again [52010905576](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905576).
-- [x] Fifth slice: the tokens of a text, given as numbers, through every block, with
+- [x] <!-- eta:S2/session:5 --> Fifth slice: the tokens of a text, given as numbers, through every block, with
   their keys and their values in a bounded cache that the caller lends. The length of
   the row states the context, is known before the first token and never grows; a full
   cache refuses the next token with `ContextFull`, and nothing slides. BDD S02–S08;
@@ -422,7 +425,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [52068743700](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743700), on the real file [52068743722](https://github.com/jeremienunez/tacosGPU/actions/runs/52068743722)), read and not replayed locally. The
   feature was then merged into `main` as `b84bf96`, on his word too, CI green there
   ([52069339470](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339470), [52069339456](https://github.com/jeremienunez/tacosGPU/actions/runs/52069339456)).
-- [x] Sixth slice: a text through the model. The messages of a conversation become
+- [x] <!-- eta:S2/text:3 --> Sixth slice: a text through the model. The messages of a conversation become
   the tokens of the pinned model, written as the chat template of its file writes
   them; the parts of a text are joined before the cut; the bytes of the tokens that
   come out become a text again, whole characters only. The four requests of the
@@ -469,7 +472,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   `9feb411`. The [core](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396046),
   [model](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396132) and
   [reference](https://github.com/jeremienunez/tacosGPU/actions/runs/52093396108) jobs passed there.
-- [x] [Greedy generation](docs/GENERATION.md) and alternating sessions (S01, S09–S12).
+- [x] <!-- eta:S2/greedy:3 --> [Greedy generation](docs/GENERATION.md) and alternating sessions (S01, S09–S12).
   [#31](https://github.com/jeremienunez/tacosGPU/pull/31) at `2d11072` and [#32](https://github.com/jeremienunez/tacosGPU/pull/32)
   at `09e09d4` passed the core and pinned-model checks on x86-64 and native ARM64.
   S01 and S09–S11 also passed on WASI. The serial command keeps the two model
@@ -481,38 +484,38 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 
 ### TG-006 · Local CLI and reference generation
 
-- [x] [Implement the local CLI](icm/runs/s2-cli/02-implementation.md) and
+- [x] <!-- eta:S2/cli:3 --> [Implement the local CLI](icm/runs/s2-cli/02-implementation.md) and
   register its tests alongside the core in [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
-- [x] [L01–L05](features/cli.feature) passed on [Linux x86-64 and native
+- [x] <!-- eta:S2/cli-checks:2 --> [L01–L05](features/cli.feature) passed on [Linux x86-64 and native
   ARM64](icm/runs/s2-cli/03-validation.md#native-linux-checks), including
   both reference continuations on pinned Bonsai.
-- [x] [S13 and S14](features/generation.feature) compare every logit of
+- [x] <!-- eta:S2/f32-oracle:5 --> [S13 and S14](features/generation.feature) compare every logit of
   `even-numbers` and `chat-with-system` against an [independent scalar
   F32 computation](docs/LOGITS.md). The measured limits, finite scores,
   top choices and near-tie rules passed locally on Linux x86-64.
-- [x] [Measure the difference from llama.cpp](docs/LOGITS.md#distance-from-llamacpp)
+- [x] <!-- eta:S2/llama-difference:3 --> [Measure the difference from llama.cpp](docs/LOGITS.md#distance-from-llamacpp)
   over both full sequences. Its Q1_0 path rounds activations to 8 bits.
   The limits of 0.5 and 0.06 apply only to its own cross-architecture check.
 - [x] [Model CI](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
   confirmed S13 on Linux x86-64 and native ARM64 at `83a947c`.
   [S14](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248)
   passed on both runners and WASI.
-- [ ] Run [A01](features/roadmap.feature) on physical 4 GB ARM64 hardware.
+- [ ] <!-- eta:S2/physical-arm:3 --> Run [A01](features/roadmap.feature) on physical 4 GB ARM64 hardware.
   Stream up to 128 tokens or EOS with 512 slots. Record device and OS, model
   and build revisions, output IDs, stop reason, quality, peak RSS and throughput.
   Hosted ARM64 checks cover functional correctness only.
 
 ### Generation benchmarks
 
-- [ ] TG-007 — measure cold and warm starts, time to first token, prefill
+- [ ] <!-- eta:S2/generation-bench:3 --> TG-007 — measure cold and warm starts, time to first token, prefill
   and decode separately. Count generated token IDs, excluding EOS. For
   steady decode, divide the number of intervals between the first and last
   emitted tokens by elapsed time. Report unavailable for fewer than two.
-- [ ] Export JSON and CSV with device, software versions, backend, model hash,
+- [ ] <!-- eta:S2/benchmark-export:2 --> Export JSON and CSV with device, software versions, backend, model hash,
   context, prompt ID, output length, stop reason and peak memory. Record
   three warm-ups and five measured runs for comparisons. Keep a separate
   30-minute sustained run. Follow the [PO protocol](docs/PO.md).
-- [ ] Profile projections and attention on short and long inputs. Track
+- [ ] <!-- eta:S2/profile:3 --> Profile projections and attention on short and long inputs. Track
   memory by component and confirm that a short-input gain holds at larger
   contexts before tuning for ARM.
 
@@ -520,39 +523,39 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 
 ### S3 · ARM and memory
 
-- [ ] TG-008 — benchmark NEON, prepacking and prefill tiling against the
+- [ ] <!-- eta:S3/neon:5 --> TG-008 — benchmark NEON, prepacking and prefill tiling against the
   scalar path and llama.cpp on the same device (A02). Dispatch at runtime
   with a scalar fallback. Check numerical accuracy before reporting gains.
   Test the [16 KiB LUT8 candidate](research/edge/RESULTS.fr.md) with caller-owned
   scratch, extreme-input fallback, CPU comparisons and row panels for the head.
-- [ ] TG-009 — bound the scratch arena and KV cache. Count allocations
+- [ ] <!-- eta:S3/arena:5 --> TG-009 — bound the scratch arena and KV cache. Count allocations
   at contexts 512 and 2,048, reject a budget shortfall before loading and
   check cleanup over ten sessions. Support cancellation and restart.
 
 ### S4 · Offline web demo
 
-- [ ] TG-010 — run WASM SIMD in a worker with a typed JS/TS API, local GGUF
+- [ ] <!-- eta:S4/wasm-worker:5 --> TG-010 — run WASM SIMD in a worker with a typed JS/TS API, local GGUF
   import, scalar fallback and streaming. Cut the network after loading and
   verify generation, cancellation and restart (W01, W04, W05).
-- [ ] Show the active backend, generated tokens, first-token latency and
+- [ ] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.
-- [ ] Add an optional local benchmark view with prefill speed, context used,
+- [ ] <!-- eta:S4/web-bench:3 --> Add an optional local benchmark view with prefill speed, context used,
   a throughput chart and JSON/CSV export. Keep prompts private and telemetry
   off by default. Measure compressed bundle size.
 
 ### S5 · GPU execution
 
-- [ ] TG-011 — implement bounded WebGPU uploads and WGSL kernels. Test
+- [ ] <!-- eta:S5/gpu:8 --> TG-011 — implement bounded WebGPU uploads and WGSL kernels. Test
   limited adapters without optional features, device loss, buffer limits
   and WASM recovery (W02, W05). Check both paths against the reference.
 
 ### S6 · MVP decision
 
-- [ ] TG-012 — compare with BitGPU using matched model, device, prompt,
+- [ ] <!-- eta:S6/mvp-comparison:5 --> TG-012 — compare with BitGPU using matched model, device, prompt,
   cache precision, context, sampling and quality (W03). Publish results
   and limitations, including regressions. Package the demo, SDK and docs.
-- [ ] Verify offline use, cancellation, correctness, memory and 30-minute
+- [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
 - [ ] **Optional experiment.** On a OnePlus 15, test whether WebGPU sustains
   50–60 decode tok/s with Bonsai Q1_0 at context 512. Compare with WASM
