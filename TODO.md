@@ -24,7 +24,7 @@ passed at [70e3d5d](https://github.com/jeremienunez/tacosGPU/commit/70e3d5d57786
 
 | Priority | Deliverable | Evidence needed |
 | :--- | :--- | :--- |
-| Next · TG-006 | [Independent scalar F32 comparison](#tg-006--local-cli-and-reference-generation) | Reproduce both S12 prompts and measure score differences before setting tolerances. |
+| Next · TG-006 | [Full scalar F32 comparison](docs/LOGITS.md) | Confirm the measured S12 limits on native Linux ARM64. |
 | Device · A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
 | Baseline · TG-007 | [End-to-end benchmark](#generation-benchmarks) | Separate load, first token, prefill and decode. Report peak memory. |
 | In parallel · TG-002 | Owner decisions | Choose the project license and decide how NFR-03 counts the KV cache. |
@@ -485,14 +485,14 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] [L01–L05](features/cli.feature) passed on [Linux x86-64 and native
   ARM64](icm/runs/s2-cli/03-validation.md#native-linux-checks), including
   both reference continuations on pinned Bonsai.
-- [ ] Build an independent scalar F32 oracle for the S12 cases
-  `even-numbers` and `chat-with-system`. Use the same GGUF and input IDs.
-  Compare full score rows at matched positions. Record absolute and relative
-  errors, top choices, near ties and non-finite values. Establish tolerances
-  from those observations and add a regression test.
-- [ ] Quantify the difference from the [llama.cpp record](docs/REFERENCE.md).
-  Its Q1_0 path rounds activations to 8 bits. The tolerances of 0.5 and 0.06
-  apply only to its own cross-architecture comparison.
+- [x] [S13 and S14](features/generation.feature) compare every logit of
+  `even-numbers` and `chat-with-system` against an [independent scalar
+  F32 computation](docs/LOGITS.md). The measured limits, finite scores,
+  top choices and near-tie rules passed locally on Linux x86-64.
+- [x] [Measure the difference from llama.cpp](docs/LOGITS.md#distance-from-llamacpp)
+  over both full sequences. Its Q1_0 path rounds activations to 8 bits.
+  The limits of 0.5 and 0.06 apply only to its own cross-architecture check.
+- [ ] Confirm S13 on both native Linux runners in [model CI](.github/workflows/model.yml).
 - [ ] Run [A01](features/roadmap.feature) on physical 4 GB ARM64 hardware.
   Stream up to 128 tokens or EOS with 512 slots. Record device and OS, model
   and build revisions, output IDs, stop reason, quality, peak RSS and throughput.

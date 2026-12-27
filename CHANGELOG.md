@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 full S12 scores on Linux x86-64
+
+- After [#34](https://github.com/jeremienunez/tacosGPU/pull/34), [S13 and S14](features/generation.feature)
+  check every S12 score against an independent scalar F32 calculation.
+  The [measurements](docs/LOGITS.md) cover 8,645,133 scores, 57 matching
+  winners and all ten decisions. The largest absolute engine error was
+  5.722046e-6 against the oracle and 0.20603514 against llama.cpp.
+- [Local validation](icm/runs/s2-logits/03-validation.md) includes the
+  rebuilt llama.cpp records, WASI and ARM64 cross-builds. The next step
+  is native ARM64 validation in model CI. A01 remains separate.
+
 ## 2026-12-27 — TG-006 project page and MVP roadmap
 
 - The [README](README.md) shows how to reproduce L03 after [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
