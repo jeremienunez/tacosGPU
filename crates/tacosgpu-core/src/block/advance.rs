@@ -1,9 +1,12 @@
 //! One token through one block.
 use super::working::Rows;
+use crate::block::projection::Scalar;
 use crate::operators::all_finite;
-use crate::{add_f32, rms_norm_f32, rope_f32, swiglu_f32, BlockWeights, Error};
+use crate::{
+    add_f32, rms_norm_f32, rope_f32, swiglu_f32, BlockWeights, Error, Projection, ProjectionKind,
+};
 
-impl BlockWeights<'_> {
+impl<'a> BlockWeights<'a> {
     /// Take one token through this block: `state` goes in as the state of
     /// the token before the block and comes out as its state after it.
     ///
@@ -35,6 +38,18 @@ impl BlockWeights<'_> {
         values: &mut [f32],
         working: &mut [f32],
     ) -> Result<(), Error> {
+        self.advance_with(position, state, keys, values, working, &mut Scalar)
+    }
+
+    pub(crate) fn advance_with(
+        &self,
+        position: u32,
+        state: &mut [f32],
+        keys: &mut [f32],
+        values: &mut [f32],
+        working: &mut [f32],
+        projection: &mut impl Projection<'a>,
+    ) -> Result<(), Error> {
         let configuration = self.configuration();
         let (attention, epsilon) = (configuration.attention(), configuration.rms_epsilon());
         let row = attention.key_len();
@@ -55,9 +70,19 @@ impl BlockWeights<'_> {
         rows.normalized.copy_from_slice(state);
         self.attention_gains().write(rows.gains)?;
         rms_norm_f32(rows.normalized, rows.gains, epsilon)?;
-        self.queries().gemv_f32(rows.normalized, rows.queries)?;
-        self.keys().gemv_f32(rows.normalized, &mut keys[before..])?;
-        self.values().gemv_f32(rows.normalized, &mut values[before..])?;
+        projection.project(ProjectionKind::Block, self.queries(), rows.normalized, rows.queries)?;
+        projection.project(
+            ProjectionKind::Block,
+            self.keys(),
+            rows.normalized,
+            &mut keys[before..],
+        )?;
+        projection.project(
+            ProjectionKind::Block,
+            self.values(),
+            rows.normalized,
+            &mut values[before..],
+        )?;
         // Queries and key are normalized head by head, then turned.
         configuration.positions().write_table(position, rows.table)?;
         self.query_gains().write(rows.head_gains)?;
@@ -67,17 +92,22 @@ impl BlockWeights<'_> {
         rms_norm_f32(&mut keys[before..], rows.head_gains, epsilon)?;
         rope_f32(&mut keys[before..], rows.table)?;
         attention.attend(rows.queries, keys, values, rows.shares, rows.mixed)?;
-        self.attention_output().gemv_f32(rows.mixed, rows.update)?;
+        projection.project(
+            ProjectionKind::Block,
+            self.attention_output(),
+            rows.mixed,
+            rows.update,
+        )?;
         add_f32(state, rows.update)?;
 
         // The feed-forward layer, from the state normalized again.
         rows.normalized.copy_from_slice(state);
         self.feed_forward_gains().write(rows.gains)?;
         rms_norm_f32(rows.normalized, rows.gains, epsilon)?;
-        self.gate().gemv_f32(rows.normalized, rows.gate)?;
-        self.up().gemv_f32(rows.normalized, rows.up)?;
+        projection.project(ProjectionKind::Block, self.gate(), rows.normalized, rows.gate)?;
+        projection.project(ProjectionKind::Block, self.up(), rows.normalized, rows.up)?;
         swiglu_f32(rows.gate, rows.up)?;
-        self.down().gemv_f32(rows.gate, rows.update)?;
+        projection.project(ProjectionKind::Block, self.down(), rows.gate, rows.update)?;
         add_f32(state, rows.update)
     }
 }

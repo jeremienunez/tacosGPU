@@ -1,6 +1,7 @@
 //! Greedy decoding on a borrowed model. The cache and state belong to
 //! one session. Only the working row and scores can serve the next one.
-use crate::{Error, KvCache, ModelWeights};
+use crate::block::projection::Scalar;
+use crate::{Error, KvCache, ModelWeights, Projection};
 
 /// Select the first maximum. Both signs of zero compare equal. Check even
 /// the scores after the winner, including after the largest finite value.
@@ -59,6 +60,20 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
         state: &'s mut [f32],
         working: &mut [f32],
     ) -> Result<Self, Error> {
+        Self::new_with(weights, prompt, eos, limit, (row, state, working), &mut Scalar)
+    }
+
+    /// As [Self::new], with the cache, state and working rows grouped in
+    /// that order. Use the same strategy for [Self::step_with].
+    pub fn new_with(
+        weights: &'s ModelWeights<'a, 'i>,
+        prompt: &[u32],
+        eos: u32,
+        limit: usize,
+        rows: (&'s mut [f32], &'s mut [f32], &mut [f32]),
+        projection: &mut impl Projection<'a>,
+    ) -> Result<Self, Error> {
+        let (row, state, working) = rows;
         let config = weights.configuration();
         let shape = config.shape();
         let mut cache = KvCache::new(&config, row)?;
@@ -77,7 +92,7 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
             return Err(Error::RowOutOfRange);
         }
         for &token in prompt {
-            weights.advance(token, &mut cache, state, working)?;
+            weights.advance_with(token, &mut cache, state, working, projection)?;
         }
         Ok(Self { weights, cache, state, eos, left: limit, terminal: None })
     }
@@ -99,6 +114,17 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
         working: &mut [f32],
         scores: &mut [f32],
     ) -> Result<GenerationStep, Error> {
+        self.step_with(working, scores, &mut Scalar)
+    }
+
+    /// As [Self::step], with a caller-provided strategy for every Q1
+    /// projection, including the output head, until a terminal result.
+    pub fn step_with(
+        &mut self,
+        working: &mut [f32],
+        scores: &mut [f32],
+        projection: &mut impl Projection<'a>,
+    ) -> Result<GenerationStep, Error> {
         if let Some(result) = self.terminal {
             return result;
         }
@@ -111,15 +137,20 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
         {
             return Err(Error::InvalidLength);
         }
-        let result = self.choose(working, scores);
+        let result = self.choose(working, scores, projection);
         if !matches!(result, Ok(GenerationStep::Token(_))) {
             self.terminal = Some(result);
         }
         result
     }
 
-    fn choose(&mut self, working: &mut [f32], scores: &mut [f32]) -> Result<GenerationStep, Error> {
-        self.weights.write_scores(self.state, working, scores)?;
+    fn choose(
+        &mut self,
+        working: &mut [f32],
+        scores: &mut [f32],
+        projection: &mut impl Projection<'a>,
+    ) -> Result<GenerationStep, Error> {
+        self.weights.write_scores_with(self.state, working, scores, projection)?;
         let token = greedy_token(scores)?;
         if token == self.eos {
             return Ok(GenerationStep::Eos);
@@ -127,7 +158,7 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
         if self.cache.tokens() == self.cache.context() {
             return Ok(GenerationStep::ContextFull);
         }
-        self.weights.advance(token, &mut self.cache, self.state, working)?;
+        self.weights.advance_with(token, &mut self.cache, self.state, working, projection)?;
         self.left -= 1;
         Ok(GenerationStep::Token(token))
     }

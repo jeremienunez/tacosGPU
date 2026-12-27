@@ -41,3 +41,9 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Et avec un contexte de 15 et un quota de 1 il termine normalement par ContextFull
     Et avec le même contexte et un quota nul il termine normalement par Limit
     Et la sortie standard reste vide dans les trois cas
+
+  @implemented @bdd_l06_threads
+  Scénario: Borner les threads de la commande CPU
+    Quand je sélectionne entre un et quatre threads, appelant inclus
+    Alors la commande accepte chaque valeur avant la lecture du modèle
+    Et une valeur absente, invalide ou répétée est refusée avant la lecture du modèle

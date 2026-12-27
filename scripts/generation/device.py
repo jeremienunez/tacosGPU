@@ -87,10 +87,13 @@ def command(args, binary, reference):
         system = Path(tmp) / "system"
         if reference.system is not None:
             system.write_bytes(reference.system)
+        options = [] if args.threads is None else ["--threads", str(args.threads)]
+        if options and options[-1] not in ("1", "2", "3", "4"):
+            raise ValueError("invalid thread count")
         sizes = [str(args.context), str(args.max_new_tokens)]
         if not args.adb:
             cmd = ["prlimit", "--as=4000000000:4000000000"] if args.cap_4gb else []
-            cmd += [str(binary), str(args.model), *sizes]
+            cmd += [str(binary), *options, str(args.model), *sizes]
             if reference.system:
                 cmd.append(str(system))
             env = os.environ.copy()
@@ -113,7 +116,7 @@ def command(args, binary, reference):
                 sizes.append("system")
             adb(f"cd {remote} && chmod 700 generation && chmod 600 model")
             cap = "ulimit -v 3906250 && export TACOSGPU_CAP_4GB=1 && " if args.cap_4gb else ""
-            run = f"cd {remote} && {cap}exec ./generation model " + " ".join(sizes)
+            run = f"cd {remote} && {cap}exec ./generation " + " ".join([*options, "model", *sizes])
             yield ["adb", "-d", "shell", "-T", run], None
         finally:
             adb(f"cd {remote} && rm -f generation model system && cd / && rmdir {remote}")

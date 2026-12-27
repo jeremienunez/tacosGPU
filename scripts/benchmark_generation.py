@@ -79,7 +79,7 @@ def run(args):
     binary, version = build(args.adb)
     base = dict(**info, **version, profile=args.profile, cap_4gb=args.cap_4gb,
                 context=args.context, prompt_id=args.prompt_id, max_new_tokens=args.max_new_tokens,
-                backend="cpu", kernel_variant="scalar", threads=1, sampling="greedy",
+                backend="cpu", requested_threads=args.threads, sampling="greedy",
                 activation_dtype="f32", kv_dtype="f32", model="Bonsai-1.7B-Q1_0",
                 model_revision="210a9e99f79cb184909d49595906526eb2b3dd9a",
                 model_sha=reference.model_sha, model_bytes=reference.model_bytes,
@@ -103,11 +103,18 @@ def run(args):
     print(args.output)
 
 
+def threads(value):
+    if not value.isascii() or not value.isdecimal() or not 1 <= int(value) <= 4:
+        raise argparse.ArgumentTypeError("expected --threads 1..4")
+    return int(value)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default=os.environ.get("TACOSGPU_BONSAI_GGUF"), type=Path,
                         required="TACOSGPU_BONSAI_GGUF" not in os.environ)
     parser.add_argument("--output", type=Path, required=True, help="new directory for JSON and CSV")
+    parser.add_argument("--threads", type=threads, help="1..4 including caller (default: automatic)")
     parser.add_argument("--context", type=int, default=512)
     parser.add_argument("--max-new-tokens", type=int, default=128)
     parser.add_argument("--prompt-id", choices=CASES, default=CASES[0])

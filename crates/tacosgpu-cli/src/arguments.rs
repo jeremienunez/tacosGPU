@@ -4,10 +4,12 @@ use std::path::PathBuf;
 use tacosgpu_cli::{Mode, Result};
 
 pub const USAGE: &str = "\
-Usage: tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids]
+Usage: tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids] [--threads T]
 Read one UTF-8 prompt from stdin to EOF. Use the pinned Bonsai 1.7B Q1_0 GGUF.
 N is the prompt and output capacity (1..=2048). K is the output quota (0 or more).
 --chat formats one user message and an optional system message.
+--threads selects 1..=4 CPU threads including the caller. 1 uses the scalar reference.
+Without it, use up to 4 threads on supported ARM64 hosts, otherwise the scalar reference.
 --trace-ids reports generated token IDs on stderr before the stop reason.";
 
 pub struct Options {
@@ -16,6 +18,7 @@ pub struct Options {
     pub limit: usize,
     pub mode: Mode,
     pub trace: bool,
+    pub threads: Option<usize>,
 }
 
 fn number(value: Option<OsString>) -> Result<usize> {
@@ -39,6 +42,7 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Options>
     let (mut model, mut system) = (None, None);
     let (mut context, mut limit) = (None, None);
     let (mut chat, mut trace) = (false, false);
+    let mut threads = None;
     let mut first = true;
     while let Some(flag) = args.next() {
         match flag.to_str() {
@@ -47,6 +51,13 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Options>
             Some("--system-file") if system.is_none() => system = Some(path(args.next())?),
             Some("--context") if context.is_none() => context = Some(number(args.next())?),
             Some("--max-new-tokens") if limit.is_none() => limit = Some(number(args.next())?),
+            Some("--threads") if threads.is_none() => {
+                let n = number(args.next())?;
+                if !(1..=4).contains(&n) {
+                    return Err("expected --threads 1..=4");
+                }
+                threads = Some(n);
+            }
             Some("--chat") if !chat => chat = true,
             Some("--trace-ids") if !trace => trace = true,
             _ => return Err("unknown, misplaced or repeated argument"),
@@ -64,5 +75,6 @@ pub fn parse(mut args: impl Iterator<Item = OsString>) -> Result<Option<Options>
         limit: limit.ok_or("missing --max-new-tokens")?,
         mode,
         trace,
+        threads,
     }))
 }

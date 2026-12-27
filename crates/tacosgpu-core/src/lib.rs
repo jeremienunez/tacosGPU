@@ -38,6 +38,7 @@ mod session;
 mod text;
 mod tokenizer;
 pub use attention::GroupedAttention;
+pub use block::projection::{Projection, ProjectionKind};
 pub use conversation::{sha256, ChatTemplate, ConversationRefusal, Message, Role};
 pub use elementary::{cos_f32, exp_f32, ln_f32, sin_f32, sqrt_f32};
 pub use gguf::{

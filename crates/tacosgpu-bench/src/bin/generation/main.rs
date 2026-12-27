@@ -1,8 +1,9 @@
 //! One isolated run. scripts/benchmark_generation.py handles repeated runs,
 //! environmental sensors, fixture verification and JSON/CSV files.
-//! The private worker takes MODEL CONTEXT LIMIT [SYSTEM_FILE] and UTF-8 stdin.
+//! The private worker takes [--threads N] MODEL CONTEXT LIMIT [SYSTEM_FILE] and UTF-8 stdin.
 #![forbid(unsafe_code)]
 
+use std::cell::Cell;
 use std::env;
 use std::fs;
 use std::io::{self, Write};
@@ -17,6 +18,7 @@ use tacosgpu_core::GenerationStep;
 fn number(arg: Option<std::ffi::OsString>, max: usize) -> Result<usize> {
     arg.as_deref()
         .and_then(|v| v.to_str())
+        .filter(|s| s.bytes().all(|c| c.is_ascii_digit()))
         .and_then(|v| v.parse().ok())
         .filter(|n| (1..=max).contains(n))
         .ok_or("invalid context or token quota")
@@ -27,7 +29,17 @@ fn nullable(value: Option<impl ToString>) -> String {
 }
 
 fn run() -> Result<()> {
-    let mut args = env::args_os().skip(1);
+    let mut args = env::args_os().skip(1).peekable();
+    let threads = if args.peek().is_some_and(|s| s == "--threads") {
+        args.next();
+        let n = number(args.next(), 4).map_err(|_| "expected --threads 1..=4")?;
+        if args.peek().is_some_and(|s| s == "--threads") {
+            return Err("duplicate --threads");
+        }
+        Some(n)
+    } else {
+        None
+    };
     let path = PathBuf::from(args.next().ok_or("missing model")?);
     let context = number(args.next(), 2048)?;
     let limit = number(args.next(), 256)?;
@@ -39,64 +51,64 @@ fn run() -> Result<()> {
     if env::var_os("TACOSGPU_CAP_4GB").is_some() && cap != Some(4_000_000_000) {
         return Err("4 GB process limit is not active");
     }
-    // Read transport bytes before timing. Only fixture IDs enter the report.
     let text = read_text(io::stdin().lock(), 65536)?;
     let mut ids = Vec::with_capacity(limit);
     let mut offsets = Vec::with_capacity(limit);
     let mut trace = io::stderr().lock();
     let start = Instant::now();
     with_model(&path, context, |model| {
-        let prepared = model.prepare()?;
+        let prepared = model.prepare_with_threads(threads)?;
         let request = Instant::now();
-        let load = request.duration_since(start);
         let prompt = model.prompt(text.as_bytes(), mode)?;
         if prompt.len() + limit > context {
             return Err("context cannot hold prompt and quota");
         }
-        let begin = Instant::now();
-        prepared.run(&prompt, limit, |step| {
-            let prefill = begin.elapsed();
-            let stop = loop {
-                match step().map_err(|_| "generation failed")? {
-                    GenerationStep::Token(id) => {
-                        offsets.push(request.elapsed());
-                        ids.push(id);
-                        writeln!(trace, "token {id}").map_err(|_| "cannot stream ID")?;
+        let setup = Instant::now();
+        let begin = Cell::new(setup);
+        let ((prefill, stop), stats) = prepared.run_with_stats(
+            &prompt,
+            limit,
+            || begin.set(Instant::now()),
+            |step| {
+                let prefill = begin.get().elapsed();
+                let stop = loop {
+                    match step().map_err(|_| "generation failed")? {
+                        GenerationStep::Token(id) => {
+                            offsets.push(request.elapsed());
+                            ids.push(id);
+                            writeln!(trace, "token {id}").map_err(|_| "cannot stream ID")?;
+                        }
+                        GenerationStep::Eos => break "eos",
+                        GenerationStep::Limit => break "limit",
+                        GenerationStep::ContextFull => return Err("unexpected full context"),
                     }
-                    GenerationStep::Eos => break "eos",
-                    GenerationStep::Limit => break "limit",
-                    GenerationStep::ContextFull => return Err("unexpected full context"),
-                }
-            };
-            let total = request.elapsed();
-            let peak = fs::read_to_string("/proc/self/status").ok().and_then(|s| peak_bytes(&s));
-            let times = timing(&offsets);
-            // Only numbers, integer arrays and one of two fixed stop strings.
-            writeln!(
-                io::stdout().lock(),
-                concat!(
-                    "{{\"prompt_ids\":{:?},\"output_ids\":{:?},\"stop_reason\":\"{}\",",
-                    "\"load_ms\":{},\"tokenize_ms\":{},\"prefill_ms\":{},\"prefill_tps\":{},",
-                    "\"ttft_ms\":{},\"decode_ms\":{},\"decode_tps\":{},\"ms_per_token\":{},",
-                    "\"request_ms\":{},\"rss_peak_bytes\":{},\"address_limit_bytes\":{}}}"
-                ),
-                prompt,
-                ids,
-                stop,
-                ms(load),
-                ms(begin.duration_since(request)),
-                ms(prefill),
-                nullable(rate(prompt.len(), prefill)),
-                nullable(times.ttft_ms),
-                nullable(times.decode_ms),
-                nullable(times.decode_tps),
-                nullable(times.ms_per_token),
-                ms(total),
-                nullable(peak),
-                nullable(cap),
-            )
-            .map_err(|_| "cannot write measurement")
-        })
+                };
+                Ok((prefill, stop))
+            },
+        )?;
+        // Shutdown and joins belong to the request, never to steady decode.
+        let total = request.elapsed();
+        let peak = fs::read_to_string("/proc/self/status").ok().and_then(|s| peak_bytes(&s));
+        let times = timing(&offsets);
+        // Only numeric fields, integer arrays and controlled kernel/stop names.
+        writeln!(
+            io::stdout().lock(),
+            concat!(
+                "{{\"prompt_ids\":{:?},\"output_ids\":{:?},\"stop_reason\":\"{}\",",
+                "\"load_ms\":{},\"tokenize_ms\":{},\"setup_ms\":{},\"prefill_ms\":{},\"prefill_tps\":{},",
+                "\"ttft_ms\":{},\"decode_ms\":{},\"decode_tps\":{},\"ms_per_token\":{},",
+                "\"request_ms\":{},\"rss_peak_bytes\":{},\"address_limit_bytes\":{},",
+                "\"kernel_variant\":\"{}\",\"threads\":{},\"block_projections\":{},",
+                "\"head_projections\":{},\"helpers_created\":{},\"helpers_joined\":{}}}"
+            ),
+            prompt, ids, stop, ms(request.duration_since(start)), ms(setup.duration_since(request)),
+            ms(begin.get().duration_since(setup)), ms(prefill), nullable(rate(prompt.len(), prefill)),
+            nullable(times.ttft_ms), nullable(times.decode_ms), nullable(times.decode_tps),
+            nullable(times.ms_per_token), ms(total), nullable(peak), nullable(cap),
+            stats.kernel, stats.threads, stats.block_projections, stats.head_projections,
+            stats.helpers_created, stats.helpers_joined,
+        )
+        .map_err(|_| "cannot write measurement")
     })
 }
 

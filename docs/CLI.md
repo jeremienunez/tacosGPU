@@ -53,7 +53,7 @@ the end token as part of the answer or the trace.
 ## Command contract
 
 ```text
-tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids]
+tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids] [--threads T]
 ```
 
 - Supply all three required options once. Run `tacosgpu --help` for usage.
@@ -62,6 +62,10 @@ tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH
 - N is the total capacity for input and output, from 1 to 2048 tokens.
   K is a nonnegative decimal output quota that fits the platform's
   `usize`. K may exceed N. A zero quota still validates and prefills the prompt.
+- On eligible ARM64 hosts, [automatic dispatch](NATIVE.md) uses up to
+  four CPU threads. Use `--threads 1` for the scalar reference or
+  `--threads 2` through `--threads 4` for the four-row kernel. The
+  caller counts as one thread. The same model file and text format apply.
 - Supply nonempty UTF-8 text. In a terminal, end stdin with EOF. Only the
   [chat template](TEXT.md) inserts special markers. Text that looks like a
   marker inside a message stays ordinary text.
@@ -93,8 +97,9 @@ reused regardless of K.
 
 At N = 512 the cache, state, working and score rows total
 [118,148,564 bytes](GENERATION.md). This excludes the file, tokenizer,
-input, output buffers, stack and allocator overhead. Actual peak memory,
-speed on a 4 GB ARM64 device and independent F32 logit thresholds remain open.
+input, output buffers, [helper rows](NATIVE.md#a-request), stacks and
+allocator overhead. See [F32 checks](LOGITS.md). A01 remains open on
+physical 4 GB ARM64 hardware.
 
 Run [L01 and L02](../crates/tacosgpu-cli/tests/command.rs) offline. With
 `TACOSGPU_BONSAI_GGUF` set, run the [pinned tests](../crates/tacosgpu-cli/tests/pinned.rs)

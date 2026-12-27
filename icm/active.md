@@ -1,10 +1,13 @@
 # Active work item
 
-run_id: s3-thread-reuse
+run_id: s3-arm-default
+
+- TG-008 · [Default native generation](runs/s3-arm-default/04-delivery.md)
+  on `feature/tg-008-arm-default` from `5fccffa`.
 
 - TG-008 · [Reuse projection threads](runs/s3-thread-reuse/04-delivery.md)
-  in [#40](https://github.com/jeremienunez/tacosGPU/pull/40) on
-  `feature/tg-008-thread-reuse`, targeting main after #39.
+  merged via [#40](https://github.com/jeremienunez/tacosGPU/pull/40)
+  at `5fccffa`. The original measurements used the isolated lab.
 
 - TG-008 · [Full-model comparison](runs/s3-arm-generation/01-scope.md)
   merged through [#39](https://github.com/jeremienunez/tacosGPU/pull/39) at `6da3194`.
@@ -91,4 +94,4 @@ run_id: s3-thread-reuse
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: repeat with a longer input and validate cancellation and cleanup before runtime integration.
+Next action: measure longer inputs and a matched llama.cpp comparison on ARM64.

@@ -170,3 +170,16 @@ fn bdd_l02_stream() {
     assert!(stream(2, false, out, &mut log, || Ok(steps.next().unwrap()), decode).is_err());
     assert!(log.is_empty());
 }
+
+#[test]
+fn bdd_l06_threads() {
+    let base = ["--model", "private.gguf", "--context", "512", "--max-new-tokens", "8"];
+    for value in ["1", "2", "3", "4"] {
+        refused(&[base.as_slice(), &["--threads", value]].concat(), 1, "open model");
+    }
+    for value in ["", "+1", " 2", "0", "5", "-1", "2.5", "18446744073709551616"] {
+        refused(&[base.as_slice(), &["--threads", value]].concat(), 2, "Usage:");
+    }
+    refused(&[base.as_slice(), &["--threads"]].concat(), 2, "Usage:");
+    refused(&[base.as_slice(), &["--threads", "4", "--threads", "1"]].concat(), 2, "Usage:");
+}

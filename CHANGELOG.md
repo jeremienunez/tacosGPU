@@ -8,6 +8,20 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-008 · Native ARM64 defaults
+
+- [#40](https://github.com/jeremienunez/tacosGPU/pull/40) merged at
+  `5fccffa`. The [native engine](docs/NATIVE.md) now uses four-row
+  projections and up to four total threads on eligible ARM64 hosts.
+  The text command and benchmark share automatic selection, a scalar
+  override, startup fallback and per-response cleanup.
+- [OnePlus verification](icm/runs/s3-arm-default/03-validation.md)
+  measured 2.656 decode tok/s and 4.04 s TTFT without a thread option.
+  All 128 choices agreed and the separate full score audit passed.
+  The model still skipped 58. The lab baseline was 2.641 tok/s.
+- [Handoff](icm/runs/s3-arm-default/04-delivery.md). Next check longer
+  inputs and a matched llama.cpp baseline. A01 and A02 remain open.
+
 ## 2026-12-27 — TG-008 · Thread reuse submitted for review
 
 - [#39](https://github.com/jeremienunez/tacosGPU/pull/39) reached main at

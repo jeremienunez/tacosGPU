@@ -6,7 +6,18 @@ const LANES: usize = 4;
 const SIGN: u32 = 1 << 31;
 
 impl Q1Matrix<'_> {
-    /// Experimental single-thread projection. Same lengths, reduction order,
+    /// Borrow a nonempty contiguous group of already validated rows.
+    /// No scale is reread. The returned view borrows the same model file.
+    pub fn stripe(&self, first: usize, rows: usize) -> Result<Self, Error> {
+        if rows == 0 || first >= self.rows || rows > self.rows - first {
+            return Err(Error::RowOutOfRange);
+        }
+        // Each endpoint is within the byte length verified at construction.
+        let bytes = &self.bytes[first * self.stride..(first + rows) * self.stride];
+        Ok(Self { rows, bytes, ..*self })
+    }
+
+    /// Single-thread projection. Same lengths, reduction order,
     /// refusal and partial-output contract as [Self::gemv_f32].
     ///
     /// Interleave four output rows to share the input loads. Every accumulator

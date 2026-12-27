@@ -47,7 +47,18 @@ fn bdd_gb02_memory() {
 }
 
 fn trial(path: &std::ffi::OsStr, context: &str, limit: &str, text: &[u8]) -> Output {
+    threaded(path, context, limit, text, &[])
+}
+
+fn threaded(
+    path: &std::ffi::OsStr,
+    context: &str,
+    limit: &str,
+    text: &[u8],
+    options: &[&str],
+) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_generation"))
+        .args(options)
         .arg(path)
         .args([context, limit])
         .stdin(Stdio::piped())
@@ -85,17 +96,7 @@ fn bdd_gb03_refusals() {
 #[test]
 fn bdd_gb04_pinned() {
     let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("set TACOSGPU_BONSAI_GGUF");
-    let hex = include_str!("../../../fixtures/bonsai-1.7b/token_ids.tsv")
-        .lines()
-        .find_map(|line| line.strip_prefix("tokens\tcode\tplain\t"))
-        .unwrap()
-        .split('\t')
-        .next()
-        .unwrap();
-    let text: Vec<u8> = (0..hex.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
-        .collect();
+    let text = code_input();
     let output = trial(&path, "512", "3", &text);
     assert!(output.status.success(), "{output:?}");
     assert_eq!(output.stderr, b"token 264\ntoken 488\ntoken 293\n");
@@ -178,6 +179,74 @@ fn bdd_gb07_panel_pair() {
                 assert_eq!(sample.split(", ").count(), 8);
                 assert!(sample.split(", ").all(|t| t.parse::<u128>().unwrap() > 0));
             }
+        }
+    }
+}
+
+fn code_input() -> Vec<u8> {
+    let hex = include_str!("../../../fixtures/bonsai-1.7b/token_ids.tsv")
+        .lines()
+        .find_map(|line| line.strip_prefix("tokens\tcode\tplain\t"))
+        .unwrap()
+        .split('\t')
+        .next()
+        .unwrap();
+    (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect()
+}
+
+#[test]
+fn bdd_gb08_threads() {
+    for flags in [
+        &["--threads"][..],
+        &["--threads", "0"],
+        &["--threads", "5"],
+        &["--threads", "+1"],
+        &["--threads", "4", "--threads", "2"],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_generation"))
+            .args(flags)
+            .args(["Cargo.toml", "512", "3"])
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("--threads"));
+    }
+    for count in ["1", "2", "3", "4"] {
+        let output = threaded(
+            std::ffi::OsStr::new("Cargo.toml"),
+            "512",
+            "3",
+            b"test",
+            &["--threads", count],
+        );
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("unexpected model size"));
+    }
+}
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn bdd_gb09_engine() {
+    let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("set TACOSGPU_BONSAI_GGUF");
+    let text = code_input();
+    for (count, kernel, helpers) in [("1", "scalar", 0), ("4", "panel4", 3)] {
+        let output = threaded(&path, "512", "3", &text, &["--threads", count]);
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(output.stderr, b"token 264\ntoken 488\ntoken 293\n");
+        let s = String::from_utf8(output.stdout).unwrap();
+        assert!(s.contains("\"output_ids\":[264, 488, 293],\"stop_reason\":\"limit\""));
+        assert!(s.contains(&format!("\"kernel_variant\":\"{kernel}\"")));
+        for (field, expected) in [
+            ("threads", count.parse().unwrap()),
+            ("helpers_created", helpers),
+            ("helpers_joined", helpers),
+            ("block_projections", 28 * 7 * 11),
+            ("head_projections", 3),
+        ] {
+            let digits =
+                s.split_once(&format!("\"{field}\":")).unwrap().1.split([',', '}']).next().unwrap();
+            assert_eq!(digits.parse::<usize>().unwrap(), expected, "{field}");
         }
     }
 }
