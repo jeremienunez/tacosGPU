@@ -1,10 +1,11 @@
 # Active work item
 
-run_id: s2-roadmap-eta
+run_id: s2-generation
 
-- TG-006 / S2 · [Weighted roadmap ETA](runs/s2-roadmap-eta/03-validation.md)
-  in [#36](https://github.com/jeremienunez/tacosGPU/pull/36) on
-  `feature/tg-006-roadmap-eta`. Verify the combined branch in CI.
+- TG-007 / S2 · [Generation benchmark](runs/s2-generation/01-scope.md)
+  on `feature/tg-007-generation` from `5937a01`. A01 remains planned.
+- [Roadmap publication](runs/s2-roadmap-eta/04-delivery.md) reached main via
+  [#36](https://github.com/jeremienunez/tacosGPU/pull/36) at `5937a01`.
 - TG-006 / S2 · [Full S12 logits](runs/s2-logits/04-delivery.md) reached
   `main` through [#35](https://github.com/jeremienunez/tacosGPU/pull/35) at `0664a46`.
   [S13 and S14](runs/s2-logits/03-validation.md#native-linux-checks)
@@ -65,4 +66,4 @@ run_id: s2-roadmap-eta
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next unpassed stage: validate the roadmap PR in CI, then resume S12 independent F32 comparison.
+Next unpassed stage: implement TG-007.
