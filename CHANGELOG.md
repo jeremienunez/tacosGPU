@@ -19,6 +19,20 @@ Workspace version: `0.1.0` (development; no release asserted).
 - [Local handoff](icm/runs/s2-profiling/04-delivery.md). Next compare a
   candidate projection at both lengths on the same host and check equality.
 
+## 2026-12-27 — TG-007 · OnePlus thread and cache trials
+
+- The owner [stopped the 30-minute trial](icm/runs/s2-endurance/03-validation.md)
+  at 391 s to prioritize a [short sweep](icm/runs/s2-ramp/03-validation.md).
+  Six trials matched every ID under the 4 GB process limit. At 512 slots
+  the laboratory worker gave 0.478, 0.575 and 1.319 decode tok/s for 1,
+  2 and 4 threads. Single observations with eight output IDs each.
+- [Reproduction](research/oneplus/README.md) uses a disposable copy.
+  Production inference is unchanged. Parallel work on local
+  `feature/tg-007-profiling` at `c14d22d` added the separate block profiler.
+  [Device observations](icm/runs/s2-ramp/03-validation.md#independent-follow-up-on-the-same-phone)
+  point to the Q1 projections. Compare a reusable pool at both lengths next.
+  Endurance and physical 4 GB acceptance stay open.
+
 ## 2026-12-27 — TG-007 · Pinned generation and A01 rehearsal
 
 - [#36](https://github.com/jeremienunez/tacosGPU/pull/36) merged at
