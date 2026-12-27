@@ -1,13 +1,16 @@
 # Active work item
 
-run_id: s2-cli
+run_id: s2-readme
 
-- TG-006 / S2 [#33](https://github.com/jeremienunez/tacosGPU/pull/33) adds
-  a [CPU command](../docs/CLI.md) on `feature/tg-006-cli`. [L01–L05](../features/cli.feature)
-  passed on [Linux x86-64 and native ARM64](runs/s2-cli/03-validation.md#native-linux-checks).
-  See the [handoff](runs/s2-cli/04-delivery.md).
-- Next, define an independent scalar F32 comparison for the logits of
-  the two S12 prompts. The physical device trial A01 remains open.
+- TG-006 / S2 · [README and backlog](runs/s2-readme/04-delivery.md) on
+  `feature/tg-006-readme`. The next engine task is the independent
+  scalar F32 comparison for S12. The physical device trial A01 remains open.
+- [Local CPU CLI](runs/s2-cli/04-delivery.md) reached `main` through
+  [#33](https://github.com/jeremienunez/tacosGPU/pull/33) at
+  [70e3d5d](https://github.com/jeremienunez/tacosGPU/commit/70e3d5d577863ec8114ccbf280060a441ab1df0f).
+  [Core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819704)
+  and [Bonsai tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819763)
+  passed on the merge commit.
 - Previous item [s2-sampler](runs/s2-sampler/04-delivery.md) reached `main`
   at [295fc9d](https://github.com/jeremienunez/tacosGPU/commit/295fc9d984672cc048d223a7177c5d311e874670)
   through [#31](https://github.com/jeremienunez/tacosGPU/pull/31) after

@@ -5,6 +5,33 @@ then measured optimizations and browser/mobile portability. The [PO](docs/PO.md)
 owns requirements; the [BDD matrix](docs/BDD.md) owns acceptance status.
 Completed boxes mean evidence exists, not that the whole sprint is delivered.
 
+## Current work
+
+<p align="center">
+  <a href="#web-mvp">
+    <picture>
+      <source media="(max-width: 600px)" srcset="docs/assets/readme/progress-mobile.svg">
+      <img src="docs/assets/readme/progress.svg" alt="Now in S2 on CPU generation. The web MVP is targeted for S6 after ARM, WASM and WebGPU validation. View the roadmap." width="100%">
+    </picture>
+  </a>
+</p>
+
+**S2 · Local generation.** The [CPU CLI](docs/CLI.md) shipped on `main`
+in [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
+[Core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819704)
+and [real-model tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819763)
+passed at [70e3d5d](https://github.com/jeremienunez/tacosGPU/commit/70e3d5d577863ec8114ccbf280060a441ab1df0f).
+
+| Priority | Deliverable | Evidence needed |
+| :--- | :--- | :--- |
+| Next · TG-006 | [Independent scalar F32 comparison](#tg-006--local-cli-and-reference-generation) | Reproduce both S12 prompts and measure score differences before setting tolerances. |
+| Device · A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
+| Baseline · TG-007 | [End-to-end benchmark](#generation-benchmarks) | Separate load, first token, prefill and decode. Report peak memory. |
+| In parallel · TG-002 | Owner decisions | Choose the project license and decide how NFR-03 counts the KV cache. |
+
+[Web MVP · S3–S6](#web-mvp) · [Mobile beta and production · S7+](#mobile-beta-and-production)
+· [Engineering history](CHANGELOG.md)
+
 ## Done — foundation (development baseline, not a release)
 
 - [x] Bootstrap a dependency-free Rust workspace and BDD registry.
@@ -22,7 +49,7 @@ Completed boxes mean evidence exists, not that the whole sprint is delivered.
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
 
-## Now — P0: complete S0 and S1
+## S0 and S1 — foundations and outstanding decisions
 
 ### TG-001 · GGUF v3 reader (merged, [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1))
 [Scope / acceptance](icm/runs/s1-gguf-parser/01-scope.md). BDD G02–G10; [reader contract](docs/GGUF.md).
@@ -142,7 +169,7 @@ CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actio
   CI on `main` green ([51638560853](https://github.com/jeremienunez/tacosGPU/actions/runs/51638560853)).
   The Rust files of the edge study are outside the workspace: the format check does not cover them.
 
-## Next — P0: reference inference (S2)
+## S2 — reference inference
 
 ### TG-004 · Reference operators
 [Scope of the first slice](icm/runs/s2-row-operators/01-scope.md): the operators that act on one row of values. BDD O01–O07; [operators page](docs/OPERATORS.md).
@@ -458,40 +485,94 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] [L01–L05](features/cli.feature) passed on [Linux x86-64 and native
   ARM64](icm/runs/s2-cli/03-validation.md#native-linux-checks), including
   both reference continuations on pinned Bonsai.
-- [ ] Define and verify golden logit tolerances for the scalar engine.
-  The [recorded reference](docs/REFERENCE.md) rounds activations to 8 bits before each
-  product with Q1_0 weights, and its tolerances (0.5 and 0.06) serve only its own
-  comparison between architectures. As requested in the review of #7, use an
-  independent scalar F32 oracle and measure its distance from the recorded reference.
-- [ ] [A01](features/roadmap.feature) · Run Bonsai on a physical 4 GB ARM64
-  device at context 512 until 128 generated tokens or EOS. Report quality,
-  memory and throughput.
+- [ ] Build an independent scalar F32 oracle for the S12 cases
+  `even-numbers` and `chat-with-system`. Use the same GGUF and input IDs.
+  Compare full score rows at matched positions. Record absolute and relative
+  errors, top choices, near ties and non-finite values. Establish tolerances
+  from those observations and add a regression test.
+- [ ] Quantify the difference from the [llama.cpp record](docs/REFERENCE.md).
+  Its Q1_0 path rounds activations to 8 bits. The tolerances of 0.5 and 0.06
+  apply only to its own cross-architecture comparison.
+- [ ] Run [A01](features/roadmap.feature) on physical 4 GB ARM64 hardware.
+  Stream up to 128 tokens or EOS with 512 slots. Record device and OS, model
+  and build revisions, output IDs, stop reason, quality, peak RSS and throughput.
+  Hosted ARM64 checks cover functional correctness only.
 
-### After TG-006
+### Generation benchmarks
 
-- [ ] TG-007 — measure end-to-end cold start, first-token latency, prefill/decode,
-  peak memory and sustained performance; no inference claims before measurement.
+- [ ] TG-007 — measure cold and warm starts, time to first token, prefill
+  and decode separately. Count generated token IDs, excluding EOS. For
+  steady decode, divide the number of intervals between the first and last
+  emitted tokens by elapsed time. Report unavailable for fewer than two.
+- [ ] Export JSON and CSV with device, software versions, backend, model hash,
+  context, prompt ID, output length, stop reason and peak memory. Record
+  three warm-ups and five measured runs for comparisons. Keep a separate
+  30-minute sustained run. Follow the [PO protocol](docs/PO.md).
+- [ ] Profile projections and attention on short and long inputs. Track
+  memory by component and confirm that a short-input gain holds at larger
+  contexts before tuning for ARM.
 
-## Then — P1: edge optimization and web MVP (S3–S6)
+## Web MVP
 
-- [ ] TG-008 — ARM NEON, prepacking, tiling and runtime dispatch with scalar fallback;
-  use measured baseline, numerical and memory gates (A02).
+### S3 · ARM and memory
+
+- [ ] TG-008 — benchmark NEON, prepacking and prefill tiling against the
+  scalar path and llama.cpp on the same device (A02). Dispatch at runtime
+  with a scalar fallback. Check numerical accuracy before reporting gains.
   Test the [16 KiB LUT8 candidate](research/edge/RESULTS.fr.md) with caller-owned
   scratch, extreme-input fallback, CPU comparisons and row panels for the head.
-- [ ] TG-009 — bounded scratch arena, KV budget and cancellation; no hidden per-token allocation.
-- [ ] TG-010 — WASM SIMD + worker + typed JS/TS API, scalar fallback and offline operation (W01/W04/W05).
-- [ ] TG-011 — WebGPU WGSL backend with bounded uploads and capability-aware fallback (W02).
-- [ ] TG-012 — compare sustained quality-matched performance against BitGPU;
-  publish reproducible model-level metrics and decide MVP readiness (W03).
+- [ ] TG-009 — bound the scratch arena and KV cache. Count allocations
+  at contexts 512 and 2,048, reject a budget shortfall before loading and
+  check cleanup over ten sessions. Support cancellation and restart.
 
-## Later — P2: mobile production and additional models (S7+)
+### S4 · Offline web demo
 
-- [ ] TG-013 — hybrid/ternary Qwen3.5 support (H01).
-- [ ] TG-014 — Android thermal soak and Eco profile (T01/T02).
-- [ ] TG-015 — paged Q8 KV cache and multi-session isolation (K01/S01).
-  Compare Q8 groups of 16 and 8 against FP16 on independent prompts. Measure
-  page overhead, dequantization, outlier errors and sustained throughput.
-- [ ] TG-016 — iOS and optional Vulkan/Metal/NPU/INT4 only if measurement justifies them.
+- [ ] TG-010 — run WASM SIMD in a worker with a typed JS/TS API, local GGUF
+  import, scalar fallback and streaming. Cut the network after loading and
+  verify generation, cancellation and restart (W01, W04, W05).
+- [ ] Show the active backend, generated tokens, first-token latency and
+  decode tok/s below the reply. Keep the UI responsive. Show a dash until
+  a rate exists. Label estimated memory separately from measured values.
+- [ ] Add an optional local benchmark view with prefill speed, context used,
+  a throughput chart and JSON/CSV export. Keep prompts private and telemetry
+  off by default. Measure compressed bundle size.
+
+### S5 · GPU execution
+
+- [ ] TG-011 — implement bounded WebGPU uploads and WGSL kernels. Test
+  limited adapters without optional features, device loss, buffer limits
+  and WASM recovery (W02, W05). Check both paths against the reference.
+
+### S6 · MVP decision
+
+- [ ] TG-012 — compare with BitGPU using matched model, device, prompt,
+  cache precision, context, sampling and quality (W03). Publish results
+  and limitations, including regressions. Package the demo, SDK and docs.
+- [ ] Verify offline use, cancellation, correctness, memory and 30-minute
+  stability on real ARM hardware and in a browser before release (G4).
+- [ ] **Optional experiment.** On a OnePlus 15, test whether WebGPU sustains
+  50–60 decode tok/s with Bonsai Q1_0 at context 512. Compare with WASM
+  on the same device. Record the browser, prompt length, actual output
+  length and rate over time. This hypothesis is outside the release criteria.
+
+## Mobile beta and production
+
+- [ ] **S7 · TG-013** — validate the hybrid Qwen3.5 model and ternary weights.
+  Compare recurrence, convolution and attention separately (H01).
+- [ ] **S8 · TG-014** — check persistent model storage, resume, deletion and
+  integrity. Run Android natively on two devices, including a 4–6 GB phone.
+  Test backgrounding and cancellation, then compare heat, memory and
+  sustained throughput over 30 minutes with the Eco profile (T01, T02).
+- [ ] **S9 · TG-015** — test session reuse and paged Q8 KV cache against
+  contiguous storage (K01). Compare Q8 groups of 16 and 8 against FP16 on
+  independent prompts. Measure page overhead, dequantization, outlier errors
+  and sustained throughput before the beta decision.
+- [ ] **S10+ · TG-016** — evaluate iOS, Vulkan, Metal, NPU and INT4 separately
+  on supported hardware. Before exposing concurrent sessions, test shared
+  weights, admission limits and isolation of prompts and caches (US-18).
+- [ ] **Production review** — publish the tested device matrix, supported
+  model revisions, memory limits, failure recovery and remaining issues.
+  Make a release decision for each platform based on device results.
 
 ## Updating this backlog
 

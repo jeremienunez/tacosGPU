@@ -1,83 +1,116 @@
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/assets/readme/hero-mobile.png">
+    <img src="docs/assets/readme/hero.png" alt="TacosGPU · Local inference. Within your means. Each Q1_0 block stores 128 weights in 18 bytes, with 16 bytes of signs and a 2-byte scale." width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="#roadmap">
+    <picture>
+      <source media="(max-width: 600px)" srcset="docs/assets/readme/progress-mobile.svg">
+      <img src="docs/assets/readme/progress.svg" alt="Now in S2 on CPU generation. The web MVP is targeted for S6 after ARM, WASM and WebGPU validation. View the roadmap." width="100%">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="#quick-start-rust-181">Quick start</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#memory">Memory</a> ·
+  <a href="#validation">Validation</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
+
 # TacosGPU
 
-**Rust-first edge inference engine — experimental core, pre-MVP.**
+**Run Bonsai 1.7B locally on a CPU.** TacosGPU is a Rust inference engine for
+devices with limited memory. Its command-line tool reads a prompt or a single
+chat turn and streams the answer as UTF-8. Once the model is on disk, inference
+runs offline without a GPU, a Python runtime or a server.
 
-Mission: run compact language models on ARM CPUs, phones and browsers, with bounded memory and evidence-based improvements in sustained throughput and energy. CUDA and server throughput are not the first milestone.
+**Experimental · Sprint 2.** The [Linux CLI tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819763)
+pass on x86-64 and ARM64. Browser inference, GPU acceleration and sustained
+phone benchmarks are [planned](#roadmap).
 
-## Status
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/assets/readme/evidence-mobile.png">
+    <img src="docs/assets/readme/evidence.png" alt="Bonsai has 28 transformer blocks. S08 observed a maximum absolute difference of 0.0000287 on sampled logits versus BitGPU. The F32 cache at 512 tokens takes 112 MiB." width="100%">
+  </picture>
+</p>
 
-| Component | State |
-|---|---|
-| Product and engineering specification | Written |
-| Dependency-free, no_std Rust core | Build and workspace tests passed on Linux x86-64/ARM64 |
-| Synthetic binary and ternary GEMV, scalar F32 and int8 reference | Implemented; Rust tests passed on Linux x86-64/ARM64 |
-| Portable int8 bit-plane/popcount kernel | Implemented; Rust tests passed, performance validation pending |
-| Memory component ledger | Implemented; Rust tests passed on Linux x86-64/ARM64 |
-| Memory accounting of a model file | Weights, scales, stored tokenizer, one row of logits and KV cache counted from the directory alone; [figures of the pinned model](docs/MEMORY.md) equal in Rust and in an independent Python computation on Linux x86-64/ARM64 (M08). Arithmetic, not measured memory |
-| Gherkin requirements and linked tests | [The registry](scripts/check_bdd.py) maps 106 scenarios to Rust tests. The [BDD matrix](docs/BDD.md) lists 11 planned scenarios. |
-| Independent mathematical oracle and BDD registry check | Executed in Python |
-| Formatting, lints and minimum Rust version | CI checks the workspace with `rustfmt`, Clippy with warnings denied, and Rust 1.81 on Linux x86-64. |
-| GGML Q1_0 tensor payload | Borrowed block decoder and F32 projection tested on Linux x86-64/ARM64 |
-| GGUF v3 directory reader (F32, F16, Q1_0 tensors) | Implemented with synthetic and hostile fixtures; platform status in the [BDD matrix](docs/BDD.md) |
-| Pinned Bonsai 1.7B Q1_0 file | [Pins, fetch script and reference manifest](docs/MODEL.md); its directory read by the Rust reader agrees with the reference on Linux x86-64/ARM64 (G01) |
-| Reference tokens and logits of the pinned model | [Recorded from llama.cpp](docs/REFERENCE.md) for 20 fixed prompts. [S12](docs/GENERATION.md) matches the generated IDs for two continuations. TG-006 still needs independent F32 logit thresholds. |
-| Reference operators on one row of values | RMS normalization, gated activation, softmax and residual addition, with a square root and an exponential of the crate's own. [The same 32-bit words](docs/OPERATORS.md) on Linux x86-64, ARM64 and WASM32, written by an independent oracle (O01 to O07). No model file is read by them yet |
-| Embedding lookup and rotary positions | The rows that tokens name in a 1-bit table, and the rotation that gives queries and keys their position, with the extended positions (YaRN) of the pinned model and a logarithm, a sine and a cosine of the crate's own. [The same 32-bit words](docs/POSITIONS.md) on Linux x86-64, ARM64 and WASM32, written by an independent oracle (P01 to P07). No model file is read by them yet |
-| Grouped-query attention | What one token takes from the tokens that it sees, with heads of queries that share heads of keys and values as the pinned model has: 16 on 8. [The same 32-bit words](docs/ATTENTION.md) on Linux x86-64, ARM64 and WASM32, written by an independent oracle (C01 to C06). No model file is read by it yet |
-| Configuration of a model file | What the file of a dense Qwen3 fixes about the computation, read from its directory alone: its figures, the plan of its attention and of its positions, and the tensors that a block needs, each stored as the engine reads it. A key or a tensor that the engine does not read gives no configuration. [The same lines](docs/CONFIGURATION.md) in Rust and in an independent Python computation (R01 to R05). It reads no weight |
-| Weights of a model file | Each table and each gain of the file of a dense Qwen3, given as a view that the operators read: nothing is copied. Every payload must be whole and every scale and gain a finite number, checked once at reading; a file that fails gives no weight, and the refusal names the tensor. [The same views](docs/WEIGHTS.md) in Rust and in an independent Python computation on a small model, and every weight of the pinned file equal to what the reference reader saw, on Linux x86-64/ARM64 (V01 to V04) |
-| One token through one block | The product of a 1-bit table by a row of values, then the operators put together in the order of a block of a dense Qwen3, and the scores of the output from the last state. The caller owns every row; the working row is counted. [The same 32-bit words](docs/BLOCK.md) in Rust and in an independent Python computation on a small model (B01 to B06). On the pinned file, the first block on 12 tokens is within 0.0001 of what another engine, BitGPU, computes (B07). The row below chains the blocks |
-| Tokenizer of a model file | From a text to the tokens of the pinned model and from a token back to its bytes, with the lists left in the file and every row lent by the caller. The markers of a text are read in one of three ways. [The tokens of llama.cpp](docs/TOKENIZER.md) at the pinned revision for 111 texts with a small vocabulary and 122 with the real one, and its cut into pieces for 133,481 texts, with each of two tables of the classes of characters (D01 to D11). The template and a text put back together from several tokens are in the row below |
-| The tokens of a text through every block | A cache keeps the key and the value of each token in each block, in a row that the caller lends: its length is known for a context before anything is lent, and never grows. One call takes a token through every block. A full cache refuses the next token and says so; a refused token leaves the cache as it was. [The same 32-bit words](docs/SESSION.md) in Rust and in an independent Python computation for two texts on a small model, without a request for memory (S02 to S07). On the pinned file, the scores of 12 tokens after the 28 blocks are within 0.0002 of what BitGPU computes, the five highest in the same order (S08). It takes numbers of tokens, not a text, and chooses no token |
-| A conversation written for the model, and a text from its tokens | The chat template that the pinned file stores is recognised by its SHA-256, and the engine writes its layout: the messages of a conversation become the tokens that llama.cpp gives when it runs that template. A marker that a person typed in a message is text, never the token that ends a turn. The parts of a text are joined before the cut, and the bytes of tokens come out as whole characters. A row that is too short refuses and says its length: nothing is shortened. [The tokens of llama.cpp](docs/TEXT.md) at the pinned revision for 31 conversations with a small vocabulary and 33 with the real one, without a request for memory (X01 to X09). On the pinned file, a conversation goes from its two messages through the 28 blocks to the text of the whole answer that the reference run recorded, `Blue` (X10). X10 uses one template and supplies the recorded token |
-| [Greedy generation](docs/GENERATION.md) | Bounded CPU loop and two alternating sessions. The pinned test compares eight tokens up to a limit and one token followed by EOS. [Bonsai passed on x86-64 and native ARM64](https://github.com/jeremienunez/tacosGPU/actions/runs/52098617736). The 4 GB device trial remains open. |
-| [Local CPU CLI](docs/CLI.md) | One plain prompt or chat turn using the pinned Bonsai GGUF. Streams UTF-8 to stdout and reports the stop reason on stderr. [L01–L05 passed on Linux x86-64 and native ARM64](icm/runs/s2-cli/03-validation.md#native-linux-checks). |
-| WASM32 core | Compiles; the tests that need neither the model file nor the campaign of texts also run as 32-bit WebAssembly under WASI with Node.js, with each table of the classes of characters; browser execution not tested |
-| ARM NEON / WASM SIMD / WebGPU / Android / iOS | Planned |
-
-The binary and ternary formats of `PackedMatrix` support synthetic kernel experiments. The separate `Q1Matrix` view reads a GGML Q1_0 payload when supplied its dimensions and exact byte range. `Gguf` validates the directory of a GGUF v3 file without allocating and supplies both. The directory of the [pinned Bonsai file](docs/MODEL.md) is compared with an independent reference (G01). What llama.cpp computes on that file for fixed prompts is [recorded](docs/REFERENCE.md) for later comparison. The bytes that a model file fixes are [counted](docs/MEMORY.md) from its directory before anything is loaded. The first [operators of the reference path](docs/OPERATORS.md) work on rows of values. The [configuration](docs/CONFIGURATION.md) of a model is read from its directory, and its [weights](docs/WEIGHTS.md) are given as views of the file. One token goes through [one block](docs/BLOCK.md) with these weights, and the first block of the pinned file agrees with another engine. The [tokenizer](docs/TOKENIZER.md) of the file gives the tokens of a text. The tokens of a text go through [every block](docs/SESSION.md) in a cache whose row the caller lends, and on the pinned file the scores of 12 tokens agree with that other engine. A [conversation](docs/TEXT.md) is written as the template of the file writes it, and its tokens go through the model up to the text of an answer that the reference run recorded. [Greedy generation](docs/GENERATION.md) now connects these steps. Device validation and mobile measurements remain open.
-
-## Edge experiments
-
-[LaTeX report and PDF build](research/edge/paper/) · [French Markdown edition](research/edge/RESULTS.fr.md)
-· [reproduction and data](research/edge/README.md)
-· [papers and pinned sources](research/edge/SOURCES.md)
-
-The isolated Rust lab benchmarks packed Q1_0 projections on hosted ARM64,
-x86-64 and desktop Chrome/WASM. A separate Python simulation compares cache
-precision on pinned Bonsai weights. These experiments leave the library
-unchanged. Device throughput, energy and the ARM generation milestone remain open.
+[S08](docs/SESSION.md#on-the-real-file) compares 154 recorded scores per token
+for one 12-token input. The [cache size](#memory) is calculated from the model dimensions.
 
 ## Quick start (Rust 1.81+)
 
-For local generation, build the release command and supply the
-[pinned GGUF](docs/MODEL.md) and a UTF-8 prompt file.
+On Linux, build the CLI and fetch the [pinned model](docs/MODEL.md) once.
+The download script uses Bash, curl and GNU coreutils. It checks file sizes
+and SHA-256 digests and keeps the model outside the checkout.
 
 ```sh
+git clone https://github.com/jeremienunez/tacosGPU.git
+cd tacosGPU
 cargo build --release --locked --offline -p tacosgpu-cli
-target/release/tacosgpu --model /path/Bonsai-1.7B-Q1_0.gguf \
-  --context 512 --max-new-tokens 128 < prompt.txt
+bash scripts/fetch_pinned_model.sh "$HOME/tacosgpu-models"
+export TACOSGPU_BONSAI_GGUF="$HOME/tacosgpu-models/Bonsai-1.7B-Q1_0.gguf"
 ```
 
-The [CLI guide](docs/CLI.md) covers setup, chat, token tracing and the two
-reference continuations.
-
-Install Rust through official rustup, then from the repository root:
+Try the first [reference prompt](features/cli.feature). Use `printf` to preserve the exact input.
 
 ```sh
-cargo test --workspace --locked --offline
-python3 scripts/check_bdd.py
-python3 scripts/check_oracle.py
-python3 scripts/check_icm.py
-python3 scripts/check_layout.py
-cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 binary
-cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 ternary
-cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- model.gguf
+printf '%s' '2, 4, 6, 8, 10,' | target/release/tacosgpu \
+  --model "$TACOSGPU_BONSAI_GGUF" --context 34 --max-new-tokens 8
 ```
 
-The last command prints the directory of a GGUF file you already have, reading only its start. The benchmark takes rows (≤4096), columns (≤8192), iterations (≤1000), format. It runs both int8 implementations on identical weights, checks equal outputs, alternates measurement order, and reports the median and component bytes in JSON. It measures **synthetic GEMV**, not tokens/s. Record the machine and compare release builds on actual ARM hardware. Neither speedup nor joules/token is established.
+The continuation is ` 12, 14,` with a leading space and no final newline.
+The CLI reports `stop Limit` on stderr. Redirect stdout to save just the answer.
 
-Example of the public scalar API:
+For your own question, put UTF-8 text in `prompt.txt` and run one chat turn.
+
+```sh
+target/release/tacosgpu --model "$TACOSGPU_BONSAI_GGUF" \
+  --chat --context 512 --max-new-tokens 128 < prompt.txt
+```
+
+The context holds the formatted prompt **and** the generated tokens.
+The CLI accepts 1–2,048 tokens of capacity and rejects an oversized prompt
+without truncating it. See the [CLI guide](docs/CLI.md) for system messages,
+token tracing, exit codes and exact test commands.
+
+## Architecture
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/assets/readme/architecture-mobile.png">
+    <img src="docs/assets/readme/architecture.png" alt="The tokenizer turns text into IDs. The 28 transformer blocks and output projection produce 151,669 scores. The greedy sampler feeds each selected token back into the session until it stops." width="100%">
+  </picture>
+</p>
+
+The [CLI](crates/tacosgpu-cli/) owns the model file, input and working buffers.
+The dependency-free [Rust core](crates/tacosgpu-core/) runs with `no_std`.
+
+1. The [loader](docs/WEIGHTS.md) reads the GGUF directory and borrows the
+   compressed Q1_0 weights directly from the file buffer.
+2. The [tokenizer](docs/TOKENIZER.md) encodes plain text or a [chat template](docs/TEXT.md).
+   Marker strings inside a user message stay ordinary text.
+3. The [session](docs/SESSION.md) advances each token through all 28 blocks
+   and saves its keys and values in a fixed-capacity cache.
+4. The [greedy loop](docs/GENERATION.md) selects the highest score. The CLI
+   flushes complete characters as they arrive. Generation stops on the end
+   token, the output limit or a full context.
+
+<details>
+<summary><strong>Model dimensions and Rust example</strong></summary>
+
+The CLI accepts the pinned dense Qwen3 Bonsai 1.7B Q1_0 file. Its
+[configuration](docs/CONFIGURATION.md) specifies 2,048 hidden units,
+16 query heads, 8 KV heads and 151,669 vocabulary entries. The model's
+32,768-token training context exceeds the CLI's current limit.
+
+This standalone kernel example uses the core's [synthetic binary format](docs/FORMAT.md).
+The GGUF code uses a separate [Q1Matrix](crates/tacosgpu-core/src/q1.rs) view.
 
 ```rust
 use tacosgpu_core::{Format, PackedMatrix};
@@ -92,43 +125,136 @@ fn main() -> Result<(), tacosgpu_core::Error> {
 }
 ```
 
-The core itself never allocates a GEMV output or scratch buffer.
+The core does not allocate the GEMV output or scratch buffer.
 
-## Agent workflow
+</details>
 
-- [TODO](TODO.md) — priorities, executable tasks and completion evidence.
-- [Agent changelog](CHANGELOG.md) — changes, decisions, validation, blockers and next action.
-- [Agent entry point](AGENTS.md) and [context map](CONTEXT.md) — task-specific routing.
-- [ICM](icm/CONTEXT.md) — four sequential gates and [active work](icm/active.md).
-- [Contributing](CONTRIBUTING.md) — branch names, correction cycle, engineering rules and file layout.
+## Memory
 
-## Requirements & verification
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/assets/readme/memory-mobile.png">
+    <img src="docs/assets/readme/memory.png" alt="File plus F32 KV cache totals 348.8 MiB at 512 tokens and 684.8 MiB at 2,048 tokens. These calculated sizes exclude workspace and other allocations." width="100%">
+  </picture>
+</p>
 
-- [PO](docs/PO.md) — scope, model roadmap, metrics, design, 20 user stories, sprints and references.
-- [BDD matrix](docs/BDD.md) — expected results, scenario status and methodology.
-- [Internal format](docs/FORMAT.md) — layouts, numerical contract and validation.
-- [GGUF reader](docs/GGUF.md) — accepted subset, limits, bounded work and errors.
-- [Pinned model](docs/MODEL.md) — files, fingerprints, reference reader and what G01 checks.
-- [Reference run](docs/REFERENCE.md) — tokens and logits that llama.cpp computes on the pinned model, tolerance and limits.
-- [Reference operators](docs/OPERATORS.md) — definitions, distances to exact arithmetic, refusals and limits.
-- [Embedding lookup and rotary positions](docs/POSITIONS.md) — the same, for the rows of tokens and the rotation of queries and keys.
-- [Grouped-query attention](docs/ATTENTION.md) — the same, for what one token takes from the tokens that it sees.
-- [Configuration of a model](docs/CONFIGURATION.md) — the keys and the tensors that are read in a model file, every refusal and its order.
-- [Weights of a model](docs/WEIGHTS.md) — the views of the tables and of the gains of a model file, what is checked at reading, every refusal and its order.
-- [One token through one block](docs/BLOCK.md) — the product of a table by a row, the steps of a block, the rows of the caller, the scores of the output, and the first block of the pinned file against another engine.
-- [Tokenizer](docs/TOKENIZER.md) — the keys that are read, the three ways to read markers, the cut into pieces and its two tables, the merges, every refusal, where each expected token comes from, and what was measured.
-- [The tokens of a text through every block](docs/SESSION.md) — the row of a cache for a context, one call per token, a full cache, every refusal and its order, what a text of the pinned model needs in bytes, and the scores of the pinned file against another engine.
-- [A text through the model](docs/TEXT.md) — the chat template that is recognised, what it writes, the three ways to read a conversation, a marker that a person typed, the rows, a text joined from its parts, a text out of tokens, every refusal and its order, where each expected token comes from, and a conversation on the pinned file up to the text of its answer.
-- [Development notes](docs/DEVELOPMENT.md) — milestones, command list and known limits.
-- [Quantization scenarios](features/quantization.feature), [GGUF](features/gguf.feature), [memory](features/memory.feature), [operators](features/operators.feature), [positions](features/positions.feature), [attention](features/attention.feature), [configuration](features/configuration.feature), [weights](features/weights.feature), [block](features/block.feature), [tokenizer](features/tokenizer.feature), [session](features/session.feature), [text](features/text.feature), [roadmap](features/roadmap.feature).
-- [Baseline CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed Rust tests, release builds and benchmark smoke tests on Linux x86-64 and ARM64 at commit `5c45f09`. The separate wasm32 job passed compilation only. Phone and browser measurements remain pending.
+Each token slot costs **224 KiB** in this model's F32 cache.
+That is `2 × 28 × 8 × 128 × 4` bytes for keys and values across all layers.
+The CLI reserves the full capacity up front.
 
-## First milestones
+| Component | 512 tokens | 2,048 tokens |
+| :--- | ---: | ---: |
+| GGUF file | 236.8 MiB | 236.8 MiB |
+| F32 KV cache | 112 MiB | 448 MiB |
+| **File + cache** | **348.8 MiB** | **684.8 MiB** |
 
-1. Connect the Q1_0 view to a bounded GGUF directory parser (implemented; tested on x86-64, ARM64 and WASM32 under WASI).
-2. Pin the model (done), record reference tokens and logits (done), and measure reproducible baseline on real ARM and in a browser.
-3. Implement reference Qwen3 dense operators (the four that act on one row of values, the embedding lookup, the rotary positions and the attention are done, their figures are read in the model file, a block puts them together for one token, the tokenizer gives the tokens of a text, and the tokens go through every block in a bounded cache; text input and greedy generation have their own tests) and actual model golden logits.
-4. Benchmark NEON against scalar/popcount; preserve fallbacks.
-5. WASM SIMD, browser worker, then WebGPU.
+Peak RAM still needs measurement. At 512 tokens the [session](docs/GENERATION.md)
+also needs 8 KiB for state, 91 KiB for workspace and about 592.5 KiB for
+scores. The [tokenizer](docs/TOKENIZER.md), input, output and allocator have
+additional costs. See the [memory plan](docs/MEMORY.md).
 
-Do not upload model weights or personal prompts. No runtime network access in the core. An open-source license is still pending owner approval.
+## Validation
+
+| Check | What was verified |
+| :--- | :--- |
+| [Plain text · L03](features/cli.feature) | 15 input tokens, eight generated IDs matching the reference, exact UTF-8 bytes and `Limit`. |
+| [Chat · L04](features/cli.feature) | A 33-token prompt yields `Blue` then `Eos` at context 34. The end token stays out of the answer. |
+| [Boundaries · L01, L02, L05](crates/tacosgpu-cli/tests/) | Invalid inputs, split characters, output failures, a full cache and a zero quota. |
+| [Scores · S08](docs/SESSION.md#on-the-real-file) | The top five IDs match BitGPU in order for each of 12 tokens. The largest observed absolute difference among the recorded logits is 0.0000287. |
+| [Tokenizer · D01–D11](docs/TOKENIZER.md) | Token IDs checked against llama.cpp on 111 small-vocabulary texts and 122 real-model texts. The splitting tests cover 133,481 texts. |
+
+The [BDD matrix](docs/BDD.md) links scenarios to tests. The
+[core workflow](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819704)
+also runs eligible tests under WASI with Node.js. Full browser inference
+and independent F32 tolerances for the two [S12 prompts](docs/REFERENCE.md)
+remain open.
+
+<details>
+<summary><strong>Run the checks and microbenchmarks</strong></summary>
+
+From the checkout, run the workspace tests and Python 3 checks.
+
+```sh
+cargo test --workspace --locked --offline
+python3 scripts/check_bdd.py
+python3 scripts/check_oracle.py
+python3 scripts/check_icm.py
+python3 scripts/check_layout.py
+```
+
+The default run skips tests that need the real model. With the variable
+from the quick start set, run the four CLI tests one at a time.
+
+```sh
+cargo test --release --locked --offline -p tacosgpu-cli --test pinned -- --ignored --test-threads=1
+```
+
+Inspect the GGUF directory or measure the synthetic binary and ternary
+matrix-vector kernels.
+
+```sh
+cargo run --release --locked --offline -p tacosgpu-core --example gguf_directory -- "$TACOSGPU_BONSAI_GGUF"
+cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 binary
+cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 ternary
+```
+
+The benchmark takes rows (up to 4,096), columns (8,192), iterations (1,000)
+and format. It compares two int8 implementations on identical weights and
+reports median kernel timings in JSON. End-to-end generation needs a separate benchmark.
+
+</details>
+
+The [edge lab](research/edge/README.md) studies packed projections on hosted ARM64,
+x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
+[Paper](research/edge/paper/) · [Results in French](research/edge/RESULTS.fr.md) · [Sources](research/edge/SOURCES.md)
+
+## Roadmap
+
+**Web MVP target · S6.** The bar tracks sprint order. The release date
+depends on correctness, offline use and sustained device tests.
+
+| Stage | Next evidence |
+| :--- | :--- |
+| **S2 · CPU reference** | Compare logits against an independent F32 implementation. Run up to 128 tokens or EOS at context 512 on a physical 4 GB ARM64 device. |
+| **S3 · ARM** | Measure the scalar baseline, compare NEON, enforce memory limits and support cancellation. |
+| **S4 · Browser** | Stream from a WASM SIMD worker, load a local file and demonstrate offline generation. |
+| **S5 · WebGPU** | Run the full model with bounded uploads and a CPU fallback on limited devices. |
+| **S6 · Web MVP** | Compare against BitGPU at matched quality, publish sustained measurements and package the demo and SDK. |
+| **S7–S9 · Mobile beta** | Test hybrid models, Android thermal stability, energy profiles and paged Q8 cache. |
+| **S10+ · Further platforms** | Evaluate iOS, native GPU paths and multiple sessions against real workloads. |
+
+[Current tasks](TODO.md) · [Product specification](docs/PO.md) · [Device and browser scenarios](features/roadmap.feature)
+
+## Contributing
+
+Start with the [branch and review rules](CONTRIBUTING.md) and
+[development guide](docs/DEVELOPMENT.md). Use a feature branch for new
+work and a separate correction branch with a regression test for review fixes.
+
+<details>
+<summary><strong>Technical documentation</strong></summary>
+
+| Area | References |
+| :--- | :--- |
+| Model files | [Format](docs/FORMAT.md) · [GGUF](docs/GGUF.md) · [Model](docs/MODEL.md) · [Configuration](docs/CONFIGURATION.md) · [Weights](docs/WEIGHTS.md) |
+| Computation | [Operators](docs/OPERATORS.md) · [Positions](docs/POSITIONS.md) · [Attention](docs/ATTENTION.md) · [Block](docs/BLOCK.md) |
+| Generation | [Tokenizer](docs/TOKENIZER.md) · [Text](docs/TEXT.md) · [Session](docs/SESSION.md) · [Generation](docs/GENERATION.md) · [CLI](docs/CLI.md) |
+| Verification | [Reference](docs/REFERENCE.md) · [Fixtures](fixtures/) · [Scenarios](features/) · [Tests](crates/tacosgpu-core/tests/) |
+| Project | [Changelog](CHANGELOG.md) · [Agent instructions](AGENTS.md) · [Context map](CONTEXT.md) · [ICM](icm/CONTEXT.md) · [Active work](icm/active.md) |
+
+</details>
+
+## License
+
+The project license awaits the owner's decision. Check the publisher's
+terms before redistributing any weights. Keep model files and private prompts
+out of Git.
+
+---
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-ivory.svg">
+    <img alt="TacosGPU — FOLD/Dessau" src="docs/assets/readme/logo-ink.svg" width="230">
+  </picture>
+</p>
