@@ -88,3 +88,54 @@ independent oracles, generation, profile summary, paired summary and
 roadmap tests passed. The full-series verifier correctly refuses the
 interrupted campaign. An independent partial check matched raw packets to
 JSON, CSV, counters and streamed IDs and recomputed the three paired results.
+
+## Completed five pairs after reconnect
+
+The owner reconnected the same phone. The original staging directory
+still held the exact same executable and model. Both remote hashes,
+device model, Android version, process configuration and thermal readiness
+were checked. At 16:59:01 UTC the host called the unchanged `trial`
+function again, redoing both halves of pair 7 and all of pair 8. The
+first attempt above remains archived separately, including the complete
+but unpaired result. No extra warm-ups after reconnect. Last trial
+finished about 17:08:37 UTC. The device staging directory was removed
+and its absence checked.
+
+| Pair | Order | Scalar decode tok/s | Panel decode tok/s | Scalar TTFT s | Panel TTFT s |
+|---:|---|---:|---:|---:|---:|
+| 7 repeated | panel first | 0.70091 | 1.72111 | 19.723 | 6.879 |
+| 8 | scalar first | 0.70480 | 1.62732 | 19.810 | 8.109 |
+
+Final medians ± median absolute deviation across pairs 4–8. The ratios
+divide panel medians by scalar medians. Time metrics favor smaller numbers.
+
+| Metric | Four-thread scalar | Four-thread panel | Ratio |
+|---|---:|---:|---:|
+| Decode tok/s | 0.70157 ± 0.00179 | 1.62732 ± 0.00625 | 2.320 |
+| Prefill tok/s | 0.81577 ± 0.00363 | 2.02453 ± 0.02725 | 2.482 |
+| Request tok/s after load | 0.63709 ± 0.00113 | 1.48575 ± 0.00316 | 2.332 |
+| Including load, tok/s | 0.63219 ± 0.00112 | 1.45926 ± 0.00284 | 2.308 |
+| TTFT seconds | 19.786 ± 0.063 | 7.992 ± 0.117 | 0.404 |
+| Request seconds | 200.914 ± 0.358 | 86.152 ± 0.183 | 0.429 |
+| Peak RSS bytes | 375484416 ± 36864 | 375607296 ± 131072 | 1.00033 |
+
+All 16 retained streams passed pin, position, projection count and ID
+checks. Five within-pair decode ratios ranged from 2.309 to 2.620 with
+median 2.319. The same test order, telemetry and software were used after
+the interruption, with no attempt to reproduce the exact phone state.
+The 807 active readings of the retained passes showed the 4,000,000,000
+byte virtual address limit, affinity 4–7, maximum CPU reading 55.6 °C,
+battery range 28.9–31.5 °C and status 0 throughout. The repeated pair
+alone showed worker VmSwap (70.8 MiB scalar and 82.0 MiB panel maxima).
+Both observations are included. A sensitivity check dropping that whole
+pair gives 2.314 for the ratio of median decode rates. Sensor readings
+are indicative and do not rule out changes in CPU frequency.
+
+The [summary verifier](../../../research/oneplus/pairs/summary.py) passed
+on the complete campaign. The earlier failed verification concerned the
+original interrupted dataset. An independent host audit checked all JSON
+and CSV fields, 128 score fingerprints per mode and every duration, median,
+MAD, extreme and ratio. Data stayed outside Git. The 2.32 ratio applies
+to this one short prompt, pinned CPU placement and worker strategy. Do
+not combine it with the earlier one-thread kernel ratio or with the short
+unbound thread sweep. No default dispatch, A01, A02 or endurance claim.
