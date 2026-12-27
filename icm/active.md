@@ -4,6 +4,8 @@ run_id: s3-arm-generation
 
 - TG-008 · [Full-model comparison](runs/s3-arm-generation/01-scope.md)
   on `feature/tg-008-arm-projections`, synchronized with `ebb137a`.
+  [Three timed pairs](runs/s3-arm-generation/03-validation.md) survived an
+  ADB disconnect. The full five-pair validation remains open.
 
 - TG-008 · [Four-row Q1_0 projection](runs/s3-arm-panels/04-delivery.md)
   on `feature/tg-008-arm-projections` from the profiler tip `2373b9a` (#38).
@@ -85,4 +87,4 @@ run_id: s3-arm-generation
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: compare both projection paths in full generation.
+Next action: recheck USB, phone, worker and model hashes, then repeat pairs 7 and 8.

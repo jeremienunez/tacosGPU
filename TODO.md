@@ -536,6 +536,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   with a scalar fallback. Check numerical accuracy before reporting gains.
   Test the [16 KiB LUT8 candidate](research/edge/RESULTS.fr.md) with caller-owned
   scratch, extreme-input fallback, CPU comparisons and row panels for the head.
+  [Full-model trial](icm/runs/s3-arm-generation/03-validation.md) at four
+  threads includes the head. Finish the two missing pairs before interpreting
+  the full comparison. A02, llama.cpp and the broader device tests remain open.
   The [four-row experiment](docs/PANELS.md) covers block zero. Next check
   full-model output and throughput before considering automatic dispatch.
 - [ ] <!-- eta:S3/arena:5 --> TG-009 — bound the scratch arena and KV cache. Count allocations

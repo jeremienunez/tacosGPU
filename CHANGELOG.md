@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-008 · Full four-thread Android comparison
+
+- [#38](https://github.com/jeremienunez/tacosGPU/pull/38) landed at
+  `ebb137a`. The ten post-merge jobs passed.
+- The [paired lab](research/oneplus/pairs/README.md) runs both kernels
+  through every block and the full output head. Three measured pairs
+  gave median decode 0.702 versus 1.627 tok/s on one OnePlus. All 128
+  score fingerprints matched in the audit pair. This is a partial result.
+- [Initial validation](icm/runs/s3-arm-generation/03-validation.md) records
+  the ADB disconnect. Two pairs remain. Default dispatch is unchanged.
+
 ## 2026-12-27 — TG-007 merge and profiling base
 
 - [#37](https://github.com/jeremienunez/tacosGPU/pull/37) reached main at
