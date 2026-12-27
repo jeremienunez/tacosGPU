@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 project page and MVP roadmap
+
+- The [README](README.md) shows how to reproduce L03 after [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
+  The FOLD / Dessau diagrams cover the CPU loop, sampled scores and cache costs.
+- The [backlog](TODO.md#current-work) separates the remaining CPU checks,
+  benchmarks, web MVP and mobile milestones. The [sprint bar](https://github.com/jeremienunez/tacosGPU/commit/d0fc60a64ca95dbed9d81570216db4f9254631ec)
+  shows S2 and the S6 target. No release date or device speed is claimed.
+- [Validation](icm/runs/s2-readme/03-validation.md) includes the
+  [six core jobs](https://github.com/jeremienunez/tacosGPU/actions/runs/52116961705)
+  and narrow, wide, light and dark previews. [Next](icm/runs/s2-readme/04-delivery.md)
+  compare both S12 prompts to an independent scalar F32 implementation.
+
 ## 2026-12-27 — TG-006 CLI validation on both Linux architectures
 
 - [#33](https://github.com/jeremienunez/tacosGPU/pull/33) at `4e85fa2` passed

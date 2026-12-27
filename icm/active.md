@@ -2,7 +2,7 @@
 
 run_id: s2-readme
 
-- TG-006 / S2 · [README and backlog](runs/s2-readme/01-scope.md) on
+- TG-006 / S2 · [README and backlog](runs/s2-readme/04-delivery.md) on
   `feature/tg-006-readme`. The next engine task is the independent
   scalar F32 comparison for S12. The physical device trial A01 remains open.
 - [Local CPU CLI](runs/s2-cli/04-delivery.md) reached `main` through
