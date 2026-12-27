@@ -17,7 +17,8 @@
 //! `KvCache` keeps the keys and the values of the tokens of a text in a row of the
 //! caller; `ModelWeights::advance` takes a token through every block.
 //! `ChatTemplate` knows the chat template of that file and writes a conversation as
-//! tokens.
+//! tokens; `JoinedText` joins the parts of a text before it is cut, and `TextOut` gives
+//! the bytes of the tokens that come out as whole characters.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -33,6 +34,7 @@ mod operators;
 mod positions;
 mod q1;
 mod session;
+mod text;
 mod tokenizer;
 pub use attention::GroupedAttention;
 pub use conversation::{sha256, ChatTemplate, ConversationRefusal, Message, Role};
@@ -49,6 +51,7 @@ pub use operators::{add_f32, embedding_f32, rms_norm_f32, rope_f32, softmax_f32,
 pub use positions::{RotaryPositions, RotaryScaling};
 pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
 pub use session::KvCache;
+pub use text::{JoinedText, TextOut, TextRefusal};
 pub use tokenizer::{
     character_class, text_pieces, CharacterClass, Markers, MergeFault, TextPieces, TokenKind,
     Tokenizer, TokenizerRefusal, TokenizerRows,
