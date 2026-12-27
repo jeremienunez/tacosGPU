@@ -21,13 +21,26 @@ pub fn write(
         .and_then(|line| line.split('\t').nth(3))
         .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
         .ok_or("missing model pin")?;
-    writeln!(io::stdout().lock(),concat!(
-        "{{\"block\":0,\"prompt_id\":\"even-numbers-cycled\",\"visible\":{},",
-        "\"model_sha\":\"{}\",\"arch\":\"{}\",\"threads\":1,\"backend\":\"scalar-f32\",",
-        "\"kv_bytes\":{},\"state_bytes\":{},\"work_bytes\":{},\"verification_bytes\":{},",
-        "\"rss_peak_bytes\":{},\"bit_exact\":true,",
-        "\"columns\":[\"query\",\"key\",\"value\",\"output\",\"gate\",\"up\",\"down\",\"attention\"],",
-        "\"warmup_ns\":{:?},\"measured_ns\":{:?}}}"),
-        visible,pin,std::env::consts::ARCH,2*stride*visible*4,width*4,work*4,(width+2*stride)*4,
-        rss,&samples[..WARMUPS],&samples[WARMUPS..]).map_err(|_|"cannot write result")
+    writeln!(
+        io::stdout().lock(),
+        concat!(
+            "{{\"block\":0,\"prompt_id\":\"even-numbers-cycled\",\"visible\":{},",
+            "\"model_sha\":\"{}\",\"arch\":\"{}\",\"threads\":1,\"backend\":\"scalar-f32\",",
+            "\"kv_bytes\":{},\"state_bytes\":{},\"work_bytes\":{},\"verification_bytes\":{},",
+            "\"rss_peak_bytes\":{},\"bit_exact\":true,",
+            "\"columns\":[\"query\",\"key\",\"value\",\"output\",\"gate\",\"up\",\"down\",\"attention\"],",
+            "\"warmup_ns\":{:?},\"measured_ns\":{:?}}}"
+        ),
+        visible,
+        pin,
+        std::env::consts::ARCH,
+        2 * stride * visible * 4,
+        width * 4,
+        work * 4,
+        (width + 2 * stride) * 4,
+        rss,
+        &samples[..WARMUPS],
+        &samples[WARMUPS..]
+    )
+    .map_err(|_| "cannot write result")
 }

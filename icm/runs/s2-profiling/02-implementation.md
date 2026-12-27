@@ -15,3 +15,9 @@ GB04 and GB06 serially. Time the 512-token workload manually. Run the
 stage baseline, `python3 scripts/tests/test_workflow_paths.py` and
 `cargo test --release --locked --offline -p tacosgpu-bench --test generation -- --ignored bdd_gb06`.
 Use the pinned file via TACOSGPU_BONSAI_GGUF outside Git.
+
+[CSV summary](../../../scripts/profile_summary.py) verifies the two pinned
+reports, keeps the five measured replicates and aggregates per-row sums
+of projections before computing median and median absolute deviation.
+The offline tests reject changes in column order, count, component sizes,
+machine architecture and reference fields.
