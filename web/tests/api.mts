@@ -2,6 +2,7 @@ import { loadBonsai, type Generation } from "../index.mjs";
 
 async function example(file: File, signal: AbortSignal): Promise<Generation> {
   const model = await loadBonsai(file, { signal });
+  const cpu: "scalar" | "simd" = model.backend;
   try {
     return await model.generate("Hello", {
       onToken(token) { token.text.toUpperCase(); },

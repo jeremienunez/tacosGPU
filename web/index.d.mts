@@ -41,6 +41,10 @@ export interface Bonsai {
 
 export function loadBonsai(
   file: Blob,
-  options?: { backend?: "auto" | "scalar"; signal?: AbortSignal } |
-    { backend: "webgpu"; gpuBudgetBytes: number; signal?: AbortSignal }
+  options?: { backend?: "auto" | "scalar"; signal?: AbortSignal }
+): Promise<Bonsai & { readonly backend: "scalar" | "simd" }>;
+
+export function loadBonsai(
+  file: Blob,
+  options: { backend: "webgpu"; gpuBudgetBytes: number; signal?: AbortSignal }
 ): Promise<Bonsai>;

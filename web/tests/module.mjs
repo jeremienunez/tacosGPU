@@ -104,3 +104,15 @@ test("reject a missing or invalid device budget before starting a worker", async
     await assert.rejects(load, { code: "InvalidBudget" });
   }
 });
+
+test("no JSPI declines the optional backend before any module download", async t => {
+  const descriptor = Object.getOwnPropertyDescriptor(WebAssembly, "Suspending");
+  Object.defineProperty(WebAssembly, "Suspending", { value: undefined, configurable: true });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(WebAssembly, "Suspending", descriptor);
+    else delete WebAssembly.Suspending;
+  });
+  t.mock.method(globalThis, "fetch", () => assert.fail("unexpected fetch"));
+  const { prepare } = await import(pathToFileURL(dir + "/gpu/generation.mjs"));
+  await assert.rejects(prepare({}, 243099464), { message: "NoJSPI" });
+});
