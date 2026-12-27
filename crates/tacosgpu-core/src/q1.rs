@@ -58,6 +58,11 @@ impl<'a> Q1Matrix<'a> {
         Ok(Self { bytes, rows, cols, stride: len / rows })
     }
 
+    /// Borrow the exact interleaved Q1_0 payload for a device projection.
+    pub const fn packed_bytes(&self) -> &'a [u8] {
+        self.bytes
+    }
+
     pub const fn rows(&self) -> usize {
         self.rows
     }
@@ -160,6 +165,9 @@ mod tests {
         let mut rows = [[7.0_f32; 128]; 2];
         for view in [walked(2, 128, &bytes), Q1Matrix::new(2, 128, &bytes)] {
             let view = view.expect("two rows of one block");
+            assert_eq!(view.packed_bytes(), &bytes);
+            assert_eq!(view.packed_bytes().as_ptr(), bytes.as_ptr());
+            assert_eq!(view.stripe(1, 1).unwrap().packed_bytes(), &bytes[Q1_BYTES..]);
             assert_eq!((view.rows(), view.cols()), (2, 128));
             assert_eq!(view.decode_row(0, &mut rows[0]), Ok(()));
             assert_eq!(view.decode_row(1, &mut rows[1]), Ok(()));
