@@ -72,10 +72,10 @@ pub extern "C" fn seal() -> u32 {
 }
 
 #[no_mangle]
-pub extern "C" fn prompt_buffer() -> usize {
+pub extern "C" fn prompt_buffer(bytes: usize) -> usize {
     WORKER.with(|w| {
         let mut w = w.borrow_mut();
-        if w.model.is_none() {
+        if w.model.is_none() || !(1..=w.input.len()).contains(&bytes) {
             return 0;
         }
         w.input.as_mut_ptr() as usize

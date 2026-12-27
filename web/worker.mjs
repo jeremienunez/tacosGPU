@@ -52,13 +52,14 @@ async function load({ file, backend }) {
   }
   const status = wasm.seal();
   if (status !== 0) return fail(errors[status] ?? "InvalidModel");
+  state = "ready";
   self.postMessage({ type: "ready", backend: name });
 }
 
 function generate({ input, limit }) {
   if (!(input instanceof Uint8Array) || input.length === 0 || input.length > 65536 ||
       !Number.isInteger(limit) || limit < 1 || limit > 128) return fail("InvalidPrompt");
-  const offset = wasm.prompt_buffer();
+  const offset = wasm.prompt_buffer(input.length);
   if (!offset) return fail("InvalidModel");
   const row = new Uint8Array(wasm.memory.buffer, offset, input.length);
   row.set(input);
@@ -74,7 +75,6 @@ self.onmessage = async ({ data }) => {
     if (state === "empty" && data.type === "load") {
       state = "loading";
       await load(data);
-      state = "ready";
     } else if (state === "ready" && data.type === "generate") {
       generate(data);
     } else {
