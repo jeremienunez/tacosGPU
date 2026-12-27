@@ -141,6 +141,12 @@ impl Row<'_, '_, '_, '_> {
                 self.count += count;
                 Ok(())
             }
+            // No row can be that long: `working_len` gives no length either.
+            Err(TokenizerRefusal::WorkingTooShort { numbers })
+                if numbers > isize::MAX as usize / 4 =>
+            {
+                Err(ConversationRefusal::SizeOverflow)
+            }
             Err(other) => Err(ConversationRefusal::Tokenizer(other)),
         }
     }
