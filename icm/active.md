@@ -2,7 +2,7 @@
 
 run_id: s4-mobile-generation
 
-- TG-010 · [Chrome on the OnePlus](runs/s4-mobile-generation/01-scope.md)
+- TG-010 · [Chrome on the OnePlus](runs/s4-mobile-generation/04-delivery.md)
   measures the existing SIMD worker on `feature/tg-010-wasm-worker`.
 
 - TG-010 · [WASM worker preparation](runs/s4-wasm-worker/04-delivery.md)

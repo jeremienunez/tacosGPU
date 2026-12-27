@@ -8,6 +8,11 @@ placement. No WebGPU, SharedArrayBuffer, multithreading or native CLI
 is required. The [mobile and GPU scenarios](../features/roadmap.feature)
 are still open.
 
+[Chrome on a physical OnePlus](../icm/runs/s4-mobile-generation/03-validation.md)
+reproduced the 128-token native capture. The single-worker result varied
+over repeated requests. The comparison includes setup and scheduling
+differences from the four-thread native engine.
+
 ## Build and use
 
 With the `wasm32-unknown-unknown` Rust target installed, run from

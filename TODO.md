@@ -556,7 +556,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   import, scalar fallback and streaming. Cut the network after loading and
   verify generation, cancellation and restart (W01, W04, W05).
   [Worker preparation](docs/WEB.md) passed a [local desktop Chrome trial](icm/runs/s4-wasm-worker/03-validation.md#browser)
-  without WebGPU. Mobile browser coverage remains open.
+  without WebGPU. [Chrome on the OnePlus](icm/runs/s4-mobile-generation/03-validation.md)
+  matched the native 128 IDs on nine requests. Mobile offline, cancellation
+  and restart checks remain open.
 - [ ] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.

@@ -8,6 +8,15 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-010 · OnePlus Chrome generation
+
+- [Chrome Android](icm/runs/s4-mobile-generation/03-validation.md) produced
+  the same 128 IDs as the native replay on every request. Median decode
+  was 1.317 tok/s in one SIMD worker versus 2.656 tok/s with four native
+  threads. Throughput fell during the third measured response.
+- [Handoff](icm/runs/s4-mobile-generation/04-delivery.md). Mobile offline
+  operation, cancellation and restart remain to be tested. No engine change.
+
 ## 2026-12-27 — TG-010 · Local browser worker preparation
 
 - [#41](https://github.com/jeremienunez/tacosGPU/pull/41) reached main
