@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 full S12 scores on both Linux architectures
+
+- [#35](https://github.com/jeremienunez/tacosGPU/pull/35) passed all 14 jobs
+  at `83a947c`. Both [Bonsai runners](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
+  agreed on all 57 first choices and the same maximum absolute error of
+  5.722046e-6 against the F32 oracle. [S14](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248)
+  passed on Linux x86-64, native ARM64 and WASI.
+- The [validation record](icm/runs/s2-logits/03-validation.md#native-linux-checks)
+  distinguishes the complete local llama.cpp comparison from the samples
+  in CI. The [next task](icm/runs/s2-logits/04-delivery.md) is A01 on
+  a physical 4 GB ARM64 device.
+
 ## 2026-12-27 — TG-006 full S12 scores on Linux x86-64
 
 - After [#34](https://github.com/jeremienunez/tacosGPU/pull/34), [S13 and S14](features/generation.feature)

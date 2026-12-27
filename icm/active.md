@@ -2,11 +2,11 @@
 
 run_id: s2-logits
 
-- TG-006 / S2 · [Full S12 logits](runs/s2-logits/01-scope.md) on
-  `feature/tg-006-logits`. [The F32 comparison](../docs/LOGITS.md)
-  passed on Linux x86-64. Next, run the core and model workflows
-  on both native runners and add their results to [stage 03](runs/s2-logits/03-validation.md).
-  The physical device trial A01 remains separate.
+- TG-006 / S2 · [Full S12 logits](runs/s2-logits/04-delivery.md) in
+  [#35](https://github.com/jeremienunez/tacosGPU/pull/35) on `feature/tg-006-logits`.
+  [S13 and S14](runs/s2-logits/03-validation.md#native-linux-checks)
+  passed at `83a947c` on Linux x86-64 and native ARM64. Next, run
+  [A01](../features/roadmap.feature) on a physical 4 GB ARM64 device.
 - The [README and backlog](runs/s2-readme/04-delivery.md) reached `main`
   through [#34](https://github.com/jeremienunez/tacosGPU/pull/34) at `ac5414a`.
 - [Local CPU CLI](runs/s2-cli/04-delivery.md) reached `main` through

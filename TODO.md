@@ -21,11 +21,12 @@ in [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
 [Core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819704)
 and [real-model tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819763)
 passed at [70e3d5d](https://github.com/jeremienunez/tacosGPU/commit/70e3d5d577863ec8114ccbf280060a441ab1df0f).
+The [full S12 comparison](docs/LOGITS.md) in [#35](https://github.com/jeremienunez/tacosGPU/pull/35)
+passed on [Linux x86-64 and native ARM64](icm/runs/s2-logits/03-validation.md#native-linux-checks).
 
 | Priority | Deliverable | Evidence needed |
 | :--- | :--- | :--- |
-| Next · TG-006 | [Full scalar F32 comparison](docs/LOGITS.md) | Confirm the measured S12 limits on native Linux ARM64. |
-| Device · A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
+| Next · TG-006 / A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
 | Baseline · TG-007 | [End-to-end benchmark](#generation-benchmarks) | Separate load, first token, prefill and decode. Report peak memory. |
 | In parallel · TG-002 | Owner decisions | Choose the project license and decide how NFR-03 counts the KV cache. |
 
@@ -492,7 +493,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [x] [Measure the difference from llama.cpp](docs/LOGITS.md#distance-from-llamacpp)
   over both full sequences. Its Q1_0 path rounds activations to 8 bits.
   The limits of 0.5 and 0.06 apply only to its own cross-architecture check.
-- [ ] Confirm S13 on both native Linux runners in [model CI](.github/workflows/model.yml).
+- [x] [Model CI](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
+  confirmed S13 on Linux x86-64 and native ARM64 at `83a947c`.
+  [S14](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248)
+  passed on both runners and WASI.
 - [ ] Run [A01](features/roadmap.feature) on physical 4 GB ARM64 hardware.
   Stream up to 128 tokens or EOS with 512 slots. Record device and OS, model
   and build revisions, output IDs, stop reason, quality, peak RSS and throughput.

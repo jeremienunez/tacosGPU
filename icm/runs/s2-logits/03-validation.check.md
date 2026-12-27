@@ -1,6 +1,7 @@
-fail: native ARM64 execution of S13 is pending
+pass
 
-The [local checks](03-validation.md) include all 57 rows on x86-64,
-the exact llama.cpp record, both WASI tables and ARM64 cross-compilation.
-Record the native CI revision, S13 limits and decisions on both runners
-before closing this gate. A01 is a separate device trial.
+The [native checks](03-validation.md#native-linux-checks) at `83a947c`
+closed the initial ARM64 gap. Both Linux runners passed S13 on all
+8,645,133 scores with identical maxima and decisions. S14 passed on both
+runners, WASI and Rust 1.81. The full llama.cpp comparison passed locally
+on x86-64. A01 remains a separate physical device trial.

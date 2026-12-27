@@ -56,6 +56,10 @@ including all ten S12 decisions. Positions and token IDs start at zero.
 | Maximum relative error for any nonzero reference | 0.148756 | 0.203946 |
 | Smallest lead over second place | 0.232947 | 0.090683 |
 
+The [native Linux runs](../icm/runs/s2-logits/03-validation.md#native-linux-checks)
+on x86-64 and ARM64 reproduced both absolute maxima, their positions
+and all 57 first choices with Rust 1.100.1.
+
 The [comparison](../crates/tacosgpu-core/tests/support/logits/comparison.rs)
 uses the oracle score as the reference. These limits round up roughly
 three times the observed maxima to allow for rounding variation.

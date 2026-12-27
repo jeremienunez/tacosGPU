@@ -1,4 +1,4 @@
-# TG-006 · Full score validation on Linux x86-64
+# TG-006 · Full score validation on Linux x86-64 and ARM64
 
 Branch `feature/tg-006-logits` from `ac5414a`. The [implementation](02-implementation.md)
 at `792ea7f3a121549f258db9bb233d3351dee75fa8` was tested on 2026-12-27.
@@ -62,7 +62,7 @@ reversed bit order, read future keys, paired query heads incorrectly,
 stopped checking errors at ID 75000, weakened the relative bound,
 accepted a non-finite reference, required an exact tie and changed EOS.
 The core workflow uses synthetic inputs for its BitGPU script checks.
-The separate hosted runs on downloaded BitGPU inputs remain pending.
+The hosted model jobs below used the downloaded BitGPU inputs.
 
 ## Platform limits
 
@@ -73,7 +73,43 @@ CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld \
 ```
 
 The GNU target check passed. The musl build produced a statically linked
-AArch64 test executable. Native ARM64 execution is pending. Run both
-the [core](../../../.github/workflows/ci.yml) and [model](../../../.github/workflows/model.yml)
-workflows before closing this gate. A01 still needs a physical 4 GB ARM64
-device. This run establishes no speed, energy or memory measurements.
+AArch64 test executable. The [first gate](https://github.com/jeremienunez/tacosGPU/blob/83a947ce7ac7b7332d83f62cbc0c77a4437cef7d/icm/runs/s2-logits/03-validation.check.md)
+remained open until S13 ran on native ARM64.
+
+## Native Linux checks
+
+On 2026-12-27, [PR #35](https://github.com/jeremienunez/tacosGPU/pull/35)
+at [83a947c](https://github.com/jeremienunez/tacosGPU/commit/83a947ce7ac7b7332d83f62cbc0c77a4437cef7d)
+passed all 14 jobs. The [branch push](https://github.com/jeremienunez/tacosGPU/actions/runs/52122322907)
+ran six core jobs. The PR ran six [core jobs](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248)
+and two [model jobs](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
+against candidate merge `5499df7` with `main` at `ac5414a`.
+Both native runners used Ubuntu 24.04 and Rust 1.100.1.
+
+| Test | Linux x86-64 | Native Linux ARM64 |
+|---|---|---|
+| S14 with both Unicode tables | [Passed](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248/job/161169968375) | [Passed](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248/job/161169968454) |
+| S13 on pinned Bonsai | [Passed](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247/job/161169968241) | [Passed](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247/job/161169968002) |
+
+S14 also passed with both tables on [WASI](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248/job/161169968323)
+and [Rust 1.81](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248/job/161169968381).
+Each model job verified that S13 failed without the GGUF, then ran it
+with the verified file. Both jobs reproduced the [local maxima](../../../docs/LOGITS.md#measurements-and-limits)
+of 2.861023e-6 and 5.722046e-6 absolute error. All 8,645,133 scores
+passed the 2e-5 absolute limit and all eligible scores passed the 1.5e-5
+relative limit. No near ties or winner disagreements occurred.
+Both jobs reproduced all ten decisions, including EOS, and all 57
+first choices matched the stored llama.cpp leaders.
+
+CI measures the stored llama.cpp samples. A separate local x86-64 run
+at `83a947c` used both complete, digest-checked files with Rust 1.101.0.
+All five tests passed and reproduced the full-row maxima in the
+[comparison with llama.cpp](../../../docs/LOGITS.md#distance-from-llamacpp).
+
+```sh
+TACOSGPU_LLAMA_ROWS=/path/outside/kept cargo +stable test --release --locked --offline \
+  -p tacosgpu-core --test model_logits -- --include-ignored --nocapture --test-threads=1
+```
+
+A01 still needs a physical 4 GB ARM64 device. This run establishes no
+speed, energy or peak memory measurements.
