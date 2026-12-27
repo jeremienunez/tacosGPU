@@ -10,5 +10,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "tacosgpu-cli"
+version = "0.1.0"
+dependencies = [
+ "tacosgpu-core",
+]
+
+[[package]]
 name = "tacosgpu-core"
 version = "0.1.0"

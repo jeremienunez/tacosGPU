@@ -1,0 +1,43 @@
+//! Run one local prompt to completion. The option parser lives in arguments.
+#![forbid(unsafe_code)]
+
+mod arguments;
+
+use std::io::{self, Write};
+use std::process::ExitCode;
+
+use arguments::{parse, USAGE};
+use tacosgpu_cli::with_model;
+
+fn main() -> ExitCode {
+    let options = match parse(std::env::args_os().skip(1)) {
+        Ok(Some(options)) => options,
+        Ok(None) => {
+            return match writeln!(io::stdout().lock(), "{USAGE}") {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(_) => ExitCode::FAILURE,
+            };
+        }
+        Err(message) => {
+            let _ = writeln!(io::stderr().lock(), "{message}\n{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let result = with_model(&options.model, options.context, |model| {
+        let prompt = model.prompt(io::stdin().lock(), options.mode)?;
+        model.generate(
+            &prompt,
+            options.limit,
+            options.trace,
+            io::stdout().lock(),
+            io::stderr().lock(),
+        )
+    });
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            let _ = writeln!(io::stderr().lock(), "tacosgpu: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}

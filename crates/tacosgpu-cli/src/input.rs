@@ -1,0 +1,94 @@
+//! Bound bytes before tokenization and count the complete prompt before prefill.
+use crate::{row, Model, Result};
+use std::fs::File;
+use std::io::{ErrorKind, Read};
+use std::path::PathBuf;
+use tacosgpu_core::{ChatTemplate, Markers, Message, Role, Tokenizer};
+
+pub enum Mode {
+    Plain,
+    Chat(Option<PathBuf>),
+}
+
+/// Store at most one extra byte to distinguish exact fit from overflow.
+/// Avoid unbounded reads even if a file grows after a metadata check.
+pub(crate) fn bounded(mut source: impl Read, limit: usize) -> Result<Vec<u8>> {
+    let mut buffer = row(limit.checked_add(1).ok_or("input size overflow")?)?;
+    let mut used = 0;
+    while used <= limit {
+        match source.read(&mut buffer[used..]) {
+            Ok(0) => {
+                buffer.truncate(used);
+                return Ok(buffer);
+            }
+            Ok(count) => used += count,
+            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+            Err(_) => return Err("cannot read input"),
+        }
+    }
+    Err("input exceeds byte limit")
+}
+
+pub fn read_text(source: impl Read, limit: usize) -> Result<String> {
+    let bytes = bounded(source, limit)?;
+    if bytes.is_empty() {
+        return Err("empty input");
+    }
+    String::from_utf8(bytes).map_err(|_| "input is not UTF-8")
+}
+
+impl Model<'_, '_> {
+    /// Preserve all user bytes, including newlines and marker-like strings.
+    pub fn prompt(&self, source: impl Read, mode: Mode) -> Result<Vec<u32>> {
+        let limit = self.context.checked_mul(self.longest).ok_or("input size overflow")?;
+        match mode {
+            Mode::Plain => {
+                let text = read_text(source, limit)?;
+                let width = Tokenizer::working_len(text.len()).ok_or("text too long")?;
+                let mut working = row(width)?;
+                self.encode(|ids| {
+                    self.tokenizer
+                        .encode(&text, Markers::AsText, &mut working, ids)
+                        .map_err(|_| "cannot tokenize input")
+                })
+            }
+            Mode::Chat(path) => {
+                let template =
+                    ChatTemplate::read(&self.gguf).map_err(|_| "unknown chat template")?;
+                let system = match path {
+                    Some(path) => {
+                        let file = File::open(path).map_err(|_| "cannot open system file")?;
+                        read_text(file, limit)?
+                    }
+                    None => String::new(),
+                };
+                let user = read_text(source, limit - system.len())?;
+                let messages = [
+                    Message { role: Role::System, text: &system },
+                    Message { role: Role::User, text: &user },
+                ];
+                let first = usize::from(system.is_empty());
+                let width =
+                    template.working_len(system.len().max(user.len())).ok_or("text too long")?;
+                let mut working = row(width)?;
+                self.encode(|ids| {
+                    template
+                        .write(&self.tokenizer, &messages[first..], &mut working, ids)
+                        .map_err(|_| "cannot encode conversation")
+                })
+            }
+        }
+    }
+
+    fn encode(&self, mut write: impl FnMut(&mut [u32]) -> Result<usize>) -> Result<Vec<u32>> {
+        let count = write(&mut [])?;
+        if count > self.context {
+            return Err("prompt exceeds context");
+        }
+        let mut ids = row(count)?;
+        if count == 0 || write(&mut ids)? != count {
+            return Err("invalid prompt length");
+        }
+        Ok(ids)
+    }
+}

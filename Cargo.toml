@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/tacosgpu-core", "crates/tacosgpu-bench"]
+members = ["crates/tacosgpu-core", "crates/tacosgpu-bench", "crates/tacosgpu-cli"]
 resolver = "2"
 
 [workspace.package]

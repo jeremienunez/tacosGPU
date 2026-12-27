@@ -8,6 +8,43 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 CLI validation on both Linux architectures
+
+- [#33](https://github.com/jeremienunez/tacosGPU/pull/33) at `4e85fa2` passed
+  the [core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882723)
+  and [Bonsai tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882713).
+  Both native runners reproduced the S12 outputs through the CLI.
+- [Validation](icm/runs/s2-cli/03-validation.md#native-linux-checks) closes
+  the ARM64 gap. The [handoff](icm/runs/s2-cli/04-delivery.md) leaves
+  A01 open. Next, compare logits to an independent scalar F32 oracle.
+
+## 2026-12-27 — TG-006 local CPU command
+
+- [The CLI](docs/CLI.md) accepts plain input or one chat turn and streams
+  complete UTF-8 fragments. Diagnostics, optional generated IDs and the
+  stop reason go to stderr. [Implementation](icm/runs/s2-cli/02-implementation.md)
+  covers the workspace, the cross-crate registry and the serial model tests.
+- [Local validation](icm/runs/s2-cli/03-validation.md) on Linux x86-64
+  passed L01–L05. Both S12 cases matched the recorded IDs, bytes and
+  stops. WASI passed with both Unicode tables. ARM64 cross-builds passed.
+- Next, verify the core and model workflows on both Linux runners for the
+  CLI branch. [Stage 03](icm/runs/s2-cli/03-validation.check.md) still
+  needs native ARM64 evidence. Logit thresholds and A01 remain open.
+
+## 2026-12-27 — TG-005 merged and TG-006 CLI scoped
+
+- [#32](https://github.com/jeremienunez/tacosGPU/pull/32) merged at `8443081`.
+  [#31](https://github.com/jeremienunez/tacosGPU/pull/31) brought the same tree
+  to `main` at [295fc9d](https://github.com/jeremienunez/tacosGPU/commit/295fc9d984672cc048d223a7177c5d311e874670).
+  [Core](https://github.com/jeremienunez/tacosGPU/actions/runs/52108020709)
+  and [Bonsai](https://github.com/jeremienunez/tacosGPU/actions/runs/52108020731)
+  passed on that merge, including native ARM64.
+- The [CLI scope](icm/runs/s2-cli/01-scope.md) starts from S12. The
+  [scope check](icm/runs/s2-cli/01-scope.check.md) records the baseline.
+  [L01–L05](features/cli.feature) are planned. Next, make the BDD registry
+  check CLI tests alongside core tests and cover invalid input and streaming.
+  Logit thresholds and the physical device trial remain open.
+
 ## 2026-12-27 — TG-005 seventh slice, native results and correction
 
 - [#31](https://github.com/jeremienunez/tacosGPU/pull/31) at [2d11072](https://github.com/jeremienunez/tacosGPU/commit/2d1107251d50aa88bc25a63aed4c02c35ac6372b)

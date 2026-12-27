@@ -1,0 +1,14 @@
+[package]
+name = "tacosgpu-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "tacosgpu"
+path = "src/main.rs"
+
+[dependencies]
+tacosgpu-core = { path = "../tacosgpu-core" }

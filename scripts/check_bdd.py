@@ -21,10 +21,10 @@ for path in sorted((root / "features").glob("*.feature")):
             assert ids[0] not in seen, ids[0]
             seen[ids[0]] = status[0]
             tags = []
-# Each test file is its own binary, so the compiler accepts the same name in two
-# files. Count every definition: a set would hide such a duplicate.
+# Each integration test is its own binary. Count definitions across crates
+# so a second test with the same scenario name cannot silently pass.
 definitions = Counter()
-for path in sorted((root / "crates/tacosgpu-core/tests").glob("*.rs")):
+for path in sorted((root / "crates").glob("*/tests/*.rs")):
     definitions.update(re.findall(r"#\[test\]\s*fn\s+(bdd_\w+)\(", path.read_text()))
 duplicates = sorted(name for name, count in definitions.items() if count > 1)
 assert not duplicates, f"Rust test defined more than once: {duplicates}"

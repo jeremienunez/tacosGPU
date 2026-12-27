@@ -1,13 +1,13 @@
 name: Real model import
-# The 248 MB model is fetched only when the reader, the memory accounting, the
-# configuration, the weights, a block and its operators, the cache of a text, the
-# tokenizer, a conversation, the text out, a test of the real file (`model*.rs`), the
-# manifest or these scripts change. Keep both lists of paths identical: a test,
-# scripts/tests/test_workflow_paths.py, holds them against each other and the steps.
+# Keep both path lists in sync with the model and CLI steps below.
+# scripts/tests/test_workflow_paths.py checks both lists.
 on:
   push:
     branches: [main]
     paths:
+      - Cargo.toml
+      - Cargo.lock
+      - crates/tacosgpu-cli/**
       - crates/tacosgpu-core/src/attention/**
       - crates/tacosgpu-core/src/block/**
       - crates/tacosgpu-core/src/conversation/**
@@ -46,6 +46,9 @@ on:
       - .github/workflows/model.yml
   pull_request:
     paths:
+      - Cargo.toml
+      - Cargo.lock
+      - crates/tacosgpu-cli/**
       - crates/tacosgpu-core/src/attention/**
       - crates/tacosgpu-core/src/block/**
       - crates/tacosgpu-core/src/conversation/**
@@ -92,7 +95,7 @@ jobs:
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v7
@@ -113,25 +116,21 @@ jobs:
           PATH="$RUNNER_TEMP/no-download:$PATH" bash scripts/fetch_pinned_model.sh "$RUNNER_TEMP/bonsai"
           bash scripts/fetch_reference_reader.sh "$RUNNER_TEMP/llama"
       - name: Rebuild the reference manifest and compare it with the committed one
-        run: >-
-          python3 scripts/model_reference.py "$RUNNER_TEMP/bonsai"
-          --check fixtures/bonsai-1.7b/reference_directory.tsv
+        run: python3 scripts/model_reference.py "$RUNNER_TEMP/bonsai" --check fixtures/bonsai-1.7b/reference_directory.tsv
       - name: G01 asked to run without the file must fail
         run: "! cargo test --release --locked --offline -p tacosgpu-core --test model -- --ignored"
       - name: G01 on the pinned file
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model -- --ignored
-      - name: The memory figures follow from the manifest that was just rebuilt
-        run: python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv
+      - run: python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv
       - name: M08 asked to run without the file must fail
         run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_memory -- --ignored"
       - name: M08 on the directory of the pinned file
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_memory -- --ignored
-      - name: The configuration follows from the manifest that was just rebuilt
-        run: python3 scripts/model_configuration.py --check fixtures/bonsai-1.7b/configuration.tsv
+      - run: python3 scripts/model_configuration.py --check fixtures/bonsai-1.7b/configuration.tsv
       - name: R05 asked to run without the file must fail
         run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_configuration -- --ignored"
       - name: R05 on the directory of the pinned file
@@ -153,19 +152,14 @@ jobs:
             curl --fail --silent --show-error --location --retry 3 --max-filesize 131072 \
               --output "$RUNNER_TEMP/bitgpu/$name" "$BITGPU/test-fixtures/forward-1.7b-gguf/$name"
           done
-          # The scores of the 12 tokens after the last block: 151,669 for each, 7,280,112 bytes.
           curl --fail --silent --show-error --location --retry 3 --max-filesize 7280112 \
             --output "$RUNNER_TEMP/bitgpu/logits.bin" "$BITGPU/test-fixtures/forward-1.7b-gguf/logits.bin"
       - name: Rebuild the record of the first block from them and compare it with the committed one
-        run: >-
-          python3 scripts/block_reference.py --from "$RUNNER_TEMP/bitgpu"
-          --check fixtures/bonsai-1.7b/first_block.tsv
+        run: python3 scripts/block_reference.py --from "$RUNNER_TEMP/bitgpu" --check fixtures/bonsai-1.7b/first_block.tsv
       - name: The test of that script builds the committed record again
         run: TACOSGPU_BITGPU_FORWARD="$RUNNER_TEMP/bitgpu" python3 scripts/tests/test_block_reference.py
       - name: Rebuild the record of the scores after the last block and compare it with the committed one
-        run: >-
-          python3 scripts/session_reference.py --from "$RUNNER_TEMP/bitgpu"
-          --check fixtures/bonsai-1.7b/all_blocks.tsv
+        run: python3 scripts/session_reference.py --from "$RUNNER_TEMP/bitgpu" --check fixtures/bonsai-1.7b/all_blocks.tsv
       - name: The test of that script builds the committed record again
         run: TACOSGPU_BITGPU_FORWARD="$RUNNER_TEMP/bitgpu" python3 scripts/tests/test_session_reference.py
       - name: B07 asked to run without the file must fail
@@ -194,7 +188,12 @@ jobs:
       - run: |
           if cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored bdd_x10; then exit 1; fi
           if cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored bdd_s12; then exit 1; fi
+          if cargo test --release --locked --offline -p tacosgpu-cli --test pinned -- --ignored --test-threads=1; then exit 1; fi
       - name: X10 and S12, the conversation and the greedy loop on the pinned model
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
+      - name: L03 to L05 and input refusals through the local CLI
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-cli --test pinned -- --ignored --test-threads=1

@@ -25,7 +25,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = ROOT / ".github" / "workflows"
 ITEM = "      - "
-TESTS = "crates/tacosgpu-core/tests/"
 # block_reference.py reads the configuration and compares the records through
 # model_weights.py, and its test is run by the workflow on the files of BitGPU.
 # block_reference.py and session_reference.py write the records that B07 and S08 read:
@@ -33,6 +32,8 @@ TESTS = "crates/tacosgpu-core/tests/"
 # lines from operator_oracle.py.
 NAMED_BY_REVIEW = ["scripts/tests/test_block_reference.py", "scripts/model_weights.py",
                    "scripts/operator_float32.py", "scripts/operator_oracle.py"]
+CLI = ["Cargo.toml", "Cargo.lock", "crates/tacosgpu-cli/Cargo.toml"]
+CLI += sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "crates/tacosgpu-cli/src").rglob("*.rs"))
 # test_reference_chat.py, which reference.yml runs, starts this file as a program: no
 # import names it.
 RUN_AS_A_PROGRAM = ["scripts/tests/stand_in_chat.py"]
@@ -69,7 +70,10 @@ def run_by(text):
     """The scripts that the steps name, and the file of each Rust test that they run."""
     steps = text.partition("\njobs:")[2]
     scripts = set(re.findall(r"scripts/[\w/-]+\.(?:py|sh|mjs)\b", steps))
-    tests = {f"{TESTS}{name}.rs" for name in re.findall(r"--test (\w+)", steps)}
+    # Cargo names the crate with -p and may wrap --test onto the next line.
+    pairs = re.findall(r"(?:-p|--package)\s+([\w-]+)(?:\s+--features\s+\S+)?\s+--test\s+([\w-]+)", steps)
+    assert len(pairs) == len(re.findall(r"--test\s+", steps)), "cannot identify the crate of a test"
+    tests = {f"crates/{package}/tests/{name}.rs" for package, name in pairs}
     return sorted(scripts), sorted(tests)
 
 
@@ -178,7 +182,9 @@ def held(name, named, chain, problems):
 
 
 problems = []
-said = [held("model.yml", NAMED_BY_REVIEW, False, problems), held("reference.yml", RUN_AS_A_PROGRAM, True, problems)]
+said = [held("model.yml", NAMED_BY_REVIEW + CLI, False, problems),
+        held("reference.yml", RUN_AS_A_PROGRAM, True, problems)]
+assert "crates/tacosgpu-cli/tests/pinned.rs" in run_by((WORKFLOWS / "model.yml").read_text())[1]
 # A pattern covers the files of its folder that it names, and no file of a folder below.
 assert covered("scripts/reference_rows.py", ["scripts/reference_*.py"])
 assert not covered("scripts/tests/reference_rows.py", ["scripts/*.py"])
