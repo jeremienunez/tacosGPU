@@ -214,6 +214,9 @@ prefill, decode, peak RSS and available temperatures.
 python3 scripts/benchmark_generation.py --cap-4gb --output artifacts/list
 ```
 
+The [CPU profile](docs/BENCHMARK.md#profile-block-zero-at-32-and-512-tokens)
+reports seven projections and grouped attention at 32 and 512 visible tokens.
+
 The [OnePlus rehearsal](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal)
 reached the 128-ID limit on the list and EOS on the chat. The list
 skipped 58 even though all 128 choices agreed with the F32 oracle.

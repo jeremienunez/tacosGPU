@@ -2,7 +2,7 @@
 
 run_id: s2-profiling
 
-- TG-007 / S2 · [First block profiling](runs/s2-profiling/01-scope.md)
+- TG-007 / S2 · [First block profiling](runs/s2-profiling/04-delivery.md)
   on `feature/tg-007-profiling` from `690f9cb`.
 
 - TG-007 / S2 · [Generation benchmark](runs/s2-generation/04-delivery.md)
@@ -71,4 +71,4 @@ run_id: s2-profiling
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: implement the host profiling experiment.
+Next action: test a candidate projection at both prefix lengths on the same host.

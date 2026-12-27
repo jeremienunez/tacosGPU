@@ -113,6 +113,7 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [L03–L05](../features/cli.feature) | Plain text and chat through the executable, exact S12 IDs, output bytes and stop reasons at the context boundary | [Pinned CLI tests](../crates/tacosgpu-cli/tests/pinned.rs) passed on [Linux x86-64 and native ARM64](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882713). Ignored by default. [Run serially](CLI.md). |
 | [GB01–03](../features/benchmark.feature) | Token intervals, unavailable readings, VmHWM, address limit and rejected workloads | [Offline tests](../crates/tacosgpu-bench/tests/generation.rs) passed on Linux x86-64. |
 | [GB04](../features/benchmark.feature) | Timed code continuation with exact streamed IDs and quota stop | [Passed locally](../icm/runs/s2-generation/03-validation.md#local-baseline) on pinned Bonsai. Ignored by default. |
+| [GB05–06](../features/benchmark.feature) | Reject unsupported workloads, profile pinned block zero with exact state and KV checks | [Passed locally on Linux x86-64](../icm/runs/s2-profiling/03-validation.md). GB06 requires the pin. |
 | A01 | CPU generation on physical 4 GB ARM64, 512 slots, up to 128 IDs or EOS | Planned. The [OnePlus rehearsal](../icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) limits one process. The list skipped 58. |
 | A02 | ARM throughput/energy comparison | Planned |
 | W01–W05 | WASM fallback, WebGPU limits, BitGPU comparison, offline, cancellation | Planned |

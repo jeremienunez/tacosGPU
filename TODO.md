@@ -522,6 +522,8 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [ ] <!-- eta:S2/profile:3 --> Profile projections and attention on short and long inputs. Track
   memory by component and confirm that a short-input gain holds at larger
   contexts before tuning for ARM.
+  [Block-zero baseline](icm/runs/s2-profiling/03-validation.md) at 32 and
+  512 visible IDs is available. The matched candidate comparison is open.
 
 ## Web MVP
 
