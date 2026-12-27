@@ -116,6 +116,8 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [GB04](../features/benchmark.feature) | Timed code continuation with exact streamed IDs and quota stop | [Passed locally](../icm/runs/s2-generation/03-validation.md#local-baseline) on pinned Bonsai. Ignored by default. |
 | [GB05–06](../features/benchmark.feature) | Reject unsupported workloads, profile pinned block zero with exact state and KV checks | [Passed locally on Linux x86-64](../icm/runs/s2-profiling/03-validation.md). GB06 requires the pin. |
 | [GB07](../features/benchmark.feature) | Paired scalar and panel profile with exact production state, keys and values | [Pinned test on x86-64 and paired profiles on ARM64](../icm/runs/s3-arm-panels/03-validation.md) |
+| [L06](../features/cli.feature) | Bound the explicit thread request and reject missing or repeated values | [Command tests](../crates/tacosgpu-cli/tests/command.rs) passed on Linux x86-64. |
+| [GB08–09](../features/benchmark.feature) | Reject bad counts and verify actual scalar and four-thread execution, including the output head | [Tests](../crates/tacosgpu-bench/tests/generation.rs) passed on Linux x86-64. [Device validation](../icm/runs/s3-arm-default/03-validation.md) also covers automatic dispatch and the full score audit. |
 | A01 | CPU generation on physical 4 GB ARM64, 512 slots, up to 128 IDs or EOS | Planned. The [OnePlus rehearsal](../icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) limits one process. The list skipped 58. |
 | A02 | ARM throughput/energy comparison | Planned |
 | W01–W05 | WASM fallback, WebGPU limits, BitGPU comparison, offline, cancellation | Planned |

@@ -169,6 +169,7 @@ additional costs. See the [memory plan](docs/MEMORY.md).
 | [Chat · L04](features/cli.feature) | A 33-token prompt yields `Blue` then `Eos` at context 34. The end token stays out of the answer. |
 | [Boundaries · L01, L02, L05](crates/tacosgpu-cli/tests/) | Invalid inputs, split characters, output failures, a full cache and a zero quota. |
 | [Scores · S08](docs/SESSION.md#on-the-real-file) | The top five IDs match BitGPU in order for each of 12 tokens. The largest observed absolute difference among the recorded logits is 0.0000287. |
+| [Native CPU · TG-008](icm/runs/s3-arm-default/03-validation.md) | The OnePlus selected four threads automatically. Median decode was 2.656 tok/s across five measured 128-ID responses on a 15-ID prompt. |
 | [Panel experiment · GB07](docs/PANELS.md) | On one OnePlus CPU core, the seven first-block projection calls took a median 20.40 ms versus 80.39 ms at 512 visible IDs. See [native selection](docs/NATIVE.md) for whole-response dispatch. |
 | [Full logits · S13](docs/LOGITS.md) | On Linux x86-64 and ARM64, all 57 first choices matched a separate scalar F32 calculation. The maximum absolute error across 8,645,133 scores was 5.72 × 10⁻⁶ on each runner. |
 | [Tokenizer · D01–D11](docs/TOKENIZER.md) | Token IDs checked against llama.cpp on 111 small-vocabulary texts and 122 real-model texts. The splitting tests cover 133,481 texts. |
