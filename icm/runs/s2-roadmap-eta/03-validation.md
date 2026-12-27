@@ -41,3 +41,13 @@ The six roadmap tests, BDD (108 mapped, 11 planned), ICM (22 runs),
 layout, independent Python oracles and whitespace checks passed locally.
 Check the [combined branch](https://github.com/jeremienunez/tacosGPU/pull/36/checks)
 before merging. Publication still needs a run on `main`.
+
+## Completion checked after merge, 2026-12-27
+
+The original gate failed pending Rust CI and publication. At `792556a`
+[core](https://github.com/jeremienunez/tacosGPU/actions/runs/52125794825) and
+[roadmap](https://github.com/jeremienunez/tacosGPU/actions/runs/52125794805) passed.
+On the merge `5937a01`, [core](https://github.com/jeremienunez/tacosGPU/actions/runs/52126638594)
+and [publication](https://github.com/jeremienunez/tacosGPU/actions/runs/52126638467)
+passed. Both SVGs on `origin/automation/roadmap-status` at `77262ba`
+report 83/138 and “Collecting history”.

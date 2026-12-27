@@ -3,7 +3,9 @@ use crate::{input::bounded, row, stream, Result};
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
-use tacosgpu_core::{sha256, Gguf, GgufLimits, Greedy, ModelWeights, Tokenizer};
+use tacosgpu_core::{
+    sha256, Error, GenerationStep, Gguf, GgufLimits, Greedy, ModelWeights, Tokenizer,
+};
 
 // Bonsai-1.7B-Q1_0.gguf, see docs/MODEL.md.
 const SIZE: usize = 248_302_272;
@@ -51,7 +53,29 @@ pub fn with_model<T>(
     run(&Model { gguf, tokenizer, longest, context })
 }
 
-impl Model<'_, '_> {
+/// Checked views and the four caller-owned rows for one request.
+pub struct Prepared<'a, 'i> {
+    weights: ModelWeights<'a, 'i>,
+    eos: u32,
+    cache: Vec<f32>,
+    state: Vec<f32>,
+    work: Vec<f32>,
+    scores: Vec<f32>,
+}
+
+impl<'a, 'i> Model<'a, 'i> {
+    /// Separate allocation and weight validation from prompt evaluation.
+    pub fn prepare(&self) -> Result<Prepared<'a, 'i>> {
+        let weights = ModelWeights::read(&self.gguf).map_err(|_| "invalid model weights")?;
+        let config = weights.configuration();
+        let cache = row(config.cache_len(self.context).map_err(|_| "invalid context")?)?;
+        let state = row(config.shape().embedding)?;
+        let work =
+            row(config.block_working_len(self.context).map_err(|_| "invalid workspace size")?)?;
+        let scores = row(config.shape().vocabulary)?;
+        Ok(Prepared { weights, eos: self.tokenizer.end_token(), cache, state, work, scores })
+    }
+
     pub fn generate(
         &self,
         prompt: &[u32],
@@ -60,30 +84,35 @@ impl Model<'_, '_> {
         out: impl Write,
         log: impl Write,
     ) -> Result<()> {
-        let weights = ModelWeights::read(&self.gguf).map_err(|_| "invalid model weights")?;
-        let config = weights.configuration();
-        let mut cache = row(config.cache_len(self.context).map_err(|_| "invalid context")?)?;
-        let mut state = row(config.shape().embedding)?;
-        let mut work =
-            row(config.block_working_len(self.context).map_err(|_| "invalid workspace size")?)?;
-        let mut scores = row(config.shape().vocabulary)?;
+        self.prepare()?.run(prompt, limit, |step| {
+            stream(self.longest, trace, out, log, step, |id, bytes| {
+                self.tokenizer.token_bytes(id, bytes)
+            })
+        })
+    }
+}
+
+impl Prepared<'_, '_> {
+    /// Call the consumer immediately after prefill. Each step advances the
+    /// same greedy session used by the text command.
+    pub fn run<T>(
+        mut self,
+        prompt: &[u32],
+        limit: usize,
+        consume: impl FnOnce(
+            &mut dyn FnMut() -> std::result::Result<GenerationStep, Error>,
+        ) -> Result<T>,
+    ) -> Result<T> {
         let mut session = Greedy::new(
-            &weights,
+            &self.weights,
             prompt,
-            self.tokenizer.end_token(),
+            self.eos,
             limit,
-            &mut cache,
-            &mut state,
-            &mut work,
+            &mut self.cache,
+            &mut self.state,
+            &mut self.work,
         )
         .map_err(|_| "cannot prefill prompt")?;
-        stream(
-            self.longest,
-            trace,
-            out,
-            log,
-            || session.step(&mut work, &mut scores),
-            |id, bytes| self.tokenizer.token_bytes(id, bytes),
-        )
+        consume(&mut || session.step(&mut self.work, &mut self.scores))
     }
 }

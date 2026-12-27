@@ -1,0 +1,117 @@
+use std::io::Write;
+use std::process::{Command, Output, Stdio};
+use std::time::Duration;
+use tacosgpu_bench::memory::{address_limit, peak_bytes};
+use tacosgpu_bench::timing::{rate, timing};
+
+#[test]
+fn bdd_gb01_timing() {
+    let offsets = [725, 800, 975].map(Duration::from_millis);
+    let measured = timing(&offsets);
+    assert_eq!(measured.ttft_ms, Some(725.0));
+    assert_eq!(measured.decode_ms, Some(250.0));
+    assert_eq!(measured.decode_tps, Some(8.0));
+    assert_eq!(measured.ms_per_token, Some(125.0));
+    assert_eq!(rate(15, Duration::from_millis(500)), Some(30.0));
+    assert_eq!(rate(0, offsets[0]), None);
+    assert_eq!(rate(15, Duration::ZERO), None);
+    assert_eq!(timing(&[]).ttft_ms, None);
+    assert_eq!(timing(&offsets[..1]).ttft_ms, Some(725.0));
+    for slice in [&offsets[..0], &offsets[..1], &[offsets[0]; 2], &[offsets[2], offsets[0]]] {
+        let measured = timing(slice);
+        assert_eq!(measured.decode_tps, None);
+        assert_eq!(measured.ms_per_token, None);
+    }
+}
+
+#[test]
+fn bdd_gb02_memory() {
+    assert_eq!(peak_bytes("VmPeak: 99 kB\nVmHWM:\t 13 kB\nVmRSS: 4 kB"), Some(13312));
+    for bad in [
+        "VmRSS: 1 kB",
+        "VmHWM: 0 kB",
+        "VmHWM: 1 MB",
+        "VmHWM: 1 kB junk",
+        "VmHWM: 18446744073709551615 kB",
+        "",
+    ] {
+        assert_eq!(peak_bytes(bad), None);
+    }
+    assert_eq!(
+        address_limit("Max address space   4000000000  4500000000  bytes"),
+        Some(4_000_000_000)
+    );
+    for bad in ["Max address space  8 9 kB", "Max address space  unlimited unlimited bytes", ""] {
+        assert_eq!(address_limit(bad), None);
+    }
+}
+
+fn trial(path: &std::ffi::OsStr, context: &str, limit: &str, text: &[u8]) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_generation"))
+        .arg(path)
+        .args([context, limit])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    // An invalid command may exit before reading the pipe.
+    let _ = child.stdin.take().unwrap().write_all(text);
+    child.wait_with_output().unwrap()
+}
+
+#[test]
+fn bdd_gb03_refusals() {
+    let file = std::ffi::OsStr::new("Cargo.toml");
+    for (context, limit) in [
+        ("0", "1"),
+        ("2049", "1"),
+        ("512", "257"),
+        ("512", "0"),
+        ("2", "2"),
+        ("-1", "3"),
+        ("512", "3"),
+    ] {
+        let output = trial(file, context, limit, b"private");
+        assert!(!output.status.success());
+        assert!(output.stdout.is_empty());
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(!error.contains("private"));
+        assert_eq!(error.contains("unexpected model size"), (context, limit) == ("512", "3"));
+    }
+}
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn bdd_gb04_pinned() {
+    let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("set TACOSGPU_BONSAI_GGUF");
+    let hex = include_str!("../../../fixtures/bonsai-1.7b/token_ids.tsv")
+        .lines()
+        .find_map(|line| line.strip_prefix("tokens\tcode\tplain\t"))
+        .unwrap()
+        .split('\t')
+        .next()
+        .unwrap();
+    let text: Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect();
+    let output = trial(&path, "512", "3", &text);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(output.stderr, b"token 264\ntoken 488\ntoken 293\n");
+    let packet = String::from_utf8(output.stdout).unwrap();
+    assert!(packet.contains("\"prompt_ids\":[750, 912, 2877, 11, 293, 982, 262, 470]"));
+    assert!(packet.contains("\"output_ids\":[264, 488, 293],\"stop_reason\":\"limit\""));
+    for field in ["load_ms", "ttft_ms", "prefill_tps", "decode_tps", "ms_per_token"] {
+        let value = packet
+            .split_once(&format!("\"{field}\":"))
+            .unwrap()
+            .1
+            .split(',')
+            .next()
+            .unwrap()
+            .parse::<f64>()
+            .unwrap();
+        assert!(value.is_finite() && value > 0.0);
+    }
+}

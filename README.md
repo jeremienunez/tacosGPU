@@ -148,7 +148,10 @@ The CLI reserves the full capacity up front.
 | F32 KV cache | 112 MiB | 448 MiB |
 | **File + cache** | **348.8 MiB** | **684.8 MiB** |
 
-Peak RAM still needs measurement. At 512 tokens the [session](docs/GENERATION.md)
+A [OnePlus trial](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal)
+measured 357.84 MiB peak RSS for the 128-token list. The phone had more
+than 4 GB of RAM and the process had a 4 GB address-space limit.
+At 512 tokens the [session](docs/GENERATION.md)
 also needs 8 KiB for state, 91 KiB for workspace and about 592.5 KiB for
 scores. The [tokenizer](docs/TOKENIZER.md), input, output and allocator have
 additional costs. See the [memory plan](docs/MEMORY.md).
@@ -201,7 +204,20 @@ cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 ternary
 
 The benchmark takes rows (up to 4,096), columns (8,192), iterations (1,000)
 and format. It compares two int8 implementations on identical weights and
-reports median kernel timings in JSON. End-to-end generation needs a separate benchmark.
+reports median kernel timings in JSON.
+
+Run the [generation benchmark](docs/BENCHMARK.md) with the verified GGUF
+from the quick start. Each trial exports JSON and CSV with load, TTFT,
+prefill, decode, peak RSS and available temperatures.
+
+```sh
+python3 scripts/benchmark_generation.py --cap-4gb --output artifacts/list
+```
+
+The [OnePlus rehearsal](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal)
+reached the 128-ID limit on the list and EOS on the chat. The list
+skipped 58 even though all 128 choices agreed with the F32 oracle.
+A01 remains open on physical 4 GB ARM64 hardware.
 
 </details>
 

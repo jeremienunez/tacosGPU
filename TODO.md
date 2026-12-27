@@ -30,7 +30,7 @@ passed on [Linux x86-64 and native ARM64](icm/runs/s2-logits/03-validation.md#na
 | Priority | Deliverable | Evidence needed |
 | :--- | :--- | :--- |
 | Next · TG-006 / A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
-| Baseline · TG-007 | [End-to-end benchmark](#generation-benchmarks) | Separate load, first token, prefill and decode. Report peak memory. |
+| TG-007 · Follow-up | [Generation benchmark](docs/BENCHMARK.md) | [Local trial and exports](icm/runs/s2-generation/03-validation.md) recorded. Collect sustained data separately and profile by component. |
 | In parallel · TG-002 | Owner decisions | Choose the project license and decide how NFR-03 counts the KV cache. |
 
 [Web MVP · S3–S6](#web-mvp) · [Mobile beta and production · S7+](#mobile-beta-and-production)
@@ -503,21 +503,28 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [ ] <!-- eta:S2/physical-arm:3 --> Run [A01](features/roadmap.feature) on physical 4 GB ARM64 hardware.
   Stream up to 128 tokens or EOS with 512 slots. Record device and OS, model
   and build revisions, output IDs, stop reason, quality, peak RSS and throughput.
-  Hosted ARM64 checks cover functional correctness only.
+  The [OnePlus rehearsal](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal)
+  verified a 4 GB process limit on a larger phone. The model skipped 58 despite
+  agreement with all 128 F32 choices. Physical 4 GB validation remains open.
 
 ### Generation benchmarks
 
-- [ ] <!-- eta:S2/generation-bench:3 --> TG-007 — measure cold and warm starts, time to first token, prefill
-  and decode separately. Count generated token IDs, excluding EOS. For
-  steady decode, divide the number of intervals between the first and last
-  emitted tokens by elapsed time. Report unavailable for fewer than two.
+- [x] <!-- eta:S2/generation-bench:3 --> TG-007 — [measure cold and warm starts](icm/runs/s2-generation/03-validation.md#linux-protocol-checks),
+  TTFT, prefill and steady decode. [GB01–04](features/benchmark.feature)
+  use N−1 intervals, exclude EOS and leave short rates unavailable.
 - [ ] <!-- eta:S2/benchmark-export:2 --> Export JSON and CSV with device, software versions, backend, model hash,
   context, prompt ID, output length, stop reason and peak memory. Record
   three warm-ups and five measured runs for comparisons. Keep a separate
   30-minute sustained run. Follow the [PO protocol](docs/PO.md).
+  [Exports and comparison](icm/runs/s2-generation/03-validation.md) verified.
+  The owner [stopped the sustained campaign](icm/runs/s2-endurance/03-validation.md)
+  at 391 seconds. The 30-minute item remains open independently of development.
 - [ ] <!-- eta:S2/profile:3 --> Profile projections and attention on short and long inputs. Track
   memory by component and confirm that a short-input gain holds at larger
   contexts before tuning for ARM.
+  The [OnePlus sweep and first-block measurements](icm/runs/s2-ramp/03-validation.md)
+  are exploratory. The profiler is on `feature/tg-007-profiling`.
+  Repeat a matched candidate with 32 and 512 visible tokens.
 
 ## Web MVP
 

@@ -78,7 +78,9 @@ fn residual(states: &mut Rows, updates: Rows) {
 }
 
 pub fn scores(model: &Tables<'_>, ids: &[u32]) -> Rows {
-    assert!((1..=34).contains(&ids.len()));
+    // S13 replays at most 34 positions. The offline benchmark check may need
+    // 33 input IDs and 255 earlier outputs to verify the last decision.
+    assert!((1..=288).contains(&ids.len()));
     let mut states = model.embeddings(ids);
     for layer in 0..28 {
         let table = |role: &str| format!("blk.{layer}.{role}.weight");

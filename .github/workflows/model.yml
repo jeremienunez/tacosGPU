@@ -8,6 +8,7 @@ on:
       - Cargo.toml
       - Cargo.lock
       - crates/tacosgpu-cli/**
+      - crates/tacosgpu-bench/**
       - crates/tacosgpu-core/src/attention/**
       - crates/tacosgpu-core/src/block/**
       - crates/tacosgpu-core/src/conversation/**
@@ -43,6 +44,7 @@ on:
       - Cargo.toml
       - Cargo.lock
       - crates/tacosgpu-cli/**
+      - crates/tacosgpu-bench/**
       - crates/tacosgpu-core/src/attention/**
       - crates/tacosgpu-core/src/block/**
       - crates/tacosgpu-core/src/conversation/**
@@ -190,3 +192,7 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-cli --test pinned -- --ignored --test-threads=1
+      - name: GB04, stream and time the pinned code continuation
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-bench --test generation -- --ignored

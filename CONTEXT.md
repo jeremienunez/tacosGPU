@@ -28,7 +28,8 @@ Read this map before loading the entire repository. Navigate by task.
 | Greedy choice, stopping and isolated generation | [Generation](docs/GENERATION.md), [scenarios](features/generation.feature), [code](crates/tacosgpu-core/src/session/greedy.rs) |
 | All S12 logits, scalar F32 limits and differences from llama.cpp | [Measurements](docs/LOGITS.md), [S13 and S14](crates/tacosgpu-core/tests/model_logits.rs), [oracle](crates/tacosgpu-core/tests/support/logits/oracle.rs), [golden scores](fixtures/bonsai-1.7b/scalar_logits.tsv) |
 | Offline command, streaming and process errors | [CLI guide](docs/CLI.md), [scenarios](features/cli.feature), [entry point](crates/tacosgpu-cli/src/main.rs), [command tests](crates/tacosgpu-cli/tests/command.rs), [model tests](crates/tacosgpu-cli/tests/pinned.rs) |
-| Benchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
+| Pinned generation, JSON/CSV, memory limits and A01 | [Protocol](docs/BENCHMARK.md), [driver](scripts/benchmark_generation.py), [worker](crates/tacosgpu-bench/src/bin/generation/main.rs), [replay](crates/tacosgpu-bench/examples/verify_choices.rs), [scenarios](features/benchmark.feature), [tests](crates/tacosgpu-bench/tests/generation.rs) |
+| Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
 | Future model, backend and platform behavior | [roadmap.feature](features/roadmap.feature), [PO](docs/PO.md) |
@@ -43,8 +44,9 @@ Read this map before loading the entire repository. Navigate by task.
   tokenizer of that file: from a text to its tokens, from a token to its bytes.
 - `tacosgpu-cli` owns the local file, input and session buffers. It calls
   the core for tokenization, chat formatting, generation and UTF-8 decoding.
-- `tacosgpu-bench`: synthetic microbenchmarks and the measure of the cut of a text, not
-  model generation.
+- `tacosgpu-bench`: kernel and text microbenchmarks plus a separate scalar generation
+  worker that reuses the CLI loader and prepared session. Python owns repeated
+  trials, device sensors and result files.
 - `icm/`: work orchestration and compact evidence; not runtime code.
 - The GGUF reader locates tensors in bytes the caller already holds. The configuration
   reads no weight. The weights are views: nothing is copied. A block takes one token at

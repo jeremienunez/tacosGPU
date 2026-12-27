@@ -8,6 +8,36 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-007 · OnePlus thread and cache trials
+
+- The owner [stopped the 30-minute trial](icm/runs/s2-endurance/03-validation.md)
+  at 391 s to prioritize a [short sweep](icm/runs/s2-ramp/03-validation.md).
+  Six trials matched every ID under the 4 GB process limit. At 512 slots
+  the laboratory worker gave 0.478, 0.575 and 1.319 decode tok/s for 1,
+  2 and 4 threads. Single observations with eight output IDs each.
+- [Reproduction](research/oneplus/README.md) uses a disposable copy.
+  Production inference is unchanged. Parallel work on local
+  `feature/tg-007-profiling` at `c14d22d` added the separate block profiler.
+  [Device observations](icm/runs/s2-ramp/03-validation.md#independent-follow-up-on-the-same-phone)
+  point to the Q1 projections. Compare a reusable pool at both lengths next.
+  Endurance and physical 4 GB acceptance stay open.
+
+## 2026-12-27 — TG-007 · Pinned generation and A01 rehearsal
+
+- [#36](https://github.com/jeremienunez/tacosGPU/pull/36) merged at
+  `5937a01`. [Publication passed](icm/runs/s2-roadmap-eta/03-validation.md#completion-checked-after-merge-2026-12-27).
+  The 44 IDs, weights and automated README references are unchanged.
+- The [generation worker and driver](docs/BENCHMARK.md) time real Bonsai
+  requests and export JSON and CSV. [Validation](icm/runs/s2-generation/03-validation.md)
+  covers GB01–04, the Linux series, verified cache states, both stop paths
+  and five on-device logit tests. No 30-minute stability claim.
+- The OnePlus ran with a verified 4,000,000,000-byte address limit.
+  The [128 choices](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal)
+  match the independent F32 oracle. The list omitted 58. Chat emitted
+  `Blue` then EOS. These results do not close A01 on physical 4 GB hardware.
+- [Local handoff](icm/runs/s2-generation/04-delivery.md) on
+  `feature/tg-007-generation`. Next, repeat both cases on a 4 GB ARM64 board.
+
 ## 2026-12-27 — TG-006 weighted roadmap ETA
 
 - [#36](https://github.com/jeremienunez/tacosGPU/pull/36) tracks

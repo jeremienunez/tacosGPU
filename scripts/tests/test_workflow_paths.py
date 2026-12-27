@@ -189,6 +189,7 @@ said = [held("model.yml", NAMED_BY_REVIEW + CLI + LOGITS, False, problems),
         held("reference.yml", RUN_AS_A_PROGRAM, True, problems)]
 model_tests = run_by((WORKFLOWS / "model.yml").read_text())[1]
 assert "crates/tacosgpu-cli/tests/pinned.rs" in model_tests
+assert "crates/tacosgpu-bench/tests/generation.rs" in model_tests
 assert "crates/tacosgpu-core/tests/model_logits.rs" in model_tests
 # A pattern covers the files of its folder that it names, and no file of a folder below.
 assert covered("scripts/reference_rows.py", ["scripts/reference_*.py"])

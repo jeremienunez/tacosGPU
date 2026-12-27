@@ -10,7 +10,7 @@ mod model;
 mod output;
 
 pub use input::{read_text, Mode};
-pub use model::{with_model, Model};
+pub use model::{with_model, Model, Prepared};
 pub use output::stream;
 
 /// Diagnostics use static messages so they cannot quote private input.

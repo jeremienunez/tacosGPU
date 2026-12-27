@@ -1,0 +1,124 @@
+# Bonsai generation benchmark · TG-007
+
+Use Python 3.11+, Git, Cargo and the [pinned GGUF](MODEL.md). Run from
+the repository root. The [driver](../scripts/benchmark_generation.py) builds
+the release [worker](../crates/tacosgpu-bench/src/bin/generation/main.rs) offline.
+Each trial runs the checked scalar CPU path in a fresh process. The default
+kernel benchmark and the text CLI keep their existing commands.
+
+## Linux
+
+```sh
+bash scripts/fetch_pinned_model.sh "$HOME/tacosgpu-models"
+export TACOSGPU_BONSAI_GGUF="$HOME/tacosgpu-models/Bonsai-1.7B-Q1_0.gguf"
+python3 scripts/benchmark_generation.py --output artifacts/list --cap-4gb
+python3 scripts/benchmark_generation.py --output artifacts/chat --cap-4gb \
+  --prompt-id chat-with-system
+python3 scripts/benchmark_generation.py --output artifacts/comparison --cap-4gb \
+  --profile comparison --prompt-id code --max-new-tokens 3 --cold-file
+```
+
+Choose a **new** directory per campaign. The worker validates size and SHA-256
+before inference. The driver accepts only [public fixtures](../fixtures/bonsai-1.7b/):
+`even-numbers` (default, 15 input IDs), `chat-with-system` (33) and `code` (8).
+Linux uses `prlimit` for the optional cap. `--cold-file` requests eviction of
+the single local model with POSIX_FADV_DONTNEED before the first run. It fails
+unless `fincore` confirms zero resident bytes. Use a private copy if others use
+the same file. No system cache reset. Without this flag normal caching applies.
+
+## ARM64 and A01
+
+On a physical **4 GB ARM64 Linux** target use the Linux commands directly.
+For an Android rehearsal, connect one USB phone with authorized debugging.
+On a Linux x86-64 build host set ANDROID_NDK_HOME to an installed NDK (r29
+tested). The commands use Android API 28 or later.
+
+```sh
+adb -d get-state
+rustup target add aarch64-linux-android
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang"
+python3 scripts/benchmark_generation.py --adb --cap-4gb --context 512 \
+  --max-new-tokens 128 --output artifacts/phone-list
+python3 scripts/benchmark_generation.py --adb --cap-4gb --context 512 \
+  --max-new-tokens 128 --prompt-id chat-with-system --output artifacts/phone-chat
+```
+
+The driver checks the model before transfer, stages the worker and fixture
+files in a unique directory under /data/local/tmp, then removes them on normal
+exit and handled failures. Keep USB connected. No root, APK or network service.
+`--cap-4gb` sets RLIMIT_AS to **4,000,000,000 bytes** (3,906,250 KiB) and
+the worker verifies its own /proc/self/limits before loading. This ceiling
+includes virtual mappings. It neither reserves RAM nor reproduces the OS,
+memory pressure or cooling of a physical 4 GB device. Keep actual RAM,
+process peak RSS and the imposed limit separate in [A01](../features/roadmap.feature).
+
+For A01 retain the device, OS, compiler, model and binary hashes, prompt ID,
+all streamed IDs, stop, memory, temperatures and timings. Record power,
+ambient conditions, battery and competing workloads when known. Run the
+[logit checks](LOGITS.md) on the target and review task quality separately.
+Keep results local. A capacity rehearsal alone cannot close A01.
+
+## Timing and reports
+
+- `--context` defaults to 512 (maximum 2048). `--max-new-tokens` defaults to
+  128 (1–256). Require room for the whole prompt plus quota. The CLI remains
+  free to stop at a full context. The benchmark refuses that truncated workload.
+- One monotonic clock on the target. `load_ms` covers file read, pin check,
+  GGUF, tokenizer, weights and session allocation. Build, transfer and input
+  transport are outside the clock. `file_cache_bytes_before` is read on Linux
+  when possible. Only a verified empty or fully resident cache fills
+  `cold_load_ms` or `warm_load_ms` respectively. Android leaves both unknown.
+- `ttft_ms` starts with the loaded request, includes tokenization, prefill and
+  the first greedy step, and ends when the first ID is available.
+  `load_to_first_ms` adds load. No ID means no TTFT. `prefill_tps` divides
+  input IDs by time inside Greedy initialization, excluding tokenization.
+- IDs stream to stderr. The [greedy step](GENERATION.md) advances the chosen
+  ID before returning it. For N emitted IDs, `decode_tps` is (N−1) divided
+  by seconds from first to last ID. `ms_per_token` is the mean interval.
+  Earlier trace writes are within this window. Stop handling, including an
+  EOS decision, is outside it. EOS is never an emitted ID. Fewer than two
+  IDs or zero elapsed time give no rate. `request_ms` includes the stop.
+- `rss_peak_bytes` is VmHWM × 1024 from /proc/self/status after the last step.
+  Temperature is sampled before and after each trial. Android reads battery
+  tenths of a degree from dumpsys. Linux reads a named CPU/SoC thermal zone
+  in millidegrees. Both export °C and the source. Neither is a thermal peak.
+  Unobserved measurements, GPU memory and energy stay null (empty CSV cell).
+- `runs.json` and `runs.csv` contain the same rows. The CSV encodes output
+  IDs as a JSON list. The driver records a failed trial and exits nonzero
+  on process, timing or reference failure. Setup failures can precede any trial.
+  Never aggregate partial data. No prompts, serial numbers or weight paths
+  in the exports.
+- `once` runs one fresh process. `comparison` records a first load, three
+  warm-ups and five measured reloads. Only those five enter `summary.json`
+  (median and median absolute deviation, no p95). Different IDs or stops
+  invalidate the series. Use identical devices, input, cache state, precision,
+  builds and quality for comparisons. `sustained` starts repeated independent
+  trials for 30 minutes and lets the last finish. It includes reloads and
+  remains separate from the comparison profile and T01.
+
+## Verify the choices
+
+`valid_quality` covers the recorded continuation only. The reference ends
+after eight list IDs or three code IDs. A matching prefix followed by an
+unverified suffix gives null. A mismatch gives false. The chat case checks
+ID 10331 followed by EOS when the quota permits it.
+
+For the longer list, replay every observed choice **after timing**, on the
+host. Use the same GGUF. The command below assumes the default 128-ID
+list reached its quota. Pass `eos` instead of `limit` for early EOS.
+
+```sh
+python3 -c 'import json,sys; print(*json.load(open(sys.argv[1]))[0]["output_ids"])' \
+  artifacts/phone-list/runs.json | \
+  cargo run --release --locked --offline -p tacosgpu-bench --example verify_choices -- \
+    even-numbers limit 128
+```
+
+The [replay](../crates/tacosgpu-bench/examples/verify_choices.rs) evaluates
+the recorded prefix with the independent [S13 F32 oracle](LOGITS.md).
+It compares all greedy winners, including any EOS decision, and reports
+zero-based differences. It holds up to 288 score rows on the host. A
+separate `even_sequence_prefix` check decodes the actual tokens and tests
+the expected ascending list, allowing a partial last number. A wrong list
+can agree with every model choice. This check covers neither distributional
+quality on a corpus nor the full mobile logits. Keep S13 as a separate test.
