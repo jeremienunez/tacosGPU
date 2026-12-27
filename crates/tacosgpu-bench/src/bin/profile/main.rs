@@ -4,6 +4,7 @@
 #![forbid(unsafe_code)]
 mod measure;
 mod report;
+use measure::Kernel;
 use std::path::PathBuf;
 use tacosgpu_cli::{with_model, Result};
 use tacosgpu_core::{embedding_f32, ModelWeights};
@@ -39,7 +40,7 @@ fn equal(a: &[f32], b: &[f32]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.is_finite() && x.to_bits() == y.to_bits())
 }
 
-fn profile(weights: ModelWeights<'_, '_>, visible: usize) -> Result<()> {
+fn profile(weights: ModelWeights<'_, '_>, visible: usize, compare: bool) -> Result<()> {
     let ids = input()?;
     let block = weights.block(0).ok_or("missing first block")?;
     let config = block.configuration();
@@ -69,22 +70,41 @@ fn profile(weights: ModelWeights<'_, '_>, visible: usize) -> Result<()> {
     reference_value.copy_from_slice(&values[before..]);
     let mut replay = row(width)?;
     let mut samples = [[0; 8]; WARMUPS + SAMPLES];
-    for sample in &mut samples {
+    let mut panels = [[0; 8]; WARMUPS + SAMPLES];
+    let mut run = |kernel| {
         lookup(last, &mut replay)?;
         work.fill(f32::NAN);
         keys[before..].fill(f32::NAN);
         values[before..].fill(f32::NAN);
-        *sample =
-            measure::measure(&block, last as u32, &mut replay, &mut keys, &mut values, &mut work)
-                .map_err(|_| "profiled block failed")?;
+        let times = measure::measure(
+            kernel,
+            &block,
+            last as u32,
+            &mut replay,
+            &mut keys,
+            &mut values,
+            &mut work,
+        )
+        .map_err(|_| "profiled block failed")?;
         if !(equal(&state, &replay)
             && equal(&reference_key, &keys[before..])
             && equal(&reference_value, &values[before..]))
         {
             return Err("profiled block diverged");
         }
+        Ok(times)
+    };
+    for (i, sample) in samples.iter_mut().enumerate() {
+        // Alternate the leading kernel, including across the warm-up boundary.
+        if compare && i % 2 == 1 {
+            panels[i] = run(Kernel::Panel4)?;
+        }
+        *sample = run(Kernel::Scalar)?;
+        if compare && i % 2 == 0 {
+            panels[i] = run(Kernel::Panel4)?;
+        }
     }
-    report::write(visible, stride, width, work.len(), &samples)
+    report::write(visible, stride, width, work.len(), &samples, compare.then_some(&panels[..]))
 }
 
 fn run() -> Result<()> {
@@ -94,11 +114,16 @@ fn run() -> Result<()> {
         Some("512") => 512,
         _ => return Err("expected 32 or 512 visible tokens"),
     };
+    let compare = match args.next() {
+        None => false,
+        Some(arg) if arg == "--compare-panels" => true,
+        _ => return Err("unexpected argument"),
+    };
     if args.next().is_some() {
         return Err("unexpected argument");
     }
     let path = PathBuf::from(std::env::var_os("TACOSGPU_BONSAI_GGUF").ok_or("missing model path")?);
-    with_model(&path, visible, |model| profile(model.weights()?, visible))
+    with_model(&path, visible, |model| profile(model.weights()?, visible, compare))
 }
 
 fn main() -> Result<()> {

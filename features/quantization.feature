@@ -94,3 +94,15 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Étant donné les motifs FP16 des zéros signés, des sous-normaux et des valeurs extrêmes
     Quand je décode le premier poids positif du bloc
     Alors les bits F32 correspondent à la conversion IEEE 754 de référence
+
+  @implemented @bdd_q15_panels
+  Scénario: Projeter quatre lignes Q1_0 à la fois
+    Étant donné les mêmes entrées et gains signés pour les deux noyaux
+    Quand je projette les lignes complètes et le reste de zéro à trois lignes
+    Alors chaque mot de sortie correspond au scalaire et les 256 masques respectent l'ordre des bits
+
+  @implemented @bdd_q16_panel_arithmetic
+  Scénario: Conserver l'ordre des produits et les refus typés
+    Quand le panneau reçoit des valeurs extrêmes ou des tampons invalides
+    Alors les produits F32 sont additionnés en F64 dans l'ordre des colonnes
+    Et une entrée invalide est refusée avant écriture et un résultat non fini est signalé

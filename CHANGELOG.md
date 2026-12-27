@@ -8,6 +8,47 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-008 · Five measured pairs complete
+
+- After USB reconnection, the [completed comparison](icm/runs/s3-arm-generation/03-validation.md#completed-five-pairs-after-reconnect)
+  replaces the interrupted pair in full. At four threads on the OnePlus,
+  median decode improved from 0.702 to 1.627 tok/s and request time
+  for 128 tokens fell from 200.91 to 86.15 s. Swap on the repeated pair
+  is documented. Excluding that pair gives a 2.31 ratio instead of 2.32.
+- [Local handoff](icm/runs/s3-arm-generation/04-delivery.md). Next compare
+  a longer input at matched quality before any default change.
+
+## 2026-12-27 — TG-008 · Full four-thread Android comparison
+
+- [#38](https://github.com/jeremienunez/tacosGPU/pull/38) landed at
+  `ebb137a`. The ten post-merge jobs passed.
+- The [paired lab](research/oneplus/pairs/README.md) runs both kernels
+  through every block and the full output head. Three measured pairs
+  gave median decode 0.702 versus 1.627 tok/s on one OnePlus. All 128
+  score fingerprints matched in the audit pair. This is a partial result.
+- [Initial validation](icm/runs/s3-arm-generation/03-validation.md) records
+  the ADB disconnect. Two pairs remain. Default dispatch is unchanged.
+
+## 2026-12-27 — TG-007 merge and profiling base
+
+- [#37](https://github.com/jeremienunez/tacosGPU/pull/37) reached main at
+  `6150960`. All ten main checks passed. The roadmap now shows 86/138.
+- [#38](https://github.com/jeremienunez/tacosGPU/pull/38) now targets main
+  with the same 25-file diff. [Evidence](icm/runs/s3-arm-panels/04-delivery.md#parent-branches)
+  distinguishes the PR checks from the post-merge runs. TG-008 is local.
+
+## 2026-12-27 — TG-008 · Matched Q1_0 panels on ARM64
+
+- [Four rows](docs/PANELS.md) share activation loads and retain ordered
+  F64 reductions. The production generation path remains scalar.
+- [Q15–16 and GB07](icm/runs/s3-arm-panels/03-validation.md) cover
+  exact output and paired profile evidence. Across 32 and 512 visible IDs
+  the median sum of seven first-block projection times on a OnePlus
+  dropped from 80.418 to 20.355 ms and 80.393 to 20.398 ms, respectively.
+- This completes the weighted S2 component profile. S3 ARM work remains
+  open. [Next](icm/runs/s3-arm-panels/04-delivery.md), compare full
+  generation at matched quality before any dispatch change.
+
 ## 2026-12-27 — TG-007 · Real first-block profiling
 
 - [GB05–06](features/benchmark.feature) cover refusals and a checked real

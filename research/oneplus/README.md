@@ -1,5 +1,7 @@
 # Short OnePlus sweep
 
+For matched full-generation tests with the ARM candidate, see the [paired experiment](pairs/README.md).
+
 This is a local experiment on a copy of the TG-007 worker at `b7a4606`.
 The checkout's core stays dependency-free and no_std. The copy explicitly
 links std for scoped threads. No production feature or GPU dispatch is added.

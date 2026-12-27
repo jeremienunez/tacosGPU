@@ -1,5 +1,9 @@
 //! Borrow a GGML Q1_0 tensor payload (type 41) from a little-endian GGUF.
 //! The caller supplies the validated byte range, row count and row width.
+//! q1_panel.rs holds the opt-in projection of four rows at a time.
+#[path = "q1_panel.rs"]
+mod panel;
+
 use crate::Error;
 
 pub const Q1_WEIGHTS: usize = 128;

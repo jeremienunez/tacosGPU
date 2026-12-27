@@ -21,6 +21,15 @@ def check(row, visible):
     if (row["kv_bytes"] != visible * 8192 or row["state_bytes"] != 8192
             or row["work_bytes"] != 91136 + 4 * visible or row["verification_bytes"] != 16384):
         raise ValueError("unexpected component sizes")
+    timings(row)
+    if "panel4" in row:
+        panel = row["panel4"]
+        if not isinstance(panel, dict) or panel.get("order") != "alternating-scalar-first":
+            raise ValueError("unexpected kernel order")
+        timings(panel)
+
+
+def timings(row):
     for field, count in (("warmup_ns", 3), ("measured_ns", 5)):
         if len(row[field]) != count:
             raise ValueError("incomplete series")
@@ -34,20 +43,32 @@ def summarize(short, long, output):
     check(long, 512)
     if short["arch"] != long["arch"]:
         raise ValueError("different architectures")
+    paired = "panel4" in short
+    if paired != ("panel4" in long):
+        raise ValueError("both profiles must use the same kernels")
     writer = csv.writer(output)
+    extra = ["panel4_median_ns", "panel4_mad_ns", "scalar_over_panel4"] if paired else []
     writer.writerow(["visible", "operator", "median_ns", "mad_ns", "kv_bytes", "state_bytes",
-                     "work_bytes", "verification_bytes", "rss_peak_bytes", "arch", "model_sha"])
+                     "work_bytes", "verification_bytes", "rss_peak_bytes", "arch", "model_sha", *extra])
     for row in (short, long):
-        samples = row["measured_ns"]
-        # Add each trial's seven durations first. Summing medians can give a
-        # different answer, even with no outliers.
-        series = list(zip(*samples)) + [[sum(trial[:7]) for trial in samples]]
-        for name, values in zip(COLUMNS + ["projections"], series):
-            middle = statistics.median(values)
-            mad = statistics.median(abs(value - middle) for value in values)
+        baseline = stats(row)
+        candidate = stats(row["panel4"]) if paired else {}
+        for name, (middle, mad) in baseline.items():
+            ratio = [*candidate[name], middle / candidate[name][0]] if paired else []
             writer.writerow([row["visible"], name, middle, mad, row["kv_bytes"], row["state_bytes"],
                              row["work_bytes"], row["verification_bytes"], row["rss_peak_bytes"],
-                             row["arch"], row["model_sha"]])
+                             row["arch"], row["model_sha"], *ratio])
+
+
+def stats(row):
+    samples = row["measured_ns"]
+    # Sum per trial before taking the median.
+    series = list(zip(*samples)) + [[sum(trial[:7]) for trial in samples]]
+    result = {}
+    for name, values in zip(COLUMNS + ["projections"], series):
+        middle = statistics.median(values)
+        result[name] = middle, statistics.median(abs(value - middle) for value in values)
+    return result
 
 
 def main():

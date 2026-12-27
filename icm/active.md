@@ -1,10 +1,18 @@
 # Active work item
 
-run_id: s2-profiling
+run_id: s3-arm-generation
+
+- TG-008 · [Full-model comparison](runs/s3-arm-generation/01-scope.md)
+  on `feature/tg-008-arm-projections`, synchronized with `ebb137a`.
+  [Five measured pairs](runs/s3-arm-generation/04-delivery.md) completed
+  after reconnecting the OnePlus. No change to automatic dispatch.
+
+- TG-008 · [Four-row Q1_0 projection](runs/s3-arm-panels/04-delivery.md)
+  on `feature/tg-008-arm-projections` from the profiler tip `2373b9a` (#38).
 
 - TG-007 / S2 · [First block profiling](runs/s2-profiling/04-delivery.md)
-  on `feature/tg-007-profiling`. Based on `690f9cb` and synchronized
-  with [#37](https://github.com/jeremienunez/tacosGPU/pull/37) at `08c411b`.
+  on `feature/tg-007-profiling`. [#38](https://github.com/jeremienunez/tacosGPU/pull/38)
+  merged into main at `ebb137a` with head `2373b9a`.
 
 - TG-007 · [Short CPU and memory sweep](runs/s2-ramp/04-delivery.md)
   on `feature/tg-007-generation`. Parallel development of the first-block
@@ -12,7 +20,9 @@ run_id: s2-profiling
 - The owner replaced the [single-thread endurance trial](runs/s2-endurance/03-validation.md)
   with short CPU and memory trials. Endurance remains open independently.
 - TG-007 / S2 · [Generation benchmark](runs/s2-generation/04-delivery.md)
-  on [`feature/tg-007-generation`](https://github.com/jeremienunez/tacosGPU/tree/feature/tg-007-generation) from `5937a01`.
+  merged into main through [#37](https://github.com/jeremienunez/tacosGPU/pull/37)
+  at `6150960`. [Branch checks](runs/s3-arm-panels/04-delivery.md#parent-branches)
+  passed before and after the merge.
   [OnePlus and Linux results](runs/s2-generation/03-validation.md) include
   a capped rehearsal. A01 remains planned on physical 4 GB ARM64 hardware.
 - [Roadmap publication](runs/s2-roadmap-eta/04-delivery.md) reached main via
@@ -77,5 +87,4 @@ run_id: s2-profiling
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: compare a reusable Q1 worker pool against scoped row splitting
-at both profile lengths, checking exact outputs before ranking throughput.
+Next action: repeat the matched comparison on a longer actual input with a compatible llama.cpp baseline.
