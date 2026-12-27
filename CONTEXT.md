@@ -47,11 +47,11 @@ Read this map before loading the entire repository. Navigate by task.
   in one row that the caller lends, of a length that the context fixes; one call takes
   a token through every block, and a full cache refuses the next token. It takes
   numbers of tokens. The tokenizer takes a text that the caller gives whole. The
-  template of the pinned model, and no other, writes a conversation: what it writes is
-  read with its markers, what a person typed without. The parts of a text are joined
-  in a row that the caller lends, and the bytes of tokens come out as whole
-  characters. The choice of a token, generation and optimized target backends are
-  separate future slices.
+  template of the pinned model, and no other, writes a conversation: its markers are
+  written by the tokens that the vocabulary gives for them, everything else is read
+  with no marker. The parts of a text are joined in a row that the caller lends, and
+  the bytes of tokens come out as whole characters. The choice of a token, generation
+  and optimized target backends are separate future slices.
 
 Do not infer model-level support or acceleration from a passing microkernel test.
 Use the active work item for exact scope and acceptance criteria.

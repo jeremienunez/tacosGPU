@@ -108,7 +108,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      CARGO_TARGET_WASM32_WASIP1_RUNNER: node ${{ github.workspace }}/scripts/wasi_runner.mjs
+      # Node 22 stops with SIGSEGV when its collector starts marking while a WASM program
+      # holds more than about 32 MB, as X06 does: see docs/DEVELOPMENT.md.
+      CARGO_TARGET_WASM32_WASIP1_RUNNER: >-
+        node --no-incremental-marking ${{ github.workspace }}/scripts/wasi_runner.mjs
     steps:
       - uses: actions/checkout@v5
       - run: rustup target add wasm32-wasip1

@@ -8,6 +8,44 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-005 sixth slice: review of pull request 29
+
+- **Where** — branch `correction/tg-005-text/pr-29`, cut from `feature/tg-005-text` at
+  `463fa0f`, commits `8ac3211` to `dd79aba` and the records; [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into the
+  feature branch. Not merged.
+- **Review** — the owner reviewed [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29) at `6ab2487`: four remarks of the
+  third priority, each reproduced first.
+- **The markers of the template** — `write` checked its four markers alone, then cut them
+  again with the text beside them. In a vocabulary that also holds `<|im_end|>` followed
+  by a new line, the longer marker won and each turn lost its end token. The four tokens
+  that the check finds are now written as they are, and the roles and the new lines are
+  read with no marker. X02 and X04 hold it. llama.cpp takes the longer marker: this is a
+  second difference on purpose, and the pinned vocabulary has no such marker. Fault of
+  `82437e0`.
+- **A working row that no row can be** — where a count is 32 bits, one piece of 76,695,845
+  letters was refused with a length past `isize::MAX` bytes; it is now `SizeOverflow`.
+  X06 holds both sides of the limit. Fault of `82437e0`.
+- **The scripts** — `reference_chat.py` refuses the tokens of a prompt stated twice or
+  cut; `reference_chat_answer.py` runs its program by its absolute path. Faults of
+  `f6da839`.
+- **Node.js 22** — the new step of X06 made the `wasm-test` job stop with SIGSEGV on
+  `1503071` ([52089781382](https://github.com/jeremienunez/tacosGPU/actions/runs/52089781382), [52089928297](https://github.com/jeremienunez/tacosGPU/actions/runs/52089928297)). A WASM program of a few lines that holds a text of
+  more than about 32 MB stops the same way, with nothing of the engine. The tests now run
+  with `--no-incremental-marking`; no test was changed.
+- **Checks** — tests first, failing locally before the corrections; then, once, what the
+  changes touch. 15 deliberate faults on the new lines, each caught. Green on `dd79aba`:
+  [52090988857](https://github.com/jeremienunez/tacosGPU/actions/runs/52090988857) and [52090990961](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990961), six jobs each; both records found again by llama.cpp,
+  [52090990972](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990972); X10 on the real file with the same four scores, [52090991023](https://github.com/jeremienunez/tacosGPU/actions/runs/52090991023).
+  [Validation record](icm/runs/s2-text/03-validation.md#review-of-pull-request-29).
+- **Not done** — the 72 and 45 faults of the slice were not run again, nor the whole core
+  locally as WASM32. The commit of the records carries `[skip ci]`.
+- **Left to the owner** — `encode`, used alone, still names that working row; three
+  scripts merged earlier run their program as it is named; what llama.cpp writes with
+  the longer marker is in no record; Node.js 22 without the option may stop on a program
+  that holds the pinned model, which may matter for TG-010.
+- **Next** — on the owner's word, merge [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into `feature/tg-005-text`; its
+  checks then run once on the feature branch, and the merge of #29 into `main` is his.
+
 ## 2026-12-27 — TG-005 sixth slice: a text through the model
 
 - **Delivered** — on `feature/tg-005-text`, proposed as [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29). Not

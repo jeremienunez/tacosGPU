@@ -161,3 +161,51 @@ cargo test --locked --offline -p tacosgpu-core \
 TACOSGPU_BONSAI_GGUF=/path/to/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture
 ```
+
+## Review of pull request 29
+
+The owner reviewed [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29) at `6ab2487` on 2026-12-27: four remarks of the
+third priority. The correction is on `correction/tg-005-text/pr-29`, cut from the feature
+branch at `463fa0f` and proposed as [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into the feature branch. Each
+remark was reproduced before anything changed, and the tests came first, in `8ac3211`
+and `842acd0`.
+
+1. **One more marker could drop the end of a turn.** `write` checked each of the four
+   markers alone, then cut them again with the text beside them, the longest marker
+   first. With `<|im_end|>` followed by a new line as one more marker, the end token was
+   written nowhere. `a3965ea` keeps the four tokens that the check found and writes them
+   as they are; the roles and the new lines are read with `Markers::AsText`, as the
+   review asks. No other marker of a vocabulary can take the place of one of the
+   template. X02 and X04 hold it; `d33ba23` adds the step of X02 for the roles and the
+   new lines, after the correction. Fault of `82437e0`.
+2. **A working row that no row can be.** Where a count is 32 bits, a piece of 76,695,845
+   letters was refused with 536,870,915 numbers, 2,147,483,660 bytes, more than
+   `isize::MAX`. `437a345` adds the arm that the review writes: above a quarter of
+   `isize::MAX` numbers the refusal is `SizeOverflow`. X06 holds both sides of the limit.
+   Fault of `82437e0`.
+3. **A recorded output stated twice, or cut.** `reference_chat.py` read the tokens of the
+   reference run into a dictionary that kept the last line of a prompt. `b4e31f6` adds
+   the control of the review: five fields in each line, one line for each prompt,
+   `bad or duplicate tokens`. The file stays at 200 lines. Fault of `f6da839`.
+4. **The reference program named from its folder.** `./reference_chat` was found as a
+   file, then looked for in the `PATH`. `fcac9cd` runs it by its absolute path, as the
+   review writes it. Fault of `f6da839`.
+
+The first correction replaces what [Design](#design) says above of the parts that the
+template writes: they no longer go to the tokenizer with `Markers::AsTokens`, which now
+serves only to look at the four markers of a vocabulary.
+
+`1503071` updates the page of the text, two comments of the engine and the rows X02, X04
+and X06 of the BDD matrix. `dd79aba` came after a failure of the CI: the new step of X06
+holds a text of 76 MB, and Node.js 22 stops on such a program. The command that runs the
+WASM32 tests gives Node.js `--no-incremental-marking`, in the workflow, in the
+development page and in the context of the validation stage. No test was changed for it.
+
+The commit of the records also corrects one sentence each of the [context map](../../../CONTEXT.md) and
+of [DEVELOPMENT.md](../../../docs/DEVELOPMENT.md), which still said that what the template writes is read with its
+markers.
+
+Not changed, and left to the owner: `encode`, used alone, still names the working row
+that no row can be; `reference_pieces.py`, `reference_tokens.py` and
+`reference_outputs.py`, merged earlier, run their program as it is named, as
+`reference_chat_answer.py` did.

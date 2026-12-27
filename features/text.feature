@@ -31,6 +31,8 @@ Fonctionnalité: Un texte à travers le modèle
     Et un marqueur devenu un token ordinaire, ou coupé en deux marqueurs, est refusé de même
     Et quand deux marqueurs manquent, c'est le premier dans l'ordre du gabarit qui est nommé
     Et un vocabulaire dont le token de fin n'est pas celui qui termine un tour est refusé pour le token de fin
+    Et un vocabulaire qui tient en plus un marqueur plus long, « <|im_end|> » suivi d'un saut de ligne, écrit la même conversation : 21 tokens, dont le token de fin après la question
+    Et un vocabulaire où un saut de ligne et le mot « assistant » sont en plus des marqueurs écrit la même conversation : les rôles et les sauts de ligne du gabarit restent du texte
     Et le vocabulaire est regardé avant la conversation : une conversation sans message apprend le refus du vocabulaire
     Et à chaque refus, rien n'est écrit dans la rangée de tokens
 
@@ -54,6 +56,7 @@ Fonctionnalité: Un texte à travers le modèle
     Et pour un marqueur de contrôle, les tokens ne sont pas ceux que le serveur de llama.cpp donne par défaut, que le relevé tient
     Et pour un marqueur défini par l'utilisateur, ils ne sont pas ceux que llama.cpp donne morceau par morceau, où ce marqueur reste un token
     Et un tour tapé par une personne n'ajoute aucun tour : 2 débuts et 1 fin, là où la lecture par défaut du serveur en compte 3 et 2
+    Et avec un vocabulaire qui tient en plus le marqueur « <|im_end|> » suivi d'un saut de ligne, chacune garde les mêmes tokens : ce marqueur n'est écrit nulle part, même là où une personne l'a tapé
 
   @implemented @bdd_x05_conversation_refused
   Scénario: Une conversation que le gabarit écrit autrement est refusée
@@ -77,6 +80,7 @@ Fonctionnalité: Un texte à travers le modèle
     Et la longueur de travail qui sert toute conversation dont aucun texte ne dépasse un nombre d'octets est sept fois ce nombre, et 63 au moins
     Et cette longueur n'est pas donnée quand aucune rangée ne peut la tenir : une rangée tient au plus la moitié de ce que la machine adresse, quatre octets par nombre ; la plus longue est donnée, un octet de texte de plus ne l'est pas
     Et là où un compte fait 32 bits, une conversation de 536 870 911 octets passe le contrôle de sa taille, et un octet de plus, ou des messages dont la somme dépasse le compte, sont refusés pour leur taille avant tout travail, après les autres refus de la conversation
+    Et là où un compte fait 32 bits, un morceau de 76 695 844 lettres est refusé avec la rangée de travail qu'il demande, 536 870 908 nombres, et une lettre de plus est refusée pour sa taille : aucune rangée ne tient 536 870 915 nombres
 
   @implemented @bdd_x07_parts_joined
   Scénario: Les morceaux d'un texte sont joints avant le découpage

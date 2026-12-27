@@ -280,3 +280,130 @@ cannot be started, or that does not end in time, is reached by no case of the te
   llama.cpp, was tried.
 - **Clippy**: the version of the CI is installed beside the local one; nothing pins it,
   and a newer one may ask for more.
+
+## Review of pull request 29
+
+The owner reviewed [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29) at `6ab2487`: four remarks of the third
+priority, two on `conversation/write.rs` and two on the scripts of the conversations.
+The correction is commits `8ac3211` to `dd79aba` of `correction/tg-005-text/pr-29`, cut
+from the feature branch at `463fa0f` and proposed as [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30) into the
+feature branch.
+
+As the owner asked, the local checks are those of what the changes touch. The 72 faults
+in the Rust code and the 45 in the scripts above were not run again, the whole core was
+not run locally as WASM32, and the tests alone were not pushed apart to see them fail on
+the runners: their failures are local.
+
+### Before the correction
+
+The tests of `8ac3211` and `842acd0`, before any correction:
+
+| Test | Answer |
+|---|---|
+| X02 natively, the marker that ends a turn followed by a new line as token 280 | fails: the conversation of `Hello` is `1, 272, 19, 269, 280, 1, 106, …`, 20 tokens for 21, and the end token 2 is not among them |
+| X04 natively, the same vocabulary | fails for `looks-like-a-turn`: token 280 is written once |
+| X06 as `wasm32-wasip1` under Node.js 26.15.1 | fails for 76,695,845 letters: `left: Err(Tokenizer(WorkingTooShort { numbers: 536870915 }))`, `right: Err(SizeOverflow)` |
+| `test_reference_chat.py`, six files of the reference run | none refused as it must be: four are taken and a record is written, one ends in an `IndexError`, one is refused with other words |
+| the same test, the program named `./reference_chat` or `reference_chat` from its folder | fails twice: `[Errno 2] No such file or directory: 'reference_chat'` |
+
+The last step of X02, a new line and the word `assistant` as markers 280 and 281, was
+written after the correction. On the engine as it was before, it fails too: 15 tokens
+for 21, each new line of the template as token 280 and the role of the answer as 281.
+
+llama.cpp takes the longer marker as well. Asked once, on the local machine, with the
+small vocabulary and token 280, `reference_chat` gives the same 20 tokens for `Hello` as
+the engine gave, and 34 for 36 for `looks-like-a-turn`, without the end token in either.
+No record of the repository holds this. In the pinned vocabulary, 26 tokens of 151,669
+are not ordinary: apart from the four markers themselves, none holds one of them and
+none is written inside what the template writes, by a throwaway reading of the file.
+
+### After the correction, locally
+
+Once each, on one or two cores at the lowest priority. The whole workspace ran on the tree
+of `fcac9cd`; the two commits after it add the last step of X02 and change two comments
+of the core, and what they touch ran again.
+
+| Command | Result |
+|---|---|
+| on the tree of `fcac9cd`: `cargo fmt --all --check`; Clippy 1.100.1 with `-D warnings`, with each table of the classes | clean |
+| `cargo test --workspace --locked --offline`, Rust 1.95.0 | 98 passed, 9 ignored |
+| the tests of a conversation with Rust 1.81.0, with each table | 5 passed, twice |
+| the tests of a conversation as `wasm32-wasip1` under Node.js 26.15.1, with both corrections of the core and before the last step of X02 | 5 passed, 27.54 s |
+| `test_reference_chat.py`, Python 3.9.25 and 3.12.16 | passes: 84 other cases refused without the pinned template, 91 with it, seven more than before |
+| `reference_chat.py --check` with the program built here, named from its folder | 374 lines identical under both Pythons; 356 lines identical under 3.12.16 |
+| X10 on the pinned file, one core | passes in 349.25 s; the two lines that it prints are those [of the table above](#x10-on-three-machines), digit for digit |
+| on the tree of `1503071`: the format, Clippy 1.100.1 with each table, the tests of a conversation with Rust 1.81.0 and with the tiny table | clean; 5 passed each |
+| `check_bdd.py`, `check_layout.py`, `check_icm.py`, `test_workflow_paths.py`, both Pythons | pass: 96 mapped tests, 12 planned; 176 code files within 200 lines |
+
+Faults, each made once and alone in a throwaway copy with its own build folder, by a
+program that is not in the repository:
+
+| Fault | Caught by |
+|---|---|
+| the marker that opens a turn not written; the one that ends it not written | X02, X03, X04, X06, each |
+| the two markers of the think block swapped | X03, X04, X06 |
+| a marker counted only when the row has room for it | X02 to X06 |
+| the end of a turn read again with its new line | X02, X04 |
+| the new lines read with markers; the role of the answer read with markers | X02 alone, at its last step, each |
+| the arm of `SizeOverflow` removed; its bound the one of the machine; half the bound | X06 as WASM32, each |
+| the fields of a line of tokens not counted; a field more taken; a cut line taken; a prompt stated twice taken | `test_reference_chat.py`, each |
+| the program run as it is named | `test_reference_chat.py` |
+
+15 faults, each caught. Not in the list: `>=` for `>` in the arm. It changes nothing by
+construction: a working row is a multiple of seven numbers, and a quarter of
+`isize::MAX` is a multiple of seven on neither width.
+
+### On the runners: a failure, then a pass
+
+On `1503071` the core workflow failed twice, on the push ([52089781382](https://github.com/jeremienunez/tacosGPU/actions/runs/52089781382)) and on the pull
+request ([52089928297](https://github.com/jeremienunez/tacosGPU/actions/runs/52089928297)), in the `wasm-test` job alone: X02 to X05 pass, then Node.js
+stops inside X06, `signal: 11, SIGSEGV`. The five other jobs passed in both, and so did
+`Reference runtime` ([52089928339](https://github.com/jeremienunez/tacosGPU/actions/runs/52089928339)) and `Real model import` ([52089928308](https://github.com/jeremienunez/tacosGPU/actions/runs/52089928308)).
+
+The local run had used Node.js 26.15.1; the runner has 22.23.5. With that version the
+failure comes back locally, and it is not the engine: a program of a few lines that
+holds one text and nothing of this repository stops the same way.
+
+| Program, as `wasm32-wasip1` | Node.js | Result |
+|---|---|---|
+| a text of 1, 16.8, 20, 24 or 28 million bytes | 22.23.5 | passes, one run each |
+| a text of 33.6, 67.1 or 76.7 million bytes | 22.23.5 | SIGSEGV, one run each |
+| a text of 76,695,845 bytes, six runs more | 22.23.5 | SIGSEGV six times |
+| the same with `--no-incremental-marking` | 22.23.5 | passes six times |
+| the same, without the option and with it | 26.15.1 | passes, one run each |
+| the tests of a conversation, with `--no-incremental-marking` | 22.23.5 | 5 passed, 22.19 s |
+
+That the collector of Node.js starts marking while the program runs is what the option
+turns off; the fault inside Node.js itself was not looked for. `dd79aba` gives the option
+to the command of the tests. On `dd79aba`, each workflow passed at its first attempt:
+
+| Run | Result |
+|---|---|
+| `Core correctness`, [52090988857](https://github.com/jeremienunez/tacosGPU/actions/runs/52090988857) on the push and [52090990961](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990961) on pull request 30 | six jobs each. For the two tables together, 193 passed and 18 ignored on x86-64, on native ARM64 and with Rust 1.81.0; 190 and 18 as WASM32 under Node.js 22.23.5. X01 to X09 are printed `ok` twice in each of the four. The step of X06 where a count is 32 bits runs in `wasm-test` alone. `test_reference_chat.py` passes on both Linux runners, 84 other cases refused |
+| `Reference runtime`, [52090990972](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990972), x86-64 (AMD EPYC 9V74) and native ARM64 (Neoverse-V3) | llama.cpp writes both records of the conversations again, 374 and 356 lines identical; the test of the script passes with the pinned template, 91 other cases refused; the earlier records and D11 pass |
+| `Real model import`, [52090991023](https://github.com/jeremienunez/tacosGPU/actions/runs/52090991023), x86-64 and native ARM64 | X10 fails without the file and passes with it, in 40.67 s and 52.15 s, with the four scores of before, digit for digit; G01, M08, R05, V04, B07, D08 and S08 pass, S08 at the distances of its own validation |
+
+The commit of the records after `dd79aba` changes no code, test, workflow or fixture:
+the records of this run, the status documents and two sentences of pages. It carries
+`[skip ci]`: the checks ran on the code that it leaves unchanged.
+
+### Limits of this correction
+
+- **The arm of `SizeOverflow` is held as WASM32 alone**, by the `wasm-test` job. Where a
+  count is 64 bits no text is that long.
+- **The longer marker is held on the small vocabulary alone**, changed by the test. No
+  file known has such a marker.
+- **What llama.cpp writes with token 280 was asked once and is in no record.** A change
+  of the pinned revision would not show it.
+- **The faults of the slice were not run again**, though the correction replaced lines
+  of `write.rs` that some of them altered. The 15 faults above are those of the new lines.
+- **The WASM32 tests no longer run Node.js with its default settings.** Without the
+  option, a WASM program that holds more than about 32 MB may stop under Node.js 22: the
+  pinned model file is 248 MB. No program of this repository runs the pinned model as
+  WASM32 yet, and no browser was tried.
+- **`encode`, used alone, still names the working row that no row can be.** It joins
+  `Tokenizer::working_len` among the lengths held against `usize` alone.
+- **`reference_pieces.py`, `reference_tokens.py` and `reference_outputs.py` run their
+  program as it is named.** Read in their source; none was run that way.
+- One branch that the [faults in the scripts](#deliberate-faults-in-the-scripts) left without a case now has one: a program
+  that cannot be started. A program that does not end in time still has none.

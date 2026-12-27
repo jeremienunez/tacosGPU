@@ -1,5 +1,7 @@
 // Run a wasm32-wasip1 program, such as a Rust test binary, with Node's WASI.
-// Cargo calls it through CARGO_TARGET_WASM32_WASIP1_RUNNER (see docs/DEVELOPMENT.md).
+// Cargo calls it through CARGO_TARGET_WASM32_WASIP1_RUNNER (see docs/DEVELOPMENT.md),
+// with --no-incremental-marking: without it Node 22 stops with SIGSEGV on a program
+// that holds more than about 32 MB.
 // The program gets its arguments and nothing else: no directory, no environment.
 import { readFile } from 'node:fs/promises';
 import process from 'node:process';

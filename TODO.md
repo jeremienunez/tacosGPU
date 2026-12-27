@@ -419,12 +419,25 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   template; the six user-defined markers typed by a person are text, which llama.cpp
   does in neither of its ways; an earlier answer is text too; the bound of a
   conversation, held as WASM32 alone.
-- [ ] Owner's review of pull request 29 (#29), 2026-12-27: four remarks of the third
-  priority. A vocabulary that also holds a marker `<|im_end|>\n` loses the end of each
-  turn; where a count is 32 bits, `write` passes on a working row that no row can be;
-  `reference_chat.py` takes a file of the reference run that states the tokens of a
-  conversation twice; `reference_chat_answer.py` does not find a program named
-  `./reference_chat`. To correct on `correction/tg-005-text/pr-29`, tests first.
+- [x] Owner's review of [pull request 29](https://github.com/jeremienunez/tacosGPU/pull/29) (#29), 2026-12-27: four remarks of the third
+  priority. A vocabulary that also holds a marker `<|im_end|>\n` lost the end of each
+  turn; where a count is 32 bits, `write` passed on a working row that no row can be;
+  `reference_chat.py` took a file of the reference run that states the tokens of a
+  conversation twice; `reference_chat_answer.py` did not find a program named
+  `./reference_chat`. Corrected on `correction/tg-005-text/pr-29`, tests first: each
+  marker of the template is written by its own token, and the roles and the new lines
+  are read with no marker (X02, X04); that piece is refused with `SizeOverflow` (X06,
+  as WASM32 alone); both controls of the scripts are held by seven cases more and by two
+  runs from the folder of the program. 15 deliberate faults on the new lines, each
+  caught. The new step of X06 made Node.js 22 stop in the `wasm-test` job on `1503071`:
+  the tests now run with `--no-incremental-marking`. Proposed as [pull request 30](https://github.com/jeremienunez/tacosGPU/pull/30) (#30), green on
+  `dd79aba` in runs [52090990961](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990961) and [52090988857](https://github.com/jeremienunez/tacosGPU/actions/runs/52090988857), with llama.cpp [52090990972](https://github.com/jeremienunez/tacosGPU/actions/runs/52090990972), on
+  the real file [52090991023](https://github.com/jeremienunez/tacosGPU/actions/runs/52090991023). Evidence:
+  [validation record](icm/runs/s2-text/03-validation.md#review-of-pull-request-29). Left to the owner: the tokenizer used alone
+  still names that working row; three scripts merged earlier run their program as it is
+  named; what llama.cpp writes with a longer marker is in no record.
+- [ ] Merge pull request 30 into `feature/tg-005-text` on the owner's word, and read the
+  checks of pull request 29 that start there.
 - [ ] Sampler; two sessions on one model that generate in turn (S01).
 
 ### After TG-005

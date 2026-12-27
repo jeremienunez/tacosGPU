@@ -105,8 +105,9 @@ def same_but_messages(conversations, found, plain):
 def held_by_outputs(conversations, found, outputs):
     """Stop unless each conversation of the reference run has, in its recorded outputs,
     the tokens found here, part by part and whole."""
-    recorded = {fields[1]: fields[2:] for fields in (line.split("\t") for line in outputs)
-                if fields[0] == "tokens"}
+    rows = [s.split("\t") for s in outputs if s.partition("\t")[0] == "tokens"]
+    require(all(len(r) == 5 for r in rows) and len({r[1] for r in rows}) == len(rows), "bad or duplicate tokens")
+    recorded = {r[1]: r[2:] for r in rows}
     given = {entry["name"]: answer for entry, answer in zip(conversations, found)}
     for name in REFERENCE:
         require(name in given, f"{name}: the conversation of the reference run is not listed")

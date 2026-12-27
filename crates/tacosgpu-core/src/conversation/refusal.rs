@@ -30,7 +30,8 @@ pub enum ConversationRefusal {
     /// drop a part of its text.
     AnswerThinks { message: usize },
     /// The conversation is longer than a row of tokens can be: each of its
-    /// bytes may be a token, and a row holds `isize::MAX` bytes at most.
+    /// bytes may be a token, and a row holds `isize::MAX` bytes at most. Or
+    /// one piece of it asks for a working row longer than a row can be.
     SizeOverflow,
     /// What the tokenizer said of a piece of the conversation: a working row
     /// too short for it, with the length that it needs.

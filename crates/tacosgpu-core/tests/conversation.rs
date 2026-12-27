@@ -13,7 +13,7 @@
 mod support;
 
 use support::vocabulary::directory::{text, texts, u32_value};
-use support::vocabulary::{stored, ORDINARY, USER_DEFINED};
+use support::vocabulary::{stored, CONTROL, ORDINARY, USER_DEFINED};
 use support::{bytes_of_tokens, fingerprint, lines, named, recorded, small, tokens_of};
 use support::{with_tokenizer, Recorded, Vocabulary, FILL, ROWS, SMALL, TEMPLATE, VOCABULARY};
 use tacosgpu_core::{ChatTemplate, ConversationRefusal, Gguf, GgufLimits, Message, Role};
@@ -128,6 +128,20 @@ fn bdd_x02_no_conversation() {
         changed.set(END, u32_value(end));
         assert_eq!(asked(&changed, &question), Err(ConversationRefusal::EndToken), "{end}");
     }
+
+    // Et un vocabulaire qui tient en plus un marqueur plus long, « <|im_end|> » suivi d'un saut de ligne, écrit la même conversation : 21 tokens, dont le token de fin après la question
+    let mut longer = vocabulary.clone();
+    assert_eq!(longer.token(CONTROL, "<|im_end|>\n"), 280);
+    let written = |vocabulary: &Vocabulary| {
+        with_tokenizer(vocabulary, |tokenizer| tokens_of(tokenizer, &question)).unwrap()
+    };
+    let plain = written(&vocabulary);
+    assert_eq!((plain.len(), plain[4], written(&longer)), (21, 2, plain.clone()));
+
+    // Et un vocabulaire où un saut de ligne et le mot « assistant » sont en plus des marqueurs écrit la même conversation : les rôles et les sauts de ligne du gabarit restent du texte
+    let mut words = vocabulary.clone();
+    assert_eq!((words.token(CONTROL, "\n"), words.token(CONTROL, "assistant")), (280, 281));
+    assert_eq!(written(&words), plain);
 
     // Et le vocabulaire est regardé avant la conversation : une conversation sans message apprend le refus du vocabulaire
     let mut changed = vocabulary.clone();
@@ -271,6 +285,18 @@ fn bdd_x04_typed_markers_are_text() {
         assert_eq!([count_of(&tokens, 1), count_of(&tokens, 2)], [2, 1]);
         assert_eq!([count_of(&typed.whole, 1), count_of(&typed.whole, 2)], [3, 2]);
     });
+
+    // Et avec un vocabulaire qui tient en plus le marqueur « <|im_end|> » suivi d'un saut de ligne, chacune garde les mêmes tokens : ce marqueur n'est écrit nulle part, même là où une personne l'a tapé
+    let mut longer = Vocabulary::read(VOCABULARY);
+    assert_eq!(longer.token(CONTROL, "<|im_end|>\n"), 280);
+    assert!(named(&talks, "looks-like-a-turn").given[0].1.contains("<|im_end|>\n"));
+    for name in CONTROL_TYPED.iter().chain(&USER_TYPED) {
+        let messages = named(&talks, name).messages();
+        let plain = small(|tokenizer| tokens_of(tokenizer, &messages)).expect(name);
+        let found = with_tokenizer(&longer, |tokenizer| tokens_of(tokenizer, &messages));
+        assert_eq!(found.as_ref().map(|found| count_of(found, 280)), Ok(0), "{name}");
+        assert_eq!(found, Ok(plain), "{name}");
+    }
 }
 
 #[test]
@@ -397,5 +423,15 @@ fn bdd_x06_rows_of_a_conversation() {
         assert_eq!(write(&beyond), Err(ConversationRefusal::AnswerThinks { message: 1 }));
         beyond.push(answer("Hello"));
         assert_eq!(write(&beyond), Err(ConversationRefusal::AnswerLast));
+    });
+
+    // Et là où un compte fait 32 bits, un morceau de 76 695 844 lettres est refusé avec la rangée de travail qu'il demande, 536 870 908 nombres, et une lettre de plus est refusée pour sa taille : aucune rangée ne tient 536 870 915 nombres
+    #[cfg(target_pointer_width = "32")]
+    small(|tokenizer| {
+        let letters = "a".repeat(76_695_845);
+        let write = |text: &str| TEMPLATE.write(tokenizer, &[user(text)], &mut [FILL; 63], &mut []);
+        let asked = TokenizerRefusal::WorkingTooShort { numbers: 536_870_908 };
+        assert_eq!(write(&letters[..76_695_844]), Err(ConversationRefusal::Tokenizer(asked)));
+        assert_eq!(write(&letters), Err(ConversationRefusal::SizeOverflow));
     });
 }

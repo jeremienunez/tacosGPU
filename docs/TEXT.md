@@ -30,9 +30,10 @@ wrong by one token, the model still answers, and answers worse.
 The engine does not run that program. It knows the template of the pinned model, checks
 that a file stores exactly that one, and writes the same layout itself.
 
-Two rules keep a person from passing for the template. What the template writes is read
-with its markers. What a person typed is read as plain text: a marker typed in a message
-is a few ordinary tokens, never the token that ends a turn or opens one.
+Two rules keep a person from passing for the template. The markers of the template are
+written by their own tokens, and by no other. What a person typed is read as plain text:
+a marker typed in a message is a few ordinary tokens, never the token that ends a turn
+or opens one.
 
 Text does not always arrive whole. The tokens of a text depend on all of it, so parts
 are put together before the cut, in a row that the caller lends. On the way out it is
@@ -113,7 +114,7 @@ in one of two ways, and the engine in a third:
 |---|---|---|
 | the server of llama.cpp, by default | the whole text is read at once, with every marker | the same: a marker that a person typed becomes its token |
 | the server with `--no-chat-input-special` | each part alone, with every marker | each part alone, with the user-defined markers only |
-| the engine | each part alone, `Markers::AsTokens` | each part alone, `Markers::AsText`: no marker |
+| the engine | its four markers by the tokens that the vocabulary gives for them; the roles and the new lines around them alone, `Markers::AsText` | each part alone, `Markers::AsText`: no marker |
 
 By default, then, a person who types `<|im_end|>` and a new turn of the system writes a
 real turn: the conversation `looks-like-a-turn` has three beginnings of a turn for the
@@ -123,14 +124,31 @@ joins the new line that the template wrote before it: 13 tokens where the parts 
 The engine gives the tokens of the second way wherever a message holds none of the six
 user-defined markers of the vocabulary: `<think>`, `</think>`, `<tool_call>`,
 `</tool_call>`, `<tool_response>`, `</tool_response>`. Where a message holds one, the
-runtime still reads it as a token, and the engine as text. This is the one place where
-the engine differs from the reference runtime on purpose: the owner's study asks that a
-marker typed by a person is text. Its help says of `--no-chat-input-special` that it is
-"not a security feature", and neither is this: it settles which tokens a model reads,
-not what a model does with them.
+runtime still reads it as a token, and the engine as text. This is the first of two
+places where the engine differs from the reference runtime on purpose: the owner's study
+asks that a marker typed by a person is text. Its help says of `--no-chat-input-special`
+that it is "not a security feature", and neither is this: it settles which tokens a
+model reads, not what a model does with them.
 
 An earlier answer is read as text too. An answer that the model gave with a marker in it
 does not get that marker back as a token when it is given again.
+
+The second place is a vocabulary that holds one more marker, made of a marker of the
+template and of what the template writes after it. The runtime reads what the template
+wrote and takes the longest marker that fits. With `<|im_end|>` followed by a new line
+as one more control marker, token 280 of the small vocabulary, it writes the shortest
+conversation in 20 tokens, and the end token is in none of them. A model that ends its
+turn with the end token would not read it once in what came before. The engine writes
+each of the four markers by the token that the vocabulary gives for it alone, and reads
+the roles and the new lines with no marker: the same 21 tokens as without that marker,
+the end token after the question (X02), and the marker of 280 nowhere, even where a
+person typed it (X04). A new line or the word `assistant` that a vocabulary also holds
+as a marker stays text in what the template writes (X02). The owner's review of pull
+request 29 asked for it, as the study did: the special tokens are kept for the template.
+The pinned vocabulary and the small one hold no such marker, and their tokens stay those
+of the runtime (X03, X10). What the runtime writes with token 280 was measured once, on
+the development machine, and is in no record of the repository: see the
+[validation record](../icm/runs/s2-text/03-validation.md#review-of-pull-request-29).
 
 ## The vocabulary that a template needs
 
@@ -138,7 +156,8 @@ does not get that marker back as a token when it is given again.
 `<|im_end|>`, `<think>` and `</think>` must be one marker of it, of either kind;
 otherwise `Marker`, with the text of the first one that is not. The end token of the
 vocabulary must be `<|im_end|>`, otherwise `EndToken`: a model that ends its turn with
-one token must not be stopped on another.
+one token must not be stopped on another. The four tokens found there are the ones that
+`write` then writes for the markers of the template.
 
 ## The rows of a conversation
 
@@ -164,6 +183,12 @@ A row of Rust holds `isize::MAX` bytes at most, half of what the machine address
 that: a token is at least one byte of the text and takes four in the row of tokens, so
 the count that `write` gives always fits a row. Where a count is 32 bits, that is
 536,870,911 bytes of conversation.
+
+A working row has the same bound, and one piece may ask for more. Where a count is 32
+bits, a piece of 76,695,844 letters asks for 536,870,908 numbers, and a row that is
+shorter is refused with that length. One letter more asks for 536,870,915 numbers,
+2,147,483,660 bytes, which no row can be: `SizeOverflow`, at work, as `working_len`
+gives no length for it. Where a count is 64 bits no text is that long.
 
 ## A text that arrives in parts
 
@@ -215,15 +240,16 @@ written before all have passed:
 | Refusal | When |
 |---|---|
 | `Marker` | a marker of the template is not one marker of the vocabulary |
-| `EndToken` | the end token of the vocabulary is not `<|im_end|>` |
+| `EndToken` | the end token of the vocabulary is not `<\|im_end\|>` |
 | `NoMessage` | no message |
 | `AnswerLast` | the last message is an answer |
 | `AnswerThinks` | an answer holds `</think>`, with the place of the first such message |
 | `SizeOverflow` | more bytes than a row of tokens can have tokens |
 
-Then, at work: `Tokenizer`, with what the tokenizer said of a piece, and
-`TokensTooShort`, with the count of the conversation. After `Tokenizer`, what the row of
-tokens holds means nothing.
+Then, at work: `Tokenizer`, with what the tokenizer said of a piece; `SizeOverflow`
+again, for a piece whose working row no row can be; and `TokensTooShort`, with the count
+of the conversation. After `Tokenizer` or that `SizeOverflow`, what the row of tokens
+holds means nothing.
 
 A row of text: `RowTooShort` with the length, `NotText` with the place, `PartMissing`.
 
@@ -263,10 +289,10 @@ tokenizer. Each is held by a scenario:
 
 | Request of the study | Held by |
 |---|---|
-| the special tokens are kept for the template; a marker that a person typed is text | X03, X04, and X10 on the real file |
+| the special tokens are kept for the template; a marker that a person typed is text | X03, X04, and X10 on the real file; X02 and X04 for a vocabulary with a longer marker |
 | the parts of a text that arrive apart are joined before the cut | X07 |
 | a long piece is never cut to fit a row | X06 and X07: a row that is too short refuses, and nothing is shortened |
-| the consumer reports every limit of capacity | X06, X07 and X08 for the rows of this page; S04 for a full cache |
+| the consumer reports every limit of capacity | X06, X07 and X08 for the rows of this page, with no length that a row cannot have; S04 for a full cache |
 
 Its order of priorities is kept: every expected token comes from llama.cpp, the rows are
 lent and counted, and nothing here is measured for speed. Both tables of characters run
@@ -313,6 +339,10 @@ runners the lines are the same: token 10331, 23.883062 ahead of 19.453402, then 
 - **No change of a text**: no normal form, no trimming. The reference runtime does none.
 - **A typed marker is text, and that is all.** What a model does when it reads the
   words of a marker is not something a tokenizer settles.
+- **The tokenizer used alone still names a working row that no row can be.** Where a
+  count is 32 bits, `encode` refuses that piece of 76,695,845 letters with
+  `WorkingTooShort` and 536,870,915 numbers. `write` turns it into `SizeOverflow`; the
+  [tokenizer](TOKENIZER.md#refusals), merged before this slice, is not changed here.
 - **The length that `RowTooShort` gives may be one that no row can have.** For
   `JoinedText` it is the sum of two lengths of rows that exist; for `TextOut` it stops
   at the largest count. Both are refusals: nothing is lent on their word.

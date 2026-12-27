@@ -1,30 +1,31 @@
-//! A conversation written as the tokens of the model: what the template
-//! writes, read with every marker, and the text of each message, read with
-//! none.
+//! A conversation written as the tokens of the model: the markers of the
+//! template, by the tokens that the vocabulary gives for them, and around
+//! them the roles, the new lines and the text of each message, read with no
+//! marker.
 use super::message::{Message, Role};
 use super::refusal::ConversationRefusal;
 use super::template::ChatTemplate;
 use crate::{Markers, Tokenizer, TokenizerRefusal};
 
-/// What the template writes before a role, after it, and after a text.
-const TURN: &str = "<|im_start|>";
-const AFTER_ROLE: &str = "\n";
-const TURN_END: &str = "<|im_end|>\n";
-/// The opening of the answer: its role, then an empty think block.
-const ANSWER: &str = "<|im_start|>assistant\n<think>\n\n</think>\n\n";
+/// The markers that the template writes: the beginning and the end of a
+/// turn, the beginning and the end of a think block.
+const MARKERS: [&str; 4] = ["<|im_start|>", "<|im_end|>", "<think>", THINK_END];
 /// The end of a think block. An answer that holds it is not written as given.
 const THINK_END: &str = "</think>";
-/// The markers that the template writes. The second one ends a turn.
-const MARKERS: [&str; 4] = ["<|im_start|>", "<|im_end|>", "<think>", THINK_END];
+/// What the template writes after a role and after a turn, then inside an
+/// empty think block and after it.
+const NEW_LINE: &str = "\n";
+const TWO_LINES: &str = "\n\n";
 
 impl ChatTemplate {
     /// Write the tokens of `messages`, then of the opening of the answer, in
     /// `tokens`, and give their count.
     ///
-    /// What the template writes is read with every marker. The role and the
-    /// text of a message are each read alone, with no marker: a marker that
-    /// a person typed is ordinary text, and nothing typed joins a token of
-    /// the template.
+    /// A marker of the template is written by the token that the vocabulary
+    /// gives for it alone. The roles, the new lines and the text of a
+    /// message are each read alone, with no marker: a marker that a person
+    /// typed is ordinary text, and no other marker of the vocabulary can
+    /// take the place of one of the template.
     ///
     /// An empty row of tokens asks for the count alone. Any other row must
     /// hold every token: if it is too short, the refusal gives the count,
@@ -40,24 +41,32 @@ impl ChatTemplate {
     ) -> Result<usize, ConversationRefusal> {
         // One template is known: a second one would not compile here.
         let Self::PinnedBonsai = self;
-        fits(tokenizer)?;
+        let [turn, turn_end, think, think_end] = fits(tokenizer)?;
         accepted(messages)?;
         let mut row = Row { tokenizer, working, tokens, count: 0 };
         for message in messages {
-            row.template(TURN)?;
+            row.marker(turn);
             row.text(message.role.word())?;
-            row.template(AFTER_ROLE)?;
+            row.text(NEW_LINE)?;
             row.text(message.text)?;
-            row.template(TURN_END)?;
+            row.marker(turn_end);
+            row.text(NEW_LINE)?;
         }
-        row.template(ANSWER)?;
+        // The opening of the answer: its role, then an empty think block.
+        row.marker(turn);
+        row.text(Role::Assistant.word())?;
+        row.text(NEW_LINE)?;
+        row.marker(think);
+        row.text(TWO_LINES)?;
+        row.marker(think_end);
+        row.text(TWO_LINES)?;
         row.done()
     }
 }
 
 /// Each marker of the template must be one marker of the vocabulary, and the
-/// one that ends a turn must be its end token.
-fn fits(tokenizer: &Tokenizer<'_, '_>) -> Result<(), ConversationRefusal> {
+/// one that ends a turn must be its end token. Gives their tokens.
+fn fits(tokenizer: &Tokenizer<'_, '_>) -> Result<[u32; 4], ConversationRefusal> {
     let mut found = [0_u32; 4];
     for (token, marker) in found.iter_mut().zip(MARKERS) {
         // With no working row, only a marker gives a token.
@@ -69,7 +78,7 @@ fn fits(tokenizer: &Tokenizer<'_, '_>) -> Result<(), ConversationRefusal> {
     if found[1] != tokenizer.end_token() {
         return Err(ConversationRefusal::EndToken);
     }
-    Ok(())
+    Ok(found)
 }
 
 /// The conversations that the template writes as the engine does: at least
@@ -89,8 +98,11 @@ fn accepted(messages: &[Message<'_>]) -> Result<(), ConversationRefusal> {
     }
     // The bytes of the text that the template writes. A token is one of
     // them or more, and takes four bytes in a row of tokens.
-    let around = TURN.len() + AFTER_ROLE.len() + TURN_END.len();
-    let bytes = messages.iter().try_fold(ANSWER.len(), |bytes: usize, message| {
+    let [turn, turn_end, think, think_end] = MARKERS.map(str::len);
+    let around = turn + turn_end + 2 * NEW_LINE.len();
+    let answer = turn + Role::Assistant.word().len() + NEW_LINE.len();
+    let answer = answer + think + think_end + 2 * TWO_LINES.len();
+    let bytes = messages.iter().try_fold(answer, |bytes: usize, message| {
         let turn = around + message.role.word().len();
         bytes.checked_add(turn)?.checked_add(message.text.len())
     });
@@ -110,22 +122,30 @@ struct Row<'r, 't, 'a, 'i> {
 }
 
 impl Row<'_, '_, '_, '_> {
-    fn template(&mut self, written: &str) -> Result<(), ConversationRefusal> {
-        self.part(written, Markers::AsTokens)
+    /// A marker of the template, by its token: written while the row has
+    /// room, and counted in any case.
+    fn marker(&mut self, token: u32) {
+        if let Some(place) = self.tokens.get_mut(self.count) {
+            *place = token;
+        }
+        self.count += 1;
     }
 
+    /// A role, a text or the new lines of the template, cut alone with no
+    /// marker read: its tokens go after those before it, while the row has
+    /// room, and are counted in any case.
     fn text(&mut self, given: &str) -> Result<(), ConversationRefusal> {
-        self.part(given, Markers::AsText)
-    }
-
-    /// One part, cut alone: its tokens go after those of the parts before
-    /// it, while the row has room, and are counted in any case.
-    fn part(&mut self, text: &str, markers: Markers) -> Result<(), ConversationRefusal> {
         let room = self.tokens.get_mut(self.count..).unwrap_or_default();
-        match self.tokenizer.encode(text, markers, self.working, room) {
+        match self.tokenizer.encode(given, Markers::AsText, self.working, room) {
             Ok(count) | Err(TokenizerRefusal::TokensTooShort { tokens: count }) => {
                 self.count += count;
                 Ok(())
+            }
+            // No row can be that long: `working_len` gives no length either.
+            Err(TokenizerRefusal::WorkingTooShort { numbers })
+                if numbers > isize::MAX as usize / 4 =>
+            {
+                Err(ConversationRefusal::SizeOverflow)
             }
             Err(other) => Err(ConversationRefusal::Tokenizer(other)),
         }
