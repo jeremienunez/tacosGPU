@@ -1,7 +1,7 @@
 # language: fr
 Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
 
-  @planned @bdd_l01_arguments
+  @implemented @bdd_l01_arguments
   Scénario: Refuser une commande ou une entrée invalide avant toute génération
     Étant donné une commande de génération locale
     Quand je lance le programme avec une commande incorrecte ou une entrée invalide
@@ -9,7 +9,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Et un modèle absent ou tronqué ou un texte vide, trop long ou non UTF-8 donne le code 1
     Et dans chaque cas la sortie standard reste vide et le diagnostic ne reproduit pas le texte
 
-  @planned @bdd_l02_stream
+  @implemented @bdd_l02_stream
   Scénario: Transmettre le texte au fil des tokens
     Étant donné un caractère réparti sur plusieurs tokens et un dernier caractère inachevé
     Quand le programme reçoit les octets de chaque token
@@ -17,7 +17,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Et il termine le texte une seule fois selon les règles de TextOut
     Et si l'écriture ou le vidage échoue il cesse de générer sans annoncer un arrêt normal
 
-  @planned @bdd_l03_plain
+  @implemented @bdd_l03_plain
   Scénario: Continuer le texte brut de référence
     Étant donné le texte de « even-numbers » sur l'entrée standard sans saut de ligne ajouté
     Quand je demande au plus 8 tokens avec un contexte de 34
@@ -25,7 +25,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Et la sortie standard contient exactement " 12, 14," avec une espace initiale et sans saut de ligne
     Et le programme annonce Limit sur la sortie d'erreur et termine avec le code 0
 
-  @planned @bdd_l04_chat
+  @implemented @bdd_l04_chat
   Scénario: Terminer une conversation à la limite du cache
     Étant donné les deux messages distincts de « chat-with-system »
     Quand je demande au plus 128 tokens en mode conversation avec un contexte de 34
@@ -33,7 +33,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Et le seul identifiant émis est 10331 et la sortie standard contient exactement « Blue »
     Et le programme annonce Eos sur la sortie d'erreur sans émettre 151645 et termine avec le code 0
 
-  @planned @bdd_l05_context
+  @implemented @bdd_l05_context
   Scénario: Distinguer une entrée trop longue, un cache plein et une limite nulle
     Étant donné le texte « even-numbers » de 15 tokens
     Quand je lance le programme avec des contextes de 14 puis de 15 tokens
