@@ -13,7 +13,7 @@ file. None of them holds weights.
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
 | `token_texts.json` | 102 more texts, each with what it is there for | hand; 51 are texts of the owner's study of 2026-12-26 |
 | `token_ids.tsv` | the token ids of the 20 prompts and of these 102 texts, each read two ways | the program `llama-tokenize` of llama.cpp |
-| `conversations.json` | 32 conversations, each with what it is there for | hand; the first three are prompts of `prompts.json`, as messages |
+| `conversations.json` | 33 conversations, each with what it is there for | hand; the first three are prompts of `prompts.json`, as messages |
 | `conversation_tokens.tsv` | the text that the chat template of the file writes for each of them, part by part, and its tokens, read two ways | the program `reference_chat` of this repository, built with llama.cpp |
 | `memory_plan.tsv` | the bytes that the file fixes: weights, scales, stored tokenizer, one row of logits, KV cache | a script of this repository, from `reference_directory.tsv` |
 | `configuration.tsv` | what the file fixes about the computation: the keys that are read, the sorts of tensors, the figures and the two plans | a script of this repository, from `reference_directory.tsv` |

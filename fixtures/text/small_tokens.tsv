@@ -3,7 +3,7 @@
 # Lines and fields are described in the README.md of this folder.
 vocabulary	small_vocabulary.tsv	bytes=4539	fnv:ea1031e6ee9359df
 template	tokenizer.chat_template	4063	30a75d10e60b57e2f260420163dd59720dacf9f63b9a8de070d65dd80a7b30f7
-count	conversations	30
+count	conversations	31
 message	one-question	0	user	48656c6c6f
 part	one-question	0	template	3c7c696d5f73746172747c3e	1	1
 part	one-question	1	message	75736572	1	272
@@ -194,6 +194,24 @@ part	only-new-lines	3	message	0a0a0a	2	265 19
 part	only-new-lines	4	template	3c7c696d5f656e647c3e0a3c7c696d5f73746172747c3e617373697374616e740a3c7468696e6b3e0a0a3c2f7468696e6b3e0a0a	17	2 19 1 106 124 124 114 124 125 106 119 125 19 7 265 8 265
 whole	only-new-lines	21	1 272 265 265 2 19 1 106 124 124 114 124 125 106 119 125 19 7 265 8 265
 text	only-new-lines	22	1 272 19 265 19 2 19 1 106 124 124 114 124 125 106 119 125 19 7 265 8 265
+message	answer-with-new-lines	0	user	48656c6c6f
+message	answer-with-new-lines	1	assistant	0a0a48656c6c6f20757365720a
+message	answer-with-new-lines	2	user	7468c3a9
+part	answer-with-new-lines	0	template	3c7c696d5f73746172747c3e	1	1
+part	answer-with-new-lines	1	message	75736572	1	272
+part	answer-with-new-lines	2	template	0a	1	19
+part	answer-with-new-lines	3	message	48656c6c6f	1	269
+part	answer-with-new-lines	4	template	3c7c696d5f656e647c3e0a3c7c696d5f73746172747c3e	3	2 19 1
+part	answer-with-new-lines	5	message	617373697374616e74	9	106 124 124 114 124 125 106 119 125
+part	answer-with-new-lines	6	template	0a	1	19
+part	answer-with-new-lines	7	message	0a0a48656c6c6f20757365720a	5	265 269 41 272 19
+part	answer-with-new-lines	8	template	3c7c696d5f656e647c3e0a3c7c696d5f73746172747c3e	3	2 19 1
+part	answer-with-new-lines	9	message	75736572	1	272
+part	answer-with-new-lines	10	template	0a	1	19
+part	answer-with-new-lines	11	message	7468c3a9	3	125 113 273
+part	answer-with-new-lines	12	template	3c7c696d5f656e647c3e0a3c7c696d5f73746172747c3e617373697374616e740a3c7468696e6b3e0a0a3c2f7468696e6b3e0a0a	17	2 19 1 106 124 124 114 124 125 106 119 125 19 7 265 8 265
+whole	answer-with-new-lines	47	1 272 19 269 2 19 1 106 124 124 114 124 125 106 119 125 265 19 269 41 272 19 2 19 1 272 19 125 113 273 2 19 1 106 124 124 114 124 125 106 119 125 19 7 265 8 265
+text	answer-with-new-lines	47	1 272 19 269 2 19 1 106 124 124 114 124 125 106 119 125 19 265 269 41 272 19 2 19 1 272 19 125 113 273 2 19 1 106 124 124 114 124 125 106 119 125 19 7 265 8 265
 message	words-of-roles	0	user	757365720a617373697374616e740a73797374656d
 part	words-of-roles	0	template	3c7c696d5f73746172747c3e	1	1
 part	words-of-roles	1	message	75736572	1	272

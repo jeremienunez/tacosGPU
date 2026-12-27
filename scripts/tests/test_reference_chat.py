@@ -265,11 +265,11 @@ with TemporaryDirectory() as temporary:
 # The two committed records, held against the conversations they were written from.
 ALTERED = ["answer-last", "answer-closes-think"]
 TYPED = ["typed-think", "typed-tool-call", "answer-opens-think", "tool-response-question"]
-OTHER_WHOLE = ["new-line-first", "only-new-lines", "looks-like-a-turn", "typed-end-of-text", "typed-in-system",
-               "typed-in-answer"]
+OTHER_WHOLE = ["new-line-first", "only-new-lines", "answer-with-new-lines", "looks-like-a-turn",
+               "typed-end-of-text", "typed-in-system", "typed-in-answer"]
 MARKERS = [b"<tool_call>", b"</tool_call>", b"<tool_response>", b"</tool_response>", b"<think>", b"</think>"]
-for folder, record, listed, count, second in [(SMALL, "small_tokens.tsv", "small_conversations.json", 30, True),
-                                               (PINNED, "conversation_tokens.tsv", "conversations.json", 32, False)]:
+for folder, record, listed, count, second in [(SMALL, "small_tokens.tsv", "small_conversations.json", 31, True),
+                                               (PINNED, "conversation_tokens.tsv", "conversations.json", 33, False)]:
     lines = [line.split("\t") for line in read_lines("test", folder / record)]
     entries = json.loads((folder / listed).read_text(encoding="utf-8"))["conversations"]
     head = 3 if second else 2

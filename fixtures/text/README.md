@@ -7,7 +7,7 @@ compute the fingerprint of a chat template. None of them was written by the engi
 | File | What it holds | Written by |
 |---|---|---|
 | `small_vocabulary.tsv` | a vocabulary of 280 tokens and 15 merges, made for the tests of a conversation | hand; a throwaway loop laid out the 256 lines of the bytes |
-| `small_conversations.json` | 30 conversations for this vocabulary, each with what it is there for | hand |
+| `small_conversations.json` | 31 conversations for this vocabulary, each with what it is there for | hand |
 | `small_tokens.tsv` | the text that the pinned chat template writes for each of them, part by part, and its tokens, read three ways | [reference_chat.py](../../scripts/reference_chat.py), from the program [reference_chat](../../reference/reference_chat.cpp), built with llama.cpp |
 | `fingerprints.tsv` | the SHA-256 of 205 messages | [text_fingerprints.py](../../scripts/text_fingerprints.py), from the `hashlib` of Python |
 
@@ -87,12 +87,12 @@ does not write a second copy of a 248 MB file.
 What the record shows, and what the test of the script holds:
 
 - The parts that come from a message are the roles and the texts as they were given, in
-  their order, for 28 conversations of 30. A system message in the first place has its
-  role written by the template.
+  their order, for 29 conversations of 31. A system message in the first place has its
+  role written by the template. An earlier answer keeps the new lines at its edges.
 - The other two are `answer-last` and `answer-closes-think`: the template writes
   another text than the one it was given. The engine refuses both conversations.
-- Six conversations have other tokens whole than part by part: a text that begins with
-  a new line, and a control marker typed by a person.
+- Seven conversations have other tokens whole than part by part: a text that begins
+  with a new line, and a control marker typed by a person.
 - Four have other tokens for `text` than part by part: each holds a user-defined
   marker in the text of a message.
 
