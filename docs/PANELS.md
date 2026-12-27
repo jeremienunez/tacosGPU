@@ -10,9 +10,10 @@ column order as `gemv_f32`. The final conversion and finite checks follow
 the scalar contract. One to three remaining rows use the scalar method.
 
 No matrix copy, scratch allocation, unsafe block or additional dependency.
-The compiler emitted NEON for the measured AArch64 binary. This safe
-Rust implementation uses no optional target features. Other compilers
-can generate different code. The [native engine](NATIVE.md) now selects this kernel automatically on eligible ARM64 devices.
+The compiler emitted NEON for the measured AArch64 binary. The native implementation
+uses no optional target features. Other compilers can generate different
+code. The [browser worker](WEB.md) also has a wasm32 SIMD128 build
+with explicit vector instructions. The [native engine](NATIVE.md) now selects this kernel automatically on eligible ARM64 devices.
 
 ## Measure
 

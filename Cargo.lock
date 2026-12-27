@@ -27,3 +27,10 @@ version = "0.1.0"
 dependencies = [
  "tacosgpu-core",
 ]
+
+[[package]]
+name = "tacosgpu-web"
+version = "0.1.0"
+dependencies = [
+ "tacosgpu-core",
+]

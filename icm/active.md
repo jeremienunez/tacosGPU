@@ -4,7 +4,17 @@ run_id: s5-webgpu-projection
 
 - TG-011 · [Bounded Q1_0 WebGPU projection](runs/s5-webgpu-projection/04-delivery.md)
   on `feature/tg-011-webgpu` from the [#42 merge](https://github.com/jeremienunez/tacosGPU/pull/42)
-  at `6377911`. Independent of the TG-010 worker branch.
+  at `6377911`. Integrated with main after [#43](https://github.com/jeremienunez/tacosGPU/pull/43) at `8f09fe5`.
+
+- TG-010 · [WASM import correction](runs/s4-worker-imports/04-delivery.md) for
+  [#43](https://github.com/jeremienunez/tacosGPU/pull/43), from `7b04139`.
+
+- TG-010 · [Chrome on the OnePlus](runs/s4-mobile-generation/04-delivery.md)
+  measures the existing SIMD worker on `feature/tg-010-wasm-worker`.
+
+- TG-010 · [WASM worker preparation](runs/s4-wasm-worker/04-delivery.md)
+  on `feature/tg-010-wasm-worker` from the [#41 merge](https://github.com/jeremienunez/tacosGPU/pull/41)
+  at `54329cd`.
 
 - TG-009 · [Session memory](runs/s3-session-memory/04-delivery.md)
   merged through [#42](https://github.com/jeremienunez/tacosGPU/pull/42) at `6377911`.

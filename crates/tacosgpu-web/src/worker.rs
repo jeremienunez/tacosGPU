@@ -1,0 +1,99 @@
+//! Private WASM ABI for web/worker.mjs. Only one owner and no shared memory.
+//! JS supplies lengths, never addresses. During loading it writes exactly the
+//! advertised ranges, and never writes into the file after calling seal.
+#![allow(unsafe_code)] // Export names and the synchronous host imports only.
+
+use super::{row, Bonsai, Failure, MODEL_BYTES, PROMPT_BYTES};
+use std::cell::RefCell;
+
+#[derive(Default)]
+struct Worker {
+    file: Vec<u8>,
+    model: Option<Bonsai>,
+    input: Vec<u8>,
+}
+
+thread_local! {
+    static WORKER: RefCell<Worker> = RefCell::new(Worker::default());
+}
+
+#[link(wasm_import_module = "env")]
+extern "C" {
+    fn prefill(tokens: usize);
+    fn fragment(id: i32, offset: *const u8, size: usize);
+}
+
+pub(super) fn start(tokens: usize) {
+    // SAFETY: the matching import receives only a validated token count
+    // and posts a notification without entering WASM again.
+    unsafe { prefill(tokens) }
+}
+
+fn emit(id: Option<u32>, piece: &str) {
+    // SAFETY: the matching import reads exactly this live UTF-8 slice during the
+    // synchronous call. It does not write, retain pointers or reenter WASM.
+    unsafe { fragment(id.map_or(-1, |n| n as i32), piece.as_ptr(), piece.len()) }
+}
+
+#[no_mangle]
+pub extern "C" fn simd() -> bool {
+    cfg!(target_feature = "simd128")
+}
+
+#[no_mangle]
+pub extern "C" fn model_bytes() -> usize {
+    MODEL_BYTES
+}
+
+#[no_mangle]
+pub extern "C" fn reserve_file() -> usize {
+    WORKER.with(|w| {
+        let mut w = w.borrow_mut();
+        if w.model.is_some() || !w.file.is_empty() {
+            return 0;
+        }
+        let Ok(file) = row(MODEL_BYTES) else { return 0 };
+        w.file = file;
+        w.file.as_mut_ptr() as usize
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn seal() -> u32 {
+    WORKER.with(|w| {
+        let mut w = w.borrow_mut();
+        let Ok(model) = Bonsai::load(std::mem::take(&mut w.file)) else {
+            return Failure::InvalidModel as u32;
+        };
+        let Ok(input) = row(PROMPT_BYTES) else { return Failure::InsufficientMemory as u32 };
+        w.input = input;
+        w.model = Some(model);
+        0
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn prompt_buffer(bytes: usize) -> usize {
+    WORKER.with(|w| {
+        let mut w = w.borrow_mut();
+        if w.model.is_none() || !(1..=w.input.len()).contains(&bytes) {
+            return 0;
+        }
+        w.input.as_mut_ptr() as usize
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn generate(bytes: usize, limit: usize) -> u32 {
+    WORKER.with(|w| {
+        let w = w.borrow();
+        let Some(model) = &w.model else { return Failure::InvalidModel as u32 };
+        let Some(text) = w.input.get(..bytes).and_then(|b| std::str::from_utf8(b).ok()) else {
+            return Failure::InvalidPrompt as u32;
+        };
+        match model.generate(text, limit, emit) {
+            Ok(stop) => stop as u32,
+            Err(error) => error as u32,
+        }
+    })
+}

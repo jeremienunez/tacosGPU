@@ -21,6 +21,34 @@ Workspace version: `0.1.0` (development; no release asserted).
   repeated projections inside an isolated worker and a resident GPU
   memory budget. Full generation, W02 and W05 remain open.
 
+## 2026-12-27 — TG-010 · Explicit WASM imports
+
+- Rust 1.100.1 failed to link the callbacks on [#43](https://github.com/jeremienunez/tacosGPU/pull/43)
+  at `7b04139`. Test `56b3983` requires both env functions. Fix `938af0e`
+  declares their module for the linker. [Local checks](icm/runs/s4-worker-imports/03-validation.md)
+  passed on both tested toolchains. Rerun the feature CI after integration.
+
+## 2026-12-27 — TG-010 · OnePlus Chrome generation
+
+- [Chrome Android](icm/runs/s4-mobile-generation/03-validation.md) produced
+  the same 128 IDs as the native replay on every request. Median decode
+  was 1.317 tok/s in one SIMD worker versus 2.656 tok/s with four native
+  threads. Throughput fell during the third measured response.
+- [Handoff](icm/runs/s4-mobile-generation/04-delivery.md). Mobile offline
+  operation, cancellation and restart remain to be tested. No engine change.
+
+## 2026-12-27 — TG-010 · Local browser worker preparation
+
+- [#41](https://github.com/jeremienunez/tacosGPU/pull/41) reached main
+  at `54329cd`. The [worker](docs/WEB.md) on its own local branch uses
+  SIMD128 or a separate scalar binary with one local Bonsai file.
+- [Headless Chrome on Linux](icm/runs/s4-wasm-worker/03-validation.md)
+  streamed eight expected IDs offline. Abort during prefill and decode,
+  scalar reload and model integrity checks passed. W06 covers input bounds.
+- [Handoff](icm/runs/s4-wasm-worker/04-delivery.md). Next, test the
+  same worker in a mobile browser and reconcile TG-009 memory planning.
+  W01, W04 and W05 remain open.
+
 ## 2026-12-27 — TG-009 · Session memory
 
 - [#41](https://github.com/jeremienunez/tacosGPU/pull/41) merged into main

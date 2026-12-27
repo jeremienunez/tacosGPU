@@ -1,4 +1,4 @@
-//! Four independent rows in the original packed layout. No ISA-specific code.
+//! Four independent rows in the original packed layout. WASM SIMD128 or portable.
 use super::{scale, Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
 use crate::Error;
 
@@ -73,6 +73,9 @@ fn four_dots(rows: [&[u8]; LANES], input: &[f32]) -> Result<[f64; LANES], Error>
         }
         for (byte, chunk) in xs.chunks_exact(8).enumerate() {
             let packed = signs.map(|row| u32::from(row[byte]));
+            #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+            accumulate(&mut sums, gains, packed, chunk);
+            #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
             for (bit, &x) in chunk.iter().enumerate() {
                 for lane in 0..LANES {
                     let mask = (packed[lane] << (31 - bit)) & SIGN;
@@ -83,4 +86,29 @@ fn four_dots(rows: [&[u8]; LANES], input: &[f32]) -> Result<[f64; LANES], Error>
         }
     }
     Ok(sums)
+}
+
+// One row per lane. Two pairs of F64 sums keep the scalar column order.
+// No relaxed SIMD, horizontal reduction or unaligned pointer access.
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+#[inline(always)]
+fn accumulate(sums: &mut [f64; LANES], gains: [u32; LANES], packed: [u32; LANES], chunk: &[f32]) {
+    use core::arch::wasm32::*;
+    let base = u32x4(gains[0], gains[1], gains[2], gains[3]);
+    let bits = u32x4(packed[0], packed[1], packed[2], packed[3]);
+    let mut lo = f64x2(sums[0], sums[1]);
+    let mut hi = f64x2(sums[2], sums[3]);
+    for (bit, &x) in chunk.iter().enumerate() {
+        let mask = v128_and(u32x4_shl(bits, 31 - bit as u32), u32x4_splat(SIGN));
+        let product = f32x4_mul(v128_xor(base, mask), f32x4_splat(x));
+        let upper = i32x4_shuffle::<2, 3, 2, 3>(product, product);
+        lo = f64x2_add(lo, f64x2_promote_low_f32x4(product));
+        hi = f64x2_add(hi, f64x2_promote_low_f32x4(upper));
+    }
+    *sums = [
+        f64x2_extract_lane::<0>(lo),
+        f64x2_extract_lane::<1>(lo),
+        f64x2_extract_lane::<0>(hi),
+        f64x2_extract_lane::<1>(hi),
+    ];
 }

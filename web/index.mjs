@@ -1,0 +1,114 @@
+// Public API and worker ownership. index.d.mts describes the module.
+// worker.mjs owns the local file import, WASM instance and streaming ABI.
+export class BonsaiError extends Error {
+  constructor(code) {
+    super(code);
+    this.name = "BonsaiError";
+    this.code = code;
+  }
+}
+
+function checkSignal(signal) {
+  if (signal != null && !(signal instanceof AbortSignal)) throw new TypeError("expected an AbortSignal");
+  if (signal?.aborted) throw new BonsaiError("Cancelled");
+}
+
+export async function loadBonsai(file, { backend = "auto", signal } = {}) {
+  checkSignal(signal);
+  if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
+  if (backend !== "auto" && backend !== "scalar") throw new BonsaiError("BackendUnavailable");
+  let worker;
+  try {
+    worker = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
+  } catch {
+    throw new BonsaiError("BackendUnavailable");
+  }
+  let pending;
+  let closed = false;
+
+  function finish(value, error) {
+    const current = pending;
+    if (!current) return;
+    pending = undefined;
+    current.signal?.removeEventListener("abort", cancel);
+    if (error) current.reject(new BonsaiError(error));
+    else current.resolve(value);
+  }
+
+  function close(error) {
+    if (closed) return;
+    closed = true;
+    worker.terminate();
+    finish(null, error);
+  }
+  function cancel() {
+    close("Cancelled");
+  }
+
+  worker.onerror = worker.onmessageerror = () => close("BackendUnavailable");
+  worker.onmessage = ({ data }) => {
+    if (closed || !pending) return;
+    switch (data.type) {
+      case "ready":
+        finish(data.backend);
+        break;
+      case "prefill":
+        try {
+          pending.onPrefill?.(data.tokens);
+        } catch {
+          close("ConsumerError");
+        }
+        break;
+      case "token":
+        pending.text += data.text;
+        pending.count++;
+        try {
+          pending.onToken?.({ id: data.id, text: data.text });
+        } catch {
+          close("ConsumerError");
+        }
+        break;
+      case "done":
+        finish({ text: pending.text + data.tail, tokens: pending.count, stop: data.stop });
+        break;
+      case "error":
+        if (data.code === "InvalidPrompt") finish(null, data.code);
+        else close(data.code);
+        break;
+      default:
+        close("GenerationFailed");
+    }
+  };
+
+  function send(message, signal, onToken, onPrefill) {
+    return new Promise((resolve, reject) => {
+      pending = { resolve, reject, signal, onToken, onPrefill, text: "", count: 0 };
+      signal?.addEventListener("abort", cancel, { once: true });
+      try {
+        worker.postMessage(message, message.input ? [message.input.buffer] : []);
+      } catch {
+        close("BackendUnavailable");
+      }
+    });
+  }
+
+  const selected = await send({ type: "load", file, backend }, signal);
+  return {
+    backend: selected,
+    async generate(text, { maxNewTokens = 128, signal, onToken, onPrefill } = {}) {
+      if (closed) throw new BonsaiError("Disposed");
+      if (pending) throw new BonsaiError("Busy");
+      checkSignal(signal);
+      if (typeof text !== "string" || !text.length || text.length > 65536 ||
+          !Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens > 128) {
+        throw new BonsaiError("InvalidPrompt");
+      }
+      const input = new TextEncoder().encode(text);
+      if (input.length > 65536) throw new BonsaiError("InvalidPrompt");
+      return send({ type: "generate", input, limit: maxNewTokens }, signal, onToken, onPrefill);
+    },
+    dispose() {
+      close("Disposed");
+    },
+  };
+}
