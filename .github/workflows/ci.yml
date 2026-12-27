@@ -44,6 +44,9 @@ jobs:
       - run: python3 scripts/model_block.py --check fixtures/block/small_block.tsv
       - run: python3 scripts/tests/test_model_block.py
       - run: python3 scripts/tests/test_block_reference.py
+      - run: python3 scripts/model_session.py --check fixtures/session/small_session.tsv
+      - run: python3 scripts/tests/test_model_session.py
+      - run: python3 scripts/tests/test_session_reference.py
       - run: python3 scripts/tests/test_workflow_paths.py
       - run: python3 scripts/tokenizer_table.py --check
       - run: python3 scripts/tests/test_tokenizer_table.py

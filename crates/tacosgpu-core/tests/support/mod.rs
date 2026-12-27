@@ -19,8 +19,13 @@
 //!   of the views of some weights. `tests/weights.rs` and
 //!   `tests/model_weights.rs` include it by its path.
 //! - `block_record`: reads the record of what one block gives for the small
-//!   model, whose file `weights_record` builds. `tests/block.rs` includes it
-//!   by its path.
+//!   model, whose file `weights_record` builds. `tests/block.rs`,
+//!   `tests/model_block.rs` and `tests/model_session.rs` include it by its
+//!   path.
+//! - `session_record`: reads the record of what the tokens of two texts
+//!   give through every block of the small model, whose file
+//!   `weights_record` builds. `tests/session.rs` and
+//!   `tests/session_allocation.rs` include it by its path.
 //! - `vocabulary_record`: reads the record of the small vocabulary, builds
 //!   its file, and reads the records of the tokens that the reference
 //!   runtime gives. `tests/tokenizer.rs`, `tests/tokenizer_refusals.rs` and

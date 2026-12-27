@@ -352,7 +352,52 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   records that derive from llama.cpp, from Unicode data and from the study; one
   property of the merges that only the real file shows; 18 modules still outside the
   lists of paths of the real-model workflow.
-- [ ] Bounded KV cache, session and sampler.
+- [x] Merged by the owner into `main` as `fbc3634` on 2026-12-26, without a remark. CI
+  green there: [52010905648](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905648), six jobs; on the real file [52010905753](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905753); llama.cpp built and the
+  four records found again [52010905576](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905576).
+- [x] Fifth slice: the tokens of a text, given as numbers, through every block, with
+  their keys and their values in a bounded cache that the caller lends. The length of
+  the row states the context, is known before the first token and never grows; a full
+  cache refuses the next token with `ContextFull`, and nothing slides. BDD S02–S08;
+  [page of the cache](docs/SESSION.md); [scope](icm/runs/s2-session/01-scope.md). The expected words of the small
+  model come from a Python second writing that chains the mirrors of a block for two
+  texts; on the real file, the scores of 12 tokens after the 28 blocks are within
+  0.0002 of those that BitGPU keeps, the five highest in the same order. For the pinned
+  model at context 512: 117,440,512 bytes for the cache, 8,192 for the state, 93,184
+  for the working row, 606,676 for the scores. 44 deliberate faults in the Rust code,
+  each caught; 32 in the scripts, 31 caught and one that changed nothing, whose control
+  was given an edge and a test of it. CI green on `abd6c8a`: S02 to S07 on x86-64,
+  native ARM64, WASM32 and Rust 1.81, with each table ([52021468471](https://github.com/jeremienunez/tacosGPU/actions/runs/52021468471), [52021588032](https://github.com/jeremienunez/tacosGPU/actions/runs/52021588032)); S08 on the
+  real file on both architectures, with the same distances ([52021588039](https://github.com/jeremienunez/tacosGPU/actions/runs/52021588039)). Proposed as
+  [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27). Evidence: [validation record](icm/runs/s2-session/03-validation.md). Left to the owner:
+  three refusals that no test reaches; a cache knows two sizes of its model only; the
+  memory plan does not add the rows of a text by itself.
+- [x] Owner's review of [pull request 27](https://github.com/jeremienunez/tacosGPU/pull/27) (#27) at `e0be4d8`: one fault of the
+  second priority, two optional remarks of the third. `cache_len` held the length of a
+  row against what a count holds, and a row is at most `isize::MAX` bytes long: as
+  WASM32 the pinned model had a length and no row for the 9,362 contexts from 9,363 to
+  18,724. `advance` took a cache of a longer context than the weights were trained
+  for. Two modules that the scripts of the records of BitGPU import were in neither
+  list of paths of the workflow of the real model. Corrected on
+  `correction/tg-005-session/pr-27`, tests first: the control of the review in
+  `cache_len`, held by S03 for each of the 32,768 contexts of the pinned model; the
+  control of the review in `advance`, with one step more in S05; both paths listed,
+  held by [a test](scripts/tests/test_workflow_paths.py). 14 deliberate faults on the new lines, each caught, the
+  seven of the row as WASM32 alone. Proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28), green on `ca2bf60`
+  in runs [52026948801](https://github.com/jeremienunez/tacosGPU/actions/runs/52026948801) and [52026973571](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973571), on the real file [52026973564](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973564). Evidence:
+  [validation record](icm/runs/s2-session/03-validation.md#review-of-pull-request-27-447316b-to-ca2bf60). Left to the owner: three other lengths, in slices
+  that are merged, are held against `usize` alone (`block_working_len`,
+  `Tokenizer::working_len`, `Q1Matrix::byte_len`); 18 files are still outside the lists
+  of that workflow.
+- [ ] Merge pull request 28 into `feature/tg-005-session` on the owner's word, and read
+  the checks of pull request 27 that start there.
+- [ ] A text through the model. The four requests of the owner's study of 2026-12-26
+  to the consumer of the tokenizer: the template alone writes the special tokens, and
+  a marker that a person typed is text (`Markers::AsText`); the parts of a text that
+  arrive apart are joined before the cut; a long piece is never cut to fit a row;
+  every limit of capacity is reported. And a text put back together from tokens that
+  share a character.
+- [ ] Sampler; two sessions on one model that generate in turn (S01).
 
 ### After TG-005
 

@@ -95,7 +95,7 @@ gives no size and cannot give the figures of another file.
 *Visible* tokens are the tokens that this one sees, itself among them. The rows before
 the last are those that the same block wrote for the tokens before: the block reads
 them and leaves them as they are. How these rows are kept and bounded for a whole text
-is the next slice: here, the caller holds them.
+is on the [page of the cache](SESSION.md): here, the caller holds them.
 
 The last row of keys and of values, and the working row, may hold anything before a
 call: they are not read. A working row longer than needed is taken, and its end is left
@@ -328,31 +328,33 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
   cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored
 ```
 
-One measure more, made once on 2026-12-26 by a throwaway program and held by no test:
-the 12 tokens through the 28 blocks of the pinned file, then their scores. Every one of
-the 151,669 scores of each token is within 0.00004 of the score that BitGPU recorded,
-and the five highest scores name the same five tokens, in the same order, for each of
-the 12. On one core at the lowest priority it took 117 seconds: about 10 seconds for one
-token. A test of it belongs to the slice that chains the blocks in one call.
+One measure more was made once on 2026-12-26 by a throwaway program: the 12 tokens
+through the 28 blocks of the pinned file, then their scores, against the scores that
+BitGPU recorded. It took 117 seconds on one core at the lowest priority: about 10
+seconds for one token. Since the fifth slice it is a scenario, S08, with the blocks
+chained in one call: the [page of the cache](SESSION.md#on-the-real-file) says what it holds.
 
 ## What this page does not say
 
-- A block is not a model. Nothing here chains the blocks, keeps the keys and the values
-  of a text, or bounds them: the tests chain two blocks by hand. No text is cut into
-  tokens yet.
+- A block is not a model. The tests of this page chain two blocks by hand. One call that
+  chains the blocks, and the cache that keeps and bounds the keys and the values of a
+  text, are on the [page of the cache](SESSION.md).
 - B07 holds one block of the real file, the first, on 12 tokens, one value in 32 and the
   size of each state, within a distance and not to the word. The 27 other blocks and
-  the scores of the real file are held by no test: the measure above was made once.
+  the scores of the real file are held by S08, on the [page of the cache](SESSION.md#on-the-real-file).
 - The distances of B07 are those of two engines that add in other orders. They say
   nothing of the distance to the reference runtime, which rounds to 8 bits: that
   comparison is TG-006.
 - The workflow of the real model starts when a path of its two lists changes: the
   scripts that its steps run, the test of the reference script and the script of the
-  weights are among them, and [a test](../scripts/tests/test_workflow_paths.py) holds the lists. The modules that
-  those scripts import in chain, 18 files of the earlier slices, are not listed: the
-  test requires them of the workflow of the reference runtime, not of this one. A
-  change limited to one of them runs its own checks in the core workflow, on every
-  push, and not the steps on the real file.
+  weights are among them, and [a test](../scripts/tests/test_workflow_paths.py) holds the lists. So are, since the
+  review of pull request 27, the two modules that the scripts of the two records of
+  BitGPU import themselves, `operator_float32.py` and `operator_oracle.py`. The other
+  modules that those scripts import in chain, 16 files of the earlier slices, are not
+  listed, nor are two support files that the Rust tests on the real file take in, in
+  chain: the test requires them of the workflow of the reference runtime, not of this
+  one. A change limited to one of them runs its own checks in the core workflow, on
+  every push, and not the steps on the real file.
 - The record of B07 comes from the repository of another project. The workflow of the
   real model fetches three of its files at a pinned revision: if that repository goes,
   the step that rebuilds the record fails, and the committed record stays.

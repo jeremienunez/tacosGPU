@@ -14,6 +14,8 @@
 //! scores of the output.
 //! `Tokenizer` reads the vocabulary of that file and gives the tokens of a text; the
 //! caller lends the row that it keeps and the row in which it merges.
+//! `KvCache` keeps the keys and the values of the tokens of a text in a row of the
+//! caller; `ModelWeights::advance` takes a token through every block.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -27,6 +29,7 @@ mod model;
 mod operators;
 mod positions;
 mod q1;
+mod session;
 mod tokenizer;
 pub use attention::GroupedAttention;
 pub use elementary::{cos_f32, exp_f32, ln_f32, sin_f32, sqrt_f32};
@@ -41,6 +44,7 @@ pub use model::{BlockWeights, Gains, ModelConfiguration, ModelWeights};
 pub use operators::{add_f32, embedding_f32, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32};
 pub use positions::{RotaryPositions, RotaryScaling};
 pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
+pub use session::KvCache;
 pub use tokenizer::{
     character_class, text_pieces, CharacterClass, Markers, MergeFault, TextPieces, TokenKind,
     Tokenizer, TokenizerRefusal, TokenizerRows,
@@ -60,6 +64,7 @@ pub enum Error {
     InvalidFrequency,
     NonFiniteInput,
     NonFiniteOutput,
+    ContextFull { context: usize },
     InsufficientMemory { required: usize, budget: usize },
 }
 

@@ -20,3 +20,7 @@ Delivery review, 2026-12-26, on the commit that adds this record, on top of `322
 - One decision is the owner's before anything else is built on it: the licence of this
   project, with records that derive from llama.cpp, from Unicode data and from his
   study.
+
+Merged, 2026-12-26: pull request 26 into `main` as `fbc3634`, by the owner, without a
+remark. CI passed on `main`, in the three workflows. Recorded in the first commit of
+the next branch.

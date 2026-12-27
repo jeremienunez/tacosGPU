@@ -1,9 +1,9 @@
 # Reference files of the pinned Bonsai 1.7B Q1_0 model
 
-Eight small text files describe the [pinned model](../../docs/MODEL.md). Two
+Nine small text files describe the [pinned model](../../docs/MODEL.md). Two
 list fixed texts, written by hand; three hold what the programs of llama.cpp
 give for the file and for these texts; two are computed from the first of
-these; one holds what another engine, BitGPU, computes with the file. None of
+these; two hold what another engine, BitGPU, computes with the file. None of
 them holds weights.
 
 | File | What it holds | Written by |
@@ -16,6 +16,7 @@ them holds weights.
 | `memory_plan.tsv` | the bytes that the file fixes: weights, scales, stored tokenizer, one row of logits, KV cache | a script of this repository, from `reference_directory.tsv` |
 | `configuration.tsv` | what the file fixes about the computation: the keys that are read, the sorts of tensors, the figures and the two plans | a script of this repository, from `reference_directory.tsv` |
 | `first_block.tsv` | 12 tokens, a fingerprint of the row of each in the table of tokens, and one value in 32 of the state of each after the first block | a script of this repository, from three files of BitGPU; it computes nothing |
+| `all_blocks.tsv` | the same 12 tokens, and for each, after the 28 blocks: its five highest scores with the tokens that they name, the size of the row of its scores, and one score in 1,024 | a script of this repository, from two files of BitGPU; it computes that size and that order, and nothing else |
 
 ## Reference directory
 
@@ -203,3 +204,37 @@ The fingerprint is 64 bits over the 32-bit words of the 2,048 values of the
 row, as in the [fixture of the operators](../operators/README.md). The size of a state is the square
 root of the sum of the squares of its 2,048 values, as a 32-bit word. The 64
 values are the values 0, 32, 64 and so on, each as a 32-bit word.
+
+## Scores after every block, as another engine computes them
+
+`all_blocks.tsv` holds what the same reference computation of [BitGPU](https://github.com/stfurkan/bitgpu) gives for the
+pinned file after its 28 blocks: the output scores of the same 12 tokens, as the
+[page of the cache](../../docs/SESSION.md#on-the-real-file) explains.
+
+- Written by [session_reference.py](../../scripts/session_reference.py), from two files of the same folder at the same
+  revision: `ids.i32.bin`, the 12 tokens, and `logits.bin`, 7,280,112 bytes, the 151,669
+  scores of each. Each file is held to its length and to a SHA-256 written in the
+  script. The script copies values. It computes two things: the size of each row of
+  scores, and which scores are the highest.
+- Read by the Rust test of scenario S08, [tests/model_session.rs](../../crates/tacosgpu-core/tests/model_session.rs), which takes
+  the same tokens through every block of the real file, in a cache.
+- The script refuses to write the record when, among the six highest scores of a
+  token, two neighbours are closer than 1/1024: the order of the five highest would not
+  be decided. In the files of BitGPU the closest two are 0.0025 apart.
+- `logits.bin` is not copied here. Of its 1,820,028 values the record holds one in
+  1,024, 1,788 values, and the five highest of each token. BitGPU is under the MIT
+  licence, copyright (c) 2026 Sait Furkan Teke.
+- Do not edit it by hand. Write it again with `--from <folder> --write`, or compare it
+  with `--check`; the workflow of the real model fetches the two files at the pinned
+  revision and compares.
+
+| First field | Then |
+|---|---|
+| `source` | the repository, the revision and the folder that the two files come from |
+| `file` | a file name, its size in bytes, its SHA-256 |
+| `text` | the 12 tokens, and the position of each: 0 to 11 |
+| `scores` | a token, its position, the size of the row of its scores, its five highest scores, each written `token:score` from the highest down, the step between two recorded scores, then one score in 1,024: 149 values |
+
+The size of a row is the square root of the sum of the squares of its 151,669 scores,
+as a 32-bit word. The 149 values are the scores of the tokens 0, 1,024, 2,048 and so
+on, each as a 32-bit word, as is each of the five highest.

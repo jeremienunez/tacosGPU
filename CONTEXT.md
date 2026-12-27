@@ -23,6 +23,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Weights of a model: each table and each gain of its file as a view that the operators read, checked once at reading, refusals | [WEIGHTS.md](docs/WEIGHTS.md), [model/](crates/tacosgpu-core/src/model/), [weights.feature](features/weights.feature), [tests/weights.rs](crates/tacosgpu-core/tests/weights.rs), [tests/model_weights.rs](crates/tacosgpu-core/tests/model_weights.rs), [record](fixtures/weights/README.md), [second writing](scripts/model_weights.py) |
 | One token through one block: the product of a table by a row, the steps of a block, the working row, the scores of the output, the first block of the pinned file against another engine | [BLOCK.md](docs/BLOCK.md), [block/](crates/tacosgpu-core/src/block/), [q1.rs](crates/tacosgpu-core/src/q1.rs), [block.feature](features/block.feature), [tests/block.rs](crates/tacosgpu-core/tests/block.rs), [tests/model_block.rs](crates/tacosgpu-core/tests/model_block.rs), [record of the small model](fixtures/block/README.md), [record of the pinned file](fixtures/bonsai-1.7b/README.md), [second writing](scripts/model_block.py) |
 | Tokenizer of a model file: the keys read, the two rows lent, the three ways to read the markers, the cut into pieces and its two tables, the merges, the refusals, the owner's study of the cut | [TOKENIZER.md](docs/TOKENIZER.md), [tokenizer/](crates/tacosgpu-core/src/tokenizer/), [tokenizer.feature](features/tokenizer.feature), [tests/tokenizer.rs](crates/tacosgpu-core/tests/tokenizer.rs), [records](fixtures/tokenizer/README.md) |
+| The tokens of a text through every block: the row of a cache for a context, the cache cut in a row of the caller, one call per token, a full cache, the refusals, the scores of the pinned file against another engine | [SESSION.md](docs/SESSION.md), [session/](crates/tacosgpu-core/src/session/), [session.feature](features/session.feature), [tests/session.rs](crates/tacosgpu-core/tests/session.rs), [tests/session_allocation.rs](crates/tacosgpu-core/tests/session_allocation.rs), [tests/model_session.rs](crates/tacosgpu-core/tests/model_session.rs), [record of the small model](fixtures/session/README.md), [record of the pinned file](fixtures/bonsai-1.7b/README.md), [second writing](scripts/model_session.py) |
 | Benchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
@@ -33,17 +34,21 @@ Read this map before loading the entire repository. Navigate by task.
 - `tacosgpu-core`: portable math, memory accounting, GGUF directory and borrowed tensor data,
   the first operators of the reference path, on rows of values, the configuration that
   a model file fixes, read from its directory, the weights of that file as borrowed
-  views, checked once at reading, one token through one block with these weights, and
-  the tokenizer of that file: from a text to its tokens, from a token to its bytes.
+  views, checked once at reading, one token through one block with these weights, the
+  tokens of a text through every block in a cache that the caller lends, and the
+  tokenizer of that file: from a text to its tokens, from a token to its bytes.
 - `tacosgpu-bench`: synthetic microbenchmarks and the measure of the cut of a text, not
   model generation.
 - `icm/`: work orchestration and compact evidence; not runtime code.
 - The GGUF reader locates tensors in bytes the caller already holds. The configuration
   reads no weight. The weights are views: nothing is copied. A block takes one token at
-  a time, in rows that the caller owns; nothing chains the blocks or keeps the rows of a
-  text yet. The tokenizer takes a text that the caller gives whole, with its markers: no
-  template writes a conversation, and nothing joins the parts of a text. Session,
-  generation and optimized target backends are separate future slices.
+  a time, in rows that the caller owns. A cache keeps the keys and the values of a text
+  in one row that the caller lends, of a length that the context fixes; one call takes
+  a token through every block, and a full cache refuses the next token. It takes
+  numbers of tokens. The tokenizer takes a text that the caller gives whole, with its
+  markers: no template writes a conversation, and nothing joins the parts of a text. A
+  text given as text to the model, the choice of a token, generation and optimized
+  target backends are separate future slices.
 
 Do not infer model-level support or acceleration from a passing microkernel test.
 Use the active work item for exact scope and acceptance criteria.

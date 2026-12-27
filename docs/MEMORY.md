@@ -187,7 +187,14 @@ nothing more.
   model, at most 222,208 bytes at its trained context, and the working row of
   the scores, 4,096 values, 16,384 bytes. One row of each serves the whole
   model. `ModelConfiguration::block_working_len` gives the first; the caller
-  still states its scratch, and no plan adds these rows by itself.
+  still states its scratch, and no plan adds these rows by itself. Since the
+  fifth slice the rows of a text are counted: the [page of the cache](SESSION.md#what-a-text-of-the-pinned-model-needs-at-context-512)
+  lists them for the pinned model at context 512.
+- A cache in 16-bit values. The plan counts both sizes because llama.cpp can
+  store either. The [cache of the engine](SESSION.md) holds 32-bit values:
+  `ModelConfiguration::cache_len` is the 32-bit figure of this page, in values, for as
+  long as one row can hold its bytes: the plan counts bytes up to what a count holds,
+  and a row is [at most half as long](SESSION.md#the-row-of-a-cache).
 - The memory of a [tokenizer](TOKENIZER.md) at work. Its two rows are counted from the
   file, 4,520,472 bytes kept and 2,097,152 more while it is read for the pinned model,
   and its working row is seven numbers per byte of the longest piece of a text. No

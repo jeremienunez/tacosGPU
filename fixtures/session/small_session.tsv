@@ -1,0 +1,30 @@
+# What the tokens of two texts give through every block of the small model.
+# Written by scripts/model_session.py from small_manifest.tsv: do not edit by hand.
+# Lines and fields are described in fixtures/session/README.md.
+file	bytes=192768	fnv:b59f14741d0b78c9
+cache	context=1	values=512
+cache	context=3	values=1536
+cache	context=4096	values=2097152
+text	name=a	tokens=4,0,2,0
+step	text=a	place=0	block=0	token=4	state=fnv:5f115215b6d78c55	key=fnv:6dffcc70b975abea	value=fnv:cd87c34328a52290
+step	text=a	place=0	block=1	token=4	state=fnv:b183300662799de5	key=fnv:5af01dcf218dfaa0	value=fnv:de8a855fb5c02fca
+scores	text=a	place=0	token=4	bc41a6b3,bfefe162,bcd91933,bfe92d0d,3fdad971
+step	text=a	place=1	block=0	token=0	state=fnv:71e5b6f5a9525884	key=fnv:f4d5d12d1fd5f1d3	value=fnv:8fc8731810e70d89
+step	text=a	place=1	block=1	token=0	state=fnv:761b9b8f40ae5371	key=fnv:e53d4910c9166faf	value=fnv:2f16de40d1d71b22
+scores	text=a	place=1	token=0	3c474197,c01e2ff4,b8b72c00,c0ddd1d5,4120619f
+step	text=a	place=2	block=0	token=2	state=fnv:e9114b8531fd8a15	key=fnv:953c441f0342d7ed	value=fnv:b295d0d817a92f3b
+step	text=a	place=2	block=1	token=2	state=fnv:dcac1eaa78094606	key=fnv:adbddeba61d65fa4	value=fnv:bd024b1c63371324
+scores	text=a	place=2	token=2	bc4c4825,c03790d2,bcbba48e,c0b6ea7a,beff7639
+step	text=a	place=3	block=0	token=0	state=fnv:c1ea6863d5160961	key=fnv:653a54d55c6b004d	value=fnv:8fc8731810e70d89
+step	text=a	place=3	block=1	token=0	state=fnv:debb5870987423d9	key=fnv:063b8ea59fe18234	value=fnv:125bf2fd892e4b91
+scores	text=a	place=3	token=0	3cb4668d,c0297321,bc643d0a,c0ef4ba5,40c02010
+text	name=b	tokens=1,3,1
+step	text=b	place=0	block=0	token=1	state=fnv:4d8df093476487b4	key=fnv:23ecc81b643d9072	value=fnv:a8de3a9f05929cc6
+step	text=b	place=0	block=1	token=1	state=fnv:edd640c570df363c	key=fnv:8f27c803ae764a3a	value=fnv:3110cebd7b41ef15
+scores	text=b	place=0	token=1	3bc8b923,bec48ae3,3cf2af80,c01c11ec,c14f68d9
+step	text=b	place=1	block=0	token=3	state=fnv:d85716e89559bb45	key=fnv:2062577b8d29f1b4	value=fnv:93e63dd63caa4b7c
+step	text=b	place=1	block=1	token=3	state=fnv:6e3150e4ee139588	key=fnv:c951b2fea0eb01a1	value=fnv:939f49e0e27c6b44
+scores	text=b	place=1	token=3	3cab96fd,3f9250f0,bc0b810a,c0670a28,c10c7080
+step	text=b	place=2	block=0	token=1	state=fnv:6e6afe3a3ec3f22c	key=fnv:66357579a6470727	value=fnv:a8de3a9f05929cc6
+step	text=b	place=2	block=1	token=1	state=fnv:66afbf46a884c93e	key=fnv:c95cf7d59fd331c3	value=fnv:fb92029f4d8b8299
+scores	text=b	place=2	token=1	3c744cf9,bfbf5971,bd0dd516,c0d5e388,4014fc71

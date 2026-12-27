@@ -1,7 +1,7 @@
 name: Real model import
 # The 248 MB model is fetched only when the reader, the memory accounting, the
 # configuration, the weights, a block and the operators that it computes with,
-# the tokenizer, the tests, the manifest or these scripts change.
+# the cache of a text, the tokenizer, the tests, the manifest or these scripts change.
 # Keep both lists of paths identical: scripts/tests/test_workflow_paths.py holds them
 # against each other and against what the steps below run.
 on:
@@ -17,10 +17,12 @@ on:
       - crates/tacosgpu-core/src/operators/**
       - crates/tacosgpu-core/src/positions/**
       - crates/tacosgpu-core/src/q1.rs
+      - crates/tacosgpu-core/src/session/**
       - crates/tacosgpu-core/src/tokenizer/**
       - crates/tacosgpu-core/tests/model.rs
       - crates/tacosgpu-core/tests/model_block.rs
       - crates/tacosgpu-core/tests/model_memory.rs
+      - crates/tacosgpu-core/tests/model_session.rs
       - crates/tacosgpu-core/tests/model_configuration.rs
       - crates/tacosgpu-core/tests/model_tokenizer.rs
       - crates/tacosgpu-core/tests/model_weights.rs
@@ -39,7 +41,11 @@ on:
       - scripts/model_memory.py
       - scripts/model_reference.py
       - scripts/model_weights.py
+      - scripts/operator_float32.py
+      - scripts/operator_oracle.py
+      - scripts/session_reference.py
       - scripts/tests/test_block_reference.py
+      - scripts/tests/test_session_reference.py
       - .github/workflows/model.yml
   pull_request:
     paths:
@@ -52,10 +58,12 @@ on:
       - crates/tacosgpu-core/src/operators/**
       - crates/tacosgpu-core/src/positions/**
       - crates/tacosgpu-core/src/q1.rs
+      - crates/tacosgpu-core/src/session/**
       - crates/tacosgpu-core/src/tokenizer/**
       - crates/tacosgpu-core/tests/model.rs
       - crates/tacosgpu-core/tests/model_block.rs
       - crates/tacosgpu-core/tests/model_memory.rs
+      - crates/tacosgpu-core/tests/model_session.rs
       - crates/tacosgpu-core/tests/model_configuration.rs
       - crates/tacosgpu-core/tests/model_tokenizer.rs
       - crates/tacosgpu-core/tests/model_weights.rs
@@ -74,7 +82,11 @@ on:
       - scripts/model_memory.py
       - scripts/model_reference.py
       - scripts/model_weights.py
+      - scripts/operator_float32.py
+      - scripts/operator_oracle.py
+      - scripts/session_reference.py
       - scripts/tests/test_block_reference.py
+      - scripts/tests/test_session_reference.py
       - .github/workflows/model.yml
   workflow_dispatch:
 permissions:
@@ -138,7 +150,7 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_weights -- --ignored
-      - name: Fetch the three reference files of BitGPU, at the pinned revision
+      - name: Fetch the four reference files of BitGPU, at the pinned revision
         env:
           BITGPU: https://raw.githubusercontent.com/stfurkan/bitgpu/fb2d6c00a9a6800a1d92722b87af03007c59ab10
         run: |
@@ -147,12 +159,21 @@ jobs:
             curl --fail --silent --show-error --location --retry 3 --max-filesize 131072 \
               --output "$RUNNER_TEMP/bitgpu/$name" "$BITGPU/test-fixtures/forward-1.7b-gguf/$name"
           done
+          # The scores of the 12 tokens after the last block: 151,669 for each, 7,280,112 bytes.
+          curl --fail --silent --show-error --location --retry 3 --max-filesize 7280112 \
+            --output "$RUNNER_TEMP/bitgpu/logits.bin" "$BITGPU/test-fixtures/forward-1.7b-gguf/logits.bin"
       - name: Rebuild the record of the first block from them and compare it with the committed one
         run: >-
           python3 scripts/block_reference.py --from "$RUNNER_TEMP/bitgpu"
           --check fixtures/bonsai-1.7b/first_block.tsv
       - name: The test of that script builds the committed record again
         run: TACOSGPU_BITGPU_FORWARD="$RUNNER_TEMP/bitgpu" python3 scripts/tests/test_block_reference.py
+      - name: Rebuild the record of the scores after the last block and compare it with the committed one
+        run: >-
+          python3 scripts/session_reference.py --from "$RUNNER_TEMP/bitgpu"
+          --check fixtures/bonsai-1.7b/all_blocks.tsv
+      - name: The test of that script builds the committed record again
+        run: TACOSGPU_BITGPU_FORWARD="$RUNNER_TEMP/bitgpu" python3 scripts/tests/test_session_reference.py
       - name: B07 asked to run without the file must fail
         run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_block -- --ignored"
       - name: B07 on the whole pinned file
@@ -170,3 +191,10 @@ jobs:
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --features tiny-character-table
           --test model_tokenizer -- --ignored
+      - name: S08 asked to run without the file must fail
+        run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored"
+      # The longest step: about two minutes on one core.
+      - name: S08, 12 tokens through the 28 blocks of the pinned file, against the scores of BitGPU
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored --nocapture
