@@ -138,6 +138,11 @@ fn bdd_x02_no_conversation() {
     let plain = written(&vocabulary);
     assert_eq!((plain.len(), plain[4], written(&longer)), (21, 2, plain.clone()));
 
+    // Et un vocabulaire où un saut de ligne et le mot « assistant » sont en plus des marqueurs écrit la même conversation : les rôles et les sauts de ligne du gabarit restent du texte
+    let mut words = vocabulary.clone();
+    assert_eq!((words.token(CONTROL, "\n"), words.token(CONTROL, "assistant")), (280, 281));
+    assert_eq!(written(&words), plain);
+
     // Et le vocabulaire est regardé avant la conversation : une conversation sans message apprend le refus du vocabulaire
     let mut changed = vocabulary.clone();
     changed.set(END, u32_value(0));

@@ -32,6 +32,7 @@ Fonctionnalité: Un texte à travers le modèle
     Et quand deux marqueurs manquent, c'est le premier dans l'ordre du gabarit qui est nommé
     Et un vocabulaire dont le token de fin n'est pas celui qui termine un tour est refusé pour le token de fin
     Et un vocabulaire qui tient en plus un marqueur plus long, « <|im_end|> » suivi d'un saut de ligne, écrit la même conversation : 21 tokens, dont le token de fin après la question
+    Et un vocabulaire où un saut de ligne et le mot « assistant » sont en plus des marqueurs écrit la même conversation : les rôles et les sauts de ligne du gabarit restent du texte
     Et le vocabulaire est regardé avant la conversation : une conversation sans message apprend le refus du vocabulaire
     Et à chaque refus, rien n'est écrit dans la rangée de tokens
 
