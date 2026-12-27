@@ -1,11 +1,12 @@
 # A dedicated CPU worker for Bonsai
 
 TG-010 preparation runs a plain-text request in one browser worker.
-The worker selects SIMD128 if supported and otherwise loads a scalar
+The default worker selects SIMD128 if supported and otherwise loads a scalar
 module. Both binaries use the same Rust tokenizer, greedy sampler,
 ordered products and streamed UTF-8 output. The browser chooses CPU
 placement. No WebGPU, SharedArrayBuffer, multithreading or native CLI
-is required. The [mobile and GPU scenarios](../features/roadmap.feature)
+is required. An explicit [WebGPU option](WEBGPU_GENERATION.md) loads a separate
+binary for device projections. The [mobile and GPU scenarios](../features/roadmap.feature)
 are still open.
 
 [Chrome on a physical OnePlus](../icm/runs/s4-mobile-generation/03-validation.md)
@@ -25,7 +26,7 @@ node scripts/web_size.mjs
 ```
 
 Serve the contents of `artifacts/web` from the same origin as the
-application. Keep both WASM files next to `worker.mjs`. Set the
+application. Keep the CPU WASM files next to `worker.mjs`. Set the
 JavaScript MIME type for `.mjs`. The module needs permission to
 load a same-origin worker and to compile WebAssembly.
 Select the [pinned Bonsai GGUF](MODEL.md) from a local file input.

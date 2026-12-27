@@ -8,8 +8,8 @@ the [WGSL kernel](../web/gpu/q1.wgsl). The same WASM module checks each
 tile and supplies the existing scalar projection when requested or
 when GPU execution fails.
 
-This is an isolated projection. It performs no tokenization, model
-generation or backend selection for the TG-010 worker.
+This API runs an isolated projection. For end-to-end inference see
+[greedy Bonsai with WebGPU projections](WEBGPU_GENERATION.md).
 
 ## Build and run
 
