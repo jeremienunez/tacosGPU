@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s2-endurance
+run_id: s2-ramp
+
+- TG-007 · [Short CPU and memory sweep](runs/s2-ramp/01-scope.md).
+  The owner stopped the preceding [sustained run](runs/s2-endurance/03-validation.md).
 
 - TG-007 · [OnePlus sustained campaign](runs/s2-endurance/01-scope.md)
   on the same local feature branch.
@@ -71,4 +74,4 @@ run_id: s2-endurance
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: monitor the capped OnePlus campaign.
+Next action: verify the short on-device sweep.
