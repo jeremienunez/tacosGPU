@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s3-session-memory
+run_id: s5-webgpu-projection
+
+- TG-011 · [Bounded Q1_0 WebGPU projection](runs/s5-webgpu-projection/01-scope.md)
+  on `feature/tg-011-webgpu` from the [#42 merge](https://github.com/jeremienunez/tacosGPU/pull/42)
+  at `6377911`. Independent of the TG-010 worker branch.
 
 - TG-009 · [Session memory](runs/s3-session-memory/04-delivery.md)
   on `feature/tg-009-memory` from [#41](https://github.com/jeremienunez/tacosGPU/pull/41)
