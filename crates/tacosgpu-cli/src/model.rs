@@ -1,5 +1,5 @@
 //! One pinned GGUF, one tokenizer, one session. Weights borrow the file.
-use crate::{input::bounded, row, stream, Result};
+use crate::{engine, input::bounded, row, stream, EngineStats, Result};
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -57,6 +57,7 @@ pub fn with_model<T>(
 pub struct Prepared<'a, 'i> {
     weights: ModelWeights<'a, 'i>,
     eos: u32,
+    threads: usize,
     cache: Vec<f32>,
     state: Vec<f32>,
     work: Vec<f32>,
@@ -71,6 +72,13 @@ impl<'a, 'i> Model<'a, 'i> {
 
     /// Separate allocation and weight validation from prompt evaluation.
     pub fn prepare(&self) -> Result<Prepared<'a, 'i>> {
+        self.prepare_with_threads(None)
+    }
+
+    /// Select automatic native dispatch or request one to four threads,
+    /// including the caller. One explicitly selects the scalar reference.
+    pub fn prepare_with_threads(&self, threads: Option<usize>) -> Result<Prepared<'a, 'i>> {
+        let threads = engine::threads(threads)?;
         let weights = self.weights()?;
         let config = weights.configuration();
         let cache = row(config.cache_len(self.context).map_err(|_| "invalid context")?)?;
@@ -78,7 +86,15 @@ impl<'a, 'i> Model<'a, 'i> {
         let work =
             row(config.block_working_len(self.context).map_err(|_| "invalid workspace size")?)?;
         let scores = row(config.shape().vocabulary)?;
-        Ok(Prepared { weights, eos: self.tokenizer.end_token(), cache, state, work, scores })
+        Ok(Prepared {
+            threads,
+            weights,
+            eos: self.tokenizer.end_token(),
+            cache,
+            state,
+            work,
+            scores,
+        })
     }
 
     pub fn generate(
@@ -89,7 +105,19 @@ impl<'a, 'i> Model<'a, 'i> {
         out: impl Write,
         log: impl Write,
     ) -> Result<()> {
-        self.prepare()?.run(prompt, limit, |step| {
+        self.generate_with_threads(prompt, limit, trace, out, log, None)
+    }
+
+    pub fn generate_with_threads(
+        &self,
+        prompt: &[u32],
+        limit: usize,
+        trace: bool,
+        out: impl Write,
+        log: impl Write,
+        threads: Option<usize>,
+    ) -> Result<()> {
+        self.prepare_with_threads(threads)?.run(prompt, limit, |step| {
             stream(self.longest, trace, out, log, step, |id, bytes| {
                 self.tokenizer.token_bytes(id, bytes)
             })
@@ -101,23 +129,49 @@ impl Prepared<'_, '_> {
     /// Call the consumer immediately after prefill. Each step advances the
     /// same greedy session used by the text command.
     pub fn run<T>(
-        mut self,
+        self,
         prompt: &[u32],
         limit: usize,
         consume: impl FnOnce(
             &mut dyn FnMut() -> std::result::Result<GenerationStep, Error>,
         ) -> Result<T>,
     ) -> Result<T> {
-        let mut session = Greedy::new(
-            &self.weights,
-            prompt,
-            self.eos,
-            limit,
-            &mut self.cache,
-            &mut self.state,
-            &mut self.work,
+        self.run_with_stats(prompt, limit, || (), consume).map(|(value, _)| value)
+    }
+
+    /// Call before_prefill after selecting an engine and starting its helpers.
+    /// Return the consumer's value and actual counters after joining all helpers.
+    pub fn run_with_stats<T>(
+        mut self,
+        prompt: &[u32],
+        limit: usize,
+        before_prefill: impl FnOnce(),
+        consume: impl FnOnce(
+            &mut dyn FnMut() -> std::result::Result<GenerationStep, Error>,
+        ) -> Result<T>,
+    ) -> Result<(T, EngineStats)> {
+        let config = self.weights.configuration();
+        let shape = config.shape();
+        // K/V rows never exceed query width in grouped-query attention.
+        let columns =
+            shape.embedding.max(config.feed_forward()).max(config.attention().query_len());
+        let rows = columns.max(shape.vocabulary).div_ceil(self.threads);
+        engine::with_engine(
+            self.threads,
+            || engine::Rows::new(columns, rows),
+            |engine| {
+                before_prefill();
+                let mut session = Greedy::new_with(
+                    &self.weights,
+                    prompt,
+                    self.eos,
+                    limit,
+                    (&mut self.cache, &mut self.state, &mut self.work),
+                    engine,
+                )
+                .map_err(|_| "cannot prefill prompt")?;
+                consume(&mut || session.step_with(&mut self.work, &mut self.scores, engine))
+            },
         )
-        .map_err(|_| "cannot prefill prompt")?;
-        consume(&mut || session.step(&mut self.work, &mut self.scores))
     }
 }
