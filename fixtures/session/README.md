@@ -83,3 +83,13 @@ python3 scripts/model_session.py --check fixtures/session/small_session.tsv
 
 The script takes no manifest: it computes on the small model only, as the
 [script of the block](../block/README.md#who-reads-the-record) does.
+
+## Greedy continuation
+
+[greedy.tsv](greedy.tsv) records six decisions computed by
+[generation_scores.py](../../scripts/generation_scores.py). Each tab-separated
+row holds the session, zero-based step, first winning ID, and the five
+comma-separated F32 words in hexadecimal. The script replays fixed histories
+through the independent small-model computation, checking each proposed ID
+against the previous scores. Session A ends at the quota, session B at EOS 1.
+Run `python3 scripts/generation_scores.py --check` from the root.

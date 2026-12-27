@@ -1,0 +1,7 @@
+# session, zero-based decision, winning ID, five F32 score words (hex)
+a	0	0	bc4c4825,c03790d2,bcbba48e,c0b6ea7a,beff7639
+a	1	4	3cb4668d,c0297321,bc643d0a,c0ef4ba5,40c02010
+a	2	4	b9ee6d2f,c0482fbc,bd12ac52,c0edcb9c,4082313b
+b	0	2	3bc8b923,bec48ae3,3cf2af80,c01c11ec,c14f68d9
+b	1	3	bb51c113,3fba5359,3cff5b97,40777568,c0911cf0
+b	2	1	3c8994c9,3fdd9ba2,3c4faf1a,c0118b51,c0b2a318
