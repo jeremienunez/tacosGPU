@@ -18,7 +18,10 @@
 //! - `cache`: `KvCache`, the keys and the values of the tokens of a text, cut
 //!   in a row of the caller, and how long that row is for a context.
 //! - `advance`: one token through every block.
+//! - `greedy`: choose and feed back one token, or return the reason for stopping.
 mod advance;
 mod cache;
+mod greedy;
 
 pub use cache::KvCache;
+pub use greedy::{greedy_token, GenerationStep, Greedy};

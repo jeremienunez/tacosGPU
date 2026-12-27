@@ -110,3 +110,24 @@ fn bdd_s07_nothing_allocated() {
         assert_eq!(words[..], token.scores[..]);
     }
 }
+
+#[test]
+fn bdd_s11_greedy_allocation() {
+    use tacosgpu_core::GenerationStep::{Eos, Token};
+    use tacosgpu_core::Greedy;
+
+    let bytes = ModelFile::small().bytes();
+    let mut index = [0; 64];
+    let gguf = Gguf::parse(&bytes, &GgufLimits::default(), &mut index).unwrap();
+    let weights = ModelWeights::read(&gguf).unwrap();
+    let (mut row, mut state) = (vec![0.0; 3 * 512], [0.0; 256]);
+    let (mut work, mut scores) = ([0.0; 2691], [0.0; 5]);
+    let (asked, control) = asked_during(|| black_box(vec![0_u8; 64]));
+    assert_eq!((asked, control.len()), (1, 64));
+    let (asked, result) = asked_during(|| {
+        let mut s = Greedy::new(&weights, black_box(&[1]), 1, 3, &mut row, &mut state, &mut work)?;
+        let mut next = || s.step(&mut work, &mut scores);
+        Ok::<_, Error>([next()?, next()?, next()?, next()?])
+    });
+    assert_eq!((asked, result), (0, Ok([Token(2), Token(3), Eos, Eos])));
+}
