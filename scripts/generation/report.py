@@ -15,13 +15,42 @@ DURATIONS = ("load_ms", "tokenize_ms", "prefill_ms", "request_ms", "prefill_tps"
 WORKER = (*DURATIONS, "rss_peak_bytes", "address_limit_bytes", "output_ids", "stop_reason")
 
 
+EXECUTION = ("kernel_variant", "threads", "helpers_created", "helpers_joined",
+             "block_projections", "head_projections", "setup_ms")
+
+
+def check_execution(row, packet, inputs, outputs):
+    for key in EXECUTION[1:-1]:
+        if type(packet[key]) is not int or packet[key] < 0:
+            raise ValueError("invalid native counter")
+    requested = row["requested_threads"]
+    count = packet["threads"]
+    created = packet["helpers_created"]
+    if requested is not None and (type(requested) is not int or requested not in range(1, 5)):
+        raise ValueError("invalid thread request")
+    if count not in range(1, 5) or (requested is not None and count not in (1, requested)):
+        raise ValueError("inconsistent thread count")
+    if created != packet["helpers_joined"]:
+        raise ValueError("unjoined helper")
+    if count == 1:
+        if packet["kernel_variant"] != "scalar" or created > max(0, (requested or 4) - 2):
+            raise ValueError("inconsistent scalar execution")
+    elif packet["kernel_variant"] != "panel4" or created != count - 1:
+        raise ValueError("inconsistent panel execution")
+    if packet["block_projections"] != (inputs + outputs) * 28 * 7:
+        raise ValueError("incomplete block projection coverage")
+    if packet["head_projections"] != outputs + (packet["stop_reason"] == "eos"):
+        raise ValueError("inconsistent vocabulary projection count")
+    row.update({key: packet[key] for key in EXECUTION})
+
+
 def empty():
-    return dict.fromkeys((*WORKER, "prompt_tokens", "output_tokens", "reference_tokens",
+    return dict.fromkeys((*WORKER, *EXECUTION, "prompt_tokens", "output_tokens", "reference_tokens",
                           "cold_load_ms", "warm_load_ms", "load_to_first_ms"))
 
 
 def check_times(packet, inputs, outputs):
-    for key in DURATIONS:
+    for key in DURATIONS + (("setup_ms",) if "setup_ms" in packet else ()):
         value = packet[key]
         if value is not None and (type(value) not in (int, float)
                                   or not math.isfinite(value) or value < 0):
@@ -50,14 +79,22 @@ def check_times(packet, inputs, outputs):
     require("ms_per_token", duration / (outputs - 1) if duration else None)
     if any(packet[k] is None for k in ("load_ms", "tokenize_ms", "prefill_ms", "request_ms")):
         raise ValueError("missing trial duration")
-    earliest = packet["tokenize_ms"] + prefill
+    setup = packet.get("setup_ms", 0)
+    if setup is None:
+        raise ValueError("missing setup time")
+    earliest = packet["tokenize_ms"] + setup + prefill
     first = packet["ttft_ms"] if outputs else earliest
     if first + 1e-6 < earliest or packet["request_ms"] + 1e-6 < first + (duration or 0):
         raise ValueError("inconsistent event order")
 
 
 def check(row, packet, reference):
-    if set(packet) != {*WORKER, "prompt_ids"}:
+    # Only archived experiments omit the native execution fields.
+    native = "requested_threads" in row
+    expected = {*WORKER, "prompt_ids"}
+    if native:
+        expected.update(EXECUTION)
+    if not isinstance(packet, dict) or set(packet) != expected:
         raise ValueError("unexpected worker fields")
     prompt = packet["prompt_ids"]
     ids = packet["output_ids"]
@@ -69,6 +106,8 @@ def check(row, packet, reference):
         raise ValueError("invalid output IDs")
     valid = quality(ids, packet["stop_reason"], row["max_new_tokens"], reference)
     check_times(packet, len(prompt), len(ids))
+    if native:
+        check_execution(row, packet, len(prompt), len(ids))
     row.update({key: packet[key] for key in WORKER})
     # File-cache measurements are distinct from a fresh process. ADB cannot
     # tell us if the transfer left every page resident.
@@ -90,6 +129,12 @@ def summarize(rows):
                   "prompt_id", "context", "max_new_tokens", "address_limit_bytes"):
         if any(r[field] != rows[0][field] for r in rows):
             raise ValueError("divergent comparison")
+    if "requested_threads" in rows[0]:
+        for key in ("requested_threads", "kernel_variant", "threads", "helpers_created", "helpers_joined"):
+            if any(row[key] != rows[0][key] for row in rows):
+                raise ValueError("mixed execution modes")
+        if rows[0]["requested_threads"] not in (None, rows[0]["threads"]):
+            raise ValueError("requested parallelism unavailable")
     samples = [r for r in rows if r["phase"] == "measured"]
     summary = {}
     for key in METRICS:

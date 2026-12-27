@@ -25,12 +25,13 @@ fn main() -> ExitCode {
     };
     let result = with_model(&options.model, options.context, |model| {
         let prompt = model.prompt(io::stdin().lock(), options.mode)?;
-        model.generate(
+        model.generate_with_threads(
             &prompt,
             options.limit,
             options.trace,
             io::stdout().lock(),
             io::stderr().lock(),
+            options.threads,
         )
     });
     match result {
