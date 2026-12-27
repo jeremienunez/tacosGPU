@@ -18,7 +18,17 @@ for (const name of ["simd", "scalar"]) {
     });
     const wasm = instance.exports;
     assert.equal(wasm.simd(), Number(name === "simd"));
-    assert.deepEqual(WebAssembly.Module.imports(module).map(i => i.name).sort(), ["fragment", "prefill"]);
+    const imports = WebAssembly.Module.imports(module);
+    assert.deepEqual(imports.map(i => [i.module, i.name, i.kind]).sort(), [
+      ["env", "fragment", "function"],
+      ["env", "prefill", "function"],
+    ]);
+    // Neither callback may become an internal stub or an optional binding.
+    for (const supplied of ["prefill", "fragment"]) {
+      await assert.rejects(WebAssembly.instantiate(module, {
+        env: { [supplied]: unexpected },
+      }), WebAssembly.LinkError);
+    }
     assert.equal(wasm.model_bytes(), 248302272);
     assert.ok(wasm.memory.buffer instanceof ArrayBuffer);
     const pages = wasm.memory.buffer.byteLength / 65536;
