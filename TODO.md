@@ -576,7 +576,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   and WASM recovery (W02, W05). Check both paths against the reference.
   [One Q1_0 projection](docs/WEBGPU.md) passed [desktop Chrome checks](icm/runs/s5-webgpu-projection/03-validation.md)
   on NVIDIA and SwiftShader, including replay after induced loss.
-  Full generation, worker integration and mobile GPU coverage remain open.
+  [Resident worker](docs/WEBGPU_GENERATION.md) ran full greedy requests
+  on [NVIDIA and Intel](icm/runs/s5-resident-decode/03-validation.md).
+  Mobile GPU coverage, broader accuracy and endurance remain open.
 
 ### S6 · MVP decision
 

@@ -2,7 +2,7 @@
 
 run_id: s5-resident-decode
 
-- TG-011 · [Resident decoder](runs/s5-resident-decode/01-scope.md) on the generation branch.
+- TG-011 · [Resident decoder](runs/s5-resident-decode/04-delivery.md) on the generation branch.
 
 - TG-011 · [Greedy Bonsai with WebGPU projections](runs/s5-webgpu-generation/04-delivery.md)
   on `feature/tg-011-webgpu-generation` from `72349a5`.
