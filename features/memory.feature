@@ -62,3 +62,17 @@ Fonctionnalité: Admission mémoire avant chargement
     Alors les lignes sont celles que le script Python tire du manifeste de référence
     Et un fichier de référence modifié est refusé en nommant la ligne en cause
     Et le plan du contexte 512 est admis à son total, celui de 2048 refusé sous ce budget
+
+  @implemented @bdd_m09_arena
+  Scénario: Une arène de session contient quatre zones disjointes
+    Étant donné les dimensions du petit modèle et un contexte valide
+    Quand je découpe le cache KV, l'état, le travail et les logits
+    Alors chaque longueur est exacte et les sentinelles sont intactes
+    Et une arène trop courte ou un contexte invalide est refusé
+
+  @implemented @bdd_m10_cancel
+  Scénario: Annuler et recommencer sans réutiliser les tokens précédents
+    Étant donné un préremplissage ou un décodage en cours
+    Quand je demande l'arrêt avant le token suivant
+    Alors le moteur signale Cancelled sans calculer ce token
+    Et le même stockage accepte un nouveau prompt avec les résultats de référence

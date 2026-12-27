@@ -47,7 +47,10 @@ pub use gguf::{
     GGUF_MAX_NAME_BYTES, GGUF_MAX_RANK, GGUF_VERSION,
 };
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
-pub use memory::{KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, WorkingBytes};
+pub use memory::{
+    KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, SessionLayout, SessionRows,
+    WorkingBytes,
+};
 pub use model::{BlockWeights, Gains, ModelConfiguration, ModelWeights};
 pub use operators::{add_f32, embedding_f32, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32};
 pub use positions::{RotaryPositions, RotaryScaling};
@@ -62,6 +65,7 @@ pub use tokenizer::{
 /// Typed failures: no allocation or panic is necessary on malformed input.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Error {
+    Cancelled,
     InvalidShape,
     RowOutOfRange,
     SizeOverflow,
