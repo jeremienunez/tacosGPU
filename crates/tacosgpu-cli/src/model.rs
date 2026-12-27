@@ -64,9 +64,14 @@ pub struct Prepared<'a, 'i> {
 }
 
 impl<'a, 'i> Model<'a, 'i> {
+    /// Read checked weight views without allocating a generation session.
+    pub fn weights(&self) -> Result<ModelWeights<'a, 'i>> {
+        ModelWeights::read(&self.gguf).map_err(|_| "invalid model weights")
+    }
+
     /// Separate allocation and weight validation from prompt evaluation.
     pub fn prepare(&self) -> Result<Prepared<'a, 'i>> {
-        let weights = ModelWeights::read(&self.gguf).map_err(|_| "invalid model weights")?;
+        let weights = self.weights()?;
         let config = weights.configuration();
         let cache = row(config.cache_len(self.context).map_err(|_| "invalid context")?)?;
         let state = row(config.shape().embedding)?;
