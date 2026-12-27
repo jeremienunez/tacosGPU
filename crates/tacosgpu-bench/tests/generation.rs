@@ -115,3 +115,44 @@ fn bdd_gb04_pinned() {
         assert!(value.is_finite() && value > 0.0);
     }
 }
+
+#[test]
+fn bdd_gb05_profile_bounds() {
+    for args in
+        [vec![], vec!["0"], vec!["31"], vec!["513"], vec!["32", "extra"], vec!["32"], vec!["512"]]
+    {
+        let result = Command::new(env!("CARGO_BIN_EXE_profile"))
+            .args(&args)
+            .env_remove("TACOSGPU_BONSAI_GGUF")
+            .output()
+            .unwrap();
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+        let err = String::from_utf8(result.stderr).unwrap();
+        assert_eq!(err.contains("missing model path"), args == ["32"] || args == ["512"]);
+    }
+}
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn bdd_gb06_profile() {
+    let output = Command::new(env!("CARGO_BIN_EXE_profile")).arg("32").output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let line = String::from_utf8(output.stdout).unwrap();
+    assert!(line.contains("\"block\":0,\"prompt_id\":\"even-numbers-cycled\",\"visible\":32"));
+    assert!(line.contains("\"kv_bytes\":262144,\"state_bytes\":8192,\"work_bytes\":91264,\"verification_bytes\":16384"));
+    assert!(line.contains("\"bit_exact\":true"));
+    assert!(line
+        .contains(r#""columns":["query","key","value","output","gate","up","down","attention"]"#));
+    for (name, count) in [("warmup_ns", 3), ("measured_ns", 5)] {
+        let records =
+            line.split_once(&format!("\"{name}\":[[")).unwrap().1.split_once("]]").unwrap().0;
+        let entries: Vec<_> = records.split("], [").collect();
+        assert_eq!(entries.len(), count);
+        for row in entries {
+            let durations: Vec<u128> = row.split(", ").map(|d| d.parse().unwrap()).collect();
+            assert_eq!(durations.len(), 8);
+            assert!(durations.iter().all(|d| *d > 0));
+        }
+    }
+}
