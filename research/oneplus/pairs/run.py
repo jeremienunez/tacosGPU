@@ -19,9 +19,10 @@ def require(condition, reason):
         raise ValueError(reason)
 
 
-def schedule():
+def schedule(control="scalar", candidate="panel4"):
+    require((control, candidate) in (("scalar", "panel4"), ("panel4", "pool")), "bad modes")
     for pair in range(1, 9):
-        for kernel in (("panel4", "scalar") if pair % 2 else ("scalar", "panel4")):
+        for kernel in ((candidate, control) if pair % 2 else (control, candidate)):
             yield pair, kernel
 
 
@@ -97,7 +98,7 @@ def trial(folder, out, ref, row):
     return hashes
 
 
-def run(args):
+def run(args, control="scalar", candidate="panel4", after_trial=None):
     folder, out = remote(args.remote), args.output
     ref = workload.case("even-numbers")
     info, _ = device.android()
@@ -110,17 +111,19 @@ def run(args):
                 build_target="aarch64-linux-android", rustc=device.shell("rustc", "--version"),
                 threads=4, cpus="4-7", backend="cpu", kv_dtype="f32", activation_dtype="f32",
                 context=512, max_new_tokens=128, cap_4gb=True, prompt_id="even-numbers",
-                file_cache_bytes_before=None, profile="paired-full", error=None)
+                file_cache_bytes_before=None, profile="paired-full" if candidate == "panel4" else "thread-reuse", error=None)
     out.mkdir(parents=True, exist_ok=False)
     raw = out / "raw"
     raw.mkdir()
     rows = []
     audit = None
-    for i, (pair, kernel) in enumerate(schedule(), 1):
+    for i, (pair, kernel) in enumerate(schedule(control, candidate), 1):
         row = dict(base, pair=pair, kernel_variant=kernel, run=i, score_audit=pair == 1,
                    phase="warmup" if pair <= 3 else "measured")
         try:
             fingerprints = trial(folder, raw, ref, row)
+            if after_trial is not None:
+                after_trial(raw, row)
             if rows:
                 require(row["output_ids"] == rows[0]["output_ids"], "different output IDs")
             if pair == 1:
