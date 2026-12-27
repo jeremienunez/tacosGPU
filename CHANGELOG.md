@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-010 · Local browser worker preparation
+
+- [#41](https://github.com/jeremienunez/tacosGPU/pull/41) reached main
+  at `54329cd`. The [worker](docs/WEB.md) on its own local branch uses
+  SIMD128 or a separate scalar binary with one local Bonsai file.
+- [Headless Chrome on Linux](icm/runs/s4-wasm-worker/03-validation.md)
+  streamed eight expected IDs offline. Abort during prefill and decode,
+  scalar reload and model integrity checks passed. W06 covers input bounds.
+- [Handoff](icm/runs/s4-wasm-worker/04-delivery.md). Next, test the
+  same worker in a mobile browser and reconcile TG-009 memory planning.
+  W01, W04 and W05 remain open.
+
 ## 2026-12-27 — TG-008 · Native ARM64 defaults
 
 - [#40](https://github.com/jeremienunez/tacosGPU/pull/40) merged at

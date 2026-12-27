@@ -74,7 +74,7 @@ non-secure origin. The test confirmed that both the page and its worker
 lacked navigator.gpu. This tests browser behavior with no WebGPU API.
 
 With both the default ceiling and
-`TACOSGPU_WEB_MEMORY_BYTES=402653184` the real browser run passed:
+`TACOSGPU_WEB_MEMORY_BYTES=402653184` the browser passed the following checks.
 
 - An interrupted load rejected with Cancelled. The next load admitted
   only the local 248,302,272-byte file with its pinned SHA-256.

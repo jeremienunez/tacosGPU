@@ -1,6 +1,6 @@
 # TG-010 · Implementation
 
-Rust changes `5261a44`, `25e4cf6`, `2700863` and `718409e`:
+Rust changes `5261a44`, `25e4cf6`, `2700863` and `718409e` prepared the browser path.
 
 - [Q1 panels](../../../crates/tacosgpu-core/src/q1_panel.rs) use safe
   SIMD128 intrinsics when compiled for that WASM feature. Four independent

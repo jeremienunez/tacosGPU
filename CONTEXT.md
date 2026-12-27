@@ -36,6 +36,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
+| Single-worker WASM preparation and local GGUF import | [Browser guide](docs/WEB.md), [Rust backend](crates/tacosgpu-web/src/lib.rs), [typed API](web/index.d.mts), [worker](web/worker.mjs), [browser test](web/tests/browser.mjs) |
 | Future model, backend and platform behavior | [roadmap.feature](features/roadmap.feature), [PO](docs/PO.md) |
 
 ## High-level boundaries
@@ -52,6 +53,8 @@ Read this map before loading the entire repository. Navigate by task.
 - `tacosgpu-bench`: kernel and text microbenchmarks plus a generation
   worker that reuses the CLI loader, engine and prepared session. Python owns repeated
   trials, device sensors and result files.
+- `tacosgpu-web` owns the bounded WASM model bytes and one plain-text
+  generation at a time. The page controls the dedicated worker lifetime.
 - `icm/`: work orchestration and compact evidence; not runtime code.
 - The GGUF reader locates tensors in bytes the caller already holds. The configuration
   reads no weight. The weights are views: nothing is copied. A block takes one token at

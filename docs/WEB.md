@@ -11,7 +11,7 @@ are still open.
 ## Build and use
 
 With the `wasm32-unknown-unknown` Rust target installed, run from
-the repository root:
+the repository root.
 
 ```sh
 scripts/build_web.sh
