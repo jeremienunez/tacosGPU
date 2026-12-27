@@ -191,10 +191,10 @@ jobs:
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
           cargo test --release --locked --offline -p tacosgpu-core --test model_session -- --ignored --nocapture
-      - name: X10 asked to run without the file must fail
-        run: "! cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored"
-      # The longest step: 34 tokens through the 28 blocks, about five minutes on one slow core.
-      - name: X10, a conversation of the pinned file from its messages to the text of its answer
+      - run: |
+          if cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored bdd_x10; then exit 1; fi
+          if cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored bdd_s12; then exit 1; fi
+      - name: X10 and S12, the conversation and the greedy loop on the pinned model
         run: >-
           TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
-          cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture
+          cargo test --release --locked --offline -p tacosgpu-core --test model_text -- --ignored --nocapture --test-threads=1
