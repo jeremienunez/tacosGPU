@@ -1,7 +1,8 @@
 # Default native generation ready for review
 
-Local branch `feature/tg-008-arm-default` starts at the [#40 merge](https://github.com/jeremienunez/tacosGPU/pull/40)
-on `5fccffa`. No push or PR for this branch. See the [native guide](../../../docs/NATIVE.md),
+The [native branch](https://github.com/jeremienunez/tacosGPU/tree/feature/tg-008-arm-default) starts at the [#40 merge](https://github.com/jeremienunez/tacosGPU/pull/40)
+on `5fccffa`. Verified the published tip `2a11388` on 2026-12-27.
+The [review](https://github.com/jeremienunez/tacosGPU/pulls?q=is%3Apr+head%3Afeature%2Ftg-008-arm-default) targets main. See the [native guide](../../../docs/NATIVE.md),
 [implementation](02-implementation.md) and [validation](03-validation.md).
 The workspace CLI and generation benchmark share the same selection and
 worker lifetime. Existing core callers can keep the scalar reference.
