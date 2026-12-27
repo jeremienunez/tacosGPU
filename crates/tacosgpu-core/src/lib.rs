@@ -16,11 +16,14 @@
 //! caller lends the row that it keeps and the row in which it merges.
 //! `KvCache` keeps the keys and the values of the tokens of a text in a row of the
 //! caller; `ModelWeights::advance` takes a token through every block.
+//! `ChatTemplate` knows the chat template of that file and writes a conversation as
+//! tokens.
 #![no_std]
 #![forbid(unsafe_code)]
 
 mod attention;
 mod block;
+mod conversation;
 mod elementary;
 mod gguf;
 mod matrix;
@@ -32,6 +35,7 @@ mod q1;
 mod session;
 mod tokenizer;
 pub use attention::GroupedAttention;
+pub use conversation::{sha256, ChatTemplate, ConversationRefusal, Message, Role};
 pub use elementary::{cos_f32, exp_f32, ln_f32, sin_f32, sqrt_f32};
 pub use gguf::{
     Gguf, GgufArray, GgufError, GgufLimits, GgufMetadata, GgufStrings, GgufTensor, GgufTensorType,
