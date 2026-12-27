@@ -2,14 +2,12 @@
 
 run_id: s2-cli
 
-- TG-006 / S2 on `feature/tg-006-cli` adds a [CPU command](../docs/CLI.md).
-  The [scope](runs/s2-cli/01-scope.md) and [implementation](runs/s2-cli/02-implementation.md)
-  cover [L01–L05](../features/cli.feature). The five tests passed locally
-  on Linux x86-64, including the two S12 continuations on pinned Bonsai.
-- Next, run the core and model workflows for this branch and add native
-  ARM64 results to [validation](runs/s2-cli/03-validation.md) before
-  closing [stage 03](runs/s2-cli/03-validation.check.md).
-  The independent logit comparison and A01 remain separate.
+- TG-006 / S2 [#33](https://github.com/jeremienunez/tacosGPU/pull/33) adds
+  a [CPU command](../docs/CLI.md) on `feature/tg-006-cli`. [L01–L05](../features/cli.feature)
+  passed on [Linux x86-64 and native ARM64](runs/s2-cli/03-validation.md#native-linux-checks).
+  See the [handoff](runs/s2-cli/04-delivery.md).
+- Next, define an independent scalar F32 comparison for the logits of
+  the two S12 prompts. The physical device trial A01 remains open.
 - Previous item [s2-sampler](runs/s2-sampler/04-delivery.md) reached `main`
   at [295fc9d](https://github.com/jeremienunez/tacosGPU/commit/295fc9d984672cc048d223a7177c5d311e874670)
   through [#31](https://github.com/jeremienunez/tacosGPU/pull/31) after

@@ -454,10 +454,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 ### TG-006 · Local CLI and reference generation
 
 - [x] [Implement the local CLI](icm/runs/s2-cli/02-implementation.md) and
-  register its tests alongside the core. [L01–L05](features/cli.feature)
-  passed on [Linux x86-64](icm/runs/s2-cli/03-validation.md).
-- [ ] Complete [CLI validation](icm/runs/s2-cli/03-validation.check.md)
-  on the native Linux runners, including pinned Bonsai on ARM64.
+  register its tests alongside the core in [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
+- [x] [L01–L05](features/cli.feature) passed on [Linux x86-64 and native
+  ARM64](icm/runs/s2-cli/03-validation.md#native-linux-checks), including
+  both reference continuations on pinned Bonsai.
 - [ ] Define and verify golden logit tolerances for the scalar engine.
   The [recorded reference](docs/REFERENCE.md) rounds activations to 8 bits before each
   product with Q1_0 weights, and its tolerances (0.5 and 0.06) serve only its own

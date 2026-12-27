@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-006 CLI validation on both Linux architectures
+
+- [#33](https://github.com/jeremienunez/tacosGPU/pull/33) at `4e85fa2` passed
+  the [core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882723)
+  and [Bonsai tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882713).
+  Both native runners reproduced the S12 outputs through the CLI.
+- [Validation](icm/runs/s2-cli/03-validation.md#native-linux-checks) closes
+  the ARM64 gap. The [handoff](icm/runs/s2-cli/04-delivery.md) leaves
+  A01 open. Next, compare logits to an independent scalar F32 oracle.
+
 ## 2026-12-27 — TG-006 local CPU command
 
 - [The CLI](docs/CLI.md) accepts plain input or one chat turn and streams

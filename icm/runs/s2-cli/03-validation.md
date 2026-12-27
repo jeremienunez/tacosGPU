@@ -1,4 +1,4 @@
-# TG-006 · Local CLI validation
+# TG-006 · CLI validation
 
 Revision `3388f8f2c0018cde5b284dc71d7bac64b0b7980d` on
 `feature/tg-006-cli`, based on `295fc9d`. Linux x86-64, Rust 1.81.0,
@@ -64,7 +64,7 @@ tests failed for the missing variable.
   At context one, quota `usize::MAX` gave `ContextFull`. With stdout
   redirected to `/dev/full`, the CLI exited 1 on flush without a stop line.
 
-## Platform limits
+## ARM64 cross-builds
 
 ```sh
 cargo check --locked --offline --all-targets -p tacosgpu-cli --target aarch64-unknown-linux-gnu
@@ -74,10 +74,35 @@ CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld \
 
 Both cross-build checks passed. The static build also passed with
 Rust 1.101.0. `readelf` reported an AArch64 executable without a dynamic
-section. Native ARM64 execution is pending. The [model
-workflow](../../../.github/workflows/model.yml) must run the CLI suite
-on both Linux architectures for this change. The earlier TG-005 runs
-predate the CLI.
+section. The [initial gate](https://github.com/jeremienunez/tacosGPU/blob/4e85fa2229aede7a85a04ecc9ea5483f1799e9fc/icm/runs/s2-cli/03-validation.check.md)
+remained open because this machine could only cross-compile for ARM64.
+
+## Native Linux checks
+
+On 2026-12-27 [PR #33](https://github.com/jeremienunez/tacosGPU/pull/33)
+ran at [4e85fa2](https://github.com/jeremienunez/tacosGPU/commit/4e85fa2229aede7a85a04ecc9ea5483f1799e9fc).
+Only documentation changed since `3388f8f`. The [push](https://github.com/jeremienunez/tacosGPU/actions/runs/52111851204)
+passed all six core jobs. The PR jobs tested the candidate merge
+`537f436` with `main` at `295fc9d` on Ubuntu 24.04 with Rust 1.100.1.
+
+| Checks | Linux x86-64 | Native Linux ARM64 |
+|---|---|---|
+| Workspace including L01–L02 | [Passed](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882723/job/161136575032) | [Passed](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882723/job/161136574955) |
+| Pinned Bonsai including L03–L05 and invalid stdin | [4 CLI tests passed](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882713/job/161136574307) | [4 CLI tests passed](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882713/job/161136574585) |
+
+Both runners first rejected all four explicitly requested CLI tests
+without `TACOSGPU_BONSAI_GGUF`. With the verified file, each ran the
+[serial suite](../../../docs/CLI.md#memory-and-reproducibility) with zero
+failures, skips or filters. The two continuations, boundary stops and
+input refusals matched the local results. The [core workflow](https://github.com/jeremienunez/tacosGPU/actions/runs/52111882723)
+also passed the Rust 1.81, formatting, Clippy, WASM and WASI checks.
+
+In a separate Linux x86-64 pipe test at `4e85fa2` with Rust 1.101.0,
+an unbuffered reader received byte `20` while the process was still
+running. Without tracing, the complete L03 output was `2031322c2031342c`,
+stderr was only `stop Limit` followed by a newline and the exit code was 0.
+
+## Remaining work
 
 Separate work remains for the independent F32 oracle and [A01](../../../features/roadmap.feature)
 on a physical 4 GB ARM64 device. No throughput, peak memory, browser
