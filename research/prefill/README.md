@@ -1,0 +1,86 @@
+# Bonsai · expériences WebGPU sur les entrées longues
+
+Prototype INT8 optionnel. [Mesures et limites](../../icm/runs/s6-prefill-lab/03-validation.md).
+La commande habituelle de compilation conserve le moteur de référence.
+Le correctif du nombre de groupes pour Xe-LPG s’applique aux deux versions.
+
+## Reproduire sur PC
+
+Utiliser le [modèle local vérifié](../../docs/MODEL.md), Rust, la cible
+`wasm32-unknown-unknown`, Node et Playwright. Définir `CHROME`,
+`TACOSGPU_BONSAI_GGUF`, `VENDOR` (`nvidia` ou `intel`), le pilote Vulkan
+et `CHROME_ARGS` pour [l’adaptateur choisi](../../icm/runs/s5-resident-decode/03-validation.md).
+Le lancement des essais matériels utilise Xvfb sur Linux.
+
+```sh
+scripts/build_web.sh
+node research/prefill/build.mjs
+node --test research/prefill/tests/plan.mjs
+PREFILL_LAB=1 HEADED=1 REQUIRE_HARDWARE=1 LONG=1 \
+  xvfb-run -a node web/gpu/tests/generation.mjs artifacts/prefill
+xvfb-run -a node research/prefill/compare.mjs
+```
+
+[compare.mjs](compare.mjs) charge simultanément quatre instances. Réserver
+la mémoire de quatre modèles pour ce diagnostic. Chaque worker dispose
+de son propre budget. Le script alterne les variantes, démarre le calcul
+hors ligne, contrôle les identifiants natifs et écrit
+`artifacts/prefill-<vendor>.json`. La première série et les trois suivantes
+servent au démarrage et à la chauffe. Les cinq dernières donnent les médianes.
+Le temps par token est observé depuis la page, avec les transferts.
+
+Pour le face-à-face, préparer [BitGPU à la révision indiquée](../../docs/WEBGPU_GENERATION.md#desktop-checks-and-reproduction)
+et définir les deux variables du moteur externe. Chaque essai charge une
+instance par moteur, dans un nouveau navigateur.
+
+```sh
+export FLAGS="$CHROME_ARGS"
+for n in 128 15; do
+  INPUT_TOKENS="$n" PRECISION=int8 xvfb-run -a node web/gpu/tests/comparison.mjs \
+    artifacts/prefill artifacts/paired
+done
+```
+
+Pour essayer le prototype dans une page autonome, réutiliser les outils
+du [générateur HTML](../../docs/WEB.md#build-the-offline-page).
+
+```sh
+npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund
+node web/standalone/build.mjs artifacts/prefill artifacts/TacosGPU-RD.html
+```
+
+## Ce que chaque essai modifie
+
+- [build.mjs](build.mjs) prépare une copie séparée des ressources.
+  `SPAN=1` conserve le parcours position par position et `SPLIT=0`
+  conserve l’attention initiale. Les autres largeurs admises sont 4, 8
+  et 16 (par défaut). Les sélecteurs servent au diagnostic.
+- [prompt.mjs](prompt.mjs) spécialise les opérateurs de la version
+  épinglée. [panels.wgsl](panels.wgsl) traite deux lignes de poids
+  sur quatre positions déjà connues. [graph.mjs](graph.mjs) ordonne
+  les passes. Les rotations écrivent les clés et valeurs avant
+  l’attention. La position locale ajoute uniquement les positions
+  antérieures et la sienne au préfixe visible. Les positions générées
+  restent séquentielles. Les opérations flottantes changent d’ordre.
+- [stripes.wgsl](stripes.wgsl) partage une tête d’attention en bandes
+  de 32 clés. Pour chaque bande, le shader calcule un maximum local,
+  un numérateur vectoriel et un dénominateur. Avant de les additionner,
+  le second noyau les multiplie par l’exponentielle de la différence
+  entre maximum local et maximum global. Il ignore les cases invisibles.
+- Les deux modules réutilisent l’espace de travail de 786 432 octets.
+  Le préremplissage consomme 2 064 octets d’en-tête et 16 lignes de
+  40 448 octets. Les valeurs QKV occupent la partie haute des activations
+  avant SwiGLU. Le décodage emprunte 33 280 flottants sur les 151 669
+  emplacements des logits avant leur calcul. Aucune allocation GPU
+  supplémentaire dans le moteur. Les tests de précision utilisent un
+  périphérique distinct et leurs propres buffers.
+- [plan.mjs](tests/plan.mjs) vérifie les dimensions et refus.
+  [context.mjs](tests/context.mjs) vérifie les fins de groupe et la
+  réutilisation. [attention.mjs](tests/attention.mjs) compare les 2 048
+  valeurs à une référence en double précision pour 13 longueurs de cache.
+  Les cases invisibles contiennent volontairement de grandes valeurs.
+
+Avant une intégration, remplacer les spécialisations textuelles du banc
+par des modules partagés et élargir le contrôle de qualité. Le gain CPU,
+le pic mémoire total, la consommation, la tenue thermique et ARM restent
+hors de cette expérience.

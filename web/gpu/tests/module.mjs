@@ -151,3 +151,33 @@ test("comparison preserves the short replay and selects only verified public inp
   assert.match(long.digest, /^[0-9a-f]{64}$/);
   for (const bad of ["", "16", "128 ", "512", "128.0"]) assert.throws(() => workload(bad), /INPUT_TOKENS/);
 });
+
+test("every fused gate/up group has a valid pair of rows, including Xe-LPG", async t => {
+  const { graph } = await import("../graph.mjs");
+  globalThis.GPUShaderStage = { COMPUTE: 4 };
+  t.after(() => { delete globalThis.GPUShaderStage; });
+  for (const architecture of ["xe-lpg", "blackwell"]) {
+    const device = {
+      adapterInfo: { architecture },
+      createBindGroupLayout() {},
+      createPipelineLayout() {},
+      createShaderModule() {},
+      async createComputePipelineAsync({ compute }) { return compute; },
+    };
+    for (const integer of [true, false]) {
+      const plan = await graph(device, "", integer);
+      let constants, pairs = 0;
+      const pass = {
+        setBindGroup() {},
+        setPipeline(kernel) { constants = kernel.constants; },
+        dispatchWorkgroups(x, y) {
+          if (constants?.MODE !== 3) return;
+          if (y > 1) assert.equal(x, 256);
+          pairs += x * y * (64 / constants.LANES);
+        },
+      };
+      plan.record(pass, { layers: [[]] }, false, { blocks: 0, dispatches: 0 });
+      assert.equal(pairs, 6144);
+    }
+  }
+});

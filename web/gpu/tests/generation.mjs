@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const bundle = resolve(process.argv[2] ?? "artifacts/web");
 const model = process.env.TACOSGPU_BONSAI_GGUF;
+const lab = process.env.PREFILL_LAB === "1";
 assert.ok(model, "set TACOSGPU_BONSAI_GGUF");
 const fixture = new URL("../../../fixtures/bonsai-1.7b/", import.meta.url);
 const { prompts } = JSON.parse(await readFile(new URL("prompts.json", fixture), "utf8"));
@@ -112,7 +113,8 @@ try {
     assert.equal(gpu.blocks, (count + limit - 1) * 28 * 7);
     assert.equal(gpu.heads, limit);
     assert.equal(gpu.readbacks, 1 + Math.ceil((limit - 1) / gpu.batch));
-    assert.equal(gpu.submissions, gpu.readbacks + Math.ceil((count - 1) / gpu.batch));
+    const width = lab ? 16 : gpu.batch;
+    assert.equal(gpu.submissions, gpu.readbacks + Math.ceil((count - 1) / width));
     assert.equal(gpu.precision, process.env.PRECISION ?? "int8");
     assert.deepEqual(await worker.evaluate(() => [self.dispatched,self.reads,self.submissions]),
       [gpu.dispatches,gpu.readbacks,gpu.submissions]);
@@ -133,6 +135,11 @@ try {
   if (process.env.REQUIRE_HARDWARE === "1") assert.equal(info.isFallbackAdapter, false);
   assert.equal(info.optional, false);
   await check("even-numbers", process.env.LONG === "1" ? 128 : 8);
+
+  if (lab) {
+    const { checkContext } = await import("../../../research/prefill/tests/context.mjs");
+    await checkContext(page);
+  }
 
   // Inject device loss after one streamed ID. If this silently reruns on
   // CPU, a duplicate ID or a successful response will fail the test.

@@ -8,6 +8,20 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · INT8 prefill and attention lab
+
+- Test `81b1c56` caught 8,192 fused gate/up pairs where Xe-LPG needs
+  6,144. The [grid correction](web/gpu/graph.mjs) at `f4724f4` applies
+  to both standard activation modes. No corruption was established.
+- The [separate experiment](research/prefill/README.md) at `3886ac3`
+  groups known prompt positions and splits attention into 32-key stripes.
+  [Controlled trials and paired results](icm/runs/s6-prefill-lab/03-validation.md)
+  isolate both effects. At 128 input and output tokens the INT8 candidate
+  outpaced BitGPU on median decode by 23.36% on RTX and 44.03% on Intel.
+  All 144 outputs matched the native fixtures. W03 remains planned.
+- [Next](icm/runs/s6-prefill-lab/04-delivery.md), check logits and mixed
+  prompts before sharing kernels with the default worker.
+
 ## 2026-12-28 — TG-012 · Longer desktop comparison
 
 - [Core](https://github.com/jeremienunez/tacosGPU/actions/runs/52245421154),

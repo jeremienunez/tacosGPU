@@ -591,8 +591,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   cache precision, context, sampling and quality (W03). Publish results
   and limitations, including regressions. Package the demo, SDK and docs.
   [128-input desktop pairs](icm/runs/s6-long-input/03-validation.md) add
-  evidence on both GPUs. Next reduce prefill latency. The full comparison
-  and release gates remain open.
+  evidence on both GPUs. The [INT8 lab](research/prefill/README.md)
+  reduced TTFT and improved decode on the [two tested adapters](icm/runs/s6-prefill-lab/03-validation.md).
+  Next compare logits on diverse prompts and validate mobile graphics.
+  The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
 - [ ] **Optional experiment.** On a OnePlus 15, test whether WebGPU sustains
