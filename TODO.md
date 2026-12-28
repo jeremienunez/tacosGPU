@@ -610,8 +610,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [Per-device calibration](icm/runs/s6-device-calibration/03-validation.md)
   matched the native traces on Adreno, Intel and RTX. Only two long
   Intel sessions used shared steps. The [single-worker test](icm/runs/s6-calibration-impact/03-validation.md)
-  isolates the switch on Intel at 384 + 128. Test startup and earlier
-  sharing on held-out lengths before considering a default change.
+  isolates the switch on Intel at 384 + 128. [Separate startup trials](research/prefill/profile/impact-startup.csv)
+  favor the fixed alternatives on that input. Test earlier sharing
+  on held-out lengths before considering a default change.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).

@@ -89,8 +89,24 @@ par l’économie médiane par requête, puis on arrondit à l’entier
 supérieur. On laisse le résultat vide si le chemin est identique ou si
 l’économie est nulle ou négative. Cette estimation suppose le même
 contexte répété au même rythme. Les deux intervalles de préparation
-font déjà partie du chargement. Seul un test séparé de chargements
-avec et sans calibrage mesurerait le surcoût complet au démarrage.
+font déjà partie du chargement. Le contrôle suivant mesure séparément
+le délai avant la première réponse.
+
+### Première réponse avec chargement
+
+Dans [huit autres lancements de Chrome](profile/impact-startup.csv),
+les quatre versions du worker se succèdent dans un ordre équilibré.
+Chaque worker charge le même fichier et produit une seule réponse.
+Le chronomètre part du chargement du modèle, après sélection du fichier
+et import du module principal. Les caches système et pilote restent en
+place. Les 32 sorties correspondent à la référence native.
+
+Le calibrage finit après les trois autres versions dans chaque session.
+Pour la réponse complète, il ajoute en médiane appariée 166,35 ms face
+à l’original, 294,45 ms face au seuil 481 et 302,25 ms face au partage
+permanent. Ces [mesures de démarrage](../../icm/runs/s6-calibration-impact/03-validation.md#supplementary-startup-control-at-5ac04d5)
+portent sur la même entrée longue. Elles ne déterminent pas le nombre de
+requêtes nécessaire pour amortir les sondes en usage réel.
 
 ## Reproduire sur Intel Xe-LPG
 

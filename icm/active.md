@@ -153,4 +153,4 @@ run_id: s6-calibration-impact
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: measure startup against an uncalibrated build and test earlier sharing on held-out lengths.
+Next action: test earlier and unconditional sharing on held-out lengths and prompt types.

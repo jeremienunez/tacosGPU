@@ -8,6 +8,15 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · First response including model load
+
+- [Startup measurements](icm/runs/s6-calibration-impact/03-validation.md#supplementary-startup-control-at-5ac04d5)
+  cover 32 native digest matches in eight fresh Intel browser sessions.
+  Calibration took 294.45 ms longer than the 481 rule in the median
+  paired comparison. Keep the optional lab separate from the default.
+- [Next](icm/runs/s6-calibration-impact/04-delivery.md), check earlier
+  sharing on other lengths and prompt types.
+
 ## 2026-12-28 — TG-012 · Single-worker calibration check
 
 - [Four policies](research/prefill/IMPACT.fr.md) share one loaded

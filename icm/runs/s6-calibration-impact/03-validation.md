@@ -76,8 +76,8 @@ The estimate rounds up (probe time + optional pipeline time) divided
 by positive median savings over the original control. A matching path
 has no attributable savings or payback estimate. Both intervals are
 included in loading time. This is a projection for repeated identical
-requests. The actual change to a fresh load would need separately
-timed uncalibrated starts. In session two, paired savings of 1.15 ms
+requests. The supplementary control below times separate
+loads including uncalibrated starts. In session two, paired savings of 1.15 ms
 are small relative to 27.25 ms MAD, so 293 requests is particularly
 uncertain. Only three independent calibrations were measured.
 
@@ -109,3 +109,44 @@ checks passed too. Running
 in Bash passed all 36 tests. An independent Python check recomputed
 the paired timings, threshold counts, payback estimates and session
 summaries against the raw local data.
+
+## Supplementary startup control at `5ac04d5`
+
+After the resident trials, compare startup directly in eight additional
+fresh Chrome sessions on the same Intel machine and workload. Use the
+unmodified builds `SHARE_KV=0`, `calibrate`, `auto` and `1`. Rebuilding
+the two static alternatives reproduced the previously generated files
+byte for byte. The original and calibrated builds match the prior
+device comparison. The portable local report includes the driver
+`demarrage.mjs`, its instructions and the nine asset hashes per build.
+
+Within each session load each build once and generate once in a new
+worker. Wait for worker teardown before the next build. Rotate original,
+calibrated, shared and 481 using two balanced four-session blocks.
+Each build occupies each slot twice. Each ordered pair of consecutive
+builds occurs twice. Keep filesystem and driver caches as found. Start
+timing immediately before `loadBonsai`, after file selection and the
+main module import. Time model ready, first token and request completion
+from that same origin. Browser startup is excluded. No warm-ups.
+For the two static builds the step counts follow from their verified
+16- and 8-group attention grids. For the other builds check the worker
+counters against the chosen threshold.
+
+All 32 [first responses](../../../research/prefill/profile/impact-startup.csv)
+matched the native 128-ID digest. Calibration chose 481 three times
+and 497 five times. Each column gives the median of eight sessions.
+The final column pairs completion times within each browser launch
+before taking the median. Positive values mean calibration took longer.
+
+| Policy | Loaded ms | First token ms | Completed ms | Calibrated minus policy ms |
+|---|---:|---:|---:|---:|
+| Original | 1338.45 | 2389.45 | 3567.70 | +166.35 |
+| Calibrated | 1637.25 | 2585.20 | 3753.40 | — |
+| Fixed 481 | 1363.60 | 2359.30 | 3518.35 | +294.45 |
+| Always shared | 1335.00 | 2350.30 | 3447.50 | +302.25 |
+
+The calibrated version finished later than each alternative in all
+eight sessions. Its load alone took a paired median 284.05 ms longer
+than the original. This separate experiment measures first-use latency.
+It does not establish a steady-state payback interval. The resident
+worker estimates above remain projections.

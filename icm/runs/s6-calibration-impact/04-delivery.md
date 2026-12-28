@@ -18,7 +18,13 @@ separate from that review. The local timing branch incorporates
 the review head after the hardware trials. The driver, reporter
 and worker files match the tested revisions.
 
-Next compare full application startup with and without calibration and
-test earlier or unconditional sharing on held-out lengths within a
+The [review checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52269844949),
+[branch checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52269807250)
+and [roadmap checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52269845001)
+passed for #53. The separate [startup control](03-validation.md#supplementary-startup-control-at-5ac04d5)
+measured 32 first responses with unmodified workers. It confirms
+a first-use penalty on this input.
+
+Next test earlier or unconditional sharing on held-out lengths within a
 resident worker. Check multiple prompt types and model-level scores
 before considering a broader policy. W03 and release gates stay open.
