@@ -1,17 +1,52 @@
 # A dedicated CPU worker for Bonsai
 
 TG-010 preparation runs a plain-text request in one browser worker.
-The worker selects SIMD128 if supported and otherwise loads a scalar
+The default worker selects SIMD128 if supported and otherwise loads a scalar
 module. Both binaries use the same Rust tokenizer, greedy sampler,
 ordered products and streamed UTF-8 output. The browser chooses CPU
 placement. No WebGPU, SharedArrayBuffer, multithreading or native CLI
-is required. The [mobile and GPU scenarios](../features/roadmap.feature)
+is required. An explicit [WebGPU option](WEBGPU_GENERATION.md) loads a separate
+binary for a device-resident decoder. The [mobile and GPU scenarios](../features/roadmap.feature)
 are still open.
 
 [Chrome on a physical OnePlus](../icm/runs/s4-mobile-generation/03-validation.md)
 reproduced the 128-token native capture. The single-worker result varied
 over repeated requests. The comparison includes setup and scheduling
 differences from the four-thread native engine.
+
+## Open a single HTML file
+
+Download the `TacosGPU-standalone` artifact from the `wasm-check` job in
+Core correctness. Extract `TacosGPU.html` and open it directly in a desktop
+browser. Select or drop the [pinned Bonsai GGUF](MODEL.md), choose the
+token count and press **Générer**. The browser reads the file locally.
+No server, Python installation or internet connection is needed to run it.
+
+The page explicitly requests [WebGPU](WEBGPU_GENERATION.md) and displays
+the selected backend. A rejected budget or unavailable device can select
+WASM. Cancelling an active request closes the worker. The next generation
+loads a new worker from the same page. Its GPU budget covers explicit
+device buffers only. No weights or user prompts are included in the build.
+
+### Build the offline page
+
+From the repository root with the usual WASM target, Node and npm installed:
+
+```sh
+scripts/build_web.sh
+npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund
+npm run build --prefix web/standalone
+npm test --prefix web/standalone
+```
+
+The [packager](../web/standalone/build.mjs) uses esbuild only at build time.
+It writes `artifacts/TacosGPU.html` and keeps the hosted files in
+`artifacts/web`. The [Node checks](../web/tests/standalone.mjs) verify
+the embedded modules, shaders and offline policy. For local browser checks
+with Playwright, point `TACOSGPU_BONSAI_GGUF` at the pinned file and `CHROME`
+at the browser executable, then run `node web/tests/standalone-browser.mjs`.
+The [desktop record](../icm/runs/s5-standalone-html/03-validation.md) covers
+the optional hardware settings and tested configurations.
 
 ## Build and use
 
@@ -25,7 +60,7 @@ node scripts/web_size.mjs
 ```
 
 Serve the contents of `artifacts/web` from the same origin as the
-application. Keep both WASM files next to `worker.mjs`. Set the
+application. Keep the CPU WASM files next to `worker.mjs`. Set the
 JavaScript MIME type for `.mjs`. The module needs permission to
 load a same-origin worker and to compile WebAssembly.
 Select the [pinned Bonsai GGUF](MODEL.md) from a local file input.

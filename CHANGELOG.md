@@ -8,6 +8,26 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-011 · Standalone browser page
+
+- The [offline package](docs/WEB.md#open-a-single-html-file) embeds the
+  browser worker, three WASM variants and two shaders. The GGUF stays
+  separate. The CI job checks the package and uploads only the HTML.
+- [Desktop checks](icm/runs/s5-standalone-html/03-validation.md) on Chrome
+  reproduced 128 native IDs on NVIDIA and Intel and restarted on CPU
+  after abort. [Next](icm/runs/s5-standalone-html/04-delivery.md), check
+  mobile compatibility and longer prompts. The release gate stays open.
+
+## 2026-12-27 — TG-011 · Resident desktop decoder
+
+- [GPU generation](docs/WEBGPU_GENERATION.md) keeps activations, the F32
+  KV cache and greedy selection on the device. Readbacks fell from 28,156
+  to 17 for the reference 15 + 128 case. GPU selection remains explicit.
+- [Paired checks](icm/runs/s5-resident-decode/03-validation.md) reproduced
+  128 IDs on both PC adapters. Intel time to first token still trails
+  BitGPU. [Handoff](icm/runs/s5-resident-decode/04-delivery.md) leaves
+  mobile validation open.
+
 ## 2026-12-27 — TG-011 · Bounded WebGPU projection
 
 - [#42](https://github.com/jeremienunez/tacosGPU/pull/42) reached main at

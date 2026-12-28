@@ -72,6 +72,21 @@ pub extern "C" fn seal() -> u32 {
     })
 }
 
+#[cfg(feature = "webgpu")]
+#[no_mangle]
+pub extern "C" fn serve() -> u32 {
+    WORKER.with(|w| {
+        let mut w = w.borrow_mut();
+        let Worker { model, input, .. } = &mut *w;
+        let Some(model) = model else { return Failure::InvalidModel as u32 };
+        match super::device::serve(model, input, emit) {
+            Ok(()) => 0,
+            Err(error) => error as u32,
+        }
+    })
+}
+
+#[cfg(not(feature = "webgpu"))]
 #[no_mangle]
 pub extern "C" fn prompt_buffer(bytes: usize) -> usize {
     WORKER.with(|w| {
@@ -83,6 +98,7 @@ pub extern "C" fn prompt_buffer(bytes: usize) -> usize {
     })
 }
 
+#[cfg(not(feature = "webgpu"))]
 #[no_mangle]
 pub extern "C" fn generate(bytes: usize, limit: usize) -> u32 {
     WORKER.with(|w| {

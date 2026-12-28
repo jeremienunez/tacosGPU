@@ -1,23 +1,22 @@
 use super::{check_request, row, Bonsai, Failure, Stop, CONTEXT};
-use tacosgpu_core::{
-    Error, GenerationStep, Gguf, GgufLimits, Greedy, Markers, ModelWeights, Projection,
-    ProjectionKind, Q1Matrix, TextOut, Tokenizer,
-};
+use tacosgpu_core::{Gguf, GgufLimits, Markers, ModelWeights, Tokenizer};
 
-struct Cpu;
-
-impl<'a> Projection<'a> for Cpu {
-    fn project(
-        &mut self,
-        _: ProjectionKind,
-        matrix: Q1Matrix<'a>,
-        input: &[f32],
-        output: &mut [f32],
-    ) -> Result<(), Error> {
-        if cfg!(all(target_arch = "wasm32", target_feature = "simd128")) {
-            matrix.gemv_f32_panel4(input, output)
-        } else {
-            matrix.gemv_f32(input, output)
+mod cpu {
+    use tacosgpu_core::{Error, Projection, ProjectionKind, Q1Matrix};
+    pub(super) struct Engine;
+    impl<'a> Projection<'a> for Engine {
+        fn project(
+            &mut self,
+            _: ProjectionKind,
+            matrix: Q1Matrix<'a>,
+            input: &[f32],
+            output: &mut [f32],
+        ) -> Result<(), Error> {
+            if cfg!(all(target_arch = "wasm32", target_feature = "simd128")) {
+                matrix.gemv_f32_panel4(input, output)
+            } else {
+                matrix.gemv_f32(input, output)
+            }
         }
     }
 }
@@ -29,7 +28,7 @@ impl Bonsai {
         &self,
         text: &str,
         limit: usize,
-        mut emit: impl FnMut(Option<u32>, &str),
+        emit: impl FnMut(Option<u32>, &str),
     ) -> Result<Stop, Failure> {
         use Failure::*;
         super::check_input(text.len(), limit)?;
@@ -52,6 +51,9 @@ impl Bonsai {
         check_request(text.len(), prompt, limit)?;
 
         let weights = ModelWeights::read(&gguf).map_err(|_| InvalidModel)?;
+        use self::cpu::Engine;
+        use tacosgpu_core::{GenerationStep, Greedy, TextOut};
+        let mut emit = emit;
         let config = weights.configuration();
         let mut cache = row(config.cache_len(CONTEXT).map_err(|_| InvalidModel)?)?;
         let mut state = row(config.shape().embedding)?;
@@ -65,7 +67,7 @@ impl Bonsai {
             tokenizer.end_token(),
             limit,
             (&mut cache, &mut state, &mut work),
-            &mut Cpu,
+            &mut Engine,
         )
         .map_err(|_| GenerationFailed)?;
 
@@ -76,7 +78,7 @@ impl Bonsai {
         let mut output = TextOut::new();
         let stop = loop {
             let step = session
-                .step_with(&mut work, &mut scores, &mut Cpu)
+                .step_with(&mut work, &mut scores, &mut Engine)
                 .map_err(|_| GenerationFailed)?;
             match step {
                 GenerationStep::Token(id) => {

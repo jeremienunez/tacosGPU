@@ -13,10 +13,15 @@ function checkSignal(signal) {
   if (signal?.aborted) throw new BonsaiError("Cancelled");
 }
 
-export async function loadBonsai(file, { backend = "auto", signal } = {}) {
+export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, precision = "int8", signal } = {}) {
   checkSignal(signal);
   if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
-  if (backend !== "auto" && backend !== "scalar") throw new BonsaiError("BackendUnavailable");
+  if (backend === "webgpu") {
+    if (!["int8","f32"].includes(precision)) throw new BonsaiError("InvalidPrecision");
+    if (!Number.isInteger(gpuBudgetBytes) || gpuBudgetBytes < 1 || gpuBudgetBytes > 0xffffffff) {
+      throw new BonsaiError("InvalidBudget");
+    }
+  } else if (backend !== "auto" && backend !== "scalar") throw new BonsaiError("BackendUnavailable");
   let worker;
   try {
     worker = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
@@ -50,7 +55,7 @@ export async function loadBonsai(file, { backend = "auto", signal } = {}) {
     if (closed || !pending) return;
     switch (data.type) {
       case "ready":
-        finish(data.backend);
+        finish(data);
         break;
       case "prefill":
         try {
@@ -69,7 +74,8 @@ export async function loadBonsai(file, { backend = "auto", signal } = {}) {
         }
         break;
       case "done":
-        finish({ text: pending.text + data.tail, tokens: pending.count, stop: data.stop });
+        finish({ text: pending.text + data.tail, tokens: pending.count, stop: data.stop,
+          ...(data.gpu && { gpu: data.gpu }) });
         break;
       case "error":
         if (data.code === "InvalidPrompt") finish(null, data.code);
@@ -92,9 +98,10 @@ export async function loadBonsai(file, { backend = "auto", signal } = {}) {
     });
   }
 
-  const selected = await send({ type: "load", file, backend }, signal);
+  const selected = await send({ type: "load", file, backend, gpuBudgetBytes, precision }, signal);
   return {
-    backend: selected,
+    backend: selected.backend,
+    ...(selected.fallback && { fallback: selected.fallback }),
     async generate(text, { maxNewTokens = 128, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");

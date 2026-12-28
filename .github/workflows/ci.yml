@@ -125,6 +125,14 @@ jobs:
       - run: node web/tests/module.mjs
       - run: node scripts/web_size.mjs
       - run: web/tests/limits.sh
+      - run: npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund
+      - run: npm run build --prefix web/standalone
+      - run: npm test --prefix web/standalone
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TacosGPU-standalone
+          path: artifacts/TacosGPU.html
+          if-no-files-found: error
   wasm-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -142,7 +150,7 @@ jobs:
       - run: >-
           RUSTFLAGS="-C target-feature=+simd128"
           cargo test --release --locked --offline -p tacosgpu-core --target wasm32-wasip1 --test q1_panel
-      - run: cargo test --locked --offline -p tacosgpu-web --target wasm32-wasip1 --test worker
+      - run: cargo test --locked --offline -p tacosgpu-web --target wasm32-wasip1 --test worker --test resident
       # The cut of a text into pieces, measured with each table under Node.
       - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --target wasm32-wasip1
       - run: >-

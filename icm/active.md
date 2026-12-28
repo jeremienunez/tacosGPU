@@ -1,6 +1,13 @@
 # Active work item
 
-run_id: s5-webgpu-projection
+run_id: s5-standalone-html
+
+- TG-011 · [Standalone HTML](runs/s5-standalone-html/04-delivery.md) for the resident decoder.
+
+- TG-011 · [Resident decoder](runs/s5-resident-decode/04-delivery.md) on the generation branch.
+
+- TG-011 · [Greedy Bonsai with WebGPU projections](runs/s5-webgpu-generation/04-delivery.md)
+  on `feature/tg-011-webgpu-generation` from `72349a5`.
 
 - TG-011 · [Bounded Q1_0 WebGPU projection](runs/s5-webgpu-projection/04-delivery.md)
   on `feature/tg-011-webgpu` from the [#42 merge](https://github.com/jeremienunez/tacosGPU/pull/42)

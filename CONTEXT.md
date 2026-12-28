@@ -31,6 +31,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Offline command, streaming and process errors | [CLI guide](docs/CLI.md), [scenarios](features/cli.feature), [entry point](crates/tacosgpu-cli/src/main.rs), [command tests](crates/tacosgpu-cli/tests/command.rs), [model tests](crates/tacosgpu-cli/tests/pinned.rs) |
 | Pinned generation, JSON/CSV, memory limits and A01 | [Protocol](docs/BENCHMARK.md), [driver](scripts/benchmark_generation.py), [worker](crates/tacosgpu-bench/src/bin/generation/main.rs), [replay](crates/tacosgpu-bench/examples/verify_choices.rs), [scenarios](features/benchmark.feature), [tests](crates/tacosgpu-bench/tests/generation.rs) |
 | TG-011 bounded WebGPU projection, WGSL and device loss | [Guide](docs/WEBGPU.md), [Rust planner](crates/tacosgpu-gpu/src/lib.rs), [bridge](web/gpu/index.mjs), [kernel](web/gpu/q1.wgsl), [browser test](web/gpu/tests/browser.mjs) |
+| TG-011 greedy generation with WebGPU projections | [Guide](docs/WEBGPU_GENERATION.md), [resident plan](crates/tacosgpu-web/src/resident.rs), [JSPI import](crates/tacosgpu-web/src/device.rs), [worker dispatch](web/gpu/generation.mjs), [test](web/gpu/tests/generation.mjs) |
 | Native ARM64 defaults, helper lifetimes and fallback | [Selection](docs/NATIVE.md), [request engine](crates/tacosgpu-cli/src/engine/mod.rs), [core interface](crates/tacosgpu-core/src/block/projection.rs), [pinned score check](crates/tacosgpu-cli/src/engine/pinned.rs) |
 | Lab comparison of helpers within one Android generation | [Adapter](research/oneplus/reuse/README.md), [driver](research/oneplus/reuse-run/README.md), [matched trials](icm/runs/s3-thread-reuse/03-validation.md) |
 | Experimental four-row projections on ARM | [Method](docs/PANELS.md), [kernel](crates/tacosgpu-core/src/q1_panel.rs), [tests](crates/tacosgpu-core/tests/q1_panel.rs), [measurements](icm/runs/s3-arm-panels/03-validation.md) |
@@ -38,6 +39,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
+| Offline desktop HTML | [Usage](docs/WEB.md#open-a-single-html-file), [builder](web/standalone/build.mjs), [page](web/standalone/page.mjs), [browser checks](web/tests/standalone-browser.mjs) |
 | Single-worker WASM preparation and local GGUF import | [Browser guide](docs/WEB.md), [Rust backend](crates/tacosgpu-web/src/lib.rs), [typed API](web/index.d.mts), [worker](web/worker.mjs), [browser test](web/tests/browser.mjs) |
 | Future model, backend and platform behavior | [roadmap.feature](features/roadmap.feature), [PO](docs/PO.md) |
 

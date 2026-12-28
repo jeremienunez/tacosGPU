@@ -1,0 +1,19 @@
+//! Exact device buffer plan for the pinned 512-position decoder.
+use super::CONTEXT;
+pub const LAYERS: usize = 28;
+pub const VOCAB: usize = 151_669;
+pub const BATCH: usize = 8;
+pub const GAINS: usize = LAYERS * (2048 * 2 + 128 * 2) + 2048;
+pub const TURNS: usize = CONTEXT * 128;
+pub const KV_BYTES: u32 = (LAYERS * CONTEXT * 1024 * 2 * 4) as u32;
+pub const ARENA_BYTES: u32 = 786_432;
+pub const HEAD_BYTES: u32 = VOCAB as u32 * 288;
+pub const WEIGHT_BYTES: u32 = LAYERS as u32 * (2 * 2048 + 2 * 1024 + 3 * 6144) * 288 + HEAD_BYTES;
+/// Two independent batches can be in flight.
+pub const GPU_BYTES: u32 =
+    WEIGHT_BYTES + KV_BYTES + ARENA_BYTES + (GAINS + TURNS + 2 * (BATCH + 1)) as u32 * 4;
+
+/// Each layer binds a 4 MiB slice of the cache. Use a 2D dispatch for the head.
+pub fn fits(binding: u32, groups: u32, budget: u32) -> bool {
+    binding >= HEAD_BYTES && groups >= 512 && budget >= GPU_BYTES
+}
