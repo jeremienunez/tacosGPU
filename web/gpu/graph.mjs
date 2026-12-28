@@ -31,7 +31,9 @@ export async function graph(device, code, integer) {
         compute.entryPoint = "product";
         compute.constants = { ROWS, WIDTH, MODE, INTEGER: integer, LANES };
         const count = Math.ceil((ROWS * LANES) / 128);
-        shapes[name] = [Math.min(count, 256), Math.ceil(count / 256)];
+        // The planner admits 512 groups per axis. In particular Xe-LPG
+        // needs exactly 384 groups for gate/up, with no padded row pairs.
+        shapes[name] = count <= 512 ? [count, 1] : [256, Math.ceil(count / 256)];
       }
       ops[name] = await device.createComputePipelineAsync({ layout: pipelines, compute });
     }),
