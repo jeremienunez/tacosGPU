@@ -8,6 +8,12 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Intel calibration review base
+
+- [#53](https://github.com/jeremienunez/tacosGPU/pull/53) merged at
+  `28586c9`. The [Intel measurements](icm/runs/s6-calibration-impact/04-delivery.md)
+  target that base. New device comparisons stay separate from this review.
+
 ## 2026-12-28 — TG-012 · First response including model load
 
 - [Startup measurements](icm/runs/s6-calibration-impact/03-validation.md#supplementary-startup-control-at-5ac04d5)
