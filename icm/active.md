@@ -1,6 +1,8 @@
 # Active work item
 
-run_id: s5-resident-decode
+run_id: s5-standalone-html
+
+- TG-011 · [Standalone HTML](runs/s5-standalone-html/01-scope.md) for the resident decoder.
 
 - TG-011 · [Resident decoder](runs/s5-resident-decode/04-delivery.md) on the generation branch.
 
