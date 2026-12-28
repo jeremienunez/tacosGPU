@@ -1,4 +1,5 @@
 // Optional desktop A/B benchmark. See docs/WEBGPU_GENERATION.md.
+import { workload } from "./workload.mjs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -47,15 +48,7 @@ const bench = http.createServer((req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.end(read(assets[req.url]));
 });
-const data = fileURLToPath(new URL("../../../fixtures/bonsai-1.7b/", import.meta.url));
-const prompt = JSON.parse(read(data + "prompts.json")).prompts.find((p) => p.name === "even-numbers").text;
-const input = read(data + "reference_outputs.tsv", "utf8")
-  .split("\n")
-  .find((x) => x.startsWith("tokens\teven-numbers\t"))
-  .split("\t")[4]
-  .split(" ")
-  .map(Number);
-const digest = "d6f46f8f28b04ec1a2182411c6926b472549b3971d2224483e340c8532a3b8b4";
+const { prompt, input, digest, suffix } = workload(process.env.INPUT_TOKENS);
 const info = { vendor, revision, precision, input, timestamp: new Date().toISOString(), hashes: {}, samples: [] };
 for (const [id, file] of Object.entries(assets))
   info.hashes[id] = createHash("sha256").update(read(file)).digest("hex");
@@ -157,7 +150,7 @@ const main = async () => {
         };
         info.samples.push(r);
         save(
-          path.resolve(process.argv[3] ?? "artifacts", vendor + "-" + precision + "-comparison.json"),
+          path.resolve(process.argv[3] ?? "artifacts", vendor + "-" + precision + suffix + "-comparison.json"),
           JSON.stringify(info, null, 2) + "\n",
         );
         console.log(r.run, r.engine, r.phase, r.decode_tps.toFixed(2), r.ttft_ms.toFixed(2),
@@ -167,7 +160,7 @@ const main = async () => {
         assert.equal(times.length, 128);
         assert.ok(r.decode_tps > 0 && Number.isFinite(r.decode_tps));
         if (engine === "TacosGPU") {
-          assert.equal(v.promptTokens, 15);
+          assert.equal(v.promptTokens, input.length);
           assert.equal(v.result.tokens, 128);
           assert.equal(v.result.gpu.precision, precision);
           assert.equal(v.result.gpu.readbacks, 17);

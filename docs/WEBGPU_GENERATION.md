@@ -133,3 +133,34 @@ Use `VENDOR=intel` for Intel and `PRECISION=f32` for the floating path.
 `FLAGS` is an optional JSON array of Chrome flags for this benchmark.
 See the [desktop comparison](../icm/runs/s5-resident-decode/03-validation.md)
 for exact hardware, measurement boundaries and limitations.
+
+### Longer paired input
+
+The default comparison uses the 15-token fixture. Select the second
+[fixed workload](../web/gpu/tests/workload.mjs) with `INPUT_TOKENS=128`.
+The two cases write separate files. Both allow 128 new tokens and
+validate the whole continuation against the native reference.
+
+```sh
+INPUT_TOKENS=128 VENDOR=nvidia PRECISION=int8 \
+  node web/gpu/tests/comparison.mjs artifacts/web artifacts
+```
+
+The long case extends the sequence of even numbers through 66 with
+a final comma and space. For this particular pinned input, each digit
+is one token. The check uses the tokenizer's IDs for commas and spaces
+too. To reproduce the native output hash with Bash and the release CLI
+from the repository root, stop if the CLI fails or the trace is short.
+
+```sh
+set -eo pipefail
+mkdir -p artifacts
+node --input-type=module -e '
+  import { workload } from "./web/gpu/tests/workload.mjs"
+  process.stdout.write(workload("128").prompt)
+' | target/release/tacosgpu --model "$TACOSGPU_BONSAI_GGUF" \
+      --context 512 --max-new-tokens 128 --trace-ids >/dev/null 2>artifacts/trace.txt
+test "$(tail -1 artifacts/trace.txt)" = "stop Limit"
+test "$(grep -c '^token ' artifacts/trace.txt)" = 128
+awk '/^token / { printf "%s%s", sep, $2; sep=" " }' artifacts/trace.txt | sha256sum
+```

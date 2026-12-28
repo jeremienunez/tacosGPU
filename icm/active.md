@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s4-web-benchmark
+run_id: s6-long-input
+
+- TG-012 · [Longer paired input](runs/s6-long-input/01-scope.md)
+  on `feature/tg-012-web-benchmark` after `be119b6`.
 
 - TG-012 · [Local web benchmark](runs/s4-web-benchmark/04-delivery.md)
   on `feature/tg-012-web-benchmark` from `3a8ac98`.

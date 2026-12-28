@@ -131,3 +131,23 @@ test("failed and truncated tile reads never return partial output", async () => 
   await rejects("ReadFailed", { weights: new Broken([table()]) });
   await rejects("InvalidPayload", { weights: new Short([table()]) });
 });
+
+test("comparison preserves the short replay and selects only verified public input lengths", async () => {
+  const { workload } = await import("./workload.mjs");
+  const { createHash } = await import("node:crypto");
+  const short = workload();
+  assert.equal(short.input.length, 15);
+  assert.equal(short.suffix, "");
+  assert.equal(short.digest, "d6f46f8f28b04ec1a2182411c6926b472549b3971d2224483e340c8532a3b8b4");
+  assert.deepEqual(workload("15"), short);
+  const long = workload("128");
+  assert.equal(long.input.length, 128);
+  assert.ok(long.prompt.startsWith(short.prompt));
+  assert.ok(long.prompt.endsWith("66, "));
+  assert.notEqual(long.suffix, short.suffix);
+  const hash = value => createHash("sha256").update(value).digest("hex");
+  assert.equal(hash(long.prompt), "dd31a6370153809dd372b576bd7eefebe0b7ab0bf8c9ffb589cc4f9b96855405");
+  assert.equal(hash(long.input.join(" ")), "7f4f92712037f2dc7d3ed5e3db0cfbf2143ac8031bfde9f345e2009d4e8e3400");
+  assert.match(long.digest, /^[0-9a-f]{64}$/);
+  for (const bad of ["", "16", "128 ", "512", "128.0"]) assert.throws(() => workload(bad), /INPUT_TOKENS/);
+});
