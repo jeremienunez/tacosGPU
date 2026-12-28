@@ -9,7 +9,9 @@ import { compare, decodeRow } from "../profile/scores.mjs";
 import { withScores } from "../profile/readback.mjs";
 
 const assets = new Map();
-const paths = ["control","adaptive"];
+const tuning = process.env.SHARE_KV === "calibrate";
+const candidate = tuning ? "tuned" : "adaptive";
+const paths = ["control",candidate];
 for (const name of paths) {
   for (const file of ["index.mjs","worker.mjs","webgpu.wasm","gpu/device.mjs","gpu/generation.mjs",
     "gpu/graph.mjs","gpu/tables.mjs","gpu/state.wgsl","gpu/products.wgsl"]) {
@@ -21,12 +23,15 @@ for (const name of paths) {
 const cases = [
   [384,128], [384,96], [384,97], [384,98], [384,99], [384,104],
   // The eight predictions following the first one include 479..486.
-  [478,9], [482,1], [511,1], [128,128],
+  [478,9], [482,1],
+  ...(tuning ? [[494,9],[502,9]] : []),
+  [511,1], [128,128],
 ];
 const report = await withGpu(assets, async (page,info) => {
   const eligible = info.vendor==="intel" && info.architecture==="xe-lpg";
   const controls = new Map();
   const checks = [];
+  let decision;
   await page.setInputFiles("input",process.env.TACOSGPU_BONSAI_GGUF);
   for (const path of paths) {
     const backend = await page.evaluate(async path => {
@@ -63,10 +68,20 @@ const report = await withGpu(assets, async (page,info) => {
       if (quota===128) {
         assert.equal(createHash("sha256").update(result.ids.join(" ")).digest("hex"),fixture.digest);
       }
-      const paired = path==="adaptive" && eligible ? Math.min(quota,Math.max(0,n+quota-481)) : 0;
+      if (tuning && path===candidate) {
+        assert.equal(result.gpu.attentionMode,"calibrated");
+        decision ??= result.gpu.calibration;
+        assert.deepEqual(result.gpu.calibration,decision);
+      }
+      const threshold = path==="control" ? null : tuning ? decision.threshold : eligible ? 481 : null;
+      const stepsFrom = first => first==null ? 0 : Math.min(quota,Math.max(0,n+quota-first));
+      const paired = stepsFrom(threshold);
       const calls = await worker.evaluate(()=>self.sharedCalls);
-      assert.equal(calls,28*paired);
-      if (path==="adaptive") assert.equal(result.gpu.sharedSteps,paired);
+      // The observed 8 × 16 grid counts only the last stripe. The
+      // threshold may also activate paired groups in earlier stripes.
+      const lastStripe = threshold==null ? 0 : stepsFrom(Math.max(481,threshold));
+      assert.equal(calls,28*lastStripe);
+      if (path===candidate) assert.equal(result.gpu.sharedSteps,paired);
       const bytes = Buffer.from(await worker.evaluate(n=>self.scoresForTest(n),n),"base64");
       if (fixture) assert.deepEqual(fixture.input.map((_,i)=>bytes.readUInt32LE(i*4)),fixture.input);
       const raw = bytes.subarray(n*4);
@@ -86,7 +101,7 @@ const report = await withGpu(assets, async (page,info) => {
     await closed;
     await page.context().setOffline(false);
   }
-  return {info,checks};
+  return {info,checks,decision};
 });
-writeFileSync("artifacts/switch-"+report.info.vendor+".json",JSON.stringify(report,null,2)+"\n");
-console.log(report.info.vendor,report.checks.length,"full rows matched including a mid-batch switch and restart");
+writeFileSync("artifacts/"+(tuning?"calibration":"switch")+"-"+report.info.vendor+".json",JSON.stringify(report,null,2)+"\n");
+console.log(report.info.vendor,report.checks.length,"full rows matched across boundary cases and restart");
