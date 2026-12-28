@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { withGpu } from "./browser.mjs";
 import { compare, decodeRow, records, vocabulary } from "./scores.mjs";
-import { specialize } from "../prompt.mjs";
+import { withScores } from "./readback.mjs";
 
 const fixture = file => readFileSync(new URL("../../../fixtures/bonsai-1.7b/"+file,import.meta.url),"utf8");
 const {prompts} = JSON.parse(fixture("prompts.json"));
@@ -16,25 +16,6 @@ const oracle=records(readFileSync(process.argv[2] ?? "artifacts/reference.bin"),
 assert.equal(cases.length,13);
 assert.deepEqual([...oracle.keys()],cases.map(p=>p.name));
 assert.ok(process.env.TACOSGPU_BONSAI_GGUF,"set TACOSGPU_BONSAI_GGUF");
-
-// State.packed aligns to 16 bytes. Only one request with quota 1 can
-// precede this hook. The worker is idle until the row is checked.
-function snapshot(count, device, state) {
-  const packed=Math.ceil((2+512+2048+6144+4096)/4)*4;
-  const logits=packed+48*40+12288;
-  const bytes=151669*4;
-  const copy=device.createBuffer({size:count*4+bytes,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
-  const enc=device.createCommandEncoder();
-  enc.copyBufferToBuffer(state,8,copy,0,count*4);
-  enc.copyBufferToBuffer(state,logits*4,copy,count*4,bytes);
-  device.queue.submit([enc.finish()]);
-  return copy.mapAsync(GPUMapMode.READ).then(()=>{
-    const data=new Uint8Array(copy.getMappedRange());
-    let binary="";
-    for (let i=0;i<data.length;i+=8192) binary+=String.fromCharCode(...data.subarray(i,i+8192));
-    return btoa(binary);
-  }).finally(()=>copy.destroy());
-}
 
 const paths=["f32","original","scratch","recycle","shared","fusion","combined"];
 const assets=new Map();
@@ -52,11 +33,7 @@ for (const name of paths) {
   for (const file of ["index.mjs","worker.mjs","webgpu.wasm","gpu/device.mjs","gpu/generation.mjs",
     "gpu/graph.mjs","gpu/tables.mjs","gpu/state.wgsl","gpu/products.wgsl"]) {
     let source=readFileSync("artifacts/"+folder+"/"+file);
-    if (file==="gpu/generation.mjs") {
-      const anchor="const { state, readers } = memory;";
-      source=specialize(source.toString(),anchor,anchor+
-        "\nself.scoresForTest = count => ("+snapshot.toString()+")(count,device,state);");
-    }
+    if (file==="gpu/generation.mjs") source=withScores(source);
     assets.set("/"+name+"/"+file,source);
   }
 }
