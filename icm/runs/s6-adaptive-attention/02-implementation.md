@@ -25,3 +25,20 @@ timings, setup, budget and offline behavior.
 
 Run the [stage baseline](../../03_validation/CONTEXT.md), the lab
 tests and the existing device checks with the adaptive bundle.
+
+## Additional control for placement
+
+A first desktop pass showed different rates even when both builds used
+the original attention throughout a short request. To check for effects
+from multiple workers, [same-worker.mjs](../../../research/prefill/profile/same-worker.mjs)
+adds a test-only strategy override to the served graph in memory. All
+three policies reuse a single model, pipelines and KV allocation. Set the
+policy from Playwright before timing each independent request. Repeat
+three fresh Intel sessions at 384 input tokens. This control does not
+replace the measurements of unmodified builds or their setup times.
+
+[selection.mjs](../../../research/prefill/profile/selection.mjs) validates
+the independent-worker rotation before reporting per-session medians
+and paired ratios. The [boundary replay](../../../research/prefill/tests/switch.mjs)
+uses a test-only buffer copy after generation to compare full final
+score rows and counts actual dispatches across the switch.

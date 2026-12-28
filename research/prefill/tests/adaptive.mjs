@@ -6,6 +6,9 @@ import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
+import { sessionStats, aggregate } from "../profile/selection.mjs";
+import { workload } from "../../../web/gpu/tests/workload.mjs";
+
 function build(t, flags={}) {
   const dir=mkdtempSync(join(tmpdir(),"adaptive-"));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
@@ -120,4 +123,41 @@ test("optional pipeline failure falls back to original attention on GPU", async 
   assert.deepEqual(step(plan,stats,511),[16,16,1,false]);
   assert.equal(stats.attentionMode,"unavailable");
   assert.equal(stats.sharedSteps,0);
+});
+
+function rotation(session, factor=1) {
+  const names=["control","shared","adaptive"];
+  return Array.from({length:27},(_,i)=>{
+    const round=Math.floor(i/3)+1;
+    const load=(round-1+i%3)%3;
+    const name=names[(load+session-1)%3];
+    return {name,round,session,order:i%3+1,load_order:load+1,phase:round===1?"first":round<5?"warmup":"measured",
+      vendor:"intel",architecture:"xe-lpg",chrome:"test",input_tokens:384,output_sha:workload("384").digest,
+      dispatches:55472,load_ms:1000+load,extra_pipeline_ms:name==="adaptive"?3:0,
+      shared_steps:name==="adaptive"?31:name==="shared"?128:0,ttft_ms:100,
+      elapsed_ms:round<5?9000:name==="adaptive"?1000*factor:1000,decode_tps:100};
+  });
+}
+
+test("summary pairs each session, excludes warm-up and keeps regressions",()=>{
+  const results=[1,2,3].flatMap((i,k)=>sessionStats(rotation(i,[0.95,1.1,1.05][k]),"intel",384,i));
+  const result=aggregate(results).find(r=>r.name==="adaptive");
+  assert.equal(result.elapsed_ms,1050);
+  assert.equal(result.extra_pipeline_ms,3);
+  assert.equal(result.faster_sessions,1);
+  assert.ok(Math.abs(result.duration_pct-5)<1e-8);
+  assert.throws(()=>aggregate(results.slice(1)));
+  assert.throws(()=>aggregate([...results.slice(0,6),...results.slice(0,3)]));
+});
+
+test("incomplete coverage, mixed builds and wrong switch counts cannot produce a summary",()=>{
+  assert.throws(()=>sessionStats(rotation(1).slice(1),"intel",384,1));
+  for (const patch of [{order:3},{session:2},{output_sha:"other"},{input_tokens:128},{phase:"first"},
+    {shared_steps:32},{dispatches:0},{load_ms:7},{elapsed_ms:NaN},{ttft_ms:0},{chrome:"other"}]) {
+    const rows=rotation(1);
+    const r=rows.find(x=>x.name==="adaptive" && x.round===5);
+    assert.equal(r.order,2);
+    Object.assign(r,patch);
+    assert.throws(()=>sessionStats(rows,"intel",384,1));
+  }
 });
