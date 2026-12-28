@@ -1,0 +1,41 @@
+// Build an isolated test worker from scripts/build_web.sh output.
+// prompt.mjs adapts row operators, panels.wgsl shares projection loads,
+// stripes.wgsl splits KV attention, graph.mjs orders the two phases.
+import { readFileSync, writeFileSync, cpSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { bytes, slots, specialize, between, promptCode } from "./prompt.mjs";
+
+const dest = resolve(process.argv[2] || "artifacts/prefill");
+const source = resolve("artifacts/web");
+const span = Number(process.env.SPAN ?? 16);
+const split = process.env.SPLIT !== "0";
+if (![1, 4, 8, 16].includes(span) || span > slots) throw Error("Invalid shape");
+if (!["0", "1"].includes(process.env.SPLIT ?? "1")) throw Error("Invalid split");
+if (dest === source || dest.startsWith(source + "/")) throw Error("Use a separate lab directory");
+const lab = name => readFileSync(new URL(name, import.meta.url), "utf8");
+const gpu = name => readFileSync(join(source, "gpu", name), "utf8");
+const state = gpu("state.wgsl");
+const products = gpu("products.wgsl");
+const prompt = promptCode(state, products, lab("panels.wgsl"));
+const attention = between(state, "var<workgroup> scores", "var<workgroup> indices");
+const single = split ? specialize(state, attention, lab("stripes.wgsl")) : state;
+const options = { span, split, promptCode: prompt, decodeCode: single + "\n" + products };
+const graph = specialize(gpu("graph.mjs"), "export async function graph", "async function original") +
+  "\nconst { span, split, promptCode, decodeCode }=" + JSON.stringify(options) + ";\n" + lab("graph.mjs");
+let generation = specialize(gpu("generation.mjs"),
+  "for (let i = 0; i < count; i++) ops.record(pass, tables, !!reader, stats);",
+  `if (reader || !ops.span) {
+      for (let i = 0; i < count; i++) ops.record(pass, tables, !!reader, stats, input+start+i);
+    } else {
+      ops.record(pass, tables, false, stats, start+1, count);
+    }`);
+generation = specialize(generation,
+  "for (let pos = base; pos < end; pos += batch)\n              encode(Math.min(batch, end - pos), 0, 0, null);",
+  `const width = ops.span || batch;
+            for (let pos = base; pos < end; pos += width)
+              encode(Math.min(width, end - pos), 0, pos, null);`);
+generation = specialize(generation, "const memory = await checked",
+  "if (wasm.gpu_arena() < " + bytes + ") throw new GPUFailure('InsufficientMemory');\n  const memory = await checked");
+cpSync(source, dest, { recursive: true });
+writeFileSync(join(dest,"gpu","generation.mjs"),generation);
+writeFileSync(join(dest,"gpu","graph.mjs"),graph);
