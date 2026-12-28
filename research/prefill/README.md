@@ -25,6 +25,32 @@ Le [calibrage par appareil](CALIBRAGE.fr.md) compare les noyaux
 au chargement sur le GPU présent. Les essais incluent le OnePlus,
 la RTX et le GPU intégré Intel face à BitGPU.
 
+## Sélection expérimentale par famille WebGPU
+
+Le [test sur cinq entrées](ARCHITECTURE.fr.md) confirme le gain
+du partage sur Intel. L’essai Adreno n’a pas confirmé le gain
+précédent. Sur RTX, le profil de projection a changé le choix du
+45ᵉ token en français.
+
+Avec `SHARE_KV=architecture`, le [sélecteur](architecture.mjs) essaie le
+partage permanent sur les adaptateurs matériels déclarant exactement
+`intel` et `xe-lpg`, ou `qualcomm` et `adreno-8xx`. Ce dernier libellé
+recouvre plusieurs modèles possibles. Les résultats d’un OnePlus ne
+s’étendent donc pas à toute cette famille. Les RTX, les adaptateurs
+logiciels, les libellés inconnus ou incomplets et les échecs de
+compilation du noyau optionnel conservent le noyau d’origine.
+
+La décision reste fixe pour un graphe. Elle concerne les prédictions
+INT8 et laisse inchangés le préremplissage et le choix du nombre de
+voies. Le profil à quatre voies sur Android reste une option distincte.
+Depuis la racine du dépôt, après `scripts/build_web.sh`, exécuter les commandes suivantes.
+
+```sh
+SHARE_KV=architecture node research/prefill/build.mjs artifacts/architecture
+PREFILL_PROFILE=four SHARE_KV=architecture node research/prefill/build.mjs artifacts/phone-architecture
+node --test research/prefill/tests/architecture.mjs
+```
+
 ## Reproduire sur PC
 
 Utiliser le [modèle local vérifié](../../docs/MODEL.md), Rust, la cible

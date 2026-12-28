@@ -8,6 +8,25 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Review of the family policy
+
+- [#55](https://github.com/jeremienunez/tacosGPU/pull/55) merged into
+  `main` at `fad0d63`. The [family policy](icm/runs/s6-architecture-policy/04-delivery.md)
+  targets that base. RTX projection experiments are separate.
+
+## 2026-12-28 — TG-012 · Family-based attention on five prompts
+
+- [#55](https://github.com/jeremienunez/tacosGPU/pull/55) is open
+  with successful workflows. The [local architecture lab](research/prefill/ARCHITECTURE.fr.md)
+  at `520bf50` has an optional demo at `17d4227`.
+- [Validation](icm/runs/s6-architecture-policy/03-validation.md)
+  found 350 native matches in 371 requests. All mismatches involved
+  the same French prompt on RTX with either KV kernel. Four projection
+  lanes recovered 159/159 matches in a separate RTX campaign at a cost.
+- Intel consistently favored shared attention. Keep the experiment
+  optional. [Next](icm/runs/s6-architecture-policy/04-delivery.md),
+  measure the accuracy and cost of resolving close score decisions.
+
 ## 2026-12-28 — TG-012 · Review of the fixed sharing measurements
 
 - [The review](icm/runs/s6-permanent-kv/04-delivery.md) targets

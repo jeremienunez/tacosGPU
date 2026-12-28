@@ -78,7 +78,7 @@ assert.ok(["0","1"].includes(process.env.ADAPTIVE_DEMO ?? "0"), "Invalid ADAPTIV
 const adaptiveDemo = process.env.ADAPTIVE_DEMO === "1";
 let boundary = "";
 if (adaptiveDemo) {
-  assert.ok(worker.includes("attentionMode") && worker.includes("sharedSteps"), "build with SHARE_KV=auto");
+  assert.ok(worker.includes("attentionMode") && worker.includes("sharedSteps"), "build with SHARE_KV=auto, calibrate or architecture");
   const { workload } = await import("../gpu/tests/workload.mjs");
   boundary = workload("384").prompt;
 }
