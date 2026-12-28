@@ -14,7 +14,9 @@ was retargeted to `main` and merged at `ba44bf5`.
 [Device calibration #53](https://github.com/jeremienunez/tacosGPU/pull/53)
 opened against `main` at `4a6ceec`. Only handoff documentation
 changed between `523128b` and the review head. This experiment is
-separate from that review.
+separate from that review. The local timing branch incorporates
+the review head after the hardware trials. The driver, reporter
+and worker files match the tested revisions.
 
 Next compare full application startup with and without calibration and
 test earlier or unconditional sharing on held-out lengths within a

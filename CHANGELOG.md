@@ -19,6 +19,14 @@ Workspace version: `0.1.0` (development; no release asserted).
 - [Next](icm/runs/s6-calibration-impact/04-delivery.md), measure
   startup directly and vary input lengths with earlier sharing.
 
+## 2026-12-28 — TG-012 · Calibration review base
+
+- [#51](https://github.com/jeremienunez/tacosGPU/pull/51) merged at
+  `d27a32a`. [#52](https://github.com/jeremienunez/tacosGPU/pull/52)
+  was retargeted to `main` and merged at `ba44bf5` with the same tested
+  tree. [Calibration](icm/runs/s6-device-calibration/04-delivery.md)
+  is ready for its own review. Follow-up timing stays separate.
+
 ## 2026-12-28 — TG-012 · Per-device attention calibration
 
 - Opened [#51](https://github.com/jeremienunez/tacosGPU/pull/51)
