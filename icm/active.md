@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s6-permanent-kv
+run_id: s6-architecture-policy
+
+- TG-012 · [Architecture policy](runs/s6-architecture-policy/01-scope.md)
+  on `feature/tg-012-architecture-policy` from `acdb045`.
 
 - TG-012 · [Permanent KV comparison](runs/s6-permanent-kv/04-delivery.md)
   on `feature/tg-012-permanent-kv-comparison` from the Intel review
@@ -159,4 +162,4 @@ run_id: s6-permanent-kv
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: retest the small device deltas in a single worker on held-out lengths.
+Next action: test the opt-in architecture policy and paired controls on multiple prompts.
