@@ -23,7 +23,22 @@ export function reportAttention(options) {
   report.scheduled_steps = gpu.heads;
   report.extra_pipeline_ms = gpu.extraPipelineMs;
   const note = document.getElementById("note");
-  if (gpu.attentionMode === "adaptive") {
+  if (gpu.attentionMode === "calibrated") {
+    const {threshold, reason, elapsedMs, samples} = gpu.calibration;
+    report.shared_from = threshold;
+    report.calibration_reason = reason;
+    report.calibration_ms = elapsedMs;
+    report.probe_lengths = samples.length;
+    const reasons = {
+      original: "Le noyau d’origine est plus rapide sur les mesures décisives.",
+      inconclusive: "Écart incertain, noyau d’origine conservé.",
+      invalid: "Chronométrage invalide, noyau d’origine conservé.",
+      budget: "Temps de mesure écoulé, noyau d’origine conservé.",
+    };
+    const choice = threshold == null ? reasons[reason] : "Partage à partir de " + threshold + " positions visibles.";
+    note.textContent = "Calibrage local · " + Math.round(elapsedMs) + " ms au chargement. " +
+      choice + " Cache partagé sur " + gpu.sharedSteps + " / " + gpu.heads + " prédictions planifiées.";
+  } else if (gpu.attentionMode === "adaptive") {
     const ms = gpu.extraPipelineMs.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
     note.textContent = "Attention adaptative · Intel Xe-LPG. Cache partagé sur " +
       gpu.sharedSteps + " / " + gpu.heads + " prédictions planifiées. " +

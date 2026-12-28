@@ -607,6 +607,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   481-position switch lagged fixed sharing with one Intel worker on
   long input. Test earlier thresholds on held-out lengths, multi-step
   logits and a wider corpus before any default change.
+  [Per-device calibration](icm/runs/s6-device-calibration/03-validation.md)
+  matched the native traces on Adreno, Intel and RTX. Only two long
+  Intel sessions used shared steps. Compare within a resident worker
+  and account for setup before considering this option for the default.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).

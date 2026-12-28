@@ -14,7 +14,8 @@ function flag(name) {
   return value === "1";
 }
 
-const adaptive = process.env.SHARE_KV === "auto";
+const measured = process.env.SHARE_KV === "calibrate";
+const adaptive = measured || process.env.SHARE_KV === "auto";
 const shared = !adaptive && flag("SHARE_KV");
 const fused = flag("FUSE_PACK");
 const split = process.env.SPLIT !== "0";
@@ -49,6 +50,8 @@ if (profile === "four") {
   experiment = specialize(experiment,
     "const LANES = prompt ? (lanes === 4 ? 1 : 4) : lanes;", "const LANES = 4;");
 }
+const calibration = measured ? await import("./calibration.mjs") : null;
+if (measured) experiment = calibration.measuredGraph(experiment);
 const graph = specialize(gpu("graph.mjs"), "export async function graph", "async function original") +
   "\nconst { span, split, promptCode, decodeCode }=" + JSON.stringify(options) + ";\n" + experiment;
 let generation = specialize(gpu("generation.mjs"),
@@ -65,6 +68,8 @@ generation = specialize(generation,
               encode(Math.min(width, end - pos), 0, pos, null);`);
 generation = specialize(generation, "const memory = await checked",
   "if (wasm.gpu_arena() < " + bytes + ") throw new GPUFailure('InsufficientMemory');\n  const memory = await checked");
+if (measured) generation = calibration.measuredRuntime(generation);
 cpSync(source, dest, { recursive: true });
+if (measured) writeFileSync(join(dest,"gpu","tables.mjs"),calibration.measuredTables(gpu("tables.mjs")));
 writeFileSync(join(dest,"gpu","generation.mjs"),generation);
 writeFileSync(join(dest,"gpu","graph.mjs"),graph);

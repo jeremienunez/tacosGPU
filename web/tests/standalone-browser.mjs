@@ -141,21 +141,28 @@ try {
       const { workload } = await import("../gpu/tests/workload.mjs");
       const fixture = workload("384");
       const eligible = adapter.vendor === "intel" && adapter.architecture === "xe-lpg";
-      assert.equal(r.attention_mode, eligible ? "adaptive" : "original");
-      assert.equal(r.shared_steps, 0);
+      const tuned = process.env.SHARE_KV === "calibrate";
+      const nShared = (n,from) => from == null ? 0 : Math.min(128, Math.max(0,n+128-from));
+      assert.equal(r.attention_mode, tuned ? "calibrated" : eligible ? "adaptive" : "original");
+      assert.equal(r.shared_steps, tuned ? nShared(15,r.shared_from) : 0);
       assert.equal(r.scheduled_steps, 128);
       await worker.evaluate(() => { self.observed = []; });
       await page.click("#boundary");
       assert.equal(await page.inputValue("#prompt"), fixture.prompt);
       await run();
       const last = JSON.parse(await download("json"));
-      assert.equal(last.shared_steps, eligible ? 31 : 0);
+      if (tuned) {
+        assert.ok(last.calibration_ms > 0 && last.calibration_ms === r.calibration_ms);
+        assert.equal(last.shared_from,r.shared_from);
+        assert.ok(last.shared_from===null || ([497,505].includes(last.shared_from) || (last.shared_from%32===1 && last.shared_from<=481)));
+      }
+      assert.equal(last.shared_steps, tuned ? nShared(384,last.shared_from) : eligible ? 31 : 0);
       assert.equal(last.scheduled_steps, 128);
       assert.equal(last.extra_pipeline_ms, r.extra_pipeline_ms);
       assert.equal(last.context_used, 512);
       const full = await worker.evaluate(() => self.observed);
       assert.equal(createHash("sha256").update(full.join(" ")).digest("hex"),fixture.digest);
-      assert.ok((await text("note")).includes(eligible ? "31 / 128" : "noyau d’origine"));
+      assert.ok((await text("note")).includes(tuned ? "Calibrage local" : eligible ? "31 / 128" : "noyau d’origine"));
       console.log("Adaptive full-context replay", last.attention_mode, last.shared_steps);
     }
     const closed = worker.waitForEvent("close");
