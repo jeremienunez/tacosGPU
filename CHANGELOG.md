@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 / TG-013 · Mobile scaling backlog
+
+- Added [five open tasks](TODO.md#mobile-scaling-experiments) for
+  mobile 4B and 9B, a 27B stretch test, real dialogue, scored reasoning
+  and post-V1 MoE expert offloading.
+- [Checks](icm/runs/s6-scale-evaluation/03-validation.md) preserved
+  the weighted roadmap and existing BDD status. No inference claim.
+- [Next](icm/runs/s6-scale-evaluation/04-delivery.md), check 4B
+  compatibility and the mobile memory budget.
+
 ## 2026-12-28 — TG-012 · Ordered RTX projections
 
 - [#55](https://github.com/jeremienunez/tacosGPU/pull/55) merged at
