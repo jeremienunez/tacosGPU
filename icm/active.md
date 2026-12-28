@@ -2,7 +2,7 @@
 
 run_id: s6-adaptive-attention
 
-- TG-012 · [Adaptive attention](runs/s6-adaptive-attention/01-scope.md)
+- TG-012 · [Adaptive attention](runs/s6-adaptive-attention/04-delivery.md)
   on `feature/tg-012-adaptive-attention` from the local profiling tip
   `90ec084`.
 
@@ -144,4 +144,4 @@ run_id: s6-adaptive-attention
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: validate the opt-in switch at the 16th stripe against both fixed controls.
+Next action: compare fixed and earlier switch points in one Intel worker on held-out input lengths.

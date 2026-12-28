@@ -18,6 +18,9 @@ mesure séparément les barrières et le regroupement des têtes. Le même
 guide décrit la vérification des scores des entrées en texte brut et
 le test de génération à la limite du contexte.
 
+Le [sélecteur adaptatif](ADAPTIVE.fr.md) teste une bascule à la
+seizième bande sur Intel Xe-LPG. Le mode reste optionnel.
+
 ## Reproduire sur PC
 
 Utiliser le [modèle local vérifié](../../docs/MODEL.md), Rust, la cible

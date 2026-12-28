@@ -601,10 +601,12 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [three-device comparisons](icm/runs/s6-gpu-variants/03-validation.md)
   found no consistent incremental win. Keep both switches off.
   [Attention profiling and full output rows](icm/runs/s6-attention-profile/03-validation.md)
-  cover 13 plain prompts and 128 + 128 and 384 + 128 generation. The
-  Intel timing reversal near the limit needs repeated end-to-end trials
-  with fixed and adaptive dispatch. Check multi-step score divergence
-  and a broader corpus before any default change.
+  cover 13 plain prompts and 128 + 128 and 384 + 128 generation.
+  [Adaptive dispatch](icm/runs/s6-adaptive-attention/03-validation.md)
+  matched the original at the switch and on both native traces. The
+  481-position switch lagged fixed sharing with one Intel worker on
+  long input. Test earlier thresholds on held-out lengths, multi-step
+  logits and a wider corpus before any default change.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).

@@ -7,6 +7,20 @@ au passage de 15 à 16 bandes de 32 positions. Le profil de la RTX
 ne justifie pas la même décision. Le moteur standard et le laboratoire
 sans option conservent leurs réglages.
 
+## Résultats
+
+Les [405 requêtes](../../icm/runs/s6-adaptive-attention/03-validation.md)
+reproduisent les 128 identifiants natifs. Sur Intel à 384 tokens
+d’entrée, le mode adaptatif réduit la durée dans deux sessions sur
+trois avec des workers distincts. Avec un seul modèle résident, il
+réduit la durée dans les trois sessions, de 0,81 % en médiane. Le
+partage fixe gagne 4,23 % dans ce même contrôle. Aucune sélection
+automatique n’est activée par défaut.
+
+- [Trois workers résidents](profile/selection.csv) sur Intel et RTX.
+- [Un worker commun](profile/one-worker.csv) avec les trois stratégies
+  alternées sur Intel.
+
 ## Règle testée
 
 | Cas | Noyau employé |
