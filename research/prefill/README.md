@@ -53,6 +53,11 @@ node --test research/prefill/tests/architecture.mjs
 
 ## Ordre des projections sur RTX Blackwell
 
+Les [essais sur les cinq entrées](RTX.fr.md) reproduisent la trace
+native du récit français, y compris au-delà du token 45. La médiane
+de débit reste très proche du témoin sur les quatre sorties comparables.
+Le réglage est expérimental et désactivé par défaut.
+
 Le laboratoire peut essayer une [réduction ordonnée](fma.wgsl)
 sur le chemin INT8 de la [stratégie par architecture](ARCHITECTURE.fr.md).
 Ce réglage conserve seize voies par paire de lignes et sépare chaque
