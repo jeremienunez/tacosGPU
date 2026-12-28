@@ -22,8 +22,8 @@ test("the same worker function can independently select each stripe or keep the 
   assert.equal(result.reason, "original");
 });
 
-test("both ends of stripe 16 must win, and a loss interrupts earlier wins", async () => {
-  for (const [loss, expected] of [[481, null], [511, null], [449, 481], [129, 161]]) {
+test("a loss interrupts earlier wins and the last part of stripe 16 can still win", async () => {
+  for (const [loss, expected] of [[481, 497], [511, null], [449, 481], [129, 161]]) {
     const result = await embedded()(async (n, shared) => shared ? (n === loss ? 3 : 1) : 2);
     assert.equal(result.threshold, expected);
     assert.ok(result.samples.every(s => s.length >= Math.min(loss, 481)));
@@ -140,4 +140,15 @@ test("a rejected GPU batch propagates unchanged even when it overruns the budget
     }
     return 2;
   }), e => e === failure);
+});
+
+test("refine only a winning tail and do not bridge a failed or uncertain probe", async () => {
+  for (const [cut,threshold] of [[497,497],[505,505],[511,null]]) {
+    const result = await embedded()(async (n,shared) => shared ? (n>=cut ? 4 : 5) : 5);
+    assert.deepEqual(result.samples.map(s=>s.length),cut===511?[481,511,505]:[481,511,505,497]);
+    assert.equal(result.threshold,threshold);
+  }
+  const bad = await embedded()(async (n,shared)=>n===497?NaN:shared && n>481 ? 4 : 5);
+  assert.equal(bad.reason,"invalid");
+  assert.equal(bad.threshold,null);
 });

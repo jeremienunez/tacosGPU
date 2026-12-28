@@ -18,3 +18,11 @@ at `2a90035`. Address [S6, US-12](../../../docs/PO.md) while keeping
   short, allow cooling and stop at thermal warnings. Record missing
   hardware or incomplete comparisons honestly. No default, sustained
   performance, release or third-party publication of this lab.
+
+## Timing refinement
+
+The preliminary Intel runs favored shared reads at 511 but the
+beginning of that stripe was inconclusive. Before final comparisons,
+probe two more points inside that last stripe when the endpoints
+disagree. Keep the same conservative win criteria and 400 ms
+inter-batch deadline. Preserve screening results separately.

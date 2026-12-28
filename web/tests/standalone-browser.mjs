@@ -154,7 +154,7 @@ try {
       if (tuned) {
         assert.ok(last.calibration_ms > 0 && last.calibration_ms === r.calibration_ms);
         assert.equal(last.shared_from,r.shared_from);
-        assert.ok(last.shared_from===null || (last.shared_from%32===1 && last.shared_from<=481));
+        assert.ok(last.shared_from===null || ([497,505].includes(last.shared_from) || (last.shared_from%32===1 && last.shared_from<=481)));
       }
       assert.equal(last.shared_steps, tuned ? nShared(384,last.shared_from) : eligible ? 31 : 0);
       assert.equal(last.scheduled_steps, 128);

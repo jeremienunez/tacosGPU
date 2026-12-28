@@ -78,7 +78,18 @@ export async function calibrate(measure) {
   if (start === "invalid" || start === "budget") return fallback(start);
   const end = await probe(511);
   if (end !== "shared") return fallback(end);
-  if (start !== "shared") return fallback(start);
+  if (start !== "shared") {
+    // When only the end wins, split the partial stripe in half twice.
+    // Keep multi-ms batches for these two probes, away from clock noise.
+    const count = samples[1].repeats;
+    repeats = count;
+    const tail = await probe(505);
+    if (tail !== "shared") return fallback(tail);
+    repeats = count;
+    const middle = await probe(497);
+    if (middle === "invalid" || middle === "budget") return fallback(middle);
+    return { threshold: middle === "shared" ? 497 : 505, reason: "shared", samples };
+  }
   let threshold = 481;
   for (let length = 449; length >= 1; length -= 32) {
     const result = await probe(length);
