@@ -39,6 +39,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
+| TG-012 local browser measurements and JSON/CSV | [Guide](docs/WEB.md#local-performance-report), [clock math](web/standalone/measurements.mjs), [chart and export](web/standalone/report.mjs), [tests](web/tests/measurements.mjs) |
 | Offline desktop HTML | [Usage](docs/WEB.md#open-a-single-html-file), [builder](web/standalone/build.mjs), [page](web/standalone/page.mjs), [browser checks](web/tests/standalone-browser.mjs) |
 | Single-worker WASM preparation and local GGUF import | [Browser guide](docs/WEB.md), [Rust backend](crates/tacosgpu-web/src/lib.rs), [typed API](web/index.d.mts), [worker](web/worker.mjs), [browser test](web/tests/browser.mjs) |
 | Future model, backend and platform behavior | [roadmap.feature](features/roadmap.feature), [PO](docs/PO.md) |

@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Offline performance report
+
+- [#45](https://github.com/jeremienunez/tacosGPU/pull/45) reached main at
+  `2098043`, then [#46](https://github.com/jeremienunez/tacosGPU/pull/46)
+  at `3a8ac98`. The [standalone report](docs/WEB.md#local-performance-report)
+  adds observed prefill, a throughput chart and private local exports.
+- [Desktop checks](icm/runs/s4-web-benchmark/03-validation.md) at `45ee0b1`
+  covered both S4 measurement items on NVIDIA, Intel and WASM fallback.
+  Next compare a longer matched input with BitGPU. Mobile and sustained
+  checks remain open.
+
 ## 2026-12-28 — TG-011 · Standalone browser page
 
 - The [offline package](docs/WEB.md#open-a-single-html-file) embeds the
