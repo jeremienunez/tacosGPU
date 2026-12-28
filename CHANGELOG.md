@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Adreno 840 in Chrome Android
+
+- The [optional four-lane build](research/prefill/ADRENO.fr.md)
+  at `a261019` leaves the default lab and standard worker unchanged.
+  [Device results](icm/runs/s6-adreno/03-validation.md) for 128 input and
+  output IDs gave 120.16 tok/s versus 92.00 for the pinned BitGPU build.
+  All 80 requests matched native output on two numeric fixtures.
+- A GPU sensor peaked at 96.5 °C during alternating runs. No temperature
+  attribution, endurance or release claim. [Next](icm/runs/s6-adreno/04-delivery.md),
+  check score quality and test direct INT8 packing after attention.
+
 ## 2026-12-28 — TG-012 · INT8 prefill and attention lab
 
 - Test `81b1c56` caught 8,192 fused gate/up pairs where Xe-LPG needs

@@ -4,6 +4,11 @@ Prototype INT8 optionnel. [Mesures et limites](../../icm/runs/s6-prefill-lab/03-
 La commande habituelle de compilation conserve le moteur de référence.
 Le correctif du nombre de groupes pour Xe-LPG s’applique aux deux versions.
 
+Sur Android, consulter [le profil optionnel pour Adreno 840 et la revue
+arXiv et PubMed](ADRENO.fr.md). Les [mesures OnePlus](oneplus.csv)
+distinguent le profil générique, le pilote à quatre voies et la
+confirmation contre BitGPU.
+
 ## Reproduire sur PC
 
 Utiliser le [modèle local vérifié](../../docs/MODEL.md), Rust, la cible

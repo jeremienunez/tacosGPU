@@ -583,7 +583,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   on NVIDIA and SwiftShader, including replay after induced loss.
   [Resident worker](docs/WEBGPU_GENERATION.md) ran full greedy requests
   on [NVIDIA and Intel](icm/runs/s5-resident-decode/03-validation.md).
-  Mobile GPU coverage, broader accuracy and endurance remain open.
+  [OnePlus WebGPU](icm/runs/s6-adreno/03-validation.md) covers one
+  physical Qualcomm adapter. Broader accuracy, constrained devices and
+  endurance remain open.
 
 ### S6 · MVP decision
 
@@ -593,7 +595,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [128-input desktop pairs](icm/runs/s6-long-input/03-validation.md) add
   evidence on both GPUs. The [INT8 lab](research/prefill/README.md)
   reduced TTFT and improved decode on the [two tested adapters](icm/runs/s6-prefill-lab/03-validation.md).
-  Next compare logits on diverse prompts and validate mobile graphics.
+  The [four-lane experiment](research/prefill/ADRENO.fr.md) also has
+  [paired Android evidence](icm/runs/s6-adreno/03-validation.md).
+  Next compare logits on diverse prompts before any default change.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
@@ -601,6 +605,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   50–60 decode tok/s with Bonsai Q1_0 at context 512. Compare with WASM
   on the same device. Record the browser, prompt length, actual output
   length and rate over time. This hypothesis is outside the release criteria.
+  [Short Android trials](research/prefill/oneplus.csv) include two
+  windows per response. They do not establish sustained performance.
+  The [previous WASM trial](icm/runs/s4-mobile-generation/03-validation.md)
+  had a different power setting. Repeat both under matched conditions.
 
 ## Mobile beta and production
 

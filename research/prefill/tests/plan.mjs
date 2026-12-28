@@ -10,11 +10,11 @@ import { bytes, slots, specialize } from "../prompt.mjs";
 
 const original = readFileSync("artifacts/web/gpu/graph.mjs", "utf8");
 
-function build(t, span = "16", split = "1") {
+function build(t, span = "16", split = "1", profile = "auto") {
   const dir = mkdtempSync(join(tmpdir(), "prefill-"));
   t.after(() => rmSync(dir, {recursive:true,force:true}));
   execFileSync(process.execPath, ["research/prefill/build.mjs",dir], {
-    env: { ...process.env, SPAN:span, SPLIT:split }, stdio:"pipe",
+    env: { ...process.env, SPAN:span, SPLIT:split, PREFILL_PROFILE:profile }, stdio:"pipe",
   });
   return dir;
 }
@@ -77,6 +77,45 @@ test("separate output, whole row tiles, precise tail and stripe dispatch counts"
       const stats={dispatches:0,heads:0,blocks:0};
       plan.record(pass,tables,true,stats,length);
       assert.deepEqual(stats,{dispatches:370,heads:1,blocks:196});
+    }
+  }
+});
+
+test("the four-lane experiment changes only opted-in INT8 projections", async t => {
+  globalThis.GPUShaderStage = { COMPUTE:4 };
+  t.after(() => { delete globalThis.GPUShaderStage; });
+  assert.throws(() => build(t,"16","1","unknown"), /Invalid profile/);
+  assert.throws(() => build(t,"1","0","four"), /requires the lab graph/);
+  for (const profile of ["auto","four"]) {
+    const path = build(t,"16","1",profile);
+    const {graph} = await import(pathToFileURL(join(path,"gpu","graph.mjs")));
+    for (const integer of [true,false]) {
+      const products = [];
+      const device = {
+        adapterInfo: {architecture:"adreno-8xx"},
+        createBindGroupLayout() {}, createPipelineLayout() {},
+        createShaderModule({code}) {return {panel:code.includes("fn panel(")};},
+        async createComputePipelineAsync({compute}) {return compute;},
+      };
+      const plan = await graph(device,"",integer);
+      let op;
+      const pass = {
+        setBindGroup() {}, setPipeline(p){op=p;},
+        dispatchWorkgroups(x,y) {
+          if (op.entryPoint !== "product") return;
+          const {LANES,MODE,ROWS} = op.constants;
+          const lanes = integer && (profile==="four" || op.module.panel) ? 4 : 16;
+          assert.equal(LANES,lanes);
+          if (MODE === 2) assert.ok(x*y*128 >= ROWS*LANES);
+          else assert.equal(x*y*128,ROWS*LANES);
+          products.push(MODE);
+        },
+      };
+      const tables = {layers:[[]]};
+      const stats = {dispatches:0, heads:0, blocks:0};
+      if (integer) plan.record(pass,tables,false,stats,1,16);
+      plan.record(pass,tables,true,stats,128);
+      assert.deepEqual(products,integer ? [0,1,3,1,0,1,3,1,2] : [0,1,3,1,2]);
     }
   }
 });

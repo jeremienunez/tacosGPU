@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s6-prefill-lab
+run_id: s6-adreno
+
+- TG-012 · [OnePlus WebGPU measurement](runs/s6-adreno/04-delivery.md)
+  on `feature/tg-012-adreno-validation` from `6a321d6`.
 
 - TG-012 · [Desktop INT8 experiments](runs/s6-prefill-lab/04-delivery.md)
   on `feature/tg-012-webgpu-prefill` from `11034ed`.
@@ -129,4 +132,4 @@ run_id: s6-prefill-lab
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: check the INT8 lab against diverse prompts and per-position logits before integrating its kernels.
+Next action: check the four-lane profile on varied prompts, then test direct INT8 packing after attention.

@@ -8,9 +8,12 @@ import { bytes, slots, specialize, between, promptCode } from "./prompt.mjs";
 const dest = resolve(process.argv[2] || "artifacts/prefill");
 const source = resolve("artifacts/web");
 const span = Number(process.env.SPAN ?? 16);
+const profile = process.env.PREFILL_PROFILE ?? "auto";
 const split = process.env.SPLIT !== "0";
 if (![1, 4, 8, 16].includes(span) || span > slots) throw Error("Invalid shape");
 if (!["0", "1"].includes(process.env.SPLIT ?? "1")) throw Error("Invalid split");
+if (!["auto", "four"].includes(profile)) throw Error("Invalid profile");
+if (profile === "four" && span === 1 && !split) throw Error("Four-lane mode requires the lab graph");
 if (dest === source || dest.startsWith(source + "/")) throw Error("Use a separate lab directory");
 const lab = name => readFileSync(new URL(name, import.meta.url), "utf8");
 const gpu = name => readFileSync(join(source, "gpu", name), "utf8");
@@ -20,8 +23,15 @@ const prompt = promptCode(state, products, lab("panels.wgsl"));
 const attention = between(state, "var<workgroup> scores", "var<workgroup> indices");
 const single = split ? specialize(state, attention, lab("stripes.wgsl")) : state;
 const options = { span, split, promptCode: prompt, decodeCode: single + "\n" + products };
+// Pin both phases to four only in a dedicated experiment. The standard
+// worker and the F32 path retain their original selection.
+let experiment = lab("graph.mjs");
+if (profile === "four") {
+  experiment = specialize(experiment,
+    "const LANES = prompt ? (lanes === 4 ? 1 : 4) : lanes;", "const LANES = 4;");
+}
 const graph = specialize(gpu("graph.mjs"), "export async function graph", "async function original") +
-  "\nconst { span, split, promptCode, decodeCode }=" + JSON.stringify(options) + ";\n" + lab("graph.mjs");
+  "\nconst { span, split, promptCode, decodeCode }=" + JSON.stringify(options) + ";\n" + experiment;
 let generation = specialize(gpu("generation.mjs"),
   "for (let i = 0; i < count; i++) ops.record(pass, tables, !!reader, stats);",
   `if (reader || !ops.span) {
