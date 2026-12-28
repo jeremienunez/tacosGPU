@@ -25,3 +25,13 @@ and `VENDOR=intel` with the pinned model and Playwright. Set
 `SESSION` to 1, 2 and 3 sequentially and run
 `xvfb-run -a node research/prefill/profile/impact-trial.mjs`.
 This harness leaves the production graph and the default worker intact.
+
+[The series check](../../../research/prefill/profile/impact-series.mjs)
+matches the three browser launches, adapter metadata, and the nine
+worker assets including the overridden graph. It retains all launches,
+even when the selected policy matches another one. Equal counts imply
+the same active positions because every policy selects a suffix.
+[The reporter](../../../research/prefill/profile/report-impact.mjs)
+writes the aggregate, per-session and paired statistics and per-request
+rows to the ignored artifacts directory. Run it with Node after all
+three sessions. The CI lab suite includes the six deterministic cases.

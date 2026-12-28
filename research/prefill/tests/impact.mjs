@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { schedule, sharedSteps, summarize } from "../profile/impact.mjs";
 import { workload } from "../../../web/gpu/tests/workload.mjs";
+import { series } from "../profile/impact-series.mjs";
 
 function trial(threshold=497) {
   return {session:1,info:{vendor:"intel",architecture:"xe-lpg",browser:"test"},
@@ -66,5 +67,39 @@ test("reject missing rounds, incorrect paths, mixed ordering, bad clocks and div
     const t=trial();
     corrupt(t);
     assert.throws(()=>summarize(t));
+  }
+});
+
+function reports() {
+  const hashes=Object.fromEntries(Array.from({length:9},(_,i)=>["file"+i,"a".repeat(64)]));
+  return [1,2,3].map(session=>{
+    const t=trial(session===2?null:497);
+    const rows=schedule(session).map(slot=>({
+      ...t.rows.find(r=>r.round===slot.round && r.name===slot.name),...slot,
+    }));
+    return {...t,session,rows,hashes:{...hashes}};
+  });
+}
+
+test("retain every launch and flag noise controls even if nominally faster",()=>{
+  const result=series(reports());
+  assert.equal(result.sessions.length,12);
+  assert.equal(result.contrasts.length,9);
+  const control=result.contrasts.find(r=>r.session===2 && r.reference==="original");
+  assert.equal(control.same_path,true);
+  assert.equal(control.saved_ms,10);
+  assert.equal(control.saved_decode_ms,0);
+  assert.equal(result.sessions.find(r=>r.session===2 && r.name==="calibrated").break_even,null);
+  assert.equal(result.medians.find(r=>r.name==="calibrated").wins,24);
+});
+
+test("do not pool missing or duplicate launches, mixed browsers or different worker files",()=>{
+  for (const change of [
+    a=>a.pop(), a=>a[1]=a[0], a=>a[2].info.browser="other",
+    a=>a[0].hashes.file1="b".repeat(64), a=>a.forEach(r=>delete r.hashes),
+  ]) {
+    const a=reports();
+    change(a);
+    assert.throws(()=>series(a));
   }
 });
