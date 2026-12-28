@@ -149,7 +149,14 @@ test("comparison preserves the short replay and selects only verified public inp
   assert.equal(hash(long.prompt), "dd31a6370153809dd372b576bd7eefebe0b7ab0bf8c9ffb589cc4f9b96855405");
   assert.equal(hash(long.input.join(" ")), "7f4f92712037f2dc7d3ed5e3db0cfbf2143ac8031bfde9f345e2009d4e8e3400");
   assert.match(long.digest, /^[0-9a-f]{64}$/);
-  for (const bad of ["", "16", "128 ", "512", "128.0"]) assert.throws(() => workload(bad), /INPUT_TOKENS/);
+  const full = workload("384");
+  assert.equal(full.input.length,384);
+  assert.equal(full.suffix,"-384");
+  assert.ok(full.prompt.startsWith(long.prompt));
+  assert.equal(hash(full.prompt), "44e72d86bc6d7b14522912722cf99e58d9235f549ebf55ee7e12f72dc902725e");
+  assert.equal(hash(full.input.join(" ")), "4bb61fd395a3a39d4dc31dbd33b706bfc3584120bcdbd78c077dd9d78abf80cb");
+  assert.equal(full.digest,"783bd63e80a6058809cbc7015e85703efd92c9c297ae907decc825ab30b2b831");
+  for (const bad of ["", "16", "128 ", "383", "385", "512", "128.0"]) assert.throws(() => workload(bad), /INPUT_TOKENS/);
 });
 
 test("every fused gate/up group has a valid pair of rows, including Xe-LPG", async t => {

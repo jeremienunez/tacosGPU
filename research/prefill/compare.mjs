@@ -12,7 +12,6 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const { VENDOR, CHROME_ARGS, CHROME, TACOSGPU_BONSAI_GGUF } = process.env;
 assert.match(VENDOR ?? "", /^(intel|nvidia)$/);
 assert.ok(TACOSGPU_BONSAI_GGUF);
-const {prompt,digest} = workload("128");
 const files = [
   "index.mjs", "worker.mjs", "webgpu.wasm", "scalar.wasm", "simd.wasm",
   "gpu/graph.mjs", "gpu/generation.mjs", "gpu/device.mjs", "gpu/tables.mjs",
@@ -20,16 +19,21 @@ const files = [
 ];
 const assets = new Map();
 const mode = process.env.COMPARE_PHASE ?? "prefill";
-assert.ok(["prefill","decode"].includes(mode));
-const variants = mode === "decode"
-  ? { control:[16,1,0,0], fusion:[16,1,1,0], shared:[16,1,0,1], combined:[16,1,1,1] }
-  : { control:[1,0], panels:[16,0], stripes:[1,1], combined:[16,1] };
+assert.ok(["prefill","decode","sync"].includes(mode));
+const size = mode === "sync" ? process.env.INPUT_TOKENS ?? "128" : "128";
+assert.ok(["128","384"].includes(size));
+const {prompt,digest,input} = workload(size);
+const variants = {
+  sync: { control:[16,1], scratch:[16,1,0,0,"scratch"], recycle:[16,1,0,0,"recycle"], shared:[16,1,0,1] },
+  decode: { control:[16,1,0,0], fusion:[16,1,1,0], shared:[16,1,0,1], combined:[16,1,1,1] },
+  prefill: { control:[1,0], panels:[16,0], stripes:[1,1], combined:[16,1] },
+}[mode];
 const names = Object.keys(variants);
-for (const [name,[span,split,fuse=0,share=0]] of Object.entries(variants)) {
+for (const [name,[span,split,fuse=0,share=0,sync="original"]] of Object.entries(variants)) {
   const dir = "artifacts/" + mode + "-" + name;
   execFileSync(process.execPath, ["research/prefill/build.mjs",dir], {
     env: { ...process.env, SPAN:String(span), SPLIT:String(split),
-      FUSE_PACK:String(fuse), SHARE_KV:String(share) },
+      FUSE_PACK:String(fuse), SHARE_KV:String(share), ATTENTION_SYNC:sync },
   });
   for (const f of files) assets.set("/" + name + "/" + f,readFileSync(dir + "/" + f));
 }
@@ -91,13 +95,14 @@ try {
         });
         return {total:performance.now()-start,n,ids,times,gpu:result.gpu,stop:result.stop};
       },{name,prompt});
-      assert.equal(data.n,128);
+      assert.equal(data.n,input.length);
       assert.equal(data.stop,"limit");
       assert.equal(data.ids.length,128);
       assert.equal(createHash("sha256").update(data.ids.join(" ")).digest("hex"),digest);
       assert.equal(data.gpu.gpuBytes,360846312);
       assert.equal(data.gpu.readbacks,17);
       assert.equal(data.gpu.precision,"int8");
+      if (mode === "sync") assert.equal(data.gpu.dispatches,338*Math.ceil((data.n-1)/16)+370*128);
       if (mode === "decode") assert.equal(data.gpu.dispatches,50064 - variants[name][2]*3584);
       assert.equal(requests,offline);
       const ttft = data.times[0];
@@ -105,6 +110,7 @@ try {
       assert.ok(Number.isFinite(rate) && rate>0 && ttft>0);
       const row = {
         vendor:VENDOR, chrome:browser.version(), name, round:i+1, order:j+1,
+        ...(mode === "sync" && {input_tokens:data.n, output_sha:digest}),
         phase:i===0?"first":i<=3?"warmup":"measured", ttft_ms:ttft,
         decode_tps:rate, elapsed_ms:data.total, dispatches:data.gpu.dispatches,
       };
@@ -113,7 +119,8 @@ try {
     }
   }
   await page.evaluate(() => Object.values(models).forEach(model => model.dispose()));
-  writeFileSync("artifacts/" + mode + "-" + VENDOR + ".json", JSON.stringify(rows,null,2) + "\n");
+  const suffix = mode === "sync" ? "-" + size : "";
+  writeFileSync("artifacts/" + mode + "-" + VENDOR + suffix + ".json", JSON.stringify(rows,null,2) + "\n");
 } finally {
   await browser?.close();
   server.close();

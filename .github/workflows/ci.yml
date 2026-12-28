@@ -63,6 +63,7 @@ jobs:
       - run: python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
       - run: python3 scripts/tests/test_text_fingerprints.py
       - run: cargo test --workspace --locked --offline
+      - run: cargo test --locked --offline -p tacosgpu-bench --example prompt_scores
       # The same tests of the core, built with the tiny table of the classes of characters.
       - run: cargo test --locked --offline -p tacosgpu-core --features tiny-character-table
       - run: cargo build --workspace --release --locked --offline
@@ -123,6 +124,7 @@ jobs:
           --features tiny-character-table
       - run: scripts/build_web.sh
       - run: node web/tests/module.mjs
+      - run: node --test research/prefill/tests/plan.mjs research/prefill/tests/profile.mjs
       - run: node scripts/web_size.mjs
       - run: web/tests/limits.sh
       - run: npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund

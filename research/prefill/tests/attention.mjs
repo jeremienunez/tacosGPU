@@ -3,14 +3,17 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { between, specialize } from "../prompt.mjs";
+import { checks } from "../profile/lengths.mjs";
 import { attentionSource } from "../variants.mjs";
 
-export async function checkAttention(page, shared = false) {
+export async function checkAttention(page, shared = false, trial = null) {
   const read = file => readFileSync(new URL(file, import.meta.url), "utf8");
   const source = read("../../../web/gpu/state.wgsl");
   const old = between(source, "var<workgroup> scores", "var<workgroup> indices");
-  const code = specialize(source, old, attentionSource(name => read("../" + name), shared, false));
-  const result = await page.evaluate(async ({code, shared}) => {
+  const body = trial?.source ?? attentionSource(name => read("../" + name), shared, false);
+  const groups = trial?.groups ?? (shared ? 8 : 16);
+  const code = specialize(source, old, body);
+  const result = await page.evaluate(async ({code, groups, checks}) => {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
     if (adapter.info.isFallbackAdapter) throw Error("hardware required");
     const device = await adapter.requestDevice();
@@ -37,7 +40,7 @@ export async function checkAttention(page, shared = false) {
       const x = (2+512+2048)*4;
       device.queue.writeBuffer(state,x+6144*4,query);
       let worst = 0;
-      for (const n of [512,1,2,31,32,33,127,128,129,255,256,257,511]) {
+      for (const n of checks) {
         // Poison every invisible value. A stale tail would dominate the sum.
         kv.fill(1e6);
         for (let h=0;h<8;h++) for (let k=0;k<n;k++) for (let d=0;d<128;d++) {
@@ -51,7 +54,7 @@ export async function checkAttention(page, shared = false) {
         for (const [i,{pipeline,group}] of pipelines.entries()) {
           pass.setPipeline(pipeline);
           pass.setBindGroup(0,group);
-          pass.dispatchWorkgroups(i || !shared ? 16 : 8,i ? 1 : Math.ceil(n/32));
+          pass.dispatchWorkgroups(i ? 16 : groups,i ? 1 : Math.ceil(n/32));
         }
         pass.end();
         encoder.copyBufferToBuffer(state,x,copy,0,copy.size);
@@ -82,7 +85,8 @@ export async function checkAttention(page, shared = false) {
     } finally {
       device.destroy();
     }
-  }, {code, shared});
-  console.log(shared ? "Shared KV versus F64" : "Stripe attention versus F64", result);
+  }, {code, groups, checks});
+  console.log(trial?.name ?? (shared ? "shared" : "original"), "versus F64", result);
   assert.ok(Number.isFinite(result.worst) && result.worst < 1e-5);
+  return result;
 }

@@ -39,6 +39,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
+| TG-012 attention timing and final score rows | [Profile guide](research/prefill/profile/README.md), [kernel timing](research/prefill/profile/run.mjs), [CPU export](crates/tacosgpu-bench/examples/prompt_scores.rs), [GPU replay](research/prefill/profile/quality.mjs), [results](icm/runs/s6-attention-profile/03-validation.md) |
 | TG-012 fused packing and grouped-query KV reuse | [Lab](research/prefill/DECODE.fr.md), [selection](research/prefill/variants.mjs), [measured rows](research/prefill/decode.csv), [evidence](icm/runs/s6-gpu-variants/03-validation.md) |
 | TG-012 OnePlus, projection lanes and literature | [Findings and optional build](research/prefill/ADRENO.fr.md), [trials](research/prefill/oneplus.csv), [limits](icm/runs/s6-adreno/03-validation.md) |
 | TG-012 experimental WebGPU prefill and striped attention | [Build](research/prefill/README.md), [graph](research/prefill/graph.mjs), [numerical check](research/prefill/tests/attention.mjs), [measured effects](icm/runs/s6-prefill-lab/03-validation.md) |

@@ -14,7 +14,7 @@ function build(t, span = "16", split = "1", profile = "auto", flags = {}) {
   const dir = mkdtempSync(join(tmpdir(), "prefill-"));
   t.after(() => rmSync(dir, {recursive:true,force:true}));
   execFileSync(process.execPath, ["research/prefill/build.mjs",dir], {
-    env: { ...process.env, SPAN:span, SPLIT:split, PREFILL_PROFILE:profile, FUSE_PACK:"0", SHARE_KV:"0", ...flags }, stdio:"pipe",
+    env: { ...process.env, SPAN:span, SPLIT:split, PREFILL_PROFILE:profile, FUSE_PACK:"0", SHARE_KV:"0", ATTENTION_SYNC:"original", ...flags }, stdio:"pipe",
   });
   return dir;
 }
@@ -172,5 +172,20 @@ test("packing and KV sharing are independent and limited to the split INT8 path"
         }
       }
     }
+  }
+});
+
+test("sync controls preserve the original worker and reject mixed experiments", t => {
+  const base = build(t);
+  const automatic = build(t, "16", "1", "auto", { ATTENTION_SYNC:"original" });
+  const shader = path => readFileSync(join(path,"gpu","graph.mjs"),"utf8");
+  assert.equal(shader(base),shader(automatic));
+  for (const flags of [{ATTENTION_SYNC:"twin"},{ATTENTION_SYNC:"other"},
+    {ATTENTION_SYNC:"scratch",SHARE_KV:"1"},{ATTENTION_SYNC:"recycle",FUSE_PACK:"1"}]) {
+    assert.throws(() => build(t,"16","1","auto",flags), /Invalid sync/);
+  }
+  assert.throws(() => build(t,"16","0","auto",{ATTENTION_SYNC:"recycle"}), /Invalid sync/);
+  for (const name of ["scratch","recycle"]) {
+    assert.notEqual(shader(build(t,"16","1","auto",{ATTENTION_SYNC:name})),shader(base));
   }
 });

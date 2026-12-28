@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, cpSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { bytes, slots, specialize, between, promptCode } from "./prompt.mjs";
 import { attentionSource, recordSource } from "./variants.mjs";
+import { kernel } from "./profile/kernels.mjs";
 
 function flag(name) {
   const value = process.env[name] ?? "0";
@@ -14,11 +15,14 @@ function flag(name) {
 
 const shared = flag("SHARE_KV");
 const fused = flag("FUSE_PACK");
+const split = process.env.SPLIT !== "0";
+const sync = process.env.ATTENTION_SYNC ?? "original";
+if (!["original","scratch","recycle"].includes(sync) ||
+    (sync !== "original" && (!split || fused || shared))) throw Error("Invalid sync control");
 const dest = resolve(process.argv[2] || "artifacts/prefill");
 const source = resolve("artifacts/web");
 const span = Number(process.env.SPAN ?? 16);
 const profile = process.env.PREFILL_PROFILE ?? "auto";
-const split = process.env.SPLIT !== "0";
 if (![1, 4, 8, 16].includes(span) || span > slots) throw Error("Invalid shape");
 if (!["0", "1"].includes(process.env.SPLIT ?? "1")) throw Error("Invalid split");
 if (!["auto", "four"].includes(profile)) throw Error("Invalid profile");
@@ -31,7 +35,8 @@ const state = gpu("state.wgsl");
 const products = gpu("products.wgsl");
 const prompt = promptCode(state, products, lab("panels.wgsl"));
 const attention = between(state, "var<workgroup> scores", "var<workgroup> indices");
-const single = split ? specialize(state, attention, attentionSource(lab, shared, fused)) : state;
+const body = sync === "original" ? attentionSource(lab,shared,fused) : kernel(lab,sync).source;
+const single = split ? specialize(state,attention,body) : state;
 const options = { span, split, promptCode: prompt, decodeCode: single + "\n" + products };
 // Pin both phases to four only in a dedicated experiment. The standard
 // worker and the F32 path retain their original selection.
