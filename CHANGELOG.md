@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Attention timing and prompt score replay
+
+- [#50](https://github.com/jeremienunez/tacosGPU/pull/50) reached main
+  at `4e6a6a6` with both switches off. The [profiling lab](research/prefill/profile/README.md)
+  compares five attention kernels and checks all 151,669 first-choice
+  logits on 13 plain fixtures against ordered CPU F32.
+- [Hardware validation](icm/runs/s6-attention-profile/03-validation.md)
+  at `a2a16f1` and `dc31166` reproduced 144 native output digests.
+  Shared KV helped Intel decode by 2.10% at 384 input tokens but lost
+  1.75% at 128. No automatic selection. [Next](icm/runs/s6-attention-profile/04-delivery.md),
+  test a late switch against the fixed paths in repeated sessions.
+
 ## 2026-12-28 — TG-012 · Benchmark and device profiles merged
 
 - [#47](https://github.com/jeremienunez/tacosGPU/pull/47),

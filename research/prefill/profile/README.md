@@ -6,6 +6,22 @@ Que change le regroupement des têtes ? L’effet mesuré sur la première passe
 se retrouve-t-il dans le temps de génération ? Aucun réglage automatique
 du moteur ne dépend de ces mesures.
 
+## Résultat sur ce PC
+
+Sur Intel Xe-LPG, les trois sessions du [test complémentaire](../../../icm/runs/s6-attention-profile/03-validation.md#follow-up-on-the-16th-stripe)
+montrent le même changement entre 480 et 481 positions. À 480 positions,
+le partage KV augmente le temps de la première passe de 2,60 %. À 481,
+il le réduit de 10,75 %. À 512, la réduction atteint 20,44 %. Sur une
+génération complète de 384 + 128 tokens, le débit progresse de 2,10 %
+et la durée totale baisse de 7,8 ms. À 128 + 128, le débit baisse de
+1,75 %. La suppression d’une barrière seule ne donne pas de gain stable.
+Le moteur conserve son réglage initial.
+
+Les [mesures GPU](timings.csv), les [générations](generation.csv) et
+les [erreurs de score](quality.csv) correspondent à ces essais. Les
+[conditions de mesure](../../../icm/runs/s6-attention-profile/03-validation.md)
+précisent les limites et les contrôles numériques.
+
 ## Cinq contrôles
 
 Chaque bande contient au plus 32 positions. Les dimensions ci-dessous

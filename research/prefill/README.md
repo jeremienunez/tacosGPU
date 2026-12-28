@@ -13,6 +13,11 @@ Les [deux expériences de décodage](DECODE.fr.md) isolent la fusion
 des opérations et le partage du cache entre têtes. Elles sont
 désactivées par défaut.
 
+Le [profilage de la première passe d’attention](profile/README.md)
+mesure séparément les barrières et le regroupement des têtes. Le même
+guide décrit la vérification des scores des entrées en texte brut et
+le test de génération à la limite du contexte.
+
 ## Reproduire sur PC
 
 Utiliser le [modèle local vérifié](../../docs/MODEL.md), Rust, la cible

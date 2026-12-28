@@ -600,7 +600,11 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [Decode experiments](research/prefill/DECODE.fr.md) and
   [three-device comparisons](icm/runs/s6-gpu-variants/03-validation.md)
   found no consistent incremental win. Keep both switches off.
-  Next compare logits on diverse prompts before any default change.
+  [Attention profiling and full output rows](icm/runs/s6-attention-profile/03-validation.md)
+  cover 13 plain prompts and 128 + 128 and 384 + 128 generation. The
+  Intel timing reversal near the limit needs repeated end-to-end trials
+  with fixed and adaptive dispatch. Check multi-step score divergence
+  and a broader corpus before any default change.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).

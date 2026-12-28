@@ -2,7 +2,7 @@
 
 run_id: s6-attention-profile
 
-- TG-012 · [Attention diagnostics](runs/s6-attention-profile/01-scope.md)
+- TG-012 · [Attention diagnostics](runs/s6-attention-profile/04-delivery.md)
   on `feature/tg-012-intel-attention` from the merge of
   [#50](https://github.com/jeremienunez/tacosGPU/pull/50) at `4e6a6a6`.
 
@@ -140,4 +140,4 @@ run_id: s6-attention-profile
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: separate synchronization and workgroup effects on Intel and check the full output scores.
+Next action: compare an opt-in late-stripe switch with fixed paths on Intel in repeated full sessions.
