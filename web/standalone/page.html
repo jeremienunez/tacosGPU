@@ -73,11 +73,9 @@
           </p>
         </section>
         <section class="box">
-          <div class="bar">
-            <h2>Continuation</h2>
-            <strong id="engine">En attente</strong>
-          </div>
+          <h2>Continuation</h2>
           <div class="output" id="output" aria-live="polite">La suite du texte apparaîtra ici.</div>
+          <strong id="engine">En attente</strong>
           <p class="notice" id="note">
             WebGPU exécute les 28 blocs et choisit les tokens. WebAssembly traite le texte.
           </p>
@@ -111,12 +109,48 @@
               <dd id="reads">—</dd>
             </div>
             <div>
-              <dt>Buffers GPU réservés</dt>
+              <dt>Mémoire GPU prévue</dt>
               <dd id="usage">—</dd>
             </div>
           </dl>
         </section>
       </div>
+      <details class="report" id="benchmark">
+        <summary>Mesures de la génération</summary>
+        <p id="empty">Termine une génération pour consulter et exporter les mesures.</p>
+        <div id="results" hidden>
+          <div class="report-grid">
+            <dl>
+              <div><dt>Chargement du modèle</dt><dd id="load">—</dd></div>
+              <div><dt>Préremplissage estimé</dt><dd id="prefill">—</dd></div>
+              <div><dt>Contexte utilisé</dt><dd id="context">—</dd></div>
+              <div><dt>Précision des activations</dt><dd id="dtype">—</dd></div>
+            </dl>
+            <figure>
+              <figcaption>Débit moyen de décodage · tokens/s</figcaption>
+              <div id="plot" hidden>
+                <div class="scale"><span id="peak"></span><span>0</span></div>
+                <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path id="area"></path>
+                  <polyline id="curve" vector-effect="non-scaling-stroke"></polyline>
+                </svg>
+                <div class="bar"><span id="firstSample"></span><span id="lastSample"></span></div>
+              </div>
+              <p id="single"></p>
+              <p class="fine" id="range"></p>
+            </figure>
+          </div>
+          <p class="fine">Le préremplissage est estimé entre le signal de départ du calcul et la réception du
+            premier token. Les mesures incluent les échanges avec le navigateur.</p>
+          <div class="bar downloads">
+            <span>Export local sans texte, nom de fichier ni identifiants de tokens.</span>
+            <div class="examples">
+              <button type="button" id="json" aria-label="Exporter en JSON">JSON ↓</button>
+              <button type="button" id="csv" aria-label="Exporter en CSV">CSV ↓</button>
+            </div>
+          </div>
+        </div>
+      </details>
       <footer>
         Le budget GPU concerne les buffers du modèle et du calcul. Les poids locaux, le cache et le navigateur
         occupent aussi de la mémoire. L’arrêt libère le worker et impose un nouveau chargement à la prochaine

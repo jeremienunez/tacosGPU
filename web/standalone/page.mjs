@@ -1,4 +1,7 @@
 import { loadBonsai } from "tacosgpu";
+import { decodeRate, measurements } from "./measurements.mjs";
+import { clearReport, showReport } from "./report.mjs";
+
 const get = (id) => document.getElementById(id);
 const show = (id, text) => {
   get(id).textContent = text;
@@ -27,7 +30,17 @@ function release() {
   engine?.dispose();
   engine = undefined;
 }
+function clearResults() {
+  clearReport();
+  show("output", "");
+  get("progress").value = 0;
+  show("count", "0 token");
+  show("input", "");
+  for (const id of ["rate", "latency", "blocks", "heads", "usage", "dispatch", "reads", "total"])
+    show(id, "—");
+}
 function reset() {
+  clearResults();
   release();
   show("engine", "En attente");
   show("note", "La prochaine requête chargera le modèle et vérifiera son empreinte.");
@@ -90,23 +103,32 @@ get("run").onclick = async () => {
   const signal = controller.signal;
   const out = get("output");
   busy(true);
-  out.textContent = "";
+  clearResults();
   get("progress").max = maxNewTokens;
-  get("progress").value = 0;
-  show("count", "0 token");
-  show("input", "");
-  for (const id of ["rate", "latency", "blocks", "heads", "usage", "dispatch", "reads", "total"])
-    show(id, "—");
+  const offsets = [];
+  let input, prefillStart, frame, loadMs = null, reply = "";
+  function paint() {
+    frame = undefined;
+    out.textContent = reply;
+    out.scrollTop = out.scrollHeight;
+    const count = offsets.length;
+    get("progress").value = count;
+    show("count", count + " / " + maxNewTokens + " tokens");
+    const rate = decodeRate(offsets);
+    if (rate !== null) show("rate", number(rate, 3) + " t/s");
+  }
   try {
     if (!engine) {
       status("Chargement…", "running");
       show("note", "Vérification du fichier local et préparation du moteur.");
+      const loading = performance.now();
       engine = await loadBonsai(file, {
         backend: "webgpu",
         gpuBudgetBytes: +get("budget").value,
         precision: get("precision").value,
         signal,
       });
+      loadMs = performance.now() - loading;
     }
     show("engine", names[engine.backend]);
     show(
@@ -116,33 +138,36 @@ get("run").onclick = async () => {
         : "Les 28 blocs et la sélection des tokens restent sur le GPU. Les résultats arrivent par lots après le premier token.",
     );
     status("Tokenisation…", "running");
-    const offsets = [],
-      start = performance.now();
+    const start = performance.now();
     const result = await engine.generate(get("prompt").value, {
       signal,
       maxNewTokens,
       onPrefill: (n) => {
+        prefillStart = performance.now() - start;
+        input = n;
         status("Préremplissage…", "running");
         show("input", number(n) + " en entrée");
       },
       onToken: ({ text }) => {
         const dt = performance.now() - start;
         offsets.push(dt);
-        const count = offsets.length;
-        if (count === 1) {
+        if (offsets.length === 1) {
           status("Génération…", "running");
-          show("latency", sec(dt));
+          show("latency", number(dt, 1) + " ms");
         }
-        out.textContent += text;
-        out.scrollTop = out.scrollHeight;
-        get("progress").value = count;
-        show("count", count + " / " + maxNewTokens + " tokens");
-        if (count > 1 && dt > offsets[0])
-          show("rate", number((1000 * (count - 1)) / (dt - offsets[0]), 3) + " t/s");
+        reply += text;
+        if (frame === undefined) frame = requestAnimationFrame(paint);
       },
     });
-    show("total", sec(performance.now() - start));
-    out.textContent = result.text;
+    const totalMs = performance.now() - start;
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    reply = result.text;
+    paint();
+    show("total", sec(totalMs));
+    showReport(measurements({
+      ...BUILD_INFO, backend: engine.backend, fallback: engine.fallback, gpu: result.gpu,
+      maxNewTokens, loadMs, input, prefillStart, offsets, stop: result.stop, totalMs,
+    }));
     if (result.gpu) {
       const g = result.gpu;
       show("blocks", number(g.blocks));
@@ -153,7 +178,10 @@ get("run").onclick = async () => {
     }
     status(result.stop === "limit" ? "Quota atteint" : "Fin de séquence", "ok");
   } catch (e) {
+    if (frame !== undefined) cancelAnimationFrame(frame);
     release();
+    clearResults();
+    show("engine", "En attente");
     status(e.code === "Cancelled" ? "Arrêt demandé" : "Erreur", "error");
     show("note", errors[e.code] || "Le moteur n’a pas pu terminer la requête.");
   } finally {
