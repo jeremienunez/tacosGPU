@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Adaptive attention on Intel Xe-LPG
+
+- Local [opt-in lab](research/prefill/ADAPTIVE.fr.md) at `c2bb12b` adds
+  a per-position choice for Intel Xe-LPG. The [demo](research/prefill/ADAPTIVE.fr.md#essayer-la-page-sans-serveur)
+  at `f26a6d6` reports the number of paired predictions and setup time.
+- [Validation](icm/runs/s6-adaptive-attention/03-validation.md) covers
+  405 native replays and 20 full-logit boundary checks. With one Intel
+  worker on the long input, the adaptive switch reduced median duration
+  by 0.81% and fixed sharing by 4.23%. Both remain opt-in.
+- [Next](icm/runs/s6-adaptive-attention/04-delivery.md), test other
+  lengths and earlier switch points without changing worker placement.
+
 ## 2026-12-28 — TG-012 · Attention timing and prompt score replay
 
 - [#50](https://github.com/jeremienunez/tacosGPU/pull/50) reached main

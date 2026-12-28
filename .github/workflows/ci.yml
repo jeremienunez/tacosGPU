@@ -124,7 +124,9 @@ jobs:
           --features tiny-character-table
       - run: scripts/build_web.sh
       - run: node web/tests/module.mjs
-      - run: node --test research/prefill/tests/plan.mjs research/prefill/tests/profile.mjs
+      - run: >-
+          node --test research/prefill/tests/plan.mjs research/prefill/tests/profile.mjs
+          research/prefill/tests/adaptive.mjs
       - run: node scripts/web_size.mjs
       - run: web/tests/limits.sh
       - run: npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund

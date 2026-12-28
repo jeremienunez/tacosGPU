@@ -1,6 +1,7 @@
 import { loadBonsai } from "tacosgpu";
 import { decodeRate, measurements } from "./measurements.mjs";
 import { clearReport, showReport } from "./report.mjs";
+import { addBoundaryPreset, reportAttention } from "./attention.mjs";
 
 const get = (id) => document.getElementById(id);
 const show = (id, text) => {
@@ -47,12 +48,14 @@ function reset() {
   status(file ? "Fichier sélectionné" : "Choisir un modèle", "idle");
 }
 function busy(on) {
+  if (ADAPTIVE_DEMO) get("boundary").disabled = on;
   get("run").hidden = on;
   get("cancel").hidden = !on;
   get("run").disabled = !file || !get("prompt").value;
   for (const id of ["open", "budget", "precision", "quota", "prompt", "sequence", "hello", "fr"])
     get(id).disabled = on;
 }
+if (ADAPTIVE_DEMO) addBoundaryPreset(BOUNDARY_PROMPT, busy);
 get("open").onclick = () => get("file").click();
 get("file").onchange = () => {
   selectFile(get("file").files[0]);
@@ -164,7 +167,7 @@ get("run").onclick = async () => {
     reply = result.text;
     paint();
     show("total", sec(totalMs));
-    showReport(measurements({
+    showReport((ADAPTIVE_DEMO ? reportAttention : measurements)({
       ...BUILD_INFO, backend: engine.backend, fallback: engine.fallback, gpu: result.gpu,
       maxNewTokens, loadMs, input, prefillStart, offsets, stop: result.stop, totalMs,
     }));

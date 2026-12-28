@@ -74,9 +74,20 @@ assert.ok(modelSha, "expected the pinned GGUF record");
 const gitSha = process.env.TACOSGPU_GIT_SHA || process.env.GITHUB_SHA || null;
 if (gitSha) assert.match(gitSha, /^[0-9a-f]{40}$/);
 const runtimeSha = createHash("sha256").update(worker).digest("hex");
+assert.ok(["0","1"].includes(process.env.ADAPTIVE_DEMO ?? "0"), "Invalid ADAPTIVE_DEMO");
+const adaptiveDemo = process.env.ADAPTIVE_DEMO === "1";
+let boundary = "";
+if (adaptiveDemo) {
+  assert.ok(worker.includes("attentionMode") && worker.includes("sharedSteps"), "build with SHARE_KV=auto");
+  const { workload } = await import("../gpu/tests/workload.mjs");
+  boundary = workload("384").prompt;
+}
 const script = await bundle(
   join(here, "page.mjs"),
-  { Worker: "OfflineWorker", BUILD_INFO: JSON.stringify({ modelSha, runtimeSha, gitSha }) },
+  {
+    Worker: "OfflineWorker", BUILD_INFO: JSON.stringify({ modelSha, runtimeSha, gitSha }),
+    ADAPTIVE_DEMO: JSON.stringify(adaptiveDemo), BOUNDARY_PROMPT: JSON.stringify(boundary),
+  },
   "const workerURL=URL.createObjectURL(new Blob([" +
     JSON.stringify(worker) +
     '],{type:"text/javascript"}));\n' +

@@ -137,6 +137,27 @@ try {
     assert.equal(long.output_tokens, 128);
     assert.deepEqual(await worker.evaluate(() => self.observed), Array(128).fill(25));
     assert.equal(await text("context"), "256 / 512");
+    if (process.env.ADAPTIVE_DEMO === "1") {
+      const { workload } = await import("../gpu/tests/workload.mjs");
+      const fixture = workload("384");
+      const eligible = adapter.vendor === "intel" && adapter.architecture === "xe-lpg";
+      assert.equal(r.attention_mode, eligible ? "adaptive" : "original");
+      assert.equal(r.shared_steps, 0);
+      assert.equal(r.scheduled_steps, 128);
+      await worker.evaluate(() => { self.observed = []; });
+      await page.click("#boundary");
+      assert.equal(await page.inputValue("#prompt"), fixture.prompt);
+      await run();
+      const last = JSON.parse(await download("json"));
+      assert.equal(last.shared_steps, eligible ? 31 : 0);
+      assert.equal(last.scheduled_steps, 128);
+      assert.equal(last.extra_pipeline_ms, r.extra_pipeline_ms);
+      assert.equal(last.context_used, 512);
+      const full = await worker.evaluate(() => self.observed);
+      assert.equal(createHash("sha256").update(full.join(" ")).digest("hex"),fixture.digest);
+      assert.ok((await text("note")).includes(eligible ? "31 / 128" : "noyau d’origine"));
+      console.log("Adaptive full-context replay", last.attention_mode, last.shared_steps);
+    }
     const closed = worker.waitForEvent("close");
     await page.click("#run");
     await page.click("#cancel");
@@ -155,6 +176,7 @@ try {
   const cpu = JSON.parse(await download("json"));
   assert.match(cpu.backend, /^(scalar|simd)$/);
   assert.equal(cpu.gpu_reserved_bytes, null);
+  assert.equal(cpu.attention_mode, undefined);
   assert.equal(cpu.activation_dtype, "f32");
   assert.ok(cpu.model_load_ms > 0);
   await page.fill("#prompt", "1 ".repeat(512));
