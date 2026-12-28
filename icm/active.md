@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s6-adaptive-attention
+run_id: s6-device-calibration
+
+- TG-012 · [Device calibration](runs/s6-device-calibration/01-scope.md)
+  on `feature/tg-012-device-calibration` from `2a90035`.
 
 - TG-012 · [Adaptive attention](runs/s6-adaptive-attention/04-delivery.md)
   on `feature/tg-012-adaptive-attention` from the local profiling tip
@@ -144,4 +147,4 @@ run_id: s6-adaptive-attention
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: compare fixed and earlier switch points in one Intel worker on held-out input lengths.
+Next action: validate the per-device attention policy against fixed and external controls.
