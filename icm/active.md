@@ -1,6 +1,11 @@
 # Active work item
 
-run_id: s5-standalone-html
+run_id: s4-web-benchmark
+
+- TG-012 · [Local web benchmark](runs/s4-web-benchmark/01-scope.md)
+  on `feature/tg-012-web-benchmark` from `3a8ac98`.
+  [#45](https://github.com/jeremienunez/tacosGPU/pull/45) merged at `2098043`,
+  then [#46](https://github.com/jeremienunez/tacosGPU/pull/46) at `3a8ac98`.
 
 - TG-011 · [Standalone HTML](runs/s5-standalone-html/04-delivery.md) for the resident decoder.
 
@@ -118,4 +123,4 @@ run_id: s5-standalone-html
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: measure longer inputs and a matched llama.cpp comparison on ARM64.
+Next action: verify offline performance reports on the two desktop adapters and CPU fallback.
