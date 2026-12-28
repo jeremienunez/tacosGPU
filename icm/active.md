@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s6-architecture-policy
+run_id: s6-rtx-projections
+
+- TG-012 · [Ordered RTX projections](runs/s6-rtx-projections/01-scope.md)
+  on `feature/tg-012-rtx-projections` from `867caae`.
 
 - TG-012 · [Architecture policy](runs/s6-architecture-policy/04-delivery.md)
   on `feature/tg-012-architecture-policy` from `acdb045`, including
@@ -163,4 +166,4 @@ run_id: s6-architecture-policy
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: test close projection decisions against native scores across more prompts.
+Next action: validate ordered 16-lane projection arithmetic and compare whole generations on RTX.
