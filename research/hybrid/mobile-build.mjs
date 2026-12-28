@@ -54,6 +54,11 @@ for(const size of ["4","9","27"]){
   }
   assert.equal(hash.digest('hex'),item.sha256);
   const requests=readJson(join(DATA,size,'requests.json'));
+  const file=join(DATA,size,"math-long.json");
+  const demo=readJson(file).find(r=>r.id==="math-0");
+  if(!demo||demo.input.length+384>512) throw Error("Missing extended control");
+  requests.push({id:"long",family:"operations",input:demo.input,limit:384});
+  pack.answers.long=pack.answers["math-0"];
   // Add workspace headroom beyond the profile, then a 768 MiB system margin.
   const minimum=Math.ceil(spec.fixedBytes/1048576)+(size==="27"?512:320)+768;
   pack.models[size]={ref:item,manifest,aux,checks,requests,minimum};

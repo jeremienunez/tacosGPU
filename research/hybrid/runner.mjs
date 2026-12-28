@@ -69,7 +69,7 @@ export async function setup({size, manifest, fileBytes, available, reserve, sour
 export async function evaluate(engine,request) {
   const {input,limit,id,family}=request;
   if(!Array.isArray(input)||!input.length||input.some(t=>!Number.isInteger(t)||t<0||t>=248320)||
-     !Number.isInteger(limit)||limit<1||limit>128||input.length+limit>512) throw Error("Invalid workload");
+     !Number.isInteger(limit)||limit<1||limit>384||input.length+limit>512) throw Error("Invalid workload");
   const output=[],times=[];
   const now=performance.now();
   const result=await engine.generate(input,{

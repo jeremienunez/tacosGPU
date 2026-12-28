@@ -96,5 +96,20 @@ el("save").onclick=()=>{
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden&&worker&&busy)release("Interruption en arrière-plan.",true);
 });
+const details={
+  quick:"Suite de nombres pairs. Essai court pour vérifier le chargement.",
+  numbers:"Suite de nombres pairs avec 128 tokens d’entrée. La première mesure inclut la chauffe.",
+  "prix-2":"Deuxième tour sur la différence de prix entre une batte et une balle.",
+  "langue-2":"Deuxième tour sur l’apprentissage du toki pona.",
+  "eggs-2":"Mise à jour de la quantité d’œufs après un nouvel achat.",
+  "rst-2":"Demande de précision sur les liens en reStructuredText.",
+  "math-0":"16 boîtes de 7 billes, puis un don de 9 billes. Compter les lots complets de 3.",
+  long:"Même question avec une consigne autorisant les opérations et un budget plus élevé.",
+  "order-0":"Déduire le dernier arrivé à partir de deux relations d’ordre.",
+  "recall-0":"Rappeler le code d’un casier après un changement de quai.",
+  science:"Première question à quatre choix de la sélection ARC-Challenge."
+};
+el("task").onchange=()=>{el("detail").textContent=details[el("task").value];};
+el("task").onchange();
 el("credits").textContent=pack.credits;
 preflight();

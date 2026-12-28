@@ -103,3 +103,24 @@ test("refuse cache reuse and invalid context before timing",async()=>{
   await assert.rejects(evaluate(engine,req),/Inconsistent/);
   await assert.rejects(decoder(new Blob(["short"]),"4"));
 });
+
+test("long answer budgets stay within the 512-token window",async()=>{
+  let calls=0;
+  const engine={generate:async(ids,options)=>{
+    calls++;
+    assert.equal(options.maxTokens,384);
+    return {tokens:[],reusedTokens:0};
+  }};
+  await evaluate(engine,{input:Array(128).fill(1),limit:384});
+  await assert.rejects(evaluate(engine,{input:Array(129).fill(1),limit:384}));
+  await assert.rejects(evaluate(engine,{input:[1],limit:385}));
+  assert.equal(calls,1);
+});
+
+test("operations use the final marker, reject extra markers and unfinished results",()=>{
+  assert.equal(score("operations","17","Total\nRESULTAT=17","eos"),"correct");
+  assert.equal(score("operations","17","RESULTAT=17\nRESULTAT=17","eos"),"format");
+  assert.equal(score("operations","17","RESULTAT=17\nnot done","eos"),"format");
+  assert.equal(score("operations","17","RESULTAT=17","limit"),"truncated");
+  assert.equal(score("operations","17","RESULTAT=18","eos"),"wrong");
+});
