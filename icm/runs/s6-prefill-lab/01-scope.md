@@ -24,3 +24,12 @@ on `feature/tg-012-web-benchmark` at `11034ed`. Work toward
   repeated requests, interruption, budget and offline behavior. This
   is R&D, with no speed target required for an honest result. No new
   engine default, model, cloud or ARM claim, thermal or release gate.
+
+## Scope adjustment after the shape check
+
+The panel test exposed a 384-group projection being rounded up to 512
+groups. The same issue reproduced on the existing Xe-LPG path, where
+the fused gate has no valid second half beyond pair 6143. Correct the
+shared dispatch geometry on this branch for both precision modes and
+the experiment before accepting timings. Keep backend selection and
+other defaults unchanged. Repeat all performance evidence on safe shapes.
