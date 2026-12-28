@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Single-worker calibration check
+
+- [Four policies](research/prefill/IMPACT.fr.md) share one loaded
+  model and the same two pipelines. The driver at `ec95fb3` rotates
+  their order. The reporter at `02e32c7` pairs observations by round.
+- [Validation](icm/runs/s6-calibration-impact/03-validation.md) covers
+  120 native digest matches across three Intel Xe-LPG launches with
+  384 input tokens and 128 generated IDs. Keep calibration optional.
+- [Next](icm/runs/s6-calibration-impact/04-delivery.md), measure
+  startup directly and vary input lengths with earlier sharing.
+
 ## 2026-12-28 — TG-012 · Per-device attention calibration
 
 - Opened [#51](https://github.com/jeremienunez/tacosGPU/pull/51)

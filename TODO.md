@@ -609,8 +609,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   logits and a wider corpus before any default change.
   [Per-device calibration](icm/runs/s6-device-calibration/03-validation.md)
   matched the native traces on Adreno, Intel and RTX. Only two long
-  Intel sessions used shared steps. Compare within a resident worker
-  and account for setup before considering this option for the default.
+  Intel sessions used shared steps. The [single-worker test](icm/runs/s6-calibration-impact/03-validation.md)
+  isolates the switch on Intel at 384 + 128. Test startup and earlier
+  sharing on held-out lengths before considering a default change.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
