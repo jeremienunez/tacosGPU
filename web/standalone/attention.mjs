@@ -38,15 +38,17 @@ export function reportAttention(options) {
     const choice = threshold == null ? reasons[reason] : "Partage à partir de " + threshold + " positions visibles.";
     note.textContent = "Calibrage local · " + Math.round(elapsedMs) + " ms au chargement. " +
       choice + " Cache partagé sur " + gpu.sharedSteps + " / " + gpu.heads + " prédictions planifiées.";
-  } else if (gpu.attentionMode === "adaptive") {
+  } else if (gpu.attentionMode === "adaptive" || gpu.attentionMode === "architecture") {
     const ms = gpu.extraPipelineMs.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
-    note.textContent = "Attention adaptative · Intel Xe-LPG. Cache partagé sur " +
+    const label = gpu.attentionMode === "architecture"
+      ? "Choix fixe par architecture." : "Attention adaptative · Intel Xe-LPG.";
+    note.textContent = label + " Cache partagé sur " +
       gpu.sharedSteps + " / " + gpu.heads + " prédictions planifiées. " +
       "Préparation supplémentaire au chargement du modèle · " + ms + " ms.";
   } else {
     note.textContent = gpu.attentionMode === "unavailable"
       ? "Le noyau supplémentaire n’a pas pu être préparé. Le GPU utilise le noyau d’origine."
-      : "Ce GPU conserve le noyau d’origine. Le basculement expérimental cible Intel Xe-LPG.";
+      : "Ce GPU conserve le noyau d’origine.";
   }
   return report;
 }

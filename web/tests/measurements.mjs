@@ -71,3 +71,22 @@ test("JSON and CSV carry only performance data and retain unrounded values", () 
   assert.ok(lines[1].endsWith(',"[40,80,80,80,80,80,80,80,80,100]"'));
   assert.ok(lines[1].includes(",500,150,"));
 });
+
+test("the optional page reports a fixed architecture decision without calibration", async t => {
+  const { reportAttention } = await import("../standalone/attention.mjs");
+  const note = {};
+  globalThis.document = { getElementById: () => note };
+  t.after(() => { delete globalThis.document; });
+  const gpu = { ...options.gpu, attentionMode: "architecture", heads: 10, sharedSteps: 10, extraPipelineMs: 2 };
+  const report = reportAttention({ ...options, gpu });
+  assert.equal(report.attention_mode, "architecture");
+  assert.equal(report.shared_steps, 10);
+  assert.equal(report.scheduled_steps, 10);
+  assert.equal(report.extra_pipeline_ms, 2);
+  assert.equal(report.calibration_ms, undefined);
+  assert.match(note.textContent, /10 \/ 10/);
+  assert.doesNotMatch(note.textContent, /Intel|calibrage/i);
+  reportAttention({ ...options, gpu: { ...gpu, attentionMode: "original", sharedSteps: 0 } });
+  assert.match(note.textContent, /noyau d’origine/);
+  assert.doesNotMatch(note.textContent, /Intel/);
+});
