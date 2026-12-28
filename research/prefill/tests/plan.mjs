@@ -10,11 +10,11 @@ import { bytes, slots, specialize } from "../prompt.mjs";
 
 const original = readFileSync("artifacts/web/gpu/graph.mjs", "utf8");
 
-function build(t, span = "16", split = "1", profile = "auto") {
+function build(t, span = "16", split = "1", profile = "auto", flags = {}) {
   const dir = mkdtempSync(join(tmpdir(), "prefill-"));
   t.after(() => rmSync(dir, {recursive:true,force:true}));
   execFileSync(process.execPath, ["research/prefill/build.mjs",dir], {
-    env: { ...process.env, SPAN:span, SPLIT:split, PREFILL_PROFILE:profile }, stdio:"pipe",
+    env: { ...process.env, SPAN:span, SPLIT:split, PREFILL_PROFILE:profile, FUSE_PACK:"0", SHARE_KV:"0", ...flags }, stdio:"pipe",
   });
   return dir;
 }
@@ -116,6 +116,61 @@ test("the four-lane experiment changes only opted-in INT8 projections", async t 
       if (integer) plan.record(pass,tables,false,stats,1,16);
       plan.record(pass,tables,true,stats,128);
       assert.deepEqual(products,integer ? [0,1,3,1,0,1,3,1,2] : [0,1,3,1,2]);
+    }
+  }
+});
+
+test("packing and KV sharing are independent and limited to the split INT8 path", async t => {
+  globalThis.GPUShaderStage = { COMPUTE:4 };
+  t.after(() => { delete globalThis.GPUShaderStage; });
+  for (const key of ["FUSE_PACK", "SHARE_KV"]) {
+    assert.throws(() => build(t,"16","1","auto",{[key]:"yes"}), /Invalid/);
+    assert.throws(() => build(t,"16","0","auto",{[key]:"1"}), /require split attention/);
+  }
+  for (const profile of ["auto", "four"]) {
+    for (const shared of [0,1]) for (const fused of [0,1]) {
+      const flags = {SHARE_KV:String(shared), FUSE_PACK:String(fused)};
+      const dir = build(t,"16","1",profile,flags);
+      const {graph} = await import(pathToFileURL(join(dir,"gpu","graph.mjs")));
+      const device = {
+        adapterInfo:{architecture:profile === "four" ? "adreno-8xx" : "blackwell"},
+        createBindGroupLayout() {}, createPipelineLayout() {},
+        createShaderModule({code}) {return {code};},
+        async createComputePipelineAsync({compute}) {return compute;},
+      };
+      for (const integer of [true,false]) {
+        const plan = await graph(device,"unmodified",integer);
+        for (const count of [1,3,16]) {
+          const score = count === 1;
+          const calls = [];
+          let op;
+          const pass = {
+            setBindGroup() {},
+            setPipeline(kernel) {op=kernel;},
+            dispatchWorkgroups(x,y,z=1) {calls.push([op.entryPoint,x,y,z,op.module.code]);},
+          };
+          const stats={dispatches:0,heads:0,blocks:0};
+          plan.record(pass,{layers:Array.from({length:28},()=>[])},score,stats,129,count);
+          const split = score && integer;
+          const attn = calls.filter(c => c[0] === "attention");
+          assert.equal(attn.length,28);
+          for (const [,x,y,z,code] of attn) {
+            assert.equal(x,split && shared ? 8 : 16);
+            assert.equal(y,split ? 5 : 1);
+            assert.equal(z,integer ? count : 1);
+            if (!integer) assert.equal(code,"unmodified");
+          }
+          assert.equal(stats.dispatches,score ? (integer ? 370-28*fused : 342) : 338);
+          assert.equal(stats.dispatches,calls.length);
+          assert.equal(calls.filter(c=>c[0]==="combine").length,split ? 28 : 0);
+          const packed = calls.filter(c=>c[0]==="quantize");
+          assert.equal(packed.length,integer ? 112 + Number(score) - (score ? 28*fused : 0) : 0);
+          for (let i=0;i<calls.length;i++) if (calls[i][0]==="combine") {
+            assert.equal(calls[i][1],16);
+            assert.equal(calls[i+1][0],fused ? "product" : "quantize");
+          }
+        }
+      }
     }
   }
 });

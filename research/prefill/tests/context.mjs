@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { workload } from "../../../web/gpu/tests/workload.mjs";
+import { checkPacking } from "./packing.mjs";
 import { checkAttention } from "./attention.mjs";
 
 export async function checkContext(page) {
   await checkAttention(page);
+  await checkAttention(page, true);
+  await checkPacking(page);
   const { prompt } = workload("128");
   // Native continuation through token 128. For this exact digit fixture,
   // each character is one token, including spaces, commas and final comma.
