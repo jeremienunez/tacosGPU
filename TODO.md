@@ -616,6 +616,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [Three-way comparison](icm/runs/s6-permanent-kv/03-validation.md)
   found a small slowdown on RTX and a small gain on Adreno relative
   to the baseline. Verify these effects in one resident worker.
+  [Multi-prompt family policy](icm/runs/s6-architecture-policy/03-validation.md)
+  confirmed the Intel benefit but did not replicate the Adreno gain.
+  Investigate close projection decisions on RTX before any default change.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
