@@ -39,6 +39,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
+| TG-012 experimental WebGPU prefill and striped attention | [Build](research/prefill/README.md), [graph](research/prefill/graph.mjs), [numerical check](research/prefill/tests/attention.mjs), [measured effects](icm/runs/s6-prefill-lab/03-validation.md) |
 | TG-012 desktop BitGPU comparison | [Protocol](docs/WEBGPU_GENERATION.md#longer-paired-input), [input cases](web/gpu/tests/workload.mjs), [runner](web/gpu/tests/comparison.mjs), [128-token results](icm/runs/s6-long-input/03-validation.md) |
 | TG-012 local browser measurements and JSON/CSV | [Guide](docs/WEB.md#local-performance-report), [clock math](web/standalone/measurements.mjs), [chart and export](web/standalone/report.mjs), [tests](web/tests/measurements.mjs) |
 | Offline desktop HTML | [Usage](docs/WEB.md#open-a-single-html-file), [builder](web/standalone/build.mjs), [page](web/standalone/page.mjs), [browser checks](web/tests/standalone-browser.mjs) |
