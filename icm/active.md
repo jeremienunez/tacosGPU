@@ -2,11 +2,11 @@
 
 run_id: s6-device-calibration
 
-- TG-012 · [Device calibration](runs/s6-device-calibration/01-scope.md)
+- TG-012 · [Device calibration](runs/s6-device-calibration/04-delivery.md)
   on `feature/tg-012-device-calibration` from `2a90035`.
 
 - TG-012 · [Adaptive attention](runs/s6-adaptive-attention/04-delivery.md)
-  on `feature/tg-012-adaptive-attention` from the local profiling tip
+  on `feature/tg-012-adaptive-attention` from the profiling tip
   `90ec084`.
 
 - TG-012 · [Attention diagnostics](runs/s6-attention-profile/04-delivery.md)
@@ -147,4 +147,4 @@ run_id: s6-device-calibration
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: validate the per-device attention policy against fixed and external controls.
+Next action: isolate calibration cost and benefit in one resident worker on held-out lengths.

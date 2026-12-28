@@ -8,6 +8,22 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Per-device attention calibration
+
+- Opened [#51](https://github.com/jeremienunez/tacosGPU/pull/51)
+  for profiling and [#52](https://github.com/jeremienunez/tacosGPU/pull/52)
+  on top for adaptive dispatch. Both had successful workflows.
+- The [local lab](research/prefill/CALIBRAGE.fr.md) at `1017d3f`
+  adds a per-worker threshold from synthetic timing. The calibrated
+  worker matched 24 desktop score rows in the test at `a05a5f8`.
+- [Validation](icm/runs/s6-device-calibration/03-validation.md) covers
+  252 pilot and 252 final outputs on Adreno, Intel and RTX. TacosGPU
+  decoded faster than BitGPU on both traces. Long-input RTX TTFT
+  favored BitGPU. Only two Intel sessions used shared reads.
+- [Next](icm/runs/s6-device-calibration/04-delivery.md), compare
+  the policies inside a single resident worker, including startup cost.
+  The calibrated branch stays local and optional.
+
 ## 2026-12-28 — TG-012 · Adaptive attention on Intel Xe-LPG
 
 - Local [opt-in lab](research/prefill/ADAPTIVE.fr.md) at `c2bb12b` adds
