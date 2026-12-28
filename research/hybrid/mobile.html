@@ -1,0 +1,32 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; connect-src 'none'">
+<title>Bonsai mobile · TacosGPU</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 18px 48px;max-width:740px;background:#f7f6ef;color:#143936;font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}header{border-top:5px solid #163b39;padding-top:12px}h1{font-size:clamp(34px,6.6vw,54px);line-height:1.04;letter-spacing:-.05em;margin:24px 0 15px}
+.k{font:bold 12px/1.5 monospace;letter-spacing:.1em;text-transform:uppercase}p{margin:8px 0 12px}small,footer{font-size:14px;color:#425955}section{border:1px solid #d5dad6;padding:17px;border-radius:12px;background:white;margin:20px 0}label{display:block;font-weight:600;margin:12px 0 5px}label:first-child{margin-top:0}button,input,select{font:inherit;color:inherit;max-width:100%;padding:10px 12px;border:1px solid #98aca8;border-radius:9px;background:#fff}input,select{width:100%}button{cursor:pointer;margin:8px 6px 0 0;font-weight:600}button.primary{color:white;background:#143f3c}button:disabled{opacity:.5;cursor:default}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:400px;overflow:auto}#state{font-weight:600}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}strong{font-size:22px;display:block;color:#076959}progress{width:100%;accent-color:#086458}summary{cursor:pointer}#limits{font-size:14px}details{margin-top:10px}.warn{color:#8e4117}
+</style></head>
+<body><header><div class="k">TacosGPU / TG-013 · laboratoire</div>
+<h1>Bonsai sur cet appareil</h1>
+<p>Import PTQ1_0 en Rust/WASM par TacosGPU. Calcul des réponses par BitGPU WebGPU. Aucune connexion réseau nécessaire.</p></header>
+<section>
+<label for="size">Modèle</label>
+<select id="size"><option value="4">Ternary Bonsai 2 · 4B</option><option value="9">Ternary Bonsai 2 · 9B</option><option value="27">Ternary Bonsai 2.5 · 27B</option></select>
+<p id="limits"></p>
+<label for="file">Fichier GGUF local</label><input id="file" type="file">
+<label for="memory">Mémoire disponible maintenant, en Mio</label><input id="memory" type="number" min="1" step="1" inputmode="numeric" placeholder="Indiquer la mémoire libre utilisable">
+<small>Sur Android, utiliser MemAvailable, en Kio, divisé par 1 024. Sur PC, utiliser la VRAM libre. Le navigateur ne mesure pas directement cette valeur. Le banc réserve une marge de 768 Mio.</small>
+<div><button id="load" class="primary" disabled>Charger le modèle</button><button id="cancel" disabled>Arrêter et libérer</button></div>
+<p id="state" role="status">Sélectionner le fichier et indiquer la mémoire disponible.</p><progress id="progress" value="0" max="1"></progress>
+</section>
+<section>
+<label for="task">Entrée de test</label>
+<select id="task"><option value="quick">Contrôle rapide · 32 tokens</option><option value="numbers">Débit · 128 tokens</option><option value="prix-2">Dialogue FR · prix d’un lot</option><option value="langue-2">Dialogue FR · apprentissage</option><option value="eggs-2">Dialogue EN · inventaire</option><option value="rst-2">Dialogue EN · documentation</option><option value="math-0">Calcul · premier cas</option><option value="order-0">Logique · premier cas</option><option value="recall-0">Mémoire · premier cas</option><option value="science">Sciences · premier cas</option></select>
+<small>Historique public fixé et encodé en amont. Une seule requête par clic. Attendre le refroidissement entre les essais. Aucun capteur Android n’est accessible depuis cette page.</small>
+<div><button id="run" class="primary" disabled>Générer</button><button id="save" disabled>Exporter JSON</button></div>
+<p id="metrics"></p><pre id="result">La réponse s’affichera ici.</pre>
+</section>
+<footer>Les buffers GPU ne mesurent pas la consommation totale de l’application. Arrêter en cas de chauffe ou de manque de mémoire. Le mode 27B est réservé aux appareils disposant d’une marge suffisante.
+<details><summary>Sources et licences</summary><pre id="credits"></pre></details></footer>
+<script>__SCRIPT__</script></body></html>

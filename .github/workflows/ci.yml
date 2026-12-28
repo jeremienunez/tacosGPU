@@ -132,6 +132,7 @@ jobs:
           research/prefill/tests/sharing.mjs research/prefill/tests/architecture.mjs
           research/prefill/tests/rtx.mjs
       - run: node research/prefill/profile/sharing.mjs > "$RUNNER_TEMP/kv-summary.json"
+      - run: research/hybrid/check.sh
       - run: node scripts/web_size.mjs
       - run: web/tests/limits.sh
       - run: npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund
