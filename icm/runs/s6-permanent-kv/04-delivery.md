@@ -5,7 +5,10 @@ was opened on `main` at `28586c9` with head `e6af753`. The
 [push](https://github.com/jeremienunez/tacosGPU/actions/runs/52271962359),
 [review](https://github.com/jeremienunez/tacosGPU/actions/runs/52272007159)
 and [roadmap checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52272007267)
-passed. The generated graphics are only published from main.
+passed. GitHub recorded the merge during the device trials at
+`5a60b0e`. Both [core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52273880621)
+and [roadmap publication](https://github.com/jeremienunez/tacosGPU/actions/runs/52273880523)
+succeeded on the merge. Its file tree matches the tested head.
 
 These [additional measurements](03-validation.md) and their
 [French guide](../../../research/prefill/PARTAGE.fr.md) are separate,

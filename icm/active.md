@@ -4,7 +4,8 @@ run_id: s6-permanent-kv
 
 - TG-012 · [Permanent KV comparison](runs/s6-permanent-kv/04-delivery.md)
   on `feature/tg-012-permanent-kv-comparison` from the Intel review
-  [#54](https://github.com/jeremienunez/tacosGPU/pull/54) at `e6af753`.
+  [#54](https://github.com/jeremienunez/tacosGPU/pull/54) at `e6af753`,
+  merged into `main` at `5a60b0e`.
 
 - TG-012 · [Calibration impact](runs/s6-calibration-impact/04-delivery.md)
   on `feature/tg-012-calibration-impact` from `523128b`.
