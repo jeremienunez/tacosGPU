@@ -27,3 +27,11 @@ comparison and the release gate stay open.
   distinguish kernel timing from generation, run model-free negative
   tests and the [ICM baseline](../../03_validation/CONTEXT.md).
   No engine default, extra CPU dependency, phone run or release change.
+
+## Follow-up from the Intel pilot
+
+The first synthetic timing sweep suggested a crossover near the far
+end of the 512-slot window. Extend the length sweep and check the same
+non-chat even-number fixture family at 384 input + 128 output on the
+physical adapters with an independent CPU digest. Treat any divergence
+as a failed comparison for that path. Do not select a default threshold.

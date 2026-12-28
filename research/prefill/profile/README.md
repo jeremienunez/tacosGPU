@@ -1,0 +1,111 @@
+# Profiler l’attention et vérifier les scores de Bonsai
+
+Le diagnostic suit [les résultats de la #50](../../../icm/runs/s6-gpu-variants/03-validation.md).
+Il sépare trois questions. Que coûte une synchronisation dans un groupe ?
+Que change le regroupement des têtes ? L’effet mesuré sur la première passe
+se retrouve-t-il dans le temps de génération ? Aucun réglage automatique
+du moteur ne dépend de ces mesures.
+
+## Cinq contrôles
+
+Chaque bande contient au plus 32 positions. Les dimensions ci-dessous
+sont celles d’une bande. Le nombre de groupes est multiplié par le
+nombre de bandes visibles. Le shader de combinaison ne change pas.
+
+| Noyau | Groupes × fils | Barrières par groupe | Comparaison |
+|---|---:|---:|---|
+| `original` | 16 × 128 | 4 | Une requête par groupe, les poids du softmax remplacent les scores. |
+| `scratch` | 16 × 128 | 4 | Les poids sont écrits dans le tableau des produits partiels déjà consommés. |
+| `recycle` | 16 × 128 | 3 | Même stockage que `scratch`. La lecture du maximum et l’écriture des poids portent sur deux tableaux distincts. |
+| `twin` | 8 × 256 | 3 | Deux demi-groupes indépendants par paire de requêtes. Les lectures K/V restent dupliquées dans le code. |
+| `shared` | 8 × 128 | 3 | Les deux requêtes partagent les lectures de chaque clé et valeur. Elles gardent leurs propres sommes et maxima. |
+
+Le couple `scratch` et `recycle` ne diffère que par une barrière.
+Les tableaux de travail occupent 640 octets pour les trois premiers
+noyaux, 1 280 pour les deux autres. `twin` conserve le nombre total de
+fils de `recycle`, modifie la taille des groupes et la portée de chaque
+barrière. Il sert de contrôle synthétique. Le nombre de groupes ne
+révèle ni les registres alloués ni le taux d’occupation matériel. Les
+lectures logiques de la même valeur peuvent bénéficier des caches.
+
+## Horodatage GPU
+
+Lancer depuis la racine du dépôt. Utiliser Node avec Playwright, Chrome
+et les [paramètres Vulkan du banc](../../../icm/runs/s5-resident-decode/03-validation.md)
+dans `CHROME_ARGS`. Exporter `CHROME` et `VENDOR` (`intel` ou `nvidia`).
+Le profilage demande `timestamp-query` et 256 fils par groupe sur un
+adaptateur matériel. Il échoue si les prérequis manquent. Le moteur de
+génération ne demande toujours aucune de ces capacités supplémentaires.
+
+```sh
+scripts/build_web.sh
+node --test research/prefill/tests/plan.mjs research/prefill/tests/profile.mjs
+xvfb-run -a node research/prefill/profile/run.mjs
+node research/prefill/profile/summary.mjs "$VENDOR"
+```
+
+[run.mjs](run.mjs) charge le [navigateur local](browser.mjs), teste les
+[cinq noyaux](kernels.mjs) face à une [référence F64](../tests/attention.mjs)
+avec des valeurs sentinelles hors préfixe, puis appelle [time.mjs](time.mjs).
+Les données sont synthétiques. Le calcul répète la première passe avec
+les mêmes valeurs F32, sur un cache chaud. Une seule couche, sans
+combinaison des bandes, sans projections ni lecture CPU entre deux
+lancements du même lot. Chaque longueur reçoit un nombre de répétitions
+commun aux cinq contrôles, doublé de 128 à 8 192 jusqu’à obtenir au
+moins 4 ms par lot de calibration. Après cinq tours de chauffe, 30 tours
+chronométrés déplacent chaque noyau six fois à chaque rang. Une mesure
+de moins de 1 ms pour le lot entier invalide la série.
+
+[summary.mjs](summary.mjs) relit les observations, vérifie l’ordre et
+écrit les médianes et écarts absolus médians dans
+`artifacts/attention-<vendor>.csv`. Conserver les fichiers JSON et CSV
+sous des noms distincts pour chaque nouvelle session. Les microsecondes
+par lancement incluent les dépendances entre écritures répétées et le
+coût des commandes dans la passe. Ne pas les convertir en tokens/s.
+
+## Vérification des logits
+
+Définir `TACOSGPU_BONSAI_GGUF` sur le [GGUF vérifié](../../../docs/MODEL.md)
+et compiler le worker comme ci-dessus. La référence scalaire traite
+uniquement les 13 entrées publiques marquées `plain`.
+
+```sh
+cargo test --locked --offline -p tacosgpu-bench --example prompt_scores
+cargo run --release --locked --offline -p tacosgpu-bench --example prompt_scores \
+  > artifacts/reference.bin
+xvfb-run -a node research/prefill/profile/quality.mjs artifacts/reference.bin
+```
+
+[Le programme Rust](../../../crates/tacosgpu-bench/examples/prompt_scores.rs)
+charge le modèle validé et repart d’un cache vide pour chaque ligne.
+Il écrit l’en-tête des identifiants de référence et 151 669 flottants
+petit-boutistes. [quality.mjs](quality.mjs) ajoute une lecture de test à
+la copie servie en mémoire sur la boucle locale. Il compare les identifiants
+d’entrée, la première décision et **tous** les scores du vocabulaire.
+La ligne est lue une fois, après la requête d’un token. La copie de test
+fait au plus 608 720 octets. Aucun crochet de lecture ne rejoint le moteur
+ni les chronométrages. [scores.mjs](scores.mjs) mesure la marge entre les
+deux premiers scores, l’erreur absolue maximale, l’erreur quadratique
+moyenne après racine et KL(probabilités CPU || probabilités GPU) en nats.
+Le fichier `artifacts/quality-<vendor>.json` contient des métriques et
+des identifiants publics. Garder les lignes binaires en local. Il s’agit
+d’un contrôle du premier choix, sans conclusion sur un corpus complet.
+
+## Génération avec le modèle réel
+
+Les sélecteurs `ATTENTION_SYNC=scratch` et `ATTENTION_SYNC=recycle`
+activent séparément les contrôles à une tête dans [le laboratoire](../build.mjs).
+Ils exigent les bandes et refusent les options de fusion ou partage.
+Sans sélection explicite, le moteur conserve son comportement antérieur.
+La comparaison utilise quatre workers résidents en ordre tournant.
+
+```sh
+for n in 128 384; do
+  COMPARE_PHASE=sync INPUT_TOKENS="$n" xvfb-run -a node research/prefill/compare.mjs
+done
+```
+
+Le test exige les 128 identifiants de sortie du moteur natif. Le second
+cas complète exactement 512 positions. La sélection des modèles et leur
+chargement sont exclus des temps rapportés. Les artefacts sont distincts
+pour chaque longueur et chaque adaptateur.
