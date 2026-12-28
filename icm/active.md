@@ -3,7 +3,8 @@
 run_id: s6-gpu-variants
 
 - TG-012 · [GPU fusion and paired query heads](runs/s6-gpu-variants/04-delivery.md)
-  on `feature/tg-012-gpu-variants` from `33fa323`.
+  on `feature/tg-012-gpu-variants` from `33fa323`. The [three prerequisite
+  reviews](runs/s6-gpu-variants/04-delivery.md) reached `main` at `3679648`.
 
 - TG-012 · [OnePlus WebGPU measurement](runs/s6-adreno/04-delivery.md)
   on `feature/tg-012-adreno-validation` from `6a321d6`.

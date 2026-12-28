@@ -1,6 +1,6 @@
 # GPU variants · 2026-12-28
 
-Review stack and successful core workflow runs:
+Initial review bases and successful core workflow runs before retargeting
 
 - [#47](https://github.com/jeremienunez/tacosGPU/pull/47) into main,
   benchmark, [checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52253654706).
@@ -9,8 +9,8 @@ Review stack and successful core workflow runs:
 - [#49](https://github.com/jeremienunez/tacosGPU/pull/49) into #48,
   Adreno profile, [checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52253663217).
 
-Each also passed its push and roadmap checks. The new experiments are local on top
-of #49. Those reviews did not run CI for `c16bb15`.
+Each also passed its push and roadmap checks. The [delivery record](04-delivery.md)
+lists the final merge commits. The experiments at `c16bb15` require separate CI.
 
 ## Physical and numerical checks
 

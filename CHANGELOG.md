@@ -8,6 +8,14 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Benchmark and device profiles merged
+
+- [#47](https://github.com/jeremienunez/tacosGPU/pull/47),
+  [#48](https://github.com/jeremienunez/tacosGPU/pull/48) and
+  [#49](https://github.com/jeremienunez/tacosGPU/pull/49) reached `main`
+  at `15267a7`, `2cafa68` and `3679648`. The [handoff](icm/runs/s6-gpu-variants/04-delivery.md)
+  separates those merges from the opt-in decode experiments.
+
 ## 2026-12-28 — TG-012 · Independent decode experiments
 
 - [Review stack and validation](icm/runs/s6-gpu-variants/03-validation.md)
