@@ -163,3 +163,35 @@ report `BackendUnavailable`.
   browser does not expose WebGPU. It checks both the page and worker.
 - Use `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts`
   to check the declaration example. The SDK needs no JS package at runtime.
+
+## Local performance report
+
+In the [standalone page](#open-a-single-html-file), expand **Mesures de
+la génération** after a request. **JSON** and **CSV** download one local
+record. The page keeps only the last completed request. A new run or
+engine reset clears it. Cancellation and errors leave no export. Neither
+format contains the prompt, continuation, token IDs or local filename.
+There is no telemetry or persistent history. Lengths and timing data
+can still reveal usage patterns. Review files before sharing them.
+
+| Field | Meaning |
+|---|---|
+| `model_load_ms` | File verification and worker startup including device preparation. Empty on worker reuse. Disk cache state is unknown. |
+| `request_ms`, `ttft_ms` | From calling generation to completion and to the first non-EOS token, respectively. Both exclude model loading. |
+| `prefill_ms`, `prefill_tps` | Page estimate from the prefill notification to the first token, after tokenization. Includes first selection and message delivery. |
+| `decode_tps` | Output count minus one divided by elapsed seconds from first to last token. |
+| `token_offsets_ms` | Up to 128 arrival times relative to the request start. CSV stores the JSON array in one cell. |
+| `context_used` | Encoded input plus emitted output, excluding EOS and unused quota. |
+| `gpu_reserved_bytes` | Explicit [device buffer plan](WEBGPU_GENERATION.md#device-graph-and-memory). Browser RSS and device peaks are unknown. |
+| `model_sha`, `runtime_sha`, `git_sha` | SHA-256 of pinned weights and embedded worker, plus the optional checkout revision from `TACOSGPU_GIT_SHA` or `GITHUB_SHA` at build time. |
+
+The chart uses cumulative rates at the end of each group after the first
+token, including a partial final group. GPU callbacks within a group
+can arrive together. Do not treat their spacing as per-token compute
+time. CPU delivery uses groups of one. A rate with no positive interval
+is unavailable. Immediate EOS has no first-token time. Missing values
+appear as a dash, JSON `null` or an empty CSV field.
+
+The [tests](../web/tests/measurements.mjs) cover the calculations.
+For comparisons record the hardware, browser, power mode and public
+fixture separately and follow the [benchmark protocol](PO.md).

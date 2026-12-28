@@ -1,6 +1,6 @@
 # TacosGPU — executable backlog
 
-Last reviewed: 2026-12-27. Priority is an end-to-end reference model on low-end ARM,
+Last reviewed: 2026-12-28. Priority is an end-to-end reference model on low-end ARM,
 then measured optimizations and browser/mobile portability. The [PO](docs/PO.md)
 owns requirements; the [BDD matrix](docs/BDD.md) owns acceptance status.
 Completed boxes mean evidence exists, not that the whole sprint is delivered.
@@ -564,12 +564,15 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   covers the two host callbacks on Rust 1.100.1 and 1.93.1.
   [Standalone HTML](docs/WEB.md#open-a-single-html-file) also passed the
   [offline desktop checks](icm/runs/s5-standalone-html/03-validation.md).
-- [ ] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
+- [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.
-- [ ] <!-- eta:S4/web-bench:3 --> Add an optional local benchmark view with prefill speed, context used,
+- [x] <!-- eta:S4/web-bench:3 --> Add an optional local benchmark view with prefill speed, context used,
   a throughput chart and JSON/CSV export. Keep prompts private and telemetry
   off by default. Measure compressed bundle size.
+  [Local report](docs/WEB.md#local-performance-report) and
+  [offline checks](icm/runs/s4-web-benchmark/03-validation.md) cover
+  both items on the standalone page. Mobile checks remain separate.
 
 ### S5 · GPU execution
 
@@ -587,6 +590,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [ ] <!-- eta:S6/mvp-comparison:5 --> TG-012 — compare with BitGPU using matched model, device, prompt,
   cache precision, context, sampling and quality (W03). Publish results
   and limitations, including regressions. Package the demo, SDK and docs.
+  [128-input desktop pairs](icm/runs/s6-long-input/03-validation.md) add
+  evidence on both GPUs. Next reduce prefill latency. The full comparison
+  and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
 - [ ] **Optional experiment.** On a OnePlus 15, test whether WebGPU sustains

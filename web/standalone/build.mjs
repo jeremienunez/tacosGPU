@@ -67,9 +67,16 @@ const worker = await bundle(
   { fetch: "readAsset" },
   "const resources=" + JSON.stringify(assets) + ";\n" + readAsset.toString(),
 );
+// Record the actual runtime bytes even for a local build outside Git.
+const manifest = await readFile(join(root, "fixtures/bonsai-1.7b/reference_directory.tsv"), "utf8");
+const modelSha = manifest.match(/^file\t[^\t]+\t248302272\t([a-f0-9]{64})$/m)?.[1];
+assert.ok(modelSha, "expected the pinned GGUF record");
+const gitSha = process.env.TACOSGPU_GIT_SHA || process.env.GITHUB_SHA || null;
+if (gitSha) assert.match(gitSha, /^[0-9a-f]{40}$/);
+const runtimeSha = createHash("sha256").update(worker).digest("hex");
 const script = await bundle(
   join(here, "page.mjs"),
-  { Worker: "OfflineWorker" },
+  { Worker: "OfflineWorker", BUILD_INFO: JSON.stringify({ modelSha, runtimeSha, gitSha }) },
   "const workerURL=URL.createObjectURL(new Blob([" +
     JSON.stringify(worker) +
     '],{type:"text/javascript"}));\n' +

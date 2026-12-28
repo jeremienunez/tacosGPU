@@ -1,6 +1,7 @@
-// Optional local browser check. No server, network, download or GGUF in Git.
+// Optional local browser check. File URL, offline, local downloads only.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -34,6 +35,17 @@ try {
     assert.equal(await text("status"), "Quota atteint");
   };
 
+  async function download(format) {
+    const [item] = await Promise.all([page.waitForEvent("download"), page.click("#" + format)]);
+    assert.equal(item.suggestedFilename(), "TacosGPU." + format);
+    const data = await readFile(await item.path(), "utf8");
+    await item.delete();
+    assert.doesNotMatch(data, /Hello|2, 4, 6, 8, 10,|\.gguf|NaN|Infinity|undefined/i);
+    return data;
+  }
+
+  await page.click("summary");
+  assert.ok(await page.isHidden("#results"));
   await page.setInputFiles("#file", {
     name: "short.gguf", mimeType: "application/octet-stream", buffer: Buffer.from("GGUF"),
   });
@@ -45,6 +57,14 @@ try {
   await page.click("#hello");
   await run();
   assert.equal(await text("output"), ":");
+  assert.equal(await text("rate"), "—");
+  const one = JSON.parse(await download("json"));
+  assert.equal(one.model_sha, "3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3");
+  assert.match(one.runtime_sha, /^[0-9a-f]{64}$/);
+  assert.ok(one.model_load_ms > 0 && one.ttft_ms > 0);
+  assert.equal(one.decode_tps, null);
+  assert.equal(one.output_tokens, 1);
+  assert.ok(await page.isHidden("#plot"));
   const backend = await text("engine");
   console.log(browser.version(), backend);
   if (process.env.REQUIRE_HARDWARE === "1") assert.equal(backend, "WebGPU + WASM");
@@ -78,12 +98,53 @@ try {
     assert.equal(await text("reads"), "17");
     assert.notEqual(await text("rate"), "—");
     assert.notEqual(await text("latency"), "—");
+    const r = JSON.parse(await download("json"));
+    assert.equal(r.model_load_ms, null);
+    assert.equal(r.backend, "webgpu");
+    assert.equal(r.gpu_reserved_bytes, 360846312);
+    assert.equal(r.context_used, 143);
+    assert.equal(r.prompt_tokens, 15);
+    assert.equal(r.output_tokens, 128);
+    assert.equal(r.stop, "limit");
+    assert.ok(r.prefill_ms > 0 && r.prefill_ms <= r.ttft_ms);
+    assert.equal(r.prefill_tps, 15000 / r.prefill_ms);
+    const offsets = r.token_offsets_ms;
+    assert.equal(offsets.length, 128);
+    assert.equal(offsets[0], r.ttft_ms);
+    assert.equal(r.decode_tps, 127000 / (offsets.at(-1) - r.ttft_ms));
+    assert.ok(r.request_ms >= offsets.at(-1));
+    const [keys, row, end] = (await download("csv")).split("\r\n");
+    assert.equal(keys, Object.keys(r).join(","));
+    assert.equal(end, "");
+    assert.equal(row, Object.values(r).map(v => Array.isArray(v)
+      ? '"' + JSON.stringify(v) + '"' : (v ?? "")).join(","));
+    assert.ok(await page.isVisible("#plot"));
+    assert.equal((await page.getAttribute("#curve", "points")).split(" ").length, 16);
+    assert.equal(await text("lastSample"), "Token 128");
+    assert.equal(await text("context"), "143 / 512");
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ width: 375, height: 812 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize(viewport);
+
+    // Repeated single-token input for context accounting, not language quality.
+    await worker.evaluate(() => { self.observed = []; });
+    await page.fill("#prompt", " a".repeat(128));
+    await run();
+    const long = JSON.parse(await download("json"));
+    assert.equal(long.prompt_tokens, 128);
+    assert.equal(long.context_used, 256);
+    assert.equal(long.output_tokens, 128);
+    assert.deepEqual(await worker.evaluate(() => self.observed), Array(128).fill(25));
+    assert.equal(await text("context"), "256 / 512");
     const closed = worker.waitForEvent("close");
     await page.click("#run");
     await page.click("#cancel");
     await closed;
     assert.equal(await text("status"), "Arrêt demandé");
-    console.log("128 IDs correct, worker closed after abort");
+    assert.ok(await page.isHidden("#results"));
+    assert.equal(await text("rate"), "—");
+    console.log("15 and 128 input tokens, 128 IDs each, exports correct, worker closed after abort");
   }
 
   await page.selectOption("#budget", "134217728");
@@ -91,6 +152,16 @@ try {
   await run();
   assert.match(await text("engine"), /^WASM/);
   assert.equal(await text("output"), ":");
+  const cpu = JSON.parse(await download("json"));
+  assert.match(cpu.backend, /^(scalar|simd)$/);
+  assert.equal(cpu.gpu_reserved_bytes, null);
+  assert.equal(cpu.activation_dtype, "f32");
+  assert.ok(cpu.model_load_ms > 0);
+  await page.fill("#prompt", "1 ".repeat(512));
+  await page.click("#run");
+  await page.locator("#cancel").waitFor({ state: "hidden" });
+  assert.equal(await text("status"), "Erreur");
+  assert.ok(await page.isHidden("#results"));
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
   console.log("CPU fallback succeeded with no network or companion files");
