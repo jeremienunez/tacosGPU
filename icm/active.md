@@ -4,6 +4,9 @@ run_id: s6-device-calibration
 
 - TG-012 · [Device calibration](runs/s6-device-calibration/04-delivery.md)
   on `feature/tg-012-device-calibration` from `2a90035`.
+  [#51](https://github.com/jeremienunez/tacosGPU/pull/51) merged at
+  `d27a32a`, then [#52](https://github.com/jeremienunez/tacosGPU/pull/52)
+  at `ba44bf5`.
 
 - TG-012 · [Adaptive attention](runs/s6-adaptive-attention/04-delivery.md)
   on `feature/tg-012-adaptive-attention` from the profiling tip

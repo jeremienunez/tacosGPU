@@ -1,4 +1,4 @@
-# TG-012 · Calibration prepared locally
+# TG-012 · Calibration ready for review on main
 
 The [scope](01-scope.md), [implementation](02-implementation.md) and
 [verification](03-validation.md) cover the opt-in lab only. The
@@ -21,10 +21,14 @@ Roadmap publication is skipped on pull requests by design.
    [Core](https://github.com/jeremienunez/tacosGPU/actions/runs/52266748830)
    and [roadmap](https://github.com/jeremienunez/tacosGPU/actions/runs/52266748825).
 
-Both reviews remain open. After #51 lands, retarget #52 to main and
-repeat all applicable checks. The separate local branch
-`feature/tg-012-device-calibration` starts at `2a90035`. No push, pull
-request or release for calibration. The standard engine, root README
+#51 merged into `main` at `d27a32a`. After retargeting #52 to `main`,
+GitHub retained the successful checks on the same head. The merge
+tree computed against the new base matched the tested tree exactly.
+#52 merged at `ba44bf5`. Both merges retain their feature commits.
+
+The calibration branch `feature/tg-012-device-calibration` starts at
+`2a90035`, now part of `main`. Its review targets `main` independently
+of any further timing experiments. The standard engine, root README
 and progress workflow are unchanged. W03 and G4 remain open.
 
 Before enabling automatic selection, compare the measured, original
