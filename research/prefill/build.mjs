@@ -15,7 +15,8 @@ function flag(name) {
 }
 
 const measured = process.env.SHARE_KV === "calibrate";
-const adaptive = measured || process.env.SHARE_KV === "auto";
+const architecture = process.env.SHARE_KV === "architecture";
+const adaptive = architecture || measured || process.env.SHARE_KV === "auto";
 const shared = !adaptive && flag("SHARE_KV");
 const fused = flag("FUSE_PACK");
 const split = process.env.SPLIT !== "0";
@@ -45,7 +46,7 @@ const options = { span, split, promptCode: prompt, decodeCode: single + "\n" + p
 // Pin both phases to four only in a dedicated experiment. The standard
 // worker and the F32 path retain their original selection.
 let experiment = recordSource(lab("graph.mjs"), shared, fused);
-if (adaptive) experiment = adaptiveSource(experiment, specialize(state, attention, lab("shared.wgsl")));
+if (adaptive) experiment = adaptiveSource(experiment, specialize(state, attention, lab("shared.wgsl")), architecture);
 if (profile === "four") {
   experiment = specialize(experiment,
     "const LANES = prompt ? (lanes === 4 ? 1 : 4) : lanes;", "const LANES = 4;");

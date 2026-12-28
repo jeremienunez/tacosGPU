@@ -1,6 +1,7 @@
 // Build-time specialization for the opt-in lab. Both attention kernels
 // produce the same stripe records, so combine and all bindings are shared.
 import { specialize } from "./prompt.mjs";
+import { architecturePreparation } from "./architecture.mjs";
 
 // Embedded in the worker by adaptiveSource. Compile once after the
 // normal graph so the incremental setup interval can be reported.
@@ -29,21 +30,26 @@ async function prepareAttention(device, layout, code) {
   };
 }
 
-export function adaptiveSource(graph, sharedCode) {
+export function adaptiveSource(graph, sharedCode, architecture = false) {
+  const prepare = prepareAttention.toString();
+  const selector = architecture ?
+    `// A paired pipeline is available only on selected hardware.
+    const paired = score && extra.pipeline !== undefined;` :
+    `// Select for each known visible length, even within a readback batch.
+    // The 16th stripe starts at 481. No choice persists across requests.
+    const paired = score && extra.pipeline !== undefined && Math.ceil(length/32) === 16;`;
   const record = "function record(pass, tables, score, stats, length, count = 1) {";
   const setup = `const extra = await prepareAttention(device, pipelines, ${JSON.stringify(sharedCode)});
   if (extra.pipeline) decode.paired = { pipeline: extra.pipeline };
   ${record}
-    // Select for each known visible length, even within a readback batch.
-    // The 16th stripe starts at 481. No choice persists across requests.
-    const paired = score && extra.pipeline !== undefined && Math.ceil(length/32) === 16;
+    ${selector}
     if (score) {
       stats.attentionMode = extra.mode;
       stats.extraPipelineMs = extra.ms;
       stats.sharedSteps = (stats.sharedSteps ?? 0) + Number(paired);
     }`;
   const source = specialize(graph, record, setup);
-  return prepareAttention.toString() + "\n" + specialize(source,
+  return (architecture ? architecturePreparation(prepare) : prepare) + "\n" + specialize(source,
     'run("attention", 16, Math.ceil(length/32));',
     'run(paired ? "paired" : "attention", paired ? 8 : 16, Math.ceil(length/32));');
 }

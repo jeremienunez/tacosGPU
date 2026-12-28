@@ -128,6 +128,7 @@ jobs:
           node --test research/prefill/tests/plan.mjs research/prefill/tests/profile.mjs
           research/prefill/tests/adaptive.mjs research/prefill/tests/calibrate.mjs
           research/prefill/tests/device.mjs research/prefill/tests/impact.mjs
+          research/prefill/tests/architecture.mjs
       - run: node scripts/web_size.mjs
       - run: web/tests/limits.sh
       - run: npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund
