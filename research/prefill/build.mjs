@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { bytes, slots, specialize, between, promptCode } from "./prompt.mjs";
 import { attentionSource, recordSource } from "./variants.mjs";
 import { adaptiveSource } from "./adaptive.mjs";
+import { orderedGraph, orderedProducts } from "./rtx.mjs";
 import { kernel } from "./profile/kernels.mjs";
 
 function flag(name) {
@@ -30,6 +31,9 @@ const span = Number(process.env.SPAN ?? 16);
 const profile = process.env.PREFILL_PROFILE ?? "auto";
 if (![1, 4, 8, 16].includes(span) || span > slots) throw Error("Invalid shape");
 if (!["0", "1"].includes(process.env.SPLIT ?? "1")) throw Error("Invalid split");
+const reduction = process.env.RTX_REDUCTION ?? "original";
+if (!["original","fma"].includes(reduction) ||
+    (reduction === "fma" && (!architecture || profile !== "auto"))) throw Error("Invalid RTX reduction");
 if (!["auto", "four"].includes(profile)) throw Error("Invalid profile");
 if (profile === "four" && span === 1 && !split) throw Error("Four-lane mode requires the lab graph");
 if (!split && (shared || fused)) throw Error("Decode variants require split attention");
@@ -50,6 +54,10 @@ if (adaptive) experiment = adaptiveSource(experiment, specialize(state, attentio
 if (profile === "four") {
   experiment = specialize(experiment,
     "const LANES = prompt ? (lanes === 4 ? 1 : 4) : lanes;", "const LANES = 4;");
+}
+if (reduction === "fma") {
+  const ordered = orderedProducts(products, lab("fma.wgsl"));
+  experiment = orderedGraph(experiment, single + "\n" + ordered);
 }
 const calibration = measured ? await import("./calibration.mjs") : null;
 if (measured) experiment = calibration.measuredGraph(experiment);
