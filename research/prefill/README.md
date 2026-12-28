@@ -20,6 +20,9 @@ le test de génération à la limite du contexte.
 
 Le [sélecteur adaptatif](ADAPTIVE.fr.md) teste une bascule à la
 seizième bande sur Intel Xe-LPG. Le mode reste optionnel.
+Le [calibrage par appareil](CALIBRAGE.fr.md) compare les noyaux
+au chargement sur le GPU présent. Les essais incluent le OnePlus,
+la RTX et le GPU intégré Intel face à BitGPU.
 
 ## Reproduire sur PC
 
