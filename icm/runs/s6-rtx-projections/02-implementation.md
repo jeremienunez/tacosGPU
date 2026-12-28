@@ -18,8 +18,12 @@ using explicit WGSL `fma`. Keep both workgroup barriers and the final
 sum across those four lanes. Invalid vocabulary rows supply zero,
 participate in the barriers and write no output. Gate and up rows
 remain separated by half the combined row count. The additional
-storage is workgroup-local. Two arrays of 192 pairs of f32 values use
+storage is workgroup-local. One array of 192 four-float vectors uses
 3,072 bytes total, compared with 512 bytes for the old partial sums.
+The x and y components hold the scale pair and z and w hold the two
+unscaled dot products. The first four lanes can reuse their own
+entries after reading them. The second barrier makes the four partial
+sums visible before the final reduction.
 No new GPU buffers, dispatches or host readback are required.
 
 [WGSL §17.5.32](https://www.w3.org/TR/WGSL/#fma) permits rounding the
@@ -45,10 +49,16 @@ node --test research/prefill/tests/rtx.mjs
 
 A first ordered variant stored a rounded product before the sum and
 failed the full French trace in preliminary testing. Retain only the
-version with explicit multiply-add and separate terms. The regenerated
-worker matches the retained pilot build byte for byte. Its
-`gpu/graph.mjs` SHA-256 is
+version with explicit multiply-add and separate terms. The initial two-array FMA graph at `4c69951`
+has SHA-256
 `2716f9a3498bbd15056d5d45d921c7e881dc236974bcf7c0d6a201ea17e915c2`.
+
+A follow-up screened workgroup sizes of 32 and 128 alongside an
+interleaved layout. The latter keeps the same 64 invocations and the
+same arithmetic. The updated layout assertions failed on the initial
+shader and passed after the change. The final build matches the
+interleaved timing bundle byte for byte. Its `gpu/graph.mjs` SHA-256
+is `5d5b3ccc50597cc9ecf54dc3ce42f9c135c2185940c993e13cece3031e807eb8`.
 
 The [hardware gate](../../03_validation/CONTEXT.md) owns the five
 native traces, score replay and end-to-end throughput findings.

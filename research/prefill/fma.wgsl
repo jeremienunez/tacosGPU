@@ -1,5 +1,5 @@
 // Keep dot values and scale factors separate until the ordered sum.
-var<workgroup> coeff:array<vec2f,192>;
+
 fn storeTerms(index:u32,row:u32,other:u32,b:u32){
   var scale=vec2f(0);
   var v=vec2f(0);
@@ -13,11 +13,10 @@ fn storeTerms(index:u32,row:u32,other:u32,b:u32){
     scale.y=factor(ROWS*WIDTH,at);
     v.y=binaryDot(w[at],b);
   }
-  coeff[index]=scale;
-  partial[index]=v;
+  partial[index]=vec4f(scale,v);
 }
 fn accumulate(index:u32,v:vec2f)->vec2f{
-  return fma(coeff[index],partial[index],v);
+  let t=partial[index];return fma(t.xy,t.zw,v);
 }
 
 @compute @workgroup_size(64)
@@ -47,6 +46,6 @@ fn product(@builtin(local_invocation_index) i:u32,@builtin(workgroup_id) g:vec3u
       p=accumulate(i+136u,p);
       p=accumulate(i+140u,p);
     }
-    partial[i]=p;
+    partial[i]=vec4f(p,0.0,0.0);
   }
   workgroupBarrier();

@@ -138,7 +138,7 @@ test("16 lanes reproduce four strided sums on cancellation and all 48-block tile
   assert.ok(product.includes("if(lane<4u){"));
   const at=[...product.matchAll(/accumulate\(i(?:\+(\d+)u)?,/g)].map(m=>Number(m[1]??0));
   assert.deepEqual(at,[0,4,8,12,64,68,72,76,128,132,136,140]);
-  assert.match(product,/let p=partial\[i\]\+partial\[i\+1u\]\+partial\[i\+2u\]\+partial\[i\+3u\];/);
+  assert.ok(product.includes("let p=partial[i].xy+partial[i+1u].xy+partial[i+2u].xy+partial[i+3u].xy;"));
   let seed=812;
   for (const width of [16,48]) {
     const cancellation=new Array(width).fill(0);
@@ -167,13 +167,13 @@ test("16 lanes reproduce four strided sums on cancellation and all 48-block tile
   }
 });
 
-test("store two separate planes and delay scaling until the ordered FMA",async t=>{
+test("interleave scale and dot pairs and delay scaling until the ordered FMA",async t=>{
   const {modules:[source]}=await compile(t,rtx);
-  assert.ok(source.includes("partial:array<vec2f,192>"));
-  assert.ok(source.includes("coeff:array<vec2f,192>"));
-  assert.ok(source.includes("coeff[index]=scale;"));
-  assert.ok(source.includes("partial[index]=v;"));
-  assert.ok(source.includes("return fma(coeff[index],partial[index],v);"));
+  assert.ok(source.includes("partial:array<vec4f,192>"));
+  assert.ok(source.includes("partial[index]=vec4f(scale,v);"));
+  assert.ok(source.includes("let t=partial[index];return fma(t.xy,t.zw,v);"));
+  assert.ok(source.includes("partial[i]=vec4f(p,0.0,0.0);"));
+  assert.ok(!source.includes("var<workgroup> coeff:"));
   // A positive binary16 factor and an f32 dot. Rounding just the
   // product first can lose the bit that survives cancellation.
   const scale=1+2**-10, dot=1-2**-20, prior=Math.fround(-scale*dot);
