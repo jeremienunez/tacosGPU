@@ -2,7 +2,7 @@
 
 run_id: s6-gpu-variants
 
-- TG-012 · [GPU fusion and paired query heads](runs/s6-gpu-variants/01-scope.md)
+- TG-012 · [GPU fusion and paired query heads](runs/s6-gpu-variants/04-delivery.md)
   on `feature/tg-012-gpu-variants` from `33fa323`.
 
 - TG-012 · [OnePlus WebGPU measurement](runs/s6-adreno/04-delivery.md)
@@ -135,4 +135,4 @@ run_id: s6-gpu-variants
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: measure fusion and KV sharing independently against BitGPU.
+Next action: isolate occupancy and synchronization costs of the paired-head kernel on Intel.

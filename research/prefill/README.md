@@ -9,6 +9,10 @@ arXiv et PubMed](ADRENO.fr.md). Les [mesures OnePlus](oneplus.csv)
 distinguent le profil générique, le pilote à quatre voies et la
 confirmation contre BitGPU.
 
+Les [deux expériences de décodage](DECODE.fr.md) isolent la fusion
+des opérations et le partage du cache entre têtes. Elles sont
+désactivées par défaut.
+
 ## Reproduire sur PC
 
 Utiliser le [modèle local vérifié](../../docs/MODEL.md), Rust, la cible
