@@ -2,7 +2,7 @@
 
 run_id: s6-long-input
 
-- TG-012 · [Longer paired input](runs/s6-long-input/01-scope.md)
+- TG-012 · [Longer paired input](runs/s6-long-input/04-delivery.md)
   on `feature/tg-012-web-benchmark` after `be119b6`.
 
 - TG-012 · [Local web benchmark](runs/s4-web-benchmark/04-delivery.md)
@@ -126,4 +126,4 @@ run_id: s6-long-input
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: compare a longer matched input with BitGPU on both desktop adapters.
+Next action: prototype bounded multi-position WebGPU prefill, then replay both desktop input lengths.

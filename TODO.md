@@ -590,6 +590,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [ ] <!-- eta:S6/mvp-comparison:5 --> TG-012 — compare with BitGPU using matched model, device, prompt,
   cache precision, context, sampling and quality (W03). Publish results
   and limitations, including regressions. Package the demo, SDK and docs.
+  [128-input desktop pairs](icm/runs/s6-long-input/03-validation.md) add
+  evidence on both GPUs. Next reduce prefill latency. The full comparison
+  and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
 - [ ] **Optional experiment.** On a OnePlus 15, test whether WebGPU sustains

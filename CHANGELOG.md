@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Longer desktop comparison
+
+- [Core](https://github.com/jeremienunez/tacosGPU/actions/runs/52245421154),
+  [real-model](https://github.com/jeremienunez/tacosGPU/actions/runs/52245421165)
+  and [roadmap](https://github.com/jeremienunez/tacosGPU/actions/runs/52245421185)
+  checks passed on the #46 merge `3a8ac98`.
+- At `e269011` the [128-input comparison](icm/runs/s6-long-input/03-validation.md)
+  matched native output on 72 requests. BitGPU led on first-token time
+  and INT8 decode. TacosGPU led on F32 decode and total F32 latency.
+  [Next](icm/runs/s6-long-input/04-delivery.md), test sharing projection
+  work across prompt positions. W03 remains open.
+
 ## 2026-12-28 — TG-012 · Offline performance report
 
 - [#45](https://github.com/jeremienunez/tacosGPU/pull/45) reached main at

@@ -136,6 +136,8 @@ for exact hardware, measurement boundaries and limitations.
 
 ### Longer paired input
 
+The [128-input desktop results](../icm/runs/s6-long-input/03-validation.md)
+include both latency and decode rates for NVIDIA and Intel.
 The default comparison uses the 15-token fixture. Select the second
 [fixed workload](../web/gpu/tests/workload.mjs) with `INPUT_TOKENS=128`.
 The two cases write separate files. Both allow 128 new tokens and
