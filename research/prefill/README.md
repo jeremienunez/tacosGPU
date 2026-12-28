@@ -11,7 +11,8 @@ confirmation contre BitGPU.
 
 Les [deux expériences de décodage](DECODE.fr.md) isolent la fusion
 des opérations et le partage du cache entre têtes. Elles sont
-désactivées par défaut.
+désactivées par défaut. Le [test du partage permanent](PARTAGE.fr.md)
+compare cette variante à l’original et à BitGPU sur RTX et Adreno.
 
 Le [profilage de la première passe d’attention](profile/README.md)
 mesure séparément les barrières et le regroupement des têtes. Le même
