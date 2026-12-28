@@ -1,6 +1,11 @@
 # Active work item
 
-run_id: s6-calibration-impact
+run_id: s6-permanent-kv
+
+- TG-012 · [Permanent KV comparison](runs/s6-permanent-kv/04-delivery.md)
+  on `feature/tg-012-permanent-kv-comparison` from the Intel review
+  [#54](https://github.com/jeremienunez/tacosGPU/pull/54) at `e6af753`,
+  merged into `main` at `5a60b0e`.
 
 - TG-012 · [Calibration impact](runs/s6-calibration-impact/04-delivery.md)
   on `feature/tg-012-calibration-impact` from `523128b`.
@@ -154,4 +159,4 @@ run_id: s6-calibration-impact
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: test earlier and unconditional sharing on held-out lengths and prompt types.
+Next action: retest the small device deltas in a single worker on held-out lengths.

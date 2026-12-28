@@ -613,6 +613,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   isolates the switch on Intel at 384 + 128. [Separate startup trials](research/prefill/profile/impact-startup.csv)
   favor the fixed alternatives on that input. Test earlier sharing
   on held-out lengths before considering a default change.
+  [Three-way comparison](icm/runs/s6-permanent-kv/03-validation.md)
+  found a small slowdown on RTX and a small gain on Adreno relative
+  to the baseline. Verify these effects in one resident worker.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
