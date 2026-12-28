@@ -1,7 +1,7 @@
-# TG-012 · Static family selection, local experiment
+# TG-012 · Static family selection for review
 
-[PR #55](https://github.com/jeremienunez/tacosGPU/pull/55) is open
-against `main` at `5a60b0e` with head `7ac5614`. Its
+[PR #55](https://github.com/jeremienunez/tacosGPU/pull/55) merged into `main` at `fad0d63`. It targeted
+`main` at `5a60b0e` with head `7ac5614`. Its
 [branch](https://github.com/jeremienunez/tacosGPU/actions/runs/52276638690),
 [review](https://github.com/jeremienunez/tacosGPU/actions/runs/52276692711)
 and [roadmap checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52276692537)
@@ -9,9 +9,9 @@ succeeded. Publication of the generated graphics is skipped for reviews.
 
 The [optional implementation](02-implementation.md), [results](03-validation.md)
 and [French guide](../../../research/prefill/ARCHITECTURE.fr.md) are
-local on `feature/tg-012-architecture-policy`. The branch incorporates
-the complete head of #55. No push or additional pull request for this
-experiment. The standard engine, README and roadmap automation are
+ready for a separate review on `feature/tg-012-architecture-policy`
+against `main`. The merge of #55 preserved the tested base tree.
+The subsequent RTX projection work stays on its own branch. The standard engine, README and roadmap automation are
 unchanged. The local offline report includes two optional HTML builds,
 the benchmark protocol, pilot-independent measurements, the two GPU
 score checks and the separate four-lane RTX run. No model weights or
