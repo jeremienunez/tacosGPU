@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TacosGPU · Génération Bonsai</title>
+    <!-- policy -->
+    <link rel="icon" href="data:," />
+    <!-- style -->
+  </head>
+  <body>
+    <header>
+      <nav>
+        <b><span>◩</span> TacosGPU</b><small>HORS LIGNE · PC</small>
+      </nav>
+    </header>
+    <main>
+      <section class="heading">
+        <div>
+          <small>GÉNÉRATION LOCALE</small>
+          <h1>Bonsai 1.7B</h1>
+        </div>
+        <div class="status">
+          <span id="led"></span><span id="status" role="status">Choisir un modèle</span>
+        </div>
+      </section>
+      <div class="grid">
+        <section class="box">
+          <h2>Entrée</h2>
+          <p>
+            Choisis ou dépose ici le fichier Bonsai-1.7B-Q1_0.gguf. Le modèle et tes textes restent sur cet
+            appareil.
+          </p>
+          <input type="file" id="file" accept=".gguf" hidden />
+          <button type="button" class="file" id="open">Choisir le fichier GGUF</button>
+          <label class="gap" for="prompt">Texte à compléter</label>
+          <textarea spellcheck="false" id="prompt" rows="4" placeholder="Écris le début d’un texte…">
+2, 4, 6, 8, 10,</textarea>
+          <div class="examples">
+            <button id="sequence" type="button">Nombres pairs</button
+            ><button type="button" id="hello">Hello</button><button type="button" id="fr">En français</button>
+          </div>
+          <div class="inline gap">
+            <div>
+              <label for="quota">Nouveaux tokens</label>
+              <select id="quota">
+                <option>1</option>
+                <option>8</option>
+                <option>32</option>
+                <option>64</option>
+                <option selected>128</option>
+              </select>
+            </div>
+            <div>
+              <label for="budget">Budget GPU</label
+              ><select id="budget">
+                <option value="402653184" selected>384 Mio</option>
+                <option value="360846312">Minimum exact</option>
+                <option value="134217728">128 Mio · repli</option>
+              </select>
+            </div>
+          </div>
+          <label class="gap" for="precision">Activations WebGPU</label>
+          <select id="precision">
+            <option value="int8">INT8 · calcul par plans de bits</option>
+            <option value="f32">F32 · précision flottante</option>
+          </select>
+          <button type="button" class="action" disabled id="run">Générer</button>
+          <button type="button" class="action stop" id="cancel" hidden>Arrêter</button>
+          <p class="fine">
+            512 tokens de contexte au total. Le moteur complète le texte sans ajouter de modèle de
+            conversation.
+          </p>
+        </section>
+        <section class="box">
+          <div class="bar">
+            <h2>Continuation</h2>
+            <strong id="engine">En attente</strong>
+          </div>
+          <div class="output" id="output" aria-live="polite">La suite du texte apparaîtra ici.</div>
+          <p class="notice" id="note">
+            WebGPU exécute les 28 blocs et choisit les tokens. WebAssembly traite le texte.
+          </p>
+          <div class="bar">
+            <label id="count" for="progress">0 token</label><span class="fine" id="input"></span>
+          </div>
+          <progress id="progress" value="0" max="128"></progress>
+          <div class="numbers">
+            <div><label>Décodage</label><b id="rate">—</b></div>
+            <div><label>Premier token</label><b id="latency">—</b></div>
+          </div>
+          <dl>
+            <div>
+              <dt>Requête hors chargement</dt>
+              <dd id="total">—</dd>
+            </div>
+            <div>
+              <dt>Projections des blocs</dt>
+              <dd id="blocks">—</dd>
+            </div>
+            <div>
+              <dt>Projections de sortie</dt>
+              <dd id="heads">—</dd>
+            </div>
+            <div>
+              <dt>Envois de calcul GPU</dt>
+              <dd id="dispatch">—</dd>
+            </div>
+            <div>
+              <dt>Lectures de résultats</dt>
+              <dd id="reads">—</dd>
+            </div>
+            <div>
+              <dt>Buffers GPU réservés</dt>
+              <dd id="usage">—</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+      <footer>
+        Le budget GPU concerne les buffers du modèle et du calcul. Les poids locaux, le cache et le navigateur
+        occupent aussi de la mémoire. L’arrêt libère le worker et impose un nouveau chargement à la prochaine
+        requête.
+      </footer>
+    </main>
+    <noscript>Active JavaScript dans ton navigateur pour lancer le moteur.</noscript>
+    <!-- app -->
+  </body>
+</html>

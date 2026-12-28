@@ -1,0 +1,12 @@
+{
+  "name": "tacosgpu-standalone",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test ../tests/standalone.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

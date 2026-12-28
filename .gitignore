@@ -11,3 +11,5 @@
 .env
 .env.*
 __pycache__/
+
+/web/standalone/node_modules/
