@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { between, specialize } from "../prompt.mjs";
+import { checks } from "../profile/lengths.mjs";
 import { attentionSource } from "../variants.mjs";
 
 export async function checkAttention(page, shared = false, trial = null) {
@@ -12,7 +13,7 @@ export async function checkAttention(page, shared = false, trial = null) {
   const body = trial?.source ?? attentionSource(name => read("../" + name), shared, false);
   const groups = trial?.groups ?? (shared ? 8 : 16);
   const code = specialize(source, old, body);
-  const result = await page.evaluate(async ({code, groups}) => {
+  const result = await page.evaluate(async ({code, groups, checks}) => {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
     if (adapter.info.isFallbackAdapter) throw Error("hardware required");
     const device = await adapter.requestDevice();
@@ -39,7 +40,7 @@ export async function checkAttention(page, shared = false, trial = null) {
       const x = (2+512+2048)*4;
       device.queue.writeBuffer(state,x+6144*4,query);
       let worst = 0;
-      for (const n of [512,1,2,15,31,32,33,127,128,129,255,256,257,288,320,352,384,416,448,480,511]) {
+      for (const n of checks) {
         // Poison every invisible value. A stale tail would dominate the sum.
         kv.fill(1e6);
         for (let h=0;h<8;h++) for (let k=0;k<n;k++) for (let d=0;d<128;d++) {
@@ -84,7 +85,7 @@ export async function checkAttention(page, shared = false, trial = null) {
     } finally {
       device.destroy();
     }
-  }, {code, groups});
+  }, {code, groups, checks});
   console.log(trial?.name ?? (shared ? "shared" : "original"), "versus F64", result);
   assert.ok(Number.isFinite(result.worst) && result.worst < 1e-5);
   return result;

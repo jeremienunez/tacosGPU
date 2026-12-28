@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { withGpu } from "./browser.mjs";
 import { elapsedUs, kernel, names, rotate } from "./kernels.mjs";
+import { sweep } from "./lengths.mjs";
 import { measure } from "./time.mjs";
 import { between, specialize } from "../prompt.mjs";
 import { checkAttention } from "../tests/attention.mjs";
@@ -13,7 +14,7 @@ const read = file => readFileSync(new URL(file,import.meta.url),"utf8");
 const lab = name => read("../"+name);
 const state = read("../../../web/gpu/state.wgsl");
 const old = between(state,"var<workgroup> scores","var<workgroup> indices");
-const lengths = [15,32,33,128,129,256,288,320,352,384,416,448,480,511];
+const {lengths,prefix} = sweep(process.argv[2]);
 const rounds = Array.from({length:30},(_,i) => rotate(names,i));
 const specs = names.map(name => kernel(lab,name));
 const report = await withGpu(new Map(),async (page,info) => {
@@ -41,5 +42,5 @@ const report = await withGpu(new Map(),async (page,info) => {
   return {info,errors,rows};
 });
 mkdirSync("artifacts",{recursive:true});
-writeFileSync("artifacts/attention-"+report.info.vendor+".json",JSON.stringify(report)+"\n");
+writeFileSync("artifacts/"+prefix+"-"+report.info.vendor+".json",JSON.stringify(report)+"\n");
 console.log(report.info,report.rows.length,"timed batches");

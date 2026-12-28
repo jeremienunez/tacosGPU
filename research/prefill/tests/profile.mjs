@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kernel, rotate, names, elapsedUs } from "../profile/kernels.mjs";
 import { compare, records, vocabulary } from "../profile/scores.mjs";
+import { sweep, checks } from "../profile/lengths.mjs";
 import { attentionSource } from "../variants.mjs";
 
 const lab = name => readFileSync(new URL("../" + name, import.meta.url), "utf8");
@@ -64,4 +65,15 @@ test("stable KL, ties, winner margins and outliers include every score", () => {
     assert.throws(()=>compare([1,2],bad));
     assert.throws(()=>compare(bad,[1,2]));
   }
+});
+
+test("every measured length is numerically tested, including both sides of stripe boundaries", () => {
+  const full = sweep(), tail = sweep("--tail");
+  assert.notEqual(full.prefix,tail.prefix);
+  assert.throws(() => sweep("--quick"),/sweep/);
+  assert.deepEqual(tail.lengths.filter(n=>full.lengths.includes(n)),[448,480,511]);
+  for (const n of [...full.lengths,...tail.lengths]) {
+    assert.ok(n>=1 && n<=512 && checks.includes(n));
+  }
+  for (const n of [447,448,449,479,480,481,511,512]) assert.ok(tail.lengths.includes(n));
 });

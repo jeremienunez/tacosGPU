@@ -109,3 +109,42 @@ Le test exige les 128 identifiants de sortie du moteur natif. Le second
 cas complète exactement 512 positions. La sélection des modèles et leur
 chargement sont exclus des temps rapportés. Les artefacts sont distincts
 pour chaque longueur et chaque adaptateur.
+
+## Tranches incomplètes
+
+Le balayage complémentaire répète la mesure juste avant et après
+les transitions à 448 et 480 positions, puis entre 481 et 512. Pour
+ces dernières longueurs, le nombre de groupes reste constant. Le test
+à 512 positions est synthétique. Dans une génération qui réserve une
+place à la sortie, le dernier préfixe visible s’arrête à 511.
+
+```sh
+xvfb-run -a node research/prefill/profile/run.mjs --tail
+node research/prefill/profile/summary.mjs "$VENDOR" --tail
+```
+
+[Les longueurs fixes](lengths.mjs) des deux séries appartiennent toutes
+au contrôle numérique. Les fichiers `tail-<vendor>.json` et
+`tail-<vendor>.csv` restent distincts de la série principale.
+
+## Refaire la trace longue sur CPU
+
+La [fonction de génération des entrées](../../../web/gpu/tests/workload.mjs)
+coupe la suite au 384e caractère ASCII, dans un nombre. Le tokenizer du
+modèle a été vérifié sur cette chaîne exacte. Le choix de 384 permet de
+tester la dernière place du cache avec une génération de 128 tokens.
+Exécuter le bloc avec Bash depuis la racine.
+
+```sh
+set -eo pipefail
+cargo build --release --locked --offline -p tacosgpu-cli
+node --input-type=module -e '
+  import {workload} from "./web/gpu/tests/workload.mjs"
+  process.stdout.write(workload("384").prompt)
+' | target/release/tacosgpu --model "$TACOSGPU_BONSAI_GGUF" \
+      --context 512 --threads 1 --max-new-tokens 128 --trace-ids \
+      >/dev/null 2>artifacts/trace-384.txt
+test "$(tail -1 artifacts/trace-384.txt)" = "stop Limit"
+test "$(grep -c '^token ' artifacts/trace-384.txt)" = 128
+awk '/^token / { printf "%s%s", sep, $2; sep=" " }' artifacts/trace-384.txt | sha256sum
+```
