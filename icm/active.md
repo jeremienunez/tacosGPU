@@ -1,9 +1,13 @@
 # Active work item
 
-run_id: s6-device-calibration
+run_id: s6-calibration-impact
+
+- TG-012 · [Calibration impact](runs/s6-calibration-impact/04-delivery.md)
+  on `feature/tg-012-calibration-impact` from `523128b`.
 
 - TG-012 · [Device calibration](runs/s6-device-calibration/04-delivery.md)
-  on `feature/tg-012-device-calibration` from `2a90035`.
+  on `feature/tg-012-device-calibration` from `2a90035`, merged as
+  [#53](https://github.com/jeremienunez/tacosGPU/pull/53) at `28586c9`.
   [#51](https://github.com/jeremienunez/tacosGPU/pull/51) merged at
   `d27a32a`, then [#52](https://github.com/jeremienunez/tacosGPU/pull/52)
   at `ba44bf5`.
@@ -150,4 +154,4 @@ run_id: s6-device-calibration
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: isolate calibration cost and benefit in one resident worker on held-out lengths.
+Next action: test earlier and unconditional sharing on held-out lengths and prompt types.

@@ -8,6 +8,32 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Intel calibration review base
+
+- [#53](https://github.com/jeremienunez/tacosGPU/pull/53) merged at
+  `28586c9`. The [Intel measurements](icm/runs/s6-calibration-impact/04-delivery.md)
+  target that base. New device comparisons stay separate from this review.
+
+## 2026-12-28 — TG-012 · First response including model load
+
+- [Startup measurements](icm/runs/s6-calibration-impact/03-validation.md#supplementary-startup-control-at-5ac04d5)
+  cover 32 native digest matches in eight fresh Intel browser sessions.
+  Calibration took 294.45 ms longer than the 481 rule in the median
+  paired comparison. Keep the optional lab separate from the default.
+- [Next](icm/runs/s6-calibration-impact/04-delivery.md), check earlier
+  sharing on other lengths and prompt types.
+
+## 2026-12-28 — TG-012 · Single-worker calibration check
+
+- [Four policies](research/prefill/IMPACT.fr.md) share one loaded
+  model and the same two pipelines. The driver at `ec95fb3` rotates
+  their order. The reporter at `02e32c7` pairs observations by round.
+- [Validation](icm/runs/s6-calibration-impact/03-validation.md) covers
+  120 native digest matches across three Intel Xe-LPG launches with
+  384 input tokens and 128 generated IDs. Keep calibration optional.
+- [Next](icm/runs/s6-calibration-impact/04-delivery.md), measure
+  startup directly and vary input lengths with earlier sharing.
+
 ## 2026-12-28 — TG-012 · Calibration review base
 
 - [#51](https://github.com/jeremienunez/tacosGPU/pull/51) merged at

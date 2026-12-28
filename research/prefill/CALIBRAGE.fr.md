@@ -6,6 +6,9 @@ pour toutes ses requêtes. Il ne consulte ni le nom du GPU ni les données
 de l’utilisateur. Le préremplissage, le chemin F32, le moteur standard et
 le [mode adaptatif à seuil fixe](ADAPTIVE.fr.md) restent inchangés.
 
+Le [contrôle dans un worker unique](IMPACT.fr.md) isole le gain du
+calibrage sur Intel Xe-LPG et son coût au chargement.
+
 ## Construire et vérifier
 
 Depuis la racine avec les [outils du laboratoire](README.md), générer

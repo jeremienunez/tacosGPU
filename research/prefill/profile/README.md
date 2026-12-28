@@ -6,6 +6,9 @@ Que change le regroupement des têtes ? L’effet mesuré sur la première passe
 se retrouve-t-il dans le temps de génération ? Aucun réglage automatique
 du moteur ne dépend de ces mesures.
 
+Le [banc de calibrage](../IMPACT.fr.md) mesure les quatre stratégies
+de lecture du cache dans un seul worker sur Intel à contexte plein.
+
 ## Résultat sur ce PC
 
 Sur Intel Xe-LPG, les trois sessions du [test complémentaire](../../../icm/runs/s6-attention-profile/03-validation.md#follow-up-on-the-16th-stripe)
