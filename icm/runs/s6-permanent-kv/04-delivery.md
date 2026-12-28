@@ -13,8 +13,9 @@ succeeded on the merge. Its file tree matches the tested head.
 These [additional measurements](03-validation.md) and their
 [French guide](../../../research/prefill/PARTAGE.fr.md) are separate,
 on `feature/tg-012-permanent-kv-comparison` from the Intel review head.
-Local only. No new PR, release or change to the default worker,
-README or progress automation. The local interactive report and ZIP
+The comparison is ready for its own review against `main` at
+`5a60b0e`. CI replays the compact table and the reducer tests.
+No release or change to the default worker, README or progress automation. The local interactive report and ZIP
 include sensor traces, portable test drivers and timing exports. The
 temporary Android USB route was removed. The background application
 was no longer in the stopped state at the end of the run.
