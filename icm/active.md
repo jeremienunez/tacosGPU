@@ -4,7 +4,8 @@ run_id: s6-architecture-policy
 
 - TG-012 · [Architecture policy](runs/s6-architecture-policy/04-delivery.md)
   on `feature/tg-012-architecture-policy` from `acdb045`, including
-  [#55](https://github.com/jeremienunez/tacosGPU/pull/55) at `7ac5614`.
+  [#55](https://github.com/jeremienunez/tacosGPU/pull/55) at `7ac5614`,
+  merged into `main` at `fad0d63`.
 
 - TG-012 · [Permanent KV comparison](runs/s6-permanent-kv/04-delivery.md)
   on `feature/tg-012-permanent-kv-comparison` from the Intel review
