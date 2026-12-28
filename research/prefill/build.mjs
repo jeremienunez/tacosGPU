@@ -4,7 +4,16 @@
 import { readFileSync, writeFileSync, cpSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { bytes, slots, specialize, between, promptCode } from "./prompt.mjs";
+import { attentionSource, recordSource } from "./variants.mjs";
 
+function flag(name) {
+  const value = process.env[name] ?? "0";
+  if (value !== "0" && value !== "1") throw Error("Invalid " + name);
+  return value === "1";
+}
+
+const shared = flag("SHARE_KV");
+const fused = flag("FUSE_PACK");
 const dest = resolve(process.argv[2] || "artifacts/prefill");
 const source = resolve("artifacts/web");
 const span = Number(process.env.SPAN ?? 16);
@@ -14,6 +23,7 @@ if (![1, 4, 8, 16].includes(span) || span > slots) throw Error("Invalid shape");
 if (!["0", "1"].includes(process.env.SPLIT ?? "1")) throw Error("Invalid split");
 if (!["auto", "four"].includes(profile)) throw Error("Invalid profile");
 if (profile === "four" && span === 1 && !split) throw Error("Four-lane mode requires the lab graph");
+if (!split && (shared || fused)) throw Error("Decode variants require split attention");
 if (dest === source || dest.startsWith(source + "/")) throw Error("Use a separate lab directory");
 const lab = name => readFileSync(new URL(name, import.meta.url), "utf8");
 const gpu = name => readFileSync(join(source, "gpu", name), "utf8");
@@ -21,11 +31,11 @@ const state = gpu("state.wgsl");
 const products = gpu("products.wgsl");
 const prompt = promptCode(state, products, lab("panels.wgsl"));
 const attention = between(state, "var<workgroup> scores", "var<workgroup> indices");
-const single = split ? specialize(state, attention, lab("stripes.wgsl")) : state;
+const single = split ? specialize(state, attention, attentionSource(lab, shared, fused)) : state;
 const options = { span, split, promptCode: prompt, decodeCode: single + "\n" + products };
 // Pin both phases to four only in a dedicated experiment. The standard
 // worker and the F32 path retain their original selection.
-let experiment = lab("graph.mjs");
+let experiment = recordSource(lab("graph.mjs"), shared, fused);
 if (profile === "four") {
   experiment = specialize(experiment,
     "const LANES = prompt ? (lanes === 4 ? 1 : 4) : lanes;", "const LANES = 4;");

@@ -19,12 +19,17 @@ const files = [
   "gpu/state.wgsl", "gpu/products.wgsl",
 ];
 const assets = new Map();
-const variants = { control:[1,0], panels:[16,0], stripes:[1,1], combined:[16,1] };
+const mode = process.env.COMPARE_PHASE ?? "prefill";
+assert.ok(["prefill","decode"].includes(mode));
+const variants = mode === "decode"
+  ? { control:[16,1,0,0], fusion:[16,1,1,0], shared:[16,1,0,1], combined:[16,1,1,1] }
+  : { control:[1,0], panels:[16,0], stripes:[1,1], combined:[16,1] };
 const names = Object.keys(variants);
-for (const [name,[span,split]] of Object.entries(variants)) {
-  const dir = "artifacts/prefill-" + name;
+for (const [name,[span,split,fuse=0,share=0]] of Object.entries(variants)) {
+  const dir = "artifacts/" + mode + "-" + name;
   execFileSync(process.execPath, ["research/prefill/build.mjs",dir], {
-    env: { ...process.env, SPAN:String(span), SPLIT:String(split) },
+    env: { ...process.env, SPAN:String(span), SPLIT:String(split),
+      FUSE_PACK:String(fuse), SHARE_KV:String(share) },
   });
   for (const f of files) assets.set("/" + name + "/" + f,readFileSync(dir + "/" + f));
 }
@@ -93,6 +98,7 @@ try {
       assert.equal(data.gpu.gpuBytes,360846312);
       assert.equal(data.gpu.readbacks,17);
       assert.equal(data.gpu.precision,"int8");
+      if (mode === "decode") assert.equal(data.gpu.dispatches,50064 - variants[name][2]*3584);
       assert.equal(requests,offline);
       const ttft = data.times[0];
       const rate = 127000 / (data.times.at(-1)-ttft);
@@ -107,7 +113,7 @@ try {
     }
   }
   await page.evaluate(() => Object.values(models).forEach(model => model.dispose()));
-  writeFileSync("artifacts/prefill-" + VENDOR + ".json", JSON.stringify(rows,null,2) + "\n");
+  writeFileSync("artifacts/" + mode + "-" + VENDOR + ".json", JSON.stringify(rows,null,2) + "\n");
 } finally {
   await browser?.close();
   server.close();

@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s6-adreno
+run_id: s6-gpu-variants
+
+- TG-012 · [GPU fusion and paired query heads](runs/s6-gpu-variants/04-delivery.md)
+  on `feature/tg-012-gpu-variants` from `33fa323`. The [three prerequisite
+  reviews](runs/s6-gpu-variants/04-delivery.md) reached `main` at `3679648`.
 
 - TG-012 · [OnePlus WebGPU measurement](runs/s6-adreno/04-delivery.md)
   on `feature/tg-012-adreno-validation` from `6a321d6`.
@@ -132,4 +136,4 @@ run_id: s6-adreno
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: check the four-lane profile on varied prompts, then test direct INT8 packing after attention.
+Next action: isolate occupancy and synchronization costs of the paired-head kernel on Intel.

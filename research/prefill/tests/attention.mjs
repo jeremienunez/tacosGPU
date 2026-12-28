@@ -3,13 +3,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { between, specialize } from "../prompt.mjs";
+import { attentionSource } from "../variants.mjs";
 
-export async function checkAttention(page) {
+export async function checkAttention(page, shared = false) {
   const read = file => readFileSync(new URL(file, import.meta.url), "utf8");
   const source = read("../../../web/gpu/state.wgsl");
   const old = between(source, "var<workgroup> scores", "var<workgroup> indices");
-  const code = specialize(source, old, read("../stripes.wgsl"));
-  const result = await page.evaluate(async code => {
+  const code = specialize(source, old, attentionSource(name => read("../" + name), shared, false));
+  const result = await page.evaluate(async ({code, shared}) => {
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
     if (adapter.info.isFallbackAdapter) throw Error("hardware required");
     const device = await adapter.requestDevice();
@@ -50,7 +51,7 @@ export async function checkAttention(page) {
         for (const [i,{pipeline,group}] of pipelines.entries()) {
           pass.setPipeline(pipeline);
           pass.setBindGroup(0,group);
-          pass.dispatchWorkgroups(16,i ? 1 : Math.ceil(n/32));
+          pass.dispatchWorkgroups(i || !shared ? 16 : 8,i ? 1 : Math.ceil(n/32));
         }
         pass.end();
         encoder.copyBufferToBuffer(state,x,copy,0,copy.size);
@@ -81,7 +82,7 @@ export async function checkAttention(page) {
     } finally {
       device.destroy();
     }
-  }, code);
-  console.log("Stripe attention versus F64",result);
+  }, {code, shared});
+  console.log(shared ? "Shared KV versus F64" : "Stripe attention versus F64", result);
   assert.ok(Number.isFinite(result.worst) && result.worst < 1e-5);
 }
