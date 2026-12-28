@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s6-gpu-variants
+run_id: s6-attention-profile
+
+- TG-012 · [Attention diagnostics](runs/s6-attention-profile/01-scope.md)
+  on `feature/tg-012-intel-attention` from the merge of
+  [#50](https://github.com/jeremienunez/tacosGPU/pull/50) at `4e6a6a6`.
 
 - TG-012 · [GPU fusion and paired query heads](runs/s6-gpu-variants/04-delivery.md)
   on `feature/tg-012-gpu-variants` from `33fa323`. The [three prerequisite
@@ -136,4 +140,4 @@ run_id: s6-gpu-variants
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: isolate occupancy and synchronization costs of the paired-head kernel on Intel.
+Next action: separate synchronization and workgroup effects on Intel and check the full output scores.
