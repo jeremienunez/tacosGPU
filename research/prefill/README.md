@@ -51,6 +51,26 @@ PREFILL_PROFILE=four SHARE_KV=architecture node research/prefill/build.mjs artif
 node --test research/prefill/tests/architecture.mjs
 ```
 
+## Ordre des projections sur RTX Blackwell
+
+Le laboratoire peut essayer une [réduction ordonnée](fma.wgsl)
+sur le chemin INT8 de la [stratégie par architecture](ARCHITECTURE.fr.md).
+Ce réglage conserve seize voies par paire de lignes et sépare chaque
+produit de son coefficient jusqu’à l’accumulation. Les quatre sommes
+partielles suivent l’ordre du profil à quatre voies. Les voies de
+projection et le partage des lectures KV restent indépendants.
+
+```sh
+SHARE_KV=architecture RTX_REDUCTION=fma node research/prefill/build.mjs artifacts/rtx-fma
+node --test research/prefill/tests/rtx.mjs
+```
+
+Le champ `gpu.projectionReduction` indique `fma` pour le calcul
+sélectionné sur Blackwell et `original` sur les autres GPU.
+La [règle WGSL](https://www.w3.org/TR/WGSL/#fma) permet au pilote
+d’arrondir séparément la multiplication et l’addition. La concordance
+des identifiants doit donc être contrôlée sur le matériel ciblé.
+
 ## Reproduire sur PC
 
 Utiliser le [modèle local vérifié](../../docs/MODEL.md), Rust, la cible
