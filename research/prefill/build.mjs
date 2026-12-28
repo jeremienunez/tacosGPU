@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, cpSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { bytes, slots, specialize, between, promptCode } from "./prompt.mjs";
 import { attentionSource, recordSource } from "./variants.mjs";
+import { adaptiveSource } from "./adaptive.mjs";
 import { kernel } from "./profile/kernels.mjs";
 
 function flag(name) {
@@ -13,10 +14,12 @@ function flag(name) {
   return value === "1";
 }
 
-const shared = flag("SHARE_KV");
+const adaptive = process.env.SHARE_KV === "auto";
+const shared = !adaptive && flag("SHARE_KV");
 const fused = flag("FUSE_PACK");
 const split = process.env.SPLIT !== "0";
 const sync = process.env.ATTENTION_SYNC ?? "original";
+if (adaptive && (!split || fused || sync !== "original")) throw Error("Invalid adaptive settings");
 if (!["original","scratch","recycle"].includes(sync) ||
     (sync !== "original" && (!split || fused || shared))) throw Error("Invalid sync control");
 const dest = resolve(process.argv[2] || "artifacts/prefill");
@@ -41,6 +44,7 @@ const options = { span, split, promptCode: prompt, decodeCode: single + "\n" + p
 // Pin both phases to four only in a dedicated experiment. The standard
 // worker and the F32 path retain their original selection.
 let experiment = recordSource(lab("graph.mjs"), shared, fused);
+if (adaptive) experiment = adaptiveSource(experiment, specialize(state, attention, lab("shared.wgsl")));
 if (profile === "four") {
   experiment = specialize(experiment,
     "const LANES = prompt ? (lanes === 4 ? 1 : 4) : lanes;", "const LANES = 4;");

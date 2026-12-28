@@ -1,4 +1,4 @@
-// Alternate the two factors inside one offline browser. All four models
+// Rotate the variants inside one offline browser. All models
 // stay loaded so startup, upload and the disk cache are outside the clock.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -19,20 +19,26 @@ const files = [
 ];
 const assets = new Map();
 const mode = process.env.COMPARE_PHASE ?? "prefill";
-assert.ok(["prefill","decode","sync"].includes(mode));
-const size = mode === "sync" ? process.env.INPUT_TOKENS ?? "128" : "128";
+assert.ok(["prefill","decode","sync","adaptive"].includes(mode));
+const adaptive = mode === "adaptive";
+const session = adaptive ? Number(process.env.SESSION ?? 1) : 1;
+assert.ok([1,2,3].includes(session), "SESSION must be 1, 2 or 3");
+const size = mode === "sync" || adaptive ? process.env.INPUT_TOKENS ?? "128" : "128";
 assert.ok(["128","384"].includes(size));
 const {prompt,digest,input} = workload(size);
 const variants = {
+  adaptive: { control:[16,1], shared:[16,1,0,1], adaptive:[16,1,0,"auto"] },
   sync: { control:[16,1], scratch:[16,1,0,0,"scratch"], recycle:[16,1,0,0,"recycle"], shared:[16,1,0,1] },
   decode: { control:[16,1,0,0], fusion:[16,1,1,0], shared:[16,1,0,1], combined:[16,1,1,1] },
   prefill: { control:[1,0], panels:[16,0], stripes:[1,1], combined:[16,1] },
 }[mode];
-const names = Object.keys(variants);
+// Offset both loading and run order so no variant is always first.
+const keys = Object.keys(variants);
+const names = keys.slice(session-1).concat(keys.slice(0,session-1));
 for (const [name,[span,split,fuse=0,share=0,sync="original"]] of Object.entries(variants)) {
   const dir = "artifacts/" + mode + "-" + name;
   execFileSync(process.execPath, ["research/prefill/build.mjs",dir], {
-    env: { ...process.env, SPAN:String(span), SPLIT:String(split),
+    env: { ...process.env, ...(adaptive && {PREFILL_PROFILE:"auto"}), SPAN:String(span), SPLIT:String(split),
       FUSE_PACK:String(fuse), SHARE_KV:String(share), ATTENTION_SYNC:sync },
   });
   for (const f of files) assets.set("/" + name + "/" + f,readFileSync(dir + "/" + f));
@@ -63,28 +69,33 @@ try {
   await page.setInputFiles("input",TACOSGPU_BONSAI_GGUF);
   const loaded = await page.evaluate(async names => {
     window.models = {};
+    const times = {};
     const file = document.querySelector("input").files[0];
     for (const name of names) {
       const {loadBonsai} = await import("./" + name + "/index.mjs");
+      const start = performance.now();
       models[name] = await loadBonsai(file,{backend:"webgpu",precision:"int8",gpuBudgetBytes:360846312});
+      times[name] = performance.now()-start;
     }
-    return Object.values(models).map(model => model.backend);
+    return {backends:Object.values(models).map(model=>model.backend),times};
   },names);
-  assert.deepEqual(loaded, names.map(() => "webgpu"));
-  assert.equal(page.workers().length,4);
+  assert.deepEqual(loaded.backends, names.map(() => "webgpu"));
+  assert.equal(page.workers().length,names.length);
+  let architecture;
   for (const worker of page.workers()) {
     const device = await worker.evaluate(async () => {
       const a = await navigator.gpu.requestAdapter({powerPreference:"high-performance"});
-      return [a.info.vendor,a.info.isFallbackAdapter];
+      return [a.info.vendor,a.info.isFallbackAdapter,a.info.architecture];
     });
-    assert.deepEqual(device,[VENDOR,false]);
+    architecture ??= device[2];
+    assert.deepEqual(device,[VENDOR,false,architecture]);
   }
   const offline = requests;
   await page.context().setOffline(true);
   const rows = [];
   for (let i=0;i<9;i++) {
-    for (let j=0;j<4;j++) {
-      const name = names[(i+j)%4];
+    for (let j=0;j<names.length;j++) {
+      const name = names[(i+j)%names.length];
       const data = await page.evaluate(async ({name,prompt}) => {
         let n;
         const ids=[], times=[];
@@ -102,15 +113,28 @@ try {
       assert.equal(data.gpu.gpuBytes,360846312);
       assert.equal(data.gpu.readbacks,17);
       assert.equal(data.gpu.precision,"int8");
-      if (mode === "sync") assert.equal(data.gpu.dispatches,338*Math.ceil((data.n-1)/16)+370*128);
+      if (mode === "sync" || adaptive) assert.equal(data.gpu.dispatches,338*Math.ceil((data.n-1)/16)+370*128);
       if (mode === "decode") assert.equal(data.gpu.dispatches,50064 - variants[name][2]*3584);
       assert.equal(requests,offline);
       const ttft = data.times[0];
       const rate = 127000 / (data.times.at(-1)-ttft);
       assert.ok(Number.isFinite(rate) && rate>0 && ttft>0);
+      if (adaptive && name === "adaptive") {
+        const {attentionMode,sharedSteps,extraPipelineMs} = data.gpu;
+        const eligible = VENDOR === "intel" && architecture === "xe-lpg";
+        assert.equal(attentionMode, eligible ? "adaptive" : "original");
+        assert.equal(sharedSteps, eligible && data.n === 384 ? 31 : 0);
+        assert.ok(Number.isFinite(extraPipelineMs) && extraPipelineMs >= 0);
+        if (!eligible) assert.equal(extraPipelineMs,0);
+      }
       const row = {
         vendor:VENDOR, chrome:browser.version(), name, round:i+1, order:j+1,
-        ...(mode === "sync" && {input_tokens:data.n, output_sha:digest}),
+        ...((mode === "sync" || adaptive) && {input_tokens:data.n, output_sha:digest}),
+        ...(adaptive && {
+          session, architecture, load_order:names.indexOf(name)+1, load_ms:loaded.times[name],
+          extra_pipeline_ms:data.gpu.extraPipelineMs ?? 0,
+          shared_steps:data.gpu.sharedSteps ?? (name==="shared" ? 128 : 0),
+        }),
         phase:i===0?"first":i<=3?"warmup":"measured", ttft_ms:ttft,
         decode_tps:rate, elapsed_ms:data.total, dispatches:data.gpu.dispatches,
       };
@@ -119,7 +143,7 @@ try {
     }
   }
   await page.evaluate(() => Object.values(models).forEach(model => model.dispose()));
-  const suffix = mode === "sync" ? "-" + size : "";
+  const suffix = adaptive ? `-${size}-${session}` : mode === "sync" ? "-" + size : "";
   writeFileSync("artifacts/" + mode + "-" + VENDOR + suffix + ".json", JSON.stringify(rows,null,2) + "\n");
 } finally {
   await browser?.close();
