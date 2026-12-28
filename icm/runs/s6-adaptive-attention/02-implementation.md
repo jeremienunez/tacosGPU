@@ -42,3 +42,8 @@ the independent-worker rotation before reporting per-session medians
 and paired ratios. The [boundary replay](../../../research/prefill/tests/switch.mjs)
 uses a test-only buffer copy after generation to compare full final
 score rows and counts actual dispatches across the switch.
+
+The opt-in offline demo also offers the 384 + 128 fixture and shows
+the selected strategy, preparation duration and number of scheduled
+steps using the shared path. Its worker is the same adaptive build
+used by the harness. The regular page has no extra button or fields.
