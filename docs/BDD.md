@@ -126,6 +126,7 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | A02 | ARM throughput/energy comparison | Planned |
 | W01–W05 | WASM fallback, WebGPU limits, BitGPU comparison, offline, cancellation | Planned. [Desktop Chrome evidence](../icm/runs/s4-wasm-worker/03-validation.md#browser) covers part of W01, W04 and W05. |
 | [W06](../features/worker.feature) | Reject invalid raw and encoded request sizes, token quotas and file lengths | [Passed on Linux x86-64, Android ARM64 and WASI](../icm/runs/s4-wasm-worker/03-validation.md) |
+| [W07](../features/gpu.feature) | Bound Q1_0 transfers, dispatch and readback by whole rows, reject a one-byte shortfall | [Rust on Linux x86-64 and WASI](../icm/runs/s5-webgpu-projection/03-validation.md), separate local GPU execution checks |
 | T01/T02 | sustained mobile + Eco profile | Planned |
 | H01/K01 | hybrid model, paged Q8 | Planned |
 

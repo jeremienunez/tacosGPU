@@ -100,6 +100,17 @@ jobs:
       - run: cargo "+$MINIMUM_RUST" --version
       - run: cargo "+$MINIMUM_RUST" test --workspace --locked --offline
       - run: cargo "+$MINIMUM_RUST" test --locked --offline -p tacosgpu-core --features tiny-character-table
+  gpu-plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup target add wasm32-unknown-unknown wasm32-wasip1
+      - run: scripts/build_gpu.sh
+      - run: node web/gpu/tests/module.mjs
+      - run: cargo test --locked --offline -p tacosgpu-gpu --target wasm32-wasip1 --test tiles
+        env:
+          CARGO_TARGET_WASM32_WASIP1_RUNNER: node --no-incremental-marking ${{ github.workspace }}/scripts/wasi_runner.mjs
   wasm-check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

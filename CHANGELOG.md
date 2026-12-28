@@ -8,6 +8,19 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-27 — TG-011 · Bounded WebGPU projection
+
+- [#42](https://github.com/jeremienunez/tacosGPU/pull/42) reached main at
+  `6377911`. The [first GPU operation](docs/WEBGPU.md) runs one Q1_0
+  projection from a verified tensor range. Rust plans the tiles and
+  supplies scalar replay. WGSL uses only baseline features.
+- [W07 and desktop browser tests](icm/runs/s5-webgpu-projection/03-validation.md)
+  covered the full first attention query matrix on NVIDIA Blackwell
+  and SwiftShader. Device loss induced between tiles restarted on WASM.
+- [Handoff](icm/runs/s5-webgpu-projection/04-delivery.md). Next, check
+  repeated projections inside an isolated worker and a resident GPU
+  memory budget. Full generation, W02 and W05 remain open.
+
 ## 2026-12-27 — TG-010 · Explicit WASM imports
 
 - Rust 1.100.1 failed to link the callbacks on [#43](https://github.com/jeremienunez/tacosGPU/pull/43)

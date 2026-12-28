@@ -574,6 +574,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [ ] <!-- eta:S5/gpu:8 --> TG-011 — implement bounded WebGPU uploads and WGSL kernels. Test
   limited adapters without optional features, device loss, buffer limits
   and WASM recovery (W02, W05). Check both paths against the reference.
+  [One Q1_0 projection](docs/WEBGPU.md) passed [desktop Chrome checks](icm/runs/s5-webgpu-projection/03-validation.md)
+  on NVIDIA and SwiftShader, including replay after induced loss.
+  Full generation, worker integration and mobile GPU coverage remain open.
 
 ### S6 · MVP decision
 
