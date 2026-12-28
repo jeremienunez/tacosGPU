@@ -562,6 +562,8 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   and restart checks remain open.
   [PR #43 linker correction](icm/runs/s4-worker-imports/03-validation.md)
   covers the two host callbacks on Rust 1.100.1 and 1.93.1.
+  [Standalone HTML](docs/WEB.md#open-a-single-html-file) also passed the
+  [offline desktop checks](icm/runs/s5-standalone-html/03-validation.md).
 - [ ] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.
