@@ -31,6 +31,7 @@ passed on [Linux x86-64 and native ARM64](icm/runs/s2-logits/03-validation.md#na
 | :--- | :--- | :--- |
 | Next · TG-006 / A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
 | TG-007 · Follow-up | [Generation benchmark](docs/BENCHMARK.md) | [Local trial and exports](icm/runs/s2-generation/03-validation.md) recorded. The [component profile](docs/PANELS.md) now has a paired candidate. Sustained evidence stays separate. |
+| Mobile R&D · TG-012 / TG-013 | [Larger models, conversations and MoE offloading](#mobile-scaling-experiments) | Start with the OnePlus 4B and 9B runs. Report quality, memory and speed separately. |
 | In parallel · TG-002 | Owner decisions | Choose the project license and decide how NFR-03 counts the KV cache. |
 
 [Web MVP · S3–S6](#web-mvp) · [Mobile beta and production · S7+](#mobile-beta-and-production)
@@ -652,6 +653,49 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [ ] **Production review** — publish the tested device matrix, supported
   model revisions, memory limits, failure recovery and remaining issues.
   Make a release decision for each platform based on device results.
+
+### Mobile scaling experiments
+
+These are follow-ups to TG-012 and TG-013,
+outside the weighted MVP. Keep the 2B hybrid validation in H01.
+Use the [benchmark protocol](docs/PO.md#8-protocole-de-benchmarks)
+and separate TacosGPU results from reference-engine results.
+
+- [ ] **OnePlus 15 · 4B then 9B.** Pin the exact GGUF, tokenizer and chat
+  template for [Ternary Bonsai 2 4B](https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf)
+  and [9B](https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf).
+  Start with PTQ1_0. Validate hybrid layers and output IDs, then run each
+  model separately in Android Chrome/WebGPU and on a native backend where
+  supported. Start at context 512 with 128 generated tokens or EOS.
+  Compare BitGPU and llama.cpp on the same phone where compatible.
+- [ ] **Mobile stretch goal · [Ternary Bonsai 2.5 27B](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF).**
+  Budget weights, KV and recurrent state, scratch, upload copies and
+  runtime overhead against available shared memory and per-buffer limits.
+  Record a safe refusal if it cannot fit. Otherwise verify a first token,
+  then a complete local response and a follow-up turn. Compare resident
+  execution with layer offloading when feasible.
+- [ ] **Real conversations.** Replay anonymized, licensed multi-turn
+  dialogues in French and English. Test follow-up questions, corrections
+  and recall of earlier constraints. Compare full history replay with
+  session reuse at increasing context lengths. Report per-turn latency,
+  context usage, truncation and answer quality.
+- [ ] **Reasoning and cognition.** Freeze held-out cases for arithmetic,
+  logic, working memory and instruction following. Define the expected
+  answer and scoring rule before running. Report accuracy per task,
+  invalid answers, timeouts and load failures. Keep quality scores
+  separate from exact token agreement and tokens per second.
+- [ ] **After V1 · Mixture of experts (MoE) on mobile.** Select a model
+  with documented routing. Record total and active parameters and top-k
+  experts per token. Compare all-resident inference where possible with
+  CPU/GPU expert offloading and a bounded cache backed by local storage.
+  Verify routing and output fidelity. Measure cache hit rate, bytes moved,
+  I/O stalls, peak shared memory and p95 inter-token latency.
+
+For each supported configuration, export JSON/CSV with cold and warm
+load, TTFT, prefill and decode rates, total time, memory, temperature
+and throttling. Count shared allocations once. Record unsupported
+formats and out-of-memory failures. Run sustained 30-minute tests
+separately after the short checks pass.
 
 ## Updating this backlog
 
