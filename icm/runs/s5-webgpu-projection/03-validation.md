@@ -109,3 +109,19 @@ Node's zlib defaults compressed index.mjs, device.mjs, projection.wasm
 and q1.wgsl individually before summing. The full worker, model weights
 and user interface are excluded. There is no inference performance
 claim, full-model equivalence or W02/W05 completion.
+
+## Main integration after #43
+
+At `72349a5` the workspace includes both web crates. No production code
+of either module changed during integration. The first local invocation
+found no rustfmt component in the isolated 1.93.1 toolchain. Rerunning
+formatting and Clippy on the installed 1.100.1 toolchain passed. The
+registry counted 126 mapped tests and 11 planned. Both Rust 1.93.1 and
+1.81.0 passed 129 workspace tests with 23 opt-in tests ignored. The WASI
+core passed 110 with 11 ignored. W07 passed on host and WASI.
+
+Repeated the release build, TS declarations, model-free Node checks,
+Chrome hardware and software tests above. The real 2,048-row query
+matrix reproduced the same error maxima and 65,320-byte device buffer
+plan. The forced loss test restarted on WASM. Rust 1.100.1 also built the
+existing browser worker and passed all four of its module tests.
