@@ -2,7 +2,7 @@
 
 run_id: s6-permanent-kv
 
-- TG-012 · [Permanent KV comparison](runs/s6-permanent-kv/01-scope.md)
+- TG-012 · [Permanent KV comparison](runs/s6-permanent-kv/04-delivery.md)
   on `feature/tg-012-permanent-kv-comparison` from the Intel review
   [#54](https://github.com/jeremienunez/tacosGPU/pull/54) at `e6af753`.
 
@@ -158,4 +158,4 @@ run_id: s6-permanent-kv
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: compare permanent KV sharing on RTX and Adreno with both controls.
+Next action: retest the small device deltas in a single worker on held-out lengths.

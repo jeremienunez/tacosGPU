@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-28 — TG-012 · Permanent KV sharing on RTX and Adreno
+
+- Opened [#54](https://github.com/jeremienunez/tacosGPU/pull/54)
+  for the Intel study. All applicable checks passed on `e6af753`.
+- [Separate evidence](icm/runs/s6-permanent-kv/03-validation.md)
+  covers 216 verified generations. Sharing beat BitGPU for duration
+  on every timed round. Against original attention, duration increased
+  by 0.88–1.10% on RTX and decreased by 0.70–0.74% on Adreno.
+- [Next](icm/runs/s6-permanent-kv/04-delivery.md), repeat on held-out
+  workloads with one resident worker. No default changes.
+
 ## 2026-12-28 — TG-012 · Intel calibration review base
 
 - [#53](https://github.com/jeremienunez/tacosGPU/pull/53) merged at

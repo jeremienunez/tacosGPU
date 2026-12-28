@@ -39,6 +39,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
+| TG-012 permanent KV comparison | [Protocol](research/prefill/PARTAGE.fr.md), [paired reducer](research/prefill/profile/sharing.mjs), [results](icm/runs/s6-permanent-kv/03-validation.md) |
 | TG-012 calibration impact | [Method](research/prefill/IMPACT.fr.md), [resident trial](research/prefill/profile/impact-trial.mjs), [results](icm/runs/s6-calibration-impact/03-validation.md) |
 | TG-012 per-device attention calibration | [Guide](research/prefill/CALIBRAGE.fr.md), [rule](research/prefill/calibrate.mjs), [worker](research/prefill/calibration.mjs), [results](icm/runs/s6-device-calibration/03-validation.md) |
 | TG-012 adaptive attention | [Guide](research/prefill/ADAPTIVE.fr.md), [selector](research/prefill/adaptive.mjs), [boundary replay](research/prefill/tests/switch.mjs), [session controls](icm/runs/s6-adaptive-attention/03-validation.md) |
