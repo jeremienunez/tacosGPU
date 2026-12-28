@@ -27,6 +27,11 @@ la RTX et le GPU intégré Intel face à BitGPU.
 
 ## Sélection expérimentale par famille WebGPU
 
+Le [test sur cinq entrées](ARCHITECTURE.fr.md) confirme le gain
+du partage sur Intel. L’essai Adreno n’a pas confirmé le gain
+précédent. Sur RTX, le profil de projection a changé le choix du
+45ᵉ token en français.
+
 Avec `SHARE_KV=architecture`, le [sélecteur](architecture.mjs) essaie le
 partage permanent sur les adaptateurs matériels déclarant exactement
 `intel` et `xe-lpg`, ou `qualcomm` et `adreno-8xx`. Ce dernier libellé
