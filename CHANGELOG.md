@@ -20,6 +20,20 @@ Workspace version: `0.1.0` (development; no release asserted).
 - Nothing is deployed. [Next](icm/runs/s4-home-page/04-delivery.md), try the
   page on a graphics card, then let the owner decide where to host it.
 
+## 2026-12-29 — TG-006 · First Rust integration
+
+- [#61](https://github.com/jeremienunez/tacosGPU/pull/61) merged at
+  `b409348`. [Core](https://github.com/jeremienunez/tacosGPU/actions/runs/52545667830),
+  [roadmap](https://github.com/jeremienunez/tacosGPU/actions/runs/52545667800)
+  and [paper](https://github.com/jeremienunez/tacosGPU/actions/runs/52545667714)
+  passed on main.
+- The [README](README.md) now leads with measured results and includes
+  a [Rust caller](README.md#generate-from-rust), six badges and an FAQ.
+  [Checks](icm/runs/s2-readme-rust/03-validation.md) cover the Cargo
+  workspace pitfall, L03 outputs and the existing progress assets.
+  [Next](icm/runs/s2-readme-rust/04-delivery.md), repeat the example
+  when the native API changes.
+
 ## 2026-12-29 — TG-002 · Shared OnePlus control and KV decision
 
 - [#60](https://github.com/jeremienunez/tacosGPU/pull/60) merged at
