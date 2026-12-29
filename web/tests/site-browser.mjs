@@ -59,6 +59,22 @@ try {
   console.log("picked", picked, "|", await value("why"), "|", await value("device"));
 
   passed("W16");
+  // The menu: Auto and four models. What nothing here can run is closed, with
+  // its reason. A choice is found again on the next visit.
+  const menu = () => page.locator("#model option").evaluateAll((rows) => rows.map((row) => [row.value, row.disabled, row.textContent]));
+  const rows = await menu();
+  assert.deepEqual(rows.map(([id]) => id), ["auto", "1.7b", "4b", "9b", "27b"]);
+  for (const [id, disabled, text] of rows) {
+    assert.equal(disabled, !["auto", "1.7b"].includes(id), text);
+    if (disabled) assert.match(text, /(MiB|GiB), .{8,}/);
+  }
+  assert.equal(await page.locator("#model").inputValue(), "auto");
+  await page.selectOption("#model", "1.7b");
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll("#model option").length === 5);
+  assert.equal(await page.locator("#model").inputValue(), "1.7b");
+  await page.selectOption("#model", "auto");
+  console.log("menu", rows.map(([, , text]) => text).join(" | "), "| why:", await value("model-why"));
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
   // The first message fetches the model from its repository, then gets its answer.

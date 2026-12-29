@@ -40,5 +40,6 @@ export function pick(device, list = models) {
   if (device.saveData) return { model: smallest, why: "data saver is on" };
   if (device.mobile) return { model: smallest, why: "the only one measured on a phone" };
   const model = list.findLast((item) => fit(item, device).fits === "yes") ?? smallest;
-  return { model, why: fit(model, device).why };
+  const waiting = model === smallest && list.some((item) => !item.engine);
+  return { model, why: waiting ? "the larger ones are not in this engine yet" : fit(model, device).why };
 }

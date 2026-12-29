@@ -86,3 +86,25 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et les deux vitesses comparées viennent de la même session de mesure
     Et chaque piste joue à sa vitesse mesurée, en temps réel
     Et sans animation, l'état final est affiché directement
+
+  @planned @bdd_w20_model_menu
+  Scénario: Choisir le modèle en Auto selon le matériel
+    Étant donné un menu avec Auto, Bonsai 1.7B, 4B, 9B et 27B
+    Et une vraie carte graphique dont les limites acceptent chaque table
+    Quand les moteurs de la page savent exécuter les quatre modèles
+    Alors Auto prend le plus grand dont le plan tient dans un quart de la mémoire
+      | mémoire annoncée | modèle      |
+      | inconnue         | Bonsai 1.7B |
+      | 4 Gio            | Bonsai 1.7B |
+      | 8 Gio            | Bonsai 4B   |
+      | 16 Gio           | Bonsai 9B   |
+      | 32 Gio           | Bonsai 27B  |
+
+  @planned @bdd_w21_model_choice
+  Scénario: Choisir le modèle soi-même
+    Étant donné une conversation commencée avec un modèle
+    Quand j'en prends un autre dans le menu
+    Alors le message suivant le charge et lui donne la conversation à relire
+    Et mon choix est retrouvé à la visite suivante
+    Et un modèle que l'appareil ou les moteurs ne peuvent pas ouvrir est grisé, avec sa raison
+    Et un téléphone ou une connexion limitée garde le plus petit en Auto

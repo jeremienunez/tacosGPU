@@ -63,9 +63,16 @@ the optional hardware settings and tested configurations.
 talks to it and reads the speed, the first token, the context and the memory
 of each answer, three of them as rings around the console. [machine.mjs](../web/site/machine.mjs) looks at the device
 and picks WebGPU, WASM SIMD or scalar WASM. The worker still falls back by
-itself if the graphics card refuses. Only Bonsai 1.7B runs. The page lists
-the larger models of the [scaling study](../research/scaling/README.md) as
-not in this build.
+itself if the graphics card refuses. Only Bonsai 1.7B runs.
+
+The [model menu](../web/site/models.mjs) lists it with the 4B, 9B and 27B of
+the [scaling study](../research/scaling/README.md). Auto picks the largest
+model that surely fits: its largest table under the limits of the adapter,
+its weights and state within a quarter of the memory that the browser
+reports. A phone, a data saver or an unknown memory keeps the smallest. The
+visitor can choose another. The menu closes what the device or the engine
+cannot open, with the reason. That is still the case of the three larger
+models: their hybrid graph is open in [TG-013](../TODO.md#mobile-beta-and-production).
 
 ```sh
 scripts/build_web.sh

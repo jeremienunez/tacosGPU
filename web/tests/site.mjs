@@ -197,6 +197,7 @@ test("W20 · Auto picks the largest model that surely fits, the menu closes what
   assert.equal(fit(all[1], { ...card, memory: null }).fits, "unknown");
   assert.equal(fit(all[3], { ...card, gpu: { software: false, binding: 2 ** 28 } }).fits, "no");
   // With the engines of this page.
+  assert.match(pick({ ...card, memory: 32 }).why, /not in this engine yet/);
   assert.ok(models.find((model) => model.id === chosen({ memory: 32 }, models)).engine);
 });
 
