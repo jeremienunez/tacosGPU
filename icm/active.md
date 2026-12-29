@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s6-rtx-projections
+run_id: s0-community
+
+- TG-003 · [Community guidelines](runs/s0-community/04-delivery.md)
+  on `feature/tg-003-community` from `1886705` after
+  [#58](https://github.com/jeremienunez/tacosGPU/pull/58).
 
 - TG-012 · [Ordered RTX projections](runs/s6-rtx-projections/04-delivery.md)
   on `feature/tg-012-rtx-projections` from `867caae`, including
@@ -173,4 +177,4 @@ run_id: s6-rtx-projections
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: replay close decisions on held-out prompts and another Blackwell driver.
+Next action: after merge, preview the issue form on GitHub without submitting it.

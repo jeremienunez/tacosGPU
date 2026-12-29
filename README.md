@@ -20,6 +20,7 @@
   <a href="#memory">Memory</a> ·
   <a href="#validation">Validation</a> ·
   <a href="#roadmap">Roadmap</a> ·
+  <a href="#contributing">Contributing</a> ·
   <a href="#license">MIT License</a>
 </p>
 
@@ -268,9 +269,11 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 
 ## Contributing
 
-Start with the [branch and review rules](CONTRIBUTING.md) and
-[development guide](docs/DEVELOPMENT.md). Use a feature branch for new
-work and a separate correction branch with a regression test for review fixes.
+[Report a problem or suggest a change](https://github.com/jeremienunez/tacosGPU/issues/new/choose).
+For a first pull request, the [contribution guide](CONTRIBUTING.md)
+covers local checks, branch names and review. The [development guide](docs/DEVELOPMENT.md)
+lists the full build and test commands. Please read the [Code of Conduct](CODE_OF_CONDUCT.md)
+before participating.
 
 <details>
 <summary><strong>Technical documentation</strong></summary>

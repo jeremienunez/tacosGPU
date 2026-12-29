@@ -157,6 +157,10 @@ TG-002 can run alongside synthetic fixture work; publishing weights to Git is fo
 Evidence: [validation record](icm/runs/s0-toolchain-hygiene/03-validation.md). Merged into `main` as `6207280` through [pull request 12](https://github.com/jeremienunez/tacosGPU/pull/12);
 CI on `main` green ([51634521710](https://github.com/jeremienunez/tacosGPU/actions/runs/51634521710), [51634521768](https://github.com/jeremienunez/tacosGPU/actions/runs/51634521768)).
 
+- [x] Add a [Code of Conduct](CODE_OF_CONDUCT.md), update the
+  [contribution guide](CONTRIBUTING.md) and validate the
+  [issue form](.github/ISSUE_TEMPLATE/report.yml) locally.
+  [Checks and limits](icm/runs/s0-community/03-validation.md).
 - [x] Check formatting and Clippy on a Rust runner; fix failures separately.
   The checks came first: their [run](https://github.com/jeremienunez/tacosGPU/actions/runs/51629748381) failed on the five files that
   predate [rustfmt.toml](rustfmt.toml), with Clippy clean. The files were formatted in a later

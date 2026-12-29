@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-003 · Community guidelines
+
+- [#58](https://github.com/jeremienunez/tacosGPU/pull/58) merged at
+  `1886705`. The [contribution guide](CONTRIBUTING.md) now connects
+  first-time contributors to local checks, the [conduct policy](CODE_OF_CONDUCT.md)
+  and a single [issue form](.github/ISSUE_TEMPLATE/report.yml).
+- [Local checks](icm/runs/s0-community/03-validation.md) covered the
+  form schema, links, stage baseline and unchanged roadmap graphics.
+  [Next](icm/runs/s0-community/04-delivery.md), preview the live form after merge.
+
 ## 2026-12-29 — TG-012 · RTX review base
 
 - [#57](https://github.com/jeremienunez/tacosGPU/pull/57) merged into
