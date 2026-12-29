@@ -1,0 +1,65 @@
+name: Pages
+# Puts the home page online: the folder that this run builds and tests, 1 MB of
+# static files. No model is hosted here: the device takes it from its publisher.
+# Home page checks the same commit in Chrome with that model.
+on:
+  push:
+    branches: [main]
+    paths:
+      - web/**
+      - crates/tacosgpu-web/**
+      - crates/tacosgpu-core/src/**
+      - scripts/build_web.sh
+      - scripts/pages_ready.sh
+      - README.md
+      - LICENSE
+      - THIRD_PARTY_NOTICES
+      - .github/workflows/pages.yml
+  # Builds and tests, and stops there.
+  pull_request:
+    paths:
+      - scripts/pages_ready.sh
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      ready: ${{ steps.pages.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup target add wasm32-unknown-unknown
+      - run: scripts/build_web.sh
+      - run: npm ci --prefix web/site --ignore-scripts --no-audit --no-fund
+      - run: npm run build --prefix web/site
+      - run: npm test --prefix web/site
+      - name: Is Pages on
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/pages_ready.sh >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: artifacts/site
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.ready == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The next deployment waits for this one, so the last commit wins.
+    concurrency: pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

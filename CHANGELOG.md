@@ -8,6 +8,15 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-010 · Page online
+
+- The owner asked for the workflow of GitHub Pages, and that we host nothing.
+  [It](.github/workflows/pages.yml) sends the page alone, from `main` alone. The
+  device downloads the model from Hugging Face. [W30](features/site.feature),
+  written first.
+- [Record](icm/runs/s4-home-page-online/02-implementation.md). Next, the owner
+  turns Pages on in the settings. Until then nothing is online.
+
 ## 2026-12-29 — TG-010 · Try again after a stop
 
 - The owner chose to offer Try again after a stop only, since a finished answer

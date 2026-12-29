@@ -32,8 +32,8 @@ test("W30 · the folder holds the page and no model", async () => {
 
 test("W30 · only main puts the tested folder online", async () => {
   const text = await readFile(join(root, ".github/workflows/pages.yml"), "utf8");
-  const [head, jobs] = text.split("\njobs:\n");
-  const [build, deploy] = jobs.split("\n  deploy:\n");
+  const [head, jobs] = text.split(/^jobs:\n/m);
+  const [build, deploy] = jobs.split(/^  deploy:\n/m);
   assert.match(head, /push:\n    branches: \[main\]/);
   assert.match(head, /\npermissions:\n  contents: read\n/);
   // Built, tested, then handed over. No step fetches the model.

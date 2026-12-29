@@ -81,7 +81,7 @@ npm run build --prefix web/site
 npm test --prefix web/site
 ```
 
-Serve `artifacts/site` over HTTPS or from localhost. Nothing deploys it yet.
+Serve `artifacts/site` over HTTPS or from localhost, or [put it online](#put-it-online).
 The file comes from its Hugging Face address after a click, or from the
 disk. The browser keeps a download in its Cache storage until the visitor
 removes it. The page sends nothing that the visitor writes.
@@ -106,6 +106,22 @@ Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
 theme and layout, then components. A test refuses a value written elsewhere.
 The [Home page workflow](../.github/workflows/site.yml) uses the built page
 in Chrome with the real model and keeps pictures of it.
+
+### Put it online
+
+The [Pages workflow](../.github/workflows/pages.yml) sends `artifacts/site` to
+GitHub Pages. We host the page alone, about 800 KB. The weights go from Hugging
+Face to the device, and a [test](../web/tests/site-pages.mjs) refuses a model
+in the folder.
+
+1. In Settings, Pages, set Source to GitHub Actions.
+2. Run it once: `gh workflow run pages.yml --ref main`.
+
+Each push to `main` that changes the page then deploys it. A pull request that
+changes the workflow builds and tests it only. While Pages is off, the run
+stays green, [names the setting](../scripts/pages_ready.sh) and sends nothing.
+The paths of the page are relative and its policy is in the HTML, so it needs
+neither a domain nor HTTP headers of its own.
 
 ## Build and use
 

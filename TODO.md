@@ -593,7 +593,9 @@ The combined benchmark item below also requires the endurance run.
   W10 to W21, then [W22 to W24](icm/runs/s4-home-page-wall/03-validation.md) for
   the wall, the loader and the typefaces, and [W25 to W28](icm/runs/s4-home-page-box/03-validation.md)
   for the chat box and [W29](icm/runs/s4-home-page-again/03-validation.md) for
-  Copy and Try again, on Node or desktop Chrome, without a graphics card. Its menu
+  Copy and Try again, on Node or desktop Chrome, without a graphics card.
+  [W30](icm/runs/s4-home-page-online/02-implementation.md) sends it to GitHub Pages,
+  once the owner turns Pages on. Its menu
   lists the 4B, 9B and 27B, closed until TacosGPU runs them itself (TG-013).
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
