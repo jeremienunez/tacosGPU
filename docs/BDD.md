@@ -139,8 +139,12 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [W13](../features/site.feature) | Figures measured for each answer, unknown values shown as a dash | Planned in the registry. [Passed in desktop Chrome](../icm/runs/s4-home-page-review/03-validation.md). |
 | [W14](../features/site.feature) | Stop an answer, then restart without a download | Planned in the registry. [Passed in desktop Chrome](../icm/runs/s4-home-page-review/03-validation.md). |
 | [W15](../features/site.feature) | Reuse or remove the saved model, refuse another size | Planned in the registry. [Passed in desktop Chrome](../icm/runs/s4-home-page-review/03-validation.md). |
-| [W16](../features/site.feature) | No cut text or sideways scroll from 360 to 1,920 px | Planned in the registry. [Passed in desktop Chrome](../icm/runs/s4-home-page-review/03-validation.md) at six sizes. No physical phone. |
+| [W16](../features/site.feature) | No cut text or sideways scroll from 360 to 1,920 px | Planned in the registry. [Passed in desktop Chrome](../icm/runs/s4-home-page-composition/03-validation.md) at seven sizes. No physical phone. |
 | [W17](../features/site.feature) | Self-contained folder, public engine API only | Planned in the registry. [Passed under Node and in Chrome](../icm/runs/s4-home-page-review/03-validation.md). |
+| [W18](../features/site.feature) | Values only in the design tokens, no geometry in a script | Planned in the registry. [Passed under Node](../icm/runs/s4-home-page-composition/03-validation.md). |
+| [W19](../features/site.feature) | Each claim shown by one movement, complete without it | Planned in the registry. [Passed under Node and in Chrome](../icm/runs/s4-home-page-composition/03-validation.md). |
+| [W20](../features/site.feature) | Auto picks the largest model that surely fits the device | Planned in the registry. [Passed under Node](../icm/runs/s4-home-page-composition/03-validation.md) as if every model ran. Only 1.7B runs today. |
+| [W21](../features/site.feature) | Choose a model by name, closed rows give their reason | Planned in the registry. [Menu, reasons and kept choice passed in Chrome](../icm/runs/s4-home-page-composition/03-validation.md). Handing a conversation to another model needs a second one that runs. |
 | T01/T02 | Sustained mobile and Eco profile | Planned. The [391-second trial](../icm/runs/s2-endurance/03-validation.md) cannot replace a 30-minute run. |
 | H01 | Ternary-Bonsai-2 2B | Planned. Verify attention, convolution and recurrent states independently. The [external desktop controls](../research/scaling/README.md) use different sizes and a separate inference engine. |
 | K01 | Paged Q8 KV | Planned. The [current arena](MEMORY.md#native-buffer-budget) uses contiguous F32 KV. |

@@ -589,8 +589,9 @@ The combined benchmark item below also requires the endurance run.
   [Standalone HTML](docs/WEB.md#open-a-single-html-file) also passed the
   [offline desktop checks](icm/runs/s5-standalone-html/03-validation.md).
   The [home page](docs/WEB.md#home-page) adds a chat and its live figures.
-  Its [checks](icm/runs/s4-home-page-review/03-validation.md) cover
-  W10 to W17 on desktop Chrome, without a graphics card.
+  Its [checks](icm/runs/s4-home-page-composition/03-validation.md) cover
+  W10 to W21 on Node or desktop Chrome, without a graphics card. Its menu
+  lists the 4B, 9B and 27B, closed until an engine of the page runs them.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.

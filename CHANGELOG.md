@@ -8,6 +8,20 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-010 · Home page composition and model menu
+
+- The owner refused the first composition and chose another. The
+  [page](web/site/page.mjs) now stands around the console, an arch whose rings
+  are live gauges, and shows [four claims](web/site/pictures/claims.mjs) by one
+  movement each. Every value comes from [design tokens](web/site/tokens/theme.css),
+  held by a test.
+- A [menu](web/site/models.mjs) offers Auto, 1.7B, 4B, 9B and 27B. Only the
+  1.7B runs. The others stay closed with their reason. Scenarios
+  [W18 to W21](features/site.feature).
+- [Checks](icm/runs/s4-home-page-composition/03-validation.md) with the real
+  model in Chrome on CPU. [Next](icm/runs/s4-home-page-composition/04-delivery.md),
+  the owner decides what runs the larger models. Nothing is deployed.
+
 ## 2026-12-29 — TG-010 · Home page correction for PR #63
 
 - Owner request on [#63](https://github.com/jeremienunez/tacosGPU/pull/63) at

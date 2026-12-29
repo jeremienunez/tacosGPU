@@ -16,6 +16,10 @@
   Token *i* lands at *i* / rate, so each lane plays at its measured speed.
   Timings are set from the script because the content policy refuses style
   attributes.
+- [models.mjs](../../../web/site/models.mjs) holds the four models of the
+  [scaling study](../../../research/scaling/README.md) and the pick of Auto.
+  The owner asked for this menu during the run. [picker.mjs](../../../web/site/chat/picker.mjs)
+  draws it and keeps the choice.
 - The page has one breakpoint, 1,080 px. Below it the margin has no room and
   the figures follow the answer.
 

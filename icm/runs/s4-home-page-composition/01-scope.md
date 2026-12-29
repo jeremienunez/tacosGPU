@@ -21,6 +21,10 @@ and the signs of [FOLD / Dessau](../../../docs/assets/readme/ASSETS.md) stay.
   [W18](../../../features/site.feature) refuses a value anywhere else, a
   token nobody reads, and geometry copied into a script.
 
+- **Models.** Auto and a menu for the 1.7B, 4B, 9B and 27B, in
+  [W20 and W21](../../../features/site.feature). The engine runs the first
+  only. The others stay closed with their reason, never promised.
+
 The block editor, the context calculator, the token loop and the evidence
 panel leave the page. The [device matrix](../../../docs/DEVICES.md) keeps the
 evidence. No change to the engine, its API or its bounds. Nothing is deployed.

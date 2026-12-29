@@ -2,7 +2,7 @@
 
 run_id: s4-home-page-composition
 
-- TG-010 · [Home page composition](runs/s4-home-page-composition/02-implementation.md)
+- TG-010 · [Home page composition](runs/s4-home-page-composition/04-delivery.md)
   on `correction/tg-010-home-page/pr-63` from `42b9658`, for
   [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
 
