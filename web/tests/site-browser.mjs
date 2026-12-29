@@ -107,7 +107,7 @@ try {
 
   // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves.
   const answer = await page.evaluate(async () => {
-    const [{ loadBonsai }, { saved }] = await Promise.all([import("/engine/index.mjs"), import("/model.mjs")]);
+    const [{ loadBonsai }, { saved }] = await Promise.all([import("/engine/index.mjs"), import("/chat/model.mjs")]);
     const model = await loadBonsai(await saved());
     const ids = [];
     const done = await model.generate([
