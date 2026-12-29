@@ -5,7 +5,7 @@
 
 /* While there is no answer to read, the arch waits low and the mark shows. */
 .front:not(:has(#log:not([hidden]) .ans:not([hidden]), [data-state=busy])) { --drop: var(--rest); --mark: var(--wall-mark); --light: 1; }
-.behind { position: absolute; inset: var(--head) 0 0; }
+.behind { position: absolute; inset: var(--head) 0 0; overflow: clip; }
 .wall { position: sticky; top: 0; height: var(--screen); overflow: hidden; }
 .wall svg { width: 100%; opacity: var(--light); transition: opacity var(--duration-4); }
 .wall path { fill: none; stroke-width: 2.4; }
