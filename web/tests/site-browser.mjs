@@ -43,7 +43,25 @@ try {
     await page.press("#message", "Enter");
     await state("busy");
   };
-  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  // Nothing scrolls sideways, no text is cut, and the parts of the first screen
+  // don't cover each other. Returns what is wrong, in words.
+  const layout = () => page.evaluate(() => {
+    const found = [];
+    const root = document.documentElement;
+    if (root.scrollWidth > root.clientWidth) found.push(`page ${root.scrollWidth} > ${root.clientWidth}`);
+    for (const item of document.querySelectorAll("h1, h2, h3, p, b, span, button, .star, dd, dt, li, th, td"))
+      if (item.scrollWidth > item.clientWidth + 1 && getComputedStyle(item).display !== "inline")
+        found.push(`cut: ${item.id || item.tagName} "${item.textContent.slice(0, 40)}"`);
+    const box = (query) => document.querySelector(query).getBoundingClientRect();
+    const apart = (a, b) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
+    const parts = ["nav", ".slab", "#console", "#figures"];
+    parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
+      if (!apart(box(a), box(b))) found.push(`${a} covers ${b}`);
+    }));
+    const [send, frame] = [box("#composer"), box("#console")];
+    if (send.bottom > frame.bottom + 1) found.push("the message box leaves the console");
+    return found;
+  });
 
   const address = `http://127.0.0.1:${server.address().port}/`;
   await page.goto(address);
@@ -52,6 +70,13 @@ try {
   await page.evaluate(() => document.fonts.ready);
   assert.ok(await page.evaluate(() => document.fonts.check('700 20px "Jost"')));
   await shot("1-first-screen");
+  for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [768, 1024], [390, 844], [360, 640], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    assert.deepEqual(await layout(), [], `layout at ${width} x ${height}`);
+    if (width >= 1024) assert.ok(await page.evaluate(() =>
+      document.querySelector("#composer").getBoundingClientRect().bottom <= innerHeight), "the chat fits the first screen");
+  }
   console.log("picked", await value("choice"), "|", await value("why"), "|", await value("gpu"), "|", await value("cpu"));
 
   await page.click("#get");
@@ -85,10 +110,11 @@ try {
     console.log(id, text);
   }
 
+  const before = Number(await value("used"));
   await send("What is my name?");
   await state("ready", minutes(6));
   console.log("second", JSON.stringify(await page.locator("#log .bonsai p").nth(1).textContent()));
-  assert.ok(Number(await value("used")) > 60, "the first exchange was read again");
+  assert.ok(Number(await value("used")) > before, "the first exchange was read again");
   await shot("3-conversation");
 
   await send("Count from one to one hundred.");
@@ -102,12 +128,12 @@ try {
   await state("ready", minutes(6));
   assert.ok(await page.locator("#log .bonsai p").first().textContent());
 
-  assert.ok((await wide()) <= 0, "no sideways scroll");
+  assert.deepEqual(await layout(), []);
   await shot("4-whole-page", { fullPage: true });
   const width = { width: 390, height: 844 };
   await page.setViewportSize(width);
   await page.waitForTimeout(500);
-  assert.ok((await wide()) <= 0, "no sideways scroll on a phone");
+  assert.deepEqual(await layout(), [], "layout of a conversation on a phone");
   await shot("5-phone-talk", { fullPage: true });
 
   // A second visit finds the model in the browser.
