@@ -10,5 +10,5 @@
 - [site-pages.mjs](../../../web/tests/site-pages.mjs): no file of the folder
   starts like a GGUF, and the whole stays under 2 MiB.
 
-A second build costs about a minute. In exchange, Home page keeps read rights
+A second build takes 16 seconds. In exchange, Home page keeps read rights
 only and a model that is slow to download does not hold the page back.

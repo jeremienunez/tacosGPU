@@ -2,7 +2,7 @@
 
 run_id: s4-home-page-online
 
-- TG-010 · [Page online](runs/s4-home-page-online/01-scope.md)
+- TG-010 · [Page online](runs/s4-home-page-online/04-delivery.md)
   on `feature/tg-010-pages` from `b219b07`.
 
 - TG-010 · [Try again after a stop](runs/s4-home-page-again/04-delivery.md)

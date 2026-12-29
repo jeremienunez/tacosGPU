@@ -14,7 +14,8 @@ Workspace version: `0.1.0` (development; no release asserted).
   [It](.github/workflows/pages.yml) sends the page alone, from `main` alone. The
   device downloads the model from Hugging Face. [W30](features/site.feature),
   written first.
-- [Record](icm/runs/s4-home-page-online/02-implementation.md). Next, the owner
+- [Checks](icm/runs/s4-home-page-online/03-validation.md), all but the deployment
+  itself, which needs `main`. Next, the owner
   turns Pages on in the settings. Until then nothing is online.
 
 ## 2026-12-29 — TG-010 · Try again after a stop
