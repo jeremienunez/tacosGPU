@@ -10,6 +10,9 @@ run_id: s6-roadmap-update
   on `feature/tg-003-community` from `1886705` after
   [#58](https://github.com/jeremienunez/tacosGPU/pull/58).
 
+- TG-012 · [Mobile scaling backlog](runs/s6-scale-evaluation/04-delivery.md)
+  on `feature/tg-012-scale-evaluation` from `38d97dc`.
+
 - TG-012 · [Ordered RTX projections](runs/s6-rtx-projections/04-delivery.md)
   on `feature/tg-012-rtx-projections` from `867caae`, including
   [#56](https://github.com/jeremienunez/tacosGPU/pull/56) at `c8ce806`,
