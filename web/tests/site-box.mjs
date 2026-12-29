@@ -100,3 +100,40 @@ test("W29 · the button says what happened to the text", async (t) => {
   }
   assert.deepEqual(selected, [node, node]);
 });
+
+// The least of a page that an exchange needs to be built.
+function paper(t) {
+  const node = () => ({
+    dataset: {}, children: [], hidden: false,
+    append(...items) { this.children.push(...items); },
+    setAttribute() {},
+    get firstChild() { return this.children[0]; },
+  });
+  const log = node();
+  Object.assign(globalThis, {
+    document: { createElement: node, getElementById: () => log },
+    getComputedStyle: () => ({ getPropertyValue: () => "64" }),
+  });
+  t.after(() => ["document", "getComputedStyle"].forEach((name) => delete globalThis[name]));
+}
+
+test("W29 · Try again is offered after a stop alone", async (t) => {
+  paper(t);
+  const { Turn } = await load("chat/turn.mjs");
+  const offered = (turn) => {
+    const acts = turn.item.children.find(({ className }) => className === "acts");
+    return acts.hidden ? [] : acts.children.filter(({ hidden }) => !hidden).map(({ textContent }) => textContent);
+  };
+  const turn = new Turn("Count to ten.");
+  assert.deepEqual(offered(turn), [], "nothing while the answer is on its way");
+  turn.end("1, 2, 3");
+  assert.deepEqual(offered(turn), ["Copy"]);
+  turn.end("1, 2, 3", ["cut at 128 tokens"]);
+  assert.deepEqual(offered(turn), ["Copy"], "a greedy sampler would repeat it");
+  turn.stop("1, 2");
+  assert.deepEqual(offered(turn), ["Copy", "Try again"]);
+  assert.match(turn.note.textContent, /Stopped, left out of the context/);
+  // Stopped before its first word: nothing to copy.
+  turn.stop("");
+  assert.deepEqual(offered(turn), ["Try again"]);
+});

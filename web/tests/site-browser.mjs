@@ -183,9 +183,10 @@ try {
   assert.deepEqual(await woven(), [["true", true], ["true", true]]);
   assert.equal(await page.locator("#log[aria-live=polite]").getAttribute("aria-busy"), "false");
   passed("W25");
-  // Copy and Try again stand under the last answer alone, and Copy takes the words.
+  // Copy stands under the last answer alone, and takes the words. The sampler is
+  // greedy: a finished answer would come back the same, so nothing offers it.
   const act = (name) => page.locator("#log").getByRole("button", { name, exact: true });
-  assert.deepEqual([await act("Copy").count(), await act("Try again").count()], [1, 1]);
+  assert.deepEqual([await act("Copy").count(), await act("Try again").count()], [1, 0]);
   await act("Copy").click();
   await act("Copied").waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator("#log .last .ans").textContent());
@@ -217,8 +218,13 @@ try {
   assert.ok(await page.locator("#log .ans").first().textContent());
 
   passed("W14");
-  // The same question again, from the keyboard, with a draft in the field.
-  const once = await slots();
+  // A stopped answer can be asked again, from the keyboard, with a draft in the field.
+  const whole = await page.locator("#log .ans").first().textContent();
+  await page.click("#new");
+  await send("Say hello.");
+  await page.waitForFunction(() => document.querySelector("#log .ans")?.textContent, null, minutes(4));
+  await page.click("#stop");
+  await state("ready");
   await page.fill("#message", "a draft");
   await act("Try again").focus();
   await page.keyboard.press("Enter");
@@ -227,9 +233,12 @@ try {
   await state("ready", minutes(6));
   assert.deepEqual(await page.locator("#log .ask").allTextContents(), ["Say hello.", "Say hello."]);
   assert.equal(await page.inputValue("#message"), "a draft");
-  assert.equal(await act("Try again").count(), 1);
-  assert.ok(await slots() > once, "the first answer was read again");
-  console.log("again", JSON.stringify(await page.locator("#log .ans").allTextContents()));
+  assert.deepEqual([await act("Copy").count(), await act("Try again").count()], [1, 0]);
+  // The stopped answer is out of the context: the whole one comes, as if asked once.
+  const [part, again] = await page.locator("#log .ans").allTextContents();
+  console.log("again", JSON.stringify([part, again]));
+  assert.ok(part.length < again.length);
+  assert.equal(again, whole);
   await page.fill("#message", "");
   passed("W29");
 
