@@ -55,7 +55,7 @@ export class Figures {
     const before = get("figures").closest(".turn");
     if (before) {
       const line = document.createElement("p");
-      line.className = "marg rate night sapin";
+      line.className = "marg rate night";
       line.textContent = `${get("speed").textContent} tok/s`;
       before.append(line);
     }

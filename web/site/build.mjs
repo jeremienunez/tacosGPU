@@ -23,6 +23,9 @@ await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "fonts"), { recursive: true });
 for (const name of pages) await cp(join(here, name), join(output, name), { recursive: true });
 await cp(join(here, "../standalone/measurements.mjs"), join(output, "measurements.mjs"));
+// The wall of the page spells the README, from its title on.
+const readme = await readFile(join(root, "README.md"), "utf8");
+await writeFile(join(output, "words.mjs"), `export const words = ${JSON.stringify(readme.slice(readme.indexOf("# TacosGPU")))};\n`);
 for (const name of engine) await cp(join(source, name), join(output, "engine", name), { recursive: true });
 for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"]) await cp(join(root, name), join(output, name));
 

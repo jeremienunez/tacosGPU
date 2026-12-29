@@ -1,13 +1,33 @@
-/* The front of the page. The console is an arch of paper on a Sapin wall,
+/* The front of the page. The console is an arch of paper in front of the wall,
    its three rings are live gauges, and the page flows out of its foot. The
    figures of an answer stand in the margin, on the line of that answer. */
-.front { position: relative; }
-.wall { position: absolute; inset: 0; overflow: hidden; }
-.wall svg { width: 100%; }
-.wall path { stroke: var(--surface-raised); }
-.top { position: relative; display: flex; align-items: center; gap: var(--space-6); height: var(--head); padding: 0 var(--edge); }
+.front { position: relative; --mark: var(--wall-quiet); --light: .6; }
+
+/* While there is no answer to read, the arch waits low and the mark shows. */
+.front:not(:has(#log:not([hidden]) .ans:not([hidden]), [data-state=busy])) { --drop: var(--rest); --mark: var(--wall-mark); --light: 1; }
+.behind { position: absolute; inset: var(--head) 0 0; }
+.wall { position: sticky; top: 0; height: var(--screen); overflow: hidden; }
+.wall svg { width: 100%; opacity: var(--light); transition: opacity var(--duration-4); }
+.wall path { fill: none; stroke-width: 2.4; }
+.wall .fine path { stroke-width: 3.5; }
+.warm { stroke: var(--wall-warm); }
+.cool { stroke: var(--wall-cool); }
+.quiet { stroke: var(--wall-quiet); }
+.bright { stroke: var(--wall-bright); }
+.pale { stroke: var(--wall-pale); }
+.wall .trace { stroke: var(--wall-quiet); stroke-width: 5.8; transition: stroke var(--duration-4); }
+.wall .trace.on { stroke: var(--mark); }
+.halo {
+  position: absolute; left: calc(50% + var(--margin) / 2); top: var(--rest); width: var(--halo);
+  aspect-ratio: 267 / 196; transform: translate(-49.4%, -23%); visibility: hidden;
+}
+.top { position: relative; background: var(--surface); display: flex; align-items: center; gap: var(--space-6); height: var(--head); padding: 0 var(--edge); }
 .run { margin-left: auto; color: var(--text-soft); font: var(--type-code); }
-.arch { position: relative; margin: 0 var(--edge) 0 calc(var(--edge) + var(--margin)); padding: var(--rings) var(--rings) 0; }
+.arch {
+  position: relative; margin: var(--drop) var(--edge) 0 calc(var(--edge) + var(--margin)); padding: var(--rings) var(--rings) 0;
+  border-radius: calc(var(--rise) + var(--rings)) calc(var(--rise) + var(--rings)) 0 0;
+  background: var(--surface); transition: margin-top var(--motion-rise);
+}
 .rings { position: absolute; inset: 0; }
 .rings svg { width: 100%; height: 100%; }
 .rings path { fill: none; stroke-width: var(--ring); transition: stroke-dasharray var(--duration-3) var(--ease-out); }
@@ -16,7 +36,8 @@
 .r2 { stroke: var(--data-context); }
 .r3 { stroke: var(--data-memory); }
 .talk {
-  position: relative; display: flex; flex-direction: column; min-height: var(--sheet-height);
+  position: relative; display: flex; flex-direction: column; min-height: calc(var(--sheet-height) - var(--drop));
+  transition: min-height var(--motion-rise);
   padding: 0 var(--gutter) var(--space-8); border-radius: var(--rise) var(--rise) 0 0;
 }
 
@@ -45,7 +66,7 @@
 .note { margin-top: var(--space-2); }
 .marg {
   position: absolute; top: 0; right: calc(100% + var(--gutter) + var(--rings)); width: var(--margin);
-  padding-right: var(--space-8); background: none; text-align: right; font-variant-numeric: tabular-nums;
+  padding: var(--space-3) var(--space-8) var(--space-3) 0; background: var(--surface); text-align: right; font-variant-numeric: tabular-nums;
 }
 .rate { color: var(--text-soft); font: var(--type-label); }
 .marg dd { font: var(--type-number); }
@@ -100,7 +121,8 @@
   .run, .wide { display: none; }
   .top .action { margin-left: auto; }
   .rate { display: none; }
-  .arch { margin: 0; }
+  .arch { margin-inline: 0; }
+  .halo { left: 50%; top: 0; transform: translateX(-49.4%); }
   .talk { padding-bottom: var(--space-3); }
   .dome { margin-bottom: var(--space-5); }
   .hello { margin-bottom: var(--space-6); }

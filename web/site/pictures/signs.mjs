@@ -3,6 +3,7 @@
 // one. Shapes carry classes only: tokens/theme.css gives them their colours.
 //
 // - signs.mjs: the arch, and the patterns made of it.
+// - wall.mjs: the wall behind the console, with the mark in it.
 // - claims.mjs: the four claims, each with the movement that shows it.
 export const CELL = 16;
 export const bytes = (text) => new TextEncoder().encode(text);

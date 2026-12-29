@@ -1,5 +1,6 @@
 /* Tier 2, layout. Where the page puts things: an arch of paper with three rings
-   around it, a margin for the figures, one reading line down to the footer. */
+   around it, a margin for the figures, one reading line down to the footer. The
+   mark of the wall is one more band around the arch, on the same centre. */
 :root {
   --margin: calc(var(--space-40) + var(--space-16));
   --gutter: var(--space-20);
@@ -7,8 +8,14 @@
   --edge: max(var(--space-page), calc((100vw - var(--page)) / 2));
   --head: calc(var(--space-20) + var(--space-2));
   --reading: calc(var(--edge) + var(--margin) + var(--rings) + var(--gutter));
-  --sheet-height: calc(100svh - var(--head) - var(--rings));
-  --cell: var(--space-6);
+  /* What the console needs on a first visit. The rest of the screen shows the mark. */
+  --home: calc(var(--space-40) * 3 + var(--space-20));
+  --rest: max(0px, calc(var(--sheet-height) - var(--home)));
+  --drop: 0px;
+  --halo: calc((100vw - 2 * var(--edge) - var(--margin)) * 1.38);
+  --screen: calc(100svh - var(--head));
+  --sheet-height: calc(var(--screen) - var(--rings));
+  --cell: var(--space-4);
   --rise: calc(var(--space-40) * 1.75);
   --rings: var(--space-20);
   --ring: var(--space-4);
@@ -26,6 +33,9 @@
     --edge: var(--space-page);
     --gutter: max(var(--space-5), calc((100vw - var(--space-40) * 4.5) / 2));
     --head: var(--space-16);
+    --cell: var(--space-3);
+    --home: calc(var(--space-40) * 2.85);
+    --halo: min(96%, calc(var(--rest) * 1.36));
     --rise: var(--space-32);
     --rings: var(--space-8);
     --ring: var(--space-1);

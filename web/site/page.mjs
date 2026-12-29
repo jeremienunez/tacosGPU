@@ -7,7 +7,8 @@
 // - pictures/: everything drawn in signs.
 // - machine.mjs: what the device offers and the path to ask the engine for.
 // - models.mjs: the models of the menu, and the one that Auto picks.
-// - build.mjs: puts the page, the engine and the fonts in one folder.
+// - build.mjs: puts the page, the engine, the fonts and words.mjs, the text of
+//   the README, in one folder.
 //
 // The page is a caller of the public API, web/index.mjs, and of nothing under it.
 import { Chat } from "./chat/chat.mjs";
@@ -16,22 +17,13 @@ import { Rings } from "./chat/rings.mjs";
 import { Picker } from "./chat/picker.mjs";
 import { choose, inspect, names } from "./machine.mjs";
 import { fit, models, size } from "./models.mjs";
-import { mount, wall } from "./pictures/claims.mjs";
-import { CELL } from "./pictures/signs.mjs";
+import { mount } from "./pictures/claims.mjs";
+import { bytes } from "./pictures/signs.mjs";
+import { Wall } from "./pictures/wall.mjs";
+import { words } from "./words.mjs";
 
 const get = (id) => document.getElementById(id);
 const COPIED = 1600;
-
-// The wall behind the console spells the description of the page.
-function paint() {
-  const words = document.querySelector("meta[name=description]").content;
-  const cell = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cell")) || CELL;
-  const { width, height } = get("wall").getBoundingClientRect();
-  const [columns, rows] = [Math.ceil(width / cell), Math.ceil(height / cell)];
-  if (`${columns} ${rows}` === get("wall").dataset.size) return;
-  get("wall").dataset.size = `${columns} ${rows}`;
-  get("wall").innerHTML = wall(`${words} `.repeat(Math.ceil((columns * rows) / 8 / words.length)), columns, rows);
-}
 
 function item(name, words) {
   const node = document.createElement(name);
@@ -63,6 +55,7 @@ async function machine(chat) {
   new Picker((model) => chat.use(model)).look(found);
 }
 
+new Wall(get("wall"), get("halo"), document.querySelector(".mark path"), bytes(words));
 const chat = new Chat(new Figures(new Rings(get("rings"), get("arch"), get("console"))));
 get("copy").onclick = async () => {
   try {
@@ -74,7 +67,5 @@ get("copy").onclick = async () => {
   }
   setTimeout(() => (get("copy").textContent = "Copy"), COPIED);
 };
-paint();
-new ResizeObserver(paint).observe(get("wall"));
 mount(document.querySelectorAll("[data-claim]"));
 await Promise.all([machine(chat), chat.look()]);

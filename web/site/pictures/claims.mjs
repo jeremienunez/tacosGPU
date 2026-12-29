@@ -1,7 +1,7 @@
 // Four claims, each shown by one movement. The markup is the final state, so
 // nothing is missing without motion. A movement plays when it comes into view,
 // and again on a click.
-import { CELL, bow, bytes, field, shape, svg, weave } from "./signs.mjs";
+import { CELL, bow, bytes, field, shape, svg } from "./signs.mjs";
 
 // Sources: q1.rs of the core for the block, docs/WEBGPU.md for the plan, docs/DEVICES.md for
 // the session. The speeds are the 128-token row of the shared KV trial.
@@ -84,5 +84,3 @@ export function mount(items, still = matchMedia("(prefers-reduced-motion: reduce
     item.querySelector(".proof").addEventListener("click", () => play(item));
   }
 }
-
-export const wall = (text, columns, rows) => weave(bytes(text), { columns, rows });

@@ -47,16 +47,19 @@
   --sign-idle: var(--ink-700);
   --star: var(--copper-600);
   --data-speed: var(--ember-500);
-  --data-context: var(--sapin-400);
-  --data-memory: var(--ivory-50);
+  --data-context: var(--ivory-50);
+  --data-memory: var(--sapin-400);
   --data-track: var(--ink-700);
+  --wall-warm: var(--copper-700);
+  --wall-cool: var(--sapin-600);
+  --wall-quiet: var(--ink-600);
+  --wall-bright: var(--ember-500);
+  --wall-pale: var(--ink-400);
+  --wall-mark: var(--ivory-50);
   --error-surface: var(--ember-200);
   --error-text: var(--ink-900);
 }
 .sapin {
-  --data-speed: var(--ember-500);
-  --data-context: var(--ivory-50);
-  --data-memory: var(--sapin-400);
   --surface: var(--sapin-600);
   --surface-raised: var(--sapin-700);
   --border: var(--sapin-400);
@@ -106,6 +109,7 @@
   --measure-read: 27em;
   --motion-hover: var(--duration-2) var(--ease-out);
   --motion-sign: var(--duration-3) var(--ease-spring);
+  --motion-rise: calc(var(--duration-3) * 2) var(--ease-out);
   --motion-pulse: var(--duration-4);
 }
 @media (max-width: 1080px) {
