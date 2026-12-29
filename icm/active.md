@@ -2,7 +2,7 @@
 
 run_id: s0-community
 
-- TG-003 · [Community guidelines](runs/s0-community/01-scope.md)
+- TG-003 · [Community guidelines](runs/s0-community/04-delivery.md)
   on `feature/tg-003-community` from `1886705` after
   [#58](https://github.com/jeremienunez/tacosGPU/pull/58).
 
@@ -177,4 +177,4 @@ run_id: s0-community
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: check the contributor workflow from the README to the issue form.
+Next action: after merge, preview the issue form on GitHub without submitting it.
