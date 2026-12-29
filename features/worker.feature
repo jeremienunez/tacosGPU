@@ -9,7 +9,7 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Et une entrée de plus de 65 536 octets ou un dépassement sont refusés sans débordement
     Et un fichier de taille incorrecte est refusé avant toute lecture GGUF
 
-  @implemented @bdd_w07_messages
+  @implemented @bdd_w09_messages
   Scénario: Lire les messages d'une conversation transmis par la page
     Étant donné des messages transmis avec leur rôle, leur longueur et leur texte UTF-8
     Quand le worker lit la conversation
