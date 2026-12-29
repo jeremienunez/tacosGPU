@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s2-readme-rust
+run_id: s7-hybrid-core
+
+- TG-013 · [Ternary weights and hybrid graph](runs/s7-hybrid-core/01-scope.md)
+  on `feature/tg-013-hybrid-model` from `ca5ce2e`, after
+  [#62](https://github.com/jeremienunez/tacosGPU/pull/62).
 
 - TG-006 · [Rust quick start and README](runs/s2-readme-rust/04-delivery.md)
   on `feature/tg-006-readme-rust` from `b409348` after

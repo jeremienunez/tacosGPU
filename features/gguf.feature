@@ -70,3 +70,10 @@ Fonctionnalité: Lecture bornée du répertoire GGUF v3
     Alors l'offset des données, la longueur requise et le total des tenseurs sont connus
     Et une charge utile absente du préfixe renvoie DataOutOfBounds
     Et un fichier sans tenseur est accepté sans section de données
+
+  @planned @bdd_g11_ternary_tensor
+  Scénario: Trouver un tenseur ternaire PTQ1_0 dans un fichier GGUF
+    Étant donné un fichier avec un tenseur de type 143, deux lignes de 256 poids
+    Quand je le demande par son nom
+    Alors ses 112 octets sont empruntés au fichier et vus comme une table ternaire
+    Et une largeur qui n'est pas un multiple de 128 est refusée, et une vue Q1_0 de ce tenseur aussi
