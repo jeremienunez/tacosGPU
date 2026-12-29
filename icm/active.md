@@ -2,7 +2,7 @@
 
 run_id: s4-home-page-acts
 
-- TG-010 · [Copy and Try again](runs/s4-home-page-acts/01-scope.md)
+- TG-010 · [Copy and Try again](runs/s4-home-page-acts/04-delivery.md)
   on `correction/tg-010-home-page/pr-63` from `c231dee`, for
   [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
 
