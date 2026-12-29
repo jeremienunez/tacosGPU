@@ -2,173 +2,111 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>TacosGPU, local inference within your means</title>
 <meta name="description" content="A Rust engine that runs a language model on your own machine. It looks at the device and picks how to run. Try it in this page.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tokens/primitive.css">
+<link rel="stylesheet" href="tokens/theme.css">
+<link rel="stylesheet" href="tokens/layout.css">
+<link rel="stylesheet" href="tokens/component.css">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/page.css">
+<link rel="stylesheet" href="pictures/claims.css">
 <link rel="stylesheet" href="chat/chat.css">
 <script type="module" src="page.mjs"></script>
 </head>
-<body>
-<nav aria-label="Main">
-<a class="logo" href="#top"><svg viewBox="0 0 267 196" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10.309 162.750C10.994 142.170 12.859 131.375 18.586 114.841C35.116 67.118 77.783 29.374 127.043 18.898C139.643 16.219 164.001 15.706 176.000 17.867C206.498 23.360 231.083 38.554 242.694 59.084C249.675 71.426 252.255 80.553 252.706 94.500L253.095 106.500L250.604 100.614C245.302 88.086 235.171 75.308 223.729 66.718C212.471 58.266 200.240 52.380 186.803 48.950C134.021 35.473 76.648 62.128 51.092 112.000C41.591 130.542 37.287 146.899 36.292 168.250L35.698 181.000L22.700 181.000L9.702 181.000L10.309 162.750ZM48.289 168.282C50.985 110.287 94.003 63.578 150.799 56.975C162.549 55.609 176.879 56.778 189.000 60.091C199.003 62.826 214.917 70.703 223.300 77.070C241.663 91.016 253.703 113.857 252.803 133.038L252.500 139.500L250.196 133.500C240.547 108.378 214.222 89.045 182.761 83.976C178.054 83.218 170.218 82.921 162.761 83.220C152.040 83.648 149.118 84.174 139.500 87.401C101.482 100.159 75.939 132.257 73.197 170.722L72.500 180.500L60.098 180.782L47.695 181.064L48.289 168.282ZM84.020 177.250C84.177 147.514 104.017 116.227 131.226 102.807C156.960 90.114 185.602 90.436 211.300 103.709C238.767 117.895 252.279 138.773 253.719 169.250L254.275 181.000L237.766 181.000L221.258 181.000L220.584 173.750C218.590 152.302 207.862 135.819 190.446 127.442C183.664 124.180 181.503 123.643 173.463 123.222C162.393 122.643 156.172 123.910 146.106 128.794C129.125 137.031 116.704 155.094 114.503 174.750L113.804 181.000L98.902 181.000L84.000 181.000L84.020 177.250Z"/></svg>TacosGPU</a>
-<a href="#chat">Chat</a><a href="#machine">Your machine</a><a href="#format">Format</a><a href="#memory">Memory</a><a href="#run">Run it</a><a href="#evidence">Evidence</a><a class="star" href="https://github.com/jeremienunez/tacosgpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>Star it</a>
-</nav>
+<body class="paper">
 <main>
-<section id="top">
-<div id="wall"></div>
-<div class="slab">
-<h1>Local inference. Within your means.</h1>
-<p id="lead">TacosGPU is a Rust engine that runs a language model on your own machine. It looks at the device and picks how to run. Try it here: what you write stays in this page.</p>
-<p class="actions"><a class="go" href="#chat">Talk to it</a><a class="star" href="https://github.com/jeremienunez/tacosgpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>Star it on GitHub</a></p>
-<p class="small">Experimental. One model today, Bonsai 1.7B.</p>
-</div>
-</section>
-<div id="chat">
-<section id="console" data-state="empty" data-talked="" aria-label="Chat with Bonsai">
-<header>
-<div><b>Bonsai 1.7B</b><span id="status" role="status">No model yet</span></div>
-<button type="button" id="new" class="quiet" disabled>New chat</button>
+<section class="front night sapin">
+<div class="wall" id="wall" aria-hidden="true"></div>
+<header class="top">
+<a class="mark" href="#console"><svg viewBox="0 0 267 196" aria-hidden="true"><path fill-rule="evenodd" d="M10.3 162.7C10.9 142.1 12.8 131.3 18.5 114.8C35.1 67.1 77.7 29.3 127.0 18.8C139.6 16.2 164.0 15.7 176.0 17.8C206.4 23.3 231.0 38.5 242.6 59.0C249.6 71.4 252.2 80.5 252.7 94.5L253.0 106.5L250.6 100.6C245.3 88.0 235.1 75.3 223.7 66.7C212.4 58.2 200.2 52.3 186.8 48.9C134.0 35.4 76.6 62.1 51.0 112.0C41.5 130.5 37.2 146.8 36.2 168.2L35.6 181.0L22.7 181.0L9.7 181.0L10.3 162.7ZM48.2 168.2C50.9 110.2 94.0 63.5 150.7 56.9C162.5 55.6 176.8 56.7 189.0 60.0C199.0 62.8 214.9 70.7 223.3 77.0C241.6 91.0 253.7 113.8 252.8 133.0L252.5 139.5L250.1 133.5C240.5 108.3 214.2 89.0 182.7 83.9C178.0 83.2 170.2 82.9 162.7 83.2C152.0 83.6 149.1 84.1 139.5 87.4C101.4 100.1 75.9 132.2 73.1 170.7L72.5 180.5L60.0 180.7L47.6 181.0L48.2 168.2ZM84.0 177.2C84.1 147.5 104.0 116.2 131.2 102.8C156.9 90.1 185.6 90.4 211.3 103.7C238.7 117.8 252.2 138.7 253.7 169.2L254.2 181.0L237.7 181.0L221.2 181.0L220.5 173.7C218.5 152.3 207.8 135.8 190.4 127.4C183.6 124.1 181.5 123.6 173.4 123.2C162.3 122.6 156.1 123.9 146.1 128.7C129.1 137.0 116.7 155.0 114.5 174.7L113.8 181.0L98.9 181.0L84.0 181.0L84.0 177.2Z"/></svg>TacosGPU</a>
+<span class="run" id="backend">Checking this device</span>
+<a class="action plain" href="https://github.com/jeremienunez/tacosgpu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg><span>Star it<span class="wide"> on GitHub</span></span></a>
 </header>
-<div id="start">
-<div id="loader"></div>
-<p id="console-choice">Looking at this device</p>
-<div class="row">
-<button type="button" id="get">Get the model, 237 MiB</button>
-<input type="file" id="file" accept=".gguf" hidden>
-</div>
-<p class="small">Or just write a message: the page gets Bonsai from <a href="https://huggingface.co/prism-ml/Bonsai-1.7B-gguf">its own repository</a>, 237 MiB, then answers. Your browser keeps it for next time. <button type="button" id="pick" class="link">Use a file from this device</button></p>
-</div>
+<div class="arch" id="arch">
+<div class="rings" id="rings"></div>
+<section class="talk paper" id="console" data-state="empty" data-talked="" aria-label="Chat with Bonsai 1.7B">
+<p class="dome meter"><b id="speed">–</b><span><i class="k1"></i><span id="unit">tok/s decode</span></span></p>
+<h1 class="hello">Local inference. Within your means.</h1>
 <ol id="log" aria-live="polite" aria-label="Conversation"></ol>
-<div id="ideas">
-<button type="button" class="quiet">What is a GPU, in two sentences?</button>
-<button type="button" class="quiet">Write a haiku about a small tree.</button>
-<button type="button" class="quiet">Give me three uses for an old phone.</button>
-</div>
-<p id="trouble" role="alert"></p>
-<form id="composer">
-<label for="message">Your message</label>
-<textarea id="message" rows="2" maxlength="4000" placeholder="Write to Bonsai"></textarea>
-<button type="submit" id="send">Send</button>
-<button type="button" id="stop">Stop</button>
+<p class="error" id="trouble" role="alert"></p>
+<div class="dock">
+<form class="sheet" id="composer">
+<label class="hide" for="message">Your message</label>
+<textarea class="field" id="message" rows="1" maxlength="4000" placeholder="Message Bonsai 1.7B"></textarea>
+<button class="send go" type="submit" id="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
+<button class="send halt" type="button" id="stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12"/></svg></button>
 </form>
-<p id="keep"><button type="button" id="other">Use another file</button><button type="button" id="forget" hidden>Remove the saved model</button></p>
-</section>
-<section id="figures" aria-label="Figures for the last answer">
-<div class="lead"><b id="speed">–</b><span>tokens per second</span><div id="curve"></div></div>
-<div><b id="first">–</b><span>to the first token</span></div>
-<div><b id="reading">–</b><span>tokens per second, reading</span></div>
-<div><b id="reserved">–</b><span>MiB held for the model</span></div>
-<div><b id="loaded">–</b><span>to start the engine</span></div>
-<div class="wide"><b id="backend">–</b><span id="backend-note">The path picked for this device.</span></div>
-<div class="wide"><b><span id="used">–</span> of 512</b><span>context slots. Ivory was read, orange was written.</span><div id="slots"></div></div>
-</section>
+<p class="load" id="status" role="status">No model yet</p>
 </div>
-<div class="edge" data-colour="#17604F"></div>
-<section class="band sapin" id="machine">
-<h2>It picks the path your machine can run</h2>
-<p class="intro">It uses the graphics card when it can, then the processor, and falls back by itself. Here is what this browser reports.</p>
-<div class="paths">
-<div data-path="webgpu"><b>WebGPU</b>The graphics card does the math.</div>
-<div data-path="simd"><b>WebAssembly SIMD</b>The processor, 16 bytes at a time.</div>
-<div data-path="scalar"><b>WebAssembly</b>The processor, for older browsers.</div>
+<div class="ideas" id="ideas">
+<button class="idea" type="button">What is a GPU, in two sentences?</button>
+<button class="idea" type="button">Write a haiku about a small tree.</button>
+<button class="idea" type="button">Give me three uses for an old phone.</button>
 </div>
-<dl class="facts">
-<div><dt>Picked</dt><dd><strong id="choice">Checking</strong> <span id="why"></span></dd></div>
-<div><dt>Graphics card</dt><dd id="gpu">Checking</dd></div>
-<div><dt>Processor</dt><dd id="cpu">Checking</dd></div>
+<p class="tools">
+<button class="tool" type="button" id="new" disabled>New chat</button>
+<button class="tool" type="button" id="get">Load Bonsai 1.7B, 237 MiB</button>
+<button class="tool" type="button" id="pick">Open a local .gguf</button>
+<button class="tool" type="button" id="forget" hidden>Remove the saved model</button>
+<input type="file" id="file" accept=".gguf" hidden>
+</p>
+<div class="marg meter night sapin" id="figures" role="group" aria-label="Figures for this answer" hidden>
+<dl>
+<div><dd id="used">–</dd><dt><i class="k2"></i>context</dt></div>
+<div><dd id="reserved">–</dd><dt><i class="k3"></i><span id="reserved-name">MiB VRAM</span></dt></div>
+<div><dd id="first">–</dd><dt>TTFT</dt></div>
+<div><dd id="reading">–</dd><dt>tok/s prefill</dt></div>
 </dl>
-<h3>Which model could it hold?</h3>
-<div class="scroll"><table>
-<thead><tr><th scope="col">Model</th><th scope="col">File</th><th scope="col">Memory planned</th><th scope="col">On this device</th></tr></thead>
-<tbody id="models"></tbody>
-</table></div>
-<p class="small">The larger models come from a separate desktop experiment and don’t run here yet. A browser does not say how much graphics memory is free, so this page does not promise that they would fit.</p>
-</section>
-<div class="edge" data-colour="#201E1B" data-over="sapin"></div>
-<section class="band two" id="format">
-<div id="own"></div>
-<div><h2>128 weights in 18 bytes</h2>
-<p class="intro">A Q1_0 weight keeps only its sign. Arch up, plus. Arch down, minus. The 128 weights of a block share one scale, stored in the last two bytes.</p>
-<label for="words">Write 16 characters, get 128 signs</label>
-<input id="words" type="text" maxlength="16" value="Local inference." autocomplete="off" spellcheck="false">
+<div class="ribbon" id="ribbon" aria-hidden="true"></div>
 </div>
 </section>
-<div class="edge" data-colour="#FCF4EC"></div>
-<section class="band ivory" id="memory">
-<h2>Know the memory before the first token</h2>
-<p class="intro">One arch is one MiB. The model file always takes the same room. The cache is reserved up front, and you choose its size.</p>
-<div class="numbers">
-<div><b>236.8</b><span>MiB, the model file</span></div>
-<div><b id="cache">112</b><span>MiB, the cache</span></div>
-<div><b id="total">348.8</b><span>MiB, file and cache</span></div>
 </div>
-<label for="context">Context: <span id="tokens">512</span> tokens</label>
-<input id="context" type="range" min="1" max="2048" value="512">
-<div id="bytes"></div>
-<p class="small">Calculated from the model’s dimensions, at 224 KiB per token. Working buffers and the allocator come on top. The chat above uses 512 tokens.</p>
 </section>
-<div class="edge" data-colour="#201E1B" data-over="ivory"></div>
-<section class="band" id="path">
-<h2>Each token goes round again</h2>
-<ol class="steps">
-<li><b>Tokenizer</b>Your text becomes token IDs.</li>
-<li><b>28 blocks</b>Every token goes through every block.</li>
-<li><b>151,669 scores</b>One for each entry in the vocabulary.</li>
-<li><b>Pick the highest</b>It is printed, then fed back to the start.</li>
-</ol>
-<div id="loop"></div>
+<section class="off pack" data-claim="pack">
+<div class="claim"><h2>128 weights in 18 bytes</h2>
+<p>Q1_0 keeps the sign of each weight. Sixteen bytes of signs, then one binary16 scale for the block. In F32 the same block takes 512 bytes.</p></div>
+<div class="proof" title="Play again"></div>
 </section>
-<section class="band ivory" id="run">
-<h2>Run it yourself</h2>
-<div class="ways">
-<div class="ink"><h3>On the command line</h3>
-<pre id="commands">git clone https://github.com/jeremienunez/tacosgpu.git
+<section class="off plan" data-claim="plan">
+<div class="claim"><h2>Planned before the first token</h2>
+<p>On WebGPU, 232 MiB of tables, gains and state, then 112 MiB of F32 KV cache for 512 slots. One byte over budget is refused.</p></div>
+<div class="proof" title="Play again"></div>
+</section>
+<section class="arcade">
+<article class="bay path night sapin" id="path" data-claim="path">
+<div class="claim"><h2>It falls back by itself</h2>
+<p>WebGPU needs an adapter, JSPI and enough storage bindings. Otherwise the worker opens WASM SIMD, then scalar WASM, and returns a typed reason.</p></div>
+<div class="proof" title="Play again">
+<ol class="paths"><li data-path="webgpu"><b>WebGPU</b></li><li data-path="simd"><b>WASM SIMD</b></li><li data-path="scalar"><b>WASM scalar</b></li></ol>
+<i class="here" id="here" aria-hidden="true"></i>
+</div>
+<p class="note"><span id="device">Checking this browser.</span> <span id="why"></span></p>
+<dl class="fits" id="models"></dl>
+</article>
+<article class="bay speed night copper" data-claim="speed">
+<div class="claim"><h2>118.72 tok/s on a phone</h2>
+<p>OnePlus 15, played in real time: one arch per token. Same session, 128 IDs in and 128 out, medians of six rounds. Experimental shared KV build with tokenization, BitGPU fed prepared IDs.</p></div>
+<div class="proof" title="Play again"></div>
+</article>
+</section>
+<section class="floor night">
+<div class="claim"><h2>Native, seven lines</h2>
+<p>Rust 1.81 or later on Linux, no dependency to fetch. It prints <code>12, 14,</code> and stops.</p></div>
+<div class="code"><pre id="commands">git clone https://github.com/jeremienunez/tacosgpu.git
 cd tacosgpu
 cargo build --release --locked --offline -p tacosgpu-cli
 bash scripts/fetch_pinned_model.sh "$HOME/tacosgpu-models"
-
 printf '%s' '2, 4, 6, 8, 10,' | target/release/tacosgpu \
   --model "$HOME/tacosgpu-models/Bonsai-1.7B-Q1_0.gguf" \
-  --context 34 --max-new-tokens 8</pre>
-<button type="button" id="copy">Copy</button>
-<p>Linux, Rust 1.81 or later. It prints <code>12, 14,</code> and stops.</p></div>
-<div class="sapin"><h3>In your own page</h3>
-<pre>import { loadBonsai } from "./index.mjs";
-
-const model = await loadBonsai(file);
-await model.generate(
-  [{ role: "user", text: "Hello" }],
-  { onToken: ({ text }) =&gt; show(text) },
-);</pre>
-<p>One module, one worker, no server. <a href="https://github.com/jeremienunez/tacosgpu/blob/main/docs/WEB.md">Read the web guide</a></p></div>
-</div>
+  --context 34 --max-new-tokens 8</pre><button class="copy action" type="button" id="copy">Copy</button></div>
+<footer class="end"><a href="https://github.com/jeremienunez/tacosgpu">GitHub</a><a href="https://github.com/jeremienunez/tacosgpu/blob/main/docs/DEVICES.md">Device matrix</a><a href="https://github.com/jeremienunez/tacosgpu/blob/main/docs/WEB.md">Web API</a><a href="LICENSE">MIT License</a><a href="THIRD_PARTY_NOTICES">Notices</a></footer>
 </section>
-<section class="band copper" id="evidence">
-<h2>Measured, with the limits written down</h2>
-<p class="intro">Four separate tests on Bonsai 1.7B. The conditions differ, so don’t compare the lines with each other.</p>
-<dl class="proof">
-<div><dt>OnePlus 15, native CPU</dt><dd class="value">2.656 tok/s</dd><dd>Four threads, 15 tokens in and 128 out.</dd></div>
-<div><dt>OnePlus 15, Chrome WebAssembly</dt><dd class="value">1.317 tok/s</dd><dd>One worker, the same 128 token IDs.</dd></div>
-<div><dt>OnePlus 15, WebGPU</dt><dd class="value">118.72 tok/s</dd><dd>Experimental build, 128 tokens in and 128 out. BitGPU made 93.41 in the same session.</dd></div>
-<div><dt>Linux, x86-64 and ARM64</dt><dd class="value">57 of 57</dd><dd>First choices that match a separate F32 calculation.</dd></div>
-</dl>
-<div class="open">
-<div><b>A real 4 GB device</b>Not tested yet.</div>
-<div><b>30 minutes without a break</b>Still to finish, on ARM and in the browser.</div>
-<div><b>Offline on Android</b>Opening, cancelling and restarting need a check.</div>
-</div>
-</section>
-<div class="edge" data-colour="#201E1B" data-over="copper"></div>
 </main>
-<footer>
-<div id="foot"></div>
-<p class="read"><span>The walls are written in signs. Point at a block to read it.</span><output id="read">TacosGPU is a Ru</output></p>
-<p class="links"><a href="https://github.com/jeremienunez/tacosgpu">GitHub</a><a href="https://github.com/jeremienunez/tacosgpu/blob/main/docs/DEVICES.md">Tested devices</a><a href="https://github.com/jeremienunez/tacosgpu/blob/main/TODO.md">Roadmap</a><a href="LICENSE">MIT License</a><a href="THIRD_PARTY_NOTICES">Notices</a></p>
-</footer>
-<noscript><p class="read">This page needs JavaScript to run the engine.</p></noscript>
+<noscript><p class="error">This page needs JavaScript to run the engine.</p></noscript>
 </body>
 </html>

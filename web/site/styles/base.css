@@ -1,0 +1,82 @@
+/* What every part of the page shares: controls, signs, code, words. */
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--surface); color: var(--text); font: var(--type-body); }
+.paper, .night { background: var(--surface); color: var(--text); }
+h1, h2, h3, p, ol, dl, dd, pre { margin: 0; padding: 0; }
+ol { list-style: none; }
+a { color: inherit; }
+svg { display: block; }
+h1 { font: var(--type-hero); letter-spacing: var(--tracking-display); text-wrap: balance; }
+h2 { font: var(--type-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
+h3 { font: var(--type-subtitle); }
+button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:is(a, button, summary):focus-visible { outline: var(--line) solid var(--focus); outline-offset: var(--space-1); }
+.hide { position: absolute; clip-path: inset(50%); }
+.mark { display: inline-flex; align-items: center; gap: var(--space-3); font: var(--type-brand); text-decoration: none; }
+.mark svg { width: var(--space-12); fill: currentColor; }
+.action {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  height: var(--action-height); padding: 0 var(--action-pad); background: var(--action-surface);
+  color: var(--action-text); font: var(--type-action); text-decoration: none; white-space: nowrap;
+  transition: background var(--motion-hover);
+}
+.action:hover { background: var(--action-hover); }
+.action svg { width: var(--space-5); fill: var(--star); }
+
+/* An arch up is a one, an arch down a zero. */
+.one, .zero, .idle { fill: none; stroke-width: 3.4; }
+.one { stroke: var(--sign-one); }
+.zero { stroke: var(--sign-zero); }
+.idle { stroke: var(--sign-idle); stroke-width: 1.8; }
+.ask { font: var(--type-question); color: var(--turn-question); }
+.ans {
+  max-width: var(--measure-read); font: var(--type-answer); color: var(--turn-answer);
+  letter-spacing: var(--tracking-text); white-space: pre-line; text-wrap: pretty;
+}
+.past .ans { font: var(--type-past); color: var(--turn-past); }
+.note { font: var(--type-label); color: var(--text-soft); }
+
+/* The pen is an arch that flips, like the signs it writes. */
+.pen {
+  display: inline-block; width: .56em; height: .28em; margin-left: .16em; border: .13em solid var(--turn-pen);
+  border-bottom: 0; border-radius: 1em 1em 0 0; animation: flip var(--motion-pulse) steps(2) infinite;
+}
+.wait { display: flex; gap: var(--space-1); padding: var(--space-3) 0; }
+.wait .pen { font: var(--type-answer); margin: 0; animation: flip var(--motion-pulse) var(--ease-spring) infinite alternate; }
+.wait .pen + .pen { animation-delay: var(--duration-1); }
+.wait .pen + .pen + .pen { animation-delay: var(--duration-2); }
+.error { padding: var(--space-3) var(--space-4); background: var(--notice-surface); color: var(--notice-text); font: var(--type-strong); }
+.error:empty { display: none; }
+.sheet { display: flex; align-items: stretch; background: var(--composer-surface); }
+.field {
+  flex: 1; height: var(--composer-height); padding: var(--space-3) var(--space-4); border: 0; outline: 0;
+  background: none; color: var(--composer-text); font: var(--composer-type); resize: none;
+  caret-color: var(--accent);
+}
+.field::placeholder { color: var(--composer-hint); opacity: 1; }
+.send {
+  flex: none; display: grid; place-items: center; width: var(--composer-height); background: var(--send-surface);
+  transition: background var(--motion-hover);
+}
+.send:hover { background: var(--send-hover); }
+.send svg { width: var(--space-6); }
+.send path { fill: none; stroke: var(--send-text); stroke-width: 2.6; }
+.send rect { fill: var(--send-text); }
+:is([data-state=busy], [data-state=loading]) .go, :not([data-state=busy], [data-state=loading]) > .dock .halt { display: none; }
+.send:disabled { background: var(--surface-sunken); cursor: default; }
+.send:disabled path { stroke: var(--text-soft); }
+[hidden] { display: none !important; }
+.code { position: relative; padding: var(--space-6); background: var(--code-surface); color: var(--code-text); }
+pre { overflow-x: auto; font: var(--type-code); }
+.copy { position: absolute; right: 0; top: 0; }
+.end { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); }
+@keyframes flip {
+  50% { transform: scaleY(-1); }
+}
+@media (max-width: 1080px) {
+  .code { padding: var(--space-16) var(--space-4) var(--space-4); }
+  .mark svg { width: var(--space-10); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

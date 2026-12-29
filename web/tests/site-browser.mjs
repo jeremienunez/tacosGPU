@@ -7,6 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { everySize, layout } from "./site-layout.mjs";
 
 const { chromium } = createRequire(new URL("../site/package.json", import.meta.url))("playwright-core");
 const site = resolve(process.argv[2] ?? "artifacts/site");
@@ -46,64 +47,29 @@ try {
     await page.press("#message", "Enter");
     await state("busy");
   };
-  // Nothing scrolls sideways, no text is cut, and the parts of the first screen
-  // don't cover each other. Returns what is wrong, in words.
-  const layout = () => page.evaluate(() => {
-    const found = [];
-    const root = document.documentElement;
-    if (root.scrollWidth > root.clientWidth) found.push(`page ${root.scrollWidth} > ${root.clientWidth}`);
-    for (const item of document.querySelectorAll("h1, h2, h3, p, b, span, button, .star, dd, dt, li, th, td"))
-      if (item.scrollWidth > item.clientWidth + 1 && getComputedStyle(item).display !== "inline")
-        found.push(`cut: ${item.id || item.tagName} "${item.textContent.slice(0, 40)}"`);
-    const box = (query) => document.querySelector(query).getBoundingClientRect();
-    const apart = (a, b) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
-    const parts = ["nav", "#top", "#console", "#figures", "#machine"];
-    parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
-      if (!apart(box(a), box(b))) found.push(`${a} covers ${b}`);
-    }));
-    const [send, frame] = [box("#composer"), box("#console")];
-    if (send.bottom > frame.bottom + 1) found.push("the message box leaves the console");
-    const start = document.querySelector("#start");
-    if (start.scrollHeight > start.clientHeight + 1) found.push(`the start is ${start.scrollHeight - start.clientHeight} px too tall`);
-    return found;
-  });
-
   const address = `http://127.0.0.1:${server.address().port}/`;
   await page.goto(address);
-  await page.waitForFunction(() => document.querySelectorAll("#models tr").length === 4);
+  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
   assert.deepEqual([...hosts], ["127.0.0.1"], "nothing leaves before a click");
   await page.evaluate(() => document.fonts.ready);
   assert.ok(await page.evaluate(() => document.fonts.check('700 20px "Jost"')));
   await shot("1-first-screen");
-  // The widest values each figure can take.
-  await page.evaluate(() => {
-    const widest = { speed: "118.7", first: "12.86 s", reading: "1,343", used: "512", reserved: "349", loaded: "12.63 s",
-      backend: "WebAssembly SIMD" };
-    for (const [id, text] of Object.entries(widest)) document.getElementById(id).textContent = text;
-  });
-  for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [768, 1024], [390, 844], [360, 640], [1440, 900]]) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(150);
-    assert.deepEqual(await layout(), [], `layout at ${width} x ${height}`);
-    assert.ok(await page.evaluate(() => {
-      document.querySelector("#console").scrollIntoView();
-      return document.querySelector("#composer").getBoundingClientRect().bottom <= innerHeight;
-    }), "the whole chat fits one screen");
-  }
-  console.log("picked", await value("choice"), "|", await value("why"), "|", await value("gpu"), "|", await value("cpu"));
+  await everySize(page, shot);
+  const picked = await page.locator("[data-path][aria-current] b").textContent();
+  console.log("picked", picked, "|", await value("why"), "|", await value("device"));
 
   passed("W16");
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll("#models tr").length === 4);
+  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
   // The first message fetches the model from its repository, then gets its answer.
   await page.fill("#message", "Say hello.");
   await page.press("#message", "Enter");
   await state("busy", minutes(6));
   await state("ready", minutes(6));
-  assert.ok(await page.locator("#log .bonsai p").first().textContent());
+  assert.ok(await page.locator("#log .ans").first().textContent());
   passed("W11");
   await page.click("#new");
-  console.log("opened", await value("backend"), await value("loaded"), "hosts", [...hosts].join(" "));
+  console.log("opened", await value("backend"), "hosts", [...hosts].join(" "));
 
   // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves.
   const answer = await page.evaluate(async () => {
@@ -123,46 +89,69 @@ try {
   await page.waitForFunction(() => document.querySelector("#speed").textContent !== "–", null, minutes(4));
   await shot("2-answering");
   await state("ready", minutes(6));
-  const first = await page.locator("#log .bonsai p").first().textContent();
+  const first = await page.locator("#log .ans").first().textContent();
   assert.ok(first.length > 10, first);
-  console.log("answer", JSON.stringify(first), "|", await page.locator("#log .bonsai small").first().textContent());
-  for (const id of ["speed", "first", "reading", "used", "reserved", "loaded"]) {
+  console.log("answer", JSON.stringify(first), "|", await value("backend"));
+  for (const id of ["speed", "first", "reading", "used", "reserved"]) {
     const text = await value(id);
-    assert.match(text, /^[\d.,]+( ms| s)?$/, `${id}: ${text}`);
-    console.log(id, text);
+    assert.match(text, /^[\d.,]+( ms| s| \/ [\d]+)?$/, `${id}: ${text}`);
+    console.log(id, text, id === "reserved" ? await value("reserved-name") : "");
   }
-
-  assert.equal(await value("choice"), await value("backend"));
+  // Memory follows the path that opened: a budget on a card, none on the processor.
+  const card = picked === "WebGPU";
+  assert.equal(await value("reserved-name"), card ? "MiB VRAM" : "MiB RAM, estimated");
+  assert.equal(await page.locator("#rings .r3").getAttribute("visibility"), card ? "visible" : "hidden");
+  assert.equal(await page.locator("#rings .r2").getAttribute("visibility"), "visible");
+  assert.ok((await value("backend")).startsWith(picked), await value("backend"));
   passed("W10");
   passed("W13");
 
-  const before = Number(await value("used"));
+  const slots = async () => Number((await value("used")).split(" ")[0]);
+  const before = await slots();
   await send("What is my name?");
   await state("ready", minutes(6));
-  console.log("second", JSON.stringify(await page.locator("#log .bonsai p").nth(1).textContent()));
-  assert.ok(Number(await value("used")) > before, "the first exchange was read again");
+  console.log("second", JSON.stringify(await page.locator("#log .ans").nth(1).textContent()));
+  assert.ok(await slots() > before, "the first exchange was read again");
   passed("W12");
   await shot("3-conversation");
 
   await send("Count from one to one hundred.");
-  await page.waitForFunction(() => document.querySelectorAll("#log .bonsai p")[2]?.textContent, null, minutes(4));
+  await page.waitForFunction(() => document.querySelectorAll("#log .ans")[2]?.textContent, null, minutes(4));
   await page.click("#stop");
   await state("ready");
-  assert.match(await page.locator("#log .bonsai small").nth(2).textContent(), /stopped/);
+  assert.match(await page.locator("#log .note").nth(2).textContent(), /Stopped/);
   await page.click("#new");
   assert.equal(await page.locator("#log li").count(), 0);
   await send("Say hello.");
   await state("ready", minutes(6));
-  assert.ok(await page.locator("#log .bonsai p").first().textContent());
+  assert.ok(await page.locator("#log .ans").first().textContent());
 
   passed("W14");
 
-  assert.deepEqual(await layout(), []);
+  // Without motion every claim stands in its final state. With motion each one
+  // plays when it comes into view, and ends there too.
+  assert.equal(await page.locator(".armed, .play").count(), 0);
+  const moving = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await moving.goto(address);
+  for (const claim of ["pack", "plan", "path", "speed"]) {
+    const item = moving.locator(`[data-claim="${claim}"]`);
+    await item.scrollIntoViewIfNeeded();
+    await moving.locator(`[data-claim="${claim}"].play`).waitFor(minutes(0.2));
+    // A click plays it again from the start.
+    await item.locator(".proof").click();
+    assert.ok(await item.evaluate((node) => node.getAnimations({ subtree: true }).length > 0), `${claim} moves`);
+    await item.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((move) => move.finished)));
+    assert.equal(await item.evaluate((node) => getComputedStyle(node.querySelector(".proof")).opacity), "1");
+  }
+  await moving.context().close();
+  passed("W19");
+
+  assert.deepEqual(await layout(page), []);
   await shot("4-whole-page", { fullPage: true });
   const width = { width: 390, height: 844 };
   await page.setViewportSize(width);
   await page.waitForTimeout(500);
-  assert.deepEqual(await layout(), [], "layout of a conversation on a phone");
+  assert.deepEqual(await layout(page), [], "layout of a conversation on a phone");
   await shot("5-phone-talk", { fullPage: true });
 
   // A second visit finds the model in the browser.
@@ -175,7 +164,7 @@ try {
   await state("ready", minutes(3));
   assert.deepEqual([...hosts], ["127.0.0.1"], "the saved model needs no download");
   await page.click("#forget");
-  await page.getByRole("button", { name: "Get the model, 237 MiB" }).waitFor();
+  await page.getByRole("button", { name: "Load Bonsai 1.7B, 237 MiB" }).waitFor();
   passed("W15");
   assert.deepEqual(problems, []);
   passed("W17");

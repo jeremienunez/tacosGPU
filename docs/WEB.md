@@ -61,7 +61,7 @@ the optional hardware settings and tested configurations.
 
 [web/site](../web/site) is the project's home page. A visitor gets the model,
 talks to it and reads the speed, the first token, the context and the memory
-of each answer. [machine.mjs](../web/site/machine.mjs) looks at the device
+of each answer, three of them as rings around the console. [machine.mjs](../web/site/machine.mjs) looks at the device
 and picks WebGPU, WASM SIMD or scalar WASM. The worker still falls back by
 itself if the graphics card refuses. Only Bonsai 1.7B runs. The page lists
 the larger models of the [scaling study](../research/scaling/README.md) as
@@ -80,6 +80,8 @@ disk. The browser keeps a download in its Cache storage until the visitor
 removes it. The page sends nothing that the visitor writes.
 The page only calls the public API. Its [scenarios](../features/site.feature)
 name what a visitor can expect, and both test files use their identifiers.
+Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
+theme and layout, then components. A test refuses a value written elsewhere.
 The [Home page workflow](../.github/workflows/site.yml) uses the built page
 in Chrome with the real model and keeps pictures of it.
 

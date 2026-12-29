@@ -1,70 +1,101 @@
-// The figures beside the chat, updated while the answer is written.
-import { figures } from "./dialogue.mjs";
-import { names } from "../machine.mjs";
-import { context } from "../pictures/diagrams.mjs";
-import { colours } from "../pictures/signs.mjs";
+// The figures of an answer, updated while it is written: the speed in the dome,
+// the rest in the margin on the line of the answer, three of them as rings.
+import { CONTEXT, figures } from "./dialogue.mjs";
+import { MIB, names } from "../machine.mjs";
+import { bytes, weave } from "../pictures/signs.mjs";
 
 const get = (id) => document.getElementById(id);
 const DASH = "–";
+const SECOND = 1000;
+// Under ten, a speed needs a second decimal.
+const TEN = 10;
+// End of the speed ring, in tokens per second.
+export const SCALE = 128;
+// The speed ring moves every so many tokens, so it never pulls the eye off a line.
+const BEAT = 12;
+// The ribbon: 16 signs across, two bytes per row, seven rows at most.
+const RIBBON = { columns: 16, bytes: 2, rows: 7 };
+
 export const count = (value, digits = 0) =>
   value === null || !Number.isFinite(value) ? DASH
     : value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const time = (ms) =>
-  ms === null ? DASH : ms < 1000 ? `${count(ms)} ms` : `${count(ms / 1000, 2)} s`;
+  ms === null ? DASH : ms < SECOND ? `${count(ms)} ms` : `${count(ms / SECOND, 2)} s`;
+const rate = (value, digits) => count(value, value !== null && value < TEN ? 2 : digits);
 
-// The line under an answer.
-export function summary(run, extra) {
-  const { first, speed } = figures(run);
-  return [`${run.offsets.length} tokens`, speed && `${count(speed, 1)} tok/s`,
-    first !== null && `first in ${time(first)}`, ...extra].filter(Boolean).join(" · ");
+// Memory in words and as a share. Only a graphics card has a budget to fill:
+// on the CPU path the figure is ordinary memory and its ring stays empty.
+export function memory({ bytes: held, budget }) {
+  const mib = count(held / MIB);
+  return budget ? { value: `${mib} / ${count(budget / MIB)}`, name: "MiB VRAM", share: held / budget }
+    : { value: mib, name: "MiB RAM, estimated", share: null };
 }
 
-// Speed after each new token. A graphics card hands tokens over in groups, so
-// tokens that arrived together share one point.
-export function curve(offsets) {
-  const points = [];
-  for (let n = 2; n <= offsets.length; n++) {
-    if (n < offsets.length && offsets[n] - offsets[n - 1] < 1) continue;
-    const { speed } = figures({ offsets: offsets.slice(0, n) });
-    if (speed !== null) points.push([n, speed]);
-  }
-  return points;
-}
-
-function draw(offsets) {
-  const points = curve(offsets);
-  if (points.length < 2) return "";
-  const top = Math.max(...points.map(([, speed]) => speed)) * 1.1;
-  const path = points.map(([n, speed]) => `${((n - 2) * 200) / 126} ${48 - (speed * 44) / top}`).join("L");
-  return `<svg viewBox="0 0 200 50" preserveAspectRatio="none" fill="none" aria-hidden="true">` +
-    `<path d="M${path}" stroke="${colours.ember}" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>`;
+// The last bytes written, and the newest row apart: it turns over as it lands.
+export function ribbon(text) {
+  const data = bytes(text);
+  if (!data.length) return "";
+  const rows = Math.ceil(data.length / RIBBON.bytes);
+  const from = Math.max(0, rows - RIBBON.rows) * RIBBON.bytes;
+  const last = (rows - 1) * RIBBON.bytes;
+  const draw = (count, start) => weave(data, { columns: RIBBON.columns, rows: count, down: true, from: start });
+  const older = (last - from) / RIBBON.bytes;
+  return (older ? `<div>${draw(older, from)}</div>` : "") + `<div class="fresh">${draw(1, last)}</div>`;
 }
 
 export class Figures {
-  constructor() {
+  constructor(rings) {
+    Object.assign(this, { rings, held: null, room: null });
     this.clear();
   }
 
-  clear() {
+  // Give the margin to a new answer. The answer before keeps its speed alone.
+  attach(turn) {
+    const before = get("figures").closest(".turn");
+    if (before) {
+      const line = document.createElement("p");
+      line.className = "marg rate night sapin";
+      line.textContent = `${get("speed").textContent} tok/s`;
+      before.append(line);
+    }
+    turn.append(get("figures"));
+    get("figures").hidden = false;
     this.show({ offsets: [] });
   }
 
-  show(run) {
-    const { first, speed, reading, used } = figures(run);
-    get("speed").textContent = count(speed, speed !== null && speed < 10 ? 2 : 1);
-    get("first").textContent = time(first);
-    get("reading").textContent = count(reading, reading !== null && reading < 10 ? 2 : 0);
-    get("used").textContent = count(used);
-    get("curve").innerHTML = draw(run.offsets);
-    get("slots").innerHTML = context(run.input ?? 0, run.offsets.length);
+  clear() {
+    get("console").append(get("figures"));
+    get("figures").hidden = true;
+    this.show({ offsets: [] });
   }
 
+  progress(share, mib) {
+    get("speed").textContent = count(mib);
+    get("unit").textContent = "of 237 MiB";
+    this.rings.set([share, 0, 0]);
+  }
+
+  show(run, text = "") {
+    const { first, speed, reading, used } = figures(run);
+    const written = run.offsets.length;
+    if (speed === null || this.held === null || written % BEAT === 0 || run.done) this.held = speed;
+    get("speed").textContent = rate(speed, 1);
+    get("unit").textContent = `tok/s decode, scale ${SCALE}`;
+    get("used").textContent = `${count(used)} / ${CONTEXT}`;
+    get("first").textContent = time(first);
+    get("reading").textContent = rate(reading, 0);
+    get("ribbon").innerHTML = ribbon(text);
+    this.rings.set([(this.held ?? 0) / SCALE, used / CONTEXT, this.room?.share ?? null]);
+  }
+
+  // What the engine reports once it is open: the path, the memory, the start.
   engine(engine) {
-    get("backend").textContent = engine.model ? names[engine.model.backend] : DASH;
-    get("backend-note").textContent = engine.model?.fallback
-      ? "The graphics card was refused, so the processor took over."
-      : "The path picked for this device.";
-    get("reserved").textContent = count(engine.memory() / 1048576);
-    get("loaded").textContent = time(engine.loadMs);
+    this.room = memory(engine.memory());
+    get("reserved").textContent = this.room.value;
+    get("reserved-name").textContent = this.room.name;
+    const { backend, fallback } = engine.model ?? {};
+    if (!backend) return;
+    get("backend").textContent = [names[backend], fallback && `WebGPU refused: ${fallback}`,
+      `ready in ${time(engine.loadMs)}`].filter(Boolean).join(", ");
   }
 }

@@ -1,0 +1,26 @@
+/* Tier 3. What each part of the interface reads, on any tone. */
+.action {
+  --action-surface: var(--accent);
+  --action-text: var(--on-accent);
+  --action-hover: var(--accent-hover);
+  --action-height: var(--control);
+  --action-pad: var(--space-5);
+}
+.action.plain { --action-surface: var(--fill); --action-text: var(--on-fill); --action-hover: var(--fill-hover); }
+.sheet {
+  --composer-surface: var(--surface-raised);
+  --composer-text: var(--text);
+  --composer-hint: var(--text-soft);
+  --composer-type: var(--type-input);
+  --composer-height: var(--space-14);
+}
+.send { --send-surface: var(--accent); --send-text: var(--on-accent); --send-hover: var(--accent-hover); }
+.turn {
+  --turn-question: var(--text-soft);
+  --turn-answer: var(--text);
+  --turn-past: var(--text-soft);
+  --turn-pen: var(--accent);
+}
+.meter { --meter-value: var(--text); --meter-label: var(--text-soft); }
+.error { --notice-surface: var(--error-surface); --notice-text: var(--error-text); }
+.code { --code-surface: var(--surface-raised); --code-text: var(--text); }

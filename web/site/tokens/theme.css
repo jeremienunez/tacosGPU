@@ -1,0 +1,126 @@
+/* Tier 2. The one theme of the page, in two tones, paper and night, and two
+   grounds, sapin and copper. A tone gives every role a value, so a component
+   works on any of them. */
+:root, .paper {
+  color-scheme: light;
+  --surface: var(--ivory-50);
+  --surface-raised: var(--ivory-0);
+  --surface-sunken: var(--ivory-100);
+  --fill: var(--ink-900);
+  --fill-hover: var(--ink-700);
+  --on-fill: var(--ivory-50);
+  --border: var(--ink-100);
+  --text: var(--ink-900);
+  --text-soft: var(--ink-500);
+  --accent: var(--copper-600);
+  --accent-hover: var(--copper-700);
+  --on-accent: var(--ivory-50);
+  --focus: var(--copper-600);
+  --sign-one: var(--ink-900);
+  --sign-zero: var(--ember-500);
+  --sign-idle: var(--ink-100);
+  --star: var(--ember-200);
+  --data-speed: var(--copper-600);
+  --data-context: var(--sapin-600);
+  --data-memory: var(--ink-900);
+  --data-track: var(--ink-100);
+  --error-surface: var(--copper-100);
+  --error-text: var(--copper-800);
+}
+.night {
+  color-scheme: dark;
+  --surface: var(--ink-900);
+  --surface-raised: var(--ink-800);
+  --surface-sunken: var(--ink-900);
+  --fill: var(--ivory-50);
+  --fill-hover: var(--ember-200);
+  --on-fill: var(--ink-900);
+  --border: var(--ink-600);
+  --text: var(--ivory-50);
+  --text-soft: var(--ink-200);
+  --accent: var(--ember-500);
+  --accent-hover: var(--ember-200);
+  --on-accent: var(--ink-900);
+  --focus: var(--ember-500);
+  --sign-one: var(--ivory-50);
+  --sign-zero: var(--ember-500);
+  --sign-idle: var(--ink-700);
+  --star: var(--copper-600);
+  --data-speed: var(--ember-500);
+  --data-context: var(--sapin-400);
+  --data-memory: var(--ivory-50);
+  --data-track: var(--ink-700);
+  --error-surface: var(--ember-200);
+  --error-text: var(--ink-900);
+}
+.sapin {
+  --data-speed: var(--ember-500);
+  --data-context: var(--ivory-50);
+  --data-memory: var(--sapin-400);
+  --surface: var(--sapin-600);
+  --surface-raised: var(--sapin-700);
+  --border: var(--sapin-400);
+  --text-soft: var(--sapin-200);
+  --sign-idle: var(--sapin-400);
+  --data-track: var(--sapin-800);
+}
+.copper {
+  --surface: var(--copper-600);
+  --surface-raised: var(--copper-700);
+  --border: var(--ember-500);
+  --text-soft: var(--ember-200);
+  --accent: var(--ivory-50);
+  --accent-hover: var(--ember-200);
+  --on-accent: var(--ink-900);
+  --focus: var(--ivory-50);
+  --sign-zero: var(--ember-200);
+  --sign-idle: var(--copper-700);
+}
+:root {
+  --type-hero: 700 var(--step-10)/var(--leading-tight) var(--geometric);
+  --type-title: 700 var(--step-9)/var(--leading-tight) var(--geometric);
+  --type-subtitle: 700 var(--step-5)/var(--leading-snug) var(--geometric);
+  --type-answer: 400 var(--step-5)/var(--leading-read) var(--sans);
+  --type-past: 400 var(--step-4)/var(--leading-read) var(--sans);
+  --type-question: 700 var(--step-3)/var(--leading-read) var(--sans);
+  --type-input: 400 var(--step-4)/var(--leading-read) var(--sans);
+  --type-figure: 700 var(--step-10)/var(--leading-flat) var(--geometric);
+  --type-number: 700 var(--step-6)/var(--leading-tight) var(--geometric);
+  --type-lead: 400 var(--step-4)/var(--leading-read) var(--sans);
+  --type-body: 400 var(--step-2)/var(--leading-ui) var(--sans);
+  --type-strong: 700 var(--step-2)/var(--leading-ui) var(--sans);
+  --type-label: 400 var(--step-1)/var(--leading-ui) var(--sans);
+  --type-action: 700 var(--step-3)/var(--leading-flat) var(--geometric);
+  --type-brand: 700 var(--step-5)/var(--leading-flat) var(--geometric);
+  --type-code: 400 var(--step-1)/var(--leading-code) var(--mono);
+  --tracking-display: var(--tracking-tight);
+  --tracking-text: var(--tracking-snug);
+  --control: var(--space-12);
+  --line: var(--stroke-2);
+  --line-hair: var(--stroke-1);
+  --line-strong: var(--stroke-5);
+  --space-page: var(--space-12);
+  --space-stack: var(--space-3);
+  --space-block: var(--space-8);
+  --space-turn: var(--space-10);
+  --space-section: var(--space-24);
+  --measure-read: 27em;
+  --motion-hover: var(--duration-2) var(--ease-out);
+  --motion-sign: var(--duration-3) var(--ease-spring);
+  --motion-pulse: var(--duration-4);
+}
+@media (max-width: 1080px) {
+  :root {
+    --type-hero: 700 var(--step-8)/var(--leading-tight) var(--geometric);
+    --type-title: 700 var(--step-7)/var(--leading-tight) var(--geometric);
+    --type-figure: 700 var(--step-8)/var(--leading-flat) var(--geometric);
+    --type-number: 700 var(--step-5)/var(--leading-tight) var(--geometric);
+    --type-answer: 400 var(--step-4)/var(--leading-read) var(--sans);
+    --type-past: 400 var(--step-3)/var(--leading-read) var(--sans);
+    --type-lead: 400 var(--step-3)/var(--leading-read) var(--sans);
+    --type-input: 400 var(--step-3)/var(--leading-read) var(--sans);
+    --space-page: var(--space-5);
+    --space-turn: var(--space-6);
+    --space-section: var(--space-16);
+  }
+}

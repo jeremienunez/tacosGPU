@@ -1,0 +1,36 @@
+/* Tier 2, layout. Where the page puts things: an arch of paper with three rings
+   around it, a margin for the figures, one reading line down to the footer. */
+:root {
+  --margin: calc(var(--space-40) + var(--space-16));
+  --gutter: var(--space-20);
+  --page: calc(var(--space-40) * 7.6);
+  --edge: max(var(--space-page), calc((100vw - var(--page)) / 2));
+  --head: calc(var(--space-20) + var(--space-2));
+  --reading: calc(var(--edge) + var(--margin) + var(--rings) + var(--gutter));
+  --sheet-height: calc(100svh - var(--head) - var(--rings));
+  --cell: var(--space-6);
+  --rise: calc(var(--space-40) * 1.75);
+  --rings: var(--space-20);
+  --ring: var(--space-4);
+  --dome: calc(var(--space-32) + var(--space-8));
+  --margin-height: calc(var(--space-40) * 2);
+  --type-answer: 400 var(--step-6)/var(--leading-read) var(--sans);
+  --type-figure: 700 var(--step-9)/var(--leading-flat) var(--geometric);
+  --type-title: 700 var(--step-8)/var(--leading-tight) var(--geometric);
+}
+@media (max-width: 1080px) {
+  :root {
+    --edge: var(--space-page);
+    --gutter: max(var(--space-5), calc((100vw - var(--space-40) * 4.5) / 2));
+    --head: var(--space-16);
+    --rise: var(--space-32);
+    --rings: var(--space-8);
+    --ring: var(--space-1);
+    --dome: var(--space-24);
+    --margin-height: 0px;
+    --type-hero: 700 var(--step-7)/var(--leading-tight) var(--geometric);
+    --type-answer: 400 var(--step-4)/var(--leading-read) var(--sans);
+    --type-figure: 700 var(--step-7)/var(--leading-flat) var(--geometric);
+    --type-title: 700 var(--step-7)/var(--leading-tight) var(--geometric);
+  }
+}

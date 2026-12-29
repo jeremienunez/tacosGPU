@@ -3,9 +3,10 @@
 // and reports the path that it opened.
 export const names = {
   webgpu: "WebGPU",
-  simd: "WebAssembly SIMD",
-  scalar: "WebAssembly",
+  simd: "WASM SIMD",
+  scalar: "WASM scalar",
 };
+export const MIB = 1048576;
 
 // Files and largest tables of research/scaling. Only the first one runs in
 // this build. `binding` is the largest table that one GPU buffer must hold.

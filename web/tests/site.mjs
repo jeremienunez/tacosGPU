@@ -22,8 +22,11 @@ test("W17 · every file the page names is in the folder, and nothing else is fet
   for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
   const modules = (await readdir(site, { recursive: true })).filter((n) => n.endsWith(".mjs") && !n.startsWith("engine"));
   assert.ok(modules.length > 10);
+  // The policy refuses style attributes: they would be dropped without a word.
+  assert.doesNotMatch(html, / style="/);
   for (const name of modules) {
     const code = await readFile(`${site}/${name}`, "utf8");
+    assert.doesNotMatch(code, /<[^>]* style=/, name);
     for (const [, id] of code.matchAll(/get\("([^"]+)"\)(?!\.)?/g)) assert.ok(ids.includes(id), `${name}: ${id}`);
     for (const [, from] of code.matchAll(/from "(\.[^"]+)"/g)) {
       assert.ok(existsSync(resolve(dirname(`${site}/${name}`), from)), `${name}: ${from}`);
@@ -39,21 +42,35 @@ test("W17 · every file the page names is in the folder, and nothing else is fet
 });
 
 test("the signs of a wall read back as its text", async () => {
-  const { wall } = await load("pictures/walls.mjs");
+  const { CELL, bow, bytes: encode, weave } = await load("pictures/signs.mjs");
   const text = "Local inference. Within your means. ";
-  const [, first] = wall(1280, 400, bytes(text)).match(/data-block="0">.*?<path d="([^"]+)"/);
-  const signs = [...first.matchAll(/a[\d.]+ [\d.]+ 0 0 ([01])/g)].map(([, up]) => Number(up));
-  assert.equal(signs.length, 128);
-  const back = Array.from({ length: 16 }, (_, i) =>
-    signs.reduce((byte, _sign, j) => (j < 8 ? byte | (signs[j * 16 + i] << j) : byte), 0));
-  assert.equal(new TextDecoder().decode(Uint8Array.from(back)), text.slice(0, 16));
+  const art = weave(encode(text), { columns: 40, rows: 8 });
+  const drawn = (name) => art.match(new RegExp(`class="${name}" d="([^"]*)"`))[1];
+  const back = Array.from(encode(text), (_, x) => Array.from({ length: 8 }, (_, bit) =>
+    Number(drawn("one").includes(bow(x * CELL, bit * CELL, true))) << bit).reduce((byte, sign) => byte | sign));
+  assert.equal(new TextDecoder().decode(Uint8Array.from(back)), text);
+  // Past the end of the text the places stay idle.
+  assert.equal(drawn("idle").match(/M/g).length, (40 - text.length) * 8);
 });
 
-test("a block never holds half a character", async () => {
-  const { pack } = await load("pictures/block.mjs");
-  assert.deepEqual(pack("é").bytes.slice(0, 3), [0xc3, 0xa9, 32]);
-  assert.equal(pack("a".repeat(15) + "é").bytes[15], 32);
-  assert.equal(pack("🌮🌮🌮🌮🌮").bytes.length, 16);
+test("W19 · each claim is drawn from its own figures, and complete without motion", async () => {
+  const { BLOCK, PLAN, SESSION, landing } = await load("pictures/claims.mjs");
+  const { GPU_BUDGET, GPU_PLAN } = await load("chat/engine.mjs");
+  const { MIB } = await load("machine.mjs");
+  assert.equal(BLOCK.weights / 8 + 2, BLOCK.packed);
+  assert.equal(BLOCK.weights * 4, BLOCK.plain);
+  assert.equal(PLAN.fixed + PLAN.cache, Math.round(GPU_PLAN / MIB));
+  assert.equal(PLAN.budget, GPU_BUDGET / MIB);
+  // Both speeds stand in one row of the device matrix, measured in one session.
+  const devices = await readFile(new URL("../../docs/DEVICES.md", import.meta.url), "utf8");
+  const row = devices.split("\n").find((line) => line.startsWith("| 128 |"));
+  for (const [, rate] of SESSION) assert.ok(row.includes(` ${rate} `), String(rate));
+  // Played in real time: after one second each lane holds its measured rate.
+  for (const [, rate] of SESSION)
+    assert.equal(Array.from({ length: 120 }, (_, i) => landing(i, rate)).filter((ms) => ms < 1000).length, Math.min(120, Math.ceil(rate)));
+  const css = await readFile(`${site}/pictures/claims.css`, "utf8");
+  for (const [, body] of css.matchAll(/@keyframes [\w-]+ \{(.*)\}/g)) assert.doesNotMatch(body, /width|height|margin|top:/);
+  assert.match(await readFile(`${site}/styles/base.css`, "utf8"), /prefers-reduced-motion: reduce/);
 });
 
 test("W12 · a conversation keeps its turns and drops the oldest exchange when it is full", async () => {
@@ -84,36 +101,47 @@ test("W13 · figures come from the times of the tokens", async () => {
   assert.deepEqual(figures({ input: 20, read: 100, offsets: [600, 700, 800] }),
     { first: 600, speed: 10, reading: 40, used: 23 });
   assert.deepEqual(figures({ offsets: [] }), { first: null, speed: null, reading: null, used: 0 });
-  const { count, curve, time } = await load("chat/figures.mjs");
+  const { count, memory, ribbon, time } = await load("chat/figures.mjs");
   assert.deepEqual([count(null), count(3.456, 2), time(420), time(2500)], ["–", "3.46", "420 ms", "2.50 s"]);
-  // Tokens handed over together share one point.
-  assert.deepEqual(curve([0, 100, 100, 200]).map(([n]) => n), [3, 4]);
+  // A card has a budget to fill. The processor path has none, and says so.
+  assert.deepEqual(memory({ bytes: 360846312, budget: 402653184 }),
+    { value: "344 / 384", name: "MiB VRAM", share: 360846312 / 402653184 });
+  assert.deepEqual(memory({ bytes: 365742784, budget: null }), { value: "349", name: "MiB RAM, estimated", share: null });
+  assert.equal(ribbon(""), "");
+  assert.equal(ribbon("ab").match(/<svg/g).length, 1);
+  assert.equal(ribbon("abc").match(/<svg/g).length, 2);
 });
 
 test("W14 · the engine opens on the picked path and again after a stop", async () => {
-  const { Engine, GPU_BUDGET } = await load("chat/engine.mjs");
+  const { Engine, GPU_BUDGET, GPU_PLAN } = await load("chat/engine.mjs");
   const opened = [];
   let stop = true;
+  let backend = "webgpu";
   const start = async (_file, options) => {
     opened.push(options);
     return {
-      backend: "webgpu",
+      backend,
       dispose() {},
       async generate() {
         if (stop) throw Object.assign(new Error("Cancelled"), { code: "Cancelled" });
-        return { text: "ok", gpu: { gpuBytes: 360846312 } };
+        return { text: "ok", ...(backend === "webgpu" && { gpu: { gpuBytes: 360000000 } }) };
       },
     };
   };
   const engine = new Engine(new Blob(["model"]), "webgpu", start);
-  assert.equal(engine.memory(), 5 + 512 * 224 * 1024);
   await assert.rejects(engine.generate([], {}), { code: "Cancelled" });
+  assert.deepEqual(engine.memory(), { bytes: GPU_PLAN, budget: GPU_BUDGET });
   stop = false;
   await engine.generate([], {});
   await engine.generate([], {});
   assert.deepEqual(opened.map(({ backend, gpuBudgetBytes }) => [backend, gpuBudgetBytes]),
     [["webgpu", GPU_BUDGET], ["webgpu", GPU_BUDGET]]);
-  assert.equal(engine.memory(), 360846312);
+  assert.deepEqual(engine.memory(), { bytes: 360000000, budget: GPU_BUDGET });
+  // Asked for the card, opened on the processor: the figures follow what opened.
+  backend = "simd";
+  const fallen = new Engine(new Blob(["model"]), "webgpu", start);
+  await fallen.generate([], {});
+  assert.deepEqual(fallen.memory(), { bytes: 5 + 512 * 224 * 1024, budget: null });
 });
 
 test("W10 · the device decides the path, and large models are never promised", async () => {

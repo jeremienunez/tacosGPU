@@ -2,12 +2,13 @@
 // and opens again by itself after a stop, because a stop ends the worker.
 import { loadBonsai } from "../engine/index.mjs";
 
-// 384 MiB. The plan of this model takes 344.1 MiB.
+// 384 MiB, and the 344.1 MiB that the engine plans for this model in INT8.
 export const GPU_BUDGET = 402653184;
+export const GPU_PLAN = 360846312;
 
 export class Engine {
   constructor(file, path, load = loadBonsai) {
-    Object.assign(this, { file, path, load, model: null, loadMs: null, gpuBytes: null });
+    Object.assign(this, { file, path, load, model: null, loadMs: null, gpuBytes: GPU_PLAN });
   }
 
   async open(signal) {
@@ -17,6 +18,8 @@ export class Engine {
       : { backend: this.path === "scalar" ? "scalar" : "auto" };
     this.model = await this.load(this.file, { ...options, signal });
     this.loadMs = performance.now() - start;
+    // The engine may have fallen back: what follows describes the path it opened.
+    this.backend = this.model.backend;
     return this.model;
   }
 
@@ -25,7 +28,7 @@ export class Engine {
     options.onReady?.();
     try {
       const answer = await model.generate(prompt, options);
-      this.gpuBytes = answer.gpu?.gpuBytes ?? null;
+      this.gpuBytes = answer.gpu?.gpuBytes ?? this.gpuBytes;
       return answer;
     } catch (error) {
       // Every other failure has closed the worker.
@@ -39,9 +42,11 @@ export class Engine {
     this.model = null;
   }
 
-  // Bytes held for the model: measured buffers on a graphics card, otherwise
-  // the file and a cache of 224 KiB for each of the 512 slots.
+  // Bytes held for the model. On a graphics card: the plan, then the buffers that
+  // the engine reports, under a budget. Otherwise the file and a cache of 224 KiB
+  // for each of the 512 slots, in ordinary memory and with no budget.
   memory() {
-    return this.gpuBytes ?? this.file.size + 512 * 224 * 1024;
+    return this.backend === "webgpu" ? { bytes: this.gpuBytes, budget: GPU_BUDGET }
+      : { bytes: this.file.size + 512 * 224 * 1024, budget: null };
   }
 }
