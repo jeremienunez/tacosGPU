@@ -8,6 +8,24 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-012 · RTX review base
+
+- [#57](https://github.com/jeremienunez/tacosGPU/pull/57) merged into
+  `main` at `38a857f`. The [ordered RTX projections](icm/runs/s6-rtx-projections/04-delivery.md)
+  target this revision. The measured lab implementation is unchanged.
+- Next, replay the close decisions on unseen prompts and another driver.
+
+## 2026-12-29 — TG-002 · MIT licensing
+
+- The owner selected the [MIT License](LICENSE) for TacosGPU.
+  [The inventory](docs/LICENSING.md) separates external terms and
+  [upstream notices](THIRD_PARTY_NOTICES) from the project license.
+- [Checks](icm/runs/s0-mit-license/03-validation.md) cover the Cargo
+  workspace, private npm package, browser artifacts and one-point
+  roadmap update. Older entries reflect the decision at their date.
+- [Handoff](icm/runs/s0-mit-license/04-delivery.md). KV accounting for
+  NFR-03 remains open.
+
 ## 2026-12-28 — TG-012 · Ordered RTX projections
 
 - [#55](https://github.com/jeremienunez/tacosGPU/pull/55) merged at

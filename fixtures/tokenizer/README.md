@@ -18,6 +18,9 @@ wants the same lines, on x86-64 and on ARM64.
 
 ## Classes of characters
 
+The [third-party notices](../../THIRD_PARTY_NOTICES) cover llama.cpp
+and the Unicode data used by the generated character tables.
+
 The reference runtime cuts a text by looking at each character: a letter, a number, a
 white space, or none of these. Its source holds a table of them, and the record is that
 table and nothing else.

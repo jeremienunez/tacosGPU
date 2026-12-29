@@ -20,6 +20,8 @@ button:focus-visible,select:focus-visible{outline:3px solid #b66412;outline-offs
 label{display:block;color:#385364;font-size:14px;font-weight:600}
 .fine,footer{font-size:13px;margin:15px 0 0}
 footer{padding-bottom:26px}
+.licenses summary{cursor:pointer;margin-top:12px}
+.licenses pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 .numbers{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px 12px;border-radius:9px;background:#eff6f5;margin-bottom:20px}
 .numbers b{font-size:clamp(18px,2.4vw,25px);letter-spacing:-.6px;overflow-wrap:anywhere}
 progress{width:100%;accent-color:var(--green);height:12px}

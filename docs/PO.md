@@ -282,7 +282,7 @@ Pour chaque R0, produire une fiche courte : architecture, commit, licence, code 
 - Unsafe seulement avec contrat de sécurité documenté ; fuzz parser et conversions, tests unitaires/différentiels et tests de concurrence. Pas d'arithmétique d'offset non vérifiée.
 - Bornes sur métadonnées, dimensions, nombres de tenseurs, tailles, contextes et allocation globale. Les poids sont des données, jamais du code exécutable.
 - Pas de télémétrie par défaut, pas d'envoi de prompt ; réseau limité aux ressources explicitement choisies.
-- Licence proposée : MIT ou MIT/Apache-2.0 (décision PO). Inventaire SPDX, conserver crédits et licences de code réutilisé ; vérifier les licences de modèles/tokenizers séparément.
+- Le PO a choisi la [licence MIT](../LICENSE) le 29 décembre 2026 pour le code et la documentation de TacosGPU. Maintenir [l’inventaire SPDX](LICENSING.md) et les [mentions tierces](../THIRD_PARTY_NOTICES). Les poids, tokenizers et jeux de données externes conservent leurs propres licences.
 - Git : main protégée, branches courtes feature/fix/bench, commits conventionnels, PR avec résultat de test et preuve de perf si optimisation. Changements de numerical behavior explicitement documentés.
 
 ## 11. Definition of Done
@@ -303,6 +303,6 @@ Chaque story livrée comporte code, tests, vérification des erreurs, doc d'util
 | Ambition trop large | Une architecture, un modèle, deux backends initiaux ; élargissement conditionnel |
 | Produit mobile et web maintenus en double | Core partagé, interfaces minces ; tests inter-backends |
 
-**Décisions à valider avec le PO :** licence, disponibilité réelle des appareils de test (notamment smartphone 4 Go et iPhone), priorisation Android vs Safari après le MVP, budget de développement et délai cible. Aucun de ces points ne bloque la création du micro-benchmark initial.
+Le PO doit encore confirmer la disponibilité des appareils de test (notamment le smartphone de 4 Go et l’iPhone), la priorité entre Android et Safari après le MVP, le budget de développement et le délai cible.
 
 **Démarrage immédiat :** créer le workspace Rust et un benchmark de projection Q1_0 (scalaire, NEON, puis WASM SIMD et WGSL). Comparer exactitude et temps de calcul avec fixtures ; passer à l'inférence complète seulement après une baseline reproductible. Les premières optimisations doivent prouver leur valeur sur ARM, non sur la RTX.

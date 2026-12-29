@@ -15,8 +15,10 @@ were running. Its tree is identical to the reviewed head. Both
 and [roadmap checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52281332772)
 passed on the merge.
 
-The [RTX change](02-implementation.md) stays local on
-`feature/tg-012-rtx-projections`, including the #56 head. The
+[#57](https://github.com/jeremienunez/tacosGPU/pull/57) merged the MIT license at
+`38a857f`. The [RTX change](02-implementation.md) on
+`feature/tg-012-rtx-projections` targets that revision of `main`.
+The lab sources and data match the validated branch at `38d97dc`. The
 interleaved implementation at `311fefe` reproduces the measured graph.
 [Validation](03-validation.md) and the [French guide](../../../research/prefill/RTX.fr.md)
 cover both layout trials, the four identical-output comparisons with
@@ -24,9 +26,8 @@ the old path and all five cases against BitGPU.
 
 The optional setting is `SHARE_KV=architecture RTX_REDUCTION=fma`.
 The standard worker, root README and roadmap automation are unchanged.
-No push or pull request for this new branch. Individual trials,
-offline demo and reproducible drivers are in the local report
-archive. The committed data omit raw text, weights and browser artifacts.
+Individual trials, the offline demo and reproducible drivers are in
+the local report archive. The committed data omit raw text, weights and browser artifacts.
 
 Next use held-out prompts with close competing scores and another
 Blackwell driver. Verify the retained arithmetic and paired timings

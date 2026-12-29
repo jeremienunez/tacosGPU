@@ -106,9 +106,13 @@ const policy = [
   "form-action 'none'",
   "object-src 'none'",
 ].join("; ");
+const notices = await Promise.all(["LICENSE", "THIRD_PARTY_NOTICES"].map(
+  name => readFile(join(root, name), "utf8"),
+));
 let html = await readFile(join(here, "page.html"), "utf8");
 for (const [slot, value] of Object.entries({
   policy: '<meta http-equiv="Content-Security-Policy" content="' + policy + '">',
+  notices: notices.join("\n").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
   style: "<style>" + css + "</style>",
   app: "<script>" + script + "</script>",
 })) {

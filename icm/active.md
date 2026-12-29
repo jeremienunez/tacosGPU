@@ -7,6 +7,10 @@ run_id: s6-rtx-projections
   [#56](https://github.com/jeremienunez/tacosGPU/pull/56) at `c8ce806`,
   merged into `main` at `33eab0f`.
 
+- TG-002 · [MIT licensing](runs/s0-mit-license/04-delivery.md)
+  on `feature/tg-002-mit-license` at `0d253e6`, merged into `main`
+  through [#57](https://github.com/jeremienunez/tacosGPU/pull/57) at `38a857f`.
+
 - TG-012 · [Architecture policy](runs/s6-architecture-policy/04-delivery.md)
   on `feature/tg-012-architecture-policy` from `acdb045`, including
   [#55](https://github.com/jeremienunez/tacosGPU/pull/55) at `7ac5614`,
