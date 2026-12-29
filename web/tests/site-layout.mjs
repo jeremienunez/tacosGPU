@@ -51,9 +51,9 @@ export async function everySize(page, shot) {
     turn.className = "turn last";
     turn.innerHTML = '<p class="ask">What is a GPU, in two sentences?</p><p class="ans"></p>';
     turn.lastChild.textContent = "A processor with thousands of small cores that run one program on different data. ".repeat(6);
+    document.querySelector("#log").append(turn);
     turn.append(document.querySelector("#figures"));
     document.querySelector("#figures").hidden = false;
-    document.querySelector("#log").append(turn);
   });
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });

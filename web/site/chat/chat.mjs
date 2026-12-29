@@ -72,10 +72,11 @@ export class Chat {
 
   fresh() {
     this.dialogue = new Dialogue();
+    // The figures stand inside the last answer: take them back first.
+    this.view.clear();
     get("log").replaceChildren();
     get("console").dataset.talked = "";
     this.trouble();
-    this.view.clear();
   }
 
   // The browser may hold the file from an earlier visit.
