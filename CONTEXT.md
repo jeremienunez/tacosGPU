@@ -4,6 +4,7 @@ Read this map before loading the entire repository. Navigate by task.
 
 | Task | Authoritative context |
 |---|---|
+| S0 shared fixture, OnePlus medians and KV accounting | [OnePlus reference](research/baseline/README.md), [NFR-03](docs/MEMORY.md#nfr-03-and-the-kv-cache) |
 | Current device results, limits and release evidence | [Device matrix](docs/DEVICES.md), [weighted progress](docs/ROADMAP_STATUS.md) |
 | 4B, 9B, 27B and MoE research | [Mobile backlog](TODO.md#mobile-scaling-experiments), [external desktop observations](research/scaling/README.md), [timing samples](research/scaling/timings.csv) |
 | Project license, third-party terms and distribution | [MIT](LICENSE), [notices](THIRD_PARTY_NOTICES), [licensing guide](docs/LICENSING.md) |

@@ -14,6 +14,14 @@ Qualcomm Adreno 840v2 for hardware WebGPU. The native process could
 run under a 4,000,000,000-byte address-space limit. Android, Chrome and
 the GPU still had access to a larger physical device.
 
+### Shared control
+
+The [S0 reference](../research/baseline/README.md) combines the native
+and WASM runs below with the earlier 15-ID Adreno campaigns. All paths
+returned the same 128 IDs at context 512. The 128- and 384-input KV
+study below is a separate experiment. Differences in activation
+precision and scheduling rule out a controlled CPU/GPU speedup claim.
+
 ### CPU generation
 
 The public number list uses 15 input tokens, 512 slots and a limit of
@@ -32,6 +40,10 @@ worker messaging differ. These figures cannot isolate the cost of WASM.
 also covered 512 and 2,048 slots, cancellation and repeated sessions.
 
 ### WebGPU generation
+
+With 15 input IDs, the [paired Adreno trials](../icm/runs/s6-adreno/03-validation.md)
+measured 78.79 versus 99.58 tok/s for the generic profile and BitGPU.
+In the four-lane campaign the medians were 127.24 versus 98.34 tok/s.
 
 The [fixed KV sharing trial](../icm/runs/s6-permanent-kv/03-validation.md)
 used three workers in alternating order. Each processed the same input

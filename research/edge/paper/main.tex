@@ -201,12 +201,12 @@ coûte autant par valeur qu'une échelle FP16 pour 16 valeurs.
 atteint le volume des tenseurs dès 2\,114 positions en FP16 et 3\,757 en Q8/16.
 Les courbes traduisent l'équation (5). Elles ne mesurent pas la mémoire du processus.}
 
-\subhead{Ce qui reste à 512 positions}
-L'objectif interne NFR-03 réserve au travail temporaire au plus 25\,\% du
-volume des tenseurs, soit 57,78~Mio. Une fois les 56~Mio du cache FP16
-déduits, il reste 1,78~Mio. Un seul vecteur de logits F32 consomme déjà
-0,58~Mio. Q8/16 porte la marge théorique à 26,28~Mio. Il faudra encore
-compter les activations, les tables, les copies et les allocations réelles.
+\subhead{Budget à 512 positions}
+Depuis la décision du 29 décembre 2026, NFR-03 réserve au travail
+temporaire 25\,\% du volume des tenseurs, soit 57,78~Mio. Le cache KV
+est compté à part. Ses 112~Mio en F32 ou 56~Mio en FP16 restent dans
+le budget total. Il faut encore mesurer les activations, les tables,
+les copies et les allocations réelles.
 
 \subhead{À quel coût la déquantification reste-t-elle utile\,?}
 Soient \(D\) le débit mémoire et \(r\) le nombre de lectures du cache.

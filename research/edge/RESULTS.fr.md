@@ -187,12 +187,12 @@ shader BitGPU examiné, coûte autant qu'une échelle FP16 pour 16 valeurs Q8.
 | K8/V4, groupe 32 | 22,75 Mio | 91 Mio | 182 Mio | 5 202 |
 | Q4, groupe 32 | 15,75 Mio | 63 Mio | 126 Mio | 7 514 |
 
-**Contrainte NFR-03.** Avec 25 % des octets de tenseurs, le budget de travail
-à 512 positions est de 57,78 Mio. Après un cache FP16 il reste **1,78 Mio**
-pour les activations, les logits, les tables et le reste. Un seul vecteur
-de logits F32 de 151 669 valeurs consomme déjà 0,58 Mio. La conformité reste
-à mesurer en incluant les allocations réelles, les pages et les copies du
-chargement. [Volumes détaillés](data/memory.csv).
+**NFR-03, décision du 29 décembre 2026.** Les 25 % des octets de
+tenseurs donnent 57,78 Mio pour le travail à 512 positions. Le cache
+KV est [compté séparément](../../docs/MEMORY.md#nfr-03-and-the-kv-cache).
+Ses 112 Mio en F32 ou 56 Mio en FP16 restent dans le budget total.
+Mesurer aussi les activations, les logits, les tables et les copies du
+chargement avant de conclure. [Volumes détaillés](data/memory.csv).
 
 **Condition de rentabilité.** Pour un débit mémoire effectif $B$ et $r$
 lectures du cache, le temps de transfert d'un passage qui relit les poids et

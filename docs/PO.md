@@ -73,7 +73,7 @@ Les chiffres ci-dessous sont **des cibles de conception à contractualiser aprè
 |---|---|---|
 | NFR-01 | Correction | Logits de référence F32 : tolérances absolues/relatives documentées par opérateur ; même top-1 sur fixtures exactes hors quasi-égalités ; pas de NaN/Inf |
 | NFR-02 | Qualité quantifiée | Comparaison au même GGUF et à une référence float d'activations : top-1 ≥ 98,5 % et KL moyen ≤ 0,002 sur corpus fixé (cible inspirée de BitGPU, à recalibrer par modèle) ; tests de tâches et longueurs |
-| NFR-03 | Mémoire | Pas d'allocation incontrôlée ; overhead de travail cible ≤ 25 % des poids sur Bonsai 1.7B, contexte 512, hors poids et runtime navigateur incompressible, avec postes mesurés séparément |
+| NFR-03 | Mémoire | Sur Bonsai 1.7B à 512 positions, surcoût de travail cible ≤ 25 % des octets de tenseurs, échelles incluses dans la base. Comptabiliser le cache KV à part. Exclure les poids, le KV et le runtime navigateur incompressible du surcoût. Inclure le KV dans le budget total et le contrôle avant allocation. Rapporter les postes et les pics séparément. |
 | NFR-04 | Taille web | Cible ≤ 500 Kio compressés (gzip : JS + WASM chargés pour un chemin donné, shaders inclus ; poids/tokenizer exclus). Mesurer brut/gzip/brotli. Pas une promesse si wgpu complet est requis |
 | NFR-05 | Comparaison ARM | Objectif stretch : +20 % de tok/s soutenus OU -20 % énergie/token face à la meilleure baseline compatible, sans dégrader la qualité ni le budget RAM |
 | NFR-06 | Comparaison web | Objectif stretch : -25 % pic mémoire de travail OU +20 % débit soutenu face à BitGPU à modèle, prompt, contexte, hardware, sampling et qualité comparables |
@@ -178,6 +178,11 @@ suivantes décrivent les arbitrages à documenter et les comparaisons restantes.
 Un stockage base 3 encode cinq valeurs ternaires dans un octet (1,6 bits/poids avant overhead), contre quatre valeurs en 2 bits. Le gain de stockage brut est de 20 % ; ne le conserver que si le coût d'unpacking et la disposition réelle des scales ne rendent pas le pipeline plus lent. Aucune approximation silencieuse des poids.
 
 ### Stratégie mémoire et énergie
+
+**Décision du 29 décembre 2026.** Le [calcul de NFR-03](MEMORY.md#nfr-03-and-the-kv-cache)
+donne 57,78 Mio de marge de travail à 512 positions. Les 112 Mio du
+cache F32 s'ajoutent au budget total. La décision fixe la méthode de
+comptage. La conformité en exécution demande des mesures complètes.
 
 - Native : mmap read-only si possible, layouts par pages, pools réutilisables, limiter les copies de repacking.
 - Web : ReadableStream / fichiers locaux, OPFS si disponible et quota suffisant, fallback cache/import ; stockage persistant facultatif. Ne pas accumuler un ArrayBuffer complet si pas nécessaire. Partitionner les tenseurs suivant maxBufferSize et maxStorageBufferBindingSize.
@@ -289,6 +294,11 @@ la couverture des appareils modestes et de Safari.
 
 ### Scénarios
 
+La [référence S0 sur OnePlus](../research/baseline/README.md) utilise
+15 tokens en entrée et 128 en sortie. Elle distingue les mesures CPU
+F32 des paires WebGPU INT8. Ce contrôle court complète les scénarios
+plus longs et ne permet pas de conclure sur le débit soutenu.
+
 Pour les [conversations et tests de raisonnement](../research/scaling/README.md#conversation-and-task-checks),
 figer les jeux de validation, les formats attendus et les règles de notation
 avant les essais. Comparer historique rejoué et réutilisation de session
@@ -369,8 +379,8 @@ Chaque story livrée comporte code, tests, vérification des erreurs, doc d'util
 Le PO doit encore confirmer la disponibilité des appareils de test (notamment le smartphone de 4 Go et l’iPhone), la priorité entre Android et Safari après le MVP, le budget de développement et le délai cible.
 
 **Prochaines validations.** Reprendre A01 sur un appareil ARM64 physique
-de 4 Go. Mesurer les mêmes entrées et les mêmes sorties pour les
-comparaisons entre moteurs. Vérifier le fichier HTML hors ligne sur
+de 4 Go. Étendre la référence commune à des entrées plus longues
+et à des comparaisons de même précision. Vérifier le fichier HTML hors ligne sur
 Android, l'annulation, la reprise et la stabilité thermique. Documenter
 séparément les cas de refus et les limites matérielles. Voir les
 [critères encore ouverts](DEVICES.md#remaining-evidence).

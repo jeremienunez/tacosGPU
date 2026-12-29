@@ -96,15 +96,27 @@ totals.
 - At the trained context the cache alone needs 7.5 GB. On a 32-bit target
   such as WASM32, that count does not even fit the integer of the machine:
   the crate answers `SizeOverflow`, never a wrapped figure.
-- NFR-03 of the PO aims at a working overhead of at most 25 % of the weights
-  on this model at context 512. The KV cache at context 512 is 48.5 % of the
-  tensor bytes in 32-bit values and 24.2 % in 16-bit values. Against the
-  weights without their scales, it is 54.5 % and 27.3 %.
+## NFR-03 and the KV cache
 
-So, if the KV cache counts as working overhead, the target of NFR-03 cannot
-be met with a 32-bit cache, and a 16-bit cache uses nearly all of it before
-any scratch buffer exists. Whether the cache counts, and what to change if it
-does, is the owner's decision. This slice changes nothing in the PO.
+On 29 December 2026 the owner chose to report KV separately from
+the [25% working overhead target](PO.md#3-exigences-non-fonctionnelles-et-mesure).
+**Include KV in every admission decision and in total memory.** Its
+size depends on context capacity and storage precision. Separating it
+for this ratio does not free any RAM or change allocation limits.
+
+At 512 slots the pinned model has 242,357,152 tensor bytes including
+scales. The working allowance is 60,589,288 bytes (57.78 MiB). F32 KV
+adds 117,440,512 bytes (112 MiB) to the plan. The F16 sizing example
+adds 58,720,256 bytes (56 MiB). Neither consumes the 57.78 MiB allowance.
+
+For example, the [native four-thread plan](#native-buffer-budget)
+requests 375,565,856 bytes. Subtract the tensor bytes once and the
+F32 KV bytes once. The remaining 15,768,192 bytes are 6.51% of the
+tensor bytes in this plan. Keep tokenizer, logits, scratch and staging
+in the ledger. Do not subtract KV from a measured peak to claim
+compliance. Allocator costs, untracked copies and runtime costs require
+separate evidence. The PO excludes irreducible browser runtime from
+the ratio. Report physical peaks and the full plan alongside it.
 
 ## Refusals
 
