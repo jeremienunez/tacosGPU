@@ -2,7 +2,7 @@
 
 run_id: s0-mit-license
 
-- TG-002 · [MIT licensing](runs/s0-mit-license/01-scope.md)
+- TG-002 · [MIT licensing](runs/s0-mit-license/04-delivery.md)
   on `feature/tg-002-mit-license` from `33eab0f`.
   [#56](https://github.com/jeremienunez/tacosGPU/pull/56) merged at that revision.
 
@@ -168,4 +168,4 @@ run_id: s0-mit-license
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: verify MIT notices, manifests and browser packages.
+Next action: confirm how NFR-03 counts the KV cache.

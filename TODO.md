@@ -91,7 +91,7 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 [Scope of the third slice](icm/runs/s0-memory-accounting/01-scope.md): the bytes that the model file fixes, counted from its directory.
 - [x] <!-- eta:S0/license:1 --> Adopt the [MIT License](LICENSE) and document
   [third-party licenses](docs/LICENSING.md) and [notices](THIRD_PARTY_NOTICES).
-  [Decision](icm/runs/s0-mit-license/01-scope.md).
+  [Verification](icm/runs/s0-mit-license/03-validation.md).
 - [x] <!-- eta:S0/pinned-model:2 --> Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
 - [x] <!-- eta:S0/tokenizer-pin:2 --> Pin the official tokenizer and chat template by revision, size and SHA-256, and the
   reference reader (`gguf-py` of llama.cpp) by revision: [model page](docs/MODEL.md),
