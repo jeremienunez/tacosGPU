@@ -15,7 +15,8 @@ Workspace version: `0.1.0` (development; no release asserted).
   tabs for questions, [woven bytes](web/site/chat/weaves.mjs) under answers, a
   copper band for the field, one arch to ask and to stop, four to weigh the models.
 - [W25 to W28](features/site.feature) and their tests were written first. W28
-  checks positions with motion on. [Record](icm/runs/s4-home-page-box/02-implementation.md).
+  checks positions with motion on. [Checks](icm/runs/s4-home-page-box/03-validation.md) in
+  Chrome with the real model, on CPU.
 - Copy, Try again and the weight before the first click wait for the owner.
   The engine and its API are unchanged and nothing is deployed.
 

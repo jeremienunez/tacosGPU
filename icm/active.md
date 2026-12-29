@@ -2,7 +2,7 @@
 
 run_id: s4-home-page-box
 
-- TG-010 · [Chat box](runs/s4-home-page-box/01-scope.md)
+- TG-010 · [Chat box](runs/s4-home-page-box/04-delivery.md)
   on `correction/tg-010-home-page/pr-63` from `053d40d`, for
   [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
 
