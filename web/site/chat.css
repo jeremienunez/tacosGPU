@@ -1,13 +1,13 @@
 /* The first screen: the wall behind, the promise on the left, the chat on the right. */
 #top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: end; min-height: min(840px, calc(100svh - 190px)); overflow: hidden; }
 #wall { position: absolute; inset: 0; }
-.slab { position: relative; padding: clamp(24px, 3vw, 44px) clamp(20px, 3vw, 48px) clamp(24px, 3vw, 40px) var(--side); background: var(--ivory); color: var(--ink); }
+.slab { position: relative; grid-column: 1; padding: clamp(24px, 3vw, 44px) clamp(20px, 3vw, 48px) clamp(24px, 3vw, 40px) var(--side); background: var(--ivory); color: var(--ink); }
 .slab p { margin: 18px 0 0; max-width: 40ch; }
 .slab #lead { font-size: clamp(17px, 1.4vw, 20px); }
 .slab .small { font-weight: 500; }
 .slab .star { margin-top: 22px; }
 
-#console { position: relative; align-self: stretch; display: flex; flex-direction: column; height: min(840px, calc(100svh - 190px)); min-height: 560px; margin-left: clamp(16px, 3vw, 56px); padding: 18px var(--side) 18px clamp(18px, 2vw, 32px); background: var(--ink); }
+#console { position: relative; grid-column: 2; align-self: stretch; display: flex; flex-direction: column; height: min(840px, calc(100svh - 190px)); min-height: 560px; margin-left: clamp(16px, 3vw, 56px); padding: 18px var(--side) 18px clamp(18px, 2vw, 32px); background: var(--ink); }
 #console header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 14px; }
 #console header b { display: block; font: 700 22px/1.1 Jost, Futura, sans-serif; }
 #status { color: var(--soft); font-variant-numeric: tabular-nums; }
@@ -83,5 +83,5 @@
 @media (max-width: 560px) {
   #figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #figures .lead, #figures .wide { grid-column: span 2; }
-  .slab .small { display: none; }
+  .slab :is(.small, .star) { display: none; }
 }

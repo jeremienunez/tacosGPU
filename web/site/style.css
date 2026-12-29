@@ -25,6 +25,7 @@ code, pre { font-family: "DM Mono", ui-monospace, monospace; }
 button, .star { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 0 22px; border: 0; background: var(--copper); color: var(--ivory); font: 700 18px/1.1 Jost, Futura, sans-serif; text-decoration: none; cursor: pointer; }
 button:hover, .star:hover { background: #8C2E08; }
 button:disabled { background: #3A342F; color: #A6978A; cursor: default; }
+.star { white-space: nowrap; }
 .star svg { width: 20px; }
 nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 28px; padding: 12px var(--side); }
 nav a { padding: 8px 0; font-weight: 500; text-decoration: none; }
@@ -103,10 +104,10 @@ pre { margin: 18px 0 20px; overflow-x: auto; font-size: 15px; line-height: 1.75;
 }
 @media (max-width: 560px) {
   body { font-size: 16px; }
-  nav { gap: 0 18px; }
-  nav .logo { order: -2; }
-  nav .star { order: -1; min-height: 44px; }
+  nav a:not(.logo, .star) { display: none; }
+  nav .star { min-height: 44px; }
   .paths, .open, .facts div { grid-template-columns: minmax(0, 1fr); }
+  .proof dt { font-size: 20px; }
   .numbers { gap: 12px; }
   .numbers span { font-size: 14px; }
 }

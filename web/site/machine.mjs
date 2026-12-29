@@ -51,7 +51,7 @@ export function choose({ gpu, suspends, simd }) {
   if (!gpu) return { path: cpu, why: "This browser gives no access to a graphics card." };
   if (gpu.software) return { path: cpu, why: "The graphics card is emulated here, so the processor is the better pick." };
   if (!suspends) return { path: cpu, why: "This browser cannot pause WebAssembly while the graphics card works." };
-  return { path: "webgpu", why: "The graphics card can hold the model and its cache." };
+  return { path: "webgpu", why: "This browser can use the graphics card. The engine checks its limits before it starts." };
 }
 
 // What to say of each model on this device. No API tells how much graphics
