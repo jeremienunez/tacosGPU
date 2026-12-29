@@ -152,7 +152,7 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [W26](../features/site.feature) | Type, ask and stop from the keyboard, each part with its name | Planned in the registry. [Passed under Node and in Chrome](../icm/runs/s4-home-page-box/03-validation.md). No real screen reader. |
 | [W27](../features/site.feature) | The area of each arch is the weight of its model | Planned in the registry. [Passed under Node and in Chrome](../icm/runs/s4-home-page-box/03-validation.md). |
 | [W28](../features/site.feature) | Each movement ends where the page stands without it | Planned in the registry. [Passed in Chrome](../icm/runs/s4-home-page-box/03-validation.md) with motion on, at two moments of each movement. |
-| [W29](../features/site.feature) | Copy the last answer, or ask its question again | Planned in the registry. [Passed under Node and in Chrome](../icm/runs/s4-home-page-acts/03-validation.md). The second answer was the same as the first. |
+| [W29](../features/site.feature) | Copy the last answer, ask a stopped question again | Planned in the registry. [Buttons passed under Node](../web/tests/site-box.mjs), clipboard and the answer after a stop checked in Chrome. |
 | T01/T02 | Sustained mobile and Eco profile | Planned. The [391-second trial](../icm/runs/s2-endurance/03-validation.md) cannot replace a 30-minute run. |
 | H01 | Ternary-Bonsai-2 2B | Planned. Verify attention, convolution and recurrent states independently. The [external desktop controls](../research/scaling/README.md) use different sizes and a separate inference engine. |
 | K01 | Paged Q8 KV | Planned. The [current arena](MEMORY.md#native-buffer-budget) uses contiguous F32 KV. |

@@ -156,7 +156,7 @@ export class Chat {
       turn.end(written, [done.stop === "limit" && `cut at ${LIMIT} tokens`,
         done.dropped > 0 && "the oldest messages were dropped to make room"]);
     } catch (error) {
-      if (error.code === "Cancelled") turn.end(written, ["Stopped, left out of the context"]);
+      if (error.code === "Cancelled") turn.stop(written);
       else {
         this.view.clear();
         this.giveBack(turn, draft || text);

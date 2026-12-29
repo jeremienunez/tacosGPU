@@ -42,7 +42,9 @@ export class Turn {
     // For the last answer alone: box.css hides them once an exchange is over.
     this.acts = item("p", "acts");
     this.acts.setAttribute("aria-live", "off");
-    this.acts.append(button("copy", "Copy"), button("again", "Try again"));
+    this.copy = button("copy", "Copy");
+    this.again = button("again", "Try again");
+    this.acts.append(this.copy, this.again);
     this.words.hidden = this.note.hidden = this.acts.hidden = true;
     this.item.append(item("p", "ask", question), this.words, this.signs, this.note, this.acts);
     log.append(this.item);
@@ -69,9 +71,17 @@ export class Turn {
     this.signs.innerHTML = text ? frieze(text, this.across) : "";
     this.note.textContent = notes.filter(Boolean).join(", ");
     this.note.hidden = !this.note.textContent;
-    // An answer stopped before its first word has nothing to copy.
     this.acts.hidden = false;
-    this.acts.firstChild.hidden = !text;
+    // An answer stopped before its first word has nothing to copy.
+    this.copy.hidden = !text;
+    // The sampler is greedy: a finished answer would come back word for word.
+    this.again.hidden = true;
+  }
+
+  // The reader stopped it. Out of the context, its question can be asked again.
+  stop(text) {
+    this.end(text, ["Stopped, left out of the context"]);
+    this.again.hidden = false;
   }
 
   // Take the exchange away. The one before leads again.

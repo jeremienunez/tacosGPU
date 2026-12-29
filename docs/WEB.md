@@ -99,9 +99,9 @@ bytes [woven under it](../web/site/chat/weaves.mjs), and the band of the field
 spells what is typed. Ask is an arch up and Stop the same arch down. Four
 arches show the weight of the models beside a native list. The keyboard goes
 from the field to Stop and back, and a screen reader gets the words only.
-Copy takes the words of the last answer. Try again sends the same question in a
-new exchange. The sampler is greedy, and on the one question checked the second
-answer [was the same](../icm/runs/s4-home-page-acts/03-validation.md).
+Copy takes the words of the last answer. After a stop, Try again sends the same
+question in a new exchange. A finished answer does not offer it: the sampler is
+greedy, and [gave the same words](../icm/runs/s4-home-page-acts/03-validation.md).
 Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
 theme and layout, then components. A test refuses a value written elsewhere.
 The [Home page workflow](../.github/workflows/site.yml) uses the built page
