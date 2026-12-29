@@ -10,7 +10,9 @@ GPU, external runtime or additional tokenizer file.
 From the repository root with Rust 1.81 or later, build the release binary.
 The separate fetch step downloads the reference files to a directory
 outside the checkout. Skip it if you already have the pinned GGUF.
-The [quick start](../README.md#quick-start-rust-181) takes a prompt file.
+The [quick start](../README.md#quick-start-rust-181) uses `printf` for
+the same prompt. See [Generate from Rust](../README.md#generate-from-rust)
+to call the library from a separate Cargo project.
 This example uses Python 3 to extract the first reference case without
 changing its whitespace.
 
