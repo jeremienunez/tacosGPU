@@ -1,6 +1,30 @@
 # Active work item
 
-run_id: s4-home-page
+run_id: s4-home-page-again
+
+- TG-010 · [Try again after a stop](runs/s4-home-page-again/04-delivery.md)
+  on `correction/tg-010-home-page/pr-63` from `c1b1746`, for
+  [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
+
+- TG-010 · [Copy and Try again](runs/s4-home-page-acts/04-delivery.md)
+  on `correction/tg-010-home-page/pr-63` from `c231dee`, for
+  [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
+
+- TG-010 · [Chat box](runs/s4-home-page-box/04-delivery.md)
+  on `correction/tg-010-home-page/pr-63` from `053d40d`, for
+  [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
+
+- TG-010 · [Wall, loader and typefaces](runs/s4-home-page-wall/04-delivery.md)
+  on `correction/tg-010-home-page/pr-63` from `5ce834c`, for
+  [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
+
+- TG-010 · [Home page composition](runs/s4-home-page-composition/04-delivery.md)
+  on `correction/tg-010-home-page/pr-63` from `42b9658`, for
+  [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
+
+- TG-010 · [Home page correction](runs/s4-home-page-review/04-delivery.md)
+  on `correction/tg-010-home-page/pr-63` from `7d03fe1`, for
+  [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
 
 - TG-010 · [Home page with the engine](runs/s4-home-page/04-delivery.md)
   on `feature/tg-010-home-page` from `b409348`, with

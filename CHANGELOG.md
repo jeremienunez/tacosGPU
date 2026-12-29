@@ -8,10 +8,84 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-010 · Try again after a stop
+
+- The owner chose to offer Try again after a stop only, since a finished answer
+  came back word for word. Copy stays under every last answer.
+  [W29](features/site.feature) was rewritten first.
+- [Checks](icm/runs/s4-home-page-again/03-validation.md) in Chrome with the real
+  model: stopped at its first word, a question got its whole answer when asked
+  again. Nothing is deployed.
+
+## 2026-12-29 — TG-010 · Copy and Try again
+
+- The owner asked for the two buttons under the last answer.
+  [Copy](web/site/copy.mjs) is shared with the commands of the page. Try again
+  sends the question in a new exchange, because the greedy sampler would repeat
+  the same answer from the same context. [W29](features/site.feature), written first.
+- [Checks](icm/runs/s4-home-page-acts/03-validation.md) in Chrome with the real
+  model: asked twice, one question got the same answer, word for word. Another
+  one needs a temperature in the engine, not asked for.
+  Nothing is deployed.
+
+## 2026-12-29 — TG-010 · Chat box of the home page
+
+- The owner found the chat box foreign to the art direction and accepted a new
+  drawing. The [box](web/site/chat/box.css) now uses folds, arches and signs:
+  tabs for questions, [woven bytes](web/site/chat/weaves.mjs) under answers, a
+  copper band for the field, one arch to ask and to stop, four to weigh the models.
+- [W25 to W28](features/site.feature) and their tests were written first. W28
+  checks positions with motion on. [Checks](icm/runs/s4-home-page-box/03-validation.md) in
+  Chrome with the real model, on CPU.
+- Copy, Try again and the weight before the first click wait for the owner.
+  The engine and its API are unchanged and nothing is deployed.
+
+## 2026-12-29 — TG-010 · Wall, loader and typefaces of the home page
+
+- The owner chose three additions. The console now stands in front of
+  [the README in signs](web/site/pictures/wall.mjs), with the mark around it.
+  [128 signs](web/site/chat/loader.mjs) follow the bytes of the download.
+  Gabarito and Figtree replace Jost and DM Sans on the page, not in the
+  images of the README.
+- [W22 to W24](features/site.feature) and their tests were written first.
+  [Checks](icm/runs/s4-home-page-wall/03-validation.md) in Chrome with the
+  real model, on CPU. The engine and
+  its API are unchanged and nothing is deployed.
+- The chat box inside the arch is being redrawn apart. Next, the owner decides
+  whether it enters the page.
+
+## 2026-12-29 — TG-010 · Home page composition and model menu
+
+- The owner refused the first composition and chose another. The
+  [page](web/site/page.mjs) now stands around the console, an arch whose rings
+  are live gauges, and shows [four claims](web/site/pictures/claims.mjs) by one
+  movement each. Every value comes from [design tokens](web/site/tokens/theme.css),
+  held by a test.
+- A [menu](web/site/models.mjs) offers Auto, 1.7B, 4B, 9B and 27B. Only the
+  1.7B runs. The others stay closed with their reason. Scenarios
+  [W18 to W21](features/site.feature).
+- [Checks](icm/runs/s4-home-page-composition/03-validation.md) with the real
+  model in Chrome on CPU. The owner refused BitGPU as an engine of the page:
+  the larger models wait for our own hybrid graph, with no external
+  dependency (TG-013). Nothing is deployed. [Next](icm/runs/s4-home-page-composition/04-delivery.md), try the
+  page on a graphics card.
+
+## 2026-12-29 — TG-010 · Home page correction for PR #63
+
+- Owner request on [#63](https://github.com/jeremienunez/tacosGPU/pull/63) at
+  `7d03fe1`: follow the project's structure, scenarios and records closely.
+- The page has [scenarios W10 to W17](features/site.feature) and its web tests
+  use their identifiers. They stay planned in the registry, which maps Rust
+  tests. The message records moved from W07, already taken, to W09.
+- The [page](web/site/page.mjs) is grouped by subject and calls only the public
+  API. The [first run](icm/runs/s4-home-page/03-validation.md#earlier-runs)
+  links each failed workflow. [Checks](icm/runs/s4-home-page-review/03-validation.md)
+  and [next step](icm/runs/s4-home-page-review/04-delivery.md).
+
 ## 2026-12-29 — TG-010 · Home page with the engine in it
 
 - The [browser API](docs/WEB.md#build-and-use) answers a conversation through
-  the chat template, on CPU and WebGPU. [W07](features/worker.feature) covers
+  the chat template, on CPU and WebGPU. [W09](features/worker.feature) covers
   the message records.
 - The [home page](docs/WEB.md#home-page) runs the engine: a chat, its live
   figures and the path picked for the device. The

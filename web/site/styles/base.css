@@ -1,0 +1,43 @@
+/* What every part of the page shares: controls, signs, code, words. */
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--surface); color: var(--text); font: var(--type-body); }
+.paper, .night { background: var(--surface); color: var(--text); }
+h1, h2, h3, p, ol, dl, dd, pre { margin: 0; padding: 0; }
+ol { list-style: none; }
+a { color: inherit; }
+svg { display: block; }
+h1 { font: var(--type-hero); letter-spacing: var(--tracking-display); text-wrap: balance; }
+h2 { font: var(--type-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
+h3 { font: var(--type-subtitle); }
+button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:is(a, button, select, summary):focus-visible { outline: var(--line) solid var(--focus); outline-offset: var(--space-1); }
+.hide { position: absolute; clip-path: inset(50%); }
+.mark { display: inline-flex; align-items: center; gap: var(--space-3); font: var(--type-brand); text-decoration: none; }
+.mark svg { width: var(--space-12); fill: currentColor; }
+.action {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  height: var(--action-height); padding: 0 var(--action-pad); background: var(--action-surface);
+  color: var(--action-text); font: var(--type-action); text-decoration: none; white-space: nowrap;
+  transition: background var(--motion-hover);
+}
+.action:hover { background: var(--action-hover); }
+.action svg { width: var(--space-5); fill: var(--star); }
+
+/* An arch up is a one, an arch down a zero. */
+.one, .zero, .idle { fill: none; stroke-width: 3.4; }
+.one { stroke: var(--sign-one); }
+.zero { stroke: var(--sign-zero); }
+.idle { stroke: var(--sign-idle); stroke-width: 1.8; }
+.note { font: var(--type-label); color: var(--text-soft); }
+[hidden] { display: none !important; }
+.code { position: relative; padding: var(--space-6); background: var(--code-surface); color: var(--code-text); }
+pre { overflow-x: auto; font: var(--type-code); }
+.copy { position: absolute; right: 0; top: 0; }
+.end { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-8); }
+@media (max-width: 1080px) {
+  .code { padding: var(--space-16) var(--space-4) var(--space-4); }
+  .mark svg { width: var(--space-10); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

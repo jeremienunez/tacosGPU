@@ -1,0 +1,87 @@
+/* The movements. Each one starts from the wrong state and ends on the claim. */
+.claim p { margin-top: var(--space-stack); max-width: var(--measure-read); color: var(--text-soft); font: var(--type-lead); }
+.proof { position: relative; cursor: pointer; }
+.scale { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); margin-top: var(--space-3); color: var(--text-soft); }
+.scale b { color: var(--text); font: var(--type-number); }
+.block { width: 100%; }
+.col { transform-box: fill-box; transform-origin: center; }
+.gauge { position: relative; height: var(--space-5); margin-top: var(--space-5); }
+.gauge i { position: absolute; inset: 0; transform-origin: left; }
+.was { box-shadow: inset 0 0 0 var(--line-hair) var(--border); }
+.now { background: var(--accent); transform: scaleX(.0352); }
+.play .col { animation: turn var(--duration-3) var(--ease-spring) calc(var(--i) * var(--demo-beat)) backwards; }
+.play .now { animation: shrink var(--demo-long) var(--ease-out) backwards; }
+.armed .col { transform: scaleY(0); }
+.armed .now { transform: none; }
+.paths li {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4);
+  height: var(--space-20); padding: var(--space-5) 0 0 var(--space-16);
+  border-top: var(--line-hair) solid var(--border); color: var(--text-soft);
+}
+.paths b { font: var(--type-number); color: var(--text); white-space: nowrap; }
+.here {
+  position: absolute; left: 0; top: var(--space-6); width: var(--space-10); height: var(--space-5);
+  border: var(--stroke-5) solid var(--accent); border-bottom: 0; border-radius: var(--round) var(--round) 0 0;
+}
+.here { --row: 0; top: calc(var(--space-6) + var(--row) * var(--space-20)); }
+.refused, .refused b { color: var(--text-soft); }
+
+/* With a graphics card the path drops and comes back. Without one it drops and stays. */
+.play .here { animation: hop var(--demo-tour) var(--ease-out); }
+.play .paths li:first-child { animation: fall var(--demo-tour) var(--ease-out); }
+.settled.play .here { animation-name: settle; }
+.settled.play .paths li:first-child { animation: none; }
+.fits { margin-top: var(--space-6); }
+.fits div {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-4); padding: var(--space-2) 0;
+  border-top: var(--line-hair) solid var(--border);
+}
+.fits dt { font: var(--type-strong); }
+.fits dd { font-variant-numeric: tabular-nums; }
+.fits dd + dd { grid-column: 1 / span 2; color: var(--text-soft); font: var(--type-label); }
+.path .note { margin-top: var(--space-4); }
+.mib svg { width: 100%; }
+.file, .kv { fill: none; stroke-width: 3.6; }
+.file { stroke: var(--data-memory); }
+.kv { stroke: var(--data-speed); }
+.play .file { animation: fill var(--demo-long) linear backwards; }
+.play .kv { animation: fill var(--duration-3) linear var(--demo-long) backwards; }
+.armed :is(.file, .kv) { opacity: 0; }
+.lane { padding: var(--space-4) 0; border-top: var(--line-hair) solid var(--border); }
+.lane p { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); color: var(--text-soft); }
+.lane b { color: var(--text); font: var(--type-title); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+.ink svg { width: 100%; }
+.tok { fill: none; stroke: var(--text-soft); stroke-width: 3.4; }
+.l0 .tok { stroke: var(--accent); }
+.play .tok { animation: land var(--duration-1) linear var(--at) backwards; }
+.armed .tok { opacity: 0; }
+:root { --demo-beat: calc(var(--duration-1) / 2); --demo-long: calc(var(--duration-4) * 1.1); --demo-tour: calc(var(--duration-4) * 2.6); }
+@keyframes turn {
+  from { transform: scaleY(0); }
+}
+@keyframes shrink {
+  from { transform: none; }
+}
+@keyframes fill {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes land {
+  from { opacity: 0; }
+}
+@keyframes hop {
+  0%, 20% { transform: none; }
+  34%, 74% { transform: translateY(var(--space-20)); }
+  88%, 100% { transform: none; }
+}
+@keyframes settle {
+  0%, 30% { transform: translateY(calc(var(--row) * var(--space-20) * -1)); }
+}
+@keyframes fall {
+  0%, 18% { opacity: 1; }
+  28%, 78% { opacity: .22; }
+  90%, 100% { opacity: 1; }
+}
+@media (max-width: 1080px) {
+  .paths span { display: none; }
+}

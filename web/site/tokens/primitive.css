@@ -1,0 +1,25 @@
+/* Tier 1. Raw values, and the only file that holds any. A component never reads it for colour. */
+:root {
+  /* FOLD / Dessau: Encre, Ivoire, Sapin, Cuivre, and Braise. */
+  --ink-900: #201E1B; --ink-800: #2B2723; --ink-700: #3A342F; --ink-600: #51483F; --ink-500: #5E544B; --ink-400: #85776A; --ink-300: #A6978A; --ink-200: #C9B8A6; --ink-100: #E6D8C9;
+  --ivory-100: #F5E8DA; --ivory-50: #FCF4EC; --ivory-0: #FFFCF8;
+  --sapin-800: #0F4437; --sapin-700: #124C3F; --sapin-600: #17604F; --sapin-400: #4E8F7D; --sapin-200: #BFD9CF;
+  --copper-800: #7A2707; --copper-700: #8C2E08; --copper-600: #AB390B; --copper-100: #F8DCCB;
+  --ember-500: #E0703F; --ember-200: #F6CDAF;
+
+  /* 4 px base. */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px;
+  --space-10: 40px; --space-12: 48px; --space-14: 56px; --space-16: 64px; --space-20: 80px; --space-24: 96px; --space-32: 128px; --space-40: 160px;
+
+  /* About 1.25 between steps, on whole pixels. */
+  --step-1: 14px; --step-2: 16px; --step-3: 18px; --step-4: 21px; --step-5: 24px; --step-6: 29px; --step-7: 36px;
+  --step-8: 45px; --step-9: 58px; --step-10: 72px; --step-11: 96px; --step-12: 128px;
+  --leading-flat: 1; --leading-tight: 1.04; --leading-snug: 1.2; --leading-read: 1.4; --leading-ui: 1.5; --leading-code: 1.85;
+  --tracking-tight: -.024em; --tracking-snug: -.01em; --tracking-none: 0em;
+  --geometric: Gabarito, Futura, sans-serif; --sans: Figtree, system-ui, sans-serif; --mono: "DM Mono", ui-monospace, monospace;
+
+  --stroke-1: 1px; --stroke-2: 2px; --stroke-3: 3px; --stroke-5: 5px;
+  --round: 999px;
+  --duration-1: 120ms; --duration-2: 200ms; --duration-3: 400ms; --duration-4: 1000ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-spring: cubic-bezier(.3, 1.4, .5, 1);
+}

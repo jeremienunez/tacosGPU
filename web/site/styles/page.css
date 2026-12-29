@@ -1,0 +1,29 @@
+/* The page under the chat. The front and its arch are in chat/chat.css. */
+
+/* Two proofs run off the page, one to each side, on the reading line. */
+.off { display: grid; gap: var(--space-block); padding: var(--space-section) var(--edge) 0 var(--reading); }
+.pack.off .proof { margin-left: calc(-1 * var(--reading)); }
+.pack.off :is(.gauge, .scale) { margin-left: var(--reading); }
+.plan.off .proof { margin-right: calc(-1 * var(--edge)); }
+.plan.off .scale { margin-right: var(--edge); }
+
+/* Then two arches again, unequal, standing on the last floor. */
+.arcade { display: grid; grid-template-columns: 5fr 7fr; gap: var(--space-5); align-items: end; padding: var(--space-section) var(--edge) 0; }
+.bay { padding: var(--space-32) var(--space-12) var(--space-10); border-radius: var(--round) var(--round) 0 0; }
+.bay.speed { padding-top: calc(var(--space-40) + var(--space-8)); }
+.bay .proof { margin-top: var(--space-8); }
+.bay .claim { text-align: center; }
+.bay .claim p { margin-inline: auto; font: var(--type-body); }
+.bay .paths span { display: none; }
+.floor { display: grid; grid-template-columns: 5fr 7fr; gap: var(--space-16) var(--space-5); padding: var(--space-section) var(--edge) var(--space-12); }
+.floor .end { grid-column: 1 / span 2; }
+@media (max-width: 1080px) {
+  .off { padding: var(--space-section) var(--edge) 0; }
+  .pack.off .proof { margin-left: calc(-1 * var(--edge)); }
+  .pack.off :is(.gauge, .scale) { margin-left: var(--edge); }
+  .plan.off .scale { margin-right: 0; }
+  .arcade, .floor { grid-template-columns: minmax(0, 1fr); }
+  .bay, .bay.speed { padding: var(--space-32) var(--space-6) var(--space-8); }
+  .floor { gap: var(--space-6); }
+  .floor .end { grid-column: 1; }
+}
