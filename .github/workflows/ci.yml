@@ -130,6 +130,7 @@ jobs:
           research/prefill/tests/adaptive.mjs research/prefill/tests/calibrate.mjs
           research/prefill/tests/device.mjs research/prefill/tests/impact.mjs
           research/prefill/tests/sharing.mjs research/prefill/tests/architecture.mjs
+          research/prefill/tests/rtx.mjs
       - run: node research/prefill/profile/sharing.mjs > "$RUNNER_TEMP/kv-summary.json"
       - run: node scripts/web_size.mjs
       - run: web/tests/limits.sh

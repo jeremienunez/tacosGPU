@@ -8,6 +8,13 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-012 · RTX review base
+
+- [#57](https://github.com/jeremienunez/tacosGPU/pull/57) merged into
+  `main` at `38a857f`. The [ordered RTX projections](icm/runs/s6-rtx-projections/04-delivery.md)
+  target this revision. The measured lab implementation is unchanged.
+- Next, replay the close decisions on unseen prompts and another driver.
+
 ## 2026-12-29 — TG-002 · MIT licensing
 
 - The owner selected the [MIT License](LICENSE) for TacosGPU.
@@ -18,6 +25,19 @@ Workspace version: `0.1.0` (development; no release asserted).
   roadmap update. Older entries reflect the decision at their date.
 - [Handoff](icm/runs/s0-mit-license/04-delivery.md). KV accounting for
   NFR-03 remains open.
+
+## 2026-12-28 — TG-012 · Ordered RTX projections
+
+- [#55](https://github.com/jeremienunez/tacosGPU/pull/55) merged at
+  `fad0d63`, then [#56](https://github.com/jeremienunez/tacosGPU/pull/56)
+  at `33eab0f`. The separate [RTX experiment](research/prefill/RTX.fr.md)
+  at `311fefe` keeps 16 lanes and interleaves scales and dot values.
+- [Validation](icm/runs/s6-rtx-projections/03-validation.md) recovered
+  210/210 corrected sequences. Median decode changes against the prior
+  path were +0.17% across workers and +0.20% in a single worker on the
+  four matching traces. The median gain over BitGPU was 20.36% across five.
+- [Next](icm/runs/s6-rtx-projections/04-delivery.md), test unseen traces
+  on additional drivers. Keep the experimental build opt-in.
 
 ## 2026-12-28 — TG-012 · Review of the family policy
 

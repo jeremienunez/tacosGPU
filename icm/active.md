@@ -1,10 +1,15 @@
 # Active work item
 
-run_id: s0-mit-license
+run_id: s6-rtx-projections
+
+- TG-012 · [Ordered RTX projections](runs/s6-rtx-projections/04-delivery.md)
+  on `feature/tg-012-rtx-projections` from `867caae`, including
+  [#56](https://github.com/jeremienunez/tacosGPU/pull/56) at `c8ce806`,
+  merged into `main` at `33eab0f`.
 
 - TG-002 · [MIT licensing](runs/s0-mit-license/04-delivery.md)
-  on `feature/tg-002-mit-license` from `33eab0f`.
-  [#56](https://github.com/jeremienunez/tacosGPU/pull/56) merged at that revision.
+  on `feature/tg-002-mit-license` at `0d253e6`, merged into `main`
+  through [#57](https://github.com/jeremienunez/tacosGPU/pull/57) at `38a857f`.
 
 - TG-012 · [Architecture policy](runs/s6-architecture-policy/04-delivery.md)
   on `feature/tg-012-architecture-policy` from `acdb045`, including
@@ -168,4 +173,4 @@ run_id: s0-mit-license
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: confirm how NFR-03 counts the KV cache.
+Next action: replay close decisions on held-out prompts and another Blackwell driver.
