@@ -6,6 +6,9 @@ design tokens and the model menu, in
 [#63](https://github.com/jeremienunez/tacosGPU/pull/63). The
 [checks](03-validation.md) ran on this branch. Nothing is deployed.
 
-Next, the owner decides what runs the 4B, 9B and 27B on the page. Each entry
-of [models.mjs](../../../web/site/models.mjs) names its engine: the menu opens
-once one is there. Then talk to the page on a machine with a graphics card.
+The owner decided that BitGPU will never be an engine of the page. The 4B, 9B
+and 27B run in our own package, with no external dependency. They stay closed
+until TacosGPU computes their hybrid graph itself, in
+[TG-013](../../../TODO.md#mobile-beta-and-production). Their entries in
+[models.mjs](../../../web/site/models.mjs) then name the engine and the menu
+opens. Next, talk to the page on a machine with a graphics card.

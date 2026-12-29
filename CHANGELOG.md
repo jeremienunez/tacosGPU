@@ -19,8 +19,10 @@ Workspace version: `0.1.0` (development; no release asserted).
   1.7B runs. The others stay closed with their reason. Scenarios
   [W18 to W21](features/site.feature).
 - [Checks](icm/runs/s4-home-page-composition/03-validation.md) with the real
-  model in Chrome on CPU. [Next](icm/runs/s4-home-page-composition/04-delivery.md),
-  the owner decides what runs the larger models. Nothing is deployed.
+  model in Chrome on CPU. The owner refused BitGPU as an engine of the page:
+  the larger models wait for our own hybrid graph, with no external
+  dependency (TG-013). Nothing is deployed. [Next](icm/runs/s4-home-page-composition/04-delivery.md), try the
+  page on a graphics card.
 
 ## 2026-12-29 — TG-010 · Home page correction for PR #63
 
