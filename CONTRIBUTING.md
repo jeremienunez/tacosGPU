@@ -1,8 +1,63 @@
-# Contributing — branches, correction cycle and file layout
+# Contributing to TacosGPU
 
-These conventions are mandatory for every contributor, people and agents alike.
-[AGENTS.md](AGENTS.md) is the entry point for agents. The
-[ICM workflow](icm/CONTEXT.md) describes the four gated stages of a task.
+You can help by reporting a problem, clarifying a guide or changing code.
+Read the [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
+The branch and review rules below apply to people and agents alike.
+Agents start with [AGENTS.md](AGENTS.md).
+
+## Report a problem or propose a change
+
+[Search existing issues](https://github.com/jeremienunez/tacosGPU/issues)
+for the symptom or idea. If you find a match, add any new evidence there.
+Otherwise [open an issue](https://github.com/jeremienunez/tacosGPU/issues/new/choose).
+A documentation fix can start with a link to the unclear passage and a
+suggested replacement.
+
+For a bug, share the smallest example that shows the difference between
+the expected and actual results. Include the commit and the backend
+(CPU, WASM or WebGPU). For a slowdown, compare the same device, model,
+input, context and output length. Check that the generated tokens match.
+Report time to first token separately from decode throughput. See the
+[benchmark guide](docs/BENCHMARK.md) for units and measurement methods.
+
+Issues are public. Use synthetic inputs and redact logs. Keep private
+prompts, credentials, device identifiers and weights out of attachments.
+For conduct concerns, follow the [reporting instructions](CODE_OF_CONDUCT.md#reporting-a-concern).
+
+## Prepare a first pull request
+
+1. Find the task ID in the [backlog](TODO.md). If the change has
+   no task ID yet, an issue is a good place to agree on scope.
+2. Fork the repository if you need write access. In your clone, start a
+   [feature branch](#branch-names) from the current upstream `main`.
+   For example, a TG-003 documentation change could use
+   `git switch -c feature/tg-003-docs` from that revision.
+3. Follow the [ICM stages](icm/CONTEXT.md) from scope through delivery.
+   For a behavior change, update the [scenario and test mapping](docs/BDD.md).
+   For a documentation change, check the links and commands you edited.
+4. Push your branch and open a pull request against `main`. Include the
+   task ID, related issue if any, what changed, the commands you ran and
+   any checks still pending. If review or validation fails, follow the
+   [correction cycle](#correction-cycle).
+
+## Local checks
+
+With Python 3 and Rust 1.81 or later, start in the repository root.
+These checks run without downloading model weights.
+
+```sh
+python3 scripts/check_icm.py
+python3 scripts/check_layout.py
+python3 scripts/check_bdd.py
+python3 scripts/check_oracle.py
+cargo test --workspace --locked --offline
+git diff --check
+```
+
+Use the [validation checklist](icm/03_validation/CONTEXT.md) and
+[development guide](docs/DEVELOPMENT.md) for the full build, WebAssembly
+targets and checks specific to your change. Record which devices and
+backends you actually exercised.
 
 ## Branch names
 

@@ -1,0 +1,47 @@
+name: TacosGPU issue
+description: Report a bug or slowdown, suggest a feature, or improve the documentation.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue will be public. Use a short synthetic example. Remove credentials,
+        private prompts, device identifiers and personal paths. Keep model weights out of attachments.
+        For conduct concerns, use the [reporting instructions](https://github.com/jeremienunez/tacosGPU/blob/main/CODE_OF_CONDUCT.md#reporting-a-concern).
+  - type: dropdown
+    id: category
+    attributes:
+      label: What are you reporting?
+      options:
+        - Bug or incorrect output
+        - Performance regression
+        - Documentation
+        - Feature request
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What happens now and what should change?
+      description: Describe the observed and expected results, or the problem a proposed change would solve.
+      placeholder: The CLI stops after 12 tokens even though the context has room for 32 more.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: How can we see the problem?
+      description: Give the smallest steps or command that reproduce it. For docs, link the passage. For a feature, describe a use case.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: For runtime issues, include the commit, OS, CPU or GPU, backend, and browser or Rust version.
+      placeholder: Include the model revision and quantization, context size, token limit and thread count if relevant.
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Measurements
+      description: For a slowdown, compare the same workload before and after the change. Did both runs produce the same tokens?
+      placeholder: Include time to first token (ms), prefill and decode (tokens/s), peak memory (MiB) or temperature (°C) when measured.

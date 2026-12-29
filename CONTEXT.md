@@ -9,7 +9,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Current work, dependencies and next actions | [TODO.md](TODO.md), [icm/active.md](icm/active.md) |
 | Previous agent handoff, decisions and test evidence | [CHANGELOG.md](CHANGELOG.md) |
 | Engineering constraints and agent workflow | [AGENTS.md](AGENTS.md), [icm/CONTEXT.md](icm/CONTEXT.md) |
-| Branch names, correction cycle, review rules and file layout | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Contributions, branch names, review and file layout | [Guide](CONTRIBUTING.md), [Code of Conduct](CODE_OF_CONDUCT.md), [issue form](.github/ISSUE_TEMPLATE/report.yml) |
 | BDD status and mapping | [docs/BDD.md](docs/BDD.md), [features/](features/), [tests/](crates/tacosgpu-core/tests/) |
 | Synthetic binary/ternary formats and kernels | [FORMAT.md](docs/FORMAT.md), [matrix/](crates/tacosgpu-core/src/matrix/), [quantization.feature](features/quantization.feature) |
 | GGUF v3 directory: metadata, tensor ranges, limits, errors | [GGUF.md](docs/GGUF.md), [gguf/](crates/tacosgpu-core/src/gguf/), [gguf.feature](features/gguf.feature), [tests/gguf.rs](crates/tacosgpu-core/tests/gguf.rs) |
