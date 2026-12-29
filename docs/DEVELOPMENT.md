@@ -1,6 +1,16 @@
 # Development
 
-## Milestone 0 — decision log
+## Current entry points
+
+Start with the [contribution guide](../CONTRIBUTING.md), the
+[agent workflow](../icm/CONTEXT.md) and the [device matrix](DEVICES.md).
+Use [native dispatch](NATIVE.md), [the browser worker](WEB.md) and
+[resident WebGPU](WEBGPU_GENERATION.md) for the standard 1.7B paths.
+The [optional GPU profiles](../research/prefill/README.md) require
+explicit builds. The [larger model report](../research/scaling/README.md)
+documents an external experiment. It adds no hybrid runtime to the workspace.
+
+## Engineering decisions
 
 - Name selected by PO: TacosGPU. The public repository is jeremienunez/tacosGPU. TacosGPU uses the [MIT License](../LICENSE).
   See [licensing and attribution](LICENSING.md) for the scope of the decision
@@ -27,7 +37,10 @@
 - [Greedy generation](GENERATION.md) selects the next ID in the engine. S12 checks both the eight-token continuation and the answer followed by EOS. Run X10 and S12 serially to keep one model copy in memory.
 - [Native dispatch](NATIVE.md) lives in the CLI library. The no_std core takes borrowed projection strategies. Exercise the automatic path and the explicit scalar override separately and check the reported helper counts.
 - The [local CLI](CLI.md) uses the same model for process tests L03–L05. Run the pinned CLI suite separately with one test thread. L01–L02 run offline in the default workspace suite.
-- Portable bit-plane algorithm is a candidate, not an optimized backend. Arm NEON and WASM SIMD variants require hardware benchmarks and feature detection.
+- Keep the synthetic bit-plane microbenchmark separate from model
+  throughput. The CLI detects NEON at runtime and the browser selects a
+  SIMD or scalar worker. See [CPU measurements](DEVICES.md#cpu-generation)
+  for the tested settings and limits.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
 ## Commands

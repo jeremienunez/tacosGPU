@@ -19,19 +19,20 @@ Tags are invisible in GitHub Markdown; keep them when checking or editing a trac
   </a>
 </p>
 
-**S2 · Local generation.** The [CPU CLI](docs/CLI.md) shipped on `main`
-in [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
-[Core checks](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819704)
-and [real-model tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819763)
-passed at [70e3d5d](https://github.com/jeremienunez/tacosGPU/commit/70e3d5d577863ec8114ccbf280060a441ab1df0f).
-The [full S12 comparison](docs/LOGITS.md) in [#35](https://github.com/jeremienunez/tacosGPU/pull/35)
-passed on [Linux x86-64 and native ARM64](icm/runs/s2-logits/03-validation.md#native-linux-checks).
+**Current scope.** The default CLI and browser support the pinned
+Bonsai 1.7B Q1_0. See the [device matrix](docs/DEVICES.md) for native,
+WASM and WebGPU evidence. The [full score check](icm/runs/s2-logits/03-validation.md#native-linux-checks)
+covers Linux x86-64 and ARM64. The automatic bar counts completed
+deliverables through S6. An experiment can advance a task without
+satisfying its final acceptance criteria.
 
-| Priority | Deliverable | Evidence needed |
+| Work | Evidence in hand | Next check |
 | :--- | :--- | :--- |
-| Next · TG-006 / A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
-| TG-007 · Follow-up | [Generation benchmark](docs/BENCHMARK.md) | [Local trial and exports](icm/runs/s2-generation/03-validation.md) recorded. The [component profile](docs/PANELS.md) now has a paired candidate. Sustained evidence stays separate. |
-| In parallel · TG-002 | Owner decision | Decide how NFR-03 counts the KV cache. |
+| TG-002 · Memory and devices | [Memory plan](docs/MEMORY.md) and [device observations](docs/DEVICES.md) | Decide how NFR-03 counts KV. Complete the missing hardware records. |
+| TG-006 / A01 · Physical ARM | [OnePlus rehearsal](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) | Run on physical 4 GB ARM64 at context 512, up to 128 tokens or EOS. |
+| TG-007–009 · Native | [Exports](docs/BENCHMARK.md), [ARM dispatch](docs/NATIVE.md) and [arena](docs/MEMORY.md#native-buffer-budget) | Compare matched CPU baselines and complete the separate endurance run. |
+| TG-010–012 · Web | [Browser paths](docs/WEB.md), [three GPU families](docs/DEVICES.md) and [RTX fix](research/prefill/RTX.fr.md) | Verify Android offline recovery, held-out quality and sustained performance before release. |
+| TG-012 / TG-013 · Mobile research | [Desktop controls](research/scaling/README.md) with external inference | [4B, 9B, 27B, conversations, reasoning and MoE](#mobile-scaling-experiments). Mobile trials are pending. |
 
 [Web MVP · S3–S6](#web-mvp) · [Mobile beta and production · S7+](#mobile-beta-and-production)
 · [Engineering history](CHANGELOG.md)
@@ -135,8 +136,15 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 - [ ] <!-- eta:S0/kv-decision:1 --> Owner: decide whether the KV cache counts in the 25 % working overhead of NFR-03.
   At context 512 it is alone 48.5 % of the tensor bytes in 32-bit values and 24.2 % in
   16-bit values ([arithmetic](docs/MEMORY.md)).
-- [ ] <!-- eta:S0/device-metadata:1 --> Target-device metadata. Needs the owner's devices.
+- [ ] <!-- eta:S0/device-metadata:1 --> Complete the target-device inventory.
+  [OnePlus, NVIDIA and Intel](docs/DEVICES.md) are recorded. The
+  [target list](docs/PO.md#8-protocole-de-benchmarks) still needs a modest
+  Android phone, 4 GB ARM board or equivalent, and iPhone coverage.
 - [ ] <!-- eta:S0/device-baseline:3 --> Record real ARM and BitGPU browser baseline on identical model, quality and workload.
+  [Native ARM and WASM](docs/DEVICES.md#cpu-generation) used 15 input IDs.
+  [Adreno and BitGPU](docs/DEVICES.md#webgpu-generation) used 128 and 384.
+  Use one shared fixture and record precision, stops and output IDs
+  across paths. Keep mismatched arithmetic or quality separate.
 - [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.
   The [G01 test](crates/tacosgpu-core/tests/model.rs) reads the whole file and agrees with the
   [reference manifest](fixtures/bonsai-1.7b/README.md) on x86-64 and native ARM64:
@@ -516,6 +524,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 
 ### Generation benchmarks
 
+The [device matrix](docs/DEVICES.md) separates the CPU process, WASM
+worker and browser GPU measurements. The exports are usable today.
+The combined benchmark item below also requires the endurance run.
+
 - [x] <!-- eta:S2/generation-bench:3 --> TG-007 — [measure cold and warm starts](icm/runs/s2-generation/03-validation.md#linux-protocol-checks),
   TTFT, prefill and steady decode. [GB01–04](features/benchmark.feature)
   use N−1 intervals, exclude EOS and leave short rates unavailable.
@@ -626,9 +638,11 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   [Multi-prompt family policy](icm/runs/s6-architecture-policy/03-validation.md)
   confirmed the Intel benefit but did not replicate the Adreno gain.
   [Ordered RTX projections](icm/runs/s6-rtx-projections/03-validation.md)
-  recovered all five native traces with similar throughput on the
-  tested laptop. Check held-out inputs and other drivers before
-  considering a default change.
+  recovered all five native traces on the tested laptop in
+  [#58](https://github.com/jeremienunez/tacosGPU/pull/58). The optional
+  build matched 210/210 replays. The four equal-output traces gave
+  +0.17% paired decode over the old build in separate workers. Test
+  held-out inputs and other drivers before changing defaults.
   The full comparison and release gates remain open.
 - [ ] <!-- eta:S6/mvp-gate:5 --> Verify offline use, cancellation, correctness, memory and 30-minute
   stability on real ARM hardware and in a browser before release (G4).
@@ -644,7 +658,10 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 ## Mobile beta and production
 
 - [ ] **S7 · TG-013** — validate the hybrid Qwen3.5 model and ternary weights.
-  Compare recurrence, convolution and attention separately (H01).
+  Compare recurrence, convolution and attention separately for
+  [Ternary-Bonsai-2 2B](features/roadmap.feature) (H01). The larger
+  [desktop importer experiment](research/scaling/README.md) uses
+  BitGPU for computation and cannot close this item.
 - [ ] **S8 · TG-014** — check persistent model storage, resume, deletion and
   integrity. Run Android natively on two devices, including a 4–6 GB phone.
   Test backgrounding and cancellation, then compare heat, memory and
@@ -659,6 +676,60 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 - [ ] **Production review** — publish the tested device matrix, supported
   model revisions, memory limits, failure recovery and remaining issues.
   Make a release decision for each platform based on device results.
+
+### Mobile scaling experiments
+
+These are follow-ups to TG-012 and TG-013,
+outside the weighted MVP. Keep the 2B hybrid validation in H01.
+Use the [benchmark protocol](docs/PO.md#8-protocole-de-benchmarks)
+and separate TacosGPU results from reference-engine results.
+
+**Recorded on desktop.** The [RTX study](research/scaling/README.md)
+checks file identities, import behavior, short timings and task scores.
+Both WebGPU loaders returned identical IDs and stops on 56 requests
+per model. BitGPU executed the hybrid layers. No mobile
+throughput or TacosGPU hybrid support follows from this result.
+
+- [ ] **OnePlus 15 · 4B then 9B.** Verify the [pinned GGUF files](research/scaling/models.sha256),
+  tokenizer and chat template on the phone for [Ternary Bonsai 2 4B](https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf)
+  and [9B](https://huggingface.co/prism-ml/Ternary-Bonsai-2-9B-gguf).
+  Check available shared memory and per-buffer limits before loading
+  PTQ1_0. Validate hybrid layers and output IDs, then run each
+  model separately in Android Chrome/WebGPU and on a native backend where
+  supported. Start at context 512 with 128 generated tokens or EOS.
+  Compare BitGPU and llama.cpp on the same phone where compatible.
+- [ ] **Mobile stretch goal · [Ternary Bonsai 2.5 27B](https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF).**
+  Budget weights, KV and recurrent state, scratch, upload copies and
+  runtime overhead against available shared memory and per-buffer limits.
+  Record a safe refusal if it cannot fit. Otherwise verify a first token,
+  then a complete local response and a follow-up turn. Compare resident
+  execution with layer offloading when feasible. The desktop importer
+  tracked a 7.41 GiB buffer peak before browser and driver overhead.
+  Measure on Android independently.
+- [ ] **Real conversations.** Replay anonymized, licensed multi-turn
+  dialogues in French and English. Extend the four desktop dialogue
+  histories with unseen turns. Test follow-up questions, corrections
+  and recall of earlier constraints. Compare full history replay with
+  session reuse at increasing context lengths. Report per-turn latency,
+  context usage, truncation and answer quality.
+- [ ] **Reasoning and cognition.** Freeze held-out cases for arithmetic,
+  logic, working memory and instruction following. Define the expected
+  answer and scoring rule before running. Separate direct arithmetic
+  from worked-answer prompts at the same token budget. Report accuracy per task,
+  invalid answers, timeouts and load failures. Keep quality scores
+  separate from exact token agreement and tokens per second.
+- [ ] **After V1 · Mixture of experts (MoE) on mobile.** Select a model
+  with documented routing. Record total and active parameters and top-k
+  experts per token. Compare all-resident inference where possible with
+  CPU/GPU expert offloading and a bounded cache backed by local storage.
+  Verify routing and output fidelity. Measure cache hit rate, bytes moved,
+  I/O stalls, peak shared memory and p95 inter-token latency.
+
+For each supported configuration, export JSON/CSV with cold and warm
+load, TTFT, prefill and decode rates, total time, memory, temperature
+and throttling. Count shared allocations once. Record unsupported
+formats and out-of-memory failures. Run sustained 30-minute tests
+separately after the short checks pass.
 
 ## Updating this backlog
 

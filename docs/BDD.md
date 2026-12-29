@@ -123,13 +123,18 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [L06](../features/cli.feature) | Bound the explicit thread request and reject missing or repeated values | [Command tests](../crates/tacosgpu-cli/tests/command.rs) passed on Linux x86-64. |
 | [GB08–09](../features/benchmark.feature) | Reject bad counts and verify actual scalar and four-thread execution, including the output head | [Tests](../crates/tacosgpu-bench/tests/generation.rs) passed on Linux x86-64. [Device validation](../icm/runs/s3-arm-default/03-validation.md) also covers automatic dispatch and the full score audit. |
 | A01 | CPU generation on physical 4 GB ARM64, 512 slots, up to 128 IDs or EOS | Planned. The [OnePlus rehearsal](../icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) limits one process. The list skipped 58. |
-| A02 | ARM throughput/energy comparison | Planned |
-| W01–W05 | WASM fallback, WebGPU limits, BitGPU comparison, offline, cancellation | Planned. [Desktop Chrome evidence](../icm/runs/s4-wasm-worker/03-validation.md#browser) covers part of W01, W04 and W05. [Standalone desktop check](../icm/runs/s5-standalone-html/03-validation.md) opens a file offline and exercises cancellation and CPU restart. |
+| A02 | ARM throughput/energy comparison | Planned. [Native dispatch](../icm/runs/s3-arm-default/03-validation.md) ran on OnePlus. A matched scalar, NEON and llama.cpp campaign remains open. |
+| W01 | WASM worker and fallback | Planned. [Desktop checks](../icm/runs/s4-wasm-worker/03-validation.md) and [Chrome Android SIMD](../icm/runs/s4-mobile-generation/03-validation.md) cover part of the browser matrix. |
+| W02 | Limited adapters and bounded execution | Planned. [Projection tests](../icm/runs/s5-webgpu-projection/03-validation.md) and W07/W08 cover subproblems. Check full generation under tight limits. |
+| W03 | BitGPU comparison | Planned. [Adreno and RTX](../icm/runs/s6-permanent-kv/03-validation.md) and [ordered RTX projections](../icm/runs/s6-rtx-projections/03-validation.md) cover short trials. Sustained evidence remains open. |
+| W04 | Offline generation | Planned. The [desktop HTML](../icm/runs/s5-standalone-html/03-validation.md) ran offline. Repeat on Android with the local file. |
+| W05 | Cancellation, device loss and recovery | Planned. [Desktop recovery](../icm/runs/s6-architecture-policy/03-validation.md) includes device loss. Verify Android recovery and cancellation latency. |
 | [W06](../features/worker.feature) | Reject invalid raw and encoded request sizes, token quotas and file lengths | [Passed on Linux x86-64, Android ARM64 and WASI](../icm/runs/s4-wasm-worker/03-validation.md) |
 | [W07](../features/gpu.feature) | Bound Q1_0 transfers, dispatch and readback by whole rows, reject a one-byte shortfall | [Rust on Linux x86-64 and WASI](../icm/runs/s5-webgpu-projection/03-validation.md), separate local GPU execution checks |
 | [W08](../features/gpu.feature) | Admit resident Q1 tables, activations, F32 KV, gains, rotations and two ID batches at the exact budget, reject one byte short | [Rust on Linux and WASI, PC browser validation](../icm/runs/s5-resident-decode/03-validation.md) |
-| T01/T02 | sustained mobile + Eco profile | Planned |
-| H01/K01 | hybrid model, paged Q8 | Planned |
+| T01/T02 | Sustained mobile and Eco profile | Planned. The [391-second trial](../icm/runs/s2-endurance/03-validation.md) cannot replace a 30-minute run. |
+| H01 | Ternary-Bonsai-2 2B | Planned. Verify attention, convolution and recurrent states independently. The [external desktop controls](../research/scaling/README.md) use different sizes and a separate inference engine. |
+| K01 | Paged Q8 KV | Planned. The [current arena](MEMORY.md#native-buffer-budget) uses contiguous F32 KV. |
 
 ## Test layers
 

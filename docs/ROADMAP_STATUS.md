@@ -19,6 +19,20 @@ experiments are excluded, as are S7+; no sprint is called delivered just from
 its percentage. Keep markers on tracked tasks and add one when a new MVP
 deliverable enters scope. Check boxes only with linked evidence as before.
 
+## Reading the bar
+
+Each marked task contributes its full weight when all of its criteria
+are met. For example, JSON and CSV exports are available, but the
+combined [benchmark item](../TODO.md#generation-benchmarks) also requires
+a 30-minute run. A short RTX comparison leaves the sustained comparison
+open. See [device evidence](DEVICES.md) for partial results.
+
+The integer percentage rounds down. Work on the [mobile research
+plan](../TODO.md#mobile-scaling-experiments), including 4B, 9B, 27B and
+MoE, has no weight in S0–S6. Community files do not earn additional
+points. BDD counts refer to scenarios, a separate
+unit from weighted points.
+
 ## ETA
 
 The Python generator reads first-parent TODO snapshots, so it observes work
@@ -37,12 +51,15 @@ completion it says Complete, which is not an independent release decision.
 
 ## Automation
 
-Run locally with `python3 scripts/tests/test_roadmap.py` and
-`python3 scripts/roadmap_status.py`. The generated SVGs in this branch are
-initial previews; the published URLs use `automation/roadmap-status`, a
-generated-only branch. The dedicated workflow checks PRs read-only; from
-main pushes, hourly schedule and manual dispatch on main it publishes SVG
-changes only (no force push, no commits to main). It uses the repository's
+Run `python3 scripts/tests/test_roadmap.py` and
+`python3 scripts/roadmap_status.py --output /tmp/tacosgpu-roadmap`
+from a checkout with full history. The copies under `docs/assets/readme`
+are snapshots for local preview. The [desktop](https://raw.githubusercontent.com/jeremienunez/tacosGPU/automation/roadmap-status/docs/assets/readme/progress.svg)
+and [mobile](https://raw.githubusercontent.com/jeremienunez/tacosGPU/automation/roadmap-status/docs/assets/readme/progress-mobile.svg)
+images in the README and TODO come from `automation/roadmap-status`.
+The [workflow](../.github/workflows/roadmap.yml) checks PRs read-only.
+It publishes changed images on main pushes, an hourly schedule and
+manual dispatch on main, without force pushes or commits to main. It uses the repository's
 Actions token and needs contents-write permission for the publishing job.
 If rules prohibit this, the workflow reports failure and the last good assets
 remain available. No deployment server or third-party API is needed.

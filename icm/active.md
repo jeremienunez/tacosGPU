@@ -1,15 +1,23 @@
 # Active work item
 
-run_id: s0-community
+run_id: s6-roadmap-update
+
+- TG-012 · [Evidence and mobile roadmap](runs/s6-roadmap-update/04-delivery.md)
+  on `feature/tg-012-roadmap` from `423f39e` after
+  [#59](https://github.com/jeremienunez/tacosGPU/pull/59).
 
 - TG-003 · [Community guidelines](runs/s0-community/04-delivery.md)
-  on `feature/tg-003-community` from `1886705` after
-  [#58](https://github.com/jeremienunez/tacosGPU/pull/58).
+  on `feature/tg-003-community` at `4e38bd3`, merged through
+  [#59](https://github.com/jeremienunez/tacosGPU/pull/59) at `423f39e`.
+
+- TG-012 · [Mobile scaling backlog](runs/s6-scale-evaluation/04-delivery.md)
+  on `feature/tg-012-scale-evaluation` at `67e9164`, incorporated into
+  the roadmap branch at `9296ecc`.
 
 - TG-012 · [Ordered RTX projections](runs/s6-rtx-projections/04-delivery.md)
-  on `feature/tg-012-rtx-projections` from `867caae`, including
-  [#56](https://github.com/jeremienunez/tacosGPU/pull/56) at `c8ce806`,
-  merged into `main` at `33eab0f`.
+  on `feature/tg-012-rtx-projections` at `c41fe7b`, merged through
+  [#58](https://github.com/jeremienunez/tacosGPU/pull/58) at `1886705`
+  after [#56](https://github.com/jeremienunez/tacosGPU/pull/56) and #57.
 
 - TG-002 · [MIT licensing](runs/s0-mit-license/04-delivery.md)
   on `feature/tg-002-mit-license` at `0d253e6`, merged into `main`
@@ -177,4 +185,4 @@ run_id: s0-community
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: after merge, preview the issue form on GitHub without submitting it.
+Next action: when mobile trials resume, check the 4B memory plan and browser limits before loading weights.

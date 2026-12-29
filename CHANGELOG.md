@@ -8,6 +8,20 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-012 · Devices and larger models
+
+- [#59](https://github.com/jeremienunez/tacosGPU/pull/59) merged at
+  `423f39e`. [Core](https://github.com/jeremienunez/tacosGPU/actions/runs/52538786723)
+  and [roadmap](https://github.com/jeremienunez/tacosGPU/actions/runs/52538786660)
+  passed. The public issue form preview showed all four categories.
+- The [device matrix](docs/DEVICES.md) records the current 1.7B paths.
+  [Desktop results](research/scaling/README.md) distinguish the PTQ1_0
+  importer from BitGPU inference. The [five mobile tasks](TODO.md#mobile-scaling-experiments)
+  are open and outside the weighted MVP.
+- [Validation](icm/runs/s6-roadmap-update/03-validation.md) checked
+  archived results, docs and both progress previews. [Next](icm/runs/s6-roadmap-update/04-delivery.md),
+  verify 4B admission when OnePlus testing resumes.
+
 ## 2026-12-29 — TG-003 · Community guidelines
 
 - [#58](https://github.com/jeremienunez/tacosGPU/pull/58) merged at
@@ -35,6 +49,16 @@ Workspace version: `0.1.0` (development; no release asserted).
   roadmap update. Older entries reflect the decision at their date.
 - [Handoff](icm/runs/s0-mit-license/04-delivery.md). KV accounting for
   NFR-03 remains open.
+
+## 2026-12-28 — TG-012 / TG-013 · Mobile scaling backlog
+
+- Added [five open tasks](TODO.md#mobile-scaling-experiments) for
+  mobile 4B and 9B, a 27B stretch test, real dialogue, scored reasoning
+  and post-V1 MoE expert offloading.
+- [Checks](icm/runs/s6-scale-evaluation/03-validation.md) preserved
+  the weighted roadmap and existing BDD status. No inference claim.
+- [Next](icm/runs/s6-scale-evaluation/04-delivery.md), check 4B
+  compatibility and the mobile memory budget.
 
 ## 2026-12-28 — TG-012 · Ordered RTX projections
 

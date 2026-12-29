@@ -5,6 +5,10 @@ the same [request engine](../crates/tacosgpu-cli/src/engine/mod.rs).
 Build the regular workspace binaries. No patched checkout, custom feature,
 opt-in environment variable or model conversion is needed.
 
+See the [OnePlus results](DEVICES.md#cpu-generation) for the measured
+ARM64 configuration, process limit and Chrome comparison. The scalar
+reference remains available for checking a change on the same input.
+
 | Request | Selection |
 |---|---|
 | No option on AArch64 with detected NEON and at least two available CPUs | Four-row Q1 products, up to four total threads, bounded by the reported parallelism |

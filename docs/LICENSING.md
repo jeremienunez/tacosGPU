@@ -25,6 +25,14 @@ templates or datasets, check the exact revision and retain the publisher's
 license and applicable notices if you redistribute them. A local benchmark
 does not transfer those rights to the project.
 
+## External research inputs
+
+The [desktop scaling report](../research/scaling/README.md) identifies
+the three GGUF revisions, the BitGPU and PrismML reference engines,
+and the OpenAssistant and ARC validation sources. It publishes timings,
+checksums and aggregate counts. No external runtime, model, input text,
+token sequences or dataset samples are bundled with that report.
+
 ## Distribution checklist
 
 - Keep the root LICENSE and THIRD_PARTY_NOTICES with source distributions
