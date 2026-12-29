@@ -16,7 +16,8 @@ Workspace version: `0.1.0` (development; no release asserted).
   Gabarito and Figtree replace Jost and DM Sans on the page, not in the
   images of the README.
 - [W22 to W24](features/site.feature) and their tests were written first.
-  [Record](icm/runs/s4-home-page-wall/02-implementation.md). The engine and
+  [Checks](icm/runs/s4-home-page-wall/03-validation.md) in Chrome with the
+  real model, on CPU. The engine and
   its API are unchanged and nothing is deployed.
 - The chat box inside the arch is being redrawn apart. Next, the owner decides
   whether it enters the page.
