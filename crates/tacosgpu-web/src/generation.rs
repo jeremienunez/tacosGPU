@@ -1,5 +1,6 @@
-use super::{check_request, row, Bonsai, Failure, Stop, CONTEXT};
-use tacosgpu_core::{Gguf, GgufLimits, Markers, ModelWeights, Tokenizer};
+use super::prompt::{encode, Input};
+use super::{row, Bonsai, Failure, Stop, CONTEXT};
+use tacosgpu_core::{Gguf, GgufLimits, ModelWeights, Tokenizer};
 
 mod cpu {
     use tacosgpu_core::{Error, Projection, ProjectionKind, Q1Matrix};
@@ -30,8 +31,19 @@ impl Bonsai {
         limit: usize,
         emit: impl FnMut(Option<u32>, &str),
     ) -> Result<Stop, Failure> {
+        self.run(text.as_bytes(), Input::Text, limit, emit)
+    }
+
+    /// The same loop over a text or over the records of a conversation.
+    pub fn run(
+        &self,
+        bytes: &[u8],
+        input: Input,
+        limit: usize,
+        emit: impl FnMut(Option<u32>, &str),
+    ) -> Result<Stop, Failure> {
         use Failure::*;
-        super::check_input(text.len(), limit)?;
+        super::check_input(bytes.len(), limit)?;
         let mut places = [0; 512];
         let gguf =
             Gguf::parse(&self.0, &GgufLimits::default(), &mut places).map_err(|_| InvalidModel)?;
@@ -40,15 +52,7 @@ impl Bonsai {
         let tokenizer = Tokenizer::read(&gguf, &mut index, &mut row(rows.building)?)
             .map_err(|_| InvalidModel)?;
         let mut ids = [0; CONTEXT];
-        let prompt = tokenizer
-            .encode(
-                text,
-                Markers::AsText,
-                &mut row(Tokenizer::working_len(text.len()).ok_or(InvalidPrompt)?)?,
-                &mut ids,
-            )
-            .map_err(|_| InvalidPrompt)?;
-        check_request(text.len(), prompt, limit)?;
+        let prompt = encode(&gguf, &tokenizer, (bytes, input), limit, &mut ids)?;
 
         let weights = ModelWeights::read(&gguf).map_err(|_| InvalidModel)?;
         use self::cpu::Engine;

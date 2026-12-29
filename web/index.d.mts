@@ -14,6 +14,12 @@ export interface GenerationOptions {
   onToken?: (token: { id: number; text: string }) => void;
 }
 
+/** One turn. Markers typed in a text stay ordinary text. */
+export interface Message {
+  role: "system" | "user" | "assistant";
+  text: string;
+}
+
 export interface GpuReport {
   blocks: number;
   heads: number;
@@ -38,7 +44,8 @@ export interface Bonsai {
   readonly backend: "scalar" | "simd" | "webgpu";
   readonly fallback?: "NoJSPI" | "InsufficientMemory" | "DeviceLimits" |
     "DeviceLost" | "GPUError" | "BackendUnavailable";
-  generate(text: string, options?: GenerationOptions): Promise<Generation>;
+  /** Continue a text, or answer a conversation whose last message is not from the assistant. */
+  generate(prompt: string | readonly Message[], options?: GenerationOptions): Promise<Generation>;
   dispose(): void;
 }
 

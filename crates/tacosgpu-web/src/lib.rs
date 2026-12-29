@@ -1,5 +1,6 @@
 //! Single-threaded backend for one dedicated worker.
 //! - generation runs the existing tokenizer, greedy session and text decoder.
+//! - prompt reads a text or a conversation and writes its tokens.
 //! - resident plans device buffers for the optional WebGPU variant.
 //! - device lends the model and accepts batches of GPU-selected IDs.
 //! - worker owns the memory exposed only to the companion JavaScript module.
@@ -9,6 +10,7 @@
 mod device;
 #[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 mod generation;
+pub mod prompt;
 pub mod resident;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod worker;

@@ -13,6 +13,33 @@ function checkSignal(signal) {
   if (signal?.aborted) throw new BonsaiError("Cancelled");
 }
 
+// One record per message: role byte, byte length on 32 bits, UTF-8 text.
+const roles = ["system", "user", "assistant"];
+function records(messages) {
+  const encoder = new TextEncoder();
+  const parts = messages.map((message) => {
+    const role = roles.indexOf(message?.role);
+    if (role < 0 || typeof message.text !== "string" || message.text.length > 65536) {
+      throw new BonsaiError("InvalidPrompt");
+    }
+    const text = encoder.encode(message.text);
+    const part = new Uint8Array(5 + text.length);
+    part[0] = role;
+    new DataView(part.buffer).setUint32(1, text.length, true);
+    part.set(text, 5);
+    return part;
+  });
+  const size = parts.reduce((sum, part) => sum + part.length, 0);
+  if (!size || size > 65536) throw new BonsaiError("InvalidPrompt");
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    offset += part.length;
+  }
+  return bytes;
+}
+
 export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, precision = "int8", signal } = {}) {
   checkSignal(signal);
   if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
@@ -102,17 +129,18 @@ export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, preci
   return {
     backend: selected.backend,
     ...(selected.fallback && { fallback: selected.fallback }),
-    async generate(text, { maxNewTokens = 128, signal, onToken, onPrefill } = {}) {
+    async generate(prompt, { maxNewTokens = 128, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
-      if (typeof text !== "string" || !text.length || text.length > 65536 ||
+      const chat = Array.isArray(prompt);
+      if (!chat && (typeof prompt !== "string" || !prompt.length || prompt.length > 65536) ||
           !Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens > 128) {
         throw new BonsaiError("InvalidPrompt");
       }
-      const input = new TextEncoder().encode(text);
+      const input = chat ? records(prompt) : new TextEncoder().encode(prompt);
       if (input.length > 65536) throw new BonsaiError("InvalidPrompt");
-      return send({ type: "generate", input, limit: maxNewTokens }, signal, onToken, onPrefill);
+      return send({ type: "generate", input, chat, limit: maxNewTokens }, signal, onToken, onPrefill);
     },
     dispose() {
       close("Disposed");

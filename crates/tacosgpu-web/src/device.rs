@@ -1,7 +1,8 @@
 //! One suspension per batch. Only completed IDs cross back to Rust.
 #![allow(unsafe_code)]
+use super::prompt::{encode, Input};
 use super::{resident::*, row, Failure, Stop, CONTEXT};
-use tacosgpu_core::{Gguf, GgufLimits, Markers, ModelWeights, Q1Matrix, TextOut, Tokenizer};
+use tacosgpu_core::{Gguf, GgufLimits, ModelWeights, Q1Matrix, TextOut, Tokenizer};
 
 #[no_mangle]
 pub extern "C" fn gpu_plan(binding: u32, groups: u32, budget: u32) -> u32 {
@@ -85,9 +86,11 @@ pub(super) fn serve(
             return Ok(());
         }
         let n = word & 0x1ffff;
-        let limit = word >> 17;
+        // The top bit tells a conversation from a text to continue.
+        let kind = if word >> 31 == 1 { Input::Chat } else { Input::Text };
+        let limit = (word & 0x7fff_ffff) >> 17;
         let Some(bytes) = input.get(..n) else { return Err(Failure::InvalidPrompt) };
-        status = match decode(&tokenizer, bytes, limit, &mut emit) {
+        status = match decode((&gguf, &tokenizer), (bytes, kind), limit, &mut emit) {
             Ok(stop) => stop as u32,
             Err(error) => error as u32,
         };
@@ -95,19 +98,14 @@ pub(super) fn serve(
 }
 
 fn decode(
-    tokenizer: &Tokenizer<'_, '_>,
-    bytes: &[u8],
+    (gguf, tokenizer): (&Gguf<'_, '_>, &Tokenizer<'_, '_>),
+    input: (&[u8], Input),
     limit: usize,
     emit: &mut impl FnMut(Option<u32>, &str),
 ) -> Result<Stop, Failure> {
     let bad = Failure::InvalidModel;
-    let invalid = Failure::InvalidPrompt;
-    super::check_input(bytes.len(), limit)?;
-    let text = std::str::from_utf8(bytes).map_err(|_| invalid)?;
     let mut tokens = [0; CONTEXT];
-    let mut work = row(Tokenizer::working_len(bytes.len()).ok_or(invalid)?)?;
-    let n = tokenizer.encode(text, Markers::AsText, &mut work, &mut tokens).map_err(|_| invalid)?;
-    super::check_request(bytes.len(), n, limit)?;
+    let n = encode(gguf, tokenizer, input, limit, &mut tokens)?;
     let ids = &tokens[..n];
     let mut piece = [0; 512];
     let mut whole = [0; (512 + 3) * 3];

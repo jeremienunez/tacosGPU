@@ -99,17 +99,28 @@ pub extern "C" fn prompt_buffer(bytes: usize) -> usize {
 }
 
 #[cfg(not(feature = "webgpu"))]
-#[no_mangle]
-pub extern "C" fn generate(bytes: usize, limit: usize) -> u32 {
+fn run(bytes: usize, input: super::prompt::Input, limit: usize) -> u32 {
     WORKER.with(|w| {
         let w = w.borrow();
         let Some(model) = &w.model else { return Failure::InvalidModel as u32 };
-        let Some(text) = w.input.get(..bytes).and_then(|b| std::str::from_utf8(b).ok()) else {
-            return Failure::InvalidPrompt as u32;
-        };
-        match model.generate(text, limit, emit) {
+        let Some(request) = w.input.get(..bytes) else { return Failure::InvalidPrompt as u32 };
+        match model.run(request, input, limit, emit) {
             Ok(stop) => stop as u32,
             Err(error) => error as u32,
         }
     })
+}
+
+/// Continue the UTF-8 text in the prompt buffer.
+#[cfg(not(feature = "webgpu"))]
+#[no_mangle]
+pub extern "C" fn generate(bytes: usize, limit: usize) -> u32 {
+    run(bytes, super::prompt::Input::Text, limit)
+}
+
+/// Answer the conversation whose records are in the prompt buffer.
+#[cfg(not(feature = "webgpu"))]
+#[no_mangle]
+pub extern "C" fn chat(bytes: usize, limit: usize) -> u32 {
+    run(bytes, super::prompt::Input::Chat, limit)
 }

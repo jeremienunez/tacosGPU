@@ -63,11 +63,12 @@ export async function prepare(env, budget, precision = "int8") {
         );
         return ready;
       },
-      async generate(input, limit) {
+      async generate(input, limit, chat) {
         runtime.reset();
         const done = wait();
         new Uint8Array(wasm.memory.buffer, address, input.length).set(input);
-        resume((limit << 17) | input.length);
+        // The top bit marks message records. See crates/tacosgpu-web/src/prompt.rs.
+        resume(((chat ? 1 << 31 : 0) | (limit << 17) | input.length) >>> 0);
         const status = await done;
         await runtime.drain();
         return { status, gpu: runtime.report() };

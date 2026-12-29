@@ -125,3 +125,30 @@ test("no JSPI declines the optional backend before any module download", async t
   const { prepare } = await import(pathToFileURL(dir + "/gpu/generation.mjs"));
   await assert.rejects(prepare({}, 360846312), { message: "NoJSPI" });
 });
+
+test("a conversation reaches the worker as records, and a bad one never does", async t => {
+  class SizedBlob extends Blob {
+    get size() { return 248302272; }
+  }
+  const sent = [];
+  globalThis.Worker = class {
+    postMessage(message) {
+      sent.push(message);
+      const reply = message.type === "load" ? { type: "ready", backend: "simd" }
+        : { type: "done", stop: "eos", tail: "" };
+      queueMicrotask(() => this.onmessage({ data: reply }));
+    }
+    terminate() {}
+  };
+  t.after(() => { delete globalThis.Worker; });
+  const model = await loadBonsai(new SizedBlob());
+  await model.generate([{ role: "system", text: "Hé" }, { role: "user", text: "a" }]);
+  await model.generate("a");
+  const [, chat, text] = sent;
+  assert.deepEqual([...chat.input], [0, 3, 0, 0, 0, 72, 0xc3, 0xa9, 1, 1, 0, 0, 0, 97]);
+  assert.deepEqual([chat.chat, text.chat, [...text.input]], [true, false, [97]]);
+  const bad = [[], [{ role: "tool", text: "a" }], [{ role: "user" }], [null],
+    [{ role: "user", text: "é".repeat(32768) }]];
+  for (const turns of bad) await assert.rejects(model.generate(turns), { code: "InvalidPrompt" });
+  assert.equal(sent.length, 3);
+});
