@@ -8,8 +8,10 @@ kernel benchmark and the text CLI keep their existing commands.
 
 [Recorded measurements](DEVICES.md) separate process RSS, linear memory
 and explicit GPU buffers. For cross-engine work, retain input and output
-IDs, context, stop, precision and the timing boundary. The 15-ID native
-fixture and the 128/384-ID Adreno runs are different workloads.
+IDs, context, stop, precision and the timing boundary. The [shared 15-ID reference](../research/baseline/README.md)
+uses the earlier Adreno campaigns. The 128/384-ID fixed KV runs are
+different workloads. Run `python3 research/baseline/summary.py` from
+the root to recheck the archived medians without a phone.
 The [larger model timings](../research/scaling/README.md#desktop-controls)
 belong to external inference engines. The commands below target 1.7B.
 

@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-002 · Shared OnePlus control and KV decision
+
+- [#60](https://github.com/jeremienunez/tacosGPU/pull/60) merged at
+  `7137e70`. [Core](https://github.com/jeremienunez/tacosGPU/actions/runs/52541966674)
+  and [roadmap](https://github.com/jeremienunez/tacosGPU/actions/runs/52541966522)
+  passed. Its comparison missed the earlier [15-ID Adreno campaigns](research/baseline/README.md).
+  All 54 observations across the four paths matched the same output digest.
+- The owner chose [separate KV accounting](docs/MEMORY.md#nfr-03-and-the-kv-cache)
+  for NFR-03. Admission still counts KV. [Checks](icm/runs/s0-device-baseline/03-validation.md)
+  support both S0 items. [Next](icm/runs/s0-device-baseline/04-delivery.md),
+  complete the target inventory as devices become available.
+
 ## 2026-12-29 — TG-012 · Devices and larger models
 
 - [#59](https://github.com/jeremienunez/tacosGPU/pull/59) merged at

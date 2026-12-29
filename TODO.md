@@ -28,7 +28,7 @@ satisfying its final acceptance criteria.
 
 | Work | Evidence in hand | Next check |
 | :--- | :--- | :--- |
-| TG-002 · Memory and devices | [Memory plan](docs/MEMORY.md) and [device observations](docs/DEVICES.md) | Decide how NFR-03 counts KV. Complete the missing hardware records. |
+| TG-002 · Memory and devices | [Separate KV accounting](docs/MEMORY.md#nfr-03-and-the-kv-cache) and [OnePlus baseline](research/baseline/README.md) | Complete the missing [hardware records](docs/DEVICES.md#remaining-evidence). |
 | TG-006 / A01 · Physical ARM | [OnePlus rehearsal](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) | Run on physical 4 GB ARM64 at context 512, up to 128 tokens or EOS. |
 | TG-007–009 · Native | [Exports](docs/BENCHMARK.md), [ARM dispatch](docs/NATIVE.md) and [arena](docs/MEMORY.md#native-buffer-budget) | Compare matched CPU baselines and complete the separate endurance run. |
 | TG-010–012 · Web | [Browser paths](docs/WEB.md), [three GPU families](docs/DEVICES.md) and [RTX fix](research/prefill/RTX.fr.md) | Verify Android offline recovery, held-out quality and sustained performance before release. |
@@ -133,18 +133,20 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
   runs [51628658627](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658627) and [51628658699](https://github.com/jeremienunez/tacosGPU/actions/runs/51628658699) passed on x86-64 and native ARM64,
   WASM32 included. The owner then merged [pull request 10](https://github.com/jeremienunez/tacosGPU/pull/10) into `main` as `51a2846`;
   CI on `main` green ([51629066498](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066498), [51629066510](https://github.com/jeremienunez/tacosGPU/actions/runs/51629066510)).
-- [ ] <!-- eta:S0/kv-decision:1 --> Owner: decide whether the KV cache counts in the 25 % working overhead of NFR-03.
-  At context 512 it is alone 48.5 % of the tensor bytes in 32-bit values and 24.2 % in
-  16-bit values ([arithmetic](docs/MEMORY.md)).
+- [x] <!-- eta:S0/kv-decision:1 --> The owner chose [separate KV reporting](docs/MEMORY.md#nfr-03-and-the-kv-cache)
+  for NFR-03. Include KV in admission and total memory. This closes the
+  accounting decision only.
 - [ ] <!-- eta:S0/device-metadata:1 --> Complete the target-device inventory.
   [OnePlus, NVIDIA and Intel](docs/DEVICES.md) are recorded. The
   [target list](docs/PO.md#8-protocole-de-benchmarks) still needs a modest
   Android phone, 4 GB ARM board or equivalent, and iPhone coverage.
-- [ ] <!-- eta:S0/device-baseline:3 --> Record real ARM and BitGPU browser baseline on identical model, quality and workload.
-  [Native ARM and WASM](docs/DEVICES.md#cpu-generation) used 15 input IDs.
-  [Adreno and BitGPU](docs/DEVICES.md#webgpu-generation) used 128 and 384.
-  Use one shared fixture and record precision, stops and output IDs
-  across paths. Keep mismatched arithmetic or quality separate.
+- [x] <!-- eta:S0/device-baseline:3 --> Record real ARM and BitGPU browser baseline on identical model, quality and workload.
+  [OnePlus control](research/baseline/README.md) on Bonsai 1.7B, 15 input
+  IDs, 512 slots and 128 identical output IDs in all 54 observations.
+  Native and WASM used F32 activations. The two paired Adreno campaigns
+  used INT8 for both engines. Only compare within each matched pair.
+  [Longer GPU inputs](docs/DEVICES.md#webgpu-generation), sustained trials
+  and independent quality checks have separate scope.
 - [x] Exercise the actual pinned GGUF directory and close G01 only on evidence.
   The [G01 test](crates/tacosgpu-core/tests/model.rs) reads the whole file and agrees with the
   [reference manifest](fixtures/bonsai-1.7b/README.md) on x86-64 and native ARM64:

@@ -162,7 +162,9 @@ The core does not allocate the GEMV output or scratch buffer.
 
 Each token slot costs **224 KiB** in this model's F32 cache.
 That is `2 × 28 × 8 × 128 × 4` bytes for keys and values across all layers.
-The CLI reserves the full capacity up front.
+The CLI reserves the full capacity up front. The [NFR-03 rule](docs/MEMORY.md#nfr-03-and-the-kv-cache)
+reports KV separately from the 25% working allowance. The full cache
+still counts against available memory.
 
 | Component | 512 tokens | 2,048 tokens |
 | :--- | ---: | ---: |
@@ -188,6 +190,11 @@ additional costs. See the [memory plan](docs/MEMORY.md).
 | [OnePlus 15 WebGPU](docs/DEVICES.md#webgpu-generation) | Experimental shared KV at 118.72 tok/s and BitGPU at 93.41 tok/s on 128 input and 128 generated tokens | Six timed rounds on Adreno 840v2 |
 | [RTX 5070 Ti Laptop](research/prefill/RTX.fr.md) | The optional ordered projection matched the native IDs in all 210 replays of five prompts, with a median paired decode gain of 20.36% over BitGPU | One browser and driver configuration |
 | [Intel Xe-LPG](icm/runs/s6-architecture-policy/03-validation.md) | The experimental KV policy improved median paired decode by 4.99% over the opposite KV setting on four matching traces | The Adreno result did not reproduce that gain |
+
+The [OnePlus reference](research/baseline/README.md) also compares
+the same 15-token control across ARM, WASM and two WebGPU profiles.
+All four paths returned the same 128 IDs. The generic GPU profile lost
+to BitGPU and the four-lane experiment won in a separate session.
 
 These are short decode measurements. Compare only within the linked
 protocols. [Sustained throughput, quality and mobile coverage](docs/DEVICES.md#remaining-evidence)
@@ -276,7 +283,7 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 
 | Stage | Status and next evidence |
 | :--- | :--- |
-| **S0–S1 · Foundations** | MIT, pinned files, GGUF reader and reference records are available. Confirm KV accounting and complete the device matrix. |
+| **S0–S1 · Foundations** | MIT, pinned files, GGUF reader and reference records are available. The [OnePlus baseline](research/baseline/README.md) and KV decision are recorded. Complete the device inventory. |
 | **S2 · CPU reference** | The CLI and JSON/CSV benchmark run on ARM64. Validate a physical 4 GB device and finish endurance. |
 | **S3 · ARM** | Four-row projections, worker reuse and buffer admission are integrated. Compare with compatible llama.cpp at matched settings. |
 | **S4 · Browser** | [WASM and offline HTML](docs/WEB.md) run on desktop. Verify the offline file, cancellation and restart on Android. |
