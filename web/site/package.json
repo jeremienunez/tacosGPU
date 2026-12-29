@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test ../tests/site.mjs ../tests/site-tokens.mjs ../tests/site-wall.mjs ../tests/site-box.mjs"
+    "test": "node --test ../tests/site.mjs ../tests/site-tokens.mjs ../tests/site-wall.mjs ../tests/site-box.mjs ../tests/site-pages.mjs"
   },
   "devDependencies": {
     "@fontsource/dm-mono": "6.0.0",

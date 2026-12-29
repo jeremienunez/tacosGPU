@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s4-home-page-again
+run_id: s4-home-page-online
+
+- TG-010 · [Page online](runs/s4-home-page-online/04-delivery.md)
+  on `feature/tg-010-pages` from `b219b07`.
 
 - TG-010 · [Try again after a stop](runs/s4-home-page-again/04-delivery.md)
   on `correction/tg-010-home-page/pr-63` from `c1b1746`, for
