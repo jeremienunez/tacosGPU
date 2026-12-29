@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-010 · Home page with the engine in it
+
+- The [browser API](docs/WEB.md#build-and-use) answers a conversation through
+  the chat template, on CPU and WebGPU. [W07](features/worker.feature) covers
+  the message records.
+- The [home page](docs/WEB.md#home-page) runs the engine: a chat, its live
+  figures and the path picked for the device. The
+  [checks](icm/runs/s4-home-page/03-validation.md) use the real model in
+  Chrome on CPU. The chat on a physical graphics card is unchecked.
+- Nothing is deployed. [Next](icm/runs/s4-home-page/04-delivery.md), try the
+  page on a graphics card, then let the owner decide where to host it.
+
 ## 2026-12-29 — TG-002 · Shared OnePlus control and KV decision
 
 - [#60](https://github.com/jeremienunez/tacosGPU/pull/60) merged at
