@@ -34,7 +34,9 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
   Scénario: Mesurer chaque réponse pendant son écriture
     Étant donné une réponse en cours
     Quand les tokens arrivent
-    Alors la page affiche tokens par seconde, premier token, lecture, contexte, mémoire et démarrage
+    Alors la page affiche tokens par seconde, premier token, lecture, contexte et mémoire
+    Et le chemin affiché est celui que le moteur a ouvert, avec son temps de démarrage
+    Et le budget de mémoire n'apparaît que sur une carte graphique
     Et le temps de chargement du moteur n'entre pas dans le premier token
     Et une valeur inconnue s'affiche comme un tiret, jamais comme zéro mesuré
 
@@ -58,7 +60,8 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Étant donné un écran de 360 à 1920 pixels de large
     Quand la page s'affiche avec les valeurs les plus longues
     Alors aucun texte n'est coupé et rien ne défile sur le côté
-    Et le chat tient dans un seul écran, champ de message compris
+    Et le champ de message reste visible dès le premier écran
+    Et les mots restent sur le papier, sous les coins arrondis de l'arche
 
   @planned @bdd_w17_self_contained
   Scénario: Servir la page sans dépendance extérieure
@@ -66,3 +69,20 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand un serveur de fichiers le publie
     Alors chaque fichier, police comprise, vient de ce dossier
     Et la page n'utilise que l'interface publique du moteur
+
+  @planned @bdd_w18_design_tokens
+  Scénario: Dessiner la page avec ses seuls tokens
+    Étant donné les feuilles de style et les scripts de la page
+    Quand une couleur, une taille, une durée ou une police est écrite hors des tokens
+    Alors le test de la page échoue en nommant le fichier et la valeur
+    Et un token jamais lu ou jamais défini échoue aussi
+    Et aucun script ne recopie une dimension de la mise en page
+
+  @planned @bdd_w19_claims
+  Scénario: Montrer chaque affirmation par un mouvement
+    Étant donné une affirmation de la page et ses chiffres
+    Quand elle entre dans l'écran
+    Alors un seul mouvement la démontre, puis s'arrête sur l'état final
+    Et les deux vitesses comparées viennent de la même session de mesure
+    Et chaque piste joue à sa vitesse mesurée, en temps réel
+    Et sans animation, l'état final est affiché directement
