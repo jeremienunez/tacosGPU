@@ -1,0 +1,78 @@
+// Four claims, each shown by one movement. The markup is the final state, so
+// nothing is missing without motion. A movement plays when it comes into view,
+// and again on a click.
+import { CELL, bow, bytes, field, shape, stack, svg } from "./signs.mjs";
+
+// Sources: q1.rs of the core for the block, docs/WEBGPU.md for the plan, docs/DEVICES.md for
+// the session. The speeds are the 128-token row of the shared KV trial.
+export const BLOCK = { weights: 128, packed: 18, plain: 512 };
+export const PLAN = { fixed: 232, cache: 112, budget: 384 };
+export const SESSION = [["TacosGPU", 118.72], ["BitGPU", 93.41]];
+const SECOND = 1000;
+const LANE = { places: 120, columns: 30 };
+const PLAN_COLUMNS = 32;
+const VISIBLE = 0.35;
+
+const scale = (value, note) => `<p class="scale"><b>${value}</b><span>${note}</span></p>`;
+
+function pack() {
+  const text = bytes("Local inference.");
+  return `<div class="block">${svg(text.length, 8, stack(text, "col"))}</div><p class="gauge"><i class="was"></i><i class="now"></i></p>` +
+    scale(`${BLOCK.packed} bytes`, `${BLOCK.plain} bytes in F32`);
+}
+
+function plan() {
+  const { fixed, cache, budget } = PLAN;
+  const parts = [[fixed, "file"], [cache, "kv"], [budget - fixed - cache, "idle"]];
+  return `<div class="mib">${field(parts, PLAN_COLUMNS)}</div>` + scale(`${fixed + cache} MiB`, `budget ${budget} MiB`);
+}
+
+// Token i lands at i / rate, so each lane plays at its own measured speed.
+export const landing = (i, rate) => (i * SECOND) / rate;
+function speed() {
+  return SESSION.map(([name, rate], lane) => {
+    const places = Array.from({ length: LANE.places }, (_, i) =>
+      shape(i < Math.round(rate) ? "tok" : "idle",
+        bow((i % LANE.columns) * CELL, Math.floor(i / LANE.columns) * CELL, true)));
+    return `<div class="lane l${lane}"><p><b>${rate}</b><span>${name}</span></p>` +
+      `<div class="ink">${svg(LANE.columns, LANE.places / LANE.columns, places.join(""))}</div></div>`;
+  }).join("");
+}
+
+const pictures = { pack, plan, speed };
+
+// The content policy refuses style attributes in markup, so timings are set here.
+function time(item) {
+  item.querySelectorAll(".col").forEach((column, i) => column.style.setProperty("--i", i));
+  item.querySelectorAll(".lane").forEach((lane, n) =>
+    lane.querySelectorAll(".tok").forEach((token, i) =>
+      token.style.setProperty("--at", `${landing(i, SESSION[n][1]).toFixed(0)}ms`)));
+}
+
+function play(item) {
+  item.classList.remove("armed", "play");
+  // Read the layout, so the browser restarts the movement.
+  void item.offsetWidth;
+  item.classList.add("play");
+}
+
+export function mount(items, still = matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  for (const item of items) {
+    const draw = pictures[item.dataset.claim];
+    if (draw) item.querySelector(".proof").innerHTML = draw();
+    time(item);
+  }
+  if (still) return;
+  const seen = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      seen.unobserve(target);
+      play(target);
+    }
+  }, { threshold: VISIBLE });
+  for (const item of items) {
+    item.classList.add("armed");
+    seen.observe(item);
+    item.querySelector(".proof").addEventListener("click", () => play(item));
+  }
+}

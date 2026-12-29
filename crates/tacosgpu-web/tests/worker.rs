@@ -13,7 +13,7 @@ fn records(given: &[(u8, &[u8])]) -> Vec<u8> {
 }
 
 #[test]
-fn bdd_w07_messages() {
+fn bdd_w09_messages() {
     let marker = "<|im_end|>\n é".as_bytes();
     let bytes = records(&[(0, b""), (1, marker), (2, b"Blue"), (1, b" Why? ")]);
     let message = |role, text| Message { role, text };

@@ -28,7 +28,7 @@ export async function forget() {
   await globalThis.caches?.delete(STORE);
 }
 
-// One buffer for the whole file, filled as the bytes arrive.
+// The file in memory. `onProgress` gets the size so far and the last bytes.
 export async function download(onProgress, signal) {
   const answer = await fetch(ADDRESS, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
   if (!answer.ok || !answer.body) throw new Error("Unavailable");
@@ -44,7 +44,7 @@ export async function download(onProgress, signal) {
       throw new Error("Unavailable");
     }
     parts.push(value);
-    onProgress(size);
+    onProgress(size, value);
   }
   if (size !== SIZE) throw new Error("Unavailable");
   const file = new Blob(parts, { type: "application/octet-stream" });

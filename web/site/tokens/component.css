@@ -1,0 +1,36 @@
+/* Tier 3. What each part of the interface reads, on any tone. */
+.action {
+  --action-surface: var(--accent);
+  --action-text: var(--on-accent);
+  --action-hover: var(--accent-hover);
+  --action-height: var(--control);
+  --action-pad: var(--space-5);
+}
+.action.plain { --action-surface: var(--fill); --action-text: var(--on-fill); --action-hover: var(--fill-hover); }
+.sheet {
+  --composer-text: var(--text);
+  --composer-hint: var(--text-soft);
+  --composer-type: var(--type-input);
+  --composer-height: var(--space-16);
+}
+.turnover { --act-surface: var(--accent); --act-text: var(--on-accent); --act-hover: var(--accent-hover); }
+.halt { --act-surface: var(--surface); --act-text: var(--text); --act-hover: var(--surface-raised); }
+.select { --select-surface: var(--surface-raised); --select-text: var(--text); }
+.ask, .idea:hover { --tab-surface: var(--fold); --tab-text: var(--on-fold); }
+.past .ask, .idea:not(:hover) { --tab-surface: var(--surface-sunken); --tab-text: var(--text); }
+.turn {
+  --turn-answer: var(--text);
+  --turn-past: var(--text-soft);
+  --turn-pen: var(--accent);
+}
+.meter { --meter-value: var(--text); --meter-label: var(--text-soft); }
+.loader {
+  --loader-one: var(--sign-one);
+  --loader-zero: var(--sign-zero);
+  --loader-idle: var(--sign-idle);
+  --loader-turn: calc(var(--duration-4) * 1.6);
+  --loader-beat: calc(var(--duration-1) * .6);
+  --loader-fold: calc(var(--duration-4) * .7);
+}
+.error { --notice-surface: var(--fill); --notice-text: var(--on-fill); }
+.code { --code-surface: var(--surface-raised); --code-text: var(--text); }

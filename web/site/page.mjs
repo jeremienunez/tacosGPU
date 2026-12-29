@@ -1,99 +1,66 @@
-// The page around the chat: pictures, the machine, the small demonstrations.
-import { mount } from "./block.mjs";
-import { Chat } from "./chat.mjs";
-import { Figures } from "./kpi.mjs";
-import { choose, inspect, models, names, verdict } from "./machine.mjs";
-import { banner, edge, loop, memory, wall } from "./pictures.mjs";
+// The home page: the console with the engine behind it, and four claims.
+//
+// - tokens/: raw values, then the theme and the layout, then components.
+//   No other file holds a colour, a size or a duration: web/tests/site-tokens.mjs.
+// - styles/: what all parts share, and the page under the chat.
+// - chat/: the console, the model file, the conversation and its figures.
+// - pictures/: everything drawn in signs.
+// - machine.mjs: what the device offers and the path to ask the engine for.
+// - copy.mjs: a text to the clipboard, or selected.
+// - models.mjs: the models of the menu, and the one that Auto picks.
+// - build.mjs: puts the page, the engine, the fonts and words.mjs, the text of
+//   the README, in one folder.
+//
+// The page is a caller of the public API, web/index.mjs, and of nothing under it.
+import { Chat } from "./chat/chat.mjs";
+import { Figures } from "./chat/figures.mjs";
+import { Loader } from "./chat/loader.mjs";
+import { Rings } from "./chat/rings.mjs";
+import { Picker } from "./chat/picker.mjs";
+import { copy } from "./copy.mjs";
+import { choose, inspect, names } from "./machine.mjs";
+import { fit, models, size } from "./models.mjs";
+import { mount } from "./pictures/claims.mjs";
+import { bytes } from "./pictures/signs.mjs";
+import { Wall } from "./pictures/wall.mjs";
+import { words } from "./words.mjs";
 
 const get = (id) => document.getElementById(id);
-const text = new TextEncoder().encode(get("lead").textContent.replace(/\s+/g, " ").trim() + " ");
 
-let width = 0;
-function paint() {
-  const now = document.documentElement.clientWidth;
-  if (now === width) return;
-  width = now;
-  get("wall").innerHTML = banner(now, get("top").clientHeight, text);
-  get("foot").innerHTML = wall(now, now < 700 ? 300 : 460, text);
-  get("loop").innerHTML = loop(get("loop").clientWidth);
-  for (const item of document.querySelectorAll(".edge")) item.innerHTML = edge(now, item.dataset.colour, text);
-  reserve();
-}
-
-// Any wall can be read: point at a block, get its 16 bytes back.
-function readable(parent) {
-  let lit;
-  const read = ({ target }) => {
-    const block = target.closest?.("[data-block]");
-    if (!block || block === lit) return;
-    lit?.classList.remove("lit");
-    lit = block;
-    lit.classList.add("lit");
-    const start = Number(block.dataset.block) * 16;
-    get("read").textContent = new TextDecoder().decode(
-      Uint8Array.from({ length: 16 }, (_, i) => text[(start + i) % text.length]),
-    );
-  };
-  parent.addEventListener("pointermove", read);
-  parent.addEventListener("pointerdown", read);
-}
-
-function reserve() {
-  const tokens = Number(get("context").value);
-  const cache = (tokens * 224) / 1024;
-  get("bytes").innerHTML = memory(get("bytes").clientWidth, tokens);
-  get("tokens").textContent = tokens.toLocaleString("en");
-  get("cache").textContent = cache.toFixed(cache < 10 ? 1 : 0);
-  get("total").textContent = (236.8 + cache).toFixed(1);
-}
-
-function cell(name, words) {
-  const item = document.createElement(name);
-  item.textContent = words;
-  return item;
+function item(name, words) {
+  const node = document.createElement(name);
+  node.textContent = words;
+  return node;
 }
 
 async function machine(chat) {
   const found = await inspect();
   const { path, why } = choose(found);
   chat.path = path;
-  get("choice").textContent = names[path];
-  get("console-choice").textContent = `Picked for this device: ${names[path]}`;
+  const card = found.gpu ? found.gpu.name + (found.gpu.software ? ", emulated" : "") : "no adapter";
+  get("backend").textContent = `${names[path]}, ${path === "webgpu" ? card : `${found.threads ?? 1} threads, one used`}`;
   get("why").textContent = why;
-  get("gpu").textContent = !found.gpu ? "Not available"
-    : found.gpu.name + (found.gpu.software ? ", emulated" : "");
-  get("cpu").textContent = (found.threads ? `${found.threads} threads, the engine uses one` : "One thread used") +
-    (found.simd ? ", SIMD" : ", no SIMD");
-  for (const item of document.querySelectorAll("[data-path]"))
-    if (item.dataset.path === path) item.setAttribute("aria-current", "true");
+  get("device").textContent = `Here: ${card}, JSPI ${found.suspends ? "on" : "off"}, SIMD ${found.simd ? "on" : "off"}.`;
+  const rows = [...document.querySelectorAll("[data-path]")];
+  const picked = rows.findIndex((row) => row.dataset.path === path);
+  rows.forEach((row, i) => {
+    row.classList.toggle("refused", i < picked);
+    if (i === picked) row.setAttribute("aria-current", "true");
+  });
+  get("here").style.setProperty("--row", picked);
+  get("path").classList.toggle("settled", picked > 0);
   get("models").replaceChildren(...models.map((model) => {
-    const row = document.createElement("tr");
-    row.className = model.runs ? "runs" : "";
-    const size = (mib) => `${mib.toLocaleString("en", { maximumFractionDigits: 0 })} MiB`;
-    const head = cell("th", model.name);
-    head.scope = "row";
-    row.append(head, cell("td", size(model.mib)), cell("td", size(model.plan)), cell("td", verdict(model, found)));
+    const row = document.createElement("div");
+    row.append(item("dt", model.name), item("dd", size(model.plan)), item("dd", fit(model, found).why));
     return row;
   }));
+  new Picker((model) => chat.use(model)).look(found);
 }
 
-const chat = new Chat(new Figures(), text);
-const own = mount(get("own"), { bar: true });
-get("words").oninput = () => own(get("words").value);
-own(get("words").value);
-get("context").oninput = reserve;
-get("copy").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(get("commands").textContent);
-    get("copy").textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren(get("commands"));
-    get("copy").textContent = "Selected";
-  }
-  setTimeout(() => (get("copy").textContent = "Copy"), 1600);
-};
-readable(get("wall"));
-readable(get("foot"));
-paint();
-new ResizeObserver(paint).observe(document.documentElement);
+const wall = new Wall(get("wall"), get("halo"), document.querySelector(".mark path"), bytes(words));
+const rings = new Rings(get("rings"), get("arch"), get("console"));
+const loader = new Loader(get("loader"), get("console"));
+const chat = new Chat(new Figures({ rings, loader, wall }));
+get("copy").onclick = () => copy(get("copy"), get("commands"));
+mount(document.querySelectorAll("[data-claim]"));
 await Promise.all([machine(chat), chat.look()]);

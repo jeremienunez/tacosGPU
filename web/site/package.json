@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test ../tests/site.mjs"
+    "test": "node --test ../tests/site.mjs ../tests/site-tokens.mjs ../tests/site-wall.mjs ../tests/site-box.mjs"
   },
   "devDependencies": {
     "@fontsource/dm-mono": "6.0.0",
-    "@fontsource/dm-sans": "6.0.1",
-    "@fontsource/jost": "6.0.0",
+    "@fontsource/figtree": "6.0.0",
+    "@fontsource/gabarito": "6.0.0",
     "playwright-core": "1.66.1"
   }
 }

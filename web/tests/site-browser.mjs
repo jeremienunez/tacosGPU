@@ -1,17 +1,21 @@
 // The home page in Chrome with the real model, as a visitor uses it: download,
 // talk, stop, start again. Writes pictures of the page to the given folder.
+// Prints each scenario of features/site.feature once its steps have passed.
 // Usage: CHROME=/path/to/chrome node web/tests/site-browser.mjs [site] [pictures]
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { everySize, layout } from "./site-layout.mjs";
+import { motion } from "./site-motion.mjs";
 
 const { chromium } = createRequire(new URL("../site/package.json", import.meta.url))("playwright-core");
 const site = resolve(process.argv[2] ?? "artifacts/site");
 const pictures = resolve(process.argv[3] ?? "artifacts/pictures");
 const types = { ".html": "text/html", ".css": "text/css", ".mjs": "text/javascript", ".wasm": "application/wasm",
   ".woff2": "font/woff2", ".wgsl": "text/plain", ".svg": "image/svg+xml" };
+const passed = (id) => console.log("passed", id);
 const minutes = (n) => ({ timeout: n * 60_000 });
 
 const server = createServer(async (request, response) => {
@@ -28,7 +32,8 @@ await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 await mkdir(pictures, { recursive: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce",
+    permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
   const problems = [];
   const hosts = new Set();
@@ -44,66 +49,88 @@ try {
     await page.press("#message", "Enter");
     await state("busy");
   };
-  // Nothing scrolls sideways, no text is cut, and the parts of the first screen
-  // don't cover each other. Returns what is wrong, in words.
-  const layout = () => page.evaluate(() => {
-    const found = [];
-    const root = document.documentElement;
-    if (root.scrollWidth > root.clientWidth) found.push(`page ${root.scrollWidth} > ${root.clientWidth}`);
-    for (const item of document.querySelectorAll("h1, h2, h3, p, b, span, button, .star, dd, dt, li, th, td"))
-      if (item.scrollWidth > item.clientWidth + 1 && getComputedStyle(item).display !== "inline")
-        found.push(`cut: ${item.id || item.tagName} "${item.textContent.slice(0, 40)}"`);
-    const box = (query) => document.querySelector(query).getBoundingClientRect();
-    const apart = (a, b) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
-    const parts = ["nav", "#top", "#console", "#figures", "#machine"];
-    parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
-      if (!apart(box(a), box(b))) found.push(`${a} covers ${b}`);
-    }));
-    const [send, frame] = [box("#composer"), box("#console")];
-    if (send.bottom > frame.bottom + 1) found.push("the message box leaves the console");
-    const start = document.querySelector("#start");
-    if (start.scrollHeight > start.clientHeight + 1) found.push(`the start is ${start.scrollHeight - start.clientHeight} px too tall`);
-    return found;
-  });
-
   const address = `http://127.0.0.1:${server.address().port}/`;
   await page.goto(address);
-  await page.waitForFunction(() => document.querySelectorAll("#models tr").length === 4);
+  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
   assert.deepEqual([...hosts], ["127.0.0.1"], "nothing leaves before a click");
   await page.evaluate(() => document.fonts.ready);
-  assert.ok(await page.evaluate(() => document.fonts.check('700 20px "Jost"')));
+  // The typefaces of the page, and digits of one width where a figure moves.
+  for (const name of ["700 20px Gabarito", "400 20px Figtree"])
+    assert.ok(await page.evaluate((font) => document.fonts.check(font) && [...document.fonts].some((face) =>
+      font.endsWith(face.family.replaceAll('"', "")) && face.status === "loaded"), name), name);
+  assert.equal(await page.evaluate(() => {
+    const speed = document.querySelector("#speed").cloneNode();
+    document.querySelector("#rings").append(speed);
+    speed.style.cssText = "position: absolute; font: var(--type-figure); font-variant-numeric: tabular-nums";
+    const widths = ["111.11", "888.88", "400.70"].map((text) => (speed.textContent = text) && speed.getBoundingClientRect().width);
+    speed.remove();
+    return new Set(widths.map((width) => width.toFixed(1))).size;
+  }), 1);
+  passed("W24");
   await shot("1-first-screen");
-  // The widest values each figure can take.
-  await page.evaluate(() => {
-    const widest = { speed: "118.7", first: "12.86 s", reading: "1,343", used: "512", reserved: "349", loaded: "12.63 s",
-      backend: "WebAssembly SIMD" };
-    for (const [id, text] of Object.entries(widest)) document.getElementById(id).textContent = text;
-  });
-  for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [768, 1024], [390, 844], [360, 640], [1440, 900]]) {
-    await page.setViewportSize({ width, height });
-    await page.waitForTimeout(150);
-    assert.deepEqual(await layout(), [], `layout at ${width} x ${height}`);
-    assert.ok(await page.evaluate(() => {
-      document.querySelector("#console").scrollIntoView();
-      return document.querySelector("#composer").getBoundingClientRect().bottom <= innerHeight;
-    }), "the whole chat fits one screen");
-  }
-  console.log("picked", await value("choice"), "|", await value("why"), "|", await value("gpu"), "|", await value("cpu"));
+  await everySize(page, shot);
+  const picked = await page.locator("[data-path][aria-current] b").textContent();
+  console.log("picked", picked, "|", await value("why"), "|", await value("device"));
 
+  passed("W16");
+  passed("W22");
+  // The menu: Auto and four models. What nothing here can run is closed, with
+  // its reason. A choice is found again on the next visit.
+  const menu = () => page.locator("#model option").evaluateAll((rows) => rows.map((row) => [row.value, row.disabled, row.textContent]));
+  const rows = await menu();
+  assert.deepEqual(rows.map(([id]) => id), ["auto", "1.7b", "4b", "9b", "27b"]);
+  for (const [id, disabled, text] of rows) {
+    assert.equal(disabled, !["auto", "1.7b"].includes(id), text);
+    if (disabled) assert.match(text, /(MiB|GiB), .{8,}/);
+  }
+  assert.equal(await page.locator("#model").inputValue(), "auto");
+  await page.selectOption("#model", "1.7b");
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll("#models tr").length === 4);
+  await page.waitForFunction(() => document.querySelectorAll("#model option").length === 5);
+  assert.equal(await page.locator("#model").inputValue(), "1.7b");
+  await page.selectOption("#model", "auto");
+  // One full arch, beside a native list that has a name and a reason.
+  assert.deepEqual(await page.locator("#sizes path").evaluateAll((rows) => rows.map((row) => row.getAttribute("class"))), ["far", "far", "far", "own"]);
+  assert.equal(await page.getByRole("combobox", { name: "Model" }).getAttribute("id"), "model");
+  passed("W27");
+  console.log("menu", rows.map(([, , text]) => text).join(" | "), "| why:", await value("model-why"));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
   // The first message fetches the model from its repository, then gets its answer.
   await page.fill("#message", "Say hello.");
+  await page.evaluate(() => {
+    const console = document.querySelector("#console");
+    const lit = (query) => document.querySelectorAll(`${query}.on`).length / document.querySelectorAll(query).length;
+    globalThis.steps = [];
+    new MutationObserver(() => globalThis.steps.push([console.dataset.load, lit("#loader .sign"), lit("#wall .trace"),
+      document.querySelector(".dome").textContent])).observe(console, { attributes: true, childList: true, characterData: true, subtree: true });
+  });
   await page.press("#message", "Enter");
   await state("busy", minutes(6));
   await state("ready", minutes(6));
-  assert.ok(await page.locator("#log .bonsai p").first().textContent());
+  assert.ok(await page.locator("#log .ans").first().textContent());
+  passed("W11");
+  // What the loader and the wall showed on the way: the same share, never a percentage.
+  const steps = await page.evaluate(() => globalThis.steps);
+  assert.deepEqual(steps.map(([name]) => name).filter((name, i, all) => name !== all[i - 1]), ["load", "check", "done", "idle"]);
+  const filling = steps.filter(([name]) => name === "load");
+  assert.ok(filling.some(([, signs]) => signs > 0 && signs < 1), `${filling.length} steps`);
+  filling.forEach(([, signs, wall], i) => {
+    assert.ok(signs >= (filling[i - 1]?.[1] ?? 0), "the loader never goes back");
+    assert.ok(Math.abs(signs - wall) < 0.03, `loader ${signs}, wall ${wall}`);
+  });
+  for (const [name, signs, , words] of steps) {
+    assert.ok(!words.includes("%"), words);
+    if (["check", "done"].includes(name)) assert.equal(signs, 1);
+  }
+  console.log("loader", filling.length, "steps,", steps.filter(([name]) => name === "check").at(-1)[3].trim());
+  passed("W23");
   await page.click("#new");
-  console.log("opened", await value("backend"), await value("loaded"), "hosts", [...hosts].join(" "));
+  console.log("opened", await value("backend"), "hosts", [...hosts].join(" "));
 
   // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves.
   const answer = await page.evaluate(async () => {
-    const [{ loadBonsai }, { saved }] = await Promise.all([import("/engine/index.mjs"), import("/model.mjs")]);
+    const [{ loadBonsai }, { saved }] = await Promise.all([import("/engine/index.mjs"), import("/chat/model.mjs")]);
     const model = await loadBonsai(await saved());
     const ids = [];
     const done = await model.generate([
@@ -119,39 +146,129 @@ try {
   await page.waitForFunction(() => document.querySelector("#speed").textContent !== "–", null, minutes(4));
   await shot("2-answering");
   await state("ready", minutes(6));
-  const first = await page.locator("#log .bonsai p").first().textContent();
+  const first = await page.locator("#log .ans").first().textContent();
   assert.ok(first.length > 10, first);
-  console.log("answer", JSON.stringify(first), "|", await page.locator("#log .bonsai small").first().textContent());
-  for (const id of ["speed", "first", "reading", "used", "reserved", "loaded"]) {
+  console.log("answer", JSON.stringify(first), "|", await value("backend"));
+  for (const id of ["speed", "first", "reading", "used", "reserved"]) {
     const text = await value(id);
-    assert.match(text, /^[\d.,]+( ms| s)?$/, `${id}: ${text}`);
-    console.log(id, text);
+    assert.match(text, /^[\d.,]+( ms| s| \/ [\d]+)?$/, `${id}: ${text}`);
+    console.log(id, text, id === "reserved" ? await value("reserved-name") : "");
   }
+  // Memory follows the path that opened: a budget on a card, none on the processor.
+  const card = picked === "WebGPU";
+  assert.equal(await value("reserved-name"), card ? "MiB VRAM" : "MiB RAM, estimated");
+  assert.equal(await page.locator("#rings .r3").getAttribute("visibility"), card ? "visible" : "hidden");
+  assert.equal(await page.locator("#rings .r2").getAttribute("visibility"), "visible");
+  assert.ok((await value("backend")).startsWith(picked), await value("backend"));
+  passed("W10");
+  passed("W13");
 
-  const before = Number(await value("used"));
+  // The words stay words. Under them, the last bytes in signs, hidden from a reader.
+  const woven = () => page.evaluate(async () => {
+    const { frieze, hem } = await import("/chat/weaves.mjs");
+    const signs = (html) => [...html.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d).join("|");
+    return [...document.querySelectorAll("#log .turn")].map((turn) => {
+      const [text, weave] = [turn.querySelector(".ans").textContent, turn.querySelector(".frieze")];
+      return [weave.getAttribute("aria-hidden"), signs(weave.innerHTML) === signs((turn.matches(".last") ? frieze : hem)(text, 64))];
+    });
+  });
+  assert.deepEqual(await woven(), [["true", true]]);
+  const slots = async () => Number((await value("used")).split(" ")[0]);
+  const before = await slots();
   await send("What is my name?");
   await state("ready", minutes(6));
-  console.log("second", JSON.stringify(await page.locator("#log .bonsai p").nth(1).textContent()));
-  assert.ok(Number(await value("used")) > before, "the first exchange was read again");
+  console.log("second", JSON.stringify(await page.locator("#log .ans").nth(1).textContent()));
+  assert.ok(await slots() > before, "the first exchange was read again");
+  passed("W12");
+  assert.deepEqual(await woven(), [["true", true], ["true", true]]);
+  assert.equal(await page.locator("#log[aria-live=polite]").getAttribute("aria-busy"), "false");
+  passed("W25");
+  // Copy stands under the last answer alone, and takes the words. The sampler is
+  // greedy: a finished answer would come back the same, so nothing offers it.
+  const act = (name) => page.locator("#log").getByRole("button", { name, exact: true });
+  assert.deepEqual([await act("Copy").count(), await act("Try again").count()], [1, 0]);
+  await act("Copy").click();
+  await act("Copied").waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator("#log .last .ans").textContent());
+  assert.equal(await value("status"), "Copied");
   await shot("3-conversation");
 
+  await page.fill("#message", "Hi");
+  assert.equal(await page.locator("#loom .one").getAttribute("d").then((d) => d.match(/M/g).length), 2 + 4, "H and i hold six set bits");
+  assert.equal(await page.getByRole("button", { name: "Ask", exact: true }).getAttribute("id"), "send");
+  assert.equal(await page.getByLabel("Your message").getAttribute("id"), "message");
   await send("Count from one to one hundred.");
-  await page.waitForFunction(() => document.querySelectorAll("#log .bonsai p")[2]?.textContent, null, minutes(4));
-  await page.click("#stop");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "stop");
+  assert.equal(await page.locator("#log").getAttribute("aria-busy"), "true");
+  await page.waitForFunction(() => document.querySelectorAll("#log .ans")[2]?.textContent, null, minutes(4));
+  // A key still held down repeats: it must not stop what it has just asked.
+  await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true, cancelable: true })) &&
+    document.activeElement.click());
+  assert.equal(await page.locator("#console").getAttribute("data-state"), "busy");
+  await page.keyboard.press("Enter");
   await state("ready");
-  assert.match(await page.locator("#log .bonsai small").nth(2).textContent(), /stopped/);
+  assert.match(await page.locator("#log .note").nth(2).textContent(), /Stopped/);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "message");
+  passed("W26");
+  assert.equal(await act("Try again").count(), 1, "a stopped answer can be asked again");
   await page.click("#new");
   assert.equal(await page.locator("#log li").count(), 0);
   await send("Say hello.");
   await state("ready", minutes(6));
-  assert.ok(await page.locator("#log .bonsai p").first().textContent());
+  assert.ok(await page.locator("#log .ans").first().textContent());
 
-  assert.deepEqual(await layout(), []);
+  passed("W14");
+  // A stopped answer can be asked again, from the keyboard, with a draft in the field.
+  const whole = await page.locator("#log .ans").first().textContent();
+  await page.click("#new");
+  await send("Say hello.");
+  await page.waitForFunction(() => document.querySelector("#log .ans")?.textContent, null, minutes(4));
+  await page.click("#stop");
+  await state("ready");
+  await page.fill("#message", "a draft");
+  await act("Try again").focus();
+  await page.keyboard.press("Enter");
+  await state("busy");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "stop");
+  await state("ready", minutes(6));
+  assert.deepEqual(await page.locator("#log .ask").allTextContents(), ["Say hello.", "Say hello."]);
+  assert.equal(await page.inputValue("#message"), "a draft");
+  assert.deepEqual([await act("Copy").count(), await act("Try again").count()], [1, 0]);
+  // The stopped answer is out of the context: the whole one comes, as if asked once.
+  const [part, again] = await page.locator("#log .ans").allTextContents();
+  console.log("again", JSON.stringify([part, again]));
+  assert.ok(part.length < again.length);
+  assert.equal(again, whole);
+  await page.fill("#message", "");
+  passed("W29");
+
+  // Without motion every claim stands in its final state. With motion each one
+  // plays when it comes into view, and ends there too.
+  assert.equal(await page.locator(".armed, .play").count(), 0);
+  const moving = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await moving.goto(address);
+  await moving.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
+  await motion(moving);
+  passed("W28");
+  for (const claim of ["pack", "plan", "path", "speed"]) {
+    const item = moving.locator(`[data-claim="${claim}"]`);
+    await item.scrollIntoViewIfNeeded();
+    await moving.locator(`[data-claim="${claim}"].play`).waitFor(minutes(0.2));
+    // A click plays it again from the start.
+    await item.locator(".proof").click();
+    assert.ok(await item.evaluate((node) => node.getAnimations({ subtree: true }).length > 0), `${claim} moves`);
+    await item.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((move) => move.finished)));
+    assert.equal(await item.evaluate((node) => getComputedStyle(node.querySelector(".proof")).opacity), "1");
+  }
+  await moving.context().close();
+  passed("W19");
+
+  assert.deepEqual(await layout(page), []);
   await shot("4-whole-page", { fullPage: true });
   const width = { width: 390, height: 844 };
   await page.setViewportSize(width);
   await page.waitForTimeout(500);
-  assert.deepEqual(await layout(), [], "layout of a conversation on a phone");
+  assert.deepEqual(await layout(page), [], "layout of a conversation on a phone");
   await shot("5-phone-talk", { fullPage: true });
 
   // A second visit finds the model in the browser.
@@ -164,8 +281,10 @@ try {
   await state("ready", minutes(3));
   assert.deepEqual([...hosts], ["127.0.0.1"], "the saved model needs no download");
   await page.click("#forget");
-  await page.getByRole("button", { name: "Get the model, 237 MiB" }).waitFor();
+  await page.getByRole("button", { name: "Load Bonsai 1.7B, 237 MiB" }).waitFor();
+  passed("W15");
   assert.deepEqual(problems, []);
+  passed("W17");
   await writeFile(join(pictures, "chrome.txt"), browser.version() + "\n");
   console.log("home page: OK in Chrome", browser.version());
 } finally {

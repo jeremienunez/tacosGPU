@@ -61,11 +61,18 @@ the optional hardware settings and tested configurations.
 
 [web/site](../web/site) is the project's home page. A visitor gets the model,
 talks to it and reads the speed, the first token, the context and the memory
-of each answer. [machine.mjs](../web/site/machine.mjs) looks at the device
+of each answer, three of them as rings around the console. [machine.mjs](../web/site/machine.mjs) looks at the device
 and picks WebGPU, WASM SIMD or scalar WASM. The worker still falls back by
-itself if the graphics card refuses. Only Bonsai 1.7B runs. The page lists
-the larger models of the [scaling study](../research/scaling/README.md) as
-not in this build.
+itself if the graphics card refuses. Only Bonsai 1.7B runs.
+
+The [model menu](../web/site/models.mjs) lists it with the 4B, 9B and 27B of
+the [scaling study](../research/scaling/README.md). Auto picks the largest
+model that surely fits: its largest table under the limits of the adapter,
+its weights and state within a quarter of the memory that the browser
+reports. A phone, a data saver or an unknown memory keeps the smallest. The
+visitor can choose another. The menu closes what the device or the engine
+cannot open, with the reason. That is still the case of the three larger
+models: their hybrid graph is open in [TG-013](../TODO.md#mobile-beta-and-production).
 
 ```sh
 scripts/build_web.sh
@@ -78,6 +85,25 @@ Serve `artifacts/site` over HTTPS or from localhost. Nothing deploys it yet.
 The file comes from its Hugging Face address after a click, or from the
 disk. The browser keeps a download in its Cache storage until the visitor
 removes it. The page sends nothing that the visitor writes.
+The page only calls the public API. Its [scenarios](../features/site.feature)
+name what a visitor can expect, and both test files use their identifiers.
+The console stands in front of [the README in signs](../web/site/pictures/wall.mjs),
+with the mark around it. It waits low until the first answer. While the model
+arrives, [128 signs](../web/site/chat/loader.mjs) light with the bytes
+received, and the mark lights with them. Nothing gives a percentage while the
+worker checks the SHA-256, since it reports none. Titles are in Gabarito and
+text in Figtree, both served by the page.
+The [chat box](../web/site/chat/box.css) uses the same parts as the page. A
+question is a tab folded out of the sheet, an answer is text with its last
+bytes [woven under it](../web/site/chat/weaves.mjs), and the band of the field
+spells what is typed. Ask is an arch up and Stop the same arch down. Four
+arches show the weight of the models beside a native list. The keyboard goes
+from the field to Stop and back, and a screen reader gets the words only.
+Copy takes the words of the last answer. After a stop, Try again sends the same
+question in a new exchange. A finished answer does not offer it: the sampler is
+greedy, and [gave the same words](../icm/runs/s4-home-page-acts/03-validation.md).
+Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
+theme and layout, then components. A test refuses a value written elsewhere.
 The [Home page workflow](../.github/workflows/site.yml) uses the built page
 in Chrome with the real model and keeps pictures of it.
 
