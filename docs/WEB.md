@@ -93,6 +93,12 @@ arrives, [128 signs](../web/site/chat/loader.mjs) light with the bytes
 received, and the mark lights with them. Nothing gives a percentage while the
 worker checks the SHA-256, since it reports none. Titles are in Gabarito and
 text in Figtree, both served by the page.
+The [chat box](../web/site/chat/box.css) uses the same parts as the page. A
+question is a tab folded out of the sheet, an answer is text with its last
+bytes [woven under it](../web/site/chat/weaves.mjs), and the band of the field
+spells what is typed. Ask is an arch up and Stop the same arch down. Four
+arches show the weight of the models beside a native list. The keyboard goes
+from the field to Stop and back, and a screen reader gets the words only.
 Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
 theme and layout, then components. A test refuses a value written elsewhere.
 The [Home page workflow](../.github/workflows/site.yml) uses the built page

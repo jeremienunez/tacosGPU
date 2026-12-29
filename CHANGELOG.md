@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-010 · Chat box of the home page
+
+- The owner found the chat box foreign to the art direction and accepted a new
+  drawing. The [box](web/site/chat/box.css) now uses folds, arches and signs:
+  tabs for questions, [woven bytes](web/site/chat/weaves.mjs) under answers, a
+  copper band for the field, one arch to ask and to stop, four to weigh the models.
+- [W25 to W28](features/site.feature) and their tests were written first. W28
+  checks positions with motion on. [Record](icm/runs/s4-home-page-box/02-implementation.md).
+- Copy, Try again and the weight before the first click wait for the owner.
+  The engine and its API are unchanged and nothing is deployed.
+
 ## 2026-12-29 — TG-010 · Wall, loader and typefaces of the home page
 
 - The owner chose three additions. The console now stands in front of

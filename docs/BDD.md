@@ -148,6 +148,10 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [W22](../features/site.feature) | The mark circles the waiting console, which rises with the first answer | Planned in the registry. [Passed under Node and in Chrome](../icm/runs/s4-home-page-wall/03-validation.md) at seven sizes, without motion. |
 | [W23](../features/site.feature) | 128 signs and the mark follow the bytes received, no invented percentage | Planned in the registry. [Passed under Node and in Chrome](../icm/runs/s4-home-page-wall/03-validation.md) over a whole download. |
 | [W24](../features/site.feature) | Gabarito and Figtree from the page's folder, digits of one width | Planned in the registry. [Passed under Node and in Chrome](../icm/runs/s4-home-page-wall/03-validation.md). |
+| [W25](../features/site.feature) | A question folded out of the sheet, an answer woven from its last bytes | Planned in the registry. [Bytes passed under Node](../web/tests/site-box.mjs), exchanges checked in Chrome. |
+| [W26](../features/site.feature) | Type, ask and stop from the keyboard, each part with its name | Planned in the registry. [Bytes passed under Node](../web/tests/site-box.mjs), keys and focus checked in Chrome. |
+| [W27](../features/site.feature) | The area of each arch is the weight of its model | Planned in the registry. [Areas passed under Node](../web/tests/site-box.mjs), menu checked in Chrome. |
+| [W28](../features/site.feature) | Each movement ends where the page stands without it | Planned in the registry. [Checked in Chrome](../web/tests/site-motion.mjs) with motion on. |
 | T01/T02 | Sustained mobile and Eco profile | Planned. The [391-second trial](../icm/runs/s2-endurance/03-validation.md) cannot replace a 30-minute run. |
 | H01 | Ternary-Bonsai-2 2B | Planned. Verify attention, convolution and recurrent states independently. The [external desktop controls](../research/scaling/README.md) use different sizes and a separate inference engine. |
 | K01 | Paged Q8 KV | Planned. The [current arena](MEMORY.md#native-buffer-budget) uses contiguous F32 KV. |
