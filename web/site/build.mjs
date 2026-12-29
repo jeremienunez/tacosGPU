@@ -10,7 +10,7 @@ const root = resolve(here, "../..");
 const source = resolve(process.argv[2] ?? join(root, "artifacts/web"));
 const output = resolve(process.argv[3] ?? join(root, "artifacts/site"));
 
-const pages = ["index.html", "style.css", "chat.css", "block.mjs", "chat.mjs", "dialogue.mjs", "engine.mjs",
+const pages = ["index.html", "icon.svg", "style.css", "chat.css", "block.mjs", "chat.mjs", "dialogue.mjs", "engine.mjs",
   "kpi.mjs", "log.mjs", "machine.mjs", "model.mjs", "page.mjs", "pictures.mjs", "signs.mjs", "troubles.mjs"];
 const engine = ["index.mjs", "worker.mjs", "scalar.wasm", "simd.wasm", "webgpu.wasm", "gpu"];
 const fonts = [

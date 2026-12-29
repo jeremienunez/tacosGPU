@@ -11,7 +11,7 @@ const { chromium } = createRequire(new URL("../site/package.json", import.meta.u
 const site = resolve(process.argv[2] ?? "artifacts/site");
 const pictures = resolve(process.argv[3] ?? "artifacts/pictures");
 const types = { ".html": "text/html", ".css": "text/css", ".mjs": "text/javascript", ".wasm": "application/wasm",
-  ".woff2": "font/woff2", ".wgsl": "text/plain" };
+  ".woff2": "font/woff2", ".wgsl": "text/plain", ".svg": "image/svg+xml" };
 const minutes = (n) => ({ timeout: n * 60_000 });
 
 const server = createServer(async (request, response) => {
@@ -34,6 +34,7 @@ try {
   const hosts = new Set();
   page.on("pageerror", (error) => problems.push(String(error)));
   page.on("console", (line) => line.type() === "error" && problems.push(line.text()));
+  page.on("response", (answer) => answer.status() >= 400 && problems.push(`${answer.status()} ${answer.url()}`));
   page.on("request", (request) => hosts.add(new URL(request.url()).hostname));
   const shot = (name, options) => page.screenshot({ path: join(pictures, `${name}.png`), ...options });
   const state = (name, time) => page.locator(`#console[data-state="${name}"]`).waitFor(time);
