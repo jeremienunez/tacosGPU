@@ -70,6 +70,12 @@ try {
   await page.evaluate(() => document.fonts.ready);
   assert.ok(await page.evaluate(() => document.fonts.check('700 20px "Jost"')));
   await shot("1-first-screen");
+  // The widest values each figure can take.
+  await page.evaluate(() => {
+    const widest = { speed: "118.7", first: "12.86 s", reading: "1,343", used: "512", reserved: "349", loaded: "12.63 s",
+      backend: "WebAssembly SIMD" };
+    for (const [id, text] of Object.entries(widest)) document.getElementById(id).textContent = text;
+  });
   for (const [width, height] of [[1920, 1080], [1440, 900], [1024, 768], [768, 1024], [390, 844], [360, 640], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(150);
@@ -79,6 +85,8 @@ try {
   }
   console.log("picked", await value("choice"), "|", await value("why"), "|", await value("gpu"), "|", await value("cpu"));
 
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll("#models tr").length === 4);
   await page.click("#get");
   await state("ready", minutes(6));
   console.log("opened", await value("backend"), await value("loaded"), "hosts", [...hosts].join(" "));
