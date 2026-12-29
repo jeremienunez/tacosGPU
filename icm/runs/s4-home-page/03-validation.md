@@ -27,5 +27,28 @@ module tests. Nine Node tests cover the built page.
 
 No runner has a graphics card, so the conversation was not run through WebGPU
 with the real model. The Node tests cover only the pick of that path. No
-Safari, Firefox or physical phone was used. An earlier run found a missing
-icon, two cut figures and a cut label, all fixed before this one.
+Safari, Firefox or physical phone was used.
+
+## Earlier runs
+
+The page workflow failed six times before `cfeca50`. The conversation itself
+answered in every run that reached it.
+
+- [52556382167](https://github.com/jeremienunez/tacosGPU/actions/runs/52556382167):
+  the test expected more context than two short turns use.
+- [52556924471](https://github.com/jeremienunez/tacosGPU/actions/runs/52556924471):
+  a label was cut at 360 px.
+- [52557133728](https://github.com/jeremienunez/tacosGPU/actions/runs/52557133728):
+  the longest backend name was cut.
+- [52557887882](https://github.com/jeremienunez/tacosGPU/actions/runs/52557887882):
+  two times were cut at 1440 px.
+- [52558224352](https://github.com/jeremienunez/tacosGPU/actions/runs/52558224352):
+  the start panel was 65 px too tall at 1024 x 768.
+- [52558544884](https://github.com/jeremienunez/tacosGPU/actions/runs/52558544884):
+  the page had no icon, which logged an error.
+
+Core correctness failed from `d302f7e` to `cfeca50`, for example in
+[52559253296](https://github.com/jeremienunez/tacosGPU/actions/runs/52559253296),
+because TODO linked this record before it was committed. All workflows passed
+on `7d03fe1`, the head of [#63](https://github.com/jeremienunez/tacosGPU/pull/63),
+with `main` at `ca5ce2e` merged in.
