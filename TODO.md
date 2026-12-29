@@ -501,6 +501,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 
 ### TG-006 · Local CLI and reference generation
 
+- [x] Document [generation from Rust](README.md#generate-from-rust) and
+  [verify the independent caller](icm/runs/s2-readme-rust/03-validation.md)
+  against the CLI on Rust 1.81 with the pinned L03 control.
 - [x] <!-- eta:S2/cli:3 --> [Implement the local CLI](icm/runs/s2-cli/02-implementation.md) and
   register its tests alongside the core in [#33](https://github.com/jeremienunez/tacosGPU/pull/33).
 - [x] <!-- eta:S2/cli-checks:2 --> [L01–L05](features/cli.feature) passed on [Linux x86-64 and native
