@@ -1,8 +1,7 @@
 // The figures beside the chat, updated while the answer is written.
-import { CONTEXT, figures } from "./dialogue.mjs";
+import { figures } from "./dialogue.mjs";
 import { names } from "./machine.mjs";
 import { context } from "./pictures.mjs";
-import { mount, tail } from "./block.mjs";
 import { colours } from "./signs.mjs";
 
 const get = (id) => document.getElementById(id);
@@ -36,15 +35,14 @@ function draw(offsets) {
 
 export class Figures {
   constructor() {
-    this.write = mount(get("live"));
     this.clear();
   }
 
   clear() {
-    this.show({ offsets: [] }, "");
+    this.show({ offsets: [] });
   }
 
-  show(run, text) {
+  show(run) {
     const { first, speed, reading, used } = figures(run);
     get("speed").textContent = count(speed, speed !== null && speed < 10 ? 2 : 1);
     get("first").textContent = time(first);
@@ -52,8 +50,6 @@ export class Figures {
     get("used").textContent = count(used);
     get("curve").innerHTML = draw(run.offsets);
     get("slots").innerHTML = context(run.input ?? 0, run.offsets.length);
-    get("slots-text").textContent = `${count(used)} of ${CONTEXT} slots`;
-    this.write(text ? tail(text) : "Write to Bonsai.");
   }
 
   engine(engine) {

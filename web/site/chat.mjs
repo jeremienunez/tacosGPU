@@ -161,7 +161,7 @@ export class Chat {
           answer.words.textContent = written;
           get("log").scrollTop = get("log").scrollHeight;
           if (run.offsets.length === 1) this.state("busy");
-          this.paint(run, written);
+          this.paint(run);
         },
       });
       answer.words.textContent = done.said.trim();
@@ -177,18 +177,18 @@ export class Chat {
         this.trouble(say(error));
       }
     }
-    this.view.show(run, written);
+    this.view.show(run);
     this.view.engine(this.engine);
     this.state("ready");
     get("message").focus({ preventScroll: true });
   }
 
   // At most one repaint of the figures per frame.
-  paint(run, written) {
+  paint(run) {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
-      this.view.show(run, written);
+      this.view.show(run);
     });
   }
 }

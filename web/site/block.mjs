@@ -25,13 +25,6 @@ export function pack(text) {
   return { bytes, letters };
 }
 
-// The longest end of a text that fits one block.
-export function tail(text) {
-  const letters = [...text.slice(-16)];
-  while (encoder.encode(letters.join("")).length > 16) letters.shift();
-  return letters.join("");
-}
-
 export function mount(parent, { bar = false } = {}) {
   const at = (i) => 32 + i * 36 + 18;
   const row = (y, name) =>

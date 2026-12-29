@@ -5,11 +5,11 @@ const { ivory, ink, sapin, copper, ember } = colours;
 const narrow = (w) => w < 700;
 
 // A wall of blocks, 16 bytes each. `data-block` lets the page read one back.
-export function wall(w, h, text, dim) {
+export function wall(w, h, text) {
   const unit = w / Math.max(4, Math.round(w / (narrow(w) ? 96 : 144)));
   const across = Math.round(w / unit);
   const down = Math.ceil(h / (unit / 2));
-  const next = random(dim ? 21 : 3);
+  const next = random(3);
   const taken = new Set();
   const place = (x, y) => x + "," + y;
   let block = 0;
@@ -26,12 +26,50 @@ export function wall(w, h, text, dim) {
         for (let i = 0; i < 16; i++)
           path += arch(x * unit + i * size, (y * unit) / 2 + j * size, size, signs(text, block * 16 + i, j));
       const q = next();
-      const quiet = q > 0.78 ? "#8C3818" : q > 0.52 ? "#28604F" : "#5E534A";
       const loud = k > 1 ? (q > 0.7 ? ember : ivory) : q > 0.75 ? "#3F8571" : q > 0.55 ? copper : "#BBAA98";
-      body += `<g data-block="${block++}"><rect x="${x * unit}" y="${(y * unit) / 2}" width="${16 * size}" height="${8 * size}" fill="${ink}"/>${line(path, dim ? quiet : loud, size * 0.23)}</g>`;
+      body += `<g data-block="${block++}"><rect x="${x * unit}" y="${(y * unit) / 2}" width="${16 * size}" height="${8 * size}" fill="${ink}"/>${line(path, loud, size * 0.23)}</g>`;
     }
   }
   return svg(w, (down * unit) / 2, body);
+}
+
+// The first picture: the same text on a regular wall, and the mark showing
+// through it. The mark takes the right side, or the top on a phone.
+export function banner(w, h, text) {
+  const size = narrow(w) ? 12 : 16;
+  const wide = narrow(w) ? w * 0.94 : Math.min(w * 0.6, h * 1.2);
+  const tall = (wide * 196) / 267;
+  const left = narrow(w) ? w * 0.04 : w - wide - w * 0.02;
+  const top = narrow(w) ? 10 : (h - tall) / 2;
+  const shows = (x, y) => inMark((x - left) / wide, (y - top) / tall);
+  const next = random(21);
+  let count = 0;
+  let body = "";
+  const block = (x, y, s, small) => {
+    let [plain, marked] = ["", ""];
+    for (let j = 0; j < 8; j++) {
+      for (let i = 0; i < 16; i++) {
+        const path = arch(x + i * s, y + j * s, s, signs(text, count * 16 + i, j));
+        if (shows(x + (i + 0.5) * s, y + (j + 0.5) * s)) marked += path;
+        else plain += path;
+      }
+    }
+    const q = next();
+    const loud = q > 0.74 ? copper : q > 0.5 ? "#2F7A67" : q > 0.42 ? ember : "#85776A";
+    const quiet = q > 0.8 ? "#8C3818" : q > 0.55 ? "#28604F" : "#5E534A";
+    body += `<g data-block="${count++}"><rect x="${x}" y="${y}" width="${16 * s}" height="${8 * s}" fill="${ink}"/>` +
+      `${line(plain, small ? loud : quiet, s * (small ? 0.22 : 0.15))}${line(marked, ivory, s * 0.36)}</g>`;
+  };
+  // A cell away from the mark is often cut in four.
+  for (let y = 0; y < h; y += 8 * size) {
+    for (let x = 0; x < w; x += 16 * size) {
+      let near = false;
+      for (let k = 0; k < 45; k++) near ||= shows(x + (k % 9) * 2 * size, y + Math.floor(k / 9) * 2 * size);
+      if (near || next() < 0.25) block(x, y, size, false);
+      else for (let k = 0; k < 4; k++) block(x + (k % 2) * 8 * size, y + (k >> 1) * 4 * size, size / 2, true);
+    }
+  }
+  return svg(w, h, body);
 }
 
 // The mark, drawn with about one arch per MiB of the model file.

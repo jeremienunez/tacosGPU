@@ -54,7 +54,7 @@ try {
         found.push(`cut: ${item.id || item.tagName} "${item.textContent.slice(0, 40)}"`);
     const box = (query) => document.querySelector(query).getBoundingClientRect();
     const apart = (a, b) => a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1;
-    const parts = ["nav", ".slab", "#console", "#figures"];
+    const parts = ["nav", "#top", "#console", "#figures", "#machine"];
     parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
       if (!apart(box(a), box(b))) found.push(`${a} covers ${b}`);
     }));
@@ -82,8 +82,10 @@ try {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(150);
     assert.deepEqual(await layout(), [], `layout at ${width} x ${height}`);
-    if (width >= 1024) assert.ok(await page.evaluate(() =>
-      document.querySelector("#composer").getBoundingClientRect().bottom <= innerHeight), "the chat fits the first screen");
+    assert.ok(await page.evaluate(() => {
+      document.querySelector("#console").scrollIntoView();
+      return document.querySelector("#composer").getBoundingClientRect().bottom <= innerHeight;
+    }), "the whole chat fits one screen");
   }
   console.log("picked", await value("choice"), "|", await value("why"), "|", await value("gpu"), "|", await value("cpu"));
 

@@ -35,7 +35,7 @@ test("every file the page names is in the folder, and nothing else is fetched to
 test("the signs of a wall read back as its text", async () => {
   const { wall } = await load("pictures.mjs");
   const text = "Local inference. Within your means. ";
-  const [, first] = wall(1280, 400, bytes(text), false).match(/data-block="0">.*?<path d="([^"]+)"/);
+  const [, first] = wall(1280, 400, bytes(text)).match(/data-block="0">.*?<path d="([^"]+)"/);
   const signs = [...first.matchAll(/a[\d.]+ [\d.]+ 0 0 ([01])/g)].map(([, up]) => Number(up));
   assert.equal(signs.length, 128);
   const back = Array.from({ length: 16 }, (_, i) =>
@@ -44,11 +44,9 @@ test("the signs of a wall read back as its text", async () => {
 });
 
 test("a block never holds half a character", async () => {
-  const { pack, tail } = await load("block.mjs");
+  const { pack } = await load("block.mjs");
   assert.deepEqual(pack("é").bytes.slice(0, 3), [0xc3, 0xa9, 32]);
   assert.equal(pack("a".repeat(15) + "é").bytes[15], 32);
-  assert.equal(bytes(tail("Voilà une réponse à cœur ouvert")).length <= 16, true);
-  assert.ok("Voilà une réponse à cœur ouvert".endsWith(tail("Voilà une réponse à cœur ouvert")));
   assert.equal(pack("🌮🌮🌮🌮🌮").bytes.length, 16);
 });
 

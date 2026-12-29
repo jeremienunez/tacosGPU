@@ -3,7 +3,7 @@ import { mount } from "./block.mjs";
 import { Chat } from "./chat.mjs";
 import { Figures } from "./kpi.mjs";
 import { choose, inspect, models, names, verdict } from "./machine.mjs";
-import { edge, loop, memory, wall } from "./pictures.mjs";
+import { banner, edge, loop, memory, wall } from "./pictures.mjs";
 
 const get = (id) => document.getElementById(id);
 const text = new TextEncoder().encode(get("lead").textContent.replace(/\s+/g, " ").trim() + " ");
@@ -13,8 +13,8 @@ function paint() {
   const now = document.documentElement.clientWidth;
   if (now === width) return;
   width = now;
-  get("wall").innerHTML = wall(now, get("top").clientHeight, text, true);
-  get("foot").innerHTML = wall(now, now < 700 ? 300 : 460, text, false);
+  get("wall").innerHTML = banner(now, get("top").clientHeight, text);
+  get("foot").innerHTML = wall(now, now < 700 ? 300 : 460, text);
   get("loop").innerHTML = loop(get("loop").clientWidth);
   for (const item of document.querySelectorAll(".edge")) item.innerHTML = edge(now, item.dataset.colour, text);
   reserve();
