@@ -174,3 +174,15 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand la console monte, que le chargeur ondule ou que Ask se retourne
     Alors à mi-course rien ne défile sur le côté et le champ reste à l'écran
     Et à la fin chaque élément est là où il serait sans animation
+
+  @planned @bdd_w29_copy_and_again
+  Scénario: Copier une réponse ou reposer la question
+    Étant donné une réponse terminée ou arrêtée
+    Quand je regarde la conversation
+    Alors seule la dernière réponse propose Copy et Try again
+    Quand j'appuie sur Copy
+    Alors son texte, sans les signes, est dans le presse-papiers et le bouton le dit
+    Et sans presse-papiers, le texte est sélectionné et le bouton le dit aussi
+    Quand j'appuie sur Try again
+    Alors la même question part dans un nouvel échange, et le brouillon du champ reste
+    Et le modèle relit la première réponse, sauf si je l'avais arrêtée

@@ -32,7 +32,8 @@ await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const browser = await chromium.launch({ executablePath: process.env.CHROME });
 await mkdir(pictures, { recursive: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce",
+    permissions: ["clipboard-read", "clipboard-write"] });
   const page = await context.newPage();
   const problems = [];
   const hosts = new Set();
@@ -182,6 +183,13 @@ try {
   assert.deepEqual(await woven(), [["true", true], ["true", true]]);
   assert.equal(await page.locator("#log[aria-live=polite]").getAttribute("aria-busy"), "false");
   passed("W25");
+  // Copy and Try again stand under the last answer alone, and Copy takes the words.
+  const act = (name) => page.locator("#log").getByRole("button", { name, exact: true });
+  assert.deepEqual([await act("Copy").count(), await act("Try again").count()], [1, 1]);
+  await act("Copy").click();
+  await act("Copied").waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator("#log .last .ans").textContent());
+  assert.equal(await value("status"), "Copied");
   await shot("3-conversation");
 
   await page.fill("#message", "Hi");
@@ -201,6 +209,7 @@ try {
   assert.match(await page.locator("#log .note").nth(2).textContent(), /Stopped/);
   assert.equal(await page.evaluate(() => document.activeElement.id), "message");
   passed("W26");
+  assert.equal(await act("Try again").count(), 1, "a stopped answer can be asked again");
   await page.click("#new");
   assert.equal(await page.locator("#log li").count(), 0);
   await send("Say hello.");
@@ -208,6 +217,21 @@ try {
   assert.ok(await page.locator("#log .ans").first().textContent());
 
   passed("W14");
+  // The same question again, from the keyboard, with a draft in the field.
+  const once = await slots();
+  await page.fill("#message", "a draft");
+  await act("Try again").focus();
+  await page.keyboard.press("Enter");
+  await state("busy");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "stop");
+  await state("ready", minutes(6));
+  assert.deepEqual(await page.locator("#log .ask").allTextContents(), ["Say hello.", "Say hello."]);
+  assert.equal(await page.inputValue("#message"), "a draft");
+  assert.equal(await act("Try again").count(), 1);
+  assert.ok(await slots() > once, "the first answer was read again");
+  console.log("again", JSON.stringify(await page.locator("#log .ans").allTextContents()));
+  await page.fill("#message", "");
+  passed("W29");
 
   // Without motion every claim stands in its final state. With motion each one
   // plays when it comes into view, and ends there too.

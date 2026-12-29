@@ -78,3 +78,25 @@ test("W27 · the area of an arch is the weight of its model", async () => {
   const html = await readFile(`${site}/index.html`, "utf8");
   assert.match(html, /<label[^>]* for="model">Model<\/label>[^]*<select[^>]* id="model"[^>]*aria-describedby="model-why"/);
 });
+
+test("W29 · the button says what happened to the text", async (t) => {
+  const { copy } = await load("copy.mjs");
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const [button, node, taken, selected] = [{ textContent: "Copy" }, { textContent: "Blue" }, [], []];
+  const clipboard = { writeText: async (text) => taken.push(text) };
+  const selection = { selectAllChildren: (item) => selected.push(item) };
+  assert.equal(await copy(button, node, { clipboard, selection }), "Copied");
+  assert.deepEqual([button.textContent, taken, selected], ["Copied", ["Blue"], []]);
+  // A second press while the word is still there keeps the name of the button.
+  await copy(button, node, { clipboard, selection });
+  t.mock.timers.tick(5000);
+  assert.equal(button.textContent, "Copy");
+  // Without a clipboard, or when the browser refuses it, the text is selected.
+  const refused = { writeText: async () => { throw new Error("NotAllowedError"); } };
+  for (const closed of [undefined, refused]) {
+    assert.equal(await copy(button, node, { clipboard: closed, selection }), "Selected");
+    assert.equal(button.textContent, "Selected");
+    t.mock.timers.tick(5000);
+  }
+  assert.deepEqual(selected, [node, node]);
+});
