@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-010 · Copy and Try again
+
+- The owner asked for the two buttons under the last answer.
+  [Copy](web/site/copy.mjs) is shared with the commands of the page. Try again
+  sends the question in a new exchange, because the greedy sampler would repeat
+  the same answer from the same context. [W29](features/site.feature), written first.
+- [Record](icm/runs/s4-home-page-acts/02-implementation.md). A different answer
+  from the same context needs a temperature in the engine, not asked for.
+  Nothing is deployed.
+
 ## 2026-12-29 — TG-010 · Chat box of the home page
 
 - The owner found the chat box foreign to the art direction and accepted a new
