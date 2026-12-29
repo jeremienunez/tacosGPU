@@ -145,7 +145,8 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
 });
 
 test("W10 · the device decides the path, and large models are never promised", async () => {
-  const { choose, inspect, models, verdict } = await load("machine.mjs");
+  const { choose, inspect } = await load("machine.mjs");
+  const { fit, models } = await load("models.mjs");
   const adapter = (software) => ({
     info: { vendor: "acme", architecture: "one", isFallbackAdapter: software },
     limits: { maxBufferSize: 2 ** 28, maxStorageBufferBindingSize: 2 ** 27 },
@@ -164,8 +165,39 @@ test("W10 · the device decides the path, and large models are never promised", 
   assert.equal(await path({}, wasm, async () => new ArrayBuffer(0)), "scalar");
   const found = await inspect(browser(adapter(false)), wasm, vector);
   assert.equal(found.gpu.name, "acme one");
-  assert.deepEqual(models.filter((model) => verdict(model, found) === "Runs now").map((m) => m.name), ["Bonsai 1.7B"]);
-  for (const model of models.slice(1)) assert.match(verdict(model, found), /^Not in this build/);
+  // What no engine of the page runs is never offered, whatever the card.
+  for (const model of models)
+    assert.equal(fit(model, found).fits === "no", !model.engine, model.name);
+});
+
+test("W20 · Auto picks the largest model that surely fits, the menu closes what cannot open", async () => {
+  const { fit, models, pick, size } = await load("models.mjs");
+  // The study fixes files, plans and tables. The hashes name the same files.
+  const study = await readFile(new URL("../../research/scaling/README.md", import.meta.url), "utf8");
+  for (const model of models.slice(1)) {
+    for (const value of [model.bytes, model.binding]) assert.ok(study.includes(value.toLocaleString("en")), `${model.name} ${value}`);
+    assert.ok(study.includes((model.plan / 1048576).toLocaleString("en", { minimumFractionDigits: 2 })), model.name);
+  }
+  assert.deepEqual(models.map(({ bytes }) => size(bytes)), ["237 MiB", "906 MiB", "1.9 GiB", "5.6 GiB"]);
+  // As if an engine ran them all: the choice depends on the device alone.
+  const all = models.map((model) => ({ ...model, engine: "any" }));
+  const card = { gpu: { software: false, binding: 2 ** 31 }, memory: 8, mobile: false, saveData: false };
+  const chosen = (device, list = all) => pick({ ...card, ...device }, list).model.id;
+  assert.equal(chosen({ memory: 32 }), "27b");
+  assert.equal(chosen({ memory: 16 }), "9b");
+  assert.equal(chosen({ memory: 8 }), "4b");
+  assert.equal(chosen({ memory: 4 }), "1.7b");
+  assert.equal(chosen({ memory: null }), "1.7b");
+  assert.equal(chosen({ memory: 32, gpu: { software: false, binding: 2 ** 27 } }), "1.7b");
+  assert.equal(chosen({ memory: 32, gpu: { software: true, binding: 2 ** 31 } }), "1.7b");
+  assert.equal(chosen({ memory: 32, gpu: null }), "1.7b");
+  assert.equal(chosen({ memory: 32, mobile: true }), "1.7b");
+  assert.equal(chosen({ memory: 32, saveData: true }), "1.7b");
+  // Memory that no browser tells leaves the menu open, and Auto careful.
+  assert.equal(fit(all[1], { ...card, memory: null }).fits, "unknown");
+  assert.equal(fit(all[3], { ...card, gpu: { software: false, binding: 2 ** 28 } }).fits, "no");
+  // With the engines of this page.
+  assert.ok(models.find((model) => model.id === chosen({ memory: 32 }, models)).engine);
 });
 
 test("W15 · a download is refused unless it has the exact size, and a kept file needs no network", async (t) => {

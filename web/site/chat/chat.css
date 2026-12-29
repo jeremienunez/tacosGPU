@@ -70,6 +70,14 @@
   left: 0; right: var(--space-16); top: var(--space-4); clip-path: none; font: var(--type-strong);
   font-variant-numeric: tabular-nums;
 }
+.picker { display: flex; align-items: center; gap: var(--space-4); padding-bottom: var(--space-3); }
+.select {
+  max-width: 100%; height: var(--control); padding: 0 var(--space-3); border: 0; background: var(--select-surface);
+  color: var(--select-text); font: var(--type-strong); text-overflow: ellipsis; cursor: pointer; transition: background var(--motion-hover);
+}
+.select:hover { background: var(--select-hover); }
+.select:disabled { color: var(--text-soft); cursor: default; }
+.why { color: var(--text-soft); font: var(--type-label); }
 .ideas { display: grid; justify-items: start; margin-top: var(--space-4); }
 .idea { display: flex; align-items: center; min-height: var(--control); color: var(--text-soft); font: var(--type-lead); text-align: left; }
 .idea::before {

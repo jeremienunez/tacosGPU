@@ -8,15 +8,6 @@ export const names = {
 };
 export const MIB = 1048576;
 
-// Files and largest tables of research/scaling. Only the first one runs in
-// this build. `binding` is the largest table that one GPU buffer must hold.
-export const models = [
-  { name: "Bonsai 1.7B", mib: 236.8, plan: 344.1, binding: 43_680_672, runs: true },
-  { name: "Bonsai 2 4B", mib: 905.6, plan: 1165.1, binding: 158_924_800, runs: false },
-  { name: "Bonsai 2 9B", mib: 1905, plan: 2376.7, binding: 254_279_680, runs: false },
-  { name: "Bonsai 2.5 27B", mib: 5716.2, plan: 7120.5, binding: 317_849_600, runs: false },
-];
-
 async function graphics(gpu) {
   try {
     const adapter = await gpu?.requestAdapter({ powerPreference: "high-performance" });
@@ -49,6 +40,10 @@ export async function inspect(browser = navigator, wasm = WebAssembly, module = 
     suspends: Boolean(wasm.Suspending && wasm.promising),
     simd: wasm.validate(await module()),
     threads: browser.hardwareConcurrency ?? null,
+    // GiB, rounded down and capped by the browser. Firefox and Safari don't tell.
+    memory: browser.deviceMemory ?? null,
+    mobile: browser.userAgentData?.mobile ?? /Mobi/.test(browser.userAgent ?? ""),
+    saveData: Boolean(browser.connection?.saveData),
   };
 }
 
@@ -58,13 +53,4 @@ export function choose({ gpu, suspends, simd }) {
   if (gpu.software) return { path: cpu, why: "The graphics card is emulated here, so the processor is the better pick." };
   if (!suspends) return { path: cpu, why: "This browser cannot pause WebAssembly while the graphics card works." };
   return { path: "webgpu", why: "This browser can use the graphics card. The engine checks its limits before it starts." };
-}
-
-// What to say of each model on this device. No API tells how much graphics
-// memory is free, so a large model is never promised.
-export function verdict(model, { gpu, suspends }) {
-  if (model.runs) return "Runs now";
-  if (!gpu || gpu.software || !suspends) return "Not in this build. Will need a graphics card.";
-  if (gpu.binding < model.binding) return "Not in this build. Too large a table for this card.";
-  return "Not in this build. This card can hold its largest table.";
 }

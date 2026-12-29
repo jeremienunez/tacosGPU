@@ -1,6 +1,7 @@
 // The console: get the model, talk to it, stop it, start again.
 //
-// - chat.mjs: the controls of the console and its states.
+// - chat.mjs: the states of the console. controls.mjs: its buttons and keys.
+// - picker.mjs: the model menu, Auto or by name.
 // - model.mjs: the model file, from its repository, the browser or the disk.
 // - engine.mjs: the engine of web/index.mjs, opened again after a stop.
 // - dialogue.mjs: the turns that fit the context, and the figures of an answer.
@@ -9,42 +10,19 @@
 // - troubles.mjs: failures in words.
 import { Dialogue, LIMIT } from "./dialogue.mjs";
 import { Engine } from "./engine.mjs";
+import { bind } from "./controls.mjs";
 import { Follow } from "./follow.mjs";
 import { Turn } from "./turn.mjs";
-import { SIZE, download, forget, kept, saved } from "./model.mjs";
+import { SIZE, download, kept, saved } from "./model.mjs";
 import { MIB } from "../machine.mjs";
+import { models, size as weight } from "../models.mjs";
 import { say, troubles } from "./troubles.mjs";
 
 const get = (id) => document.getElementById(id);
 export class Chat {
   constructor(view) {
-    Object.assign(this, { view, follow: new Follow(get("log"), get("composer")), dialogue: new Dialogue(), engine: null, stop: null, path: "simd" });
-    get("get").onclick = () => this.fetch();
-    get("pick").onclick = () => get("file").click();
-    get("file").onchange = () => {
-      const [file] = get("file").files;
-      get("file").value = "";
-      if (file) this.open(file);
-    };
-    get("forget").onclick = async () => {
-      await forget();
-      this.reset();
-      await this.look();
-    };
-    get("new").onclick = () => this.fresh();
-    get("stop").onclick = () => this.stop?.abort();
-    get("composer").onsubmit = (event) => {
-      event.preventDefault();
-      this.send(get("message").value.trim());
-    };
-    get("message").onkeydown = (event) => {
-      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
-      event.preventDefault();
-      get("composer").requestSubmit();
-    };
-    get("ideas").onclick = ({ target }) => {
-      if (target.tagName === "BUTTON") this.send(target.textContent);
-    };
+    Object.assign(this, { view, follow: new Follow(get("log"), get("composer")), dialogue: new Dialogue(), engine: null, stop: null, path: "simd", model: models[0] });
+    bind(this);
     this.state("empty");
   }
 
@@ -56,11 +34,23 @@ export class Chat {
     get("send").disabled = get("message").disabled = !["empty", "ready"].includes(name);
     get("new").disabled = name !== "ready";
     get("get").disabled = name !== "empty";
+    get("model").disabled = !["empty", "ready"].includes(name);
     get("pick").disabled = get("forget").disabled = !["empty", "ready"].includes(name);
   }
 
   trouble(message = "") {
     get("trouble").textContent = message;
+  }
+
+  // Another model from the menu. The conversation stays: the new one reads it
+  // again with the next message, which is also what loads it.
+  use(model) {
+    if (model === this.model) return;
+    this.model = model;
+    this.engine?.close();
+    this.engine = null;
+    this.state("empty");
+    this.look();
   }
 
   reset() {
@@ -82,7 +72,7 @@ export class Chat {
   // The browser may hold the file from an earlier visit.
   async look() {
     this.kept = await kept();
-    get("get").textContent = this.kept ? "Open the saved model" : "Load Bonsai 1.7B, 237 MiB";
+    get("get").textContent = this.kept ? "Open the saved model" : `Load ${this.model.name}, ${weight(this.model.bytes)}`;
     get("forget").hidden = !this.kept;
   }
 
@@ -96,8 +86,8 @@ export class Chat {
         const mib = Math.floor(size / MIB);
         if (mib === shown) return;
         shown = mib;
-        this.view.progress(size / SIZE, mib);
-        get("status").textContent = `Hugging Face, prism-ml: ${mib} of 237 MiB`;
+        this.view.progress(size / SIZE, mib, this.model);
+        get("status").textContent = `Hugging Face, prism-ml: ${mib} of ${weight(this.model.bytes)}`;
       }, stop.signal);
       await this.look();
       await this.open(file);

@@ -15,6 +15,7 @@
   --composer-height: var(--space-14);
 }
 .send { --send-surface: var(--accent); --send-text: var(--on-accent); --send-hover: var(--accent-hover); }
+.select { --select-surface: var(--surface-sunken); --select-text: var(--text); --select-hover: var(--border); }
 .turn {
   --turn-question: var(--text-soft);
   --turn-answer: var(--text);

@@ -6,13 +6,16 @@
 // - chat/: the console, the model file, the conversation and its figures.
 // - pictures/: everything drawn in signs.
 // - machine.mjs: what the device offers and the path to ask the engine for.
+// - models.mjs: the models of the menu, and the one that Auto picks.
 // - build.mjs: puts the page, the engine and the fonts in one folder.
 //
 // The page is a caller of the public API, web/index.mjs, and of nothing under it.
 import { Chat } from "./chat/chat.mjs";
 import { Figures } from "./chat/figures.mjs";
 import { Rings } from "./chat/rings.mjs";
-import { choose, inspect, models, names, verdict } from "./machine.mjs";
+import { Picker } from "./chat/picker.mjs";
+import { choose, inspect, names } from "./machine.mjs";
+import { fit, models, size } from "./models.mjs";
 import { mount, wall } from "./pictures/claims.mjs";
 import { CELL } from "./pictures/signs.mjs";
 
@@ -54,10 +57,10 @@ async function machine(chat) {
   get("path").classList.toggle("settled", picked > 0);
   get("models").replaceChildren(...models.map((model) => {
     const row = document.createElement("div");
-    const size = `${model.plan.toLocaleString("en", { maximumFractionDigits: 0 })} MiB`;
-    row.append(item("dt", model.name), item("dd", size), item("dd", verdict(model, found)));
+    row.append(item("dt", model.name), item("dd", size(model.plan)), item("dd", fit(model, found).why));
     return row;
   }));
+  new Picker((model) => chat.use(model)).look(found);
 }
 
 const chat = new Chat(new Figures(new Rings(get("rings"), get("arch"), get("console"))));

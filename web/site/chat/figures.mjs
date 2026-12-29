@@ -2,6 +2,7 @@
 // the rest in the margin on the line of the answer, three of them as rings.
 import { CONTEXT, figures } from "./dialogue.mjs";
 import { MIB, names } from "../machine.mjs";
+import { size } from "../models.mjs";
 import { bytes, weave } from "../pictures/signs.mjs";
 
 const get = (id) => document.getElementById(id);
@@ -69,9 +70,9 @@ export class Figures {
     this.show({ offsets: [] });
   }
 
-  progress(share, mib) {
+  progress(share, mib, model) {
     get("speed").textContent = count(mib);
-    get("unit").textContent = "of 237 MiB";
+    get("unit").textContent = `of ${size(model.bytes)}`;
     this.rings.set([share, 0, 0]);
   }
 

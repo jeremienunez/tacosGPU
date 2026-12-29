@@ -10,7 +10,7 @@ h1 { font: var(--type-hero); letter-spacing: var(--tracking-display); text-wrap:
 h2 { font: var(--type-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
 h3 { font: var(--type-subtitle); }
 button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-:is(a, button, summary):focus-visible { outline: var(--line) solid var(--focus); outline-offset: var(--space-1); }
+:is(a, button, select, summary):focus-visible { outline: var(--line) solid var(--focus); outline-offset: var(--space-1); }
 .hide { position: absolute; clip-path: inset(50%); }
 .mark { display: inline-flex; align-items: center; gap: var(--space-3); font: var(--type-brand); text-decoration: none; }
 .mark svg { width: var(--space-12); fill: currentColor; }

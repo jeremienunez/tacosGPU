@@ -42,6 +42,7 @@
 <button class="send halt" type="button" id="stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12"/></svg></button>
 </form>
 <p class="load" id="status" role="status">No model yet</p>
+<p class="picker"><label class="hide" for="model">Model</label><select class="select" id="model"><option value="auto">Auto</option></select><span class="why" id="model-why"></span></p>
 </div>
 <div class="ideas" id="ideas">
 <button class="idea" type="button">What is a GPU, in two sentences?</button>
@@ -50,7 +51,7 @@
 </div>
 <p class="tools">
 <button class="tool" type="button" id="new" disabled>New chat</button>
-<button class="tool" type="button" id="get">Load Bonsai 1.7B, 237 MiB</button>
+<button class="tool" type="button" id="get">Load the model</button>
 <button class="tool" type="button" id="pick">Open a local .gguf</button>
 <button class="tool" type="button" id="forget" hidden>Remove the saved model</button>
 <input type="file" id="file" accept=".gguf" hidden>

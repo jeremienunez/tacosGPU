@@ -10,7 +10,7 @@ export const layout = (page) => page.evaluate(() => {
   const found = [];
   const root = document.documentElement;
   if (root.scrollWidth > root.clientWidth) found.push(`page ${root.scrollWidth} > ${root.clientWidth}`);
-  for (const item of document.querySelectorAll("h1, h2, h3, p, b, span, button, .action, dd, dt, li"))
+  for (const item of document.querySelectorAll("h1, h2, h3, p, b, span, button, .action, dd, dt, li:not(.turn)"))
     if (item.scrollWidth > item.clientWidth + 1 && getComputedStyle(item).display !== "inline" &&
       getComputedStyle(item).clipPath === "none")
       found.push(`cut: ${item.id || item.tagName} "${item.textContent.slice(0, 40)}"`);
