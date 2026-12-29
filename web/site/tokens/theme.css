@@ -77,7 +77,6 @@
   --sign-idle: var(--copper-700);
 }
 :root {
-  --type-hero: 700 var(--step-10)/var(--leading-tight) var(--geometric);
   --type-title: 700 var(--step-9)/var(--leading-tight) var(--geometric);
   --type-subtitle: 700 var(--step-5)/var(--leading-snug) var(--geometric);
   --type-answer: 400 var(--step-5)/var(--leading-read) var(--sans);
@@ -111,7 +110,6 @@
 }
 @media (max-width: 1080px) {
   :root {
-    --type-hero: 700 var(--step-8)/var(--leading-tight) var(--geometric);
     --type-title: 700 var(--step-7)/var(--leading-tight) var(--geometric);
     --type-figure: 700 var(--step-8)/var(--leading-flat) var(--geometric);
     --type-number: 700 var(--step-5)/var(--leading-tight) var(--geometric);

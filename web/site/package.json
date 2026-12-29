@@ -9,8 +9,8 @@
   },
   "devDependencies": {
     "@fontsource/dm-mono": "6.0.0",
-    "@fontsource/dm-sans": "6.0.1",
-    "@fontsource/jost": "6.0.0",
+    "@fontsource/figtree": "6.0.0",
+    "@fontsource/gabarito": "6.0.0",
     "playwright-core": "1.66.1"
   }
 }

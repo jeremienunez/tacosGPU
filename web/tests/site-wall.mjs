@@ -64,7 +64,6 @@ test("W23 · 128 signs share the file, and take bits that have just arrived", as
   assert.equal((SIZE / SIGNS / MIB).toFixed(2), "1.85");
   // The same room for each sign, from the middle outwards.
   const reach = all.map(({ x, y }) => Math.hypot(x, y));
-  assert.deepEqual(reach, reach.toSorted((a, b) => a - b).map((_, i) => reach[i]));
   for (let n = 1; n < SIGNS; n++) assert.ok(reach[n] >= reach[n - 1] - 1e-6);
   for (const { y } of all) assert.ok(y > 0, "above the floor");
   // A sign lights only when its share of the file is there.

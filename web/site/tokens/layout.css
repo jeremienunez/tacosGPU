@@ -14,6 +14,9 @@
   --ring: var(--space-4);
   --dome: calc(var(--space-32) + var(--space-8));
   --margin-height: calc(var(--space-40) * 2);
+  /* The title keeps its two lines at any width: the longer one is under nine ems. */
+  --inner: calc(100vw - 2 * var(--edge) - var(--margin) - 2 * var(--rings) - 2 * var(--gutter));
+  --type-hero: 700 min(var(--step-10), calc(var(--inner) / 9))/var(--leading-tight) var(--geometric);
   --type-answer: 400 var(--step-6)/var(--leading-read) var(--sans);
   --type-figure: 700 var(--step-9)/var(--leading-flat) var(--geometric);
   --type-title: 700 var(--step-8)/var(--leading-tight) var(--geometric);
@@ -28,7 +31,8 @@
     --ring: var(--space-1);
     --dome: var(--space-24);
     --margin-height: 0px;
-    --type-hero: 700 var(--step-7)/var(--leading-tight) var(--geometric);
+    --inner: calc(100vw - 2 * var(--rings) - 2 * var(--gutter));
+    --type-hero: 700 min(var(--step-8), calc(var(--inner) / 9))/var(--leading-tight) var(--geometric);
     --type-answer: 400 var(--step-4)/var(--leading-read) var(--sans);
     --type-figure: 700 var(--step-7)/var(--leading-flat) var(--geometric);
     --type-title: 700 var(--step-7)/var(--leading-tight) var(--geometric);

@@ -16,7 +16,7 @@
   --step-8: 45px; --step-9: 58px; --step-10: 72px; --step-11: 96px; --step-12: 128px;
   --leading-flat: 1; --leading-tight: 1.04; --leading-snug: 1.2; --leading-read: 1.4; --leading-ui: 1.5; --leading-code: 1.85;
   --tracking-tight: -.024em; --tracking-snug: -.01em; --tracking-none: 0em;
-  --geometric: Jost, Futura, sans-serif; --sans: "DM Sans", system-ui, sans-serif; --mono: "DM Mono", ui-monospace, monospace;
+  --geometric: Gabarito, Futura, sans-serif; --sans: Figtree, system-ui, sans-serif; --mono: "DM Mono", ui-monospace, monospace;
 
   --stroke-1: 1px; --stroke-2: 2px; --stroke-3: 3px; --stroke-5: 5px;
   --round: 999px;
