@@ -78,6 +78,8 @@ Serve `artifacts/site` over HTTPS or from localhost. Nothing deploys it yet.
 The file comes from its Hugging Face address after a click, or from the
 disk. The browser keeps a download in its Cache storage until the visitor
 removes it. The page sends nothing that the visitor writes.
+The page only calls the public API. Its [scenarios](../features/site.feature)
+name what a visitor can expect, and both test files use their identifiers.
 The [Home page workflow](../.github/workflows/site.yml) uses the built page
 in Chrome with the real model and keeps pictures of it.
 
