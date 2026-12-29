@@ -8,16 +8,17 @@
 }
 .action.plain { --action-surface: var(--fill); --action-text: var(--on-fill); --action-hover: var(--fill-hover); }
 .sheet {
-  --composer-surface: var(--surface-raised);
   --composer-text: var(--text);
   --composer-hint: var(--text-soft);
   --composer-type: var(--type-input);
-  --composer-height: var(--space-14);
+  --composer-height: var(--space-16);
 }
-.send { --send-surface: var(--accent); --send-text: var(--on-accent); --send-hover: var(--accent-hover); }
-.select { --select-surface: var(--surface-sunken); --select-text: var(--text); --select-hover: var(--border); }
+.turnover { --act-surface: var(--accent); --act-text: var(--on-accent); --act-hover: var(--accent-hover); }
+.halt { --act-surface: var(--surface); --act-text: var(--text); --act-hover: var(--surface-raised); }
+.select { --select-surface: var(--surface-raised); --select-text: var(--text); }
+.ask, .idea:hover { --tab-surface: var(--fold); --tab-text: var(--on-fold); }
+.past .ask, .idea:not(:hover) { --tab-surface: var(--surface-sunken); --tab-text: var(--text); }
 .turn {
-  --turn-question: var(--text-soft);
   --turn-answer: var(--text);
   --turn-past: var(--text-soft);
   --turn-pen: var(--accent);
@@ -31,5 +32,5 @@
   --loader-beat: calc(var(--duration-1) * .6);
   --loader-fold: calc(var(--duration-4) * .7);
 }
-.error { --notice-surface: var(--error-surface); --notice-text: var(--error-text); }
+.error { --notice-surface: var(--fill); --notice-text: var(--on-fill); }
 .code { --code-surface: var(--surface-raised); --code-text: var(--text); }

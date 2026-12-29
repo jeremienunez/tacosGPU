@@ -28,6 +28,16 @@ export function weave(data, { columns, rows, down = false, from = 0 }) {
   return svg(columns, rows, Object.entries(paths).map(([name, d]) => shape(name, d)).join(""));
 }
 
+// The same columns, one group each, for what moves byte by byte.
+export const stack = (data, name) => Array.from(data, (byte, x) => {
+  let [one, zero] = ["", ""];
+  for (let bit = 0; bit < 8; bit++) {
+    if ((byte >> bit) & 1) one += bow(0, bit * CELL, true);
+    else zero += bow(0, bit * CELL, false);
+  }
+  return `<g transform="translate(${x * CELL} 0)"><g class="${name}">${shape("one", one)}${shape("zero", zero)}</g></g>`;
+}).join("");
+
 // One arch per unit: `parts` are [count, class], in order.
 export function field(parts, columns) {
   let n = 0;

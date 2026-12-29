@@ -7,11 +7,11 @@
 // - dialogue.mjs: the turns that fit the context, and the figures of an answer.
 // - figures.mjs: these figures on screen. rings.mjs: three of them as gauges.
 // - loader.mjs: the model on its way, sign by sign.
-// - turn.mjs: one exchange on screen. follow.mjs: keeps its last line in view.
+// - weaves.mjs: the chat in signs. turn.mjs: one exchange on screen. follow.mjs: keeps its last line in view.
 // - troubles.mjs: failures in words.
 import { Dialogue, LIMIT } from "./dialogue.mjs";
 import { Engine } from "./engine.mjs";
-import { bind } from "./controls.mjs";
+import { bind, fill, gates } from "./controls.mjs";
 import { Follow } from "./follow.mjs";
 import { Turn } from "./turn.mjs";
 import { SIZE, download, kept, saved } from "./model.mjs";
@@ -22,7 +22,7 @@ import { say, troubles } from "./troubles.mjs";
 const get = (id) => document.getElementById(id);
 export class Chat {
   constructor(view) {
-    Object.assign(this, { view, follow: new Follow(get("log"), get("composer")), dialogue: new Dialogue(), engine: null, stop: null, path: "simd", model: models[0] });
+    Object.assign(this, { view, follow: new Follow(get("log"), get("dock")), dialogue: new Dialogue(), engine: null, stop: null, path: "simd", model: models[0] });
     bind(this);
     this.state("empty");
   }
@@ -31,12 +31,7 @@ export class Chat {
   state(name, status) {
     get("console").dataset.state = name;
     get("status").textContent = status ?? { empty: "No model yet", ready: "Ready", busy: "Writing" }[name] ?? "";
-    // The first message can come before the model: it starts the download.
-    get("send").disabled = get("message").disabled = !["empty", "ready"].includes(name);
-    get("new").disabled = name !== "ready";
-    get("get").disabled = name !== "empty";
-    get("model").disabled = !["empty", "ready"].includes(name);
-    get("pick").disabled = get("forget").disabled = !["empty", "ready"].includes(name);
+    gates(name);
   }
 
   trouble(message = "") {
@@ -126,13 +121,14 @@ export class Chat {
     if (!text) return;
     const state = () => get("console").dataset.state;
     if (!["empty", "ready"].includes(state())) return;
-    get("message").value = "";
+    fill("");
     get("console").dataset.talked = "yes";
     const turn = new Turn(text);
     if (state() === "empty") await this.fetch();
     if (state() !== "ready") return this.giveBack(turn, text);
     this.trouble();
     this.view.attach(turn.item);
+    turn.read();
     this.follow.start();
     const stop = (this.stop = new AbortController());
     let start = performance.now();
@@ -169,7 +165,7 @@ export class Chat {
     }
     cancelAnimationFrame(this.frame);
     this.frame = 0;
-    this.view.show({ ...run, done: true }, written);
+    this.view.show({ ...run, done: true });
     this.view.engine(this.engine);
     this.state("ready");
     get("message").focus({ preventScroll: true });
@@ -179,7 +175,7 @@ export class Chat {
   giveBack(turn, text) {
     turn.remove();
     if (!get("log").childElementCount) get("console").dataset.talked = "";
-    get("message").value = text;
+    fill(text);
   }
 
   // At most one repaint per frame.
@@ -188,7 +184,7 @@ export class Chat {
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       turn.write(written);
-      this.view.show(run, written);
+      this.view.show(run);
       this.follow.step();
     });
   }

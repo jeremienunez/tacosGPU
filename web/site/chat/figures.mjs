@@ -3,7 +3,6 @@
 import { CONTEXT, figures } from "./dialogue.mjs";
 import { MIB, names } from "../machine.mjs";
 import { size } from "../models.mjs";
-import { bytes, weave } from "../pictures/signs.mjs";
 
 const get = (id) => document.getElementById(id);
 const DASH = "–";
@@ -14,8 +13,6 @@ const TEN = 10;
 export const SCALE = 128;
 // The speed ring moves every so many tokens, so it never pulls the eye off a line.
 const BEAT = 12;
-// The ribbon: 16 signs across, two bytes per row, seven rows at most.
-const RIBBON = { columns: 16, bytes: 2, rows: 7 };
 
 export const count = (value, digits = 0) =>
   value === null || !Number.isFinite(value) ? DASH
@@ -30,18 +27,6 @@ export function memory({ bytes: held, budget }) {
   const mib = count(held / MIB);
   return budget ? { value: `${mib} / ${count(budget / MIB)}`, name: "MiB VRAM", share: held / budget }
     : { value: mib, name: "MiB RAM, estimated", share: null };
-}
-
-// The last bytes written, and the newest row apart: it turns over as it lands.
-export function ribbon(text) {
-  const data = bytes(text);
-  if (!data.length) return "";
-  const rows = Math.ceil(data.length / RIBBON.bytes);
-  const from = Math.max(0, rows - RIBBON.rows) * RIBBON.bytes;
-  const last = (rows - 1) * RIBBON.bytes;
-  const draw = (count, start) => weave(data, { columns: RIBBON.columns, rows: count, down: true, from: start });
-  const older = (last - from) / RIBBON.bytes;
-  return (older ? `<div>${draw(older, from)}</div>` : "") + `<div class="fresh">${draw(1, last)}</div>`;
 }
 
 export class Figures {
@@ -99,7 +84,7 @@ export class Figures {
     this.rings.set([0, 0, 0]);
   }
 
-  show(run, text = "") {
+  show(run) {
     const { first, speed, reading, used } = figures(run);
     const written = run.offsets.length;
     if (speed === null || this.held === null || written % BEAT === 0 || run.done) this.held = speed;
@@ -108,7 +93,6 @@ export class Figures {
     get("used").textContent = `${count(used)} / ${CONTEXT}`;
     get("first").textContent = time(first);
     get("reading").textContent = rate(reading, 0);
-    get("ribbon").innerHTML = ribbon(text);
     if (written || run.done) this.load("idle");
     this.rings.set([(this.held ?? 0) / SCALE, used / CONTEXT, this.room?.share ?? null]);
   }

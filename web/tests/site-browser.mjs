@@ -186,7 +186,7 @@ try {
 
   await page.fill("#message", "Hi");
   assert.equal(await page.locator("#loom .one").getAttribute("d").then((d) => d.match(/M/g).length), 2 + 4, "H and i hold six set bits");
-  assert.equal(await page.getByRole("button", { name: "Ask" }).getAttribute("id"), "send");
+  assert.equal(await page.getByRole("button", { name: "Ask", exact: true }).getAttribute("id"), "send");
   assert.equal(await page.getByLabel("Your message").getAttribute("id"), "message");
   await send("Count from one to one hundred.");
   assert.equal(await page.evaluate(() => document.activeElement.id), "stop");

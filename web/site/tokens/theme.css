@@ -9,6 +9,8 @@
   --fill: var(--ink-900);
   --fill-hover: var(--ink-700);
   --on-fill: var(--ivory-50);
+  --fold: var(--sapin-600);
+  --on-fold: var(--ivory-50);
   --border: var(--ink-100);
   --text: var(--ink-900);
   --text-soft: var(--ink-500);
@@ -24,8 +26,6 @@
   --data-context: var(--sapin-600);
   --data-memory: var(--ink-900);
   --data-track: var(--ink-100);
-  --error-surface: var(--copper-100);
-  --error-text: var(--copper-800);
 }
 .night {
   color-scheme: dark;
@@ -56,8 +56,6 @@
   --wall-bright: var(--ember-500);
   --wall-pale: var(--ink-400);
   --wall-mark: var(--ivory-50);
-  --error-surface: var(--ember-200);
-  --error-text: var(--ink-900);
 }
 .sapin {
   --surface: var(--sapin-600);
@@ -71,7 +69,7 @@
   --surface: var(--copper-600);
   --surface-raised: var(--copper-700);
   --border: var(--ember-500);
-  --text-soft: var(--ember-200);
+  --text-soft: var(--copper-100);
   --accent: var(--ivory-50);
   --accent-hover: var(--ember-200);
   --on-accent: var(--ink-900);
@@ -84,8 +82,9 @@
   --type-subtitle: 700 var(--step-5)/var(--leading-snug) var(--geometric);
   --type-answer: 400 var(--step-5)/var(--leading-read) var(--sans);
   --type-past: 400 var(--step-4)/var(--leading-read) var(--sans);
-  --type-question: 700 var(--step-3)/var(--leading-read) var(--sans);
-  --type-input: 400 var(--step-4)/var(--leading-read) var(--sans);
+  --type-question: 700 var(--step-5)/var(--leading-snug) var(--geometric);
+  --type-tab: 700 var(--step-3)/var(--leading-snug) var(--geometric);
+  --type-input: 400 var(--step-5)/var(--leading-snug) var(--sans);
   --type-figure: 700 var(--step-10)/var(--leading-flat) var(--geometric);
   --type-number: 700 var(--step-6)/var(--leading-tight) var(--geometric);
   --type-lead: 400 var(--step-4)/var(--leading-read) var(--sans);
@@ -100,7 +99,6 @@
   --control: var(--space-12);
   --line: var(--stroke-2);
   --line-hair: var(--stroke-1);
-  --line-strong: var(--stroke-5);
   --space-page: var(--space-12);
   --space-stack: var(--space-3);
   --space-block: var(--space-8);
@@ -110,6 +108,7 @@
   --motion-hover: var(--duration-2) var(--ease-out);
   --motion-sign: var(--duration-3) var(--ease-spring);
   --motion-rise: calc(var(--duration-3) * 2) var(--ease-out);
+  --motion-read: calc(var(--duration-4) * 1.8);
   --motion-pulse: var(--duration-4);
 }
 @media (max-width: 1080px) {
@@ -120,7 +119,9 @@
     --type-answer: 400 var(--step-4)/var(--leading-read) var(--sans);
     --type-past: 400 var(--step-3)/var(--leading-read) var(--sans);
     --type-lead: 400 var(--step-3)/var(--leading-read) var(--sans);
-    --type-input: 400 var(--step-3)/var(--leading-read) var(--sans);
+    --type-input: 400 var(--step-3)/var(--leading-snug) var(--sans);
+    --type-question: 700 var(--step-4)/var(--leading-snug) var(--geometric);
+    --type-tab: 700 var(--step-2)/var(--leading-snug) var(--geometric);
     --space-page: var(--space-5);
     --space-turn: var(--space-6);
     --space-section: var(--space-16);

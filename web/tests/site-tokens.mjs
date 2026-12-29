@@ -27,6 +27,7 @@ test("W18 · no colour, size, duration or typeface outside the tokens", () => {
     assert.deepEqual(all(rules, /font-family:(?! inherit)[^;]+/g), [], `${name}: typeface`);
     assert.deepEqual(all(rules, /var\(--(?:ink|ivory|sapin|copper|ember)-\d+\)/g), [], `${name}: a primitive colour`);
   }
+  for (const [name, code] of styles) assert.equal(all(code, /\{/g).length, all(code, /\}/g).length, `${name}: a brace alone`);
   for (const [name, code] of tokens.filter(([name]) => !name.endsWith("primitive.css")))
     assert.deepEqual(all(code, /#[0-9a-f]{3,8}\b/gi), [], `${name}: colour`);
   for (const [name, code] of files)

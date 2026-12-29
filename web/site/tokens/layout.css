@@ -16,6 +16,9 @@
   --screen: calc(100svh - var(--head));
   --sheet-height: calc(var(--screen) - var(--rings));
   --cell: var(--space-4);
+  /* Signs across: an answer, and the message above the field. */
+  --columns: 64;
+  --warp: 80;
   --rise: calc(var(--space-40) * 1.75);
   --rings: var(--space-20);
   --ring: var(--space-4);
@@ -34,6 +37,8 @@
     --gutter: max(var(--space-5), calc((100vw - var(--space-40) * 4.5) / 2));
     --head: var(--space-16);
     --cell: var(--space-3);
+    --columns: 40;
+    --warp: 48;
     --home: calc(var(--space-40) * 2.85);
     --halo: min(96%, calc(var(--rest) * 1.36));
     --rise: var(--space-32);

@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="styles/page.css">
 <link rel="stylesheet" href="pictures/claims.css">
 <link rel="stylesheet" href="chat/chat.css">
+<link rel="stylesheet" href="chat/box.css">
 <script type="module" src="page.mjs"></script>
 </head>
 <body class="paper">
@@ -34,15 +35,16 @@
 <h1 class="hello">Local inference. Within your means.</h1>
 <ol id="log" aria-live="polite" aria-label="Conversation"></ol>
 <p class="error" id="trouble" role="alert"></p>
-<div class="dock">
+<div class="dock night copper" id="dock">
+<div class="loom" id="loom" aria-hidden="true"></div>
 <form class="sheet" id="composer">
 <label class="hide" for="message">Your message</label>
-<textarea class="field" id="message" rows="1" maxlength="4000" placeholder="Message Bonsai 1.7B"></textarea>
-<button class="send go" type="submit" id="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
-<button class="send halt" type="button" id="stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12"/></svg></button>
+<textarea class="field" id="message" rows="1" maxlength="4000" placeholder="Ask it something"></textarea>
+<button class="turnover go" type="submit" id="send">Ask</button>
+<button class="turnover halt night" type="button" id="stop">Stop</button>
 </form>
 <p class="load" id="status" role="status">No model yet</p>
-<p class="picker"><label class="hide" for="model">Model</label><select class="select" id="model"><option value="auto">Auto</option></select><span class="why" id="model-why"></span></p>
+<p class="picker"><span class="sizes" id="sizes" aria-hidden="true"></span><label class="hide" for="model">Model</label><span class="menu"><select class="select" id="model" aria-describedby="model-why"><option value="auto">Auto</option></select></span><span class="why" id="model-why"></span></p>
 </div>
 <div class="ideas" id="ideas">
 <button class="idea" type="button">What is a GPU, in two sentences?</button>
@@ -63,7 +65,6 @@
 <div><dd id="first">–</dd><dt>TTFT</dt></div>
 <div><dd id="reading">–</dd><dt>tok/s prefill</dt></div>
 </dl>
-<div class="ribbon" id="ribbon" aria-hidden="true"></div>
 </div>
 </section>
 </div>

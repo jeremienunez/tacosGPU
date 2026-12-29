@@ -77,7 +77,7 @@ export async function everySize(page, shot) {
     for (const talked of ["", "yes"]) {
       await page.evaluate((value) => {
         document.querySelector("#console").dataset.talked = value;
-        document.querySelector("#log").hidden = !value;
+        document.querySelector("#log").hidden = document.querySelector("#trouble").hidden = !value;
         scrollTo(0, 0);
       }, talked);
       await page.waitForTimeout(150);

@@ -1,6 +1,6 @@
-// One exchange on screen: the question, the answer, and a line when something
-// kept the answer out of the conversation.
-const waiting = 3;
+// One exchange on screen: the question, the answer, the same answer in signs,
+// and a line when something kept it out of the conversation.
+import { columns, frieze, hem, reading } from "./weaves.mjs";
 
 function item(name, className, text = "") {
   const node = document.createElement(name);
@@ -9,33 +9,52 @@ function item(name, className, text = "") {
   return node;
 }
 
+// The exchange that leads shows its last bytes. One that is over keeps a row.
+function lead(turn, leads) {
+  if (!turn) return;
+  turn.classList.toggle("last", leads);
+  turn.classList.toggle("past", !leads);
+  const [signs, text] = [turn.querySelector(".frieze"), turn.querySelector(".ans").textContent];
+  signs.innerHTML = text ? (leads ? frieze : hem)(text, columns(signs)) : "";
+}
+
 export class Turn {
   constructor(question) {
     const log = document.getElementById("log");
-    log.lastElementChild?.classList.replace("last", "past");
+    lead(log.lastElementChild, false);
+    this.question = question;
     this.item = item("li", "turn last");
     this.words = item("p", "ans");
     this.note = item("p", "note");
-    // Three arches while the engine reads, one at the end of the line it writes.
+    // An arch at the end of the line that is being written.
     this.pen = item("i", "pen");
-    this.wait = item("p", "wait");
-    this.wait.append(...Array.from({ length: waiting }, () => item("i", "pen")));
+    // Pictures of the words above them: a screen reader skips them.
+    this.signs = item("div", "frieze");
+    this.signs.setAttribute("aria-hidden", "true");
     this.words.hidden = this.note.hidden = true;
-    this.item.append(item("p", "ask", question), this.wait, this.words, this.note);
+    this.item.append(item("p", "ask", question), this.words, this.signs, this.note);
     log.append(this.item);
+    this.across = columns(this.signs);
+  }
+
+  // The engine reads: light passes over the signs of the question.
+  read() {
+    this.signs.innerHTML = reading(this.question, this.across);
+    // The content policy refuses style attributes in markup: delays are set here.
+    this.signs.querySelectorAll(".read").forEach((column, i) => column.style.setProperty("--i", i));
   }
 
   write(text) {
-    this.wait.remove();
     this.words.hidden = false;
     this.words.textContent = text;
     this.words.append(this.pen);
+    this.signs.innerHTML = frieze(text, this.across);
   }
 
   end(text, notes = []) {
-    this.wait.remove();
     this.words.hidden = !text;
     this.words.textContent = text;
+    this.signs.innerHTML = text ? frieze(text, this.across) : "";
     this.note.textContent = notes.filter(Boolean).join(", ");
     this.note.hidden = !this.note.textContent;
   }
@@ -43,6 +62,6 @@ export class Turn {
   // Take the exchange away. The one before leads again.
   remove() {
     this.item.remove();
-    document.getElementById("log").lastElementChild?.classList.replace("past", "last");
+    lead(document.getElementById("log").lastElementChild, true);
   }
 }

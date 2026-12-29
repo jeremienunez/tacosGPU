@@ -1,5 +1,6 @@
-// The model menu: Auto, or a model that the visitor names. It keeps the choice
-// for the next visit when the browser lets it.
+// The model menu: Auto, or a model that the visitor names, and one arch for the
+// weight of each. It keeps the choice for the next visit when the browser lets it.
+import { weights } from "./weaves.mjs";
 import { AUTO, fit, models, pick, size } from "../models.mjs";
 
 const KEY = "tacosgpu-choice";
@@ -52,6 +53,7 @@ export class Picker {
     const chosen = this.list.find((model) => model.id === id);
     const { model, why } = chosen ? { model: chosen, why: fit(chosen, this.device).why } : pick(this.device, this.list);
     get("model-why").textContent = why;
+    get("sizes").innerHTML = weights(this.list, model);
     this.onPick(model);
   }
 }

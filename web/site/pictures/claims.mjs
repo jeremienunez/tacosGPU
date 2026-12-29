@@ -1,7 +1,7 @@
 // Four claims, each shown by one movement. The markup is the final state, so
 // nothing is missing without motion. A movement plays when it comes into view,
 // and again on a click.
-import { CELL, bow, bytes, field, shape, svg } from "./signs.mjs";
+import { CELL, bow, bytes, field, shape, stack, svg } from "./signs.mjs";
 
 // Sources: q1.rs of the core for the block, docs/WEBGPU.md for the plan, docs/DEVICES.md for
 // the session. The speeds are the 128-token row of the shared KV trial.
@@ -17,15 +17,7 @@ const scale = (value, note) => `<p class="scale"><b>${value}</b><span>${note}</s
 
 function pack() {
   const text = bytes("Local inference.");
-  const columns = Array.from(text, (byte, x) => {
-    let [one, zero] = ["", ""];
-    for (let bit = 0; bit < 8; bit++) {
-      if ((byte >> bit) & 1) one += bow(0, bit * CELL, true);
-      else zero += bow(0, bit * CELL, false);
-    }
-    return `<g transform="translate(${x * CELL} 0)"><g class="col">${shape("one", one)}${shape("zero", zero)}</g></g>`;
-  });
-  return `<div class="block">${svg(text.length, 8, columns.join(""))}</div><p class="gauge"><i class="was"></i><i class="now"></i></p>` +
+  return `<div class="block">${svg(text.length, 8, stack(text, "col"))}</div><p class="gauge"><i class="was"></i><i class="now"></i></p>` +
     scale(`${BLOCK.packed} bytes`, `${BLOCK.plain} bytes in F32`);
 }
 
