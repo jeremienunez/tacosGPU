@@ -35,6 +35,13 @@ export const layout = (page) => page.evaluate(() => {
       if (line.width && x < r && y < r && Math.hypot(r - x, r - y) > r) found.push(`off the arch: "${item.textContent.slice(0, 30)}"`);
     }
   }
+  // The mark of the wall and the arch share a centre, and the wall stays behind.
+  const [halo, arch, wall] = [box("#halo"), box("#arch"), document.querySelector("#wall")];
+  if (Math.abs(halo.left + halo.width * 0.494 - (arch.left + arch.right) / 2) > 2) found.push("the mark left the centre of the arch");
+  for (const [x, y] of [[0.5, 0.5], [0.5, 0.1], [0.1, 0.9]]) {
+    const [left, top] = [arch.left + arch.width * x, arch.top + arch.height * y];
+    if (top > 0 && top < innerHeight && wall.contains(document.elementFromPoint(left, top))) found.push("the wall covers the arch");
+  }
   // The rings follow the box that the layout gives them.
   const [ring, view] = [box("#rings"), document.querySelector("#rings svg").viewBox.baseVal];
   if (Math.abs(ring.width - view.width) > 1 || Math.abs(ring.height - view.height) > 1) found.push("the rings lost the arch");
@@ -57,6 +64,7 @@ export async function everySize(page, shot) {
   });
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
+    const tops = [];
     for (const talked of ["", "yes"]) {
       await page.evaluate((value) => {
         document.querySelector("#console").dataset.talked = value;
@@ -67,7 +75,15 @@ export async function everySize(page, shot) {
       assert.deepEqual(await layout(page), [], `layout at ${width} x ${height}, ${talked ? "talking" : "first visit"}`);
       assert.ok(await page.evaluate(() => document.querySelector("#composer").getBoundingClientRect().bottom <= innerHeight + 1),
         `the message box is on the first screen at ${width} x ${height}`);
+      tops.push(await page.evaluate(() => document.querySelector("#arch").getBoundingClientRect().top));
+      if (!talked) await shot(`first-${width}`);
     }
+    // Low on a first visit, up under the header once there is an answer to read.
+    const room = await page.evaluate(() => [document.querySelector(".top").getBoundingClientRect().bottom,
+      document.querySelectorAll("#wall .trace").length, parseFloat(getComputedStyle(document.querySelector("#wall svg")).opacity)]);
+    assert.ok(tops[0] >= tops[1] && Math.abs(tops[1] - room[0]) <= 1, `the arch rises at ${width} x ${height}: ${tops}`);
+    assert.ok(room[1] > 0 && room[2] < 1, `the wall steps back at ${width} x ${height}: ${room}`);
+    if (width === 1440) assert.ok(tops[0] - tops[1] > 100, `room for the mark: ${tops}`);
     await shot(`layout-${width}`);
   }
 }

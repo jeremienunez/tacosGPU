@@ -52,13 +52,26 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
   assert.deepEqual([...hosts], ["127.0.0.1"], "nothing leaves before a click");
   await page.evaluate(() => document.fonts.ready);
-  assert.ok(await page.evaluate(() => document.fonts.check('700 20px "Jost"')));
+  // The typefaces of the page, and digits of one width where a figure moves.
+  for (const name of ["700 20px Gabarito", "400 20px Figtree"])
+    assert.ok(await page.evaluate((font) => document.fonts.check(font) && [...document.fonts].some((face) =>
+      font.endsWith(face.family.replaceAll('"', "")) && face.status === "loaded"), name), name);
+  assert.equal(await page.evaluate(() => {
+    const speed = document.querySelector("#speed").cloneNode();
+    document.querySelector("#rings").append(speed);
+    speed.style.cssText = "position: absolute; font: var(--type-figure); font-variant-numeric: tabular-nums";
+    const widths = ["111.11", "888.88", "400.70"].map((text) => (speed.textContent = text) && speed.getBoundingClientRect().width);
+    speed.remove();
+    return new Set(widths.map((width) => width.toFixed(1))).size;
+  }), 1);
+  passed("W24");
   await shot("1-first-screen");
   await everySize(page, shot);
   const picked = await page.locator("[data-path][aria-current] b").textContent();
   console.log("picked", picked, "|", await value("why"), "|", await value("device"));
 
   passed("W16");
+  passed("W22");
   // The menu: Auto and four models. What nothing here can run is closed, with
   // its reason. A choice is found again on the next visit.
   const menu = () => page.locator("#model option").evaluateAll((rows) => rows.map((row) => [row.value, row.disabled, row.textContent]));
@@ -79,11 +92,33 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
   // The first message fetches the model from its repository, then gets its answer.
   await page.fill("#message", "Say hello.");
+  await page.evaluate(() => {
+    const console = document.querySelector("#console");
+    const lit = (query) => document.querySelectorAll(`${query}.on`).length / document.querySelectorAll(query).length;
+    globalThis.steps = [];
+    new MutationObserver(() => globalThis.steps.push([console.dataset.load, lit("#loader .sign"), lit("#wall .trace"),
+      document.querySelector(".dome").textContent])).observe(console, { attributes: true, childList: true, characterData: true, subtree: true });
+  });
   await page.press("#message", "Enter");
   await state("busy", minutes(6));
   await state("ready", minutes(6));
   assert.ok(await page.locator("#log .ans").first().textContent());
   passed("W11");
+  // What the loader and the wall showed on the way: the same share, never a percentage.
+  const steps = await page.evaluate(() => globalThis.steps);
+  assert.deepEqual(steps.map(([name]) => name).filter((name, i, all) => name !== all[i - 1]), ["load", "check", "done", "idle"]);
+  const filling = steps.filter(([name]) => name === "load");
+  assert.ok(filling.some(([, signs]) => signs > 0 && signs < 1), `${filling.length} steps`);
+  filling.forEach(([, signs, wall], i) => {
+    assert.ok(signs >= (filling[i - 1]?.[1] ?? 0), "the loader never goes back");
+    assert.ok(Math.abs(signs - wall) < 0.03, `loader ${signs}, wall ${wall}`);
+  });
+  for (const [name, signs, , words] of steps) {
+    assert.ok(!words.includes("%"), words);
+    if (["check", "done"].includes(name)) assert.equal(signs, 1);
+  }
+  console.log("loader", filling.length, "steps,", steps.filter(([name]) => name === "check").at(-1)[3].trim());
+  passed("W23");
   await page.click("#new");
   console.log("opened", await value("backend"), "hosts", [...hosts].join(" "));
 

@@ -108,3 +108,31 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et mon choix est retrouvé à la visite suivante
     Et un modèle que l'appareil ou les moteurs ne peuvent pas ouvrir est grisé, avec sa raison
     Et un téléphone ou une connexion limitée garde le plus petit en Auto
+
+  @planned @bdd_w22_wall
+  Scénario: Voir le grand logo derrière la console
+    Étant donné un mur de signes qui écrit le README du projet
+    Quand j'ouvre la page sans avoir encore parlé au modèle
+    Alors la console attend en bas et le grand logo l'entoure, sur le même centre
+    Et la console reste devant, sans que le mur passe sur un mot
+    Quand la première réponse commence
+    Alors la console monte sous l'en-tête et le mur s'assombrit
+    Et sans animation, chaque position est prise directement
+
+  @planned @bdd_w23_loader
+  Scénario: Suivre le téléchargement du modèle signe par signe
+    Étant donné un chargeur de 128 signes en huit anneaux de même surface par signe
+    Quand les octets du modèle arrivent
+    Alors les signes s'allument du centre vers le bord, à la part reçue du fichier
+    Et chaque signe prend un bit d'octets qui viennent d'arriver
+    Et le grand logo du mur s'allume à la même part
+    Quand le moteur vérifie le fichier puis démarre
+    Alors tous les signes ondulent, sans pourcentage inventé
+    Et une fois prêt, ils se replient en trois arches jusqu'au premier token
+
+  @planned @bdd_w24_typefaces
+  Scénario: Lire la page dans ses propres polices
+    Étant donné les titres en Gabarito et le texte en Figtree
+    Quand la page se dessine
+    Alors chaque police vient du dossier de la page, avec sa licence
+    Et un chiffre qui change garde la même largeur

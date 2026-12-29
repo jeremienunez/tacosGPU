@@ -52,7 +52,8 @@ test("W18 · one breakpoint, and no geometry copied into a script", () => {
     assert.doesNotMatch(code, /innerWidth|innerHeight|max-width/, `${name}: the layout decides, not the script`);
   }
   // What draws the layout holds no unnamed number: a value above 9 has a name.
-  for (const name of ["page.mjs", "chat/rings.mjs", "chat/figures.mjs", "chat/follow.mjs", "pictures/claims.mjs"]) {
+  for (const name of ["page.mjs", "chat/rings.mjs", "chat/figures.mjs", "chat/follow.mjs", "chat/loader.mjs",
+    "pictures/claims.mjs", "pictures/wall.mjs"]) {
     const lines = files.get(name).split("\n").filter((line) => !/^(?:export )?const [A-Z]/.test(line));
     const code = lines.join("\n").replace(/"[^"]*"/g, '""');
     assert.deepEqual(all(code, /(?<![\w.#-])\d{2,}(?:\.\d+)?\b/g), [], name);
