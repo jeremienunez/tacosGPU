@@ -18,7 +18,7 @@ const breakpoint = /@media \(max-width: (\d+)px\)/g;
 const all = (code, pattern) => [...code.matchAll(pattern)].map(([hit]) => hit);
 
 test("W18 · no colour, size, duration or typeface outside the tokens", () => {
-  assert.ok(tokens.length === 4 && painted.length === 4);
+  assert.ok(tokens.length === 4 && painted.length === 5);
   for (const [name, code] of painted) {
     const rules = code.replace(breakpoint, "");
     assert.deepEqual(all(rules, /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|color)a?\(/gi), [], `${name}: colour`);
@@ -52,7 +52,7 @@ test("W18 · one breakpoint, and no geometry copied into a script", () => {
     assert.doesNotMatch(code, /innerWidth|innerHeight|max-width/, `${name}: the layout decides, not the script`);
   }
   // What draws the layout holds no unnamed number: a value above 9 has a name.
-  for (const name of ["page.mjs", "chat/rings.mjs", "chat/figures.mjs", "chat/follow.mjs", "chat/loader.mjs",
+  for (const name of ["page.mjs", "chat/rings.mjs", "chat/figures.mjs", "chat/follow.mjs", "chat/loader.mjs", "chat/turn.mjs", "chat/weaves.mjs",
     "pictures/claims.mjs", "pictures/wall.mjs"]) {
     const lines = files.get(name).split("\n").filter((line) => !/^(?:export )?const [A-Z]/.test(line));
     const code = lines.join("\n").replace(/"[^"]*"/g, '""');

@@ -101,15 +101,12 @@ test("W13 · figures come from the times of the tokens", async () => {
   assert.deepEqual(figures({ input: 20, read: 100, offsets: [600, 700, 800] }),
     { first: 600, speed: 10, reading: 40, used: 23 });
   assert.deepEqual(figures({ offsets: [] }), { first: null, speed: null, reading: null, used: 0 });
-  const { count, memory, ribbon, time } = await load("chat/figures.mjs");
+  const { count, memory, time } = await load("chat/figures.mjs");
   assert.deepEqual([count(null), count(3.456, 2), time(420), time(2500)], ["–", "3.46", "420 ms", "2.50 s"]);
   // A card has a budget to fill. The processor path has none, and says so.
   assert.deepEqual(memory({ bytes: 360846312, budget: 402653184 }),
     { value: "344 / 384", name: "MiB VRAM", share: 360846312 / 402653184 });
   assert.deepEqual(memory({ bytes: 365742784, budget: null }), { value: "349", name: "MiB RAM, estimated", share: null });
-  assert.equal(ribbon(""), "");
-  assert.equal(ribbon("ab").match(/<svg/g).length, 1);
-  assert.equal(ribbon("abc").match(/<svg/g).length, 2);
 });
 
 test("W14 · the engine opens on the picked path and again after a stop", async () => {

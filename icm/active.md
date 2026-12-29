@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s4-home-page-wall
+run_id: s4-home-page-box
+
+- TG-010 · [Chat box](runs/s4-home-page-box/01-scope.md)
+  on `correction/tg-010-home-page/pr-63` from `053d40d`, for
+  [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
 
 - TG-010 · [Wall, loader and typefaces](runs/s4-home-page-wall/04-delivery.md)
   on `correction/tg-010-home-page/pr-63` from `5ce834c`, for

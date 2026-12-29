@@ -22,12 +22,20 @@ export const layout = (page) => page.evaluate(() => {
   parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => {
     if (!apart(box(a), box(b))) found.push(`${a} covers ${b}`);
   }));
-  const [sheet, field] = [box("#console"), box("#composer")];
+  const [sheet, field, dock] = [box("#console"), box("#composer"), box(".dock")];
+  // The copper band runs from one edge of the sheet to the other, a question
+  // comes out of the left edge and a failure out of the right one.
+  if (Math.abs(dock.left - sheet.left) > 1 || Math.abs(dock.right - sheet.right) > 1) found.push("the band leaves the edges");
+  for (const item of document.querySelectorAll("#log:not([hidden]) .ask"))
+    if (Math.abs(item.getBoundingClientRect().left - sheet.left) > 1 || item.getBoundingClientRect().right > sheet.right) found.push("a question left its edge");
+  if (box("#trouble").width && Math.abs(box("#trouble").right - sheet.right) > 1) found.push("the failure left its edge");
+  for (const item of document.querySelectorAll("#send, #stop, #model"))
+    if (item.getBoundingClientRect().width && !(item.getBoundingClientRect().right <= dock.right && item.getBoundingClientRect().bottom <= dock.bottom + 1)) found.push(`${item.id} leaves the band`);
   if (field.bottom > sheet.bottom + 1) found.push("the message box leaves the console");
   // The corners of the arch are round: words must stay on the paper.
   const paper = getComputedStyle(document.querySelector("#console"));
   const r = parseFloat(paper.borderTopLeftRadius);
-  for (const item of document.querySelectorAll(".dome b, .hello, .ask, .ans")) {
+  for (const item of document.querySelectorAll(".dome b, .hello, .ask, .ans, .error")) {
     const range = document.createRange();
     range.selectNodeContents(item);
     for (const line of range.getClientRects()) {
@@ -49,17 +57,18 @@ export const layout = (page) => page.evaluate(() => {
 });
 
 export async function everySize(page, shot) {
-  // A conversation with the widest values each figure can take.
-  await page.evaluate(() => {
+  // A conversation with the widest values each figure can take: an exchange that is
+  // folded, a long one, and a failure under it.
+  await page.evaluate(async () => {
+    const { Turn } = await import("/chat/turn.mjs");
     const widest = { speed: "118.72", first: "12.86 s", reading: "1,343", used: "512 / 512", reserved: "344 / 384",
       backend: "WASM SIMD, WebGPU refused: BackendUnavailable, ready in 12.63 s" };
     for (const [id, text] of Object.entries(widest)) document.getElementById(id).textContent = text;
-    const turn = document.createElement("li");
-    turn.className = "turn last";
-    turn.innerHTML = '<p class="ask">What is a GPU, in two sentences?</p><p class="ans"></p>';
-    turn.lastChild.textContent = "A processor with thousands of small cores that run one program on different data. ".repeat(6);
-    document.querySelector("#log").append(turn);
-    turn.append(document.querySelector("#figures"));
+    new Turn("My name is Ada. Remember it, and tell me what a graphics card does for a language model.").end("Hello Ada.");
+    const turn = new Turn("What is a GPU, in two sentences?");
+    turn.end("A processor with thousands of small cores that run one program on different data. ".repeat(6));
+    document.querySelector("#trouble").textContent = "The graphics card stopped answering. Send your message again to restart it.";
+    turn.item.append(document.querySelector("#figures"));
     document.querySelector("#figures").hidden = false;
   });
   for (const [width, height] of SIZES) {

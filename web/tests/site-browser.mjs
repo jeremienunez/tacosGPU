@@ -8,6 +8,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { everySize, layout } from "./site-layout.mjs";
+import { motion } from "./site-motion.mjs";
 
 const { chromium } = createRequire(new URL("../site/package.json", import.meta.url))("playwright-core");
 const site = resolve(process.argv[2] ?? "artifacts/site");
@@ -87,6 +88,10 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#model option").length === 5);
   assert.equal(await page.locator("#model").inputValue(), "1.7b");
   await page.selectOption("#model", "auto");
+  // One full arch, beside a native list that has a name and a reason.
+  assert.deepEqual(await page.locator("#sizes path").evaluateAll((rows) => rows.map((row) => row.getAttribute("class"))), ["far", "far", "far", "own"]);
+  assert.equal(await page.getByRole("combobox", { name: "Model" }).getAttribute("id"), "model");
+  passed("W27");
   console.log("menu", rows.map(([, , text]) => text).join(" | "), "| why:", await value("model-why"));
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
@@ -157,6 +162,16 @@ try {
   passed("W10");
   passed("W13");
 
+  // The words stay words. Under them, the last bytes in signs, hidden from a reader.
+  const woven = () => page.evaluate(async () => {
+    const { frieze, hem } = await import("/chat/weaves.mjs");
+    const signs = (html) => [...html.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d).join("|");
+    return [...document.querySelectorAll("#log .turn")].map((turn) => {
+      const [text, weave] = [turn.querySelector(".ans").textContent, turn.querySelector(".frieze")];
+      return [weave.getAttribute("aria-hidden"), signs(weave.innerHTML) === signs((turn.matches(".last") ? frieze : hem)(text, 64))];
+    });
+  });
+  assert.deepEqual(await woven(), [["true", true]]);
   const slots = async () => Number((await value("used")).split(" ")[0]);
   const before = await slots();
   await send("What is my name?");
@@ -164,13 +179,28 @@ try {
   console.log("second", JSON.stringify(await page.locator("#log .ans").nth(1).textContent()));
   assert.ok(await slots() > before, "the first exchange was read again");
   passed("W12");
+  assert.deepEqual(await woven(), [["true", true], ["true", true]]);
+  assert.equal(await page.locator("#log[aria-live=polite]").getAttribute("aria-busy"), "false");
+  passed("W25");
   await shot("3-conversation");
 
+  await page.fill("#message", "Hi");
+  assert.equal(await page.locator("#loom .one").getAttribute("d").then((d) => d.match(/M/g).length), 2 + 4, "H and i hold six set bits");
+  assert.equal(await page.getByRole("button", { name: "Ask" }).getAttribute("id"), "send");
+  assert.equal(await page.getByLabel("Your message").getAttribute("id"), "message");
   await send("Count from one to one hundred.");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "stop");
+  assert.equal(await page.locator("#log").getAttribute("aria-busy"), "true");
   await page.waitForFunction(() => document.querySelectorAll("#log .ans")[2]?.textContent, null, minutes(4));
-  await page.click("#stop");
+  // A key still held down repeats: it must not stop what it has just asked.
+  await page.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", repeat: true, bubbles: true, cancelable: true })) &&
+    document.activeElement.click());
+  assert.equal(await page.locator("#console").getAttribute("data-state"), "busy");
+  await page.keyboard.press("Enter");
   await state("ready");
   assert.match(await page.locator("#log .note").nth(2).textContent(), /Stopped/);
+  assert.equal(await page.evaluate(() => document.activeElement.id), "message");
+  passed("W26");
   await page.click("#new");
   assert.equal(await page.locator("#log li").count(), 0);
   await send("Say hello.");
@@ -184,6 +214,9 @@ try {
   assert.equal(await page.locator(".armed, .play").count(), 0);
   const moving = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   await moving.goto(address);
+  await moving.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
+  await motion(moving);
+  passed("W28");
   for (const claim of ["pack", "plan", "path", "speed"]) {
     const item = moving.locator(`[data-claim="${claim}"]`);
     await item.scrollIntoViewIfNeeded();

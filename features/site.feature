@@ -136,3 +136,41 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand la page se dessine
     Alors chaque police vient du dossier de la page, avec sa licence
     Et un chiffre qui change garde la même largeur
+
+  @planned @bdd_w25_woven_talk
+  Scénario: Lire un échange plié et tissé
+    Étant donné une question envoyée au modèle
+    Quand le moteur la lit
+    Alors la lumière passe sur les signes de cette question
+    Quand la réponse s'écrit
+    Alors elle reste du texte, avec ses 64 derniers octets tissés dessous
+    Et la question est un onglet du papier, qui sort du bord de la feuille
+    Quand je pose la question suivante
+    Alors l'échange précédent se replie sur un seul rang de signes
+    Et un lecteur d'écran entend la réponse entière, jamais les signes
+
+  @planned @bdd_w26_ask_and_stop
+  Scénario: Écrire, envoyer et arrêter au clavier
+    Étant donné le champ de message, son bouton et le menu, chacun avec son nom
+    Quand je tape
+    Alors les derniers octets du message s'écrivent en signes au-dessus du champ
+    Quand j'envoie avec Entrée
+    Alors l'arche Ask se retourne en Stop, et Stop reçoit le focus
+    Et une touche Entrée restée enfoncée n'arrête rien
+    Quand j'appuie de nouveau sur Entrée
+    Alors la réponse s'arrête et le focus revient au champ
+
+  @planned @bdd_w27_model_weights
+  Scénario: Voir le poids de chaque modèle à côté du menu
+    Étant donné quatre arches emboîtées, une par modèle
+    Quand un modèle est choisi, par Auto ou par moi
+    Alors la surface de chaque arche suit le poids réel de son fichier
+    Et seule l'arche du modèle choisi est pleine
+    Et le menu reste une liste native, au clavier comme au toucher
+
+  @planned @bdd_w28_motion
+  Scénario: Finir chaque mouvement à sa place
+    Étant donné un navigateur qui accepte les animations
+    Quand la console monte, que le chargeur ondule ou que Ask se retourne
+    Alors à mi-course rien ne défile sur le côté et le champ reste à l'écran
+    Et à la fin chaque élément est là où il serait sans animation
