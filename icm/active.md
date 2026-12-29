@@ -2,13 +2,13 @@
 
 run_id: s0-device-baseline
 
-- TG-002 · [S0 memory policy and reference](runs/s0-device-baseline/01-scope.md)
+- TG-002 · [S0 memory policy and reference](runs/s0-device-baseline/04-delivery.md)
   on `feature/tg-002-device-baseline` from `7137e70` after
   [#60](https://github.com/jeremienunez/tacosGPU/pull/60).
 
 - TG-012 · [Evidence and mobile roadmap](runs/s6-roadmap-update/04-delivery.md)
-  on `feature/tg-012-roadmap` from `423f39e` after
-  [#59](https://github.com/jeremienunez/tacosGPU/pull/59).
+  on `feature/tg-012-roadmap` at `832a5bc`, merged through
+  [#60](https://github.com/jeremienunez/tacosGPU/pull/60) at `7137e70`.
 
 - TG-003 · [Community guidelines](runs/s0-community/04-delivery.md)
   on `feature/tg-003-community` at `4e38bd3`, merged through
@@ -189,4 +189,4 @@ run_id: s0-device-baseline
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: verify the short OnePlus control across all four execution paths.
+Next action: record RAM, OS, browser and adapter limits on the next available modest device.
