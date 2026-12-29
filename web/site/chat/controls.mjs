@@ -1,5 +1,6 @@
 // The buttons, the keys and the field of the console, each tied to one act of
 // the chat.
+import { copy } from "../copy.mjs";
 import { forget } from "./model.mjs";
 import { loom, warp } from "./weaves.mjs";
 
@@ -15,14 +16,14 @@ export function fill(text = get("message").value) {
 // before the model: it starts the download.
 export function gates(name) {
   const open = ["empty", "ready"].includes(name);
-  const typing = get("composer").contains(document.activeElement);
+  const held = [get("composer"), get("log")].some((node) => node.contains(document.activeElement));
   for (const id of ["send", "message", "model", "pick", "forget"]) get(id).disabled = !open;
   get("new").disabled = name !== "ready";
   get("get").disabled = name !== "empty";
   // A screen reader gets the answer once it is whole.
   get("log").setAttribute("aria-busy", String(name === "busy"));
-  // The field closes while the engine works: the keyboard goes on from Stop.
-  if (typing && !open) get("stop").focus({ preventScroll: true });
+  // What was in use closes while the engine works: the keyboard goes on from Stop.
+  if (held && !open) get("stop").focus({ preventScroll: true });
 }
 
 export function bind(chat) {
@@ -56,6 +57,12 @@ export function bind(chat) {
   get("message").oninput = () => fill();
   get("ideas").onclick = ({ target }) => {
     if (target.tagName === "BUTTON") chat.send(target.textContent);
+  };
+  get("log").onclick = async ({ target }) => {
+    const turn = target.closest(".turn");
+    if (target.dataset.act === "copy") get("status").textContent = await copy(target, turn.querySelector(".ans"));
+    // The same question, in a new exchange. What is in the field stays there.
+    if (target.dataset.act === "again") chat.send(turn.querySelector(".ask").textContent, get("message").value);
   };
   fill();
 }

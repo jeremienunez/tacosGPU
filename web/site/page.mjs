@@ -6,6 +6,7 @@
 // - chat/: the console, the model file, the conversation and its figures.
 // - pictures/: everything drawn in signs.
 // - machine.mjs: what the device offers and the path to ask the engine for.
+// - copy.mjs: a text to the clipboard, or selected.
 // - models.mjs: the models of the menu, and the one that Auto picks.
 // - build.mjs: puts the page, the engine, the fonts and words.mjs, the text of
 //   the README, in one folder.
@@ -16,6 +17,7 @@ import { Figures } from "./chat/figures.mjs";
 import { Loader } from "./chat/loader.mjs";
 import { Rings } from "./chat/rings.mjs";
 import { Picker } from "./chat/picker.mjs";
+import { copy } from "./copy.mjs";
 import { choose, inspect, names } from "./machine.mjs";
 import { fit, models, size } from "./models.mjs";
 import { mount } from "./pictures/claims.mjs";
@@ -24,7 +26,6 @@ import { Wall } from "./pictures/wall.mjs";
 import { words } from "./words.mjs";
 
 const get = (id) => document.getElementById(id);
-const COPIED = 1600;
 
 function item(name, words) {
   const node = document.createElement(name);
@@ -60,15 +61,6 @@ const wall = new Wall(get("wall"), get("halo"), document.querySelector(".mark pa
 const rings = new Rings(get("rings"), get("arch"), get("console"));
 const loader = new Loader(get("loader"), get("console"));
 const chat = new Chat(new Figures({ rings, loader, wall }));
-get("copy").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(get("commands").textContent);
-    get("copy").textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren(get("commands"));
-    get("copy").textContent = "Selected";
-  }
-  setTimeout(() => (get("copy").textContent = "Copy"), COPIED);
-};
+get("copy").onclick = () => copy(get("copy"), get("commands"));
 mount(document.querySelectorAll("[data-claim]"));
 await Promise.all([machine(chat), chat.look()]);

@@ -117,15 +117,16 @@ export class Chat {
     }
   }
 
-  async send(text) {
+  // `draft` is what stays in the field.
+  async send(text, draft = "") {
     if (!text) return;
     const state = () => get("console").dataset.state;
     if (!["empty", "ready"].includes(state())) return;
-    fill("");
+    fill(draft);
     get("console").dataset.talked = "yes";
     const turn = new Turn(text);
     if (state() === "empty") await this.fetch();
-    if (state() !== "ready") return this.giveBack(turn, text);
+    if (state() !== "ready") return this.giveBack(turn, draft || text);
     this.trouble();
     this.view.attach(turn.item);
     turn.read();
@@ -158,7 +159,7 @@ export class Chat {
       if (error.code === "Cancelled") turn.end(written, ["Stopped, left out of the context"]);
       else {
         this.view.clear();
-        this.giveBack(turn, text);
+        this.giveBack(turn, draft || text);
         [run.offsets, written] = [[], ""];
         this.trouble(say(error));
       }

@@ -26,6 +26,8 @@
 .frieze svg { max-width: calc(var(--columns) * var(--space-3)); }
 .frieze :is(.one, .zero) { stroke-width: 4.2; }
 .past .frieze path { stroke: var(--sign-idle); stroke-width: 3; }
+.acts { display: flex; gap: var(--space-6); margin-top: var(--space-3); }
+.past .acts { display: none; }
 .read { animation: read var(--motion-read) calc(var(--i) * var(--motion-read) / 64) infinite; }
 
 /* The band runs from edge to edge of the sheet, and stays in view. */

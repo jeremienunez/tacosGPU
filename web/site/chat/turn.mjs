@@ -1,5 +1,6 @@
 // One exchange on screen: the question, the answer, the same answer in signs,
-// and a line when something kept it out of the conversation.
+// a line when something kept it out of the conversation, and what can be done
+// with it.
 import { columns, frieze, hem, reading } from "./weaves.mjs";
 
 function item(name, className, text = "") {
@@ -18,6 +19,13 @@ function lead(turn, leads) {
   signs.innerHTML = text ? (leads ? frieze : hem)(text, columns(signs)) : "";
 }
 
+function button(act, name) {
+  const node = item("button", "tool", name);
+  node.type = "button";
+  node.dataset.act = act;
+  return node;
+}
+
 export class Turn {
   constructor(question) {
     const log = document.getElementById("log");
@@ -31,8 +39,12 @@ export class Turn {
     // Pictures of the words above them: a screen reader skips them.
     this.signs = item("div", "frieze");
     this.signs.setAttribute("aria-hidden", "true");
-    this.words.hidden = this.note.hidden = true;
-    this.item.append(item("p", "ask", question), this.words, this.signs, this.note);
+    // For the last answer alone: box.css hides them once an exchange is over.
+    this.acts = item("p", "acts");
+    this.acts.setAttribute("aria-live", "off");
+    this.acts.append(button("copy", "Copy"), button("again", "Try again"));
+    this.words.hidden = this.note.hidden = this.acts.hidden = true;
+    this.item.append(item("p", "ask", question), this.words, this.signs, this.note, this.acts);
     log.append(this.item);
     this.across = columns(this.signs);
   }
@@ -57,6 +69,9 @@ export class Turn {
     this.signs.innerHTML = text ? frieze(text, this.across) : "";
     this.note.textContent = notes.filter(Boolean).join(", ");
     this.note.hidden = !this.note.textContent;
+    // An answer stopped before its first word has nothing to copy.
+    this.acts.hidden = false;
+    this.acts.firstChild.hidden = !text;
   }
 
   // Take the exchange away. The one before leads again.
