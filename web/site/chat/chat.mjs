@@ -6,6 +6,7 @@
 // - engine.mjs: the engine of web/index.mjs, opened again after a stop.
 // - dialogue.mjs: the turns that fit the context, and the figures of an answer.
 // - figures.mjs: these figures on screen. rings.mjs: three of them as gauges.
+// - loader.mjs: the model on its way, sign by sign.
 // - turn.mjs: one exchange on screen. follow.mjs: keeps its last line in view.
 // - troubles.mjs: failures in words.
 import { Dialogue, LIMIT } from "./dialogue.mjs";
@@ -80,20 +81,21 @@ export class Chat {
     const stop = (this.stop = new AbortController());
     this.trouble();
     this.state("loading", "Downloading");
+    this.view.progress(0, 0, this.model);
     let shown = 0;
     try {
-      const file = (await saved()) ?? await download((size) => {
+      const file = (await saved()) ?? await download((size, piece) => {
         const mib = Math.floor(size / MIB);
         if (mib === shown) return;
         shown = mib;
-        this.view.progress(size / SIZE, mib, this.model);
+        this.view.progress(size / SIZE, mib, this.model, piece);
         get("status").textContent = `Hugging Face, prism-ml: ${mib} of ${weight(this.model.bytes)}`;
       }, stop.signal);
       await this.look();
       await this.open(file);
     } catch {
       this.state("empty");
-      this.view.show({ offsets: [] });
+      this.view.rest();
       if (!stop.signal.aborted) this.trouble(troubles.Unavailable);
     }
   }
@@ -103,16 +105,19 @@ export class Chat {
     this.engine?.close();
     this.trouble();
     this.state("opening", "Checking the SHA-256 and starting the engine");
+    this.view.check(file);
     const engine = (this.engine = new Engine(file, this.path));
     try {
       await engine.open();
       this.view.engine(engine);
       this.view.show({ offsets: [] });
+      this.view.load("done");
       this.state("ready");
       get("message").focus({ preventScroll: true });
     } catch (error) {
       this.engine = null;
       this.state("empty");
+      this.view.rest();
       this.trouble(say(error));
     }
   }

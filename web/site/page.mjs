@@ -13,6 +13,7 @@
 // The page is a caller of the public API, web/index.mjs, and of nothing under it.
 import { Chat } from "./chat/chat.mjs";
 import { Figures } from "./chat/figures.mjs";
+import { Loader } from "./chat/loader.mjs";
 import { Rings } from "./chat/rings.mjs";
 import { Picker } from "./chat/picker.mjs";
 import { choose, inspect, names } from "./machine.mjs";
@@ -55,8 +56,10 @@ async function machine(chat) {
   new Picker((model) => chat.use(model)).look(found);
 }
 
-new Wall(get("wall"), get("halo"), document.querySelector(".mark path"), bytes(words));
-const chat = new Chat(new Figures(new Rings(get("rings"), get("arch"), get("console"))));
+const wall = new Wall(get("wall"), get("halo"), document.querySelector(".mark path"), bytes(words));
+const rings = new Rings(get("rings"), get("arch"), get("console"));
+const loader = new Loader(get("loader"), get("console"));
+const chat = new Chat(new Figures({ rings, loader, wall }));
 get("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(get("commands").textContent);

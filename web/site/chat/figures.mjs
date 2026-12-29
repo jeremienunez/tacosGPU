@@ -45,8 +45,8 @@ export function ribbon(text) {
 }
 
 export class Figures {
-  constructor(rings) {
-    Object.assign(this, { rings, held: null, room: null });
+  constructor({ rings, loader, wall }) {
+    Object.assign(this, { rings, loader, wall, shown: "", held: null, room: null });
     this.clear();
   }
 
@@ -67,13 +67,36 @@ export class Figures {
   clear() {
     get("console").append(get("figures"));
     get("figures").hidden = true;
+    this.rest();
+  }
+
+  // No model on its way: the dome goes back to the speed.
+  rest() {
+    this.load("idle");
     this.show({ offsets: [] });
   }
 
-  progress(share, mib, model) {
+  // The loader and the mark on the wall show the same share.
+  load(state, share = 1, piece = undefined) {
+    if (`${state} ${share}` === this.shown) return;
+    this.shown = `${state} ${share}`;
+    this.loader.set(state, state === "idle" ? 0 : share, piece);
+    this.wall.light(share);
+  }
+
+  progress(share, mib, model, piece) {
+    this.load("load", share, piece);
     get("speed").textContent = count(mib);
     get("unit").textContent = `of ${size(model.bytes)}`;
-    this.rings.set([share, 0, 0]);
+    this.rings.set([0, 0, 0]);
+  }
+
+  // The engine reads the whole file for its hash and says nothing of how far it is.
+  check(file) {
+    this.load("check");
+    get("speed").textContent = size(file.size);
+    get("unit").textContent = "on this device";
+    this.rings.set([0, 0, 0]);
   }
 
   show(run, text = "") {
@@ -86,6 +109,7 @@ export class Figures {
     get("first").textContent = time(first);
     get("reading").textContent = rate(reading, 0);
     get("ribbon").innerHTML = ribbon(text);
+    if (written || run.done) this.load("idle");
     this.rings.set([(this.held ?? 0) / SCALE, used / CONTEXT, this.room?.share ?? null]);
   }
 

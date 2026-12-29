@@ -23,5 +23,13 @@
   --turn-pen: var(--accent);
 }
 .meter { --meter-value: var(--text); --meter-label: var(--text-soft); }
+.loader {
+  --loader-one: var(--sign-one);
+  --loader-zero: var(--sign-zero);
+  --loader-idle: var(--sign-idle);
+  --loader-turn: calc(var(--duration-4) * 1.6);
+  --loader-beat: calc(var(--duration-1) * .6);
+  --loader-fold: calc(var(--duration-4) * .7);
+}
 .error { --notice-surface: var(--error-surface); --notice-text: var(--error-text); }
 .code { --code-surface: var(--surface-raised); --code-text: var(--text); }

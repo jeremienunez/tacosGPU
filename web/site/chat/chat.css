@@ -46,7 +46,7 @@
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: var(--dome);
   margin-bottom: var(--space-8); color: var(--meter-label); text-align: center;
 }
-.dome b { color: var(--meter-value); font: var(--type-figure); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
+.dome b { color: var(--meter-value); white-space: nowrap; font: var(--type-figure); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
 :is(.dome, .marg dt) i {
   display: inline-block; width: var(--space-4); height: var(--space-2); margin-right: var(--space-2);
   border-radius: var(--round) var(--round) 0 0;
@@ -58,7 +58,31 @@
 .hello { max-width: 9em; margin: 0 auto var(--space-block); text-align: center; }
 [data-talked=yes] .hello { display: none; }
 [data-talked=""] .dome { height: var(--space-24); margin: 0; }
-[data-talked=""]:not([data-state=loading]) .dome > * { display: none; }
+[data-talked=""]:not([data-load=load], [data-load=check]) .dome > * { display: none; }
+
+/* The loader takes the dome, on the centre of the arch: signs that light with the
+   file, a wave while the engine reads it, the mark until the first token. */
+.loader { display: none; width: calc(var(--space-40) * 1.9); margin-bottom: var(--space-4); }
+.loader svg { width: 100%; overflow: visible; }
+:is([data-load=load], [data-load=check]) .hello { display: none; }
+:is([data-load=load], [data-load=check]) .dome { height: auto; margin-bottom: var(--space-6); padding-top: var(--space-10); }
+:is([data-load=load], [data-load=check], [data-load=done][data-talked=yes]) > .dome > .loader { display: block; }
+[data-load=done] .dome > .loader { width: calc(var(--dome) * 1.8); margin: 0; }
+[data-load=done] .loader ~ * { display: none; }
+.sign, .band { fill: none; }
+.sign {
+  stroke: var(--loader-idle); stroke-width: 1.4; transform: scale(.62);
+  transition: transform var(--motion-sign), stroke var(--duration-2), opacity var(--duration-3);
+}
+.sign.on { --way: 1; stroke: var(--loader-one); stroke-width: 3.4; transform: scale(1, var(--way)); }
+.sign.on.down { --way: -1; stroke: var(--loader-zero); }
+[data-load=check] .sign { animation: wave var(--loader-turn) calc(var(--ring) * var(--loader-beat)) var(--ease-out) infinite; }
+.band {
+  stroke: var(--loader-one); stroke-width: 25; stroke-dasharray: 0 100; opacity: 0;
+  transition: stroke-dasharray var(--loader-fold) calc(var(--ring) * var(--loader-beat)) var(--ease-out);
+}
+[data-load=done] .sign { opacity: 0; }
+[data-load=done] .band { stroke-dasharray: 100 0; opacity: 1; }
 .turn { position: relative; padding-bottom: var(--space-turn); }
 .ask { margin-bottom: var(--space-stack); }
 .past { padding-bottom: var(--space-8); }
@@ -114,6 +138,10 @@
 .tool:hover { color: var(--text); }
 .tool:disabled { display: none; }
 .error { margin-bottom: var(--space-4); }
+@keyframes wave {
+  0%, 45%, 100% { transform: scale(1, var(--way)); }
+  20% { transform: scale(1.12, calc(var(--way) * -1)); }
+}
 @keyframes over {
   from { transform: scaleY(-1); }
 }
@@ -124,6 +152,8 @@
   .arch { margin-inline: 0; }
   .halo { left: 50%; top: 0; transform: translateX(-49.4%); }
   .talk { padding-bottom: var(--space-3); }
+  .loader { width: calc(var(--space-40) * 1.5); }
+  :is([data-load=load], [data-load=check]) .dome { padding-top: var(--space-6); }
   .dome { margin-bottom: var(--space-5); }
   .hello { margin-bottom: var(--space-6); }
   .marg {
