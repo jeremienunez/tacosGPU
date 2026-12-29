@@ -86,7 +86,7 @@ async function load({ file, backend, gpuBudgetBytes, precision, fallback }) {
   self.postMessage(ready);
 }
 
-async function generate({ input, limit }) {
+async function generate({ input, limit, chat }) {
   if (!(input instanceof Uint8Array) || input.length === 0 || input.length > 65536 ||
       !Number.isInteger(limit) || limit < 1 || limit > 128) return fail("InvalidPrompt");
   if (!device) {
@@ -96,8 +96,8 @@ async function generate({ input, limit }) {
   }
   tail = "";
   const { status, gpu } = device
-    ? await device.generate(input, limit)
-    : { status: wasm.generate(input.length, limit) };
+    ? await device.generate(input, limit, chat)
+    : { status: (chat ? wasm.chat : wasm.generate)(input.length, limit) };
   if (status > 1) return fail(errors[status] ?? "GenerationFailed");
   self.postMessage({ type: "done", stop: status === 0 ? "limit" : "eos", tail, gpu });
 }

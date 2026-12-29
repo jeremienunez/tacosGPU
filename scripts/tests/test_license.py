@@ -23,12 +23,14 @@ class LicenseTest(unittest.TestCase):
                 for name in ("LICENSE", "THIRD_PARTY_NOTICES"):
                     self.assertEqual((crate / name).read_bytes(), (ROOT / name).read_bytes())
 
-    def test_web_package(self):
-        web = ROOT / "web" / "standalone"
-        manifest = json.loads((web / "package.json").read_text(encoding="utf-8"))
-        lock = json.loads((web / "package-lock.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest.get("license"), "MIT")
-        self.assertEqual(lock["packages"][""].get("license"), "MIT")
+    def test_web_packages(self):
+        for name in ("standalone", "site"):
+            with self.subTest(package=name):
+                web = ROOT / "web" / name
+                manifest = json.loads((web / "package.json").read_text(encoding="utf-8"))
+                lock = json.loads((web / "package-lock.json").read_text(encoding="utf-8"))
+                self.assertEqual(manifest.get("license"), "MIT")
+                self.assertEqual(lock["packages"][""].get("license"), "MIT")
 
     def test_notices(self):
         license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")

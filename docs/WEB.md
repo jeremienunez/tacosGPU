@@ -57,6 +57,30 @@ at the browser executable, then run `node web/tests/standalone-browser.mjs`.
 The [desktop record](../icm/runs/s5-standalone-html/03-validation.md) covers
 the optional hardware settings and tested configurations.
 
+## Home page
+
+[web/site](../web/site) is the project's home page. A visitor gets the model,
+talks to it and reads the speed, the first token, the context and the memory
+of each answer. [machine.mjs](../web/site/machine.mjs) looks at the device
+and picks WebGPU, WASM SIMD or scalar WASM. The worker still falls back by
+itself if the graphics card refuses. Only Bonsai 1.7B runs. The page lists
+the larger models of the [scaling study](../research/scaling/README.md) as
+not in this build.
+
+```sh
+scripts/build_web.sh
+npm ci --prefix web/site --ignore-scripts --no-audit --no-fund
+npm run build --prefix web/site
+npm test --prefix web/site
+```
+
+Serve `artifacts/site` over HTTPS or from localhost. Nothing deploys it yet.
+The file comes from its Hugging Face address after a click, or from the
+disk. The browser keeps a download in its Cache storage until the visitor
+removes it. The page sends nothing that the visitor writes.
+The [Home page workflow](../.github/workflows/site.yml) uses the built page
+in Chrome with the real model and keeps pictures of it.
+
 ## Build and use
 
 With the `wasm32-unknown-unknown` Rust target installed, run from
@@ -96,6 +120,21 @@ async function answer(file, prompt, output, signal) {
   }
 }
 ```
+
+To hold a conversation, pass its messages instead of a text. The worker
+lays them out with the [chat template](TEXT.md) of the model file. Markers
+typed in a message stay ordinary text.
+
+```js
+await model.generate([
+  { role: "system", text: "You answer in one word." },
+  { role: "user", text: "What colour is the sky on a clear day?" },
+]);
+```
+
+The last message must not come from the assistant. The engine keeps no
+state between calls, so send the earlier turns again each time. They share
+the 512 slots with the answer, and `InvalidPrompt` says that they don't fit.
 
 The [declarations](../web/index.d.mts) describe the public API.
 Use `backend: "scalar"` for a controlled fallback. In automatic
