@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s4-home-page
+run_id: s4-home-page-review
+
+- TG-010 · [Home page correction](runs/s4-home-page-review/04-delivery.md)
+  on `correction/tg-010-home-page/pr-63` from `7d03fe1`, for
+  [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
 
 - TG-010 · [Home page with the engine](runs/s4-home-page/04-delivery.md)
   on `feature/tg-010-home-page` from `b409348`, with

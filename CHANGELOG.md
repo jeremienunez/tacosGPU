@@ -8,10 +8,22 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-010 · Home page correction for PR #63
+
+- Owner request on [#63](https://github.com/jeremienunez/tacosGPU/pull/63) at
+  `7d03fe1`: follow the project's structure, scenarios and records closely.
+- The page has [scenarios W10 to W17](features/site.feature) and its web tests
+  use their identifiers. They stay planned in the registry, which maps Rust
+  tests. The message records moved from W07, already taken, to W09.
+- The [page](web/site/page.mjs) is grouped by subject and calls only the public
+  API. The [first run](icm/runs/s4-home-page/03-validation.md#earlier-runs)
+  links each failed workflow. [Checks](icm/runs/s4-home-page-review/03-validation.md)
+  and [next step](icm/runs/s4-home-page-review/04-delivery.md).
+
 ## 2026-12-29 — TG-010 · Home page with the engine in it
 
 - The [browser API](docs/WEB.md#build-and-use) answers a conversation through
-  the chat template, on CPU and WebGPU. [W07](features/worker.feature) covers
+  the chat template, on CPU and WebGPU. [W09](features/worker.feature) covers
   the message records.
 - The [home page](docs/WEB.md#home-page) runs the engine: a chat, its live
   figures and the path picked for the device. The
