@@ -13,7 +13,9 @@ Workspace version: `0.1.0` (development; no release asserted).
 - The owner chose to offer Try again after a stop only, since a finished answer
   came back word for word. Copy stays under every last answer.
   [W29](features/site.feature) was rewritten first.
-- [Record](icm/runs/s4-home-page-again/02-implementation.md). Nothing is deployed.
+- [Checks](icm/runs/s4-home-page-again/03-validation.md) in Chrome with the real
+  model: stopped at its first word, a question got its whole answer when asked
+  again. Nothing is deployed.
 
 ## 2026-12-29 — TG-010 · Copy and Try again
 
