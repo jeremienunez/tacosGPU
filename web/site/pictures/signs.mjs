@@ -1,6 +1,12 @@
 // Everything drawn on the site is text: eight signs per byte, least significant
 // bit first, as in a Q1_0 block. An arch up is a set bit, an arch down a cleared one.
+//
+// - signs.mjs: the arch, the colours and the FOLD mark, for the other files.
+// - walls.mjs: walls of text.
+// - diagrams.mjs: pictures where each arch counts for something.
+// - block.mjs: one block of 128 signs that turns with a text.
 export const colours = { ivory: "#FCF4EC", ink: "#201E1B", sapin: "#17604F", copper: "#AB390B", ember: "#E0703F" };
+export const narrow = (width) => width < 700;
 const short = (n) => +n.toFixed(1);
 
 export function arch(x, y, size, up) {

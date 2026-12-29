@@ -1,9 +1,17 @@
 // The page around the chat: pictures, the machine, the small demonstrations.
-import { mount } from "./block.mjs";
-import { Chat } from "./chat.mjs";
-import { Figures } from "./kpi.mjs";
+//
+// - chat/: the console, the model file, the conversation and its figures.
+// - pictures/: everything drawn in signs.
+// - machine.mjs: what the device offers and the path to ask the engine for.
+// - build.mjs: puts the page, the engine and the fonts in one folder.
+//
+// The page is a caller of the public API, web/index.mjs, and of nothing under it.
+import { mount } from "./pictures/block.mjs";
+import { Chat } from "./chat/chat.mjs";
+import { Figures } from "./chat/figures.mjs";
 import { choose, inspect, models, names, verdict } from "./machine.mjs";
-import { banner, edge, loop, memory, wall } from "./pictures.mjs";
+import { loop, memory } from "./pictures/diagrams.mjs";
+import { banner, edge, wall } from "./pictures/walls.mjs";
 
 const get = (id) => document.getElementById(id);
 const text = new TextEncoder().encode(get("lead").textContent.replace(/\s+/g, " ").trim() + " ");

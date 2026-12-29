@@ -1,6 +1,6 @@
-// What this browser and this device offer, and the path that the engine takes
-// on them. The checks are those of web/gpu/generation.mjs and web/worker.mjs.
-// The worker has the last word: it reports the backend that it really opened.
+// What this browser and this device offer, and the path to ask the engine for.
+// The engine has the last word: it checks its own limits, falls back by itself
+// and reports the path that it opened.
 export const names = {
   webgpu: "WebGPU",
   simd: "WebAssembly SIMD",
@@ -14,11 +14,6 @@ export const models = [
   { name: "Bonsai 2 4B", mib: 905.6, plan: 1165.1, binding: 158_924_800, runs: false },
   { name: "Bonsai 2 9B", mib: 1905, plan: 2376.7, binding: 254_279_680, runs: false },
   { name: "Bonsai 2.5 27B", mib: 5716.2, plan: 7120.5, binding: 317_849_600, runs: false },
-];
-
-// A function returning v128, as in web/worker.mjs.
-const vector = [
-  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 8, 1, 6, 0, 65, 0, 253, 15, 11,
 ];
 
 async function graphics(gpu) {
@@ -37,11 +32,21 @@ async function graphics(gpu) {
   }
 }
 
-export async function inspect(browser = navigator, wasm = WebAssembly) {
+// The vector module of the engine itself, rather than a probe of our own.
+async function vectorModule() {
+  try {
+    const answer = await fetch(new URL("./engine/simd.wasm", import.meta.url), { credentials: "omit" });
+    return await answer.arrayBuffer();
+  } catch {
+    return new ArrayBuffer(0);
+  }
+}
+
+export async function inspect(browser = navigator, wasm = WebAssembly, module = vectorModule) {
   return {
     gpu: await graphics(browser.gpu),
     suspends: Boolean(wasm.Suspending && wasm.promising),
-    simd: wasm.validate(Uint8Array.from(vector)),
+    simd: wasm.validate(await module()),
     threads: browser.hardwareConcurrency ?? null,
   };
 }

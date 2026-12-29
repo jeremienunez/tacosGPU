@@ -1,6 +1,6 @@
 // A conversation in a window of 512 tokens. The engine reads the whole of it
 // for each answer. When it no longer fits, the oldest exchange goes first.
-import { decodeRate } from "./measurements.mjs";
+import { decodeRate } from "../measurements.mjs";
 
 export const CONTEXT = 512;
 export const LIMIT = 128;

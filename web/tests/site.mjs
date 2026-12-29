@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
@@ -12,7 +12,7 @@ const load = (name) => import(pathToFileURL(`${site}/${name}`));
 const bytes = (text) => new TextEncoder().encode(text);
 const refused = Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });
 
-test("every file the page names is in the folder, and nothing else is fetched to draw it", async () => {
+test("W17 · every file the page names is in the folder, and nothing else is fetched to draw it", async () => {
   const html = await readFile(`${site}/index.html`, "utf8");
   const named = [...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(([, name]) => name);
   for (const name of named.filter((n) => !n.startsWith("https://")))
@@ -20,10 +20,16 @@ test("every file the page names is in the folder, and nothing else is fetched to
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
   assert.equal(new Set(ids).size, ids.length);
   for (const [, id] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(id), id);
-  for (const name of (await readdir(site)).filter((n) => n.endsWith(".mjs"))) {
+  const modules = (await readdir(site, { recursive: true })).filter((n) => n.endsWith(".mjs") && !n.startsWith("engine"));
+  assert.ok(modules.length > 10);
+  for (const name of modules) {
     const code = await readFile(`${site}/${name}`, "utf8");
     for (const [, id] of code.matchAll(/get\("([^"]+)"\)(?!\.)?/g)) assert.ok(ids.includes(id), `${name}: ${id}`);
-    for (const [, from] of code.matchAll(/from "\.\/([^"]+)"/g)) assert.ok(existsSync(`${site}/${from}`), from);
+    for (const [, from] of code.matchAll(/from "(\.[^"]+)"/g)) {
+      assert.ok(existsSync(resolve(dirname(`${site}/${name}`), from)), `${name}: ${from}`);
+      // The page calls the public API and nothing under it.
+      if (from.includes("engine/")) assert.equal(from, "../engine/index.mjs", name);
+    }
   }
   for (const [, url] of (await readFile(`${site}/fonts.css`, "utf8")).matchAll(/url\("([^"]+)"\)/g))
     assert.ok(existsSync(`${site}/${url}`), url);
@@ -33,7 +39,7 @@ test("every file the page names is in the folder, and nothing else is fetched to
 });
 
 test("the signs of a wall read back as its text", async () => {
-  const { wall } = await load("pictures.mjs");
+  const { wall } = await load("pictures/walls.mjs");
   const text = "Local inference. Within your means. ";
   const [, first] = wall(1280, 400, bytes(text)).match(/data-block="0">.*?<path d="([^"]+)"/);
   const signs = [...first.matchAll(/a[\d.]+ [\d.]+ 0 0 ([01])/g)].map(([, up]) => Number(up));
@@ -44,14 +50,14 @@ test("the signs of a wall read back as its text", async () => {
 });
 
 test("a block never holds half a character", async () => {
-  const { pack } = await load("block.mjs");
+  const { pack } = await load("pictures/block.mjs");
   assert.deepEqual(pack("é").bytes.slice(0, 3), [0xc3, 0xa9, 32]);
   assert.equal(pack("a".repeat(15) + "é").bytes[15], 32);
   assert.equal(pack("🌮🌮🌮🌮🌮").bytes.length, 16);
 });
 
-test("a conversation keeps its turns and drops the oldest exchange when it is full", async () => {
-  const { Dialogue, LIMIT } = await load("dialogue.mjs");
+test("W12 · a conversation keeps its turns and drops the oldest exchange when it is full", async () => {
+  const { Dialogue, LIMIT } = await load("chat/dialogue.mjs");
   const asked = [];
   const engine = {
     room: 3,
@@ -73,19 +79,19 @@ test("a conversation keeps its turns and drops the oldest exchange when it is fu
   assert.deepEqual(talk.turns, before);
 });
 
-test("figures come from the times of the tokens", async () => {
-  const { figures } = await load("dialogue.mjs");
+test("W13 · figures come from the times of the tokens", async () => {
+  const { figures } = await load("chat/dialogue.mjs");
   assert.deepEqual(figures({ input: 20, read: 100, offsets: [600, 700, 800] }),
     { first: 600, speed: 10, reading: 40, used: 23 });
   assert.deepEqual(figures({ offsets: [] }), { first: null, speed: null, reading: null, used: 0 });
-  const { count, curve, time } = await load("kpi.mjs");
+  const { count, curve, time } = await load("chat/figures.mjs");
   assert.deepEqual([count(null), count(3.456, 2), time(420), time(2500)], ["–", "3.46", "420 ms", "2.50 s"]);
   // Tokens handed over together share one point.
   assert.deepEqual(curve([0, 100, 100, 200]).map(([n]) => n), [3, 4]);
 });
 
-test("the engine opens on the picked path and again after a stop", async () => {
-  const { Engine, GPU_BUDGET } = await load("engine.mjs");
+test("W14 · the engine opens on the picked path and again after a stop", async () => {
+  const { Engine, GPU_BUDGET } = await load("chat/engine.mjs");
   const opened = [];
   let stop = true;
   const start = async (_file, options) => {
@@ -110,7 +116,7 @@ test("the engine opens on the picked path and again after a stop", async () => {
   assert.equal(engine.memory(), 360846312);
 });
 
-test("the device decides the path, and large models are never promised", async () => {
+test("W10 · the device decides the path, and large models are never promised", async () => {
   const { choose, inspect, models, verdict } = await load("machine.mjs");
   const adapter = (software) => ({
     info: { vendor: "acme", architecture: "one", isFallbackAdapter: software },
@@ -118,21 +124,24 @@ test("the device decides the path, and large models are never promised", async (
   });
   const browser = (found) => ({ gpu: { requestAdapter: async () => found }, hardwareConcurrency: 8 });
   const wasm = { Suspending: class {}, promising() {}, validate: (code) => WebAssembly.validate(code) };
-  const path = async (...given) => choose(await inspect(...given)).path;
+  // The vector module that the engine loads decides, not a probe of the page.
+  const vector = () => readFile(`${site}/engine/simd.wasm`);
+  const path = async (from, to, module = vector) => choose(await inspect(from, to, module)).path;
   assert.equal(await path(browser(adapter(false)), wasm), "webgpu");
   assert.equal(await path(browser(adapter(true)), wasm), "simd");
   assert.equal(await path(browser(null), wasm), "simd");
   assert.equal(await path({}, wasm), "simd");
   assert.equal(await path(browser(adapter(false)), { ...wasm, promising: undefined }), "simd");
   assert.equal(await path({}, { validate: () => false }), "scalar");
-  const found = await inspect(browser(adapter(false)), wasm);
+  assert.equal(await path({}, wasm, async () => new ArrayBuffer(0)), "scalar");
+  const found = await inspect(browser(adapter(false)), wasm, vector);
   assert.equal(found.gpu.name, "acme one");
   assert.deepEqual(models.filter((model) => verdict(model, found) === "Runs now").map((m) => m.name), ["Bonsai 1.7B"]);
   for (const model of models.slice(1)) assert.match(verdict(model, found), /^Not in this build/);
 });
 
-test("a download is refused unless it has the exact size, and a kept file needs no network", async (t) => {
-  const { SIZE, download, kept, saved } = await load("model.mjs");
+test("W15 · a download is refused unless it has the exact size, and a kept file needs no network", async (t) => {
+  const { SIZE, download, kept, saved } = await load("chat/model.mjs");
   const seen = [];
   t.mock.method(globalThis, "fetch", async (address, options) => {
     assert.match(address, /^https:\/\/huggingface\.co\/prism-ml\//);
@@ -150,8 +159,8 @@ test("a download is refused unless it has the exact size, and a kept file needs 
   assert.equal(await saved(), null);
 });
 
-test("the page downloads the file that the project pins", async () => {
-  const { ADDRESS, SIZE } = await load("model.mjs");
+test("W11 · the page downloads the file that the project pins", async () => {
+  const { ADDRESS, SIZE } = await load("chat/model.mjs");
   const script = await readFile(new URL("../../scripts/fetch_pinned_model.sh", import.meta.url), "utf8");
   const revision = script.match(/weights_revision=(\w+)/)[1];
   assert.equal(ADDRESS, `https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/resolve/${revision}/Bonsai-1.7B-Q1_0.gguf`);

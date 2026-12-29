@@ -1,8 +1,8 @@
 // The figures beside the chat, updated while the answer is written.
 import { figures } from "./dialogue.mjs";
-import { names } from "./machine.mjs";
-import { context } from "./pictures.mjs";
-import { colours } from "./signs.mjs";
+import { names } from "../machine.mjs";
+import { context } from "../pictures/diagrams.mjs";
+import { colours } from "../pictures/signs.mjs";
 
 const get = (id) => document.getElementById(id);
 const DASH = "–";
@@ -11,6 +11,13 @@ export const count = (value, digits = 0) =>
     : value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const time = (ms) =>
   ms === null ? DASH : ms < 1000 ? `${count(ms)} ms` : `${count(ms / 1000, 2)} s`;
+
+// The line under an answer.
+export function summary(run, extra) {
+  const { first, speed } = figures(run);
+  return [`${run.offsets.length} tokens`, speed && `${count(speed, 1)} tok/s`,
+    first !== null && `first in ${time(first)}`, ...extra].filter(Boolean).join(" · ");
+}
 
 // Speed after each new token. A graphics card hands tokens over in groups, so
 // tokens that arrived together share one point.

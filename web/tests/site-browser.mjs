@@ -1,5 +1,6 @@
 // The home page in Chrome with the real model, as a visitor uses it: download,
 // talk, stop, start again. Writes pictures of the page to the given folder.
+// Prints each scenario of features/site.feature once its steps have passed.
 // Usage: CHROME=/path/to/chrome node web/tests/site-browser.mjs [site] [pictures]
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -12,6 +13,7 @@ const site = resolve(process.argv[2] ?? "artifacts/site");
 const pictures = resolve(process.argv[3] ?? "artifacts/pictures");
 const types = { ".html": "text/html", ".css": "text/css", ".mjs": "text/javascript", ".wasm": "application/wasm",
   ".woff2": "font/woff2", ".wgsl": "text/plain", ".svg": "image/svg+xml" };
+const passed = (id) => console.log("passed", id);
 const minutes = (n) => ({ timeout: n * 60_000 });
 
 const server = createServer(async (request, response) => {
@@ -90,6 +92,7 @@ try {
   }
   console.log("picked", await value("choice"), "|", await value("why"), "|", await value("gpu"), "|", await value("cpu"));
 
+  passed("W16");
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll("#models tr").length === 4);
   // The first message fetches the model from its repository, then gets its answer.
@@ -98,6 +101,7 @@ try {
   await state("busy", minutes(6));
   await state("ready", minutes(6));
   assert.ok(await page.locator("#log .bonsai p").first().textContent());
+  passed("W11");
   await page.click("#new");
   console.log("opened", await value("backend"), await value("loaded"), "hosts", [...hosts].join(" "));
 
@@ -128,11 +132,16 @@ try {
     console.log(id, text);
   }
 
+  assert.equal(await value("choice"), await value("backend"));
+  passed("W10");
+  passed("W13");
+
   const before = Number(await value("used"));
   await send("What is my name?");
   await state("ready", minutes(6));
   console.log("second", JSON.stringify(await page.locator("#log .bonsai p").nth(1).textContent()));
   assert.ok(Number(await value("used")) > before, "the first exchange was read again");
+  passed("W12");
   await shot("3-conversation");
 
   await send("Count from one to one hundred.");
@@ -145,6 +154,8 @@ try {
   await send("Say hello.");
   await state("ready", minutes(6));
   assert.ok(await page.locator("#log .bonsai p").first().textContent());
+
+  passed("W14");
 
   assert.deepEqual(await layout(), []);
   await shot("4-whole-page", { fullPage: true });
@@ -165,7 +176,9 @@ try {
   assert.deepEqual([...hosts], ["127.0.0.1"], "the saved model needs no download");
   await page.click("#forget");
   await page.getByRole("button", { name: "Get the model, 237 MiB" }).waitFor();
+  passed("W15");
   assert.deepEqual(problems, []);
+  passed("W17");
   await writeFile(join(pictures, "chrome.txt"), browser.version() + "\n");
   console.log("home page: OK in Chrome", browser.version());
 } finally {

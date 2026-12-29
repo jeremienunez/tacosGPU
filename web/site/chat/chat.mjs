@@ -1,10 +1,18 @@
 // The console: get the model, talk to it, stop it, start again.
-import { Dialogue, LIMIT, figures } from "./dialogue.mjs";
+//
+// - chat.mjs: the controls of the console and its states.
+// - model.mjs: the model file, from its repository, the browser or the disk.
+// - engine.mjs: the engine of web/index.mjs, opened again after a stop.
+// - dialogue.mjs: the turns that fit the context, and the figures of an answer.
+// - figures.mjs: these figures on screen.
+// - turn.mjs: one message on screen.
+// - troubles.mjs: failures in words.
+import { Dialogue, LIMIT } from "./dialogue.mjs";
 import { Engine } from "./engine.mjs";
-import { count, time } from "./kpi.mjs";
-import { turn } from "./log.mjs";
+import { summary } from "./figures.mjs";
+import { turn } from "./turn.mjs";
 import { SIZE, download, forget, kept, saved } from "./model.mjs";
-import { loader } from "./pictures.mjs";
+import { loader } from "../pictures/diagrams.mjs";
 import { say, troubles } from "./troubles.mjs";
 
 const get = (id) => document.getElementById(id);
@@ -140,12 +148,7 @@ export class Chat {
     const run = { input: 0, read: null, offsets: [] };
     let written = "";
     this.state("busy", this.engine.model ? "Reading" : "Restarting the engine");
-    const finish = (extra) => {
-      const { speed } = figures(run);
-      const parts = [`${run.offsets.length} tokens`, speed && `${count(speed, 1)} tok/s`,
-        run.offsets.length && `first in ${time(run.offsets[0])}`, ...extra];
-      answer.note.textContent = parts.filter(Boolean).join(" · ");
-    };
+    const finish = (extra) => { answer.note.textContent = summary(run, extra); };
     try {
       const done = await this.dialogue.ask(this.engine, text, {
         signal: stop.signal,

@@ -10,8 +10,7 @@ const root = resolve(here, "../..");
 const source = resolve(process.argv[2] ?? join(root, "artifacts/web"));
 const output = resolve(process.argv[3] ?? join(root, "artifacts/site"));
 
-const pages = ["index.html", "icon.svg", "style.css", "chat.css", "block.mjs", "chat.mjs", "dialogue.mjs", "engine.mjs",
-  "kpi.mjs", "log.mjs", "machine.mjs", "model.mjs", "page.mjs", "pictures.mjs", "signs.mjs", "troubles.mjs"];
+const pages = ["index.html", "icon.svg", "style.css", "page.mjs", "machine.mjs", "chat", "pictures"];
 const engine = ["index.mjs", "worker.mjs", "scalar.wasm", "simd.wasm", "webgpu.wasm", "gpu"];
 const fonts = [
   ["Jost", "jost", [700]],
@@ -22,7 +21,7 @@ const fonts = [
 await stat(join(source, "webgpu.wasm")).catch(() => assert.fail("run scripts/build_web.sh first"));
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "fonts"), { recursive: true });
-for (const name of pages) await cp(join(here, name), join(output, name));
+for (const name of pages) await cp(join(here, name), join(output, name), { recursive: true });
 await cp(join(here, "../standalone/measurements.mjs"), join(output, "measurements.mjs"));
 for (const name of engine) await cp(join(source, name), join(output, "engine", name), { recursive: true });
 for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"]) await cp(join(root, name), join(output, name));

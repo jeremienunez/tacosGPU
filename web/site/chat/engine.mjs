@@ -1,6 +1,6 @@
 // The engine as the page uses it: it opens on the path picked for the device,
 // and opens again by itself after a stop, because a stop ends the worker.
-import { loadBonsai } from "./engine/index.mjs";
+import { loadBonsai } from "../engine/index.mjs";
 
 // 384 MiB. The plan of this model takes 344.1 MiB.
 export const GPU_BUDGET = 402653184;
