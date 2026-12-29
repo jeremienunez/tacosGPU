@@ -8,6 +8,19 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-29 — TG-010 · Wall, loader and typefaces of the home page
+
+- The owner chose three additions. The console now stands in front of
+  [the README in signs](web/site/pictures/wall.mjs), with the mark around it.
+  [128 signs](web/site/chat/loader.mjs) follow the bytes of the download.
+  Gabarito and Figtree replace Jost and DM Sans on the page, not in the
+  images of the README.
+- [W22 to W24](features/site.feature) and their tests were written first.
+  [Record](icm/runs/s4-home-page-wall/02-implementation.md). The engine and
+  its API are unchanged and nothing is deployed.
+- The chat box inside the arch is being redrawn apart. Next, the owner decides
+  whether it enters the page.
+
 ## 2026-12-29 — TG-010 · Home page composition and model menu
 
 - The owner refused the first composition and chose another. The

@@ -87,6 +87,12 @@ disk. The browser keeps a download in its Cache storage until the visitor
 removes it. The page sends nothing that the visitor writes.
 The page only calls the public API. Its [scenarios](../features/site.feature)
 name what a visitor can expect, and both test files use their identifiers.
+The console stands in front of [the README in signs](../web/site/pictures/wall.mjs),
+with the mark around it. It waits low until the first answer. While the model
+arrives, [128 signs](../web/site/chat/loader.mjs) light with the bytes
+received, and the mark lights with them. Nothing gives a percentage while the
+worker checks the SHA-256, since it reports none. Titles are in Gabarito and
+text in Figtree, both served by the page.
 Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
 theme and layout, then components. A test refuses a value written elsewhere.
 The [Home page workflow](../.github/workflows/site.yml) uses the built page
