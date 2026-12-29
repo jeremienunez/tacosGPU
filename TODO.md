@@ -1,6 +1,6 @@
 # TacosGPU — executable backlog
 
-Last reviewed: 2026-12-28. Priority is an end-to-end reference model on low-end ARM,
+Last reviewed: 2026-12-29. Priority is an end-to-end reference model on low-end ARM,
 then measured optimizations and browser/mobile portability. The [PO](docs/PO.md)
 owns requirements; the [BDD matrix](docs/BDD.md) owns acceptance status.
 Completed boxes mean evidence exists, not that the whole sprint is delivered.
@@ -31,7 +31,7 @@ passed on [Linux x86-64 and native ARM64](icm/runs/s2-logits/03-validation.md#na
 | :--- | :--- | :--- |
 | Next · TG-006 / A01 | [Physical 4 GB ARM64 run](features/roadmap.feature) | Record 128 tokens or EOS at context 512 with quality, memory and throughput. |
 | TG-007 · Follow-up | [Generation benchmark](docs/BENCHMARK.md) | [Local trial and exports](icm/runs/s2-generation/03-validation.md) recorded. The [component profile](docs/PANELS.md) now has a paired candidate. Sustained evidence stays separate. |
-| In parallel · TG-002 | Owner decisions | Choose the project license and decide how NFR-03 counts the KV cache. |
+| In parallel · TG-002 | Owner decision | Decide how NFR-03 counts the KV cache. |
 
 [Web MVP · S3–S6](#web-mvp) · [Mobile beta and production · S7+](#mobile-beta-and-production)
 · [Engineering history](CHANGELOG.md)
@@ -89,7 +89,9 @@ Evidence: [validation record](icm/runs/s1-gguf-parser/03-validation.md) and [CI 
 [Scope of the first slice](icm/runs/s0-pinned-model/01-scope.md): pins, reference manifest and G01.
 [Scope of the second slice](icm/runs/s0-reference-run/01-scope.md): run of the reference runtime, tokens and logits.
 [Scope of the third slice](icm/runs/s0-memory-accounting/01-scope.md): the bytes that the model file fixes, counted from its directory.
-- [ ] <!-- eta:S0/license:1 --> Owner selects project license; document compatible third-party licenses.
+- [x] <!-- eta:S0/license:1 --> Adopt the [MIT License](LICENSE) and document
+  [third-party licenses](docs/LICENSING.md) and [notices](THIRD_PARTY_NOTICES).
+  [Decision](icm/runs/s0-mit-license/01-scope.md).
 - [x] <!-- eta:S0/pinned-model:2 --> Pin and [verify Bonsai 1.7B Q1_0 weights](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722) for the numerical lab.
 - [x] <!-- eta:S0/tokenizer-pin:2 --> Pin the official tokenizer and chat template by revision, size and SHA-256, and the
   reference reader (`gguf-py` of llama.cpp) by revision: [model page](docs/MODEL.md),
@@ -340,9 +342,9 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   reference values, each caught. CI green on `98d2b5a`: B01 to B06 on x86-64, native
   ARM64, WASM32 and Rust 1.81 ([51967101021](https://github.com/jeremienunez/tacosGPU/actions/runs/51967101021), [51967105351](https://github.com/jeremienunez/tacosGPU/actions/runs/51967105351)), B07 on the real file on
   both architectures ([51967105333](https://github.com/jeremienunez/tacosGPU/actions/runs/51967105333)). Proposed as [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24).
-  Evidence: [validation record](icm/runs/s2-block/03-validation.md). Left to the owner: the record of B07
-  derives from a repository under the MIT licence, and the workflow of the real model
-  fetches three of its files; the licence of this project is not chosen.
+  Evidence in the [validation record](icm/runs/s2-block/03-validation.md).
+  The [licensing guide](docs/LICENSING.md) records the source and MIT
+  attribution of the BitGPU data used for B07.
 - [x] Owner's review of [pull request 24](https://github.com/jeremienunez/tacosGPU/pull/24) (#24) at `5a82d14`: no blocking
   fault, four remarks of the third priority. The page promised of positions more than
   B07 shows, and neighbouring positions share a table from 16,777,216 on; two files
@@ -379,10 +381,11 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   1.81, with each table ([52007046815](https://github.com/jeremienunez/tacosGPU/actions/runs/52007046815), [52007053070](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053070)); D08 on the real file on both
   architectures ([52007053120](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053120)); D11 and the four records written again from llama.cpp
   on both ([52007053013](https://github.com/jeremienunez/tacosGPU/actions/runs/52007053013)). Proposed as [pull request 26](https://github.com/jeremienunez/tacosGPU/pull/26) (#26).
-  Evidence: [validation record](icm/runs/s2-tokenizer/03-validation.md). Left to the owner: the licence of the
-  records that derive from llama.cpp, from Unicode data and from the study; one
-  property of the merges that only the real file shows; 18 modules still outside the
-  lists of paths of the real-model workflow.
+  Evidence in the [validation record](icm/runs/s2-tokenizer/03-validation.md).
+  See the [notices](THIRD_PARTY_NOTICES) for the character tables and
+  [fixture provenance](fixtures/tokenizer/README.md) for the study.
+  At review time, one property of the merges required the real file
+  and 18 modules were outside the real-model workflow path lists.
 - [x] Merged by the owner into `main` as `fbc3634` on 2026-12-26, without a remark. CI
   green there: [52010905648](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905648), six jobs; on the real file [52010905753](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905753); llama.cpp built and the
   four records found again [52010905576](https://github.com/jeremienunez/tacosGPU/actions/runs/52010905576).

@@ -17,7 +17,11 @@ class LicenseTest(unittest.TestCase):
         self.assertTrue(manifest["workspace_members"])
         for member in manifest["workspace_members"]:
             with self.subTest(package=member):
-                self.assertEqual(packages[member]["license"], "MIT")
+                package = packages[member]
+                self.assertEqual(package["license"], "MIT")
+                crate = Path(package["manifest_path"]).parent
+                for name in ("LICENSE", "THIRD_PARTY_NOTICES"):
+                    self.assertEqual((crate / name).read_bytes(), (ROOT / name).read_bytes())
 
     def test_web_package(self):
         web = ROOT / "web" / "standalone"

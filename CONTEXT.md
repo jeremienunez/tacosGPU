@@ -4,6 +4,7 @@ Read this map before loading the entire repository. Navigate by task.
 
 | Task | Authoritative context |
 |---|---|
+| Project license, third-party terms and distribution | [MIT](LICENSE), [notices](THIRD_PARTY_NOTICES), [licensing guide](docs/LICENSING.md) |
 | Product scope, target hardware, metrics, references and sprint requirements | [docs/PO.md](docs/PO.md) |
 | Current work, dependencies and next actions | [TODO.md](TODO.md), [icm/active.md](icm/active.md) |
 | Previous agent handoff, decisions and test evidence | [CHANGELOG.md](CHANGELOG.md) |

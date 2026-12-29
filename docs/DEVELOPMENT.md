@@ -2,7 +2,9 @@
 
 ## Milestone 0 — decision log
 
-- Name selected by PO: TacosGPU. The public repository is jeremienunez/tacosGPU. The project license remains undecided.
+- Name selected by PO: TacosGPU. The public repository is jeremienunez/tacosGPU. TacosGPU uses the [MIT License](../LICENSE).
+  See [licensing and attribution](LICENSING.md) for the scope of the decision
+  and the components with separate terms.
 - Rust 1.81+, edition 2021, no runtime dependency for core, no unsafe in initial slice.
 - Internal weight formats intentionally separate from model file formats. Q1Matrix handles the interleaved Q1_0 payload. `Gguf` validates a GGUF v3 directory and locates payloads ([contract](GGUF.md)).
 - The GGUF reader keeps its own `GgufError`, takes its index from the caller instead of allocating, and requires the back-to-back tensor layout upstream writes. It accepts a restricted subset on purpose: version 3, little-endian, F32, F16 and Q1_0.
@@ -108,14 +110,19 @@ CARGO_TARGET_WASM32_WASIP1_RUNNER="node --no-incremental-marking $PWD/scripts/wa
 
 The commands of the reference run need CMake and a C++ compiler; they are on the [reference page](REFERENCE.md). Rust checks, fmt and clippy need an installed Rust toolchain. The Linux jobs exercise ARM64 and x86-64. One WASM job checks compilation for `wasm32-unknown-unknown`. Another runs the core tests as `wasm32-wasip1` under Node.js, outside any browser. Mobile operation requires device tests. Do not put Rust tests in green status until the actual cargo suite passes. [Baseline CI](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847) passed at `5c45f09`. Formatting, lints and the minimum Rust version are checked by CI since TG-003; the [record of that run](../icm/runs/s0-toolchain-hygiene/03-validation.md) holds the evidence. Follow the [ICM stage gates](../icm/CONTEXT.md) and [agent changelog](../CHANGELOG.md).
 
-## Next issues (ordered)
+## Development priorities
 
-1. Actual model tests: G01 compares the [pinned GGUF](MODEL.md) with a reference on x86-64 and ARM64. Keep its workflow green when the reader changes.
-2. Reference tokens and logits of the pinned files are [recorded](REFERENCE.md). Establish baseline on real ARM and BitGPU in a browser using identical Bonsai model files.
-3. Formatting, lints and the minimum Rust version are checked by CI. Keep it green.
-4. RMSNorm, SwiGLU, softmax and the residual addition are [implemented](OPERATORS.md) with expected words from an independent oracle; so are the [embedding lookup and RoPE](POSITIONS.md) and the [grouped-query attention](ATTENTION.md) (GQA). The [configuration of a model](CONFIGURATION.md) is read from its file, the first slice of TG-005, and its [weights](WEIGHTS.md) are given as views, the second; [one token goes through one block](BLOCK.md) with these weights, the third; the [tokenizer](TOKENIZER.md) gives the tokens of a text, the fourth; the [tokens of a text go through every block](SESSION.md) in a bounded cache, the fifth; a [conversation is written](TEXT.md) as the template of the file writes it and a text comes out of tokens, the sixth. The seventh slice adds [greedy generation](GENERATION.md) and two sessions in turn.
-5. Serialize model architecture, validate F32 dense generation against golden logits.
-6. Implement NEON microkernels and measure whether prepacking/bit planes pay.
-7. Implement WASM SIMD, worker, then WGSL. No NPU claim before testing.
+Follow the [current backlog](../TODO.md#current-work), [product requirements](PO.md)
+and [device scenarios](../features/roadmap.feature). The following guides
+describe the executable paths and the evidence expected for changes.
 
-Use features/roadmap.feature and docs/PO.md as requirements. Any PR claiming performance must include reproducible raw results and make limitations clear.
+- Check the [pinned model](MODEL.md), [reference run](REFERENCE.md) and
+  [logit limits](LOGITS.md) before changing arithmetic.
+- Compare the [native ARM64 path](NATIVE.md) with the scalar reference
+  and measure the complete response as well as individual kernels.
+- Test the [WASM worker](WEB.md), [WebGPU decoder](WEBGPU_GENERATION.md)
+  and offline page with their real inputs. Report the adapter and fallback.
+- Run `python3 scripts/tests/test_license.py` after changing package metadata.
+  Keep [notices](../THIRD_PARTY_NOTICES) current when adding third-party material.
+
+Performance claims need reproducible data and explicit limitations.

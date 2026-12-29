@@ -60,3 +60,11 @@ Follow these steps whenever a pull request is refused or its validations fail.
 - `python3 scripts/check_layout.py` refuses a longer code file, and CI runs it.
 - No other file is exempt. The code that predated the rule was brought under
   it in its own task, TG-003, never inside an unrelated correction.
+
+## Licensing
+
+TacosGPU uses the [MIT License](LICENSE). When introducing third-party
+material, document the source, revision and license in the
+[licensing guide](docs/LICENSING.md). Preserve its attribution and
+update [third-party notices](THIRD_PARTY_NOTICES) when applicable.
+Keep external model files, private text and credentials out of Git.
