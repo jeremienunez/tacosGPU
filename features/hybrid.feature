@@ -1,0 +1,84 @@
+# language: fr
+Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
+  Trois blocs récurrents pour un bloc d'attention. Un bloc récurrent passe les
+  tokens dans une convolution causale, puis dans une mémoire de taille fixe par
+  tête. Les poids sont écrits dans une base tournée. Les valeurs attendues
+  viennent d'un script Python qui ne partage aucun code avec le moteur : il
+  calcule en 64 bits, ramène les poids dans la base d'origine et convolue le
+  texte entier d'un coup, là où le moteur tourne les activations et avance token
+  par token.
+
+  @planned @bdd_h02_rotation
+  Scénario: Tourner une rangée, puis la remettre dans sa base
+    Étant donné des rangées de 128 à 4 096 valeurs, un signe par valeur et des groupes de 1 à 4 096 valeurs
+    Quand je tourne une rangée
+    Alors chaque valeur est celle de la matrice de Walsh-Hadamard écrite en toutes lettres, à la tolérance écrite dans la page
+    Et la rotation inverse rend la rangée de départ, à la même tolérance
+    Et une longueur qui n'est pas un nombre entier de groupes, un groupe qui n'est pas une puissance de deux ou un signe manquant est refusé, la rangée intacte
+
+  @planned @bdd_h03_configuration
+  Scénario: Lire la configuration des petits modèles et des quatre fichiers figés
+    Étant donné le répertoire des deux petits modèles hybrides et ceux relevés dans les fichiers 2B, 4B, 9B et 2.5 27B
+    Quand je lis leur configuration
+    Alors chaque chiffre est celui du relevé, bloc par bloc : récurrent ou attention
+    Et la longueur des états et de la rangée de travail est celle que le script Python calcule
+
+  @planned @bdd_h04_configuration_refused
+  Scénario: Refuser un répertoire hybride que le moteur ne sait pas calculer
+    Étant donné le répertoire d'un petit modèle hybride
+    Quand une clé manque, change de type, se contredit, ou qu'une clé inconnue de la famille du modèle ou de la rotation apparaît
+    Alors la configuration est refusée et la clé est nommée
+    Et un tenseur absent, d'une autre forme, stocké autrement ou inconnu est nommé avec son bloc
+    Et une table tournée sans rangée de signes de sa largeur est refusée, comme un signe qui n'est ni +1 ni -1
+
+  @planned @bdd_h05_convolution
+  Scénario: La convolution causale, token par token
+    Étant donné les entrées de la convolution du premier bloc du petit modèle
+    Quand je les donne une par une, avec la mémoire des trois précédentes
+    Alors chaque sortie est celle de la convolution du texte entier
+    Et la mémoire contient les trois dernières entrées, dans l'ordre
+    Et un premier token ne voit que des zéros derrière lui
+
+  @planned @bdd_h06_recurrence
+  Scénario: La mémoire d'une tête récurrente
+    Étant donné les requêtes, clés, valeurs, oublis et poids d'écriture relevés pour chaque token
+    Quand je mets à jour la mémoire de chaque tête, token par token
+    Alors la mémoire après chaque token et ce que le token y lit sont ceux du relevé
+    Et deux têtes de valeurs qui partagent une tête de clés gardent chacune sa mémoire
+    Et des longueurs ou des valeurs fautives sont refusées avant toute écriture
+
+  @planned @bdd_h07_gated_attention
+  Scénario: L'attention à porte des blocs pleins
+    Étant donné l'état d'entrée du premier bloc d'attention du petit modèle
+    Quand chaque token traverse l'attention en voyant ceux qui le précèdent
+    Alors ses clés, ses valeurs et sa sortie sont celles du relevé
+    Et seule la première part de chaque tête tourne avec la position
+
+  @planned @bdd_h08_small_model
+  Scénario: Deux petits modèles hybrides, état par état
+    Étant donné un petit modèle à têtes de valeurs regroupées et table de sortie séparée, et un autre à têtes égales et table partagée, dont les fichiers ont l'empreinte du relevé
+    Quand les tokens d'un texte traversent tous les blocs
+    Alors après chaque bloc l'état de chaque token est celui du relevé
+    Et à la fin la mémoire de chaque convolution, de chaque récurrence et de chaque attention est celle du relevé
+    Et les scores de sortie aussi, avec le même premier choix
+    Et le produit par sommes précalculées donne les mêmes choix, à la même tolérance
+
+  @planned @bdd_h09_states_apart
+  Scénario: Aucun état n'est mélangé
+    Étant donné deux textes menés en alternance avec les mêmes poids, chacun avec sa rangée d'états
+    Quand leurs tokens se succèdent
+    Alors chaque texte a, mot pour mot, les états et les scores qu'il a seul
+    Et une rangée d'états qui a servi donne, une fois remise à zéro, les mêmes mots qu'une rangée neuve
+
+  @planned @bdd_h10_session_refused
+  Scénario: Une session hybride refuse ce qu'elle ne peut pas faire
+    Étant donné une session du petit modèle
+    Quand je donne une longueur fautive, un token hors du vocabulaire ou un token de trop
+    Alors l'appel est refusé, avec le contexte pour une session pleine, et les états sont intacts
+    Et après un résultat qui sort des 32 bits, la session refuse tout token jusqu'à sa remise à zéro
+
+  @planned @bdd_h11_greedy
+  Scénario: Choisir et réinjecter un token
+    Étant donné un texte et le petit modèle
+    Quand je demande des tokens un par un
+    Alors chaque choix est celui du relevé, et l'arrêt dit pourquoi : quota, fin de texte ou contexte plein

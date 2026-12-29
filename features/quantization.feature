@@ -106,3 +106,35 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Quand le panneau reçoit des valeurs extrêmes ou des tampons invalides
     Alors les produits F32 sont additionnés en F64 dans l'ordre des colonnes
     Et une entrée invalide est refusée avant écriture et un résultat non fini est signalé
+
+  @planned @bdd_q17_ternary_digits
+  Scénario: Lire les chiffres en base 3 d'un bloc PTQ1_0
+    Étant donné chacune des 243 suites de cinq poids parmi -1, 0 et +1, écrite dans un octet comme le format l'écrit
+    Quand je décode un bloc de 28 octets qui contient cet octet à chacune de ses 26 places
+    Alors chaque poids sort à sa colonne, seize colonnes entre deux chiffres d'un des 16 premiers octets, huit pour les 8 suivants, deux pour les 2 derniers
+    Et les deux derniers octets donnent l'échelle FP16 du bloc
+    Et les 13 octets que le format n'écrit jamais donnent aussi cinq poids permis
+
+  @planned @bdd_q18_ternary_rows
+  Scénario: Multiplier une table ternaire par une rangée
+    Étant donné une table PTQ1_0 de trois lignes et deux blocs, chacun avec son échelle, l'une d'elles négative
+    Quand je la multiplie par une rangée de petits nombres entiers
+    Alors chaque résultat est la somme exacte, et chaque ligne décodée a ses propres échelles
+    Et une bande de lignes donne les mêmes mots que ces lignes dans la table entière
+    Et une somme qui sort des 32 bits en cours de route puis y revient est un résultat comme un autre
+
+  @planned @bdd_q19_ternary_refused
+  Scénario: Refuser une table ternaire ou un produit fautif
+    Étant donné une largeur qui n'est pas un multiple de 128, une taille incorrecte ou une échelle infinie ou qui n'est pas un nombre
+    Quand je valide la table
+    Alors la vue est refusée avec une erreur typée
+    Et une rangée, une sortie ou une table de sommes d'une longueur fautive est refusée avant toute écriture
+    Et une valeur infinie ou qui n'est pas un nombre est refusée avant toute écriture, un résultat qui sort des 32 bits aussi est signalé
+
+  @planned @bdd_q20_ternary_sums
+  Scénario: Le produit par table de sommes précalculées
+    Étant donné la rangée et les tables tirées d'une graine fixe, de 1 à 300 lignes
+    Quand je calcule le produit avec une table de 26 fois 256 sommes par bloc de colonnes
+    Alors sur des nombres entiers chaque mot est celui du produit de référence
+    Et sur des nombres quelconques l'écart reste sous un millionième de la somme des valeurs absolues
+    Et avec une échelle nulle et des activations extrêmes, le chemin de référence prend la suite et donne zéro
