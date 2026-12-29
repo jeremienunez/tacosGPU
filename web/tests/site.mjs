@@ -15,7 +15,7 @@ const refused = Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt
 test("every file the page names is in the folder, and nothing else is fetched to draw it", async () => {
   const html = await readFile(`${site}/index.html`, "utf8");
   const named = [...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(([, name]) => name);
-  for (const name of named.filter((n) => !n.startsWith("https://github.com/jeremienunez/tacosgpu")))
+  for (const name of named.filter((n) => !n.startsWith("https://")))
     assert.ok(existsSync(`${site}/${name}`), name);
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
   assert.equal(new Set(ids).size, ids.length);

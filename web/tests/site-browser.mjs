@@ -60,6 +60,8 @@ try {
     }));
     const [send, frame] = [box("#composer"), box("#console")];
     if (send.bottom > frame.bottom + 1) found.push("the message box leaves the console");
+    const start = document.querySelector("#start");
+    if (start.scrollHeight > start.clientHeight + 1) found.push(`the start is ${start.scrollHeight - start.clientHeight} px too tall`);
     return found;
   });
 
@@ -87,8 +89,13 @@ try {
 
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll("#models tr").length === 4);
-  await page.click("#get");
+  // The first message fetches the model from its repository, then gets its answer.
+  await page.fill("#message", "Say hello.");
+  await page.press("#message", "Enter");
+  await state("busy", minutes(6));
   await state("ready", minutes(6));
+  assert.ok(await page.locator("#log .bonsai p").first().textContent());
+  await page.click("#new");
   console.log("opened", await value("backend"), await value("loaded"), "hosts", [...hosts].join(" "));
 
   // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves.

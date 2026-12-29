@@ -2,6 +2,7 @@
 import { Dialogue, LIMIT, figures } from "./dialogue.mjs";
 import { Engine } from "./engine.mjs";
 import { count, time } from "./kpi.mjs";
+import { turn } from "./log.mjs";
 import { SIZE, download, forget, kept, saved } from "./model.mjs";
 import { loader } from "./pictures.mjs";
 import { say, troubles } from "./troubles.mjs";
@@ -44,7 +45,8 @@ export class Chat {
   state(name, status) {
     get("console").dataset.state = name;
     get("status").textContent = status ?? { empty: "No model yet", ready: "Ready", busy: "Writing" }[name];
-    get("message").disabled = get("send").disabled = name !== "ready";
+    // The first message can come before the model: it starts the download.
+    get("send").disabled = get("message").disabled = !["empty", "ready"].includes(name);
     get("new").disabled = name !== "ready";
   }
 
@@ -121,25 +123,18 @@ export class Chat {
     }
   }
 
-  turn(who, text) {
-    const item = document.createElement("li");
-    item.className = who;
-    const words = document.createElement("p");
-    words.textContent = text;
-    const note = document.createElement("small");
-    item.append(words, note);
-    get("log").append(item);
-    get("log").scrollTop = get("log").scrollHeight;
-    return { item, words, note };
-  }
-
   async send(text) {
-    if (!text || get("console").dataset.state !== "ready") return;
+    if (!text) return;
+    if (get("console").dataset.state === "empty") {
+      get("message").value = text;
+      await this.fetch();
+    }
+    if (get("console").dataset.state !== "ready") return;
     this.trouble();
     get("message").value = "";
     get("console").dataset.talked = "yes";
-    const asked = this.turn("you", text);
-    const answer = this.turn("bonsai", "");
+    const asked = turn("you", text);
+    const answer = turn("bonsai", "");
     const stop = (this.stop = new AbortController());
     let start = performance.now();
     const run = { input: 0, read: null, offsets: [] };
