@@ -4,6 +4,8 @@ Read this map before loading the entire repository. Navigate by task.
 
 | Task | Authoritative context |
 |---|---|
+| Current device results, limits and release evidence | [Device matrix](docs/DEVICES.md), [weighted progress](docs/ROADMAP_STATUS.md) |
+| 4B, 9B, 27B and MoE research | [Mobile backlog](TODO.md#mobile-scaling-experiments), [external desktop observations](research/scaling/README.md), [timing samples](research/scaling/timings.csv) |
 | Project license, third-party terms and distribution | [MIT](LICENSE), [notices](THIRD_PARTY_NOTICES), [licensing guide](docs/LICENSING.md) |
 | Product scope, target hardware, metrics, references and sprint requirements | [docs/PO.md](docs/PO.md) |
 | Current work, dependencies and next actions | [TODO.md](TODO.md), [icm/active.md](icm/active.md) |

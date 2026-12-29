@@ -1,6 +1,6 @@
 # A dedicated CPU worker for Bonsai
 
-TG-010 preparation runs a plain-text request in one browser worker.
+The TG-010 worker runs a plain-text request on the CPU in a dedicated thread.
 The default worker selects SIMD128 if supported and otherwise loads a scalar
 module. Both binaries use the same Rust tokenizer, greedy sampler,
 ordered products and streamed UTF-8 output. The browser chooses CPU
@@ -8,6 +8,10 @@ placement. No WebGPU, SharedArrayBuffer, multithreading or native CLI
 is required. An explicit [WebGPU option](WEBGPU_GENERATION.md) loads a separate
 binary for a device-resident decoder. The [mobile and GPU scenarios](../features/roadmap.feature)
 are still open.
+
+See the [device matrix](DEVICES.md) for desktop and
+Android coverage. Use the pinned Bonsai 1.7B Q1_0 file with this worker.
+The [PTQ1_0 desktop study](../research/scaling/README.md) used a different runtime.
 
 [Chrome on a physical OnePlus](../icm/runs/s4-mobile-generation/03-validation.md)
 reproduced the 128-token native capture. The single-worker result varied

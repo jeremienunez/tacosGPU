@@ -5,6 +5,11 @@ page fixes which files are meant, how to fetch them, and what the tests check
 on them. The files stay outside Git: the repository holds their fingerprints
 and a small text [manifest](../fixtures/bonsai-1.7b/README.md), never the weights.
 
+The CLI and browser worker use this Q1_0 model. The [PTQ1_0 research
+files](../research/scaling/README.md#files-and-memory) have different
+layouts and hybrid state. Their checksums identify experimental inputs,
+outside the standard loader's supported configuration.
+
 All figures below were read on 2026-12-23 from the publisher's API and from
 the downloaded files.
 

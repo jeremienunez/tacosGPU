@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="560" height="250" viewBox="0 0 560 250" role="img" aria-labelledby="title description">
 <title id="title">Road to the web MVP</title>
-<desc id="description">83 of 138 weighted points completed. ETA: Collecting history. Web MVP S6.</desc>
+<desc id="description">100 of 138 weighted points completed. ETA: Collecting history. Web MVP S6.</desc>
 <rect width="560" height="250" rx="5" fill="#201E1B"/>
 <rect x="1" y="1" width="558" height="248" rx="5" fill="#143D32"/>
 <g font-family="Arial, Helvetica, sans-serif" fill="#FCF4EC">
 <text x="26" y="35" font-size="17" font-weight="700" letter-spacing="2">ROAD TO WEB MVP / S6</text>
-<text x="26" y="99" font-size="55" font-weight="700">60%</text>
-<text x="181" y="94" font-size="17" fill="#B6C7BB">83/138 weighted points</text>
+<text x="26" y="99" font-size="55" font-weight="700">72%</text>
+<text x="181" y="94" font-size="17" fill="#B6C7BB">100/138 weighted points</text>
 <text x="534" y="35" text-anchor="end" font-size="17" fill="#C38B61">ETA</text>
 <text x="534" y="65" text-anchor="end" font-size="18" font-weight="700">Collecting history</text>
 <rect x="26" y="119" width="508" height="15" rx="2" fill="#31554A"/>
-<rect x="26" y="119" width="305.54" height="15" rx="2" fill="#C38B61"/>
+<rect x="26" y="119" width="368.12" height="15" rx="2" fill="#C38B61"/>
 <rect x="26.00" y="160" width="67.57" height="8" fill="#31554A"/>
-<rect x="26.00" y="160" width="53.09" height="8" fill="#C38B61"/>
+<rect x="26.00" y="160" width="55.51" height="8" fill="#C38B61"/>
 <text x="26.00" y="190" font-size="17" font-weight="700">S0</text>
 <text x="26.00" y="210" font-size="12" fill="#B6C7BB">Base</text>
 <rect x="98.57" y="160" width="67.57" height="8" fill="#31554A"/>
@@ -20,15 +20,15 @@
 <text x="98.57" y="190" font-size="17" font-weight="700">S1</text>
 <text x="98.57" y="210" font-size="12" fill="#B6C7BB">GGUF</text>
 <rect x="171.14" y="160" width="67.57" height="8" fill="#31554A"/>
-<rect x="171.14" y="160" width="55.58" height="8" fill="#C38B61"/>
+<rect x="171.14" y="160" width="62.12" height="8" fill="#C38B61"/>
 <text x="171.14" y="190" font-size="17" font-weight="700">S2</text>
 <text x="171.14" y="210" font-size="12" fill="#B6C7BB">CPU</text>
 <rect x="243.71" y="160" width="67.57" height="8" fill="#31554A"/>
-<rect x="243.71" y="160" width="0.00" height="8" fill="#C38B61"/>
+<rect x="243.71" y="160" width="33.79" height="8" fill="#C38B61"/>
 <text x="243.71" y="190" font-size="17" font-weight="700">S3</text>
 <text x="243.71" y="210" font-size="12" fill="#B6C7BB">ARM</text>
 <rect x="316.29" y="160" width="67.57" height="8" fill="#31554A"/>
-<rect x="316.29" y="160" width="0.00" height="8" fill="#C38B61"/>
+<rect x="316.29" y="160" width="33.79" height="8" fill="#C38B61"/>
 <text x="316.29" y="190" font-size="17" font-weight="700">S4</text>
 <text x="316.29" y="210" font-size="12" fill="#B6C7BB">WASM</text>
 <rect x="388.86" y="160" width="67.57" height="8" fill="#31554A"/>

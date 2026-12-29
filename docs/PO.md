@@ -1,6 +1,18 @@
 # TacosGPU — Product Owner Specification
 **Version 1.0 · 23 décembre 2026 · Nom du projet validé : TacosGPU**
 
+**État vérifié le 29 décembre 2026.** Le [suivi des tâches](../TODO.md)
+et la [matrice des appareils](DEVICES.md) distinguent les fonctions
+disponibles, les expériences et les critères de sortie. Les objectifs
+ci-dessous restent la référence pour décider d'une livraison.
+
+- Le CLI ARM64, le worker WASM et le décodage WebGPU exécutent Bonsai
+  1.7B Q1_0. Le fichier HTML autonome a été contrôlé hors ligne sur PC.
+- Sur OnePlus, une limite appliquée au processus ne reproduit pas un
+  téléphone de 4 Go. Les essais courts ne valident pas les 30 minutes.
+- La [comparaison RTX](../research/prefill/RTX.fr.md) porte sur une
+  variante facultative. Ce résultat concerne la configuration mesurée.
+
 ## 1. Vision produit
 
 Construire un moteur d'inférence LLM open source, local, Rust-first et Edge-first capable d'exécuter efficacement des modèles basse précision sur des appareils contraints : téléphones, CPU ARM, Raspberry Pi, ordinateurs sans GPU dédié et navigateurs. La priorité est le compromis **qualité / mémoire / débit soutenu / énergie**, non un record de tokens/s sur un GPU de serveur.
@@ -35,7 +47,19 @@ Le produit doit être consommable comme bibliothèque Rust, module JavaScript/WA
 - **Vertical slice : Bonsai 1.7B Q1_0**, architecture dense Qwen3 : référence inter-moteurs BitGPU, format connu, poids annoncés ~240 Mo.
 - **Deuxième cible : Ternary-Bonsai-2 2B**, Qwen3.5 hybride + rotation Hadamard, poids annoncés ~430 Mo. Uniquement après validation des blocs récurrents, du format exact et du tokenizer ; ne pas assimiler ses poids à un ternary naïf.
 - Petits GGUF synthétiques déterministes (< quelques Mo) pour CI ; créer des fixtures licites.
-- 4B, 8B, 9B puis 27B servent de stress tests ultérieurs, pas de gate initiale sur smartphone.
+- **Expériences mobiles hors MVP.** Commencer par Ternary Bonsai 2 4B
+  puis 9B en PTQ1_0 sur OnePlus. Pour Bonsai 2.5 27B, vérifier la RAM
+  partagée et la taille maximale des buffers avant toute allocation.
+  Comparer le maintien des poids en mémoire au transfert de couches.
+  Le 8B reste une piste sans essai planifié dans cette série.
+- Sur PC, le [prototype d'import](../research/scaling/README.md)
+  charge les poids des trois modèles. BitGPU assure l'inférence WebGPU.
+  La comparaison native utilise la version CUDA de llama.cpp de PrismML.
+  La validation indépendante des états du 2B reste nécessaire pour H01.
+- Après la V1, choisir un modèle à mélange d'experts (MoE) à routage
+  documenté. Comparer les experts résidents au transfert CPU/GPU avec
+  un cache borné sur stockage local. Suivre la fidélité du routage, les
+  accès au cache, les octets transférés et le p95 entre tokens.
 - BitNet b1.58 2B comme référence de recherche CPU et, éventuellement, famille de modèle supplémentaire. Ses formats et son architecture ne sont pas interchangeables avec ceux de Bonsai.
 - INT4 : baseline supplémentaire puis support sélectif, sans forcer une quantification agressive sur un modèle qui n'a pas été conçu pour celle-ci.
 
@@ -64,6 +88,21 @@ Attention : un moteur peut être petit en code mais consommer plusieurs Go au ch
 
 ## 4. Architecture technique
 
+### Implémentation actuelle
+
+Le [workspace](../Cargo.toml) contient cinq crates. Le cœur
+`tacosgpu-core` reste `no_std` sans dépendance. `tacosgpu-cli` et
+`tacosgpu-bench` partagent le moteur natif. `tacosgpu-web` et
+`tacosgpu-gpu` fournissent les modules WASM et la planification GPU.
+Les [workers](WEB.md) utilisent JavaScript et WGSL pour soumettre les
+calculs au navigateur. Les profils expérimentaux sont isolés dans
+[le laboratoire](../research/prefill/README.md).
+
+### Architecture cible
+
+Les noms `edge-*` du schéma et du tableau désignent des responsabilités
+envisagées. Consulter le workspace pour les noms de paquets utilisables.
+
 ```text
 CLI / SDK JS / bindings mobiles
              |
@@ -81,7 +120,7 @@ CLI / SDK JS / bindings mobiles
          packed weight layouts
 ```
 
-| Crate | Responsabilité | Règles |
+| Module envisagé | Responsabilité | Règles |
 |---|---|---|
 | edge-core | Dtypes, shapes, tensor views, invariants, erreurs | Pas de dépendance OS/GPU ; no_std + alloc si utile, pas d'objectif de pureté |
 | edge-gguf | En-têtes, metadata, offsets, vues de poids | Bounds checks et arithmétique vérifiée ; mmap natif en option |
@@ -97,7 +136,11 @@ CLI / SDK JS / bindings mobiles
 | edge-mobile | ABI C stable, JNI/Swift en phase 2 | Wrapper mince ; pas de duplication du core |
 | benches / fixtures | Références, scripts, données synthétiques | Révisions et résultats reproductibles |
 
-### ADR à ouvrir
+### Décisions d'architecture à formaliser
+
+La [planification WebGPU](WEBGPU_GENERATION.md), le [budget natif](MEMORY.md#native-buffer-budget)
+et le [choix des threads](NATIVE.md) sont déjà implémentés. Les options
+suivantes décrivent les arbitrages à documenter et les comparaisons restantes.
 
 1. **ADR-001 Rust-first** : code de haut niveau Rust, SIMD via intrinsics ; C/assembleur isolé derrière FFI si benchmark concluant. Unsafe limité, audit des préconditions, alignement et tailles.
 2. **ADR-002 WebGPU** : tester wgpu sur wasm32 (sans features natives) face à un pont JS/WebGPU minimal ; mesurer taille binaire, dispatch, compatibilité, maintenabilité. Si wgpu compromet le budget, le planner reste Rust et la couche de soumission web devient JS mince. Pas de second moteur.
@@ -200,6 +243,10 @@ await engine.dispose();
 
 ## 7. Roadmap — sprints indicatifs de deux semaines
 
+Le découpage est indicatif. La [barre automatique](ROADMAP_STATUS.md)
+suit les livrables pondérés jusqu'à S6. Les [essais mobiles](../TODO.md#mobile-scaling-experiments)
+sont suivis séparément. Les critères de stabilité et de qualité restent ouverts.
+
 Charge indicative d'une petite équipe ; pour un développeur solo prévoir réestimation et découpage, aucune date de sortie garantie. Les sprints se terminent sur preuves, pas sur volume de code.
 
 | Sprint | But et tâches | Démonstration / gate |
@@ -229,6 +276,10 @@ Charge indicative d'une petite équipe ; pour un développeur solo prévoir rée
 
 ### Appareils cibles
 
+Les [mesures disponibles](DEVICES.md) couvrent le OnePlus, les GPU Intel
+et NVIDIA du PC et les chemins logiciels associés. Il reste à compléter
+la couverture des appareils modestes et de Safari.
+
 - Raspberry Pi 4/5 ARM64 ou carte équivalente, 4 Go si disponible.
 - Smartphone Android 4–6 Go de génération plus ancienne (à obtenir).
 - OnePlus 15 : cible haute performance mobile, pas seul appareil de test.
@@ -237,6 +288,13 @@ Charge indicative d'une petite équipe ; pour un développeur solo prévoir rée
 - VM ARM pour compilation/CI seulement si CPU réel exposé ; pas de conclusion thermique sur VM ou QEMU.
 
 ### Scénarios
+
+Pour les [conversations et tests de raisonnement](../research/scaling/README.md#conversation-and-task-checks),
+figer les jeux de validation, les formats attendus et les règles de notation
+avant les essais. Comparer historique rejoué et réutilisation de session
+sur des dialogues anonymisés en français et en anglais. Distinguer réponse
+correcte, format invalide, troncature et échec de chargement. Séparer
+les calculs à réponse directe des calculs avec étapes intermédiaires.
 
 - Modèle exact/révision/hash ; prompt tokens 32, 128, 512, 2048 lorsque supporté ; génération 128 / 256 tokens ; greedy puis sampling identique ; contextes 512, 2048, 4096 si possible.
 - Chargement froid et chaud distincts (cache disque), compile et tuning hors decode mais comptés dans le démarrage.
@@ -283,7 +341,12 @@ Pour chaque R0, produire une fiche courte : architecture, commit, licence, code 
 - Bornes sur métadonnées, dimensions, nombres de tenseurs, tailles, contextes et allocation globale. Les poids sont des données, jamais du code exécutable.
 - Pas de télémétrie par défaut, pas d'envoi de prompt ; réseau limité aux ressources explicitement choisies.
 - Le PO a choisi la [licence MIT](../LICENSE) le 29 décembre 2026 pour le code et la documentation de TacosGPU. Maintenir [l’inventaire SPDX](LICENSING.md) et les [mentions tierces](../THIRD_PARTY_NOTICES). Les poids, tokenizers et jeux de données externes conservent leurs propres licences.
-- Git : main protégée, branches courtes feature/fix/bench, commits conventionnels, PR avec résultat de test et preuve de perf si optimisation. Changements de numerical behavior explicitement documentés.
+- Suivre le [guide de contribution](../CONTRIBUTING.md) et le
+  [code de conduite](../CODE_OF_CONDUCT.md). Travailler sur
+  `feature/<task-id>-<feature-name>` et utiliser une branche
+  `correction/<task-id>-<feature-name>/pr-<id>` pour une revue refusée
+  ou une validation en échec. Joindre les preuves des tests et expliciter
+  tout changement numérique. Aucun commit direct sur `main`.
 
 ## 11. Definition of Done
 
@@ -305,4 +368,9 @@ Chaque story livrée comporte code, tests, vérification des erreurs, doc d'util
 
 Le PO doit encore confirmer la disponibilité des appareils de test (notamment le smartphone de 4 Go et l’iPhone), la priorité entre Android et Safari après le MVP, le budget de développement et le délai cible.
 
-**Démarrage immédiat :** créer le workspace Rust et un benchmark de projection Q1_0 (scalaire, NEON, puis WASM SIMD et WGSL). Comparer exactitude et temps de calcul avec fixtures ; passer à l'inférence complète seulement après une baseline reproductible. Les premières optimisations doivent prouver leur valeur sur ARM, non sur la RTX.
+**Prochaines validations.** Reprendre A01 sur un appareil ARM64 physique
+de 4 Go. Mesurer les mêmes entrées et les mêmes sorties pour les
+comparaisons entre moteurs. Vérifier le fichier HTML hors ligne sur
+Android, l'annulation, la reprise et la stabilité thermique. Documenter
+séparément les cas de refus et les limites matérielles. Voir les
+[critères encore ouverts](DEVICES.md#remaining-evidence).

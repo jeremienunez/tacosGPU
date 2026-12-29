@@ -19,6 +19,7 @@
   <a href="#architecture">Architecture</a> ·
   <a href="#memory">Memory</a> ·
   <a href="#validation">Validation</a> ·
+  <a href="docs/DEVICES.md">Devices</a> ·
   <a href="#roadmap">Roadmap</a> ·
   <a href="#contributing">Contributing</a> ·
   <a href="#license">MIT License</a>
@@ -35,6 +36,10 @@ WebGPU and falls back to WebAssembly on supported browsers.
 **Experimental.** The CLI and browser worker use the same
 [pinned Q1_0 model](docs/MODEL.md). Sustained mobile performance and
 the web release gates remain [open](#roadmap).
+See [tested devices](docs/DEVICES.md) for what runs today.
+The [4B, 9B and 27B study](research/scaling/README.md) used external
+inference engines on desktop. Those models are outside the current CLI
+and browser worker.
 
 <p align="center">
   <picture>
@@ -175,13 +180,27 @@ additional costs. See the [memory plan](docs/MEMORY.md).
 
 ## Validation
 
+### Measured on hardware
+
+| Device and path | Evidence on Bonsai 1.7B Q1_0 | Limit |
+| :--- | :--- | :--- |
+| [OnePlus 15 CPU](docs/DEVICES.md#cpu-generation) | Native ARM64 at 2.656 tok/s and Chrome WASM SIMD at 1.317 tok/s, 15 input and 128 generated tokens | Different thread counts and scheduling |
+| [OnePlus 15 WebGPU](docs/DEVICES.md#webgpu-generation) | Experimental shared KV at 118.72 tok/s and BitGPU at 93.41 tok/s on 128 input and 128 generated tokens | Six timed rounds on Adreno 840v2 |
+| [RTX 5070 Ti Laptop](research/prefill/RTX.fr.md) | The optional ordered projection matched the native IDs in all 210 replays of five prompts, with a median paired decode gain of 20.36% over BitGPU | One browser and driver configuration |
+| [Intel Xe-LPG](icm/runs/s6-architecture-policy/03-validation.md) | The experimental KV policy improved median paired decode by 4.99% over the opposite KV setting on four matching traces | The Adreno result did not reproduce that gain |
+
+These are short decode measurements. Compare only within the linked
+protocols. [Sustained throughput, quality and mobile coverage](docs/DEVICES.md#remaining-evidence)
+still need evidence.
+
+### Correctness and components
+
 | Check | What was verified |
 | :--- | :--- |
 | [Plain text · L03](features/cli.feature) | 15 input tokens, eight generated IDs matching the reference, exact UTF-8 bytes and `Limit`. |
 | [Chat · L04](features/cli.feature) | A 33-token prompt yields `Blue` then `Eos` at context 34. The end token stays out of the answer. |
 | [Boundaries · L01, L02, L05](crates/tacosgpu-cli/tests/) | Invalid inputs, split characters, output failures, a full cache and a zero quota. |
 | [Scores · S08](docs/SESSION.md#on-the-real-file) | The top five IDs match BitGPU in order for each of 12 tokens. The largest observed absolute difference among the recorded logits is 0.0000287. |
-| [Native CPU · TG-008](icm/runs/s3-arm-default/03-validation.md) | The OnePlus selected four threads automatically. Median decode was 2.656 tok/s across five measured 128-ID responses on a 15-ID prompt. |
 | [Panel experiment · GB07](docs/PANELS.md) | On one OnePlus CPU core, the seven first-block projection calls took a median 20.40 ms versus 80.39 ms at 512 visible IDs. See [native selection](docs/NATIVE.md) for whole-response dispatch. |
 | [Full logits · S13](docs/LOGITS.md) | On Linux x86-64 and ARM64, all 57 first choices matched a separate scalar F32 calculation. The maximum absolute error across 8,645,133 scores was 5.72 × 10⁻⁶ on each runner. |
 | [Tokenizer · D01–D11](docs/TOKENIZER.md) | Token IDs checked against llama.cpp on 111 small-vocabulary texts and 122 real-model texts. The splitting tests cover 133,481 texts. |
@@ -257,13 +276,19 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 
 | Stage | Status and next evidence |
 | :--- | :--- |
-| **S2 · CPU reference** | Run up to 128 tokens or EOS at context 512 on a physical 4 GB ARM64 device. |
-| **S3 · ARM** | Measure the scalar baseline, compare NEON, enforce memory limits and support cancellation. |
-| **S4 · Browser** | [WASM worker and offline HTML](docs/WEB.md) support local generation. Extend browser coverage. |
-| **S5 · WebGPU** | [Device-resident generation](docs/WEBGPU_GENERATION.md) is available. Continue device and fallback checks. |
-| **S6 · Web MVP** | Compare against BitGPU at matched quality, publish sustained measurements and package the demo and SDK. |
-| **S7–S9 · Mobile beta** | Test hybrid models, Android thermal stability, energy profiles and paged Q8 cache. |
+| **S0–S1 · Foundations** | MIT, pinned files, GGUF reader and reference records are available. Confirm KV accounting and complete the device matrix. |
+| **S2 · CPU reference** | The CLI and JSON/CSV benchmark run on ARM64. Validate a physical 4 GB device and finish endurance. |
+| **S3 · ARM** | Four-row projections, worker reuse and buffer admission are integrated. Compare with compatible llama.cpp at matched settings. |
+| **S4 · Browser** | [WASM and offline HTML](docs/WEB.md) run on desktop. Verify the offline file, cancellation and restart on Android. |
+| **S5 · WebGPU** | [Resident decoding](docs/WEBGPU_GENERATION.md) ran on NVIDIA, Intel and Adreno. Extend constrained-adapter and recovery coverage. |
+| **S6 · Web MVP** | Extend quality checks and sustained BitGPU comparisons. Finish SDK packaging and 30-minute stability runs. |
+| **S7–S9 · Mobile beta** | Validate the 2B hybrid states, test Android and compare paged Q8 KV. |
 | **S10+ · Further platforms** | Evaluate iOS, native GPU paths and multiple sessions against real workloads. |
+
+**Mobile research outside the MVP.** The [test plan](TODO.md#mobile-scaling-experiments)
+starts with 4B and 9B on OnePlus, then a memory check before attempting
+27B. It includes multi-turn conversations, reasoning and post-V1 MoE
+expert offloading. [Desktop controls and limitations](research/scaling/README.md)
 
 [Current tasks](TODO.md) · [Product specification](docs/PO.md) · [Device and browser scenarios](features/roadmap.feature)
 

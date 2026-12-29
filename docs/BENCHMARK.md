@@ -6,6 +6,13 @@ the release [worker](../crates/tacosgpu-bench/src/bin/generation/main.rs) offlin
 Each trial runs the [native CPU engine](NATIVE.md) in a fresh process. The default
 kernel benchmark and the text CLI keep their existing commands.
 
+[Recorded measurements](DEVICES.md) separate process RSS, linear memory
+and explicit GPU buffers. For cross-engine work, retain input and output
+IDs, context, stop, precision and the timing boundary. The 15-ID native
+fixture and the 128/384-ID Adreno runs are different workloads.
+The [larger model timings](../research/scaling/README.md#desktop-controls)
+belong to external inference engines. The commands below target 1.7B.
+
 ## Linux
 
 ```sh

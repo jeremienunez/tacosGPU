@@ -8,6 +8,12 @@ worker and the standalone [projection API](WEBGPU.md) remain available.
 
 ## Use
 
+See [hardware coverage](DEVICES.md) for the OnePlus and the two desktop
+adapters. The [lab profiles](../research/prefill/README.md) for permanent
+KV sharing, calibration and ordered RTX projections are separate builds.
+The normal build below does not enable them. The 4B, 9B and 27B
+[desktop study](../research/scaling/README.md) used BitGPU for inference.
+
 Run `scripts/build_web.sh` and serve all of `artifacts/web` on one secure
 origin, including the `gpu` subdirectory. Use a local file input to select
 the [pinned Bonsai 1.7B Q1_0](MODEL.md). No weights are served by the site.
