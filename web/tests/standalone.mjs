@@ -12,6 +12,14 @@ const html = await readFile(join(root, "TacosGPU.html"), "utf8");
 const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
 const style = html.match(/<style>([\s\S]+?)<\/style>/)[1];
 
+test("the web package and offline page carry the current licenses", async () => {
+  for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"]) {
+    const source = await readFile(join(root, "..", name), "utf8");
+    assert.equal(await readFile(join(root, "web", name), "utf8"), source);
+    assert.ok(html.includes(source.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")));
+  }
+});
+
 test("standalone page permits only its own inline code and local worker", () => {
   const policy = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   assert.ok(policy.includes("default-src 'none'"));

@@ -28,6 +28,11 @@ WASM. Cancelling an active request closes the worker. The next generation
 loads a new worker from the same page. Its GPU budget covers explicit
 device buffers only. No weights or user prompts are included in the build.
 
+The **Licence MIT et crédits** section contains the project license and
+upstream notices. The hosted module build copies `LICENSE` and
+`THIRD_PARTY_NOTICES` to `artifacts/web`. Keep both files with
+the modules. See [licensing](LICENSING.md) for model and tokenizer terms.
+
 ### Build the offline page
 
 From the repository root with the usual WASM target, Node and npm installed:

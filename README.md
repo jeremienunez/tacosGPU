@@ -19,19 +19,21 @@
   <a href="#architecture">Architecture</a> ·
   <a href="#memory">Memory</a> ·
   <a href="#validation">Validation</a> ·
-  <a href="#roadmap">Roadmap</a>
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#license">MIT License</a>
 </p>
 
 # TacosGPU
 
-**Run Bonsai 1.7B locally on a CPU.** TacosGPU is a Rust inference engine for
-devices with limited memory. Its command-line tool reads a prompt or a single
-chat turn and streams the answer as UTF-8. Once the model is on disk, inference
-runs offline without a GPU, a Python runtime or a server.
+**Run Bonsai 1.7B locally from the command line or in a browser.**
+TacosGPU is a Rust inference engine for devices with limited memory.
+The [CPU CLI](docs/CLI.md) accepts plain text or one chat turn. The
+[offline HTML page](docs/WEB.md#open-a-single-html-file) requests
+WebGPU and falls back to WebAssembly on supported browsers.
 
-**Experimental · Sprint 2.** The [Linux CLI tests](https://github.com/jeremienunez/tacosGPU/actions/runs/52114819763)
-pass on x86-64 and ARM64. Browser inference, GPU acceleration and sustained
-phone benchmarks are [planned](#roadmap).
+**Experimental.** The CLI and browser worker use the same
+[pinned Q1_0 model](docs/MODEL.md). Sustained mobile performance and
+the web release gates remain [open](#roadmap).
 
 <p align="center">
   <picture>
@@ -83,6 +85,15 @@ The context holds the formatted prompt **and** the generated tokens.
 The CLI accepts 1–2,048 tokens of capacity and rejects an oversized prompt
 without truncating it. See the [CLI guide](docs/CLI.md) for system messages,
 token tracing, exit codes and exact test commands.
+
+### Try the browser build
+
+Extract `TacosGPU.html` from the `TacosGPU-standalone` artifact in
+[Core correctness](https://github.com/jeremienunez/tacosGPU/actions/workflows/ci.yml).
+Open the file, select the local Bonsai GGUF and press **Générer**.
+The page reports the active backend. It includes the license notices
+and runs offline. The weights stay on your device.
+See [build instructions](docs/WEB.md#build-the-offline-page).
 
 ## Architecture
 
@@ -178,7 +189,10 @@ The [BDD matrix](docs/BDD.md) links scenarios to tests. The
 [model workflow](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
 checks the [S12 score limits](docs/LOGITS.md#measurements-and-limits) on both Linux runners.
 The [core workflow](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370248)
-also runs eligible tests under WASI with Node.js. Full browser inference remains open.
+also runs eligible tests under WASI with Node.js.
+[Browser generation](docs/WEBGPU_GENERATION.md) runs the full model
+on supported hardware. The [GPU experiments](research/prefill/README.md)
+report their test conditions and limitations.
 
 <details>
 <summary><strong>Run the checks and microbenchmarks</strong></summary>
@@ -240,12 +254,12 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 **Web MVP target · S6.** The bar tracks weighted
 [backlog completion and ETA](docs/ROADMAP_STATUS.md). The release date depends on correctness, offline use and sustained device tests.
 
-| Stage | Next evidence |
+| Stage | Status and next evidence |
 | :--- | :--- |
 | **S2 · CPU reference** | Run up to 128 tokens or EOS at context 512 on a physical 4 GB ARM64 device. |
 | **S3 · ARM** | Measure the scalar baseline, compare NEON, enforce memory limits and support cancellation. |
-| **S4 · Browser** | Stream from a WASM SIMD worker, load a local file and demonstrate offline generation. |
-| **S5 · WebGPU** | Run the full model with bounded uploads and a CPU fallback on limited devices. |
+| **S4 · Browser** | [WASM worker and offline HTML](docs/WEB.md) support local generation. Extend browser coverage. |
+| **S5 · WebGPU** | [Device-resident generation](docs/WEBGPU_GENERATION.md) is available. Continue device and fallback checks. |
 | **S6 · Web MVP** | Compare against BitGPU at matched quality, publish sustained measurements and package the demo and SDK. |
 | **S7–S9 · Mobile beta** | Test hybrid models, Android thermal stability, energy profiles and paged Q8 cache. |
 | **S10+ · Further platforms** | Evaluate iOS, native GPU paths and multiple sessions against real workloads. |
@@ -273,9 +287,10 @@ work and a separate correction branch with a regression test for review fixes.
 
 ## License
 
-The project license awaits the owner's decision. Check the publisher's
-terms before redistributing any weights. Keep model files and private prompts
-out of Git.
+TacosGPU code and documentation are available under the [MIT License](LICENSE).
+Keep the license and [third-party notices](THIRD_PARTY_NOTICES) with
+redistributed copies. Model weights, tokenizer files and external datasets
+retain their own terms. See the [licensing guide](docs/LICENSING.md).
 
 ---
 

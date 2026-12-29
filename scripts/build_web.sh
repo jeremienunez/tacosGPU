@@ -26,3 +26,4 @@ done
 cp web/index.mjs web/index.d.mts web/worker.mjs "$dest/"
 mkdir -p "$dest/gpu"
 cp web/gpu/device.mjs web/gpu/graph.mjs web/gpu/tables.mjs web/gpu/state.wgsl web/gpu/products.wgsl web/gpu/generation.mjs "$dest/gpu/"
+cp LICENSE THIRD_PARTY_NOTICES "$dest/"

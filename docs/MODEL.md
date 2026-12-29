@@ -124,17 +124,15 @@ ignored, not as passed. Asked to run without the file, it fails.
 - No inference, no logits, no generated token.
 - Only the first row of each Q1_0 tensor is decoded as numbers; the rest of
   each payload is compared by checksum.
-- No device has been measured.
-- G01 runs no reference runtime. llama.cpp is run on the same file by a
-  separate workflow, described in the [reference run](REFERENCE.md); nothing
-  in Rust is compared with its tokens and logits yet.
+- G01 checks the file. Device measurements and comparisons against
+  [reference tokens](REFERENCE.md) and [full score rows](LOGITS.md)
+  are separate tests.
 
 ## Licence as published
 
-Both model repositories carry the licence tag `apache-2.0` and contain a
-`LICENSE` and a `NOTICE.txt` file. The reference reader is under the MIT
-licence. This is what the publishers state, not a legal review.
-
-The project does not redistribute the weights or the tokenizer: the scripts
-download them from the publisher. The licence of TacosGPU itself is still the
-owner's decision ([TG-002](../TODO.md)).
+TacosGPU's own code and documentation use the [MIT License](../LICENSE).
+The two pinned PrismML repositories publish their weights, tokenizer and
+chat template under Apache-2.0. Each provides its own LICENSE and NOTICE.txt.
+The download scripts retrieve the external files from the publisher.
+See the [licensing inventory](LICENSING.md) for the source revisions
+and the notices covering the reference tools and data.
