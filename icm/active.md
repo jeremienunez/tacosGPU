@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s0-community
+run_id: s6-roadmap-update
+
+- TG-012 · [Evidence and mobile roadmap](runs/s6-roadmap-update/01-scope.md)
+  on `feature/tg-012-roadmap` from `423f39e` after
+  [#59](https://github.com/jeremienunez/tacosGPU/pull/59).
 
 - TG-003 · [Community guidelines](runs/s0-community/04-delivery.md)
   on `feature/tg-003-community` from `1886705` after
@@ -177,4 +181,4 @@ run_id: s0-community
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: after merge, preview the issue form on GitHub without submitting it.
+Next action: reconcile published and experimental evidence against the backlog.
