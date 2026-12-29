@@ -8,12 +8,6 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
-## 2026-12-28 — TG-012 · Review of the family policy
-
-- [#55](https://github.com/jeremienunez/tacosGPU/pull/55) merged into
-  `main` at `fad0d63`. The [family policy](icm/runs/s6-architecture-policy/04-delivery.md)
-  targets that base. RTX projection experiments are separate.
-
 ## 2026-12-29 — TG-002 · MIT licensing
 
 - The owner selected the [MIT License](LICENSE) for TacosGPU.
@@ -24,6 +18,12 @@ Workspace version: `0.1.0` (development; no release asserted).
   roadmap update. Older entries reflect the decision at their date.
 - [Handoff](icm/runs/s0-mit-license/04-delivery.md). KV accounting for
   NFR-03 remains open.
+
+## 2026-12-28 — TG-012 · Review of the family policy
+
+- [#55](https://github.com/jeremienunez/tacosGPU/pull/55) merged into
+  `main` at `fad0d63`. The [family policy](icm/runs/s6-architecture-policy/04-delivery.md)
+  targets that base. RTX projection experiments are separate.
 
 ## 2026-12-28 — TG-012 · Family-based attention on five prompts
 
