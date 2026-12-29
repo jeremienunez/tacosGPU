@@ -1,6 +1,6 @@
 # TacosGPU · FOLD / Dessau
 
-The [project page](../../../README.md) uses local files. The marks and
+The [project page](../../../README.md) keeps the illustrated panels in this folder. The marks and
 wordmarks are vector outlines of the selected FOLD / Dessau design.
 Use the ink version on light backgrounds and ivory on dark ones.
 The panels use Jost Bold, DM Sans and DM Mono. GitHub handles the body text.
@@ -24,10 +24,16 @@ image is the fallback. Preserve the text alternatives and adjacent figures.
 | Architecture | [Greedy loop](../../GENERATION.md) and [streaming command](../../CLI.md) |
 | Memory | [File size](../../MODEL.md) plus [cache formula](../../SESSION.md). Runtime overhead is additional. |
 
-The progress bar shows the current sprint and the target sprint for
-the web MVP. Update both `progress.svg` and `progress-mobile.svg`, the
-text alternatives in the README and TODO, and the roadmap when either
-sprint changes. Earlier positions show sequence, not gate acceptance.
+The [CI badge](../../../.github/workflows/ci.yml) follows the main
+branch. The other five badges use Shields.io with the existing palette.
+Check the Rust version against the [workspace](../../../Cargo.toml).
+Link the platform badges to the relevant guides. They identify available
+paths, without promising compatibility on every device.
+
+The [roadmap workflow](../../../.github/workflows/roadmap.yml) publishes
+the desktop and mobile SVGs from the [weighted backlog](../../../TODO.md).
+Keep both live URLs in the README and TODO. The local SVGs are previews.
+See [how the progress bar works](../../ROADMAP_STATUS.md) before editing.
 
 Before changing a figure, check the linked record. Keep the full
 design archive, fonts and review mockups outside the runtime repository.

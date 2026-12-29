@@ -6,6 +6,36 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/jeremienunez/tacosGPU/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/jeremienunez/tacosGPU/actions/workflows/ci.yml/badge.svg?branch=main" alt="Core correctness on main"></a>
+  <a href="#quick-start-rust-181"><img src="https://img.shields.io/badge/Rust-1.81%2B-AB390B?logo=rust&amp;labelColor=201E1B" alt="Rust 1.81+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-17604F?labelColor=201E1B" alt="MIT license"></a>
+  <a href="docs/NATIVE.md"><img src="https://img.shields.io/badge/ARM64-NEON-17604F?labelColor=201E1B" alt="ARM64 NEON"></a>
+  <a href="docs/WEB.md"><img src="https://img.shields.io/badge/WASM-SIMD-17604F?labelColor=201E1B" alt="WASM SIMD"></a>
+  <a href="docs/WEBGPU_GENERATION.md"><img src="https://img.shields.io/badge/WebGPU-WGSL-17604F?labelColor=201E1B" alt="WebGPU WGSL"></a>
+</p>
+
+# TacosGPU
+
+**Run Bonsai 1.7B locally from Rust, the command line or a browser.**
+Generate a continuation or a single chat reply with a local GGUF file.
+Once the weights are on your device, inference works offline.
+
+**Experimental.** Use the [pinned Bonsai 1.7B Q1_0](docs/MODEL.md)
+with native CPU, WebAssembly or WebGPU. See [tested devices](docs/DEVICES.md) and
+[known limits](#faq) before choosing a backend.
+
+<p align="center">
+  <a href="#quick-start-rust-181">Quick start</a> ·
+  <a href="#generate-from-rust">Rust API</a> ·
+  <a href="#measured-on-hardware">Benchmarks</a> ·
+  <a href="docs/DEVICES.md">Devices</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#faq">FAQ</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+<p align="center">
   <a href="#roadmap">
     <picture>
       <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/jeremienunez/tacosGPU/automation/roadmap-status/docs/assets/readme/progress-mobile.svg">
@@ -14,48 +44,46 @@
   </a>
 </p>
 
-<p align="center">
-  <a href="#quick-start-rust-181">Quick start</a> ·
-  <a href="#architecture">Architecture</a> ·
-  <a href="#memory">Memory</a> ·
-  <a href="#validation">Validation</a> ·
-  <a href="docs/DEVICES.md">Devices</a> ·
-  <a href="#roadmap">Roadmap</a> ·
-  <a href="#contributing">Contributing</a> ·
-  <a href="#license">MIT License</a>
-</p>
+## Measured on hardware
 
-# TacosGPU
+**OnePlus 15 · Bonsai 1.7B Q1_0.** All four paths completed the same
+15-token prompt with the same 128 output IDs at context 512. The table
+shows median decode speed in tokens per second over five timed runs.
 
-**Run Bonsai 1.7B locally from the command line or in a browser.**
-TacosGPU is a Rust inference engine for devices with limited memory.
-The [CPU CLI](docs/CLI.md) accepts plain text or one chat turn. The
-[offline HTML page](docs/WEB.md#open-a-single-html-file) requests
-WebGPU and falls back to WebAssembly on supported browsers.
+| Path | TacosGPU | BitGPU |
+| :--- | ---: | ---: |
+| [ARM64 CPU](docs/NATIVE.md) · four threads | 2.66 | — |
+| [Chrome WASM SIMD](docs/WEB.md) · one worker | 1.32 | — |
+| [Adreno WebGPU](research/baseline/README.md) · generic lab | 78.79 | 99.58 |
+| [Adreno WebGPU](research/baseline/README.md) · four-lane lab | 127.24 | 98.34 |
 
-**Experimental.** The CLI and browser worker use the same
-[pinned Q1_0 model](docs/MODEL.md). Sustained mobile performance and
-the web release gates remain [open](#roadmap).
-See [tested devices](docs/DEVICES.md) for what runs today.
-The [4B, 9B and 27B study](research/scaling/README.md) used external
-inference engines on desktop. Those models are outside the current CLI
-and browser worker.
+Compare engines within each WebGPU row. The two GPU experiments
+used INT8 activations in separate sessions. The CPU paths used F32.
+All paths reproduced the same error in the even-number sequence,
+skipping 58.
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 600px)" srcset="docs/assets/readme/evidence-mobile.png">
-    <img src="docs/assets/readme/evidence.png" alt="Bonsai has 28 transformer blocks. S08 observed a maximum absolute difference of 0.0000287 on sampled logits versus BitGPU. The F32 cache at 512 tokens takes 112 MiB." width="100%">
-  </picture>
-</p>
+[Full results and first-token latency](research/baseline/README.md) · [Device coverage](docs/DEVICES.md)
 
-[S08](docs/SESSION.md#on-the-real-file) compares 154 recorded scores per token
-for one 12-token input. The [cache size](#memory) is calculated from the model dimensions.
+<details>
+<summary><strong>Longer prompts and desktop GPU experiments</strong></summary>
+
+| Experiment | Observation | Scope |
+| :--- | :--- | :--- |
+| [OnePlus 15 · KV sharing](docs/DEVICES.md#webgpu-generation) | 118.72 tok/s with sharing and 93.41 tok/s with BitGPU | Six paired rounds with 128 input and 128 output tokens |
+| [RTX 5070 Ti Laptop](research/prefill/RTX.fr.md) | The optional ordered projection matched all 210 replays. Median paired decode was 20.36% faster than BitGPU. | Five prompts, one browser and driver configuration |
+| [Intel Xe-LPG](icm/runs/s6-architecture-policy/03-validation.md) | The experimental KV policy improved median paired decode by 4.99% over the opposite KV setting. | Four matching traces. The Adreno trial did not reproduce that gain. |
+
+These are short runs. [Sustained throughput, quality and mobile coverage](docs/DEVICES.md#remaining-evidence)
+still need evidence.
+
+</details>
 
 ## Quick start (Rust 1.81+)
 
-On Linux, build the CLI and fetch the [pinned model](docs/MODEL.md) once.
-The download script uses Bash, curl and GNU coreutils. It checks file sizes
-and SHA-256 digests and keeps the model outside the checkout.
+On Linux, install Git, Rust 1.81+ with Cargo, Bash, curl and GNU coreutils.
+The fetch script downloads the [pinned files](docs/MODEL.md) outside
+the checkout and verifies their sizes and SHA-256 digests. The GGUF
+alone is 236.8 MiB. The build and inference run offline.
 
 ```sh
 git clone https://github.com/jeremienunez/tacosGPU.git
@@ -65,15 +93,20 @@ bash scripts/fetch_pinned_model.sh "$HOME/tacosgpu-models"
 export TACOSGPU_BONSAI_GGUF="$HOME/tacosgpu-models/Bonsai-1.7B-Q1_0.gguf"
 ```
 
-Try the first [reference prompt](features/cli.feature). Use `printf` to preserve the exact input.
+Continue the [reference sequence](features/cli.feature) without adding
+a newline to the prompt.
 
 ```sh
 printf '%s' '2, 4, 6, 8, 10,' | target/release/tacosgpu \
   --model "$TACOSGPU_BONSAI_GGUF" --context 34 --max-new-tokens 8
 ```
 
-The continuation is ` 12, 14,` with a leading space and no final newline.
-The CLI reports `stop Limit` on stderr. Redirect stdout to save just the answer.
+Expect ` 12, 14,` on stdout, including the leading space and no final
+newline. The CLI writes `stop Limit` to stderr. On x86-64, the default
+scalar path can take tens of seconds to print the first number.
+
+<details>
+<summary><strong>Chat, threads and context limits</strong></summary>
 
 For your own question, put UTF-8 text in `prompt.txt` and run one chat turn.
 
@@ -92,6 +125,8 @@ The CLI accepts 1–2,048 tokens of capacity and rejects an oversized prompt
 without truncating it. See the [CLI guide](docs/CLI.md) for system messages,
 token tracing, exit codes and exact test commands.
 
+</details>
+
 ### Try the browser build
 
 Extract `TacosGPU.html` from the `TacosGPU-standalone` artifact in
@@ -100,6 +135,102 @@ Open the file, select the local Bonsai GGUF and press **Générer**.
 The page reports the active backend. It includes the license notices
 and runs offline. The weights stay on your device.
 See [build instructions](docs/WEB.md#build-the-offline-page).
+
+## Generate from Rust
+
+The [`tacosgpu-cli` library](crates/tacosgpu-cli/src/lib.rs) streams
+generated text to any `std::io::Write` destination. Start in the
+`tacosGPU` directory with `TACOSGPU_BONSAI_GGUF` set in the same shell.
+Move up one directory before creating the project to keep it outside
+the TacosGPU workspace.
+
+```sh
+cd ..
+cargo new --edition 2021 bonsai-client
+cd bonsai-client
+```
+
+Add this line under the existing `[dependencies]` in `Cargo.toml`.
+Cargo reads the crate directly from the clone. Adjust the path if you renamed it.
+
+```toml
+tacosgpu-cli = { path = "../tacosGPU/crates/tacosgpu-cli" }
+```
+
+Replace `src/main.rs` with the following code.
+
+```rust
+use std::{env, io, path::Path};
+use tacosgpu_cli::{with_model, Mode};
+
+fn main() -> tacosgpu_cli::Result<()> {
+    let file = env::var_os("TACOSGPU_BONSAI_GGUF").ok_or("Set TACOSGPU_BONSAI_GGUF")?;
+
+    with_model(Path::new(&file), 34, |model| {
+        let ids = model.prompt("2, 4, 6, 8, 10,".as_bytes(), Mode::Plain)?;
+        model.generate(&ids, 8, false, io::stdout().lock(), io::stderr().lock())
+    })
+}
+```
+
+```sh
+cargo run --release --offline
+```
+
+The program emits the same ` 12, 14,` continuation as the CLI.
+[`with_model`](crates/tacosgpu-cli/src/model.rs) keeps the weights and
+tokenizer alive for the closure. The context holds 34 tokens and the
+output limit is eight. The `false` argument disables token ID tracing.
+To collect bytes instead of printing them, pass a mutable reference to
+a `Vec<u8>` in place of `io::stdout().lock()`. Run repository commands
+from the `tacosGPU` directory.
+
+## FAQ
+
+<details>
+<summary><strong>Can I load a different GGUF?</strong></summary>
+
+The CLI and browser worker check the exact [Bonsai 1.7B Q1_0](docs/MODEL.md)
+file. If verification fails, rerun the download command above.
+The [4B, 9B and 27B measurements](research/scaling/README.md) used
+external inference engines on desktop.
+
+</details>
+
+<details>
+<summary><strong>How much RAM do I need?</strong></summary>
+
+At 512 slots, file and F32 cache total **348.8 MiB** before workspace
+and runtime costs. Use the [native memory plan](docs/MEMORY.md#native-buffer-budget)
+to check a buffer budget. Validation on a physical 4 GB ARM64 device is pending.
+
+</details>
+
+<details>
+<summary><strong>Does my GPU accelerate the Rust example?</strong></summary>
+
+The CLI and this Rust example use the CPU. The [browser build](docs/WEB.md#open-a-single-html-file)
+requests WebGPU and displays the selected backend. Insufficient GPU
+limits or missing browser features can select WASM instead.
+
+</details>
+
+<details>
+<summary><strong>Can I work offline?</strong></summary>
+
+Yes. After fetching the model, native generation needs no network.
+The standalone HTML file also runs locally with the GGUF you select.
+
+</details>
+
+<details>
+<summary><strong>Why did generation stop?</strong></summary>
+
+`Limit` means the output quota was reached. `Eos` means the model
+finished. The context must hold the formatted prompt and generated
+tokens. See [CLI options and errors](docs/CLI.md) for the other cases.
+
+</details>
 
 ## Architecture
 
@@ -124,7 +255,7 @@ The dependency-free [Rust core](crates/tacosgpu-core/) runs with `no_std`.
    token, the output limit or a full context.
 
 <details>
-<summary><strong>Model dimensions and Rust example</strong></summary>
+<summary><strong>Model dimensions and a low-level Rust matrix example</strong></summary>
 
 The CLI accepts the pinned dense Qwen3 Bonsai 1.7B Q1_0 file. Its
 [configuration](docs/CONFIGURATION.md) specifies 2,048 hidden units,
@@ -182,25 +313,19 @@ additional costs. See the [memory plan](docs/MEMORY.md).
 
 ## Validation
 
-### Measured on hardware
+<details>
+<summary><strong>Correctness checks, reference scores and device limits</strong></summary>
 
-| Device and path | Evidence on Bonsai 1.7B Q1_0 | Limit |
-| :--- | :--- | :--- |
-| [OnePlus 15 CPU](docs/DEVICES.md#cpu-generation) | Native ARM64 at 2.656 tok/s and Chrome WASM SIMD at 1.317 tok/s, 15 input and 128 generated tokens | Different thread counts and scheduling |
-| [OnePlus 15 WebGPU](docs/DEVICES.md#webgpu-generation) | Experimental shared KV at 118.72 tok/s and BitGPU at 93.41 tok/s on 128 input and 128 generated tokens | Six timed rounds on Adreno 840v2 |
-| [RTX 5070 Ti Laptop](research/prefill/RTX.fr.md) | The optional ordered projection matched the native IDs in all 210 replays of five prompts, with a median paired decode gain of 20.36% over BitGPU | One browser and driver configuration |
-| [Intel Xe-LPG](icm/runs/s6-architecture-policy/03-validation.md) | The experimental KV policy improved median paired decode by 4.99% over the opposite KV setting on four matching traces | The Adreno result did not reproduce that gain |
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/assets/readme/evidence-mobile.png">
+    <img src="docs/assets/readme/evidence.png" alt="Bonsai has 28 transformer blocks. S08 observed a maximum absolute difference of 0.0000287 on sampled logits versus BitGPU. The F32 cache at 512 tokens takes 112 MiB." width="100%">
+  </picture>
+</p>
 
-The [OnePlus reference](research/baseline/README.md) also compares
-the same 15-token control across ARM, WASM and two WebGPU profiles.
-All four paths returned the same 128 IDs. The generic GPU profile lost
-to BitGPU and the four-lane experiment won in a separate session.
+[S08](docs/SESSION.md#on-the-real-file) compares 154 recorded scores per token
+for one 12-token input. The [cache size](#memory) is calculated from the model dimensions.
 
-These are short decode measurements. Compare only within the linked
-protocols. [Sustained throughput, quality and mobile coverage](docs/DEVICES.md#remaining-evidence)
-still need evidence.
-
-### Correctness and components
 
 | Check | What was verified |
 | :--- | :--- |
@@ -220,6 +345,8 @@ also runs eligible tests under WASI with Node.js.
 [Browser generation](docs/WEBGPU_GENERATION.md) runs the full model
 on supported hardware. The [GPU experiments](research/prefill/README.md)
 report their test conditions and limitations.
+
+</details>
 
 <details>
 <summary><strong>Run the checks and microbenchmarks</strong></summary>
@@ -278,8 +405,12 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 
 ## Roadmap
 
-**Web MVP target · S6.** The bar tracks weighted
-[backlog completion and ETA](docs/ROADMAP_STATUS.md). The release date depends on correctness, offline use and sustained device tests.
+**Web MVP target · S6.** The [progress bar](docs/ROADMAP_STATUS.md) tracks
+weighted backlog items. Release depends on correctness, offline use and
+sustained device tests.
+
+<details>
+<summary><strong>Stage-by-stage progress and remaining checks</strong></summary>
 
 | Stage | Status and next evidence |
 | :--- | :--- |
@@ -291,6 +422,8 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 | **S6 · Web MVP** | Extend quality checks and sustained BitGPU comparisons. Finish SDK packaging and 30-minute stability runs. |
 | **S7–S9 · Mobile beta** | Validate the 2B hybrid states, test Android and compare paged Q8 KV. |
 | **S10+ · Further platforms** | Evaluate iOS, native GPU paths and multiple sessions against real workloads. |
+
+</details>
 
 **Mobile research outside the MVP.** The [test plan](TODO.md#mobile-scaling-experiments)
 starts with 4B and 9B on OnePlus, then a memory check before attempting

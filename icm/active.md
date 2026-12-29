@@ -1,10 +1,14 @@
 # Active work item
 
-run_id: s0-device-baseline
+run_id: s2-readme-rust
+
+- TG-006 · [Rust quick start and README](runs/s2-readme-rust/04-delivery.md)
+  on `feature/tg-006-readme-rust` from `b409348` after
+  [#61](https://github.com/jeremienunez/tacosGPU/pull/61).
 
 - TG-002 · [S0 memory policy and reference](runs/s0-device-baseline/04-delivery.md)
-  on `feature/tg-002-device-baseline` from `7137e70` after
-  [#60](https://github.com/jeremienunez/tacosGPU/pull/60).
+  on `feature/tg-002-device-baseline` at `7f1e5fe`, merged through
+  [#61](https://github.com/jeremienunez/tacosGPU/pull/61) at `b409348`.
 
 - TG-012 · [Evidence and mobile roadmap](runs/s6-roadmap-update/04-delivery.md)
   on `feature/tg-012-roadmap` at `832a5bc`, merged through
@@ -189,4 +193,4 @@ run_id: s0-device-baseline
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: record RAM, OS, browser and adapter limits on the next available modest device.
+Next action: recheck the independent Rust caller whenever the native API changes.
