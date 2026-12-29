@@ -5,6 +5,29 @@ separate, pinned BitGPU WebGPU runtime. **BitGPU runs the hybrid
 network.** The standard TacosGPU CLI and browser worker still accept
 their pinned 1.7B Q1_0 model only. The lab installs no default backend.
 
+## License and scope
+
+The TacosGPU importer and evaluation code use the [MIT License](../../LICENSE).
+The offline lab page also embeds the adapted BitGPU core and tokenized
+evaluation data. It includes a separate BitGPU MIT notice, the
+[OpenAssistant license](notices/OpenAssistant.txt) and ARC attribution.
+See [third-party terms](../../docs/LICENSING.md#optional-hybrid-lab)
+before sharing custom builds. Model weights are provided separately.
+
+## Validation status
+
+The desktop check used Chrome 159 on the RTX 5070 Ti Laptop. The
+importer produced the same 56 responses per model as the stock BitGPU
+loader across the three pinned models. The reported counts include
+warm-up and benchmark repeats. The input IDs were prepared offline.
+This checks the importer's effect on BitGPU outputs. It does not
+establish independent hybrid execution in the Rust core.
+
+The standalone page also passed offline loading, budget refusal, output
+and cancellation checks at a narrow desktop viewport. Physical OnePlus
+measurements are pending. See the [mobile backlog](../../TODO.md#mobile-scaling-experiments)
+and [scope](../../icm/runs/s7-hybrid-mobile/01-scope.md).
+
 ## Files
 
 - [Pinned GGUF files](models.json) and [memory admission](admission.mjs).

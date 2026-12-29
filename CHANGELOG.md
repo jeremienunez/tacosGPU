@@ -210,6 +210,17 @@ Workspace version: `0.1.0` (development; no release asserted).
   target this revision. The measured lab implementation is unchanged.
 - Next, replay the close decisions on unseen prompts and another driver.
 
+## 2026-12-29 — TG-013 · License notices for the experimental page
+
+- Integrated the [MIT decision](icm/runs/s0-mit-license/04-delivery.md)
+  from `c8afb7b`. The [lab credits](docs/LICENSING.md#optional-hybrid-lab)
+  keep the adapted runtime and evaluation data under their upstream terms.
+- [Desktop status](research/hybrid/README.md#validation-status) distinguishes
+  the TacosGPU importer from the external compute backend. Both HTML pages
+  displayed the full notices offline at 390 and 1280 pixels.
+- The [mobile trial](icm/runs/s7-hybrid-mobile/01-scope.md) is still pending.
+  Check device admission before loading the 4B build.
+
 ## 2026-12-29 — TG-002 · MIT licensing
 
 - The owner selected the [MIT License](LICENSE) for TacosGPU.

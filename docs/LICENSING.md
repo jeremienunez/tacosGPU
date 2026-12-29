@@ -35,6 +35,21 @@ and the OpenAssistant and ARC validation sources. It publishes timings,
 checksums and aggregate counts. No external runtime, model, input text,
 token sequences or dataset samples are bundled with that report.
 
+## Optional hybrid lab
+
+The [mobile experiment](../research/hybrid/README.md) includes additional
+inputs. Its page names each source separately. Keep the following
+distinctions when redistributing an evaluation bundle.
+
+| Material | License | Source and scope |
+|---|---|---|
+| TacosGPU PTQ1_0 converter and benchmark code | MIT | Project license above. |
+| Adapted BitGPU core | MIT | Same pinned runtime as above. The page embeds the upstream notice and identifies the loader modification. |
+| Ternary Bonsai 2 4B and 9B, Ternary Bonsai 2.5 27B | Apache-2.0 | [Verified file identities](../research/hybrid/models.json). The GGUF files stay external. |
+| OpenAssistant conversations | Apache-2.0 | [OASST1 validation data](https://huggingface.co/datasets/OpenAssistant/oasst1/tree/fdf72ae0827c1cda404aff25b6603abec9e3399b). The page includes the [license](../research/hybrid/notices/OpenAssistant.txt) for the tokenized selection. |
+| ARC-Challenge questions | CC-BY-SA-4.0 | [AI2 ARC validation data](https://huggingface.co/datasets/allenai/ai2_arc/tree/210d026faf9955653af8916fad021475a3f00453). Adapted tokenized questions retain [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). |
+| PrismML llama.cpp | MIT | [External CUDA reference](https://github.com/PrismML-Eng/llama.cpp/releases/tag/prism-b12397-30256a2). The page does not include that executable. |
+
 ## Distribution checklist
 
 - Keep the root LICENSE and THIRD_PARTY_NOTICES with source distributions

@@ -453,6 +453,11 @@ The [edge lab](research/edge/README.md) studies packed projections on hosted ARM
 x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 [Paper](research/edge/paper/) · [Results in French](research/edge/RESULTS.fr.md) · [Sources](research/edge/SOURCES.md)
 
+The [hybrid mobile lab](research/hybrid/README.md) experiments with
+ternary PTQ1_0 files. TacosGPU handles the streaming import and BitGPU
+runs the hybrid network. This separate experiment does not extend the
+standard 1.7B CLI or standalone decoder.
+
 ## Roadmap
 
 **Web MVP target · S6.** The [progress bar](docs/ROADMAP_STATUS.md) tracks

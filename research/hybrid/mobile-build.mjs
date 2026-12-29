@@ -19,12 +19,16 @@ const pack={models:{},
   wasm:read(join(DATA,"ptq.wasm")).toString("base64"),
   answers:Object.fromEntries(readJson(join(DATA,'cases.json')).map(t=>[t.id,t.answer])),
   credits:[
+   "TacosGPU · Importateur PTQ1_0 et banc de mesure",
+   read(join(dir,"../../LICENSE"),"utf8"),
    "BitGPU core · fb2d6c00a9a6800a1d92722b87af03007c59ab10. Modified in memory to use the TacosGPU PTQ1_0 loader.",
    read(join(REFERENCE,"LICENSE"),"utf8"),
-   "OpenAssistant/oasst1 validation · Apache 2.0 · https://huggingface.co/datasets/OpenAssistant/oasst1",
+   "OpenAssistant/oasst1 validation · Selected and tokenized dialogues · Apache-2.0 · https://huggingface.co/datasets/OpenAssistant/oasst1/tree/fdf72ae0827c1cda404aff25b6603abec9e3399b",
+   read(join(dir,"notices/OpenAssistant.txt"),"utf8"),
    "ARC-Challenge validation · Allen Institute for AI · adapted as tokenized questions under CC BY-SA 4.0 · https://huggingface.co/datasets/allenai/ai2_arc",
    "https://creativecommons.org/licenses/by-sa/4.0/ · https://www.apache.org/licenses/LICENSE-2.0",
-   "Ternary Bonsai GGUF · PrismML. Model weights supplied locally by the user."
+   "Ternary Bonsai GGUF · PrismML · Apache-2.0. Model weights supplied locally by the user.",
+   ...ref.map(r=>"https://huggingface.co/"+r.source+"/tree/"+r.revision)
   ].join("\n\n")};
 const worker=await build({
   entryPoints:[join(dir,"mobile-worker.mjs")],bundle:true,format:"iife",write:false,
