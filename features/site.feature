@@ -188,3 +188,12 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand j'appuie sur Try again
     Alors la même question part dans un nouvel échange, et le brouillon du champ reste
     Et le modèle répond en entier, sans relire la réponse arrêtée
+
+  @planned @bdd_w30_online_page
+  Scénario: Mettre la page en ligne sans héberger de modèle
+    Étant donné la page construite, avec ses tests passés
+    Quand un changement de la page arrive sur main
+    Alors GitHub Pages reçoit ce dossier, et lui seul
+    Et il ne contient aucun poids: l'appareil prend le modèle chez son éditeur
+    Et une pull request construit la page sans la mettre en ligne
+    Et tant que Pages n'est pas activé, rien ne part et le workflow dit quoi régler
