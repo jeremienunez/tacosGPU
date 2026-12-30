@@ -1,0 +1,68 @@
+{
+  "about": "Every value of the witness's controls. A scenario names a setting, never its value.",
+  "models": [
+    "4",
+    "9"
+  ],
+  "first_request_plays": 8,
+  "token_limit": 128,
+  "budget_bytes": 9122611200,
+  "near_tie": 0.05,
+  "candidates": 5,
+  "end_tokens": [
+    248044,
+    248046
+  ],
+  "runtime": {
+    "port": 18432,
+    "wait_seconds": 600,
+    "arguments": [
+      "-ngl",
+      "999",
+      "-c",
+      "1024",
+      "-np",
+      "1",
+      "--host",
+      "127.0.0.1",
+      "--no-webui",
+      "--no-cache-prompt",
+      "-cram",
+      "0",
+      "-fa",
+      "on",
+      "--reasoning",
+      "off",
+      "--chat-template-kwargs",
+      "{\"enable_thinking\":false}",
+      "--no-warmup"
+    ],
+    "environment": {
+      "CUDA_VISIBLE_DEVICES": "0"
+    }
+  },
+  "isolation": {
+    "control": 1,
+    "longer": 2,
+    "shorter": 3,
+    "cancelled": 0,
+    "cancel_after_ms": 900
+  },
+  "product": {
+    "roots": [
+      "crates",
+      "web"
+    ],
+    "skipped": [
+      "tests",
+      "node_modules",
+      "target",
+      "dist"
+    ],
+    "forbidden": [
+      "bitgpu",
+      "research/hybrid/engine"
+    ]
+  },
+  "digest_digits": 64
+}

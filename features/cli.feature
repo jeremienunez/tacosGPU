@@ -47,3 +47,85 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Quand je sélectionne entre un et quatre threads, appelant inclus
     Alors la commande accepte chaque valeur avant la lecture du modèle
     Et une valeur absente, invalide ou répétée est refusée avant la lecture du modèle
+
+  @implemented @bdd_l07_hybrid_admission
+  Scénario: N'admettre que les fichiers hybrides figés
+    Étant donné un fichier d'une taille connue dont un octet diffère, au début, au milieu ou à la fin
+    Et un fichier de la bonne famille, absent de la liste
+    Quand je demande une génération
+    Alors chacun est refusé avant le premier token, avec la raison
+    Et la liste des modèles admis donne chaque fichier figé une seule fois
+
+  @implemented @bdd_l08_large_directory
+  Scénario: Ouvrir le plus grand répertoire admis
+    Étant donné le répertoire de chaque fichier hybride figé
+    Quand le programme prépare l'index de lecture
+    Alors il lui donne la longueur que le lecteur demande
+    Et aucun fichier admis n'est refusé pour un index trop court
+
+  @implemented @bdd_l09_context_choice
+  Scénario: Choisir le contexte d'un modèle hybride
+    Étant donné chaque contexte proposé
+    Quand je le demande pour un fichier hybride
+    Alors il est accepté si le budget le permet, le plus grand compris
+    Et un contexte nul ou plus long que la borne est refusé avant tout calcul
+    Et le 1.7B garde ses bornes, ses messages et ses codes de sortie
+
+  @implemented @bdd_l10_threads_same_words
+  Scénario: Garder les mêmes mots à chaque nombre de threads
+    Étant donné un petit modèle hybride et chaque nombre de threads proposé
+    Quand je génère le même texte
+    Alors les scores et les tokens sont identiques au bit à ceux d'un seul thread
+
+  @implemented @bdd_l11_settings_trace
+  Scénario: Écrire les réglages utilisés
+    Étant donné une génération avec des réglages donnés et d'autres par défaut
+    Quand je demande la trace
+    Alors le diagnostic donne chaque réglage, sa valeur et son origine
+    Et la sortie standard ne contient que le texte généré, à l'octet
+
+  @implemented @bdd_l12_end_setting
+  Scénario: Choisir l'arrêt sur la fin de texte
+    Étant donné un petit modèle qui choisit la fin de texte avant le quota
+    Quand je désactive l'arrêt sur la fin de texte
+    Alors la génération continue jusqu'au quota ou au contexte plein, et le token de fin est compté
+    Et sans ce réglage elle s'arrête comme avant
+
+  @implemented @bdd_l13_token_input
+  Scénario: Donner le prompt en identifiants
+    Étant donné les identifiants d'un texte
+    Quand je les donne à la place du texte
+    Alors la sortie est celle du texte
+    Et une liste vide, un identifiant hors du vocabulaire, mal écrit ou trop grand est refusé avant tout calcul
+
+  @implemented @bdd_l14_chat_closed
+  Scénario: Fermer le mode conversation tant qu'il n'est pas prouvé
+    Étant donné un fichier hybride dont le gabarit n'est pas reconnu
+    Quand je demande le mode conversation
+    Alors la demande est refusée avec la raison, avant la lecture des poids
+    Et le texte brut reste disponible
+
+  @implemented @bdd_l15_dense_unchanged
+  Scénario: Rendre au 1.7B ses sorties d'avant
+    Étant donné les sorties relevées avant ce run pour chaque option du 1.7B
+    Quand je rejoue les mêmes commandes
+    Alors la sortie standard, le diagnostic et le code de sortie sont identiques à l'octet
+    Et chaque option d'avant existe encore sous le même nom
+
+  # Revue de la PR #68 : le plan lisait le début du fichier, des tenseurs compris, avant de regarder le budget.
+  @implemented @bdd_l16_plan_reads_directory
+  Scénario: Compter le plan d'un fichier hybride sans lire un tenseur
+    Étant donné un fichier hybride admis, dont la liste donne la longueur du répertoire
+    Quand je demande le plan mémoire
+    Alors le programme lit le répertoire jusqu'à son dernier octet, et aucun octet d'un tenseur
+    Et un budget plus petit que le fichier et sa sentinelle est refusé avant toute lecture du fichier, avec cette borne
+    Et un répertoire qui ne finit pas où la liste le dit est refusé, sans autre lecture
+
+  # Revue de la PR #68 : le plan acceptait un groupe que la génération refusait après avoir lu les poids et l'entrée.
+  @implemented @bdd_l17_activation_group_fits
+  Scénario: Refuser un groupe d'activation que le modèle ne prend pas
+    Étant donné un fichier hybride et un groupe de la règle int8 qui ne divise pas ses largeurs
+    Quand je demande le plan mémoire, ou une génération
+    Alors la demande échoue avec la raison, dès les réglages résolus
+    Et ni les poids ni l'entrée standard ne sont lus
+    Et un groupe qui divise chaque largeur est pris par le plan comme par la génération

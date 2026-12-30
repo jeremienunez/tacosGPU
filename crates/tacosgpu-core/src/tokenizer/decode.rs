@@ -10,9 +10,11 @@ impl Tokenizer<'_, '_> {
     /// An ordinary token gives the bytes that its stored text stands for;
     /// they may be a part of a character, which the tokens around it
     /// complete. A marker gives its text as the file stores it, whatever its
-    /// kind: `kind` tells a caller which markers not to show.
+    /// kind: `kind` tells a caller which markers not to show. A token that
+    /// the vocabulary sets aside gives no byte, as in the reference runtime.
     ///
-    /// An empty row asks for the count alone; a token has at least one byte.
+    /// An empty row asks for the count alone; any other token has at least
+    /// one byte.
     /// Any other row must hold every byte: if it is too short, the refusal
     /// gives the count, and the row holds the first bytes.
     pub fn token_bytes(&self, token: u32, bytes: &mut [u8]) -> Result<usize, TokenizerRefusal> {
@@ -25,11 +27,13 @@ impl Tokenizer<'_, '_> {
             }
             count += 1;
         };
-        if kind == TokenKind::Ordinary {
+        match kind {
             // Checked when the vocabulary was read: each character stands for a byte.
-            Decoded::of(stored).flatten().for_each(&mut write);
-        } else {
-            stored.iter().copied().for_each(&mut write);
+            TokenKind::Ordinary => Decoded::of(stored).flatten().for_each(&mut write),
+            TokenKind::Control | TokenKind::UserDefined => {
+                stored.iter().copied().for_each(&mut write)
+            }
+            TokenKind::Unused => {}
         }
         if bytes.is_empty() || count <= bytes.len() {
             Ok(count)

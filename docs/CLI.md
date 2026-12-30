@@ -1,9 +1,10 @@
 # Generate text locally with `tacosgpu`
 
 The [CPU command](../crates/tacosgpu-cli/src/main.rs) reads one prompt from
-stdin, writes a continuation as it becomes available, and exits. It uses
-the [pinned Bonsai 1.7B Q1_0 file](MODEL.md). Inference needs no network,
-GPU, external runtime or additional tokenizer file.
+stdin, writes a continuation as it becomes available, and exits. It takes
+the [pinned Bonsai 1.7B Q1_0 file](MODEL.md) or one of the four pinned
+[hybrid files](#hybrid-files). Inference needs no network, GPU, external
+runtime or additional tokenizer file.
 
 ## Run a first prompt
 
@@ -55,8 +56,8 @@ the end token as part of the answer or the trace.
 ## Command contract
 
 ```text
-tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--trace-ids] [--threads T] [--memory-budget-bytes B]
-tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-bytes B]
+tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--threads T] [--memory-budget-bytes B]
+tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-bytes B] [--trace-settings]
 ```
 
 - For generation supply the model, context and token limit once. Run `tacosgpu --help` for usage.
@@ -67,7 +68,8 @@ tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-b
 - `--memory-budget-bytes B` takes a decimal byte count. Both modes refuse a
   shortfall before loading the weights. Omit it for no application budget.
   See [buffer accounting](MEMORY.md#native-buffer-budget).
-- N is the total capacity for input and output, from 1 to 2048 tokens.
+- N is the total capacity for input and output: 1 to 2048 tokens for the
+  1.7B file, 1 to its trained context for a [hybrid file](#hybrid-files).
   K is a nonnegative decimal output quota that fits the platform's
   `usize`. K may exceed N. A zero quota still validates and prefills the prompt.
 - On eligible ARM64 hosts, [automatic dispatch](NATIVE.md) uses up to
@@ -93,6 +95,125 @@ tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-b
 
 Invalid input leaves stdout empty. If a write or flush fails, generation
 ends immediately. A prefix already written may remain visible.
+
+## Settings
+
+Every option is a row of [one table](../crates/tacosgpu-core/src/settings/table.rs) of
+the core: its name, its kind, what stands when it is not given, its bounds and the
+values that tests and benches walk. The command line reads its options through that
+table (`Request::give`, then `Request::resolve`), and a Rust caller does the same with
+`Request::set`. A bound is a number, or it comes from the model and the machine when
+the request is resolved (`Limits`).
+
+| Setting | Kind | Not given | Bounds | Offered |
+|---|---|---|---|---|
+| `model` | path | required | | |
+| `context` | count | required | 1 to 2048 for the 1.7B file, 1 to the trained context of a hybrid file | 512, 1024, 2048, 4096, 8192 |
+| `max-new-tokens` | count | required, except with `memory-plan` | 0 to what `usize` counts | 16, 64, 256 |
+| `threads` | count | chosen by the engine | 1 to 4 for the 1.7B file, 1 to the threads of the machine for a hybrid file | 1, 2, 4 |
+| `memory-budget-bytes` | count | no budget | 0 to what `usize` counts | |
+| `chat` | switch | off | | |
+| `system-file` | path | none | | |
+| `trace-ids` | switch | off | | |
+| `memory-plan` | switch | off | | |
+| `trace-settings` | switch | off | | |
+| `ignore-end-of-text` | switch | off | | |
+| `prompt-ids` | switch | off | | |
+| `activation` | `float` or `int8` | `float` | | |
+| `activation-group` | count | 32 | 1 to the width of the model | 32 |
+
+A setting given twice, without its value, with a value of another kind or out of its
+bounds is refused by its name, with exit code 2 and the usage. So are two settings
+that cannot go together (`memory-plan` with `chat`, `trace-ids`, `max-new-tokens`,
+`ignore-end-of-text` or `prompt-ids`; `prompt-ids` with `chat`) and `system-file`
+without `chat`. No value is corrected in silence. The 1.7B file has fixed bounds: its
+settings are judged before the file is opened. A hybrid file gives its own bounds: its
+directory is read first, its weights are not.
+
+`--trace-settings` writes one line per setting on stderr, before any token:
+`setting <name> <given|default|absent> <value>`. A switch is `on` or `off`, an absent
+value is `-`, and `threads` shows the count that the request is settled on. On a hybrid
+file, when the machine starts fewer threads than that, a generation adds one line
+before any token, `setting threads started <count>`: the threads that compute, the
+caller included. Without that line every thread started.
+
+Eight diagnostics of the 1.7B file changed with the table, and only their first line:
+the name of the setting now comes first. `unknown, misplaced or repeated argument` is
+now `--<name>: repeated argument` or `unknown or misplaced argument`;
+`expected an unsigned decimal integer` and `expected a file path` are prefixed with
+`--<name>: `; `--memory-plan cannot be combined with generation options` names the
+other setting; and `unexpected model size` now points to the admitted files. Exit
+codes, outputs and every other diagnostic are those of before:
+[39 recorded commands](../fixtures/hybrid/README.md#the-records-of-the-command-line)
+hold them, byte for byte.
+
+## Hybrid files
+
+The command takes the four pinned files of the [hybrid graph](HYBRID.md) with the same
+options. The [list](../crates/tacosgpu-cli/src/admitted.rs) holds each file once: its
+name, its length, the length of its directory and its SHA-256. The directory is every
+byte before the first tensor.
+
+| File | Bytes | Bytes of the directory |
+|---|---:|---:|
+| `Ternary-Bonsai-2-2B-PTQ1_0.gguf` | 429,183,456 | 10,999,008 |
+| `Ternary-Bonsai-2-4B-PTQ1_0.gguf` | 949,549,920 | 11,037,536 |
+| `Ternary-Bonsai-2-9B-PTQ1_0.gguf` | 1,997,486,976 | 11,039,616 |
+| `Ternary-Bonsai-2.5-27B-PTQ1_0.gguf` | 5,993,834,848 | 11,120,992 |
+
+1. A path whose file has the length of one of them takes the hybrid path. Any other
+   path, a missing file included, takes the path of the 1.7B file, which is unchanged.
+2. A budget smaller than the file and its read sentinel (its length plus one byte) is
+   refused with that bound, `InsufficientMemory`, before the file is opened: the 1.7B
+   file is held the same way. A setting that the machine alone bounds, `--threads`
+   among them, is judged before that budget; a context or a group that only the model
+   bounds is judged after it, once the directory is read.
+3. The directory is read alone: one read of the length in the list, to the last byte of
+   the directory and no byte of a tensor. A directory that ends anywhere else is
+   refused, and nothing more is read. The index has the length that the reader asks
+   for: no file is refused for an index cut too short. The settings are resolved
+   against the directory.
+4. The [plan](MEMORY.md#a-hybrid-file) is counted from the directory and admitted
+   against the budget. `--memory-plan` prints it and stops there.
+5. The whole file is read and held to its SHA-256. The tokenizer cuts the prompt, the
+   prompt goes through the model, and the tokens are chosen one at a time until the
+   quota, an end-of-text token of the file, or a full context. A prompt and a quota
+   that exceed the context together are accepted: generation ends on `stop ContextFull`.
+
+- `--prompt-ids` reads stdin as token IDs in decimal, separated by white space or
+  commas, in place of a text. An empty list, an ID outside the vocabulary and a number
+  badly written are refused before any computation. It works with the 1.7B file too.
+- `--ignore-end-of-text` goes on after an end-of-text token, which is written and
+  counted as any other. The quota or the context then ends the generation.
+- `--activation` selects what a rotated table receives, `float` or `int8`, and
+  `--activation-group` the group of `int8`: the [activation rules](HYBRID.md#activation-rules).
+  A group is refused without `--activation int8`. It must divide the four widths that a
+  table of the model reads: one that does not is refused with exit code 1 once the
+  directory is read, for a plan as for a generation. No plan is printed, and neither the
+  weights nor stdin are read.
+- `--threads T` cuts each product of a ternary table into stripes of rows, one per
+  thread, the caller included. Every count gives the same bits as one thread. Without
+  it the engine takes the threads of the machine, four at most. A thread that the
+  machine does not start is not waited for: each helper that started keeps the rows
+  planned for T threads, the caller computes the rows that are left, and the tokens are
+  the same.
+
+Limits:
+
+- **No conversation with a hybrid file yet.** `--chat` is refused with its reason, exit
+  code 2, before the weights are read. The engine knows one chat template, that of the
+  1.7B file, by its SHA-256. The templates of the hybrid files (ChatML markers and a
+  thinking block in the turn of the assistant; reasoning instructions more in the 27B
+  file) are not compared with the reference program yet: scenario `x11` of
+  [text.feature](../features/text.feature) stays planned. Plain text and `--prompt-ids`
+  are available.
+- **The plan is counted before the SHA-256.** `--memory-plan` reads the directory of a
+  file of an admitted length, not the whole file. A changed directory of the same
+  length gets its own plan or a refusal. Only a generation proves the file.
+- **`--ignore-end-of-text`, `--activation` and `--activation-group` need a hybrid
+  file.** With the 1.7B file they are refused by their name.
+- **Nothing here is a speed.** The processor computes one token at a time; the GPU is
+  the normal path of the engine and does not compute this graph yet.
 
 ## Check a budget
 

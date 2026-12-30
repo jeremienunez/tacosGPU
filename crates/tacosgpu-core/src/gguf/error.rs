@@ -32,9 +32,9 @@ pub enum GgufError {
     DuplicateTensor,
     /// Rank outside `1..=GGUF_MAX_RANK`, or a rank the requested view cannot take.
     InvalidRank,
-    /// A zero or negative dimension, or a Q1_0 row that is not whole blocks.
+    /// A zero or negative dimension, or a Q1_0 or PTQ1_0 row that is not whole blocks.
     InvalidDimensions,
-    /// Carries the stored GGML type. Only F32 (0), F16 (1) and Q1_0 (41) are read.
+    /// Carries the stored GGML type. Only F32 (0), F16 (1), Q1_0 (41) and PTQ1_0 (143) are read.
     UnsupportedTensorType(u32),
     /// A size or file position that leaves `usize`, or an element count that leaves `i64`.
     SizeOverflow,

@@ -5,6 +5,7 @@ use super::kinds::{kind_at, TokenKind};
 use super::markers::{Markers, MOST};
 use super::merges::{self, Merges, Tokens};
 use super::refusal::TokenizerRefusal;
+use super::split::TextCut;
 use super::text_index::TextIndex;
 use super::texts::{table_len, Texts};
 use crate::Gguf;
@@ -35,6 +36,7 @@ pub struct Tokenizer<'a, 'i> {
     /// The token of each byte.
     pub(super) singles: [u32; 256],
     pub(super) markers: Markers,
+    pub(super) cut: TextCut,
     end: u32,
 }
 
@@ -98,7 +100,10 @@ impl<'a, 'i> Tokenizer<'a, 'i> {
             // Checked above: a place and a token fit in 32 bits.
             let (start, number) = (place as u32, token as u32);
             starts[token] = start;
-            let kind = kind_at(stored.types, token).ok_or(TokenizerRefusal::TokenType { token })?;
+            // Only a hybrid file sets tokens aside.
+            let kind = kind_at(stored.types, token)
+                .filter(|&kind| kind != TokenKind::Unused || stored.cut == TextCut::Qwen35)
+                .ok_or(TokenizerRefusal::TokenType { token })?;
             if text.is_empty() {
                 return Err(TokenizerRefusal::EmptyToken { token });
             }
@@ -111,6 +116,8 @@ impl<'a, 'i> Tokenizer<'a, 'i> {
                     Some(1) => singles[usize::from(first)] = number,
                     Some(_) => {}
                 }
+            } else if kind == TokenKind::Unused {
+                // No text is searched for it, and no merge makes it.
             } else if text.len() > MOST {
                 return Err(TokenizerRefusal::MarkerTooLong { token });
             } else if !markers.add(number, text) {
@@ -132,7 +139,8 @@ impl<'a, 'i> Tokenizer<'a, 'i> {
         let noted = Tokens { texts, starts, types: stored.types, index: &found };
         merges::read(stored.merges, &noted, by_rank, pairs)?;
         let (starts, merges): (&'i [u32], _) = (starts, Merges::kept(by_rank, pairs));
-        Ok(Self { texts, types: stored.types, starts, merges, singles, markers, end: stored.end })
+        let (types, cut, end) = (stored.types, stored.cut, stored.end);
+        Ok(Self { texts, types, starts, merges, singles, markers, cut, end })
     }
 
     pub const fn token_count(&self) -> usize {
@@ -145,6 +153,11 @@ impl<'a, 'i> Tokenizer<'a, 'i> {
 
     pub fn marker_count(&self) -> usize {
         self.markers.tokens().len()
+    }
+
+    /// How this vocabulary cuts a text into pieces.
+    pub const fn cut(&self) -> TextCut {
+        self.cut
     }
 
     /// The token that ends an answer.

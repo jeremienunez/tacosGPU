@@ -1,0 +1,106 @@
+# What the directory of the hybrid model b fixes, then what its reader must find.
+# Written by scripts/hybrid_configuration.py: do not edit by hand.
+# The lines and their fields are described in fixtures/hybrid/README.md.
+file	hybrid-small-b	210432	bf240424561b06ef36213139101a132aa53ad162305b2f371afd7b473c068921
+key	general.architecture	STRING	qwen35
+key	qwen35.block_count	UINT32	4
+key	qwen35.context_length	UINT32	32
+key	qwen35.embedding_length	UINT32	128
+key	qwen35.feed_forward_length	UINT32	256
+key	qwen35.attention.head_count	UINT32	2
+key	qwen35.attention.head_count_kv	UINT32	2
+key	qwen35.rope.dimension_sections	INT32S	3,3,2,0
+key	qwen35.rope.freq_base	FLOAT32	4b189680
+key	qwen35.attention.layer_norm_rms_epsilon	FLOAT32	358637bd
+key	qwen35.attention.key_length	UINT32	64
+key	qwen35.attention.value_length	UINT32	64
+key	qwen35.ssm.conv_kernel	UINT32	4
+key	qwen35.ssm.state_size	UINT32	16
+key	qwen35.ssm.group_count	UINT32	8
+key	qwen35.ssm.time_step_rank	UINT32	8
+key	qwen35.ssm.inner_size	UINT32	128
+key	qwen35.full_attention_interval	UINT32	2
+key	qwen35.rope.dimension_count	UINT32	16
+key	prism.hadamard.tied_output	BOOL	true
+key	prism.hadamard.version	UINT32	2
+key	prism.hadamard.block_size	UINT32	128
+key	prism.hadamard.transform	STRING	normalized-sylvester-walsh-hadamard
+key	prism.hadamard.axis	STRING	input-last-dimension
+key	prism.hadamard.sign_mode	STRING	explicit
+key	prism.hadamard.weight_names	STRINGS	blk.0.attn_gate.weight,blk.0.attn_qkv.weight,blk.0.ffn_down.weight,blk.0.ffn_gate.weight,blk.0.ffn_up.weight,blk.0.ssm_out.weight,blk.1.attn_k.weight,blk.1.attn_output.weight,blk.1.attn_q.weight,blk.1.attn_v.weight,blk.1.ffn_down.weight,blk.1.ffn_gate.weight,blk.1.ffn_up.weight,blk.2.attn_gate.weight,blk.2.attn_qkv.weight,blk.2.ffn_down.weight,blk.2.ffn_gate.weight,blk.2.ffn_up.weight,blk.2.ssm_out.weight,blk.3.attn_k.weight,blk.3.attn_output.weight,blk.3.attn_q.weight,blk.3.attn_v.weight,blk.3.ffn_down.weight,blk.3.ffn_gate.weight,blk.3.ffn_up.weight
+key	prism.hadamard.sign_widths	INT32S	128,256
+key	prism.hadamard.sign_values	SIGNS	384:1427ea77654284894ab3ab3f36ce0640ef9ab307545b6965e3d69cc25516cdb9bb8711c429720c5beee97cc82191db1c
+key	prism.hadamard.inverse_weight_names	STRINGS	token_embd.weight
+key	prism.hadamard.gdn_v_grouped	BOOL	false
+key	tokenizer.ggml.tokens	COUNT	256
+tensor	output_norm.weight	F32	128
+tensor	token_embd.weight	PTQ1_0	128x256
+tensor	blk.0.attn_gate.weight	PTQ1_0	128x128
+tensor	blk.0.attn_norm.weight	F32	128
+tensor	blk.0.attn_qkv.weight	PTQ1_0	128x384
+tensor	blk.0.ffn_down.weight	PTQ1_0	256x128
+tensor	blk.0.ffn_gate.weight	PTQ1_0	128x256
+tensor	blk.0.ffn_up.weight	PTQ1_0	128x256
+tensor	blk.0.post_attention_norm.weight	F32	128
+tensor	blk.0.ssm_a	F32	8
+tensor	blk.0.ssm_alpha.weight	F32	128x8
+tensor	blk.0.ssm_beta.weight	F32	128x8
+tensor	blk.0.ssm_conv1d.weight	F32	4x384
+tensor	blk.0.ssm_dt.bias	F32	8
+tensor	blk.0.ssm_norm.weight	F32	16
+tensor	blk.0.ssm_out.weight	PTQ1_0	128x128
+tensor	blk.1.attn_k.weight	PTQ1_0	128x128
+tensor	blk.1.attn_k_norm.weight	F32	64
+tensor	blk.1.attn_norm.weight	F32	128
+tensor	blk.1.attn_output.weight	PTQ1_0	128x128
+tensor	blk.1.attn_q.weight	PTQ1_0	128x256
+tensor	blk.1.attn_q_norm.weight	F32	64
+tensor	blk.1.attn_v.weight	PTQ1_0	128x128
+tensor	blk.1.ffn_down.weight	PTQ1_0	256x128
+tensor	blk.1.ffn_gate.weight	PTQ1_0	128x256
+tensor	blk.1.ffn_up.weight	PTQ1_0	128x256
+tensor	blk.1.post_attention_norm.weight	F32	128
+tensor	blk.2.attn_gate.weight	PTQ1_0	128x128
+tensor	blk.2.attn_norm.weight	F32	128
+tensor	blk.2.attn_qkv.weight	PTQ1_0	128x384
+tensor	blk.2.ffn_down.weight	PTQ1_0	256x128
+tensor	blk.2.ffn_gate.weight	PTQ1_0	128x256
+tensor	blk.2.ffn_up.weight	PTQ1_0	128x256
+tensor	blk.2.post_attention_norm.weight	F32	128
+tensor	blk.2.ssm_a	F32	8
+tensor	blk.2.ssm_alpha.weight	F32	128x8
+tensor	blk.2.ssm_beta.weight	F32	128x8
+tensor	blk.2.ssm_conv1d.weight	F32	4x384
+tensor	blk.2.ssm_dt.bias	F32	8
+tensor	blk.2.ssm_norm.weight	F32	16
+tensor	blk.2.ssm_out.weight	PTQ1_0	128x128
+tensor	blk.3.attn_k.weight	PTQ1_0	128x128
+tensor	blk.3.attn_k_norm.weight	F32	64
+tensor	blk.3.attn_norm.weight	F32	128
+tensor	blk.3.attn_output.weight	PTQ1_0	128x128
+tensor	blk.3.attn_q.weight	PTQ1_0	128x256
+tensor	blk.3.attn_q_norm.weight	F32	64
+tensor	blk.3.attn_v.weight	PTQ1_0	128x128
+tensor	blk.3.ffn_down.weight	PTQ1_0	256x128
+tensor	blk.3.ffn_gate.weight	PTQ1_0	128x256
+tensor	blk.3.ffn_up.weight	PTQ1_0	128x256
+tensor	blk.3.post_attention_norm.weight	F32	128
+figures	blocks=4	embedding=128	feed_forward=256	vocabulary=256	trained_context=32
+epsilon	358637bd
+attention	heads=2	kv_heads=2	head=64	queries=256	keys=128	mixed=128
+recurrent	kernel=4	state=16	key_heads=8	value_heads=8	projected=384	inner=128
+kinds	interval=2	RARA
+positions	rotary=16	freq_base=4b189680	sections=3,3,2,0	moving=8
+table	0	fnv:7e74da949dff6465
+table	1	fnv:84566edb04fb87c6
+table	2	fnv:ea4cd992aa2e4418
+table	31	fnv:7bc32b570c8707ca
+rotation	version=2	tied=true	block=128	grouped=false	folded=26	inverse=1
+signs	embedding	width=128	fnv:30f79cde017ced25
+signs	mixed	width=128	fnv:30f79cde017ced25
+signs	inner	width=128	fnv:30f79cde017ced25
+signs	feed_forward	width=256	fnv:caaa625b216bb725
+output	token_embd.weight
+lengths	context=1	session=6912	working=1168
+lengths	context=32	session=22784	working=1168
+census	tensors=52

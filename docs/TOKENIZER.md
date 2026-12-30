@@ -16,6 +16,9 @@ from a program of llama.cpp at the pinned revision `868803e`, none from the engi
 | `Tokenizer::kind`, `token_count`, `merge_count`, `marker_count`, `end_token` | what the vocabulary holds |
 | `text_pieces` | the pieces of a stretch of text, each a part of the text itself |
 | `character_class` | whether a character is a letter, a number, a white space or something else |
+| `Tokenizer::cut` | which cut the file asks for: `TextCut::Qwen2` or `TextCut::Qwen35` |
+| `text_pieces_as` | the pieces of a stretch of text, cut as the caller asks |
+| `is_combining_mark` | whether a character is a combining mark, of Unicode category M |
 
 They are in [tokenizer/](../crates/tacosgpu-core/src/tokenizer/). The crate stays `no_std`, without `unsafe`, without a
 dependency and without allocation: the caller lends every row.
@@ -42,17 +45,24 @@ The defaults of the reference runtime are not reproduced.
 | Key | Type | Accepted |
 |---|---|---|
 | `tokenizer.ggml.model` | text | `gpt2` |
-| `tokenizer.ggml.pre` | text | `qwen2` |
+| `tokenizer.ggml.pre` | text | `qwen2`, or `qwen35` for a hybrid file |
 | `tokenizer.ggml.tokens` | list of texts | each byte has a token of its own |
-| `tokenizer.ggml.token_type` | list of `INT32` | as many as the tokens; 1 (ordinary), 3 (control marker) or 4 (user-defined marker) |
+| `tokenizer.ggml.token_type` | list of `INT32` | as many as the tokens; 1 (ordinary), 3 (control marker) or 4 (user-defined marker); 5 (unused) in a hybrid file |
 | `tokenizer.ggml.merges` | list of texts | two texts with one space between them |
 | `tokenizer.ggml.eos_token_id` | `UINT32` | a token |
 | `tokenizer.ggml.add_bos_token` | `BOOL` | false |
+| `tokenizer.ggml.bos_token_id` | `UINT32` | a hybrid file only: a token |
 
 Two keys are let through without being read by the tokenizer:
 `tokenizer.chat_template`, which [the template](TEXT.md#the-template-of-a-file-recognised) reads, and
 `tokenizer.ggml.padding_token_id`. Any other key of the family `tokenizer.` gives no
 tokenizer: the reference runtime reads several of them, and they change its tokens.
+
+A vocabulary is **hybrid** when `tokenizer.ggml.pre` is `qwen35`. The three things go
+together: the cut `qwen35`, the key `tokenizer.ggml.bos_token_id` and tokens of type 5.
+With `qwen2`, `bos_token_id` is still an unknown key (`UnknownKey`) and a type 5 is
+still a type not read (`TokenType`). `add_bos_token` must still be false: the first
+token is checked and never added.
 
 ## The two rows of a vocabulary
 
@@ -169,6 +179,34 @@ SHA-256 of the two files:
 - [character_table.bin](../crates/tacosgpu-core/src/tokenizer/character_table.bin): `1f96d500c2f337529713811c7642b85451081887557713e2f5b1b4c99a563563`
 - [character_table_tiny.bin](../crates/tacosgpu-core/src/tokenizer/character_table_tiny.bin): `4df6a4c2c53143eb51e607345f63fc5bc5afb6467401ac8a9f9a37c69ebd9a3e`
 
+## The cut of the hybrid files
+
+`qwen35` is the cut of the hybrid files. `Tokenizer::cut()` gives the cut that the file
+asks for, `TextCut::Qwen2` or `TextCut::Qwen35`. `text_pieces` cuts as `qwen2`;
+`text_pieces_as` cuts as asked.
+
+The cut `qwen35` is the cut `qwen2` with two differences:
+
+1. **A combining mark is read as a letter.** It goes in the piece of the letters around
+   it, where `qwen2` reads it as something else. `a` then U+0301 is two pieces with
+   `qwen2` and one piece with `qwen35`.
+2. **A contraction is read only with ASCII letters**, upper or lower case. The long s,
+   U+017F, after an apostrophe makes a contraction with `qwen2` and none with `qwen35`.
+
+A combining mark is a character of Unicode category M; `is_combining_mark` says whether
+a character is one. The marks that the source of the reference runtime holds are 2,450
+code points in 310 runs, stored in [mark_table.bin](../crates/tacosgpu-core/src/tokenizer/mark_table.bin):
+1,240 bytes, four bytes per run, a little-endian `u32` equal to the first code point
+times 256 plus the count of the code points that follow it in the run. `is_mark` finds
+a run by binary search. A code point has one category: a mark is never also a letter,
+a number or a white space of the first tables.
+
+[reference_marks.py](../scripts/reference_marks.py) records the marks of the source of
+the reference runtime, `src/unicode-data.cpp`, 312,975 bytes at its pinned revision, into
+[character_marks.tsv](../fixtures/hybrid/character_marks.tsv). The form
+`--from <source> --write|--check <record>` writes or checks the record;
+`--table --write|--check` writes or checks the binary table from the record.
+
 ## The merges of a piece
 
 A piece starts as one token per byte. Every pair of neighbours that the file lists as a
@@ -194,15 +232,21 @@ take the code points from U+0100 on. One token may hold a part of a character, w
 the tokens around it complete: putting the bytes of several tokens into a text is left
 to the slice of the session.
 
+An unused token, of type 5 (`TokenKind::Unused`), is no marker, and no typed text gives
+it. `token_bytes` gives it zero bytes, so a generated one adds nothing to the text and
+is still counted as a generated token. Its text is still checked: non-empty and unique.
+The reference runtime does the same: asked for the text of such a token, it gives an
+empty text (seen on the 2B file, token 248077).
+
 ## Refusals
 
 A file that gives no tokenizer, each with the place at fault:
 
 | Refusal | When |
 |---|---|
-| `MissingKey`, `InvalidKey` | a key of the table above is absent, of another type or of another value |
-| `UnknownKey` | another key of the family `tokenizer.`, with its place among the pairs |
-| `TokenType`, `EmptyToken` | a token of a type that is not read, or with an empty text |
+| `MissingKey`, `InvalidKey` | a key that a file must hold is absent, of another type or of another value; for `pre`, a value that is neither `qwen2` nor `qwen35` |
+| `UnknownKey` | another key of the family `tokenizer.`, with its place among the pairs; `tokenizer.ggml.bos_token_id` in a file that is not hybrid |
+| `TokenType`, `EmptyToken` | a token of a type that is not read (5 outside a hybrid file), or with an empty text |
 | `TokenNotBytes`, `TokenTwice` | an ordinary token written with a character that stands for no byte; a text that an earlier token has |
 | `ByteWithoutToken` | a byte that no token stands for alone |
 | `TooManyMarkers`, `MarkerTooLong` | a 257th marker; a marker of more than 256 bytes |
@@ -242,6 +286,21 @@ markers, made to show each rule. The texts of the pinned model are in
 The scripts are tested in the usual CI with stand-ins for the two programs: a record
 that differs by one token or by one end, a text that the record does not hold, a program
 that fails or answers something else are each refused.
+
+Six records of the hybrid files are under
+[fixtures/hybrid](../fixtures/hybrid/README.md); none is written by the engine. Their
+tokens come from the program `llama-tokenize` of the reference runtime of the hybrid
+files, a build of llama.cpp that reads them; it cuts `qwen35` through its generic
+pattern path.
+
+| Record | What it holds |
+|---|---|
+| [small_vocabulary.tsv](../fixtures/hybrid/small_vocabulary.tsv) | the small vocabulary with `pre = qwen35`: 339 tokens, 77 merges; a first token, five more merges that tell a mark from another character, three unused tokens |
+| [small_texts.json](../fixtures/hybrid/small_texts.json) | 37 texts written for it |
+| [small_tokens.tsv](../fixtures/hybrid/small_tokens.tsv) | those 37 texts, three ways to read the markers |
+| [shared_tokens.tsv](../fixtures/hybrid/shared_tokens.tsv) | the 111 texts of [small_texts.json of the first vocabulary](../fixtures/tokenizer/small_texts.json) with the hybrid vocabulary; exactly three of them change against the first record: `mark-after-letter`, `mark-between-letters`, `contraction-long-s` |
+| [real_tokens.tsv](../fixtures/hybrid/real_tokens.tsv) | the 37 texts with the real 2B file, two ways |
+| [character_marks.tsv](../fixtures/hybrid/character_marks.tsv) | the combining marks, from the source of llama.cpp |
 
 ## The study of 2026-12-26
 
@@ -370,14 +429,45 @@ TACOSGPU_PIECE_CAMPAIGN=/path/campaign \
   cargo test --release -p tacosgpu-core --test pieces_campaign -- --ignored
 ```
 
+The four pinned hybrid files (2B, 4B, 9B and 27B) share one vocabulary: 248,320 tokens
+— 248,044 ordinary, 27 control markers, 6 user-defined markers, 243 unused, `[PAD248077]`
+to `[PAD248319]` — 247,587 merges, end token 248046 (`<|im_end|>`), first token 248044
+(`<|endoftext|>`), 33 markers. Scenario D12 reads this vocabulary and the refusals, D13
+an unused token, and D14 the tokens of the reference; they are in
+[hybrid_tokenizer.rs](../crates/tacosgpu-core/tests/hybrid_tokenizer.rs).
+
+One test of that file, `real_vocabularies`, is outside the scenarios and ignored by
+default. It reads the vocabulary of each pinned file found under
+`TACOSGPU_HYBRID_MODELS` and compares every recorded text. `TACOSGPU_HYBRID_FILES` picks
+some of the files; `TACOSGPU_HYBRID_TOKEN_RECORDS` adds records. The record of the real
+file is of the 2B file only; the three others are held to it because the vocabulary is
+the same.
+
+On 30 December 2026 the same test was given 800 random texts more, written by a seeded
+generator: letters of several scripts, combining marks, contractions, white spaces and
+ends of line, typed markers whole and cut, texts of unused tokens. `llama-tokenize` gave
+their tokens with the 2B file, read two ways: 1,600 readings. Each of the four files
+gave the tokens of the reference for every one of them, and one token changed in a
+record made the test fail. These records are kept outside the repository: this is
+measured once, and no test of the suite holds it.
+
+```sh
+TACOSGPU_HYBRID_MODELS=/path/to/hybrid \
+  cargo test -p tacosgpu-core --test hybrid_tokenizer -- --ignored
+```
+
 ## What this page does not say
 
 - **No chat template.** `encode` takes one text. A conversation is written by
   [the template](TEXT.md), a later slice.
 - **No normalization**, as said above. A text that is not composed gives other tokens
   than the tokenizer of the publisher.
-- **No other tokenizer**: another model than `gpt2`, another cut than `qwen2`, scores,
-  or a token added in front of a text give no tokenizer.
+- **No other tokenizer**: another model than `gpt2`, another cut than `qwen2` or
+  `qwen35`, scores, or a token added in front of a text give no tokenizer.
+- **No chat template of the hybrid files.** The template of a hybrid file is not read
+  by this slice; the 27B file has another template than the other three.
+- **The record of a real hybrid file is of the 2B file.** The 4B, 9B and 27B files are
+  held to it because the vocabulary is the same.
 - **No text that is not valid UTF-8.** The engine takes a `&str`.
 - **No text put back together.** `token_bytes` gives bytes; [`TextOut`](TEXT.md#a-text-from-the-tokens-that-come-out), a
   later slice, holds the bytes of a character that several tokens share.

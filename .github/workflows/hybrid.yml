@@ -1,0 +1,27 @@
+name: Hybrid models
+# Reads the pinned PTQ1_0 files of TG-013. No weight is kept or published.
+on:
+  push:
+    branches: ['feature/tg-013-**', 'correction/tg-013-**']
+    paths:
+      - crates/tacosgpu-core/**
+      - fixtures/ternary-bonsai/**
+      - scripts/*hybrid*
+      - .github/workflows/hybrid.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  directories:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [2b, 4b, 9b, 27b]
+    steps:
+      - uses: actions/checkout@v5
+      - name: The directory of the pinned file
+        run: |
+          file=$(bash scripts/fetch_hybrid_model.sh ${{ matrix.size }} "$RUNNER_TEMP/models" --directory)
+          python3 scripts/hybrid_manifest.py "$file"

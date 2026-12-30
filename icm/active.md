@@ -2,8 +2,22 @@
 
 run_id: s4-living-readme
 
-- TG-010 · [A README that follows the repository](runs/s4-living-readme/02-implementation.md)
-  on `feature/tg-010-living-readme` from `bc3056c`.
+- TG-010 · [A README that follows the repository](runs/s4-living-readme/03-validation.md)
+  on `feature/tg-010-living-readme` from `bc3056c`, for
+  [#70](https://github.com/jeremienunez/tacosGPU/pull/70).
+
+- TG-013 · [Correction of the review of #68](runs/s7-hybrid-core/04-delivery.md#correction-of-pull-request-68)
+  on `correction/tg-013-hybrid-engine/pr-68` from `1fd8c36`, for
+  [#68](https://github.com/jeremienunez/tacosGPU/pull/68).
+
+- TG-013 · [Ternary weights and hybrid graph](runs/s7-hybrid-core/04-delivery.md)
+  on `feature/tg-013-hybrid-engine` from the closed lab branch, rebased on `main` at
+  `bc3056c`. Scope first written on `feature/tg-013-hybrid-model` at `6d4ab4f`.
+  Open as [#68](https://github.com/jeremienunez/tacosGPU/pull/68).
+
+- TG-013 · [Streaming hybrid import](runs/s7-hybrid-mobile/04-delivery.md)
+  on `feature/tg-013-hybrid-mobile` from `67e9164`, rebased on `826ec83`.
+  [OnePlus sessions](../research/hybrid/ONEPLUS.md) recorded. Local only.
 
 - TG-010 · [Banners of the README](runs/s4-readme-banners/03-validation.md)
   on `feature/tg-010-page-finish` from `f8136d5`, for
@@ -238,4 +252,4 @@ run_id: s4-living-readme
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: recheck the independent Rust caller whenever the native API changes.
+Next action: bring the WebGPU prototype into `research/hybrid/engine` unchanged and replay its requests as a witness.

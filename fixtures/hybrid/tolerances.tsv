@@ -1,0 +1,9 @@
+# The bounds of the hybrid reference: the only place where they are written.
+# Fields: name, operator, value, what it bounds. docs/HYBRID.md explains each choice.
+two_writings	scaled	1e-12	the two 64-bit writings of the reference, state by state
+states	scaled	1e-4	a 32-bit path against the record of its own activation rule, state by state
+closest_tie	at_least	1e-9	how far the nearest 8-bit rounding of a record stays from a tie, in steps
+first_choice	at_least	1e-2	the lead of a recorded first choice over the second score
+ternary_sums	scaled	1e-6	the product of a ternary table through its sums against the reference product, by what the weights weigh
+rotation	scaled	1e-6	a row turned in 32 bits against the Walsh-Hadamard matrix written out, by the largest value of the row
+near_tie	within	1e-3	how close to a tie a rounding of a record must sit for a 32-bit path to be allowed the neighbouring step, in steps

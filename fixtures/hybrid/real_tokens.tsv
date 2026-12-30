@@ -1,0 +1,79 @@
+# The tokens that llama.cpp, at the pinned revision, gives for fixed texts.
+# Written by scripts/reference_tokens.py: do not edit by hand.
+# Lines and fields are described in the README.md of this folder.
+model	Ternary-Bonsai-2-2B-PTQ1_0.gguf	429183456	36061ad406df8a4903a6db005be350c50fabfaf717f9ef0acf4b76adcd9929fa
+count	texts	37
+tokens	mark-after-letter	special	61cc81	2	64 52033
+tokens	mark-after-letter	plain	61cc81	2	64 52033
+tokens	mark-between-letters	special	61cc8161cc8061	5	64 52033 64 93213 64
+tokens	mark-between-letters	plain	61cc8161cc8061	5	64 52033 64 93213 64
+tokens	mark-alone	special	cc81	1	52033
+tokens	mark-alone	plain	cc81	1	52033
+tokens	marks-run	special	cc81cc80cc82	4	52033 93213 136 224
+tokens	marks-run	plain	cc81cc80cc82	4	52033 93213 136 224
+tokens	mark-then-letter	special	cc8061	2	93213 64
+tokens	mark-then-letter	plain	cc8061	2	93213 64
+tokens	mark-then-line-end	special	61cc810a	3	64 52033 198
+tokens	mark-then-line-end	plain	61cc810a	3	64 52033 198
+tokens	mark-alone-then-line-end	special	cc810a	2	52033 198
+tokens	mark-alone-then-line-end	plain	cc810a	2	52033 198
+tokens	line-end-then-mark	special	0acc8161	3	198 52033 64
+tokens	line-end-then-mark	plain	0acc8161	3	198 52033 64
+tokens	number-then-mark	special	31cc81	2	16 52033
+tokens	number-then-mark	plain	31cc81	2	16 52033
+tokens	mark-then-number	special	cc8131	2	52033 16
+tokens	mark-then-number	plain	cc8131	2	52033 16
+tokens	space-then-mark	special	20cc8161	3	220 52033 64
+tokens	space-then-mark	plain	20cc8161	3	220 52033 64
+tokens	two-spaces-then-mark	special	612020cc81	4	64 220 220 52033
+tokens	two-spaces-then-mark	plain	612020cc81	4	64 220 220 52033
+tokens	other-then-mark	special	21cc81	2	0 52033
+tokens	other-then-mark	plain	21cc81	2	0 52033
+tokens	other-mark-other	special	21cc8121	3	0 52033 0
+tokens	other-mark-other	plain	21cc8121	3	0 52033 0
+tokens	two-others-then-mark	special	2121cc81	2	2834 52033
+tokens	two-others-then-mark	plain	2121cc81	2	2834 52033
+tokens	heart-selector-letter	special	e29da4efb88f61	2	209726 64
+tokens	heart-selector-letter	plain	e29da4efb88f61	2	209726 64
+tokens	heart-selector	special	e29da4efb88f	1	209726
+tokens	heart-selector	plain	e29da4efb88f	1	209726
+tokens	emoji-joiner	special	f09f91a8e2808df09f91a9e2808df09f91a7	13	9008 239 101 373 235 9008 239 102 373 235 9008 239 100
+tokens	emoji-joiner	plain	f09f91a8e2808df09f91a9e2808df09f91a7	13	9008 239 101 373 235 9008 239 102 373 235 9008 239 100
+tokens	emoji-skin	special	f09f918df09f8fbd2061	7	9008 239 235 9008 237 121 264
+tokens	emoji-skin	plain	f09f918df09f8fbd2061	7	9008 239 235 9008 237 121 264
+tokens	spacing-mark	special	61e1ac84	4	64 157 105 226
+tokens	spacing-mark	plain	61e1ac84	4	64 157 105 226
+tokens	enclosing-mark	special	61e1aabe	4	64 157 103 122
+tokens	enclosing-mark	plain	61e1aabe	4	64 157 103 122
+tokens	arabic-mark	special	61d98e	2	64 27004
+tokens	arabic-mark	plain	61d98e	2	64 27004
+tokens	mark-above-ffff	special	61f09ea390	5	64 172 252 96 238
+tokens	mark-above-ffff	plain	61f09ea390	5	64 172 252 96 238
+tokens	last-mark	special	61f3a087af61f3a087b061	11	64 175 254 229 107 64 175 254 229 108 64
+tokens	last-mark	plain	61f3a087af61f3a087b061	11	64 175 254 229 107 64 175 254 229 108 64
+tokens	first-mark	special	61cc8061cbbf61	6	64 93213 64 135 123 64
+tokens	first-mark	plain	61cc8061cbbf61	6	64 93213 64 135 123 64
+tokens	devanagari	special	e0a4b9e0a4bfe0a4a8e0a58de0a4a6e0a58020e0a4ade0a4bee0a4b7e0a4be	6	215989 150127 177453 181651 149050 23121
+tokens	devanagari	plain	e0a4b9e0a4bfe0a4a8e0a58de0a4a6e0a58020e0a4ade0a4bee0a4b7e0a4be	6	215989 150127 177453 181651 149050 23121
+tokens	thai	special	e0b8a0e0b8b2e0b8a9e0b8b2e0b984e0b897e0b8a2e0b984e0b8a1e0b988e0b8a1e0b8b5e0b88ae0b988e0b8ade0b887e0b8a7e0b988e0b8b2e0b887	4	229936 155315 160298 151613
+tokens	thai	plain	e0b8a0e0b8b2e0b8a9e0b8b2e0b984e0b897e0b8a2e0b984e0b8a1e0b988e0b8a1e0b8b5e0b88ae0b988e0b8ade0b887e0b8a7e0b988e0b8b2e0b887	4	229936 155315 160298 151613
+tokens	chinese	special	e6b2a1e69c89e7a9bae6a0bce79a84e69687e5ad97efbc8ce6b2a1e69c89e6a087e8aeb0e38082	8	96487 96292 116412 99943 3709 96487 110127 1710
+tokens	chinese	plain	e6b2a1e69c89e7a9bae6a0bce79a84e69687e5ad97efbc8ce6b2a1e69c89e6a087e8aeb0e38082	8	96487 96292 116412 99943 3709 96487 110127 1710
+tokens	japanese-voiced	special	e3818be38299e3818de3829920e3838fe3829a	9	30031 3293 247 48061 3293 247 160450 3293 248
+tokens	japanese-voiced	plain	e3818be38299e3818de3829920e3838fe3829a	9	30031 3293 247 48061 3293 247 160450 3293 248
+tokens	decomposed-word	special	65cc817465cc8120c3a974c3a9	5	68 52033 647 52033 22899
+tokens	decomposed-word	plain	65cc817465cc8120c3a974c3a9	5	68 52033 647 52033 22899
+tokens	digits	special	313220333435cc8120360a373839	13	16 17 220 18 19 20 52033 220 21 198 22 23 24
+tokens	digits	plain	313220333435cc8120360a373839	13	16 17 220 18 19 20 52033 220 21 198 22 23 24
+tokens	spaces-and-lines	special	612020200a0a2020cc81200d0a0d0a2062	7	64 32811 220 220 52033 22616 292
+tokens	spaces-and-lines	plain	612020200a0a2020cc81200d0a0d0a2062	7	64 32811 220 220 52033 22616 292
+tokens	contraction-after-mark	special	65cc81277320274c4c20cc812764	8	68 52033 579 359 3950 220 52033 4035
+tokens	contraction-after-mark	plain	65cc81277320274c4c20cc812764	8	68 52033 579 359 3950 220 52033 4035
+tokens	set-aside-typed	special	5b5041443333365d	6	40941 1745 18 18 21 60
+tokens	set-aside-typed	plain	5b5041443333365d	6	40941 1745 18 18 21 60
+tokens	set-aside-among-text	special	615b5041443333375d3c7c656e647c3e5b5041443333385d3c7468696e6b3e	17	64 40941 1745 18 18 22 33010 91 400 91 29762 42367 18 18 23 60 248068
+tokens	set-aside-among-text	plain	615b5041443333375d3c7c656e647c3e5b5041443333385d3c7468696e6b3e	17	64 40941 1745 18 18 22 33010 91 400 91 29762 42367 18 18 23 60 248068
+tokens	markers-and-marks	special	3c7c656e647c3ecc813c7468696e6b3ecc813c7c7061647c3e61cc815b3c7468696e6b3e5d	18	27 91 400 91 29 52033 248068 52033 27 91 12858 91 29 64 52033 58 248068 60
+tokens	markers-and-marks	plain	3c7c656e647c3ecc813c7468696e6b3ecc813c7c7061647c3e61cc815b3c7468696e6b3e5d	18	27 91 400 91 29 52033 248068 52033 27 91 12858 91 29 64 52033 58 248068 60
+tokens	marker-cut-by-mark	special	3c7c65cc816e647c3e	7	27 91 68 52033 302 91 29
+tokens	marker-cut-by-mark	plain	3c7c65cc816e647c3e	7	27 91 68 52033 302 91 29

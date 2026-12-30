@@ -3,7 +3,7 @@ use super::error::GgufError;
 use super::limits::GGUF_MAX_RANK;
 use super::tensor_entry::Entry;
 use super::tensor_type::GgufTensorType;
-use crate::Q1Matrix;
+use crate::{Ptq1Matrix, Q1Matrix};
 
 /// One validated tensor: its description and where its payload lies in the file.
 #[derive(Debug, Clone, Copy)]
@@ -71,5 +71,17 @@ impl<'a> GgufTensor<'a> {
             _ => return Err(GgufError::InvalidRank),
         };
         Q1Matrix::new(rows, cols, bytes).map_err(GgufError::Payload)
+    }
+
+    /// View a rank 1 or 2 PTQ1_0 tensor as a ternary table, with the same reading of
+    /// its dimensions. The bytes stay those of the file.
+    pub fn ptq1_matrix(&self) -> Result<Ptq1Matrix<'a>, GgufError> {
+        let bytes = self.payload(GgufTensorType::Ptq1)?;
+        let (rows, cols) = match *self.dims() {
+            [cols] => (1, cols),
+            [cols, rows] => (rows, cols),
+            _ => return Err(GgufError::InvalidRank),
+        };
+        Ptq1Matrix::new(rows, cols, bytes).map_err(GgufError::Payload)
     }
 }

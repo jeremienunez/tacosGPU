@@ -1,0 +1,17 @@
+{
+  "about": "Rehearsal campaign: two scripted engines on the scripted phone. Nothing here is a measurement.",
+  "prompt": {"text": "bench.feature"},
+  "models": {
+    "modele-factice": {"vocabulary": "factice", "need_bytes": 1048576}
+  },
+  "engines": {
+    "factice-a": {
+      "module": "factice", "devices": ["oneplus"], "backends": ["gpu", "cpu"], "best": "gpu",
+      "models": ["modele-factice"], "options": {}
+    },
+    "factice-b": {
+      "module": "factice", "devices": ["oneplus"], "backends": ["gpu"], "best": "gpu",
+      "models": ["modele-factice"], "options": {}
+    }
+  }
+}

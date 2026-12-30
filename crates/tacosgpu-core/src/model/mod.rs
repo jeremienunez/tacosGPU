@@ -38,6 +38,8 @@ mod tensor_table;
 mod weights;
 
 pub use block_weights::BlockWeights;
+pub(crate) use census::{block_tensor, expect};
 pub use configuration::ModelConfiguration;
 pub use gains::Gains;
+pub(crate) use tensor_table::Sort;
 pub use weights::ModelWeights;

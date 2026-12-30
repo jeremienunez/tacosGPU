@@ -1,0 +1,24 @@
+# What each pinned hybrid model and a session of each context fix, item by item.
+# Written by scripts/hybrid_memory.py: do not edit by hand.
+# The lines and their fields are described in fixtures/hybrid/README.md.
+contexts	512,1024,2048,4096,8192
+plan	2b	context=512	weights=388807936	scales=29376512	logits=993280	attention_cache=12582912	convolution=1327104	recurrent=18874368	working=1351808
+plan	2b	context=1024	weights=388807936	scales=29376512	logits=993280	attention_cache=25165824	convolution=1327104	recurrent=18874368	working=1351808
+plan	2b	context=2048	weights=388807936	scales=29376512	logits=993280	attention_cache=50331648	convolution=1327104	recurrent=18874368	working=1351808
+plan	2b	context=4096	weights=388807936	scales=29376512	logits=993280	attention_cache=100663296	convolution=1327104	recurrent=18874368	working=1351936
+plan	2b	context=8192	weights=388807936	scales=29376512	logits=993280	attention_cache=201326592	convolution=1327104	recurrent=18874368	working=1368320
+plan	4b	context=512	weights=872873984	scales=65638400	logits=993280	attention_cache=33554432	convolution=2359296	recurrent=50331648	working=2029824
+plan	4b	context=1024	weights=872873984	scales=65638400	logits=993280	attention_cache=67108864	convolution=2359296	recurrent=50331648	working=2029824
+plan	4b	context=2048	weights=872873984	scales=65638400	logits=993280	attention_cache=134217728	convolution=2359296	recurrent=50331648	working=2029824
+plan	4b	context=4096	weights=872873984	scales=65638400	logits=993280	attention_cache=268435456	convolution=2359296	recurrent=50331648	working=2029824
+plan	4b	context=8192	weights=872873984	scales=65638400	logits=993280	attention_cache=536870912	convolution=2359296	recurrent=50331648	working=2046208
+plan	9b	context=512	weights=1846659072	scales=139788288	logits=993280	attention_cache=33554432	convolution=2359296	recurrent=50331648	working=2703360
+plan	9b	context=1024	weights=1846659072	scales=139788288	logits=993280	attention_cache=67108864	convolution=2359296	recurrent=50331648	working=2703360
+plan	9b	context=2048	weights=1846659072	scales=139788288	logits=993280	attention_cache=134217728	convolution=2359296	recurrent=50331648	working=2703360
+plan	9b	context=4096	weights=1846659072	scales=139788288	logits=993280	attention_cache=268435456	convolution=2359296	recurrent=50331648	working=2703360
+plan	9b	context=8192	weights=1846659072	scales=139788288	logits=993280	attention_cache=536870912	convolution=2359296	recurrent=50331648	working=2703616
+plan	27b	context=512	weights=5562873856	scales=419840000	logits=993280	attention_cache=67108864	convolution=5898240	recurrent=150994944	working=3821568
+plan	27b	context=1024	weights=5562873856	scales=419840000	logits=993280	attention_cache=134217728	convolution=5898240	recurrent=150994944	working=3821568
+plan	27b	context=2048	weights=5562873856	scales=419840000	logits=993280	attention_cache=268435456	convolution=5898240	recurrent=150994944	working=3821568
+plan	27b	context=4096	weights=5562873856	scales=419840000	logits=993280	attention_cache=536870912	convolution=5898240	recurrent=150994944	working=3821568
+plan	27b	context=8192	weights=5562873856	scales=419840000	logits=993280	attention_cache=1073741824	convolution=5898240	recurrent=150994944	working=3821568

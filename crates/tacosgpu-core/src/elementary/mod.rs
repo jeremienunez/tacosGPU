@@ -8,7 +8,8 @@
 //!
 //! What each file of this folder holds:
 //!
-//! - `square_root`: the correctly rounded square root, on whole numbers.
+//! - `square_root`: the correctly rounded square root, on whole numbers, and a
+//!   64-bit root for sums of squares.
 //! - `exponential`: e to the x, from a sum of 14 terms in 64-bit floats.
 //! - `logarithm`: ln x, from a sum of 13 terms in 64-bit floats.
 //! - `quarter_turns`: an angle as whole quarter turns and what is left.
@@ -26,3 +27,4 @@ pub(crate) use logarithm::ln_wide;
 pub(crate) use sine_cosine::sin_cos_f32;
 pub use sine_cosine::{cos_f32, sin_f32};
 pub use square_root::sqrt_f32;
+pub(crate) use square_root::sqrt_wide;

@@ -17,8 +17,8 @@
 //!   value, and the refusal of a key that is not read.
 //! - `refusal`: every reason for which a file gives no tokenizer, or a
 //!   tokenizer no answer.
-//! - `kinds`: the type of a token: ordinary, control marker or user-defined
-//!   marker.
+//! - `kinds`: the type of a token: ordinary, control marker, user-defined
+//!   marker, or set aside.
 //! - `alphabet`: the 256 characters with which a file writes the bytes of
 //!   its ordinary tokens.
 //! - `texts`: the texts of a list, left in the file, and the hash of a text.
@@ -38,6 +38,8 @@
 //! - `character_table`: the table in which a class is read, standard or tiny,
 //!   written by `scripts/tokenizer_table.py` from the record of the reference
 //!   runtime.
+//! - `marks`: the combining marks, which the cut of a hybrid file reads with
+//!   the letters, and their table, written by `scripts/reference_marks.py`.
 //! - `piece`: the merges of one piece, in the working row of the caller.
 //! - `queue`: the waiting merges of a piece, the lowest rank first.
 //! - `decode`: the bytes that a token stands for.
@@ -49,6 +51,7 @@ mod encode;
 mod keys;
 mod kinds;
 mod markers;
+mod marks;
 mod merges;
 mod piece;
 mod queue;
@@ -58,9 +61,9 @@ mod text_index;
 mod texts;
 mod vocabulary;
 
-pub use classes::{character_class, CharacterClass};
+pub use classes::{character_class, is_combining_mark, CharacterClass};
 pub use encode::Markers;
 pub use kinds::TokenKind;
 pub use refusal::{MergeFault, TokenizerRefusal};
-pub use split::{text_pieces, TextPieces};
+pub use split::{text_pieces, text_pieces_as, TextCut, TextPieces};
 pub use vocabulary::{Tokenizer, TokenizerRows};

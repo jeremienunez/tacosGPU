@@ -59,6 +59,10 @@ with TemporaryDirectory() as temporary:
     # of the vocabulary are control markers in it, and the type of each is one lower.
     plain = vocabulary_file.build([line.replace("\tuser\t", "\tcontrol\t") for line in read_lines("test", vocabulary)])
     mark, other_mark = sum(built), sum(plain)
+    # A token that a hybrid file sets aside is kept as its text, under its own type.
+    aside = vocabulary_file.described([line.replace("\t330\tnormal\t", "\t330\tunused\t")
+                                       for line in read_lines("test", vocabulary)])[1]
+    assert aside[330] == ("unused", "61f0"), aside[330]
     assert len(plain) == len(built) and other_mark == mark - 2
 
     written = run(*small, "--write", record)
@@ -137,7 +141,8 @@ with TemporaryDirectory() as temporary:
             ("a list twice", stored, stored + "\n" + stored, "a key is written twice"),
             ("a token without its text", token, token[:-5], "token 330 is not written as"),
             ("a token of another number", token, token.replace("330", "331"), "token 330 is not written as"),
-            ("a token of an unknown type", token, token.replace("normal", "unused"), "token 330 is not written as"),
+            ("a token of a type that a record does not name", token, token.replace("normal", "byte"),
+             "token 330 is not written as"),
             ("a token of an empty text", token, token[:-4], "token 330 is not written as"),
             ("a marker of an empty text", "token\t259\tcontrol\t<|end|>", "token\t259\tcontrol\t",
              "token 259 is not written as"),

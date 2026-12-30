@@ -93,6 +93,7 @@ fn tensor_text(tensor: &GgufTensor<'_>, file: &[u8], crc: &Crc) -> String {
         GgufTensorType::F32 => "F32",
         GgufTensorType::F16 => "F16",
         GgufTensorType::Q1 => "Q1_0",
+        GgufTensorType::Ptq1 => "PTQ1_0",
     };
     let dims: Vec<String> = tensor.dims().iter().map(usize::to_string).collect();
     let (at, len) = (tensor.file_offset(), tensor.byte_len());

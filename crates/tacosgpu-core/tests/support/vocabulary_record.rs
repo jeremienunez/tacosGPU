@@ -19,6 +19,8 @@ pub const MERGES: &str = "tokenizer.ggml.merges";
 pub const ORDINARY: i32 = 1;
 pub const CONTROL: i32 = 3;
 pub const USER_DEFINED: i32 = 4;
+/// A token that a hybrid file sets aside.
+pub const UNUSED: i32 = 5;
 
 /// The lines of a record that are no comment, each as its fields.
 pub fn lines(record: &str) -> Vec<Vec<&str>> {
@@ -95,6 +97,7 @@ impl Vocabulary {
                         "normal" => (ORDINARY, stored(&bytes_of(written))),
                         "control" => (CONTROL, written.into()),
                         "user" => (USER_DEFINED, written.into()),
+                        "unused" => (UNUSED, written.into()),
                         _ => panic!("{line:?}"),
                     });
                 }

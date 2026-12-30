@@ -251,8 +251,8 @@ from the `tacosGPU` directory.
 The CLI and browser worker check the exact [Bonsai 1.7B Q1_0](docs/MODEL.md)
 file. If verification fails, rerun the download command above.
 The [page online](https://jeremienunez.github.io/tacosGPU/) runs <!--facts models.run-->Bonsai 1.7B<!--/facts-->.
-In its menu, <!--facts models.wait-->Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts--> wait
-for an engine.
+In its menu, <!--facts models.wait-->Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts--> do
+not run there yet.
 The [4B, 9B and 27B measurements](research/scaling/README.md) used
 external inference engines on desktop.
 
@@ -473,6 +473,11 @@ A01 remains open on physical 4 GB ARM64 hardware.
 The [edge lab](research/edge/README.md) studies packed projections on hosted ARM64,
 x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 [Paper](research/edge/paper/) · [Results in French](research/edge/RESULTS.fr.md) · [Sources](research/edge/SOURCES.md)
+
+The [hybrid mobile lab](research/hybrid/README.md) experiments with
+ternary PTQ1_0 files. TacosGPU handles the streaming import and BitGPU
+runs the hybrid network. This separate experiment does not extend the
+standard 1.7B CLI or standalone decoder.
 
 ## Roadmap
 
