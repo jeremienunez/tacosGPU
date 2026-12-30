@@ -21,6 +21,9 @@ impl Mixer<'_, '_> {
     /// what the block keeps of a text. The table gives the queries of a head
     /// then its gates, head after head: `queries` is left with the queries of
     /// every head, then the gates of every head.
+    ///
+    /// A key or a value of another length is refused before anything is
+    /// written (`InvalidLength`).
     pub fn attention_project(
         &self,
         weights: &AttentionWeights<'_>,
@@ -29,6 +32,10 @@ impl Mixer<'_, '_> {
         rows: &mut AttentionRows<'_>,
     ) -> Result<(), Error> {
         rows.fits(self.configuration)?;
+        let kept = self.configuration.attention().key_len();
+        if key.len() != kept || value.len() != kept {
+            return Err(Error::InvalidLength);
+        }
         let entered = &rows.turned[..self.width()];
         weights.queries.gemv_f32(entered, rows.queries)?;
         weights.keys.gemv_f32(entered, key)?;
@@ -84,6 +91,9 @@ impl Mixer<'_, '_> {
     /// token sees, itself among them and last, then let through its gates.
     /// `keys` and `values` hold one row per visible token, in order. Leaves
     /// `mixed`, and in `shares` what the last head gave to each token.
+    ///
+    /// No token, a row cut short and more tokens than the context of the
+    /// rows are refused (`InvalidLength`).
     pub fn attention_attend(
         &self,
         keys: &[f32],
@@ -92,9 +102,6 @@ impl Mixer<'_, '_> {
     ) -> Result<(), Error> {
         rows.fits(self.configuration)?;
         let attention = self.configuration.attention();
-        if keys.is_empty() || keys.len() % attention.key_len() != 0 {
-            return Err(Error::InvalidLength);
-        }
         let visible = keys.len() / attention.key_len();
         let shares = rows.shares.get_mut(..visible).ok_or(Error::InvalidLength)?;
         let (queries, gates) = rows.queries.split_at(rows.mixed.len());

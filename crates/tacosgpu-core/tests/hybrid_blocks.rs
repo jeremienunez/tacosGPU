@@ -443,6 +443,206 @@ fn bdd_h23_attention_ends() {
     });
 }
 
+/// Each value of `values` is still `filled`.
+fn untouched(values: &[f32], filled: f32) -> bool {
+    values.iter().all(|value| value.to_bits() == filled.to_bits())
+}
+
+#[test]
+fn bdd_h26_block_refusals() {
+    use Error::{InvalidLength, RowOutOfRange};
+    let (first, last) = (Stored::of(0, &RECURRENT), Stored::of(3, &ATTENTIVE));
+    record::read(&record::directory(record::A), |configuration| {
+        let configuration = configuration.unwrap();
+        let mixer = Mixer::new(&configuration, Activation::Float);
+        let (shape, attention) = (configuration.recurrent(), configuration.attention());
+        let (blocks, rotary) = (configuration.shape(), configuration.positions().rotary());
+        let (n, context) = (blocks.embedding(), blocks.trained_context());
+        let (size, inner, channels) = (shape.state(), shape.inner_len(), shape.projected_len());
+        let (mixed, kept, head) = (attention.query_len(), attention.key_len(), attention.head());
+        let (before, heads) = ((shape.kernel() - 1) * channels, shape.value_heads());
+        let (cells, cache) = (heads * size * size, 2 * kept * context);
+        // Étant donné un bloc de chaque sorte, ses lignes de travail et ce qu'il garde d'un texte
+        // The rows take what the stages of a block read and leave, and nothing more.
+        let recurrent = n + n.max(inner) + channels + 2 * inner + 2 * heads + n.max(size);
+        assert_eq!(RecurrentRows::len(&configuration), Some(recurrent));
+        let attentive = n + n.max(mixed) + 2 * mixed + mixed + rotary + context + n.max(head);
+        assert_eq!(AttentionRows::len(&configuration, context), Some(attentive));
+        let (weights, wide) = (first.recurrent(), vec![0.5; n + 1]);
+        let state = &wide[..n];
+        let (mut working, mut spare) = (vec![0.0; recurrent], vec![0.0; attentive]);
+
+        // Quand je lui donne une ligne de travail d'une autre longueur que celle du modèle
+        for wrong in [recurrent - 1, recurrent + 1] {
+            let found = RecurrentRows::split(&configuration, &mut vec![0.0; wrong]).err();
+            // Alors le bloc refuse en donnant la raison
+            assert_eq!(found, Some(InvalidLength));
+        }
+        for wrong in [attentive - 1, attentive + 1] {
+            let found = AttentionRows::split(&configuration, context, &mut vec![0.0; wrong]).err();
+            assert_eq!(found, Some(InvalidLength));
+        }
+        for wrong in [0, context + 1] {
+            let found =
+                AttentionRows::split(&configuration, wrong, &mut vec![0.0; attentive]).err();
+            assert_eq!(found, Some(RowOutOfRange));
+        }
+
+        // une mémoire, un état ou une mise à jour d'une autre longueur
+        let mut rows = RecurrentRows::split(&configuration, &mut working).unwrap();
+        let whole = before + cells;
+        for (kept, given, taken) in [
+            (whole - 1, n, n),
+            (whole + 1, n, n),
+            (whole, n - 1, n),
+            (whole, n + 1, n),
+            (whole, n, n - 1),
+            (whole, n, n + 1),
+        ] {
+            let (mut memory, mut update) = (vec![0.25; kept], vec![0.75; taken]);
+            let found =
+                mixer.recurrent_mix(&weights, &wide[..given], &mut memory, &mut rows, &mut update);
+            assert_eq!(found, Err(InvalidLength), "{kept} {given} {taken}");
+            // Et ce qu'il garde du texte reste tel qu'il était
+            assert!(untouched(&memory, 0.25) && untouched(&update, 0.75));
+        }
+        mixer.recurrent_enter(&weights, state, &mut rows).unwrap();
+        for wrong in [before - 1, before + channels] {
+            let mut past = vec![0.25; wrong];
+            assert_eq!(mixer.recurrent_project(&weights, &mut past, &mut rows), Err(InvalidLength));
+            assert!(untouched(&past, 0.25));
+        }
+        mixer.recurrent_project(&weights, &mut vec![0.0; before], &mut rows).unwrap();
+        for wrong in [cells - 1, cells + 1, cells + size * size] {
+            let mut memory = vec![0.25; wrong];
+            let found = mixer.recurrent_remember(&weights, &mut memory, &mut rows);
+            assert_eq!(found, Err(InvalidLength));
+            assert!(untouched(&memory, 0.25));
+        }
+        mixer.recurrent_remember(&weights, &mut vec![0.0; cells], &mut rows).unwrap();
+        mixer.recurrent_leave(&mut rows).unwrap();
+        for wrong in [n - 1, n + 1] {
+            let found = mixer.recurrent_output(&weights, &mut rows, &mut vec![0.0; wrong]);
+            assert_eq!(found, Err(InvalidLength));
+        }
+
+        // une place hors du contexte, un cache ou une mise à jour d'une autre longueur
+        let weights = last.attention();
+        let mut rows = AttentionRows::split(&configuration, context, &mut spare).unwrap();
+        for (place, kept, given, taken, why) in [
+            (context, cache, n, n, RowOutOfRange),
+            (context + 1, cache, n, n, RowOutOfRange),
+            (0, cache - 1, n, n, InvalidLength),
+            (0, cache + 1, n, n, InvalidLength),
+            (0, cache + 2, n, n, InvalidLength),
+            (0, cache, n - 1, n, InvalidLength),
+            (0, cache, n, n - 1, InvalidLength),
+            (0, cache, n, n + 1, InvalidLength),
+        ] {
+            let (mut text, mut update) = (vec![0.25; kept], vec![0.75; taken]);
+            let given = &wide[..given];
+            let found =
+                mixer.attention_mix(&weights, given, place, &mut text, &mut rows, &mut update);
+            assert_eq!(found, Err(why), "{place} {kept} {taken}");
+            assert!(untouched(&text, 0.25) && untouched(&update, 0.75));
+        }
+        // une clé ou une valeur d'une autre longueur, d'une tête entière ou d'une seule valeur
+        mixer.attention_enter(&weights, state, &mut rows).unwrap();
+        let (mut key, mut value) = (vec![0.0; kept], vec![0.0; kept]);
+        mixer.attention_project(&weights, &mut key, &mut value, &mut rows).unwrap();
+        let queries = rows.queries().to_vec();
+        for wrong in [kept - head, kept + head, kept - 1] {
+            let mut other = vec![0.25; wrong];
+            assert_eq!(
+                mixer.attention_turn(&weights, 0, &mut other, &mut rows),
+                Err(InvalidLength)
+            );
+            assert!(untouched(&other, 0.25));
+            assert_eq!(bits(rows.queries()), bits(&queries));
+            let found = mixer.attention_project(&weights, &mut other, &mut value, &mut rows);
+            assert_eq!(found, Err(InvalidLength));
+            let (mut first, mut second) = (vec![0.75; kept], vec![0.75; kept]);
+            let found = mixer.attention_project(&weights, &mut first, &mut other, &mut rows);
+            assert_eq!(found, Err(InvalidLength));
+            let found = mixer.attention_project(&weights, &mut other, &mut second, &mut rows);
+            assert_eq!(found, Err(InvalidLength));
+            // Nothing was written: neither the row of the right length nor the queries.
+            assert!(untouched(&first, 0.75) && untouched(&second, 0.75));
+            assert!(untouched(&other, 0.25));
+            assert_eq!(bits(rows.queries()), bits(&queries));
+        }
+        // aucun token à voir, une ligne coupée, plus de tokens que le contexte des lignes
+        mixer.attention_turn(&weights, 0, &mut key, &mut rows).unwrap();
+        let seen = vec![0.5; kept * (context + 1)];
+        let two = kept * 2;
+        for (keys, values) in [(0, 0), (two - 1, two - 1), (two, kept), (seen.len(), seen.len())] {
+            let found = mixer.attention_attend(&seen[..keys], &seen[..values], &mut rows);
+            assert_eq!(found, Err(InvalidLength), "{keys} {values}");
+        }
+        mixer.attention_attend(&key, &value, &mut rows).unwrap();
+        mixer.attention_leave(&mut rows).unwrap();
+        for wrong in [n - 1, n + 1] {
+            let found = mixer.attention_output(&weights, &mut rows, &mut vec![0.0; wrong]);
+            assert_eq!(found, Err(InvalidLength));
+        }
+        // Rows cut for fewer tokens than the model was trained on stop at their own context.
+        let few = context / 2;
+        let mut short = vec![0.0; AttentionRows::len(&configuration, few).unwrap()];
+        let mut rows = AttentionRows::split(&configuration, few, &mut short).unwrap();
+        let (mut text, mut update) = (vec![0.25; 2 * kept * few], vec![0.75; n]);
+        let found = mixer.attention_mix(&weights, state, few, &mut text, &mut rows, &mut update);
+        assert_eq!(found, Err(RowOutOfRange));
+        assert!(untouched(&text, 0.25) && untouched(&update, 0.75));
+        assert_eq!(mixer.attention_turn(&weights, few, &mut key, &mut rows), Err(RowOutOfRange));
+        let many = kept * (few + 1);
+        let found = mixer.attention_attend(&seen[..many], &seen[..many], &mut rows);
+        assert_eq!(found, Err(InvalidLength));
+        mixer.attention_mix(&weights, state, few - 1, &mut text, &mut rows, &mut update).unwrap();
+
+        // des lignes coupées pour un autre modèle
+        record::read(&record::directory(record::B), |other| {
+            let other = other.unwrap();
+            assert_ne!(RecurrentRows::len(&other), Some(recurrent));
+            let weights = first.recurrent();
+            let mut working = vec![0.0; RecurrentRows::len(&other).unwrap()];
+            let mut rows = RecurrentRows::split(&other, &mut working).unwrap();
+            let (mut memory, mut update) = (vec![0.25; whole], vec![0.75; n]);
+            let (past, cells) = memory.split_at_mut(before);
+            assert_eq!(mixer.recurrent_enter(&weights, state, &mut rows), Err(InvalidLength));
+            assert_eq!(mixer.recurrent_project(&weights, past, &mut rows), Err(InvalidLength));
+            assert_eq!(mixer.recurrent_remember(&weights, cells, &mut rows), Err(InvalidLength));
+            assert_eq!(mixer.recurrent_leave(&mut rows), Err(InvalidLength));
+            assert_eq!(
+                mixer.recurrent_output(&weights, &mut rows, &mut update),
+                Err(InvalidLength)
+            );
+            let found = mixer.recurrent_mix(&weights, state, &mut memory, &mut rows, &mut update);
+            assert_eq!(found, Err(InvalidLength));
+            assert!(untouched(&memory, 0.25) && untouched(&update, 0.75));
+
+            let weights = last.attention();
+            let mut working = vec![0.0; AttentionRows::len(&other, context).unwrap()];
+            let mut rows = AttentionRows::split(&other, context, &mut working).unwrap();
+            let (mut text, mut key) = (vec![0.25; cache], vec![0.25; kept]);
+            let mut value = key.clone();
+            assert_eq!(mixer.attention_enter(&weights, state, &mut rows), Err(InvalidLength));
+            let found = mixer.attention_project(&weights, &mut key, &mut value, &mut rows);
+            assert_eq!(found, Err(InvalidLength));
+            assert_eq!(mixer.attention_turn(&weights, 0, &mut key, &mut rows), Err(InvalidLength));
+            assert_eq!(mixer.attention_attend(&key, &value, &mut rows), Err(InvalidLength));
+            assert_eq!(mixer.attention_leave(&mut rows), Err(InvalidLength));
+            assert_eq!(
+                mixer.attention_output(&weights, &mut rows, &mut update),
+                Err(InvalidLength)
+            );
+            let found = mixer.attention_mix(&weights, state, 0, &mut text, &mut rows, &mut update);
+            assert_eq!(found, Err(InvalidLength));
+            assert!(untouched(&text, 0.25) && untouched(&key, 0.25) && untouched(&value, 0.25));
+            assert!(untouched(&update, 0.75));
+        });
+    });
+}
+
 #[test]
 fn bdd_h21_head_order() {
     let limit = bound("states", "scaled");

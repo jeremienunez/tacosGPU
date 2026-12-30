@@ -191,3 +191,10 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Alors la ligne que reçoit chaque table, la convolution, les taux, la mémoire et ce que le bloc ajoute à l'état sont ceux du relevé
     Et un arrondi ne s'écarte du relevé que d'un pas, et seulement aux endroits que le relevé liste comme proches d'une égalité
     Et sans arrondi, le bloc donne le même résultat d'une seule traite
+
+  @implemented @bdd_h26_block_refusals
+  Scénario: Un bloc refuse ce qui n'est pas à sa mesure, sans rien garder
+    Étant donné un bloc de chaque sorte du petit modèle, ses lignes de travail et ce qu'il garde d'un texte
+    Quand je lui donne une ligne de travail, une mémoire, une clé ou une mise à jour d'une autre longueur que celle du modèle, des lignes coupées pour un autre modèle, ou une place hors du contexte
+    Alors le bloc refuse en donnant la raison
+    Et ce qu'il garde du texte reste tel qu'il était
