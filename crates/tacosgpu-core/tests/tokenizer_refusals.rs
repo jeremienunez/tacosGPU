@@ -126,7 +126,7 @@ fn keys_refused() {
         (MODEL, text("")),
         (PRE, text("default")),
         (PRE, text("llama-bpe")),
-        (PRE, text("qwen35")),
+        (PRE, text("qwen36")),
         (PRE, text("Qwen2")),
         (TYPES, integers(&[1; 330])),
         (TYPES, integers(&[1; 332])),

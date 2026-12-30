@@ -79,8 +79,8 @@ pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
 pub use session::{greedy_token, GenerationStep, Greedy, KvCache};
 pub use text::{JoinedText, TextOut, TextRefusal};
 pub use tokenizer::{
-    character_class, text_pieces, CharacterClass, Markers, MergeFault, TextPieces, TokenKind,
-    Tokenizer, TokenizerRefusal, TokenizerRows,
+    character_class, is_combining_mark, text_pieces, text_pieces_as, CharacterClass, Markers,
+    MergeFault, TextCut, TextPieces, TokenKind, Tokenizer, TokenizerRefusal, TokenizerRows,
 };
 
 /// Typed failures: no allocation or panic is necessary on malformed input.

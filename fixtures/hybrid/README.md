@@ -264,3 +264,40 @@ token by token on the tables as stored. The two must agree within `two_writings`
 by state, and choose the same generated tokens. No recorded choice may lead by less
 than `first_choice`, and under `int8` no rounding may sit closer to a tie than
 `closest_tie`. A record that fails one of these is not written.
+
+## The records of the tokenizer
+
+Six records hold the tokenizer of the hybrid files. They keep the lines and fields of
+the records of the [first vocabulary](../tokenizer/README.md): fields separated by tabs,
+`#` at the start of a comment; a vocabulary with `key`, `list`, `token` and `merge`
+lines; a record of tokens with `vocabulary`, `count` and `tokens` lines, the last with
+the name of a text, the reading of the markers, the bytes in hexadecimal, the number of
+tokens and the tokens. Do not edit a written record by hand.
+
+| File | What it holds | Written by |
+|---|---|---|
+| [small_vocabulary.tsv](small_vocabulary.tsv) | the small vocabulary of the hybrid cut: `pre = qwen35`, a first token named by `bos_token_id`, five more merges that tell a mark from another character and three unused tokens; 339 tokens, 77 merges | hand |
+| [small_texts.json](small_texts.json) | 37 texts written for it | hand |
+| [small_tokens.tsv](small_tokens.tsv) | those 37 texts, read three ways | [reference_tokens.py](../../scripts/reference_tokens.py), from `llama-tokenize` of the reference runtime of the hybrid files |
+| [shared_tokens.tsv](shared_tokens.tsv) | the 111 texts of [small_texts.json of the first vocabulary](../tokenizer/small_texts.json) with the hybrid vocabulary; exactly three of them change against [the first record](../tokenizer/small_tokens.tsv): `mark-after-letter`, `mark-between-letters`, `contraction-long-s` | [reference_tokens.py](../../scripts/reference_tokens.py), from `llama-tokenize` of the reference runtime of the hybrid files |
+| [real_tokens.tsv](real_tokens.tsv) | the 37 texts with the real 2B file, read two ways | [reference_tokens.py](../../scripts/reference_tokens.py), from `llama-tokenize` of the reference runtime of the hybrid files |
+| [character_marks.tsv](character_marks.tsv) | the combining marks, from the source of the reference runtime | [reference_marks.py](../../scripts/reference_marks.py) |
+
+The three ways to read the markers of a text are those of the first vocabulary:
+`special` gives every marker as a token, `plain` gives the user-defined markers only,
+and `text` gives none. A text with no byte and a list with no token are written `-`.
+The record of the real file starts with a `model` line in place of the `vocabulary`
+line: the name of the file, its bytes and its SHA-256; it has no `text` reading. The
+script writes the same first comment in every record of tokens, "llama.cpp, at the
+pinned revision": for these records the program is the one of the reference runtime
+of the hybrid files, the build that [HYBRID.md](../../docs/HYBRID.md) names.
+
+The record of the marks keeps the lines of the
+[record of classes](../tokenizer/README.md#classes-of-characters): a `source` line, a
+`count` line and one line per run of code points.
+[reference_marks.py](../../scripts/reference_marks.py) has two forms:
+`--from <source> --write|--check <record>` writes or checks `character_marks.tsv` from
+the source file `src/unicode-data.cpp` of the reference runtime, 312,975 bytes at its
+pinned revision; `--table --write|--check` writes or checks the binary table of marks,
+`crates/tacosgpu-core/src/tokenizer/mark_table.bin`, from that record. That table holds
+310 runs, 2,450 code points, 1,240 bytes.

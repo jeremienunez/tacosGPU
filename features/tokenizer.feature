@@ -126,7 +126,7 @@ Fonctionnalité: Tokenizer, d'un texte aux tokens du modèle et d'un token à se
     Alors les 3 583 260 fins sont celles du runtime de référence, sans un seul écart
     Et les morceaux de chaque texte sont des tranches du texte qui, mises bout à bout, le redonnent
 
-  @planned @bdd_d12_hybrid_vocabulary
+  @implemented @bdd_d12_hybrid_vocabulary
   Scénario: Lire le vocabulaire d'un fichier hybride
     Étant donné un petit vocabulaire qui porte le découpage, les tokens inutilisés et le token de début des fichiers hybrides
     Quand je le lis
@@ -134,7 +134,7 @@ Fonctionnalité: Tokenizer, d'un texte aux tokens du modèle et d'un token à se
     Et un autre découpage, un autre type de token ou une clé inconnue reste refusé
     Et le vocabulaire du 1.7B garde ses refus d'avant
 
-  @planned @bdd_d13_unused_token
+  @implemented @bdd_d13_unused_token
   Scénario: Rendre un token inutilisé comme la référence
     Étant donné un token que le vocabulaire déclare inutilisé
     Quand le modèle le choisit
@@ -142,7 +142,7 @@ Fonctionnalité: Tokenizer, d'un texte aux tokens du modèle et d'un token à se
     Et son identifiant reste compté et visible dans la trace
     Et aucun texte tapé par l'utilisateur ne peut le produire
 
-  @planned @bdd_d14_same_tokens
+  @implemented @bdd_d14_same_tokens
   Scénario: Découper comme le programme de référence
     Étant donné un jeu de textes avec accents combinés, chiffres, espaces et sauts de ligne répétés, écritures sans espace, émojis et marqueurs tapés
     Quand je les découpe avec le vocabulaire hybride

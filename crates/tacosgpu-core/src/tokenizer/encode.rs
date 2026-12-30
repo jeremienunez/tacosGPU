@@ -2,7 +2,7 @@
 use super::kinds::TokenKind;
 use super::piece::{Sink, NUMBERS_PER_BYTE};
 use super::refusal::TokenizerRefusal;
-use super::split::text_pieces;
+use super::split::text_pieces_as;
 use super::vocabulary::Tokenizer;
 
 /// Which markers written in a text are read as their tokens.
@@ -75,7 +75,7 @@ impl Tokenizer<'_, '_> {
         working: &mut [u32],
         sink: &mut Sink<'_>,
     ) -> Result<(), TokenizerRefusal> {
-        for piece in text_pieces(stretch.unwrap_or_default()) {
+        for piece in text_pieces_as(stretch.unwrap_or_default(), self.cut) {
             self.merge_piece(piece.as_bytes(), working, sink)?;
         }
         Ok(())
