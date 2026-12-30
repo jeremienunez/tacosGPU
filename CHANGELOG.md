@@ -13,8 +13,10 @@ Workspace version: `0.1.0` (development; no release asserted).
 - The page is online since 2026-12-30, at `3cd56b0`. Seen there: Copy half
   hidden after a long answer, bare ground under the wall, and licences saved
   instead of shown. [W31 to W33](features/site.feature), written first.
-- [Record](icm/runs/s4-home-page-finish/02-implementation.md). Next, check W31
-  and W32 in Chrome.
+- The owner asked for the page in the README. It comes before the first command,
+  with the weight of the download. [W34](features/site.feature), written first.
+- [Record](icm/runs/s4-home-page-finish/02-implementation.md). W31 and W32 passed
+  in Chrome. Nothing more is pushed until the owner says so.
 
 ## 2026-12-30 — TG-010 · Page online
 

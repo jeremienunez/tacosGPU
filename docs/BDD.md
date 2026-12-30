@@ -157,6 +157,7 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [W31](../features/site.feature) | See the end of an answer and its buttons | Planned in the registry. [Chrome check](../web/tests/site-browser.mjs) on a low screen, with the real model. |
 | [W32](../features/site.feature) | Keep the wall behind the console down to its foot | Planned in the registry. [Chrome check](../web/tests/site-layout.mjs) at each size and five scroll positions. |
 | [W33](../features/site.feature) | Read the licences in the browser | Planned in the registry. [Checked under Node](../web/tests/site-pages.mjs). |
+| [W34](../features/site.feature) | Open the page online from the README | Planned in the registry. [Checked under Node](../web/tests/site-pages.mjs), against the weight that the page downloads. |
 | T01/T02 | Sustained mobile and Eco profile | Planned. The [391-second trial](../icm/runs/s2-endurance/03-validation.md) cannot replace a 30-minute run. |
 | H01 | Ternary-Bonsai-2 2B | Planned. Verify attention, convolution and recurrent states independently. The [external desktop controls](../research/scaling/README.md) use different sizes and a separate inference engine. |
 | K01 | Paged Q8 KV | Planned. The [current arena](MEMORY.md#native-buffer-budget) uses contiguous F32 KV. |

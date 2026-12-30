@@ -10,3 +10,7 @@
 - [build.mjs](../../../web/site/build.mjs) writes `LICENSE.txt` and
   `THIRD_PARTY_NOTICES.txt` in the page folder. The files of the repository and
   of the modules keep their names.
+
+The owner then asked for the page in the [README](../../../README.md).
+[W34](../../../features/site.feature) and its test came first. The link stands
+under the summary, before the first command, and says what the page downloads.

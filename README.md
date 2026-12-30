@@ -20,11 +20,16 @@
 Generate a continuation or a single chat reply with a local GGUF file.
 Once the weights are on your device, inference works offline.
 
+**[Try it in your browser](https://jeremienunez.github.io/tacosGPU/)**, with
+nothing to install. Your first message downloads the model, 236.8 MiB, from
+Hugging Face. The browser keeps it, and your messages stay on your device.
+
 **Experimental.** Use the [pinned Bonsai 1.7B Q1_0](docs/MODEL.md)
 with native CPU, WebAssembly or WebGPU. See [tested devices](docs/DEVICES.md) and
 [known limits](#faq) before choosing a backend.
 
 <p align="center">
+  <a href="https://jeremienunez.github.io/tacosGPU/">Live page</a> ·
   <a href="#quick-start-rust-181">Quick start</a> ·
   <a href="#generate-from-rust">Rust API</a> ·
   <a href="#measured-on-hardware">Benchmarks</a> ·
@@ -129,7 +134,9 @@ token tracing, exit codes and exact test commands.
 
 ### Try the browser build
 
-Extract `TacosGPU.html` from the `TacosGPU-standalone` artifact in
+The [page online](https://jeremienunez.github.io/tacosGPU/) runs the engine as
+is. To keep a copy that works from the disk, extract `TacosGPU.html`
+from the `TacosGPU-standalone` artifact in
 [Core correctness](https://github.com/jeremienunez/tacosGPU/actions/workflows/ci.yml).
 Open the file, select the local Bonsai GGUF and press **Générer**.
 The page reports the active backend. It includes the license notices
