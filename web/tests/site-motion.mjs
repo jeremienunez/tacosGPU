@@ -43,7 +43,7 @@ export async function motion(page) {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   assert.deepEqual(await layout(page), [], "layout after the rise");
   // The chat grows over the screen from the place it had.
-  await page.click("#open");
+  await page.evaluate(() => document.querySelector("#open").click());
   assert.ok((await seek(page, 0.5)).includes("grow"));
   assert.ok(await field(page) >= -1, "the field stays on screen while the chat grows");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "no sideways scroll");

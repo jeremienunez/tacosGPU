@@ -69,6 +69,9 @@ try {
   passed("W24");
   await shot("1-first-screen");
   await everySize(page, shot);
+  // Its made-up conversation goes away with the page: what follows is a first visit.
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
   const picked = await page.locator("[data-path][aria-current] b").textContent();
   console.log("picked", picked, "|", await value("why"), "|", await value("device"));
 
@@ -103,14 +106,17 @@ try {
   await page.keyboard.press("Escape");
   assert.deepEqual([await page.locator("#model-menu").isVisible(), await page.evaluate(() => document.activeElement.id)], [false, "model"]);
   await page.click("#mode");
-  await page.click(".hello");
+  assert.ok(await page.locator("#mode-menu").isVisible());
+  // The header is never under a menu.
+  await page.click("#backend");
   assert.equal(await page.locator("#mode-menu").isVisible(), false, "a click elsewhere closes it");
   passed("W35");
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll("#model-list label").length === 5);
   assert.equal(await chosen("model"), "1.7b");
   await choose("model", "model", "auto");
-  assert.equal(await page.locator("#model-menu").isVisible(), false, "a choice closes the menu");
+  // A choice closes the menu, once its click is over.
+  await page.locator("#model-menu").waitFor({ state: "hidden" });
   passed("W27");
   console.log("menu", rows.map(([, , text]) => text).join(" | "), "| path:", await value("path-why"));
   // Think first is closed until an engine opens it.
