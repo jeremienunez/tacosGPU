@@ -2,9 +2,46 @@
 //! A job borrows only a checked stripe of the model, never a request buffer.
 use crate::{row, Result};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
-use tacosgpu_core::{Error, Q1Matrix};
+use tacosgpu_core::{Error, Ptq1Matrix, Q1Matrix};
 
 type Product = std::result::Result<(), Error>;
+
+/// Rows of a table of a model, which a helper multiplies by one row of values.
+pub(super) trait Stripe: Copy + Send {
+    fn rows(&self) -> usize;
+    fn cols(&self) -> usize;
+    fn multiply(&self, x: &[f32], y: &mut [f32]) -> Product;
+}
+
+impl Stripe for Q1Matrix<'_> {
+    fn rows(&self) -> usize {
+        Q1Matrix::rows(self)
+    }
+
+    fn cols(&self) -> usize {
+        Q1Matrix::cols(self)
+    }
+
+    fn multiply(&self, x: &[f32], y: &mut [f32]) -> Product {
+        self.gemv_f32_panel4(x, y)
+    }
+}
+
+/// The reference product of a ternary table: a row gives the same bits
+/// whichever thread computes it.
+impl Stripe for Ptq1Matrix<'_> {
+    fn rows(&self) -> usize {
+        Ptq1Matrix::rows(self)
+    }
+
+    fn cols(&self) -> usize {
+        Ptq1Matrix::cols(self)
+    }
+
+    fn multiply(&self, x: &[f32], y: &mut [f32]) -> Product {
+        self.gemv_f32(x, y)
+    }
+}
 
 pub(crate) struct Rows {
     x: Vec<f32>,
@@ -17,27 +54,30 @@ impl Rows {
     }
 }
 
-struct Job<'a> {
-    matrix: Q1Matrix<'a>,
+struct Job<M> {
+    matrix: M,
     rows: Rows,
 }
 
-pub(super) struct Port<'a> {
-    requests: SyncSender<Job<'a>>,
-    replies: Receiver<(Job<'a>, Product)>,
+pub(super) struct Port<M> {
+    requests: SyncSender<Job<M>>,
+    replies: Receiver<(Job<M>, Product)>,
     spare: Option<Rows>,
 }
 
-impl<'a> Port<'a> {
-    pub(super) fn new(rows: Rows) -> (Self, impl FnOnce() + Send + 'a) {
-        let (requests, jobs) = sync_channel::<Job<'a>>(1);
+impl<M: Stripe> Port<M> {
+    pub(super) fn new<'a>(rows: Rows) -> (Self, impl FnOnce() + Send + 'a)
+    where
+        M: 'a,
+    {
+        let (requests, jobs) = sync_channel::<Job<M>>(1);
         let (reply, replies) = sync_channel(1);
         let port = Self { requests, replies, spare: Some(rows) };
         let worker = move || {
             while let Ok(mut job) = jobs.recv() {
                 let x = &job.rows.x[..job.matrix.cols()];
                 let y = &mut job.rows.y[..job.matrix.rows()];
-                let result = job.matrix.gemv_f32_panel4(x, y);
+                let result = job.matrix.multiply(x, y);
                 if reply.send((job, result)).is_err() {
                     break;
                 }
@@ -46,7 +86,7 @@ impl<'a> Port<'a> {
         (port, worker)
     }
 
-    pub(super) fn send(&mut self, matrix: Q1Matrix<'a>, x: &[f32]) -> Product {
+    pub(super) fn send(&mut self, matrix: M, x: &[f32]) -> Product {
         let mut rows = self.spare.take().ok_or(Error::InvalidCode)?;
         if matrix.cols() > rows.x.len() || matrix.rows() > rows.y.len() {
             return Err(Error::InvalidShape);

@@ -5,7 +5,7 @@ Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l
   lisent cette table. Un réglage fautif est refusé par son nom, avant l'ouverture du
   modèle, et aucune valeur n'est corrigée en silence.
 
-  @planned @bdd_n01_one_table
+  @implemented @bdd_n01_one_table
   Scénario: Tenir chaque réglage dans une seule table
     Étant donné la table des réglages du moteur
     Quand je la compare à la ligne de commande, à l'API et au worker
@@ -13,21 +13,21 @@ Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l
     Et les trois entrées emploient ce nom
     Et le défaut et chaque valeur proposée respectent les bornes
 
-  @planned @bdd_n02_refusal_names
+  @implemented @bdd_n02_refusal_names
   Scénario: Refuser chaque réglage fautif par son nom
     Étant donné chaque réglage de la table
     Quand je le donne sans valeur, deux fois, d'un autre type, juste sous sa borne basse ou juste au-dessus de sa borne haute
     Alors il est refusé avant l'ouverture du modèle, avec son nom et ses bornes
     Et chaque borne elle-même est acceptée
 
-  @planned @bdd_n03_contradiction
+  @implemented @bdd_n03_contradiction
   Scénario: Nommer les deux réglages qui se contredisent
     Étant donné des réglages permis séparément, comme un lot plus long que le contexte
     Quand je les donne ensemble
     Alors la demande est refusée avec les deux noms
     Et aucune valeur n'est corrigée en silence
 
-  @planned @bdd_n04_defaults
+  @implemented @bdd_n04_defaults
   Scénario: Garder les défauts quand un réglage s'ajoute
     Étant donné les valeurs par défaut relevées avant ce run
     Quand je résous une demande sans aucun réglage

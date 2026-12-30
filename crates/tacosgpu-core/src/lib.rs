@@ -2,7 +2,8 @@
 //! The internal `PackedMatrix` formats are NOT GGUF quantization identifiers.
 //! `Gguf` reads the directory of a GGUF v3 file; `Q1Matrix` views a Q1_0 payload and
 //! `Ptq1Matrix` a PTQ1_0 payload, the ternary format of the hybrid models.
-//! `ModelBytes` counts, from that directory, the bytes that a model file fixes.
+//! `ModelBytes` counts, from that directory, the bytes that a model file fixes;
+//! `HybridBytes` those of a hybrid file.
 //! `rms_norm_f32`, `swiglu_f32`, `softmax_f32` and `add_f32` are the operators of the
 //! reference path on one row of values; `sqrt_f32` and `exp_f32` serve them.
 //! `embedding_f32` reads the rows of tokens; `RotaryPositions` writes the table of a
@@ -42,6 +43,7 @@ mod positions;
 mod ptq1;
 mod q1;
 mod session;
+mod settings;
 mod text;
 mod tokenizer;
 pub use attention::GroupedAttention;
@@ -60,8 +62,8 @@ pub use hybrid::{
 pub use hybrid_session::{GreedyRequest, HybridGreedy, HybridSession};
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 pub use memory::{
-    KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, SessionLayout, SessionRows,
-    WorkingBytes,
+    HybridBytes, KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, SessionLayout,
+    SessionRows, WorkingBytes,
 };
 pub use mixer::{
     causal_conv_f32, gate_f32, recurrence_f32, recurrence_rates_f32, silu_f32, unit_f32,
@@ -107,3 +109,7 @@ impl core::fmt::Display for Error {
         write!(f, "{self:?}")
     }
 }
+pub use settings::{
+    setting, Bound, Limits, Request, Resolved, Setting, SettingKind, SettingRefusal, Standing,
+    Value, CONTRADICTIONS, REQUIREMENTS, SETTINGS, SETTINGS_LEN,
+};

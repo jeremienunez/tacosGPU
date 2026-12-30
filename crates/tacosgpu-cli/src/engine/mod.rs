@@ -1,10 +1,12 @@
 //! One scheduler per request. No worker survives the generation call.
 //! - jobs exchanges model views and preallocated rows with each worker.
 //! - pinned verifies all score words from one recorded request.
+//! - ternary shares the tables of a hybrid model between the same helpers.
 //! - tests checks selection, row parity, startup fallback and teardown.
 mod jobs;
 #[cfg(test)]
 mod pinned;
+mod ternary;
 #[cfg(test)]
 mod tests;
 
@@ -13,8 +15,10 @@ use jobs::Port;
 pub(super) use jobs::Rows;
 use std::thread;
 use tacosgpu_core::{Error, Projection, ProjectionKind, Q1Matrix};
+pub(super) use ternary::with_ternary;
+pub use ternary::Ternary;
 
-const MAX_THREADS: usize = 4;
+pub(crate) const MAX_THREADS: usize = 4;
 const HELPERS: usize = MAX_THREADS - 1;
 
 /// Counts describe the executed request. A startup fallback may have launched
@@ -56,7 +60,7 @@ pub(super) fn threads(request: Option<usize>) -> Result<usize> {
 
 pub(super) struct Engine<'a> {
     stats: EngineStats,
-    ports: [Option<Port<'a>>; HELPERS],
+    ports: [Option<Port<Q1Matrix<'a>>>; HELPERS],
 }
 
 impl<'a> Projection<'a> for Engine<'a> {

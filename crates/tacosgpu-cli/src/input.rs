@@ -29,6 +29,9 @@ pub(crate) fn bounded(mut source: impl Read, limit: usize) -> Result<Vec<u8>> {
     Err("input exceeds byte limit")
 }
 
+/// The bytes that one token ID may take: ten digits and two separators.
+const ID_BYTES: usize = 12;
+
 pub fn read_text(source: impl Read, limit: usize) -> Result<String> {
     let bytes = bounded(source, limit)?;
     if bytes.is_empty() {
@@ -78,6 +81,34 @@ impl Model<'_, '_> {
                 })
             }
         }
+    }
+
+    /// The prompt given as token IDs: unsigned decimal integers, separated by
+    /// white space or commas. Refused before any computation: no ID, an ID
+    /// that is badly written or outside the vocabulary, more IDs than the
+    /// context holds.
+    pub fn prompt_ids(&self, source: impl Read) -> Result<Vec<u32>> {
+        let limit = self.context.checked_mul(ID_BYTES).ok_or("input size overflow")?;
+        let text = read_text(source, limit)?;
+        let mut ids = row(self.context)?;
+        ids.clear();
+        let separator = |letter: char| letter == ',' || letter.is_whitespace();
+        for word in text.split(separator).filter(|word| !word.is_empty()) {
+            if !word.bytes().all(|byte| byte.is_ascii_digit()) {
+                return Err("a token id is not an unsigned decimal integer");
+            }
+            let known = |id: &u32| (*id as usize) < self.tokenizer.token_count();
+            let id =
+                word.parse().ok().filter(known).ok_or("a token id is outside the vocabulary")?;
+            if ids.len() == self.context {
+                return Err("prompt exceeds context");
+            }
+            ids.push(id);
+        }
+        if ids.is_empty() {
+            return Err("no token id given");
+        }
+        Ok(ids)
     }
 
     fn encode(&self, mut write: impl FnMut(&mut [u32]) -> Result<usize>) -> Result<Vec<u32>> {

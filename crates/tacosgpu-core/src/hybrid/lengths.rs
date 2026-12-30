@@ -32,22 +32,60 @@ impl HybridConfiguration<'_> {
         Ok(())
     }
 
-    /// How many values a session keeps between two tokens, for a context of
-    /// `context` tokens.
+    /// How many values the projections that a recurrent block remembers keep,
+    /// whatever the context.
     ///
-    /// A recurrent block keeps the projections that its convolution reads
-    /// again and one square memory for each value head. A block of attention
-    /// keeps the keys and the values of every token of the context. A count
-    /// that no row can hold is refused (`SizeOverflow`): no shorter one is given.
-    pub fn session_len(&self, context: usize) -> Result<usize, ModelRefusal> {
-        self.in_range(context)?;
+    /// The product of the recurrent blocks, the projections that the
+    /// convolution reads again and the length of one projection. A count that
+    /// no row can hold is refused (`SizeOverflow`).
+    pub fn convolution_len(&self) -> Result<usize, ModelRefusal> {
         let (shape, memory) = (self.shape, self.recurrent);
         let recurrent = shape.recurrent_blocks();
         // The kernel is not zero: the keys were read as counts.
-        let remembered = product(&[recurrent, memory.kernel() - 1, memory.projected_len()]);
-        let squares = product(&[recurrent, memory.value_heads(), memory.state(), memory.state()]);
-        let both = product(&[shape.attention_blocks(), 2, self.attention.key_len(), context]);
-        row(sum(&[remembered, squares, both]))
+        row(product(&[recurrent, memory.kernel() - 1, memory.projected_len()]))
+    }
+
+    /// How many values the square memories of a recurrent block keep,
+    /// whatever the context.
+    ///
+    /// The product of the recurrent blocks, the value heads, and both sides
+    /// of the square memory of each value head. A count that no row can hold
+    /// is refused (`SizeOverflow`).
+    pub fn recurrent_len(&self) -> Result<usize, ModelRefusal> {
+        let (shape, memory) = (self.shape, self.recurrent);
+        let recurrent = shape.recurrent_blocks();
+        row(product(&[recurrent, memory.value_heads(), memory.state(), memory.state()]))
+    }
+
+    /// How many values the keys and the values of every attention block keep,
+    /// for a context of `context` tokens.
+    ///
+    /// The product of the attention blocks, the two rows that a token leaves
+    /// (its keys, its values), the key length and the context. A context outside the
+    /// trained range is refused (`ContextOutOfRange`), and a count that no
+    /// row can hold is refused (`SizeOverflow`).
+    pub fn cache_len(&self, context: usize) -> Result<usize, ModelRefusal> {
+        self.in_range(context)?;
+        let both = product(&[self.shape.attention_blocks(), 2, self.attention.key_len(), context]);
+        row(both)
+    }
+
+    /// How many values a session keeps between two tokens, for a context of
+    /// `context` tokens.
+    ///
+    /// The checked sum of the convolution memory, the recurrent memory and
+    /// the attention cache. A context outside the trained range is refused
+    /// (`ContextOutOfRange`), and a count that no row can hold is refused
+    /// (`SizeOverflow`): no shorter one is given.
+    pub fn session_len(&self, context: usize) -> Result<usize, ModelRefusal> {
+        self.in_range(context)?;
+        let total = sum(&[
+            Some(self.convolution_len()?),
+            Some(self.recurrent_len()?),
+            Some(self.cache_len(context)?),
+        ])
+        .ok_or(ModelRefusal::SizeOverflow)?;
+        row(Some(total))
     }
 
     /// How many values the working row of a block holds, whatever its kind,

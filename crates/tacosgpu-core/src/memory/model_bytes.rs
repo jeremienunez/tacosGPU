@@ -11,6 +11,26 @@ const Q1_SIGN_BYTES: usize = Q1_WEIGHTS / 8;
 /// The others hold the scale of the block.
 const Q1_SCALE_BYTES: usize = Q1_BYTES - Q1_SIGN_BYTES;
 
+/// The payload bytes of every tensor, less the scales, and the scales of the
+/// Q1_0 and PTQ1_0 blocks. Weights first, scales second. A sum that does not
+/// fit is refused (`SizeOverflow`).
+pub(super) fn payload_bytes(gguf: &Gguf<'_, '_>) -> Result<(usize, usize), ModelRefusal> {
+    let (mut weights, mut scales) = (0_usize, 0_usize);
+    for tensor in gguf.tensors() {
+        // The reader accepted a Q1_0 payload only as whole blocks.
+        let own_scales = match tensor.kind() {
+            GgufTensorType::Q1 => tensor.byte_len() / Q1_BYTES * Q1_SCALE_BYTES,
+            // A PTQ1_0 block ends with a scale of the same size.
+            GgufTensorType::Ptq1 => tensor.byte_len() / PTQ1_BYTES * Q1_SCALE_BYTES,
+            GgufTensorType::F32 | GgufTensorType::F16 => 0,
+        };
+        let own_weights = tensor.byte_len().saturating_sub(own_scales);
+        weights = weights.checked_add(own_weights).ok_or(ModelRefusal::SizeOverflow)?;
+        scales = scales.checked_add(own_scales).ok_or(ModelRefusal::SizeOverflow)?;
+    }
+    Ok((weights, scales))
+}
+
 /// The bytes that a model file fixes, for one context. Arithmetic on the
 /// directory: nothing is loaded and nothing is measured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,19 +72,7 @@ impl ModelBytes {
         let shape = ModelShape::read(gguf)?;
         let kv_cache = shape.kv_cache_bytes(context, storage)?;
         let logits = shape.logits_bytes()?;
-        let (mut weights, mut scales) = (0_usize, 0_usize);
-        for tensor in gguf.tensors() {
-            // The reader accepted a Q1_0 payload only as whole blocks.
-            let own_scales = match tensor.kind() {
-                GgufTensorType::Q1 => tensor.byte_len() / Q1_BYTES * Q1_SCALE_BYTES,
-                // A PTQ1_0 block ends with a scale of the same size.
-                GgufTensorType::Ptq1 => tensor.byte_len() / PTQ1_BYTES * Q1_SCALE_BYTES,
-                GgufTensorType::F32 | GgufTensorType::F16 => 0,
-            };
-            let own_weights = tensor.byte_len().saturating_sub(own_scales);
-            weights = weights.checked_add(own_weights).ok_or(ModelRefusal::SizeOverflow)?;
-            scales = scales.checked_add(own_scales).ok_or(ModelRefusal::SizeOverflow)?;
-        }
+        let (weights, scales) = payload_bytes(gguf)?;
         Ok(Self { weights, scales, tokenizer: tokenizer_bytes(gguf)?, logits, kv_cache })
     }
 

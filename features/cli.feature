@@ -48,7 +48,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Alors la commande accepte chaque valeur avant la lecture du modèle
     Et une valeur absente, invalide ou répétée est refusée avant la lecture du modèle
 
-  @planned @bdd_l07_hybrid_admission
+  @implemented @bdd_l07_hybrid_admission
   Scénario: N'admettre que les fichiers hybrides figés
     Étant donné un fichier d'une taille connue dont un octet diffère, au début, au milieu ou à la fin
     Et un fichier de la bonne famille, absent de la liste
@@ -56,14 +56,14 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Alors chacun est refusé avant le premier token, avec la raison
     Et la liste des modèles admis donne chaque fichier figé une seule fois
 
-  @planned @bdd_l08_large_directory
+  @implemented @bdd_l08_large_directory
   Scénario: Ouvrir le plus grand répertoire admis
     Étant donné le répertoire de chaque fichier hybride figé
     Quand le programme prépare l'index de lecture
     Alors il lui donne la longueur que le lecteur demande
     Et aucun fichier admis n'est refusé pour un index trop court
 
-  @planned @bdd_l09_context_choice
+  @implemented @bdd_l09_context_choice
   Scénario: Choisir le contexte d'un modèle hybride
     Étant donné chaque contexte proposé
     Quand je le demande pour un fichier hybride
@@ -71,41 +71,41 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Et un contexte nul ou plus long que la borne est refusé avant tout calcul
     Et le 1.7B garde ses bornes, ses messages et ses codes de sortie
 
-  @planned @bdd_l10_threads_same_words
+  @implemented @bdd_l10_threads_same_words
   Scénario: Garder les mêmes mots à chaque nombre de threads
     Étant donné un petit modèle hybride et chaque nombre de threads proposé
     Quand je génère le même texte
     Alors les scores et les tokens sont identiques au bit à ceux d'un seul thread
 
-  @planned @bdd_l11_settings_trace
+  @implemented @bdd_l11_settings_trace
   Scénario: Écrire les réglages utilisés
     Étant donné une génération avec des réglages donnés et d'autres par défaut
     Quand je demande la trace
     Alors le diagnostic donne chaque réglage, sa valeur et son origine
     Et la sortie standard ne contient que le texte généré, à l'octet
 
-  @planned @bdd_l12_end_setting
+  @implemented @bdd_l12_end_setting
   Scénario: Choisir l'arrêt sur la fin de texte
     Étant donné un petit modèle qui choisit la fin de texte avant le quota
     Quand je désactive l'arrêt sur la fin de texte
     Alors la génération continue jusqu'au quota ou au contexte plein, et le token de fin est compté
     Et sans ce réglage elle s'arrête comme avant
 
-  @planned @bdd_l13_token_input
+  @implemented @bdd_l13_token_input
   Scénario: Donner le prompt en identifiants
     Étant donné les identifiants d'un texte
     Quand je les donne à la place du texte
     Alors la sortie est celle du texte
     Et une liste vide, un identifiant hors du vocabulaire, mal écrit ou trop grand est refusé avant tout calcul
 
-  @planned @bdd_l14_chat_closed
+  @implemented @bdd_l14_chat_closed
   Scénario: Fermer le mode conversation tant qu'il n'est pas prouvé
     Étant donné un fichier hybride dont le gabarit n'est pas reconnu
     Quand je demande le mode conversation
     Alors la demande est refusée avec la raison, avant la lecture des poids
     Et le texte brut reste disponible
 
-  @planned @bdd_l15_dense_unchanged
+  @implemented @bdd_l15_dense_unchanged
   Scénario: Rendre au 1.7B ses sorties d'avant
     Étant donné les sorties relevées avant ce run pour chaque option du 1.7B
     Quand je rejoue les mêmes commandes

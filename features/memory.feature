@@ -91,7 +91,7 @@ Fonctionnalité: Admission mémoire avant chargement
     Alors chaque arène est allouée une fois puis libérée sans allocation par token
     Et un arrêt pendant le prompt ou le décodage rejoint les auxiliaires avant la reprise
 
-  @planned @bdd_m13_hybrid_ledger
+  @implemented @bdd_m13_hybrid_ledger
   Scénario: Compter les octets d'un modèle hybride
     Étant donné le répertoire de chaque fichier hybride figé et chaque contexte proposé
     Quand je calcule le plan mémoire
