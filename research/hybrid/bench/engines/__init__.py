@@ -39,7 +39,7 @@ def job(item, values):
     return {"series": item, "point": values["points"][item["point"]], "backend": item["backend"],
             "model": values["models"][item["model"]], "options": entry.get("options", {}),
             "device": values["devices"][item["device"]], "server": values["server"],
-            "browser": bool(entry.get("browser"))}
+            "browser": bool(entry.get("browser")), "provenance": values.get("provenance", {})}
 
 
 def module(name):

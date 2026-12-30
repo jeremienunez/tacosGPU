@@ -61,6 +61,13 @@
     "secret_bytes": 16,
     "chunk_bytes": 262144
   },
+  "provenance": {
+    "record": ""
+  },
+  "trial": {
+    "input": 16,
+    "output": 8
+  },
   "models": {},
   "engines": {},
   "rules": {
@@ -101,6 +108,11 @@
     "server.host": {"type": "text", "choices": ["127.0.0.1"]},
     "server.secret_bytes": {"type": "int", "min": 16, "max": 64},
     "server.chunk_bytes": {"type": "int", "min": 4096, "max": 16777216},
+    "provenance.record": {"type": "text"},
+    "trial.input": {"type": "int", "min": 1, "max": 1048576},
+    "trial.output": {"type": "int", "min": 2, "max": 1048576},
+    "models.*.version": {"type": "text"},
+    "models.*.source": {"type": "text"},
     "models.*.file": {"type": "text"},
     "models.*.sha256": {"type": "text"},
     "models.*.bytes": {"type": "int", "min": 1, "max": 1099511627776},

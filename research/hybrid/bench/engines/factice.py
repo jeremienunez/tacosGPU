@@ -5,14 +5,14 @@ lasts, when tokens appear, and which fault to show. The tests use nothing else.
 """
 import math
 
-from . import LinkLost, Unreadable
+from . import LinkLost, Unreadable, provenance, trial
 
 END = "end"
 MS = 1000.0
 # Behaviour when the campaign entry says nothing. A list gives one value per pass.
 DEFAULTS = {"pass_seconds": 2.0, "first_token_seconds": 0.5, "fault": "", "fault_pass": -1,
             "own_definition": "", "context": 0, "version": "factice", "fresh_install": False,
-            "answer": "", "creates": []}
+            "answer": "", "creates": [], "proves": ""}  # proves: a backend, or "asked"
 
 
 class Clock:
@@ -44,7 +44,10 @@ def encode(text):
 
 
 def prepare(job, context):
-    return {"version": option(job, "version"), "fresh_install": option(job, "fresh_install")}
+    version = option(job, "version")
+    if job["provenance"].get("record"):  # rehearse the provenance and the trial rules too
+        version = provenance.label(*provenance.admitted(job), trial.note(job))
+    return {"version": version, "fresh_install": option(job, "fresh_install")}
 
 
 class Handle:
@@ -75,6 +78,9 @@ class Handle:
                  f"answer {option(job, 'answer')}"]
         if fault in ("prompt_cache", "speculative"):
             lines.append(f"reused {fault}")
+        shown = option(job, "proves")
+        if shown:
+            lines.append("backend " + (job["backend"] if shown == "asked" else shown))
         if fault == "error":
             lines.append("error generation failed")
         own = {"zero": 0.0, "negative": -1.0, "infinite": math.inf}.get(fault)
@@ -111,7 +117,8 @@ def parse(raw, job):
         else:
             fields[key] = value
     result = {"input_tokens": int(fields["input"]), "context": int(fields["context"]),
-              "reused": reused, "answer": fields["answer"]}
+              "reused": reused, "answer": fields["answer"],
+              "backend": trial.proven(job, fields.get("backend"))}
     if times:
         return dict(result, output_tokens=len(times), token_ms=times)
     return dict(result, output_tokens=int(fields["output"]), own_rate=float(fields["rate"]),
