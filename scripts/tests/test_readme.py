@@ -51,8 +51,12 @@ class ReadmeTests(unittest.TestCase):
 
     def test_rd01_the_model_file_changes(self):
         facts = self.changed("crates/tacosgpu-cli/src/model.rs", "248_302_272", "260_046_848")
-        text, _ = review(README, facts)
-        self.assertNotRegex(re.sub(r'alt="[^"]*"', "", text), r"236\.8 MiB|348\.8 MiB|684\.8 MiB")
+        text, problems = review(README, facts)
+        stale = [n for n, row in enumerate(re.sub(r'alt="[^"]*"', "", text).splitlines(), 1) if re.search(r"236\.8 MiB|348\.8 MiB|684\.8 MiB", row)]
+        # A figure that carries no marker is never rewritten. It is refused, with its line.
+        for line in stale:
+            self.assertIn(f"README.md:{line}: 236.8 MiB has no source.", "\n".join(problems))
+        self.assertTrue(any("answer/light.svg" in line for line in problems))
         self.assertIn("| **File + cache** | **360 MiB** | **696 MiB** |", text)
 
     def test_rd02_a_section_is_rewritten(self):
@@ -60,14 +64,21 @@ class ReadmeTests(unittest.TestCase):
         self.assertEqual(review(text, self.facts)[0], text.replace("200", "236.8"))
         self.assertEqual(review("No marker, 236.8 MiB, Rust 1.81+.", self.facts)[1], [])
         for text, named in [("One\n\n777.7 MiB here.", "README.md:3: 777.7 MiB"),
-                            ("<!--facts nope-->1<!--/facts-->", "nope"),
-                            ("<!--facts file-->no figure<!--/facts-->", "file"),
-                            ("<!--facts file-->236.8 MiB", "never closed")]:
+                            ("A <!--facts nope-->1<!--/facts-->", "nope"),
+                            ("A <!--facts file-->no figure<!--/facts-->", "file"),
+                            ("A <!--facts file-->236.8 MiB", "never closed"),
+                            ("<!--facts file-->236.8 MiB<!--/facts--> to fetch.", "cut the paragraph")]:
             problems = review(text, self.facts)[1]
             self.assertEqual(len(problems), 1, (text, problems))
             self.assertIn(named, problems[0])
         for text in ["```sh\nrun --size 777.7 MiB\n```", "`777.7 MiB`", "[a](b/777.7ms.md)"]:
             self.assertEqual(review(text, self.facts)[1], [], text)
+
+    def test_rd02_units_and_layout_may_change(self):
+        for old, new in [("| 0.95 s |", "| 59.1 ms |"), ("**9 KiB**", "**236.8 MiB**")]:
+            name = "four.taco.first" if "s |" in old else "file"
+            text = f"<!--facts {name}-->\n\n{old}\n\n<!--/facts-->"
+            self.assertEqual(review(text, self.facts)[0], text.replace(old, new))
 
     def test_rd03_the_rust_version(self):
         facts = self.changed("Cargo.toml", 'rust-version = "1.81"', 'rust-version = "1.90"')
