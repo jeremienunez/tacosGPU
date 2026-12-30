@@ -8,7 +8,7 @@ rotation, the rounding of the `int8` rule and its configuration, as the
 [second part](#second-part-what-the-core-reads) says, and computes what a block of each
 kind adds to its state before the feed-forward layer, as the
 [third part](#third-part-what-the-core-computes-for-a-block) says. **No Rust code runs a
-whole hybrid model yet**: thirty-two scenarios of
+whole hybrid model yet**: thirty-three scenarios of
 [hybrid.feature](../../../features/hybrid.feature),
 [quantization.feature](../../../features/quantization.feature) and
 [gguf.feature](../../../features/gguf.feature) are implemented, and those of the session
@@ -118,17 +118,18 @@ was not kept at the time; it was shown afterwards on the commit that precedes th
 
 ## Third part: what the core computes for a block
 
-Scenarios h05 to h07 and h18 to h25 of [hybrid.feature](../../../features/hybrid.feature):
+Scenarios h05 to h07 and h18 to h26 of [hybrid.feature](../../../features/hybrid.feature):
 the convolution, the memory of a recurrent block and the attention with its gate, each
 held alone to the Python reference, then the two kinds of block stage by stage under
-both activation rules. The tests were written first and seen failing.
+both activation rules, and what a block refuses. The tests of the computations were
+written first and seen failing; the test of the refusals came with the deliberate faults.
 
 | Path | Contents |
 |---|---|
 | `crates/tacosgpu-core/src/mixer/` | `Floats`, the operators of a recurrent block, `Activation`, `Mixer` and its stages for the two kinds of block |
 | `crates/tacosgpu-core/src/operators/int8_groups.rs` | `int8_round_f32`, the rounding of the rule `int8/<group>` in place |
 | `crates/tacosgpu-core/src/elementary/square_root.rs` | a 64-bit square root for sums of squares |
-| `crates/tacosgpu-core/tests/hybrid_recurrent.rs`, `hybrid_blocks.rs` | eleven scenarios; `support/hybrid_parts.rs` reads the records, `support/hybrid_small.rs` draws the weights of the small model |
+| `crates/tacosgpu-core/tests/hybrid_recurrent.rs`, `hybrid_blocks.rs` | twelve scenarios; `support/hybrid_parts.rs` reads the records, `support/hybrid_small.rs` draws the weights of the small model |
 | `scripts/hybrid_parts.py`, `hybrid_recurrence_cases.py`, `hybrid_attention_cases.py` | the records of parts and of cases, written by `hybrid_records.py` |
 
 ### Decisions
@@ -147,9 +148,17 @@ both activation rules. The tests were written first and seen failing.
   memory of a head: both compute every result before they keep the first.
 - **Sums in 64 bits, one rounding**, for the convolution, the rates and the memory. The
   memory itself and its inputs are 32-bit floats.
-- **A scenario was added**, h25, for the recurrent block as a whole and for the rule on
-  roundings: the catalogue held the block of attention (h07) but no scenario for the
-  recurrent block from its input to its output.
+- **Two scenarios were added.** h25, for the recurrent block as a whole and for the rule
+  on roundings: the catalogue held the block of attention (h07) but no scenario for the
+  recurrent block from its input to its output. h26, for what a block refuses.
+- **Deliberate faults.** One hundred faults were planted one at a time in the new code,
+  and seventy in the records: a value moved by a hundredth of the largest of its row.
+  Every fault in a record failed a test. Twenty-three faults in the code failed none
+  at first, nearly all in refusals: a row accepted when too long, a memory half written
+  before a refusal, two thresholds of the rates, the precision of the square root. The
+  tests were completed, and the cases of the rates gained gates of five on each side.
+  One of these tests found a stage that wrote before it refused: `attention_project`
+  wrote a key, then refused a value of another length. It now checks both first.
 
 ### Deviations and open points
 
@@ -159,6 +168,9 @@ both activation rules. The tests were written first and seen failing.
 - **No rounding of the records falls on the other side for the engine** on this machine:
   the six listed near ties are rounded as the reference does. The exception of the rule
   is held by a test of the judge itself, on a row built for it.
+- **One fault of the last pass does not compile**, so it tests nothing: it replaced the
+  refusal of more tokens than the rows count by a shorter row, which the attention
+  operator refuses in the same way. The 169 others fail a test.
 - **The working row holds one row of `inner_size` and one of `state_size` more than the
   recurrent mixer uses.** The formula of the second part is unchanged; the block as a
   whole decides with the session.

@@ -489,6 +489,11 @@ first heads ahead of the others: the state of that text is then to be discarded.
 context, which the model must have; `attention_turn` and `attention_mix` refuse a place
 at or past it (`RowOutOfRange`).
 
+**What does not fit a block is refused first.** Working rows, a memory, a cache, a key,
+a value or an update of another length are refused (`InvalidLength`) before the stage
+writes anything, and so are rows that were cut for another model. Scenario h26 holds
+each of these refusals, and that what the block keeps of a text is then as it was.
+
 **The order of the heads.** Value head `v` reads the query and the key of head
 `v mod NK`. When the file says that `ssm_out` holds its columns grouped by key head
 (`prism.hadamard.gdn_v_grouped`), slot `r + R × k` of the row that it receives takes
