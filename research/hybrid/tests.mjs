@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync as read} from "node:fs";
 import {makeLoader} from "./loader.mjs";
-import {plan,admit,profiles} from "./admission.mjs";
+import {plan,admit,profiles,defaultContext} from "./admission.mjs";
 import {score,results} from "./score.mjs";
 import {bridge} from "./adapter.mjs";
-import {evaluate} from "./runner.mjs";
+import {evaluate,confirm} from "./runner.mjs";
 import {decoder} from "./decode.mjs";
 
 const wasm=read(process.env.PTQ_WASM);
@@ -123,4 +123,28 @@ test("operations use the final marker, reject extra markers and unfinished resul
   assert.equal(score("operations","17","RESULTAT=17\nnot done","eos"),"format");
   assert.equal(score("operations","17","RESULTAT=17","limit"),"truncated");
   assert.equal(score("operations","17","RESULTAT=18","eos"),"wrong");
+});
+
+test("bdd_e26_lab_context: the context ceiling of the lab loader is a setting",async()=>{
+  for(const size of ['4','9','27']){
+    const file=profiles[size].file, base=plan(size,manifest(size),file);
+    assert.equal(base.context,defaultContext);
+    assert.throws(()=>plan(size,manifest(size),file,defaultContext+1));
+    for(const context of [defaultContext*2,defaultContext*4,defaultContext*8]){
+      const wide=plan(size,manifest(size),file,context,context);
+      assert.equal(wide.kvBytes,base.kvBytes/defaultContext*context);
+      assert.equal(wide.recurrentBytes,base.recurrentBytes);
+      assert.equal(wide.fixedBytes-wide.kvBytes,base.fixedBytes-base.kvBytes);
+      assert.deepEqual(plan(size,manifest(size),file,defaultContext,context),base);
+      assert.throws(()=>plan(size,manifest(size),file,context+1,context));
+      const told={activation:"int8",kvCache:"f32",maxSeqLen:context};
+      confirm(told,wide,file,file);
+      assert.throws(()=>confirm({...told,maxSeqLen:defaultContext},wide,file,file),/not the requested/);
+      assert.throws(()=>confirm(told,wide,file-1,file),/truncated/);
+    }
+  }
+  const engine={generate:async()=>({tokens:[],reusedTokens:0})};
+  const long={input:Array(defaultContext).fill(1),limit:2};
+  await assert.rejects(evaluate(engine,long),/workload/);
+  await evaluate(engine,{...long,context:defaultContext*2});
 });

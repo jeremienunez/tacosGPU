@@ -1,4 +1,4 @@
-import {admit, plan} from "./admission.mjs";
+import {admit, defaultContext, plan} from "./admission.mjs";
 import {makeLoader} from "./loader.mjs";
 
 // A fresh dedicated worker owns one model and one budget. Account for
@@ -26,8 +26,18 @@ function track(budget) {
   return meter;
 }
 
-export async function setup({size, manifest, fileBytes, available, reserve, source, backend, aux, wasm}) {
-  const spec=plan(size, manifest, fileBytes);
+// The engine must run what was asked: a point measured at another context is not measured.
+export function confirm(capabilities, spec, length, fileBytes) {
+  const {activation,kvCache,maxSeqLen}=capabilities;
+  if(maxSeqLen!==spec.context) throw Error("Context "+maxSeqLen+" is not the requested "+spec.context);
+  if(activation!=="int8"||kvCache!=="f32"||length!==fileBytes) {
+    throw Error("Unexpected active configuration or truncated file");
+  }
+}
+
+export async function setup({size, manifest, fileBytes, available, reserve, source, backend, aux, wasm,
+  context=defaultContext, ceiling=defaultContext}) {
+  const spec=plan(size, manifest, fileBytes, context, ceiling);
   const api=await import(backend);
   const hw=await api.checkWebGPU({powerPreference:"high-performance"});
   if(!hw.available||hw.isFallback) throw Error("Hardware WebGPU required");
@@ -58,18 +68,20 @@ export async function setup({size, manifest, fileBytes, available, reserve, sour
     engine.dispose();
     throw Error("Incomplete tensor import "+importer.blocks+" vs "+spec.blocks);
   }
-  if(activation!=="int8"||kvCache!=="f32"||maxSeqLen!==512||length!==fileBytes) {
+  try {
+    confirm(engine.capabilities, spec, length, fileBytes);
+  } catch (error) {
     engine.dispose();
-    throw Error("Unexpected active configuration or truncated file");
+    throw error;
   }
   return {engine,meta:{size,hw,loadMs,spec,importer,activation,kvCache,maxSeqLen,fileBytes,
     loader:wasm?"TacosGPU PTQ1_0":"BitGPU",compute:"BitGPU WebGPU"},meter};
 }
 
 export async function evaluate(engine,request) {
-  const {input,limit,id,family}=request;
+  const {input,limit,id,family,context=defaultContext}=request;
   if(!Array.isArray(input)||!input.length||input.some(t=>!Number.isInteger(t)||t<0||t>=248320)||
-     !Number.isInteger(limit)||limit<1||limit>384||input.length+limit>512) throw Error("Invalid workload");
+     !Number.isInteger(limit)||limit<1||limit>384||input.length+limit>context) throw Error("Invalid workload");
   const output=[],times=[];
   const now=performance.now();
   const result=await engine.generate(input,{

@@ -5,7 +5,9 @@ export const profiles = {
   "9": {layers:32, hidden:4096, linear:24, heads:32, file:1997486976, weights:2405877760, largest:254279680},
   "27": {layers:64, hidden:5120, linear:48, heads:48, file:5993834848, weights:7242348544, largest:317849600}
 };
-export function plan(size, manifest, fileBytes, context=512) {
+// The context ceiling is a setting. Left alone, the plan and its refusals are unchanged.
+export const defaultContext=512;
+export function plan(size, manifest, fileBytes, context=defaultContext, ceiling=defaultContext) {
   const p=Object.hasOwn(profiles,size) && profiles[size];
   const a=manifest?.arch, hybrid=a?.hybrid;
   if (!p || fileBytes!==p.file || manifest?.version!==2 || a?.model_type!=="qwen3_5" ||
@@ -14,7 +16,9 @@ export function plan(size, manifest, fileBytes, context=512) {
       hybrid?.linear_head_dim!==128 || hybrid?.conv_kernel!==4 || hybrid?.linear_key_heads!==16 ||
       hybrid?.layer_types?.length!==p.layers || hybrid.layer_types.filter(t=>t==="linear").length!==p.linear ||
       hybrid.layer_types.filter(t=>t==="full").length!==p.layers-p.linear ||
-      !Number.isInteger(context) || context<1 || context>512) throw Error("Unsupported hybrid profile");
+      !Number.isInteger(context) || !Number.isInteger(ceiling) || context<1 || context>ceiling) {
+    throw Error("Unsupported hybrid profile");
+  }
   let blocks=0,tensors=0;
   const areas=new Map();
   for (const t of Object.values(manifest.tensors)) {
