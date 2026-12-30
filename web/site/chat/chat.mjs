@@ -169,6 +169,8 @@ export class Chat {
     this.view.show({ ...run, done: true });
     this.view.engine(this.engine);
     this.state("ready");
+    // What can be done with the answer has just come under it.
+    this.follow.step();
     get("message").focus({ preventScroll: true });
   }
 

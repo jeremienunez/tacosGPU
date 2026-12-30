@@ -74,6 +74,7 @@ try {
 
   passed("W16");
   passed("W22");
+  passed("W32");
   // The menu: Auto and four models. What nothing here can run is closed, with
   // its reason. A choice is found again on the next visit.
   const menu = () => page.locator("#model option").evaluateAll((rows) => rows.map((row) => [row.value, row.disabled, row.textContent]));

@@ -27,7 +27,8 @@ await cp(join(here, "../standalone/measurements.mjs"), join(output, "measurement
 const readme = await readFile(join(root, "README.md"), "utf8");
 await writeFile(join(output, "words.mjs"), `export const words = ${JSON.stringify(readme.slice(readme.indexOf("# TacosGPU")))};\n`);
 for (const name of engine) await cp(join(source, name), join(output, "engine", name), { recursive: true });
-for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"]) await cp(join(root, name), join(output, name));
+// A static host reads the type of a file from its extension.
+for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"]) await cp(join(root, name), join(output, `${name}.txt`));
 
 let css = "";
 for (const [family, name, weights] of fonts) {
