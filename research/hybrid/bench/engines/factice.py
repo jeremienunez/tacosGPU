@@ -122,6 +122,8 @@ class Scripted:
     """A phone that follows a script: rehearses a campaign, and serves the tests.
     `events` are (start, end, changes); `apps` gives the bytes each one frees when closed."""
 
+    LOCK = "scripted-"  # its lock is not the one of the device it stands for
+
     def __init__(self, clock, rest, events=(), apps=None, version="factice", stuck=()):
         self.clock, self.rest, self.events = clock, dict(rest), list(events)
         self.apps, self.version, self.stuck = dict(apps or {}), version, list(stuck)

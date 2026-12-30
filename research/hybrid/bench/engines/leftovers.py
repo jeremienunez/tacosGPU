@@ -3,11 +3,14 @@ import contextlib
 import json
 import os
 import pathlib
+import tempfile
 
 from . import Unavailable
 
 KINDS = ("process", "tunnel", "file")  # removed in this order
 START_FIELD = 19  # the start time, counted after the process name in /proc/<pid>/stat
+# Where every bench of this machine puts its locks, whatever its output directory.
+SHARED = pathlib.Path(tempfile.gettempdir()) / "tacosgpu-bench"
 
 
 class Created:
@@ -53,7 +56,6 @@ def started(pid):
         return None
 
 
-
 class Lock:
     """One bench per device. A lock left by a dead bench is taken over."""
 
@@ -61,6 +63,7 @@ class Lock:
         self.path = pathlib.Path(directory) / f"lock-{device}.json"
 
     def acquire(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         try:
             handle = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
@@ -79,11 +82,18 @@ class Lock:
         self.path.unlink(missing_ok=True)
 
 
+def lock_of(name, phone):
+    """The lock of a device, in the one place of this machine: two benches cannot hold one
+    device, towards one output directory or towards two. A scripted phone has a lock of its
+    own, so a rehearsal neither holds the device it stands for nor waits for it."""
+    return Lock(SHARED, getattr(phone, "LOCK", "") + name)
+
+
 @contextlib.contextmanager
 def held(directory, name, phone):
     """Hold a device for one campaign, then give it back clean or say what is left on it."""
     pathlib.Path(directory).mkdir(parents=True, exist_ok=True)
-    lock = Lock(directory, name)
+    lock = lock_of(name, phone)
     lock.acquire()
     created = Created(pathlib.Path(directory) / f"created-{name}.json")
     try:
