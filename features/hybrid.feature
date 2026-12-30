@@ -132,3 +132,54 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Quand je lis leur configuration après l'ajout des hybrides
     Alors chaque ligne est celle d'avant
     Et une clé de rotation ou une clé hybride dans un fichier dense est refusée, comme avant
+
+  @planned @bdd_h18_recurrence_long
+  Scénario: Tenir l'état récurrent sur le plus long contexte
+    Étant donné une suite aussi longue que le plus grand contexte proposé
+    Quand la mémoire d'une tête avance token par token
+    Alors aux positions relevées par la référence, l'écart relatif reste sous la tolérance nommée
+    Et toutes les valeurs restent finies jusqu'à la dernière position
+
+  @planned @bdd_h19_recurrence_rates
+  Scénario: Calculer les taux aux extrêmes
+    Étant donné des entrées de porte nulles, très négatives et très positives, encore finies
+    Quand je calcule l'oubli et le poids d'écriture
+    Alors les deux restent entre zéro et un, bornes comprises
+    Et chaque valeur est celle du relevé à la tolérance nommée
+
+  @planned @bdd_h20_recurrence_silent_input
+  Scénario: Avancer avec une clé ou une requête nulle
+    Étant donné une mémoire déjà remplie
+    Quand arrive un token dont la clé est nulle, puis un token dont la requête est nulle
+    Alors avec une clé nulle la mémoire ne fait que décroître
+    Et avec une requête nulle la lecture vaut zéro
+    Et tout reste fini
+
+  @planned @bdd_h21_head_order
+  Scénario: Associer les têtes comme le fichier les range
+    Étant donné un petit modèle à têtes de valeurs regroupées, dont chaque tête porte une marque distincte
+    Quand un token traverse la récurrence
+    Alors chaque tête de valeurs lit la tête de clés que la référence lui associe
+    Et la sortie remet les têtes dans l'ordre attendu par la projection suivante
+    Et un regroupement que le moteur ne connaît pas est refusé
+
+  @planned @bdd_h22_state_width
+  Scénario: Garder les petites écritures dans l'état
+    Étant donné une mémoire et une écriture trop petite pour changer la même valeur en binary16
+    Quand l'écriture est ajoutée
+    Alors la mémoire F32 change, du montant du relevé
+
+  @planned @bdd_h23_attention_ends
+  Scénario: Calculer l'attention aux deux bouts du contexte
+    Étant donné un cache vide, puis un cache auquel il ne manque qu'une position
+    Quand un token traverse l'attention
+    Alors à la première position il ne voit que lui-même, avec un poids de un
+    Et à la dernière position du plus grand contexte proposé, ses clés, son angle et sa sortie sont ceux du relevé
+    Et des scores d'attention très grands ou tous égaux donnent des poids finis de somme un, à la tolérance nommée
+
+  @planned @bdd_h24_gate_extremes
+  Scénario: Ouvrir et fermer une porte jusqu'aux extrêmes
+    Étant donné des entrées finies allant du plus petit au plus grand nombre
+    Quand elles traversent la porte de l'attention, celle de la récurrence et l'activation de la convolution
+    Alors une porte fermée rend zéro et une porte ouverte rend son entrée, à la tolérance nommée
+    Et un résultat non fini est signalé, jamais rendu
