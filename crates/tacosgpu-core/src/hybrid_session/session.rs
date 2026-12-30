@@ -26,10 +26,10 @@ impl<'s> HybridSession<'s> {
     /// Start a text in `rows`, for at most `context` tokens, under `activation`.
     ///
     /// What the rows hold is not read: a session starts from a memory of
-    /// zeros, whatever its rows served for. Refused: an `int8` rule whose
-    /// groups do not divide every row that a table of the model receives
-    /// (`InvalidShape`); a context that the model does not have, and rows
-    /// that are not as long as that context asks (`InvalidLength`).
+    /// zeros, whatever its rows served for. Refused: a rule that the model
+    /// does not take (`Activation::fits`, `InvalidShape`); a context that the
+    /// model does not have, and rows that are not as long as that context
+    /// asks (`InvalidLength`).
     pub fn new(
         configuration: &HybridConfiguration<'_>,
         activation: Activation,
@@ -38,13 +38,7 @@ impl<'s> HybridSession<'s> {
     ) -> Result<Self, Error> {
         let (shape, memory) = (configuration.shape(), configuration.recurrent());
         let heads = configuration.attention();
-        if let Activation::Int8 { group } = activation {
-            let received =
-                [shape.embedding(), shape.feed_forward(), heads.query_len(), memory.inner_len()];
-            if group == 0 || received.iter().any(|width| width % group != 0) {
-                return Err(Error::InvalidShape);
-            }
-        }
+        activation.fits(configuration)?;
         if configuration.session_len(context).ok() != Some(rows.len()) {
             return Err(Error::InvalidLength);
         }

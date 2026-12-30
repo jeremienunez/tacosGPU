@@ -80,7 +80,7 @@ impl<'w, 'a, 'i> HybridPrepared<'w, 'a, 'i> {
             |product| {
                 let session = HybridSession::new(configuration, activation, context, session)
                     .map_err(|error| match error {
-                        Error::InvalidShape => "the activation group does not divide the model",
+                        Error::InvalidShape => super::NO_GROUP,
                         _ => "invalid session layout",
                     })?;
                 let mut greedy =

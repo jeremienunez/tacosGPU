@@ -45,6 +45,9 @@ const ALONE_BY_DEFAULT: &str = "2b";
 const PROGRAM: &str = "TACOSGPU_HYBRID_PROGRAM";
 /// The context of the plans that `pinned_directories` asks for.
 const SMALL: &str = "512";
+/// A group of the int8 rule that divides no pinned model, and what the program says.
+const ODD: [&str; 4] = ["--activation", "int8", "--activation-group", "3"];
+const NO_GROUP: &str = "tacosgpu: the activation group does not divide the model\n";
 
 fn place(name: &str) -> PathBuf {
     std::env::var_os(name).unwrap_or_else(|| panic!("set {name}")).into()
@@ -197,9 +200,10 @@ impl Read for Counted {
     }
 }
 
-/// Scenario l16 of features/cli.feature, on the pinned files: a plan reads the
-/// directory of a file to its last byte and no byte of a tensor, and a budget
-/// that cannot hold the file is refused with its bound.
+/// Scenarios l16 and l17 of features/cli.feature, on the pinned files: a plan reads
+/// the directory of a file to its last byte and no byte of a tensor, a budget that
+/// cannot hold the file is refused with its bound, and so is a group of the int8 rule
+/// that does not divide the model.
 #[ignore = "needs TACOSGPU_HYBRID_MODELS"]
 #[test]
 fn pinned_directories() {
@@ -229,6 +233,8 @@ fn pinned_directories() {
         let bound =
             format!("tacosgpu: InsufficientMemory {{ required: {}, budget: 1 }}\n", entry.size + 1);
         assert_eq!((short.code, short.out.as_str(), short.log), (Some(1), "", bound));
+        let odd = run(&model, &[&plan[..], &ODD[..]].concat(), "");
+        assert_eq!((odd.code, odd.out.as_str(), odd.log.as_str()), (Some(1), "", NO_GROUP));
         println!(
             "directory\t{}\t{} bytes read of {}\tplan {:.2}s\trefusal {:.2}s",
             entry.name, counted.read, entry.size, counted_plan.seconds, short.seconds

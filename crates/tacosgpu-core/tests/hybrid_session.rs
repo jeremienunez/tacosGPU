@@ -309,6 +309,11 @@ fn bdd_h10_session_refused() {
                 let (mut rows, rule) = (vec![0.0; len], Activation::Int8 { group });
                 let made = HybridSession::new(configuration, rule, context, &mut rows);
                 assert_eq!(made.err(), Some(Error::InvalidShape), "{what} group {group}");
+                // The directory alone gives the same answer, before any session.
+                assert_eq!(rule.fits(configuration), Err(Error::InvalidShape), "{what} {group}");
+            }
+            for rule in [activation, Activation::Float, Activation::Int8 { group: 1 }] {
+                assert_eq!(rule.fits(configuration), Ok(()), "{what} {rule:?}");
             }
             let mut rows = vec![0.0; len];
             let mut session =

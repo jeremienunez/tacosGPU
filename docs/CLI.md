@@ -182,7 +182,10 @@ byte before the first tensor.
   counted as any other. The quota or the context then ends the generation.
 - `--activation` selects what a rotated table receives, `float` or `int8`, and
   `--activation-group` the group of `int8`: the [activation rules](HYBRID.md#activation-rules).
-  A group must divide the widths of the model, and is refused without `--activation int8`.
+  A group is refused without `--activation int8`. It must divide the four widths that a
+  table of the model reads: one that does not is refused with exit code 1 once the
+  directory is read, for a plan as for a generation. No plan is printed, and neither the
+  weights nor stdin are read.
 - `--threads T` cuts each product of a ternary table into stripes of rows, one per
   thread, the caller included. Every count gives the same bits as one thread. Without
   it the engine takes the threads of the machine, four at most.

@@ -7,9 +7,9 @@
 //!
 //! In this order: a budget that cannot hold the file is refused, before the
 //! file is opened; the directory is read, and the settings are held to the
-//! bounds that the model and the machine give; the plan is counted and held
-//! to the budget; only then are the weights read, the prompt read, and the
-//! tokens computed. A plan is counted from a directory that is not held to a
+//! bounds that the model and the machine give, the activation rule to the
+//! widths of the model; the plan is counted and held to the budget; only then
+//! are the weights read, the prompt read, and the tokens computed. A plan is counted from a directory that is not held to a
 //! SHA-256: only a generation proves that a file is the admitted one.
 pub(crate) mod open;
 mod plan;
@@ -30,11 +30,14 @@ const CLOSED: &str = "--chat: the chat template of this file is not proven again
                       reference; plain text stays available";
 const GROUP_ALONE: &str = "--activation-group requires --activation int8";
 const INT8: &str = "int8";
+/// What a rule says when its groups leave a remainder in a width of the model.
+pub(crate) const NO_GROUP: &str = "the activation group does not divide the model";
 
-/// What the directory settles: the settings, the threads, and whether the
-/// plan was all that was asked.
+/// What the directory settles: the settings, the activation rule, the
+/// threads, and whether the plan was all that was asked.
 struct Settled<'a> {
     resolved: Resolved<'a>,
+    rule: Activation,
     threads: usize,
     done: bool,
 }
@@ -109,6 +112,9 @@ fn settle<'a>(
     if resolved.given("activation-group") && resolved.text("activation") != Some(INT8) {
         return Err(Stop::Refused(GROUP_ALONE.into()));
     }
+    // A plan is not counted, and no weight is read, for a rule that cannot run.
+    let rule = activation(&resolved)?;
+    rule.fits(&configuration).map_err(|_| NO_GROUP)?;
     let offered = usize::try_from(limits.threads).unwrap_or(usize::MAX);
     let threads = options.threads.unwrap_or(offered.min(engine::MAX_THREADS));
     if options.settings {
@@ -125,7 +131,7 @@ fn settle<'a>(
             write_plan(out, options.context, &plan)?;
         }
     }
-    Ok(Settled { resolved, threads, done })
+    Ok(Settled { resolved, rule, threads, done })
 }
 
 /// The rule that the settings ask for.
@@ -147,7 +153,6 @@ fn generate(
     log: &mut impl Write,
 ) -> Result<()> {
     let (resolved, options) = (&settled.resolved, Options::of(&settled.resolved));
-    let rule = activation(resolved)?;
     let path = asked.path(MODEL).ok_or("missing --model")?;
     let system = asked.path("system-file").map(Path::to_path_buf);
     open::with_file(path, entry, options.context, |model| {
@@ -163,7 +168,8 @@ fn generate(
             false => stops.as_slice(),
         };
         let request = GreedyRequest { prompt: &prompt, stops, limit: options.limit };
-        let mut prepared = HybridPrepared::new(&weights, rule, options.context, settled.threads)?;
+        let mut prepared =
+            HybridPrepared::new(&weights, settled.rule, options.context, settled.threads)?;
         prepared.run(
             &request,
             |_| (),
