@@ -5,7 +5,9 @@ at `bc3056c`. Nothing is pushed: no hosted runner saw this revision. The tree ch
 is the one of the commit `test(hybrid): hold each block of the real 2B file alone to
 recorded values`; the commit after it changes pages and the comment at the head of one
 record. Every check below passed. The [gate](03-validation.check.md) passes with what
-[stays open](#what-stays-open).
+[stays open](#what-stays-open). The branch was pushed afterwards, and its review asked
+for corrections: [the review of pull request 68](#review-of-pull-request-68) holds what
+failed, what was corrected and what ran again.
 
 ## Machines
 
@@ -114,10 +116,85 @@ covers the same refusals of arguments on the phone. These programs were built be
 the rebase and before h35: neither changed a file of the two crates outside the test
 of the real files and its support.
 
+## Review of pull request 68
+
+The branch was pushed as [#68](https://github.com/jeremienunez/tacosGPU/pull/68) at `1fd8c36`, where the hosted runners passed
+their 27 checks. The review of that revision asked for nine corrections before the
+merge. Each was reproduced on `1fd8c36` first, then corrected on
+`correction/tg-013-hybrid-engine/pr-68`: the tests that fail, then the corrections, one
+commit each. The tree checked is the one of `3d9bebf`; the commit after it changes
+records only.
+
+| Finding | On `1fd8c36` | On the correction |
+| --- | --- | --- |
+| P1 · the plan reads before it looks at the budget (`hybrid/open.rs`) | 16,777,216 bytes of the 2B file read with a budget of one byte, 5,778,208 of them tensors | `strace` on the 2B file: no open with a budget of one byte, exit 1 with the bound 429,183,457; one read of 10,999,008 bytes without a budget. l16, and `pinned_directories` on the four files |
+| P2 · the plan takes an `int8` group that cannot run (`hybrid/mod.rs`) | exit 0 on the four files; a generation read the 429,183,456 bytes of the 2B file and stdin before it refused | exit 1 on the four files, no plan printed; a generation reads the directory alone (`strace`) and refuses, also with an empty input. l17 |
+| P2 · helpers that do not all start get more rows than they hold (`engine/ternary.rs`) | 12 rows, 4 threads asked, 1 helper started: `InvalidShape`; on the 2B file, `generation failed` | the engine tests pass at 2 to 6 threads asked and every count of helpers started; on the 2B file, 0, 1 and 2 helpers of 3 give the six tokens of the reference and the line `setting threads started <n>` |
+| P1 · a campaign takes the session of another text (`campaign.py`, e19) | same fingerprint for two texts at one path | the identifiers of the prompt are in the fingerprint; each campaign reads its text again |
+| P2 · token times not held to the tokens (`table.py`, e17) | a rate from fewer times than tokens, from texts, from negative times | refused as unreadable output |
+| P2 · a rate for one token (`table.py`, e15) | the engine's own rate was taken | no rate |
+| P2 · one lock per output directory (`engines/leftovers.py`, e20) | two benches on one phone with two outputs | one lock per device, in the temporary directory of the machine |
+| P2 · the browser in front asked of every engine (`thermal.py`, e12) | every pass of a native engine discarded | asked only of an engine that runs in the browser; the screen and the charge of all |
+| P2 · the time of a series judged once (`run.py`, e13) | 63 s for a maximum of 20 s, series `complete` | each pass spends its time; a pass that reaches the maximum is stopped, the series `abandoned` |
+
+The six bench cases are those of the reviewer's script: 6 failures on `1fd8c36`, 6 pass
+on the correction. The reviewer's test of the partial start runs under its name,
+`review_partial_helper_start`.
+
+One defect came with the first correction and left with the last commit: a budget under
+the file was refused before the settings that the machine alone bounds, so more threads
+than the machine has, with a budget of one byte, left with 1 where the command is
+invalid. A test holds the order: the bounds of the machine first, as for the 1.7B file.
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings
+cargo test --workspace --locked --offline
+RUSTUP_TOOLCHAIN=1.81.0 cargo test --workspace --locked --offline
+cargo test --locked --offline -p tacosgpu-core --features tiny-character-table
+cargo build --workspace --release --locked --offline
+cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
+CARGO_TARGET_WASM32_WASIP1_RUNNER="node --no-incremental-marking $PWD/scripts/wasi_runner.mjs" \
+  cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
+python3 scripts/check_bdd.py && python3 scripts/check_layout.py && python3 scripts/check_literals.py
+python3 scripts/check_icm.py && python3 scripts/check_oracle.py
+python3 scripts/hybrid_records.py --check fixtures/hybrid
+research/hybrid/check.sh
+scripts/build_web.sh && node web/tests/module.mjs && node scripts/web_size.mjs
+```
+
+Every command exits 0 on the laptop. The registry maps 193 Rust tests, two more: l16
+and l17. The workspace runs 199 tests and ignores 31 that need a file, with rustc
+1.100.1 and with 1.81.0; the 32-bit run of the core passes 162 tests and ignores 14,
+and the two test files of `tacosgpu-web` pass there. The bench passes its 26 scenarios:
+six were extended, none was added.
+
+With the real files, on `841533b`, two commits before the tree checked, which changed
+only the order of two refusals: the 1.7B file gives the 39 recorded commands of before
+(`bdd_l15_dense_unchanged`), and `bdd_l03_plain`, `bdd_l04_chat`, `bdd_l05_context`,
+`bdd_m11_admission`, `bdd_m12_session_allocations`, `invalid_stdin_with_a_verified_model`
+and the four-thread replay pass; the 2B, 4B, 9B and 27B files give 8 of 8 tokens of the
+reference through the program, and the 2B file the same words on one thread.
+`pinned_directories` ran again on `3d9bebf`, on the four files.
+
+What this correction does not establish:
+
+- **The hosted runners are not in this record.** The checks above ran on the laptop;
+  those of the hosted runners are on the pull request of the correction.
+- **No test of the command forces a partial start.** The engine tests force it on the
+  function that the command calls. On the 2B file it was forced by hand, with a
+  preloaded library that refuses the start of a thread: evidence, not a test.
+- **The phone did not run it.** Nothing ran on ARM64 after the correction.
+- **A session of the bench recorded before the correction is measured again**: its
+  fingerprint does not hold the identifiers of its prompt.
+- **The front page is not changed.** The review also asks that its list of files tell
+  the four new files from the 1.7B file of the browser and from the lab: that page is
+  outside the files of this correction, and waits for the owner.
+
 ## Scenarios
 
-n01 to n04, m13 and l07 to l14 run in the baseline, on x86-64, on the phone and, for
-the core, on 32 bits. l15, h30, h35 and the tests of the pinned files run on request,
+n01 to n04, m13, l07 to l14, l16 and l17 run in the baseline, on x86-64 and, for
+the core, on 32 bits; all but l16 and l17 also ran on the phone. l15, h30, h35 and the tests of the pinned files run on request,
 with the variables that the head of each test lists. d12 to d15 ran with the
 [tokenizer](../../../docs/TOKENIZER.md#the-cut-of-the-hybrid-files) of this run and
 stay in the baseline.
@@ -137,7 +214,8 @@ stay in the baseline.
 - **The tests of h25 to h31 and of l07 to l14 came after the code that they hold.**
   h32 to h35 are not in the catalogue of the plan and wait for the owner's reading.
 - **x11 stays planned**: no conversation with a hybrid file.
-- **No hosted runner ran this revision**, since nothing is pushed. The ARM64 programs
-  were built with rustc 1.93.1, not 1.100.1: the Android and musl targets of the
-  laptop belong to that toolchain.
+- **This record holds no hosted run of the correction of the review.** The hosted
+  runners passed `1fd8c36`, as [#68](https://github.com/jeremienunez/tacosGPU/pull/68).
+  The ARM64 programs were built with rustc 1.93.1, not 1.100.1: the Android and musl targets of
+  the laptop belong to that toolchain.
 - **Nothing here is a speed**, and no GPU path computes this graph.

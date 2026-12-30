@@ -8,6 +8,31 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-013 · Correction of the review of #68
+
+- The review of [#68](https://github.com/jeremienunez/tacosGPU/pull/68) at `1fd8c36` asked for nine corrections before the merge.
+  They are on `correction/tg-013-hybrid-engine/pr-68`: the failing tests first, then
+  one commit for each correction.
+- **Command.** A plan of a hybrid file reads its
+  [directory alone](docs/CLI.md#hybrid-files), of the length that the list of the
+  admitted files gives, and a budget under the file is refused before the file is
+  opened (l16). An `int8` group that the model does not take is refused when the
+  settings are settled, for a plan as for a generation (l17). Helpers that do not all
+  start leave their rows to the caller: same tokens, and the trace says
+  `setting threads started <n>`.
+- **Bench.** The [bench](research/hybrid/bench/README.md) makes a series another one
+  when its prompt changes, asks one token time for each token, gives no rate for one
+  token, holds a device by one lock, asks the browser in front only of a browser
+  engine, and spends the time of a series pass by pass. A session recorded before is
+  measured again.
+- [Checks and limits](icm/runs/s7-hybrid-core/03-validation.md#review-of-pull-request-68):
+  the laptop only; the phone did not run the correction, and the hosted checks are on
+  its pull request. The front page is not changed: its list of files waits for the
+  owner.
+- Next: the owner asked for its pull request against `feature/tg-013-hybrid-engine`
+  and for its merge there. Then run the validations of #68 again; the owner merges #68
+  into `main`. `feature/tg-013-competitor-baseline` is to rebase after that.
+
 ## 2026-12-30 — TG-013 · The engine computes the hybrid files on the processor
 
 - `tacosgpu-core` reads PTQ1_0 tables and the rotated basis and computes the hybrid
