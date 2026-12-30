@@ -283,6 +283,31 @@ pub fn walk_in<'a, P: TableProduct<'a>>(
     trace
 }
 
+/// One block alone: `entries` holds the state that enters it at each token, and the
+/// result the state that leaves it. Its memory starts at zero and is cut for `context`.
+pub fn block_alone<'a, P: TableProduct<'a>>(
+    weights: &HybridWeights<'a, '_>,
+    activation: Activation,
+    block: usize,
+    entries: &[f32],
+    context: usize,
+    judge: &mut Judge<'_, P>,
+) -> Vec<f32> {
+    let configuration = weights.configuration();
+    let width = configuration.shape().embedding();
+    let mut memory = memory(weights, block, context);
+    let mut working = vec![0.0; configuration.working_len(context).unwrap()];
+    let own = weights.block(block).unwrap();
+    let mut left = Vec::with_capacity(entries.len());
+    for (place, entry) in entries.chunks_exact(width).enumerate() {
+        let mut state = entry.to_vec();
+        let mut mixer = Mixer::with(configuration, activation, &mut *judge);
+        mixer.block(&own, place, &mut state, &mut memory, &mut working).unwrap();
+        left.extend(&state);
+    }
+    left
+}
+
 /// The rows that a generation borrows, for one context.
 pub struct Rows {
     pub session: Vec<f32>,

@@ -258,3 +258,10 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et un tenseur coupé passe avant toute valeur fautive
     Et chaque échelle et chaque valeur 32 bits infinie ou qui n'est pas un nombre est refusée et nommée avec son bloc
     Et de deux valeurs fautives, la première dans l'ordre de la table est nommée
+
+  @implemented @bdd_h35_real_blocks_alone
+  Scénario: Chaque bloc du fichier 2B réel, seul, contre les états d'un autre programme
+    Étant donné le fichier 2B figé et l'état relevé par un autre programme à l'entrée et à la sortie de chacun de ses blocs
+    Quand chaque bloc reçoit seul, token par token, l'état relevé à son entrée
+    Alors l'état qu'il rend est celui du relevé dans la tolérance des états, bloc d'attention comme bloc récurrent
+    Et un relevé où manque un bloc fait échouer la comparaison au lieu de la réduire

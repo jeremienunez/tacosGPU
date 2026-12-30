@@ -12,7 +12,7 @@
 //! | `TACOSGPU_HYBRID_FILES` | the files to hold, by name: `2b,4b` | all four |
 //! | `TACOSGPU_HYBRID_TOKENS` | how many tokens of the reference are compared | 8 |
 //! | `TACOSGPU_HYBRID_NEAR_TIE` | the lead, in log-probability, under which two candidates are near a tie | 0.05 |
-//! | `TACOSGPU_HYBRID_WITNESS` | the directory of the recorded values of the 2B file | not compared |
+//! | `TACOSGPU_HYBRID_WITNESS` | the directory of the recorded values of the 2B file | not compared; scenario h35 fails |
 //! | `TACOSGPU_HYBRID_TEXTS` | a file of texts, one per line, token numbers between commas | no long measure |
 //! | `TACOSGPU_HYBRID_POSITIONS` | the fewest positions for a verdict between the two rules | 1000 |
 //! | `TACOSGPU_HYBRID_THREADS` | how many texts are computed at once | what the machine offers |
@@ -23,6 +23,11 @@
 //! fails the test once every file has been held. Every step is printed with the two best
 //! candidates of each side and their lead; the failure describes only the first gap of a
 //! file and of a rule. The verdict between the two rules is a measure: nothing fails on it.
+//!
+//! Scenario h35 holds each block of the 2B file alone. The record gives `embed.bin`, the
+//! state that enters the first block, and `layer<i>.bin`, the state that leaves block i,
+//! for the tokens of `ids.i32.bin`. A block receives the recorded state at its entry,
+//! not the one that the blocks before it computed, so a gap belongs to that block.
 #[path = "support/hybrid_gap.rs"]
 mod gap;
 #[path = "support/hybrid_reference.rs"]
@@ -196,8 +201,16 @@ fn check_witness(
         return;
     }
     let values = |name: &str| reference::floats(&directory.join(name));
-    let (embed, layer, last) = (values("embed.bin"), values("layer0.bin"), values("finalnorm.bin"));
+    let (embed, last) = (values("embed.bin"), values("finalnorm.bin"));
     let logits = values("logits.bin");
+    // The first block is always recorded; the blocks after it when the record holds them.
+    let recorded: Vec<(usize, String, &str, Vec<f32>)> = (0..shape.blocks())
+        .filter(|&block| block == FIRST_BLOCK || directory.join(layer_file(block)).exists())
+        .map(|block| {
+            let name = format!("block.{block}");
+            (block, name, operator(weights, block), values(&layer_file(block)))
+        })
+        .collect();
     // The scores are recorded for the last positions of the prompt only.
     let rows = logits.len() / vocabulary;
     assert!(
@@ -206,21 +219,18 @@ fn check_witness(
         held.said("float", "the recorded values"),
         logits.len()
     );
-    let operator = match weights.configuration().block_kind(FIRST_BLOCK).unwrap() {
-        BlockKind::Recurrent => "recurrent",
-        BlockKind::Attention => "attention",
-    };
-    let first = format!("block.{FIRST_BLOCK}");
     for (label, trace) in RULES.iter().zip(traces) {
         let scores = &trace.scores[(tokens - rows) * vocabulary..tokens * vocabulary];
         let stage =
             |block, operator, width, wanted, found| Stage { block, operator, width, wanted, found };
-        let stages = [
-            stage("lookup", "lookup", width, &embed[..], &trace.lookup[..tokens * width]),
-            stage(&first, operator, width, &layer, &trace.blocks[FIRST_BLOCK][..tokens * width]),
-            stage("last", "rms_norm", width, &last, &trace.last[..tokens * width]),
-            stage("scores", "output", vocabulary, &logits, scores),
-        ];
+        let mut stages =
+            vec![stage("lookup", "lookup", width, &embed[..], &trace.lookup[..tokens * width])];
+        for (block, name, operator, wanted) in &recorded {
+            let found = &trace.blocks[*block][..tokens * width];
+            stages.push(stage(name, operator, width, wanted, found));
+        }
+        stages.push(stage("last", "rms_norm", width, &last, &trace.last[..tokens * width]));
+        stages.push(stage("scores", "output", vocabulary, &logits, scores));
         for stage in &stages {
             let measure = gap::measure(stage, f64::INFINITY);
             println!("witness\t{}\t{label}\t{}\t{measure:?}", held.name, stage.block);
@@ -231,6 +241,19 @@ fn check_witness(
         if *label == RULES[0] {
             assert!(gap.is_none(), "{}: {gap:?}", held.said(label, "the recorded values"));
         }
+    }
+}
+
+/// The name of the file that records the state after a block.
+fn layer_file(block: usize) -> String {
+    format!("layer{block}.bin")
+}
+
+/// What computes a block, as the comparison names it.
+fn operator(weights: &HybridWeights<'_, '_>, block: usize) -> &'static str {
+    match weights.configuration().block_kind(block).unwrap() {
+        BlockKind::Recurrent => "recurrent",
+        BlockKind::Attention => "attention",
     }
 }
 
@@ -391,4 +414,62 @@ fn bdd_h30_real_files() {
     println!("files\theld {held_files}\tignored {ignored}");
     assert!(held_files > 0, "no pinned file is present in {}", models.display());
     assert!(gaps.is_empty(), "gaps to explain:\n{}", gaps.join("\n"));
+}
+
+/// Scenario h35: each block of the 2B file alone, on the state recorded at its entry.
+#[ignore = "needs the pinned 2B file and the record of each of its blocks"]
+#[test]
+fn bdd_h35_real_blocks_alone() {
+    let (models, directory) = (directory(MODELS), directory(WITNESS));
+    // Étant donné le fichier 2B figé et l'état relevé par un autre programme à l'entrée et à la sortie de chacun de ses blocs
+    let pinned = run::file::record::PINNED.iter().find(|(name, _)| *name == WITNESS_MODEL);
+    let line = &run::file::record::fields(pinned.unwrap().1, "file")[0];
+    let (file, size, digest) = (line[0], line[1].parse::<usize>().unwrap(), line[2]);
+    let path = models.join(file);
+    let bytes = std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    assert_eq!(bytes.len(), size, "file {file}: its size is not the pinned one");
+    let found = run::file::hexadecimal(&tacosgpu_core::sha256(&bytes));
+    assert_eq!(found, digest, "file {file}: its SHA-256 is not the pinned one");
+    run::weights(&bytes, |weights| {
+        let configuration = weights.configuration();
+        let (width, blocks) = (configuration.shape().embedding(), configuration.shape().blocks());
+        let values = |name: &str| reference::floats(&directory.join(name));
+        let tokens = reference::numbers(&directory.join("ids.i32.bin")).len();
+        let mut entry = values("embed.bin");
+        assert!(tokens > 0 && entry.len() == tokens * width, "{} values at the entry", entry.len());
+        let limit = bound("states", "scaled");
+        let nothing = Near::default();
+        let mut sums = vec![0.0; configuration.sums_len().unwrap()];
+        let (mut attention, mut recurrent) = (0, 0);
+        for block in 0..blocks {
+            // Et un relevé où manque un bloc fait échouer la comparaison au lieu de la réduire
+            let wanted = values(&layer_file(block));
+            let (name, operator) = (format!("block.{block}"), operator(weights, block));
+            for label in RULES {
+                let (activation, group) = run::rule(label);
+                let mut judge = Judge::new(&nothing, weights, group, BySums::new(&mut sums));
+                // Quand chaque bloc reçoit seul, token par token, l'état relevé à son entrée
+                let found =
+                    run::block_alone(weights, activation, block, &entry, tokens, &mut judge);
+                let stage = Stage { block: &name, operator, width, wanted: &wanted, found: &found };
+                let measure = gap::measure(&stage, f64::INFINITY);
+                println!("alone\t{WITNESS_MODEL}\t{label}\t{name}\t{operator}\t{measure:?}");
+                if label == RULES[0] {
+                    // Alors l'état qu'il rend est celui du relevé dans la tolérance des états, bloc d'attention comme bloc récurrent
+                    let gap = gap::locate(std::slice::from_ref(&stage), limit);
+                    assert!(gap.is_none(), "file {file}, {name} ({operator}) alone: {gap:?}");
+                }
+            }
+            match configuration.block_kind(block).unwrap() {
+                BlockKind::Attention => attention += 1,
+                BlockKind::Recurrent => recurrent += 1,
+            }
+            entry = wanted;
+        }
+        println!("alone\t{WITNESS_MODEL}\tblocks {blocks}\tattention {attention}\trecurrent {recurrent}\tbound {limit:e}");
+        assert!(
+            attention > 0 && recurrent > 0,
+            "{attention} blocks of attention, {recurrent} recurrent"
+        );
+    });
 }
