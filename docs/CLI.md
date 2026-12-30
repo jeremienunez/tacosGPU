@@ -165,7 +165,9 @@ byte before the first tensor.
    path, a missing file included, takes the path of the 1.7B file, which is unchanged.
 2. A budget smaller than the file and its read sentinel (its length plus one byte) is
    refused with that bound, `InsufficientMemory`, before the file is opened: the 1.7B
-   file is held the same way.
+   file is held the same way. A setting that the machine alone bounds, `--threads`
+   among them, is judged before that budget; a context or a group that only the model
+   bounds is judged after it, once the directory is read.
 3. The directory is read alone: one read of the length in the list, to the last byte of
    the directory and no byte of a tensor. A directory that ends anywhere else is
    refused, and nothing more is read. The index has the length that the reader asks

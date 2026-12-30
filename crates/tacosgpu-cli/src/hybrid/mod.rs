@@ -42,25 +42,31 @@ struct Settled<'a> {
     done: bool,
 }
 
+/// The bounds that the machine gives to the settings, before any model is read.
+fn machine() -> Limits {
+    Limits {
+        threads: thread::available_parallelism().map_or(1, usize::from) as u64,
+        machine: usize::MAX as u64,
+        ..Limits::unknown()
+    }
+}
+
 /// The bounds that the model and the machine give to the settings.
 fn limits(configuration: &HybridConfiguration<'_>) -> Limits {
     let shape = configuration.shape();
-    Limits {
-        context: shape.trained_context() as u64,
-        threads: thread::available_parallelism().map_or(1, usize::from) as u64,
-        width: shape.embedding() as u64,
-        machine: usize::MAX as u64,
-    }
+    let (context, width) = (shape.trained_context() as u64, shape.embedding() as u64);
+    Limits { context, width, ..machine() }
 }
 
 /// Refuse a budget that cannot hold the file and its read sentinel, with this
 /// lower bound, as the 1.7B file does: before the file is opened.
 ///
-/// The budget is read from the settings alone. The bounds that the model gives
-/// them are in its directory, which is not read yet: a request that cannot be
-/// read without them is judged once the directory is.
+/// The budget is read from the settings, held to the bounds of the machine: a
+/// request that these refuse is an invalid command, whatever its budget, and
+/// is refused once the directory gives the bounds of the model too. A context
+/// or a group that only the model bounds is judged after this budget.
 fn hold_file(asked: &Asked<'_>, size: usize) -> std::result::Result<(), Stop> {
-    let Ok(resolved) = asked.request.resolve(&Limits::unknown()) else {
+    let Ok(resolved) = asked.request.resolve(&machine()) else {
         return Ok(());
     };
     let required = size.checked_add(1).ok_or("memory plan overflow")?;
