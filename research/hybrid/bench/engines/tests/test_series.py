@@ -8,7 +8,7 @@ import tempfile
 import engines
 import run
 import table
-from engines import factice
+from engines import factice, plan
 
 from .support import A, ALL, ONE, PASS, POINT, POLL, RULES, SERIES, Cut, during, edge, go, raises, statuses
 
@@ -52,8 +52,8 @@ def bdd_e14_series_statistics():
     first = factice.DEFAULTS["first_token_seconds"]
     rates = [(POINT["output"] - 1) / (lasted - first) for lasted in seconds[-SERIES["measures"]:]]
     middle = statistics.median(rates)
-    assert [entry["role"] for entry in made[0]["passes"]] == run.roles(SERIES, True, False)
-    assert made[0]["passes"][0]["role"] == run.FIRST and made[0]["measures"] == SERIES["measures"]
+    assert [entry["role"] for entry in made[0]["passes"]] == plan.roles(SERIES, True, False)
+    assert made[0]["passes"][0]["role"] == plan.FIRST and made[0]["measures"] == SERIES["measures"]
     assert math.isclose(made[0]["median_rate"], middle)
     assert math.isclose(made[0]["spread"], (max(rates) - min(rates)) / middle)
     assert len(made[0]["outliers"]) == 1 and math.isclose(made[0]["outliers"][0], min(rates))

@@ -11,31 +11,27 @@ import thermal
 from engines import device as devices
 from engines import factice
 from engines import leftovers
+from engines import plan as plans
 
 RETRIED = ("incomplete", "interrupted")  # run again, up to series.attempts in one launch
-ENDS_SERIES = ("interrupted", "unmeasured")
-FIRST = "first_after_install"
+STOPPED = ("interrupted", "abandoned")  # the engine was stopped: it left no output to read
+ENDS_SERIES = (*STOPPED, "unmeasured")
 MARK_LENGTH = 12
 REHEARSAL = pathlib.Path(__file__).parent / "engines" / "factice.json"
 BROKEN_OUTPUT = (engines.Unreadable, KeyError, ValueError, IndexError)
 
 
-def roles(series, fresh, reduced):
-    size = "reduced_" if reduced else ""
-    first = [FIRST] if fresh and series["discard_first_after_install"] else []
-    return first + ["warmup"] * series[size + "warmups"] + ["measure"] * series[size + "measures"]
-
-
-def one_pass(module, job, session, watch, role, index, log):
+def one_pass(module, job, session, watch, role, index, log, left):
+    """Run one pass, for `left` seconds at most: the time that the series still has."""
     clock = session.clock
     session.pass_index, watch.peaks = index, {}
     began = clock.now()
     handle = module.run(job, session)
-    verdict, cause = thermal.follow(handle, session.phone, watch, clock, log, session.beat)
+    verdict, cause = thermal.follow(handle, session.phone, watch, clock, log, session.beat, began + left)
     entry = {"role": role, "began": began, "ended": clock.now(), "seconds": clock.now() - began,
              "peaks": dict(watch.peaks), "throttled": watch.throttled(), "valid": False,
              "verdict": verdict, "cause": cause}
-    if verdict == "interrupted":
+    if verdict in STOPPED:
         return entry
     raw = handle.output()
     session.path.with_suffix(f".pass{index}.txt").write_text(raw)
@@ -56,8 +52,9 @@ def one_series(record, campaign, session, module, job):
     if not watched:
         rules.update(required=[], stop={})
     watch, log = thermal.Watch(rules, clock, job["browser"]), record["sensors"].append
-    plan, judged, index = roles(series, record["identity"].get("fresh_install"), False), False, 0
-    while index < len(plan):
+    plan = plans.Plan(series, record["identity"].get("fresh_install"))
+    while plan.next():
+        index = len(plan.done)
         if watched:
             held = thermal.wait(phone, watch, rules["pass" if index else "start"], clock, log)
             if held:
@@ -66,21 +63,14 @@ def one_series(record, campaign, session, module, job):
             record["memory"] = thermal.free_memory(phone, job["device"], job["model"].get("need_bytes", 0))
             if record["memory"]["cause"]:
                 return "refused", record["memory"]["cause"]
-        entry = one_pass(module, job, session, watch, plan[index], index, log)
+        entry = one_pass(module, job, session, watch, plan.next(), index, log, plan.left)
         record["passes"].append(entry)
         if entry["verdict"] in ENDS_SERIES:
             return entry["verdict"], entry["cause"]
-        slow = entry["seconds"] > series["slow_pass_seconds"]
-        if not judged and entry["role"] != FIRST:
-            judged = True
-            if slow or entry["seconds"] * len(plan) > series["max_seconds"]:
-                short = roles(series, False, True)
-                if short[:1] == [entry["role"]]:
-                    short = short[1:]  # the pass just run is the first of the reduced series
-                plan, record["reduced"] = plan[:index + 1] + short, True
-                if entry["seconds"] * len(plan) > series["max_seconds"]:
-                    return "abandoned", "even the reduced series exceeds series.max_seconds"
-        index += 1
+        over = plan.after(entry["role"], entry["seconds"])  # its time is spent: judge what is left
+        record["reduced"] = plan.reduced
+        if over:
+            return "abandoned", over
     return None
 
 

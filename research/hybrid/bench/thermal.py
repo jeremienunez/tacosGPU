@@ -15,6 +15,7 @@ COMPARE = {"at_least": lambda value, limit: value >= limit,
 DISTURBANCES = {"locked": (True, "screen locked"), "plugged": (False, "unplugged"),
                 "foreground": (False, "browser not in front")}
 BROWSER_ONLY = ("foreground",)  # asked only of an engine that runs in the browser
+OVERTIME = "series.max_seconds reached during the pass"
 
 
 def readable(value):
@@ -129,9 +130,10 @@ def wait(phone, watch, conditions, clock, log):
         clock.sleep(watch.rules["poll_seconds"])
 
 
-def follow(handle, phone, watch, clock, log, beat):
-    """Watch one pass until the engine is done. Returns (verdict, cause), or
-    (None, None) when nothing happened. The engine is stopped before the next reading."""
+def follow(handle, phone, watch, clock, log, beat, until=math.inf):
+    """Watch one pass until the engine is done, and stop it when the time `until` comes.
+    Returns (verdict, cause), or (None, None) when nothing happened. The engine is stopped
+    before the next reading."""
     causes = []
     while not handle.done():
         try:
@@ -146,6 +148,9 @@ def follow(handle, phone, watch, clock, log, beat):
         if cause:
             handle.stop()
             return "interrupted", cause
+        if clock.now() >= until:
+            handle.stop()
+            return "abandoned", OVERTIME
         causes += [cause for cause in disturbed(snapshot, watch.browser) if cause not in causes]
         clock.sleep(watch.rules["poll_seconds"])
     return ("discarded", ", ".join(causes)) if causes else (None, None)

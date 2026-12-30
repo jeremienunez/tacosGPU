@@ -66,11 +66,11 @@ the old sessions stay readable.
 | `campaign.json` | Default values and the bounds of every setting. |
 | `campaign.py` | Reads the campaign, applies `--set`, refuses faults, lists the series. |
 | `thermal.py` | Guards: sensors, waits, stops, what disturbs a pass, memory. |
-| `run.py` | Runs the series: sessions, passes, reduced series, attempts, resume. |
+| `run.py` | Runs the series: sessions, passes, attempts, resume. |
 | `prompts.py` | Cuts one public text to the length of each point, per vocabulary. |
 | `table.py` | Rates, summaries, and the table without private data. |
 | `page.html`, `page.mjs` | The browser side: runs one pass per order, reports token times. |
-| `engines/` | One module per engine, plus the device, the leftovers and the local server. |
+| `engines/` | One module per engine, plus the device, the leftovers, the local server and the plan of a series: its passes, the reduced series, the time left. |
 | `engines/factice.*` | The scripted engine, phone and rehearsal campaign. |
 | `tests.py`, `engines/tests/` | One test per scenario. |
 
