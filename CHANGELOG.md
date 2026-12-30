@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-010 · Chat in Chrome, banners on GitHub
+
+- The owner asked for the page and the README to be pushed together, in
+  [#67](https://github.com/jeremienunez/tacosGPU/pull/67). His engine comes later
+  and he rebases it.
+- The first run in Chrome failed in the check: the made-up conversation of the
+  layout step stayed on the page. The visit now starts from a page loaded again.
+- [Chat](icm/runs/s4-home-page-chat/03-validation.md) passed in Chrome with the
+  real model. [Banners](icm/runs/s4-readme-banners/03-validation.md) seen on GitHub
+  in the light theme. Next: the owner merges, which puts the chat online, then
+  opens it on his Android phone.
+
 ## 2026-12-30 — TG-010 · Banners of the README
 
 - The owner asked for banners, interactive or not, then for a new table of
