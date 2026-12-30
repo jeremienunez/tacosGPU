@@ -100,6 +100,9 @@ fn bdd_h05_convolution() {
     assert_eq!(refused(&taps, &past[1..], &row), Err(InvalidLength));
     assert_eq!(refused(&taps[1..], &past, &row), Err(InvalidLength));
     assert_eq!(refused(&taps, &past, &[]), Err(InvalidLength));
+    // A memory with one row too many, and taps that are not whole channels.
+    assert_eq!(refused(&taps, &[&past[..], &row[..]].concat(), &row), Err(InvalidLength));
+    assert_eq!(refused(&[&taps[..], &row[..1]].concat(), &past, &row), Err(InvalidLength));
     let spoiled = |values: &[f32], with: f32| {
         let mut out = values.to_vec();
         out[1] = with;
@@ -109,7 +112,9 @@ fn bdd_h05_convolution() {
     // that are not whole values.
     assert_eq!(Floats::new(&stored(&spoiled(&taps, f32::NAN))).err(), Some(InvalidScale));
     assert_eq!(Floats::new(&stored(&spoiled(&taps, f32::INFINITY))).err(), Some(InvalidScale));
-    assert_eq!(Floats::new(&file[1..]).err(), Some(InvalidLength));
+    for cut in 1..file.len().min(4) {
+        assert_eq!(Floats::new(&file[cut..]).err(), Some(InvalidLength), "{cut} bytes less");
+    }
     assert!(Floats::new(&[]).unwrap().is_empty());
     assert_eq!(refused(&taps, &spoiled(&past, f32::INFINITY), &row), Err(NonFiniteInput));
     assert_eq!(refused(&taps, &past, &spoiled(&row, f32::NAN)), Err(NonFiniteInput));
@@ -119,6 +124,15 @@ fn bdd_h05_convolution() {
         refused(&huge, &vec![f32::MAX; (kernel - 1) * channels], &large),
         Err(NonFiniteOutput)
     );
+    // The first channels stay in range and the last one does not: nothing of the first
+    // channels is kept either.
+    let mut late = taps.to_vec();
+    late[kernel * (channels - 1)..].fill(f32::MAX);
+    let twos = (vec![2.0; (kernel - 1) * channels], vec![2.0; channels]);
+    assert_eq!(refused(&late, &twos.0, &twos.1), Err(NonFiniteOutput));
+    // With the taps of the model the same rows pass: only the last channel is at fault.
+    let (mut kept, mut given) = twos.clone();
+    causal_conv_f32(Floats::new(&stored(&taps)).unwrap(), &mut kept, &mut given).unwrap();
 }
 
 /// One token through every head of the first recurrent block: what the heads read.
@@ -177,6 +191,8 @@ fn bdd_h06_recurrence() {
     let (rows, rates) = ([&row[..]; 3], (0.5, 0.5));
     assert_eq!(refused(&memory[1..], rows, rates, &read), Err(InvalidLength));
     assert_eq!(refused(&memory, rows, rates, &read[1..]), Err(InvalidLength));
+    assert_eq!(refused(&[&memory[..], &row[..1]].concat(), rows, rates, &read), Err(InvalidLength));
+    assert_eq!(refused(&memory, rows, rates, &[&read[..], &row[..1]].concat()), Err(InvalidLength));
     assert_eq!(refused(&[], [&[]; 3], rates, &[]), Err(InvalidLength));
     for short in 0..rows.len() {
         let mut rows = rows;
@@ -198,6 +214,22 @@ fn bdd_h06_recurrence() {
     for edge in [(0.0, 1.0), (1.0, 0.0)] {
         let (mut kept, mut out) = (memory.clone(), read.clone());
         recurrence_f32(&mut kept, &row, &row, &row, edge.0, edge.1, &mut out).unwrap();
+    }
+    // The first value of a head stays in range and the second does not: nothing of the
+    // first is kept either.
+    let (pair, late) = ([2.0, 0.0], [1.0, f32::MAX]);
+    let found = refused(&[0.0; 4], [&pair, &pair, &late], (1.0, 1.0), &[7.0; 2]);
+    assert_eq!(found, Err(NonFiniteOutput));
+    // What a token reads is the 64-bit sum over the square root of the size, rounded
+    // once: here an empty memory that takes the value whole and gives it back.
+    let mut draw = Words(small::word(MODEL, "seed"));
+    let (one, drawn) = ([1.0, 0.0], draw.uniform(size * heads, -4.0, 4.0));
+    for value in drawn.chunks(one.len()) {
+        let (mut kept, mut out) = ([0.0; 4], [0.0; 2]);
+        recurrence_f32(&mut kept, &one, &one, value, 1.0, 1.0, &mut out).unwrap();
+        let exact: Vec<f32> =
+            value.iter().map(|x| (f64::from(*x) / 2.0_f64.sqrt()) as f32).collect();
+        assert_eq!(bits(&out), bits(&exact));
     }
 }
 
@@ -269,6 +301,9 @@ fn bdd_h19_recurrence_rates() {
         }
         // Et chaque valeur est celle du relevé à la tolérance nommée
         assert!((f64::from(forget[0]) - f64::from(wanted)).abs() <= limit, "{line:?}");
+        // The decay is the 64-bit one rounded once: null where the reference is, and
+        // only there.
+        assert_eq!(forget[0] == 0.0, wanted == 0.0, "{line:?}");
         let wanted = word(written.unwrap()[1]);
         assert!((f64::from(write[0]) - f64::from(wanted)).abs() <= limit, "{line:?}");
     }
@@ -338,6 +373,16 @@ fn bdd_h20_recurrence_silent_input() {
         let length = row.iter().map(|value| f64::from(*value).powi(2)).sum::<f64>().sqrt();
         assert!((length - if at == 1 { 0.0 } else { 1.0 }).abs() < f64::from(f32::EPSILON) * 4.0);
     }
+    // Each value is the 64-bit quotient by the length of its row, rounded once.
+    let drawn = draw.uniform(3 * size, -4.0, 4.0);
+    let mut unit = drawn.clone();
+    unit_f32(&mut unit, size, 0.0).unwrap();
+    for (found, row) in unit.chunks(size).zip(drawn.chunks(size)) {
+        let squares: f64 = row.iter().map(|value| f64::from(*value) * f64::from(*value)).sum();
+        let exact: Vec<f32> =
+            row.iter().map(|value| (f64::from(*value) / squares.sqrt()) as f32).collect();
+        assert_eq!(bits(found), bits(&exact));
+    }
     // A row shorter than the floor is divided by the floor.
     let mut short = vec![0.0; size];
     short[0] = 0.25;
@@ -378,6 +423,23 @@ fn bdd_h22_state_width() {
     let held = (Floats::new(&bias).unwrap(), Floats::new(&rates).unwrap());
     recurrence_rates_f32(&mut write, &mut forget, held.0, held.1).unwrap();
     assert!(forget[1] < forget[0] && forget[0] < 1.0, "{forget:?}");
+    // A tensor of 32-bit floats is read where the file holds it: into a row of its own
+    // length, or as rows that each multiply one input.
+    let file = stored(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+    let table = Floats::new(&file).unwrap();
+    let (input, mut row, mut sums) = ([1.0, 0.5, 0.25], [0.0; 6], [0.0; 2]);
+    table.write(&mut row).unwrap();
+    assert_eq!(stored(&row), file);
+    table.gemv_f32(&input, &mut sums).unwrap();
+    assert_eq!(sums, [2.75, 8.0]);
+    assert_eq!(table.write(&mut row[1..]), Err(InvalidLength));
+    assert_eq!(table.write(&mut [0.0; 7]), Err(InvalidLength));
+    assert_eq!(table.gemv_f32(&input, &mut sums[1..]), Err(InvalidLength));
+    assert_eq!(table.gemv_f32(&input, &mut [0.0; 3]), Err(InvalidLength));
+    assert_eq!(table.gemv_f32(&input[1..], &mut sums), Err(InvalidLength));
+    assert_eq!(table.gemv_f32(&[], &mut sums), Err(InvalidLength));
+    assert_eq!(table.gemv_f32(&[1.0, f32::NAN, 0.25], &mut sums), Err(NonFiniteInput));
+    assert_eq!(sums, [2.75, 8.0]);
 }
 
 #[test]
@@ -438,6 +500,7 @@ fn bdd_h24_gate_extremes() {
         found
     };
     assert_eq!(refused(&[1.0, 2.0], &[1.0]), Err(InvalidLength));
+    assert_eq!(refused(&[1.0], &[1.0, 2.0]), Err(InvalidLength));
     assert_eq!(refused(&[], &[]), Err(InvalidLength));
     assert_eq!(refused(&[1.0, f32::NAN], &[1.0, 1.0]), Err(NonFiniteInput));
     assert_eq!(refused(&[1.0, 1.0], &[f32::INFINITY, 1.0]), Err(NonFiniteInput));

@@ -151,8 +151,9 @@ is a 32-bit word in hexadecimal.
 | `read` | a number of tokens, then what the last of them reads |
 | `memory` | the number of tokens, then the memory after the last one |
 
-The gates of `write` and `forget` are null, tiny, on both sides of the threshold of 20
-past which the reference adds the gate itself, and as large as a 32-bit float goes. The
+The gates of `write` and `forget` are null, tiny, of a few units, on both sides of the
+threshold of 20 past which the reference adds the gate itself, and as large as a 32-bit
+float goes. The
 case `long` has as many tokens as the longest context of the
 [campaign of the bench](../../research/hybrid/bench/campaign.json). Row `n` of what is
 drawn, counted from 0 in the order of the line, comes from the seed `seed + step × n`

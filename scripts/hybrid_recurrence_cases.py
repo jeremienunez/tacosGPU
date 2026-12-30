@@ -20,8 +20,9 @@ from operator_float32 import uniform
 
 CAMPAIGN = Path(__file__).resolve().parents[1] / "research" / "hybrid" / "bench" / "campaign.json"
 LARGEST, SIGN = 0x7F7FFFFF, 0x80000000
-# Gates on both sides of the threshold past which the reference adds the gate itself.
-GATES = [0.0, 1e-30, 1.0, 19.5, 20.0, 20.5, 100.0, 1e4, 1e30]
+# Gates where neither end is reached, then on both sides of the threshold past which the
+# reference adds the gate itself.
+GATES = [0.0, 1e-30, 1.0, 5.0, 19.5, 20.0, 20.5, 100.0, 1e4, 1e30]
 RATES = [(0.0, -1.5), (0.0, -0.0625), (1.0, -1.5), (-1.0, -0.75), (0.0, -0.0), (0.0, -1e-30)]
 # The model whose head the long case borrows, its seed, and the bounds of what is drawn.
 BORROWED, SEED, STEP = "a", 0x51A7E5ED, 0x9E3779B9
