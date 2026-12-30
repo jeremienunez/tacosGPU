@@ -1,9 +1,11 @@
 //! The pinned hybrid files through the program itself, held to what the reference
 //! runtime gave on them: the tokens, the text and why the generation stops.
 //!
-//! The files are out of Git, and so is what the reference runtime gave. The test runs
-//! only when it is asked for (`--ignored`, with `--release`: a file is read whole and
-//! held to its SHA-256), and reads every setting in the environment:
+//! The files are out of Git, and so is what the reference runtime gave. The tests run
+//! only when they are asked for (`--ignored`, with `--release`: a file is read whole and
+//! held to its SHA-256), and read every setting in the environment. `pinned_directories`
+//! needs the files alone: it holds the length of each directory in the list of the
+//! admitted files to the file itself, and counts the bytes that a plan reads.
 //!
 //! | Variable | What it gives | Without it |
 //! |---|---|---|
@@ -24,12 +26,12 @@
 //! at a step that `TACOSGPU_HYBRID_PARTED` names, what follows is its own text, and
 //! is no longer compared. tests/hybrid_real.rs of the core judges such a step.
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Instant;
-use tacosgpu_cli::ADMITTED;
-use tacosgpu_core::setting;
+use tacosgpu_cli::{index_len, read_directory, ADMITTED};
+use tacosgpu_core::{setting, Gguf, GgufError, GgufLimits};
 
 const MODELS: &str = "TACOSGPU_HYBRID_MODELS";
 const REFERENCE: &str = "TACOSGPU_HYBRID_REFERENCE";
@@ -41,6 +43,8 @@ const PARTED: &str = "TACOSGPU_HYBRID_PARTED";
 const ALONE: &str = "TACOSGPU_HYBRID_ALONE";
 const ALONE_BY_DEFAULT: &str = "2b";
 const PROGRAM: &str = "TACOSGPU_HYBRID_PROGRAM";
+/// The context of the plans that `pinned_directories` asks for.
+const SMALL: &str = "512";
 
 fn place(name: &str) -> PathBuf {
     std::env::var_os(name).unwrap_or_else(|| panic!("set {name}")).into()
@@ -177,4 +181,59 @@ fn pinned_files() {
     }
     println!("pinned\tfiles held {held}");
     assert!(held > 0, "no pinned file under {}", models.display());
+}
+
+/// A file that counts the bytes that are asked of it and given.
+struct Counted {
+    file: fs::File,
+    read: u64,
+}
+
+impl Read for Counted {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        let given = self.file.read(bytes)?;
+        self.read += given as u64;
+        Ok(given)
+    }
+}
+
+/// Scenario l16 of features/cli.feature, on the pinned files: a plan reads the
+/// directory of a file to its last byte and no byte of a tensor, and a budget
+/// that cannot hold the file is refused with its bound.
+#[ignore = "needs TACOSGPU_HYBRID_MODELS"]
+#[test]
+fn pinned_directories() {
+    let (models, limits) = (place(MODELS), GgufLimits::default());
+    let mut held = 0;
+    for entry in &ADMITTED {
+        let model = models.join(entry.name);
+        if !model.is_file() {
+            println!("directory\t{}\tignored: the file is absent", entry.name);
+            continue;
+        }
+        let mut counted = Counted { file: fs::File::open(&model).unwrap(), read: 0 };
+        let prefix = read_directory(&mut counted, entry).unwrap();
+        let mut index = vec![0; index_len(&prefix).unwrap()];
+        let first = Gguf::parse_directory(&prefix, &limits, &mut index).unwrap().data_offset();
+        assert_eq!((counted.read, first as u64), (entry.directory, entry.directory));
+        assert_eq!(counted.file.stream_position().unwrap(), entry.directory);
+        assert!(entry.directory < entry.size);
+        // The bytes read hold no tensor: read as a whole file, they miss its data.
+        let whole = Gguf::parse(&prefix, &limits, &mut index).err();
+        assert_eq!(whole, Some(GgufError::DataOutOfBounds), "{}", entry.name);
+
+        let plan = ["--context", SMALL, "--memory-plan"];
+        let counted_plan = run(&model, &plan, "");
+        assert_eq!(counted_plan.code, Some(0), "{}: {}", entry.name, counted_plan.log);
+        let short = run(&model, &[&plan[..], &["--memory-budget-bytes", "1"]].concat(), "");
+        let bound =
+            format!("tacosgpu: InsufficientMemory {{ required: {}, budget: 1 }}\n", entry.size + 1);
+        assert_eq!((short.code, short.out.as_str(), short.log), (Some(1), "", bound));
+        println!(
+            "directory\t{}\t{} bytes read of {}\tplan {:.2}s\trefusal {:.2}s",
+            entry.name, counted.read, entry.size, counted_plan.seconds, short.seconds
+        );
+        held += 1;
+    }
+    assert!(held > 0, "no pinned file in {}", models.display());
 }

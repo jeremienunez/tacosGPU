@@ -30,7 +30,7 @@ pub use arguments::USAGE;
 pub use budget::{NativePlan, PlanError};
 pub use command::command;
 pub use engine::{EngineStats, Ternary};
-pub use hybrid::open::index_len;
+pub use hybrid::open::{index_len, read_directory};
 pub use hybrid::run::HybridPrepared;
 pub use input::{read_text, Mode};
 pub use model::{with_admitted, with_model, Model};

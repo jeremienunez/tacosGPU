@@ -5,7 +5,8 @@
 //! - plan counts the memory of a request from the directory.
 //! - run holds the rows of a generation and gives its steps.
 //!
-//! In this order: the directory is read, and the settings are held to the
+//! In this order: a budget that cannot hold the file is refused, before the
+//! file is opened; the directory is read, and the settings are held to the
 //! bounds that the model and the machine give; the plan is counted and held
 //! to the budget; only then are the weights read, the prompt read, and the
 //! tokens computed. A plan is counted from a directory that is not held to a
@@ -22,7 +23,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::thread;
 use tacosgpu_core::{
-    Activation, ChatTemplate, GreedyRequest, HybridConfiguration, Limits, Resolved,
+    Activation, ChatTemplate, Error, GreedyRequest, HybridConfiguration, Limits, Resolved,
 };
 
 const CLOSED: &str = "--chat: the chat template of this file is not proven against the \
@@ -49,6 +50,26 @@ fn limits(configuration: &HybridConfiguration<'_>) -> Limits {
     }
 }
 
+/// Refuse a budget that cannot hold the file and its read sentinel, with this
+/// lower bound, as the 1.7B file does: before the file is opened.
+///
+/// The budget is read from the settings alone. The bounds that the model gives
+/// them are in its directory, which is not read yet: a request that cannot be
+/// read without them is judged once the directory is.
+fn hold_file(asked: &Asked<'_>, size: usize) -> std::result::Result<(), Stop> {
+    let Ok(resolved) = asked.request.resolve(&Limits::unknown()) else {
+        return Ok(());
+    };
+    let required = size.checked_add(1).ok_or("memory plan overflow")?;
+    match Options::of(&resolved).budget {
+        Some(budget) if budget < required => {
+            let error = Error::InsufficientMemory { required, budget };
+            Err(Stop::Failed(PlanError::Memory(error).to_string()))
+        }
+        _ => Ok(()),
+    }
+}
+
 pub(crate) fn command(
     asked: &Asked<'_>,
     entry: &Admitted,
@@ -58,6 +79,7 @@ pub(crate) fn command(
 ) -> std::result::Result<(), Stop> {
     let path = asked.path(MODEL).ok_or("missing --model")?;
     let size = usize::try_from(entry.size).map_err(|_| "model too large")?;
+    hold_file(asked, size)?;
     let settled = open::with_directory(path, entry, |model, places| {
         Ok(settle(asked, model, (size, places), out, log))
     })??;

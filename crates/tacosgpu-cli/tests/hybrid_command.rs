@@ -13,7 +13,9 @@ use small::file::{self, END};
 use small::{gave, kept, readable, set, small, stated, text_of, tokens, traced, written, Gave};
 use small::{A_FLOAT, A_INT8, B_FLOAT, B_INT8, CONTEXT, DONE, FAILED, REFUSED};
 use std::fs;
-use tacosgpu_cli::{index_len, with_admitted, HybridPrepared, Mode, ADMITTED, USAGE};
+use std::io::{Read, Seek};
+use tacosgpu_cli::{index_len, read_directory, with_admitted, Admitted};
+use tacosgpu_cli::{HybridPrepared, Mode, ADMITTED, USAGE};
 use tacosgpu_core::{setting, Activation, GenerationStep, Gguf, GgufError, GgufLimits};
 use tacosgpu_core::{GreedyRequest, Limits, Standing, SETTINGS};
 
@@ -24,6 +26,8 @@ const TRAINED: &str = "qwen35.context_length";
 const TEMPLATE: &str = "tokenizer.chat_template";
 const NOT_SHA: &str = "tacosgpu: model does not match the SHA-256 of its admitted file";
 const NOT_DIRECTORY: &str = "tacosgpu: invalid GGUF directory";
+const ELSEWHERE: &str =
+    "tacosgpu: the directory of the model does not end where its admitted file says";
 const NOT_ADMITTED: &str =
     "tacosgpu: unexpected model size (expected one of the admitted files, see --help)";
 const CLOSED: &str = "--chat: the chat template of this file is not proven against the \
@@ -423,6 +427,20 @@ fn lasting(text: String) -> &'static str {
     Box::leak(text.into_boxed_str())
 }
 
+/// A file that counts the bytes that are asked of it and given.
+struct Counted {
+    file: fs::File,
+    read: u64,
+}
+
+impl Read for Counted {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        let given = self.file.read(bytes)?;
+        self.read += given as u64;
+        Ok(given)
+    }
+}
+
 #[test]
 fn bdd_l16_plan_reads_directory() {
     // Étant donné un fichier hybride admis, dont la liste donne la longueur du répertoire
@@ -430,8 +448,22 @@ fn bdd_l16_plan_reads_directory() {
     let size = fs::read(&model.path).unwrap().len();
     let plan = ["--context", CONTEXT, "--memory-plan"];
     // Quand je demande le plan mémoire
-    let counted = gave(&model.path, &model.list, &plan, "");
-    assert_eq!((counted.code, counted.log.as_str()), (DONE, ""));
+    let planned = gave(&model.path, &model.list, &plan, "");
+    assert_eq!((planned.code, planned.log.as_str()), (DONE, ""));
+    // Alors le programme lit le répertoire jusqu'à son dernier octet, et aucun octet
+    // d'un tenseur : la lecture que le plan fait, comptée sur le fichier.
+    let entry = model.list[0];
+    let mut counted = Counted { file: fs::File::open(&model.path).unwrap(), read: 0 };
+    let prefix = read_directory(&mut counted, &entry).unwrap();
+    let mut index = vec![0; index_len(&prefix).unwrap()];
+    let limits = GgufLimits::default();
+    let first_tensor = Gguf::parse_directory(&prefix, &limits, &mut index).unwrap().data_offset();
+    assert_eq!(counted.read, entry.directory);
+    assert_eq!(counted.file.stream_position().unwrap(), entry.directory);
+    assert_eq!((prefix.len(), first_tensor as u64), (first_tensor, entry.directory));
+    assert!(entry.directory < entry.size, "the file has tensors after its directory");
+    // The bytes read hold no tensor: the whole file is refused for its missing data.
+    assert_eq!(Gguf::parse(&prefix, &limits, &mut index).err(), Some(GgufError::DataOutOfBounds));
 
     // Et un budget plus petit que le fichier et sa sentinelle est refusé avant toute
     // lecture du fichier, avec cette borne. Un fichier de la bonne longueur, sans
@@ -449,6 +481,18 @@ fn bdd_l16_plan_reads_directory() {
     let read = budget(&plan, size + 1, "");
     assert_eq!((read.code, read.reason(), read.out.as_str()), (FAILED, NOT_DIRECTORY, ""));
     fs::remove_file(&blank).unwrap();
+
+    // Et un répertoire qui ne finit pas où la liste le dit est refusé, sans autre lecture :
+    // une liste qui le coupe avant sa fin, ou qui le prolonge dans le premier tenseur.
+    for (directory, reason) in
+        [(entry.directory / 2, NOT_DIRECTORY), (entry.directory + 1, ELSEWHERE)]
+    {
+        let list = [Admitted { directory, ..entry }];
+        for options in [&plan[..], &FEW[..]] {
+            let found = gave(&model.path, &list, options, &prompt(A_FLOAT));
+            assert_eq!((found.code, found.reason(), found.out.as_str()), (FAILED, reason, ""));
+        }
+    }
 }
 
 #[test]

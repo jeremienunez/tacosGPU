@@ -18,8 +18,8 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use tacosgpu_cli::{command, Admitted};
-use tacosgpu_core::sha256;
+use tacosgpu_cli::{command, index_len, Admitted};
+use tacosgpu_core::{sha256, Gguf, GgufLimits};
 
 pub const A_FLOAT: &str = include_str!("../../../../fixtures/hybrid/a_float.tsv");
 pub const A_INT8: &str = include_str!("../../../../fixtures/hybrid/a_int8.tsv");
@@ -132,10 +132,19 @@ pub fn kept(name: &str, bytes: &[u8]) -> PathBuf {
     path
 }
 
+/// Where the first tensor of a file starts: the length of its directory. Bytes
+/// that no reader takes for a directory are one, whole.
+pub fn directory_len(bytes: &[u8]) -> u64 {
+    let mut index = vec![0; index_len(bytes).unwrap_or(0)];
+    let read = Gguf::parse_directory(bytes, &GgufLimits::default(), &mut index);
+    read.map_or(bytes.len(), |gguf| gguf.data_offset()) as u64
+}
+
 /// Write bytes to a file of their own, and admit them as they are.
 pub fn written(name: &'static str, bytes: &[u8]) -> Small {
     let digest = Box::leak(file::hexadecimal(&sha256(bytes)).into_boxed_str());
-    let list = [Admitted { name, size: bytes.len() as u64, digest }];
+    let (size, directory) = (bytes.len() as u64, directory_len(bytes));
+    let list = [Admitted { name, size, directory, digest }];
     Small { path: kept(name, bytes), list }
 }
 

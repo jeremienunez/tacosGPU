@@ -148,23 +148,29 @@ hold them, byte for byte.
 
 The command takes the four pinned files of the [hybrid graph](HYBRID.md) with the same
 options. The [list](../crates/tacosgpu-cli/src/admitted.rs) holds each file once: its
-name, its length and its SHA-256.
+name, its length, the length of its directory and its SHA-256. The directory is every
+byte before the first tensor.
 
-| File | Bytes |
-|---|---:|
-| `Ternary-Bonsai-2-2B-PTQ1_0.gguf` | 429,183,456 |
-| `Ternary-Bonsai-2-4B-PTQ1_0.gguf` | 949,549,920 |
-| `Ternary-Bonsai-2-9B-PTQ1_0.gguf` | 1,997,486,976 |
-| `Ternary-Bonsai-2.5-27B-PTQ1_0.gguf` | 5,993,834,848 |
+| File | Bytes | Bytes of the directory |
+|---|---:|---:|
+| `Ternary-Bonsai-2-2B-PTQ1_0.gguf` | 429,183,456 | 10,999,008 |
+| `Ternary-Bonsai-2-4B-PTQ1_0.gguf` | 949,549,920 | 11,037,536 |
+| `Ternary-Bonsai-2-9B-PTQ1_0.gguf` | 1,997,486,976 | 11,039,616 |
+| `Ternary-Bonsai-2.5-27B-PTQ1_0.gguf` | 5,993,834,848 | 11,120,992 |
 
 1. A path whose file has the length of one of them takes the hybrid path. Any other
    path, a missing file included, takes the path of the 1.7B file, which is unchanged.
-2. The directory is read alone, with an index of the length that the reader asks for:
-   no file is refused for an index cut too short. The settings are resolved against
-   it.
-3. The [plan](MEMORY.md#a-hybrid-file) is counted from the directory and admitted
+2. A budget smaller than the file and its read sentinel (its length plus one byte) is
+   refused with that bound, `InsufficientMemory`, before the file is opened: the 1.7B
+   file is held the same way.
+3. The directory is read alone: one read of the length in the list, to the last byte of
+   the directory and no byte of a tensor. A directory that ends anywhere else is
+   refused, and nothing more is read. The index has the length that the reader asks
+   for: no file is refused for an index cut too short. The settings are resolved
+   against the directory.
+4. The [plan](MEMORY.md#a-hybrid-file) is counted from the directory and admitted
    against the budget. `--memory-plan` prints it and stops there.
-4. The whole file is read and held to its SHA-256. The tokenizer cuts the prompt, the
+5. The whole file is read and held to its SHA-256. The tokenizer cuts the prompt, the
    prompt goes through the model, and the tokens are chosen one at a time until the
    quota, an end-of-text token of the file, or a full context. A prompt and a quota
    that exceed the context together are accepted: generation ends on `stop ContextFull`.
@@ -191,8 +197,8 @@ Limits:
   [text.feature](../features/text.feature) stays planned. Plain text and `--prompt-ids`
   are available.
 - **The plan is counted before the SHA-256.** `--memory-plan` reads the directory of a
-  file of an admitted length, not the whole file. A changed directory gets its own plan
-  or a refusal. Only a generation proves the file.
+  file of an admitted length, not the whole file. A changed directory of the same
+  length gets its own plan or a refusal. Only a generation proves the file.
 - **`--ignore-end-of-text`, `--activation` and `--activation-group` need a hybrid
   file.** With the 1.7B file they are refused by their name.
 - **Nothing here is a speed.** The processor computes one token at a time; the GPU is
