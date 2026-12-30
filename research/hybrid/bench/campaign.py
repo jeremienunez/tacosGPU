@@ -188,7 +188,7 @@ def reads(item, campaign):
 
 
 def fingerprint(item, campaign, identity):
-    """Same series, settings, model, engine and browser: same fingerprint."""
+    """Same series, settings, model, engine, browser and prompt identifiers: same fingerprint."""
     settings = {name: entry["value"] for name, entry in reads(item, campaign).items()}
     text = json.dumps({"series": item, "settings": settings, "identity": identity}, sort_keys=True)
     return hashlib.sha256(text.encode()).hexdigest()

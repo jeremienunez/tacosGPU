@@ -111,7 +111,7 @@ def ready(item, campaign, module, session):
     values, phone = campaign.values, session.phone
     job = engines.job(item, values)
     job["prompt"] = prompts.for_point(values["prompt"], job["model"], job["point"])
-    identity = dict(module.prepare(job, session), device_model=phone.model())
+    identity = dict(module.prepare(job, session), device_model=phone.model(), prompt=job["prompt"]["sha256"])
     if job["browser"]:
         identity["browser"] = phone.browser_version()
         if identity["browser"] == thermal.UNKNOWN:
@@ -127,6 +127,7 @@ def run(campaign, name, phone, clock, out, only=None):
     modules = {item["engine"]: engines.load(values["engines"][item["engine"]]["module"])
                for item in todo}
     made = []
+    prompts.public_text.cache_clear()  # a campaign reads its public text again
     with leftovers.held(out, name, phone) as created:
         sessions.mkdir(exist_ok=True)
         for item in todo:
