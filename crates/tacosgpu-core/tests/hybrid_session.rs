@@ -13,10 +13,10 @@ use run::file::record::directory::u32_value;
 use run::file::small::ternary::bound;
 use run::file::{self, hexadecimal};
 use run::parts::{bits, field, hold, lines, state};
-use run::{tokens, Judge, Near, Trace, RECORDS};
+use run::{generated, tokens, Judge, Near, Trace, RECORDS};
 use tacosgpu_core::TableProduct;
 use tacosgpu_core::{sha256, Activation, BlockKind, BySums, Direct, Error, GenerationStep};
-use tacosgpu_core::{GreedyRequest, HybridGreedy, HybridSession, HybridWeights, Ptq1Matrix};
+use tacosgpu_core::{GreedyRequest, HybridSession, HybridWeights, Ptq1Matrix};
 
 /// Hold what a walk kept to the record of its rule: every state of the text, the memory
 /// of each block after its last token, then the choices.
@@ -341,39 +341,6 @@ fn bdd_h10_session_refused() {
                 }
             }
         });
-    }
-}
-
-/// Ask for tokens one at a time until the generation stops: the tokens, and why. The
-/// products go through a judge of the near ties of the record.
-fn generated(
-    weights: &HybridWeights<'_, '_>,
-    record: &str,
-    context: usize,
-    request: &GreedyRequest<'_>,
-) -> (Vec<u32>, GenerationStep) {
-    let (configuration, near) = (weights.configuration(), Near::of(record));
-    let (activation, group) = run::rule(lines(record, "activation")[0][0]);
-    let mut judge = Judge::new(&near, weights, group, Direct);
-    let mut rows = vec![0.0; configuration.session_len(context).unwrap()];
-    let session = HybridSession::new(configuration, activation, context, &mut rows).unwrap();
-    let mut state = vec![0.0; configuration.shape().embedding()];
-    let mut working = vec![0.0; configuration.working_len(context).unwrap()];
-    let mut scores = vec![0.0; configuration.shape().vocabulary()];
-    let mut greedy =
-        HybridGreedy::new_with(weights, session, request, &mut state, &mut working, &mut judge)
-            .unwrap();
-    let mut found = Vec::new();
-    loop {
-        match greedy.step_with(&mut working, &mut scores, &mut judge).unwrap() {
-            GenerationStep::Token(token) => found.push(token),
-            stop => {
-                // A stop is said again as often as it is asked.
-                assert_eq!(greedy.step(&mut working, &mut scores), Ok(stop));
-                assert_eq!(greedy.session().tokens(), request.prompt.len() + found.len());
-                return (found, stop);
-            }
-        }
     }
 }
 
