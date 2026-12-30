@@ -74,6 +74,7 @@ A line that starts with `#` is a comment. Fields are separated by tabs.
 | `choices` | the first choice after each token of the text |
 | `generated` | the tokens chosen one after the other from the end of the text |
 | `smallest_lead` | the smallest lead of a choice over the second score, as a value |
+| `near` | name of a rounded row, how many of its roundings are near ties, then each as `place:level`, or `-` |
 
 A value is the 32-bit float nearest to the 64-bit result, written as eight hexadecimal
 digits, high byte first; the values of a state follow each other with no separator.
@@ -100,6 +101,27 @@ and drawn rows. Its fields are the name of the case, the size of a group, the va
 32-bit words, the level of each value between −127 and 127, and the step of each group
 as a 64-bit word. The Rust test of scenario q23 holds the core to these levels and
 steps, bit for bit.
+
+### The near ties of a session
+
+Under `int8` every row that a ternary table receives is rounded. A line `near` names one
+of these rows and lists its roundings that sit closer to a tie than the bound
+`near_tie`, over the tokens of the text and then the generated ones:
+
+| Row | What is rounded |
+|---|---|
+| `entered.<b>` | the normalized state of block `b`, as its first tables receive it |
+| `left.<b>` | what the heads of block `b` give, as its output table receives it |
+| `fed.<b>` | the state after the mixer, normalized, as the two first tables of the feed-forward layer receive it |
+| `widened.<b>` | the gated row of the feed-forward layer, as its last table receives it |
+| `scored` | the state after the last normalization, as the output table receives it |
+
+A `place` counts the values of the row through the tokens, from zero: token `t` of a row
+of `w` values starts at `t × w`. The `level` is the whole number of steps that the
+reference gave, with the sign of the value, from −127 to 127. A session of the engine is
+held to these levels: at a listed place it may give the level beside the recorded one,
+and the judge then puts the recorded level back, so that what follows is still judged
+by the record. Under `float` nothing is rounded and a record has no such line.
 
 ## A record of parts
 

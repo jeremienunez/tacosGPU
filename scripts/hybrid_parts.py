@@ -25,6 +25,10 @@ HEADER = ("# What enters and leaves each operator of two blocks of the small hyb
           "# The lines and their fields are described in fixtures/hybrid/README.md.")
 # Tables of one block that receive the same row: the first is recorded, the others must agree.
 SAME = (("attn_qkv.weight", "attn_gate.weight"), ("attn_q.weight", "attn_k.weight", "attn_v.weight"))
+# The rows that a block rounds, in the order of the graph, and the tables that receive each.
+ROUNDED = (("entered", SAME), ("left", (("ssm_out.weight",), ("attn_output.weight",))),
+           ("fed", (("ffn_gate.weight", "ffn_up.weight"),)), ("widened", (("ffn_down.weight",),)))
+LAST = "scored"
 
 
 def near():
@@ -78,3 +82,19 @@ def listed(facts):
     """How many roundings of the recorded parts are listed as near ties, and of how many."""
     kept, parts = facts["kept"], [source for _, source in wanted(facts["shape"]) if source.startswith(INTO)]
     return sum(len(kept[TIES + source[len(INTO):]]) for source in parts), sum(len(kept[source]) for source in parts)
+
+
+def session(name, facts):
+    """The lines `near` of a record of states: for each row that a session rounds, the
+    roundings that come near a tie over the text and the generated tokens, each with its
+    place, counted through the tokens, and the level that the reference gave it."""
+    model, ties, out = facts["shape"], facts["ties"], []
+    rows = [(f"{site}.{block}", [f"blk.{block}.{end}" for end in group if f"blk.{block}.{end}" in ties])
+            for block in range(model.layers) for site, groups in ROUNDED for group in groups]
+    for site, tables in rows + [(LAST, [model.output] if model.output in ties else [])]:
+        if any(ties[table] != ties[tables[0]] for table in tables):
+            raise Refused(f"model {name}, {site}: {tables} do not round the same row alike")
+        for found in [ties[table] for table in tables[:1]]:
+            listed = ",".join(f"{place}:{level}" for place, level in found) or "-"
+            out.append(f"near\t{site}\t{len(found)}\t{listed}")
+    return out

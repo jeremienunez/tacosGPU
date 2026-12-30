@@ -201,7 +201,7 @@ rounding tie.
 | `first_choice` | at_least | 1e-2 | the lead of a recorded first choice over the second score | smallest 1.3e-02, model b, rule float |
 | `ternary_sums` | scaled | 1e-6 | the product of a ternary table through its sums against the reference product, by what the weights weigh | held at each run, by the Rust tests of scenarios q20 and q22 |
 | `rotation` | scaled | 1e-6 | a row turned in 32 bits against the Walsh-Hadamard matrix written out, by the largest value of the row | held at each run, by the Rust tests of scenarios h02 and h12 |
-| `near_tie` | within | 1e-3 | how close to a tie a rounding of a record must sit for a 32-bit path to be allowed the neighbouring step, in steps | 6 roundings of 4608 listed, parts of model a, rule int8/32 |
+| `near_tie` | within | 1e-3 | how close to a tie a rounding of a record must sit for a 32-bit path to be allowed the neighbouring step, in steps | roundings listed: 6 of 4608 in the parts of model a, 77 over the session of model a, 58 over the session of model b, rule int8/32 |
 
 - `two_writings`: both writings are in 64 bits and differ by the order of their
   operations. The second one uses the sums and the exponential of the machine on

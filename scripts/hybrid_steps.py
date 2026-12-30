@@ -29,7 +29,7 @@ class Session:
         size = model.block
         self.matrix = [[entry(r, c, size) for c in range(size)] for r in range(size)]
         self.position, self.trace, self.parts, self.near = 0, {}, None, 0.0
-        self.line, self.cells, self.keys, self.values = {}, {}, {}, {}
+        self.line, self.cells, self.keys, self.values, self.ties = {}, {}, {}, {}, {}
 
     def spin(self, x):
         size, out = self.model.block, []
@@ -44,13 +44,14 @@ class Session:
 
     def pack(self, x, close):
         """8-bit levels by groups: whole steps of the peak of the group over 127. `close`
-        receives the places of the levels that come within `near` of a tie."""
+        receives the place and the signed level of each one that comes within `near` of a tie."""
         out = []
         for start in range(0, len(x), self.group):
             part = x[start:start + self.group]
             peak = max(map(abs, part))
             exact = [abs(value) * LEVELS / peak if peak else 0.0 for value in part]
-            close += [start + at for at, level in enumerate(exact) if abs(level % 1 - HALF) < self.near]
+            close += [(start + at, int(math.copysign(round(level), part[at])))
+                      for at, level in enumerate(exact) if abs(level % 1 - HALF) < self.near]
             out += [math.copysign(round(level) * peak / LEVELS, value) for level, value in zip(exact, part)]
         return out
 
@@ -62,7 +63,8 @@ class Session:
         close, base = [], len((self.parts or {}).get("into." + name, ()))
         if self.group and model.ternary(name):
             x = self.pack(x, close)
-        self.keep("ties." + name, [base + at for at in close])
+            self.ties.setdefault(name, []).extend((self.position * len(x) + at, level) for at, level in close)
+        self.keep("ties." + name, [base + at for at, _ in close])
         self.keep("into." + name, x)
         return [sum(map(mul, row, x)) for row in model.stored(name)]
 

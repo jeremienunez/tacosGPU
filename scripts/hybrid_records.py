@@ -67,7 +67,7 @@ def passes(name, label):
     rule = Rule(label)
     whole = forward(model, ids, rule)
     session = Session(model, label)
-    session.parts, session.near = ({}, hybrid_parts.near()) if name in hybrid_parts.TRACED else (None, 0.0)
+    session.parts, session.near = ({} if name in hybrid_parts.TRACED else None), hybrid_parts.near()
     for token in ids:
         scores = session.step(token)
     (steps, kept), session.parts, generated = (session.states(), session.parts), None, []
@@ -80,7 +80,7 @@ def passes(name, label):
     facts = {"model": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
              "text": ids, "choices": [token for token, _ in longer[:len(ids)]],
              "generated": generated, "lead": min(lead for _, lead in longer),
-             "tie": rule.margin if rule.group else None, "shape": model, "kept": kept}
+             "tie": rule.margin if rule.group else None, "shape": model, "kept": kept, "ties": session.ties}
     return ({"activation": label, "states": whole}, {"activation": label, "states": steps}, facts)
 
 
@@ -112,7 +112,7 @@ def lines(name, label):
     out.append(f"choices\t{listed(facts['choices'])}")
     out.append(f"generated\t{listed(facts['generated'])}")
     out.append(f"smallest_lead\t{word(facts['lead'])}")
-    return out
+    return out + hybrid_parts.session(name, facts)
 
 
 def parse(text):
@@ -145,9 +145,12 @@ def files():
     out[OBSERVED].append(f"closest_tie\tsmallest {facts['tie']:.1e}\t{where}")
     _, facts, where = min(seen, key=lambda row: row[1]["lead"])
     out[OBSERVED].append(f"first_choice\tsmallest {facts['lead']:.1e}\t{where}")
-    for _, facts, where in seen:
-        if facts["tie"] is not None and facts["kept"] is not None:
-            out[OBSERVED].append("near_tie\t{} roundings of {} listed\tparts of {}".format(*hybrid_parts.listed(facts), where))
+    near = ["{} of {} in the parts of model {}".format(*hybrid_parts.listed(facts), facts["model"])
+            for _, facts, _ in seen if facts["ties"] and facts["kept"] is not None]
+    near += ["{} over the session of model {}".format(
+        sum(int(line.split("\t")[2]) for line in hybrid_parts.session(where, facts)), facts["model"])
+        for _, facts, where in seen if facts["ties"]]
+    out[OBSERVED].append(f"near_tie\troundings listed: {', '.join(near)}\trule {RULES[1]}")
     gap, _, where = max(seen, key=lambda row: row[0])
     return out, f"{gap:.1e} ({where})"
 
