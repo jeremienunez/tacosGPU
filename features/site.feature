@@ -266,3 +266,34 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Alors je vois des listes et du gras, sans astérisques
     Et une puissance comme 2**3, une balise ou un lien restent du texte
     Et Copy prend le texte tel que le modèle l'a écrit
+
+  @planned @bdd_w39_readme_banners
+  Scénario: Voir les bannières du README sur mon écran
+    Étant donné le README du dépôt, en clair ou en sombre, sur un ordinateur ou un téléphone
+    Quand il s'affiche
+    Alors chaque bannière a un dessin pour chacun des quatre cas
+    Et celui de l'ordinateur en clair sert quand rien d'autre ne convient
+    Et un texte dit ce que l'image montre
+
+  @planned @bdd_w40_banner_figures
+  Scénario: Croire ce que les bannières montrent
+    Étant donné les mesures de research/baseline/README.md et le bloc Q1_0 du moteur
+    Quand je compare les dessins et le tableau du README avec ces sources
+    Alors les 128 signes de la bannière de tête épellent « Local inference. »
+    Et la course donne à chaque token son instant mesuré, dans les deux campagnes
+    Et le tableau dessiné et sa version en texte portent les mêmes chiffres que la source
+
+  @planned @bdd_w41_quiet_banners
+  Scénario: Lire le README sans être dérangé
+    Étant donné une bannière animée
+    Quand elle joue
+    Alors elle s'arrête en moins de cinq secondes, et la course se repose entre deux départs
+    Et avec un mouvement réduit elle montre tout de suite son image finale
+    Et aucune bannière n'exécute de script ni ne charge autre chose qu'elle-même
+
+  @planned @bdd_w42_banner_links
+  Scénario: Aller plus loin depuis une bannière
+    Étant donné le README du dépôt
+    Quand je touche une porte ou la réponse
+    Alors j'arrive à une section qui existe, ou à la page en ligne
+    Et le bloc plié s'ouvre sur place, sans script
