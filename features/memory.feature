@@ -90,3 +90,12 @@ Fonctionnalité: Admission mémoire avant chargement
     Quand je lance dix sessions scalaires successives à chaque taille
     Alors chaque arène est allouée une fois puis libérée sans allocation par token
     Et un arrêt pendant le prompt ou le décodage rejoint les auxiliaires avant la reprise
+
+  @planned @bdd_m13_hybrid_ledger
+  Scénario: Compter les octets d'un modèle hybride
+    Étant donné le répertoire de chaque fichier hybride figé et chaque contexte proposé
+    Quand je calcule le plan mémoire
+    Alors chaque poste est celui de la référence Python
+    Et le cache d'attention ne compte que les blocs d'attention et suit le contexte
+    Et la mémoire de convolution et la mémoire récurrente ne dépendent pas du contexte
+    Et le total exact est admis, un octet de moins est refusé avant la lecture des poids
