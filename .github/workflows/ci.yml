@@ -10,6 +10,9 @@ permissions:
 env:
   CARGO_PROFILE_TEST_OPT_LEVEL: 1
 jobs:
+  # No job here fetches a real model or takes a small one through its Python reference:
+  # those start by hand, in model.yml, reference.yml, site-model.yml and small-models.yml.
+  # scripts/tests/test_workflow_models.py holds it for every workflow.
   test:
     strategy:
       fail-fast: false
@@ -54,14 +57,9 @@ jobs:
       - run: python3 scripts/tests/test_model_configuration.py
       - run: python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv
       - run: python3 scripts/tests/test_model_weights.py
-      - run: python3 scripts/model_block.py --check fixtures/block/small_block.tsv
-      - run: python3 scripts/tests/test_model_block.py
       - run: python3 scripts/tests/test_block_reference.py
-      - run: python3 scripts/model_session.py --check fixtures/session/small_session.tsv
-      - run: python3 scripts/generation_scores.py --check
-      - run: python3 scripts/tests/test_model_session.py
       - run: python3 scripts/tests/test_session_reference.py
-      - run: python3 scripts/tests/test_workflow_paths.py
+      - run: python3 scripts/tests/test_workflow_models.py
       - run: python3 scripts/tests/test_model_text_commands.py
       - run: python3 scripts/tokenizer_table.py --check
       - run: python3 scripts/tests/test_tokenizer_table.py
@@ -71,8 +69,6 @@ jobs:
       - run: python3 scripts/tests/test_reference_chat.py
       - run: python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
       - run: python3 scripts/tests/test_text_fingerprints.py
-      - run: python3 scripts/hybrid_records.py --check fixtures/hybrid
-      - run: python3 scripts/tests/test_hybrid_reference.py
       - run: cargo test --workspace --locked --offline
       - run: cargo test --locked --offline -p tacosgpu-bench --example prompt_scores
       # The same tests of the core, built with the tiny table of the classes of characters.

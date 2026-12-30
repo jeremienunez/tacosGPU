@@ -65,7 +65,7 @@ Branch `feature/tg-005-tokenizer`, cut from `main` at `c08c1ad`.
     reference runtime; builds the campaign; D11 required to fail without it, then D11
     with each table.
   - [model.yml](../../../.github/workflows/model.yml): D08 required to fail without the file, then D08 with each table.
-  - [test_workflow_paths.py](../../../scripts/tests/test_workflow_paths.py) holds the lists of paths of both workflows, and for the
+  - [test_workflow_paths.py](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py) holds the lists of paths of both workflows, and for the
     reference one every file that its steps run and what those import.
 - A new page, [TOKENIZER.md](../../../docs/TOKENIZER.md), and what the earlier pages say of the tokenizer: the
   [README](../../../README.md), [MODEL.md](../../../docs/MODEL.md), [MEMORY.md](../../../docs/MEMORY.md), [REFERENCE.md](../../../docs/REFERENCE.md), [BLOCK.md](../../../docs/BLOCK.md), [DEVELOPMENT.md](../../../docs/DEVELOPMENT.md),

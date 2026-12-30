@@ -1,0 +1,28 @@
+name: Small model references
+# The Python references take the small models through their blocks and want the committed
+# records, then their tests alter them. Started by hand: a hosted runner computes a model
+# slowly, no workflow that starts by itself runs one, and
+# scripts/tests/test_workflow_models.py holds it. Start it, or run the same commands on a
+# machine of ours, when a reference, a record or what a record describes changes.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  records:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 --version
+      - run: python3 scripts/model_block.py --check fixtures/block/small_block.tsv
+      - run: python3 scripts/tests/test_model_block.py
+      - run: python3 scripts/model_session.py --check fixtures/session/small_session.tsv
+      - run: python3 scripts/generation_scores.py --check
+      - run: python3 scripts/tests/test_model_session.py
+      - run: python3 scripts/hybrid_records.py --check fixtures/hybrid
+      - run: python3 scripts/tests/test_hybrid_reference.py

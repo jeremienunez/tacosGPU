@@ -1,6 +1,7 @@
 name: Home page
-# Builds the page, then uses it in Chrome with the real 248 MB model. Nothing
-# is put online here: the built page and its pictures stay with the run.
+# Builds the page and tests it under Node. Nothing is put online here: the built page
+# stays with the run. The page in Chrome with the real model starts by hand, in
+# site-model.yml: no workflow that starts by itself runs a model.
 on:
   push:
     paths:
@@ -8,7 +9,6 @@ on:
       - crates/tacosgpu-web/**
       - crates/tacosgpu-core/src/**
       - scripts/build_web.sh
-      - scripts/fetch_pinned_model.sh
       - .github/workflows/site.yml
   pull_request:
     paths:
@@ -16,7 +16,6 @@ on:
       - crates/tacosgpu-web/**
       - crates/tacosgpu-core/src/**
       - scripts/build_web.sh
-      - scripts/fetch_pinned_model.sh
       - .github/workflows/site.yml
   workflow_dispatch:
 permissions:
@@ -24,7 +23,7 @@ permissions:
 jobs:
   site:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - run: rustup target add wasm32-unknown-unknown
@@ -32,24 +31,9 @@ jobs:
       - run: npm ci --prefix web/site --ignore-scripts --no-audit --no-fund
       - run: npm run build --prefix web/site
       - run: npm test --prefix web/site
-      - name: The page in Chrome, with the model downloaded from its publisher
-        run: CHROME="$(command -v google-chrome)" node web/tests/site-browser.mjs artifacts/site artifacts/pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: TacosGPU-site
-          path: |
-            artifacts/site
-            artifacts/pictures
+          path: artifacts/site
           if-no-files-found: error
-  conversation:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - name: Fetch the pinned model, checked by size and SHA-256
-        run: bash scripts/fetch_pinned_model.sh "$RUNNER_TEMP/bonsai"
-      - name: The worker tests on the pinned file, text and conversation
-        run: >-
-          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
-          cargo test --release --locked --offline -p tacosgpu-web --test worker -- --ignored --test-threads=1

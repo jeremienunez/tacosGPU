@@ -1,80 +1,10 @@
 name: Real model import
-# Keep both path lists in sync with the model and CLI steps below.
-# scripts/tests/test_workflow_paths.py checks both lists.
+# Started by hand. It fetches the 248 MB model and computes with it, which a hosted runner
+# does slowly: no workflow that starts by itself runs a model, and
+# scripts/tests/test_workflow_models.py holds it. Start it, or run the same commands on a
+# machine of ours, when the reader, the engine, the command line or a record of the real
+# file changes.
 on:
-  push:
-    branches: [main]
-    paths:
-      - Cargo.toml
-      - Cargo.lock
-      - crates/tacosgpu-cli/**
-      - crates/tacosgpu-bench/**
-      - crates/tacosgpu-core/src/attention/**
-      - crates/tacosgpu-core/src/block/**
-      - crates/tacosgpu-core/src/conversation/**
-      - crates/tacosgpu-core/src/elementary/**
-      - crates/tacosgpu-core/src/gguf/**
-      - crates/tacosgpu-core/src/memory/**
-      - crates/tacosgpu-core/src/model/**
-      - crates/tacosgpu-core/src/operators/**
-      - crates/tacosgpu-core/src/positions/**
-      - crates/tacosgpu-core/src/q1*.rs
-      - crates/tacosgpu-core/src/session/**
-      - crates/tacosgpu-core/src/text/**
-      - crates/tacosgpu-core/src/tokenizer/**
-      - crates/tacosgpu-core/tests/model*.rs
-      - crates/tacosgpu-core/tests/support/**
-      - fixtures/bonsai-1.7b/**
-      - scripts/block_reference.py
-      - scripts/fetch_pinned_model.sh
-      - scripts/fetch_reference_reader.sh
-      - scripts/model_census.py
-      - scripts/model_configuration.py
-      - scripts/model_memory.py
-      - scripts/model_reference.py
-      - scripts/model_weights.py
-      - scripts/operator_float32.py
-      - scripts/operator_oracle.py
-      - scripts/session_reference.py
-      - scripts/tests/test_block_reference.py
-      - scripts/tests/test_session_reference.py
-      - .github/workflows/model.yml
-  pull_request:
-    paths:
-      - Cargo.toml
-      - Cargo.lock
-      - crates/tacosgpu-cli/**
-      - crates/tacosgpu-bench/**
-      - crates/tacosgpu-core/src/attention/**
-      - crates/tacosgpu-core/src/block/**
-      - crates/tacosgpu-core/src/conversation/**
-      - crates/tacosgpu-core/src/elementary/**
-      - crates/tacosgpu-core/src/gguf/**
-      - crates/tacosgpu-core/src/memory/**
-      - crates/tacosgpu-core/src/model/**
-      - crates/tacosgpu-core/src/operators/**
-      - crates/tacosgpu-core/src/positions/**
-      - crates/tacosgpu-core/src/q1*.rs
-      - crates/tacosgpu-core/src/session/**
-      - crates/tacosgpu-core/src/text/**
-      - crates/tacosgpu-core/src/tokenizer/**
-      - crates/tacosgpu-core/tests/model*.rs
-      - crates/tacosgpu-core/tests/support/**
-      - fixtures/bonsai-1.7b/**
-      - scripts/block_reference.py
-      - scripts/fetch_pinned_model.sh
-      - scripts/fetch_reference_reader.sh
-      - scripts/model_census.py
-      - scripts/model_configuration.py
-      - scripts/model_memory.py
-      - scripts/model_reference.py
-      - scripts/model_weights.py
-      - scripts/operator_float32.py
-      - scripts/operator_oracle.py
-      - scripts/session_reference.py
-      - scripts/tests/test_block_reference.py
-      - scripts/tests/test_session_reference.py
-      - .github/workflows/model.yml
   workflow_dispatch:
 permissions:
   contents: read

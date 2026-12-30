@@ -163,9 +163,9 @@ kept before a change of `prompts.json` is refused. The scripts use four threads 
 number of threads changes the speed, not the result.
 
 The [Reference runtime](../.github/workflows/reference.yml) workflow runs these steps on Linux x86-64 and
-native ARM64. It starts only when the reference programs, the prompts, the
-recorded files, the tokenizer of the engine or these scripts change, because
-it compiles llama.cpp and downloads the model each time. The same workflow
+native ARM64. It starts [by hand](DEVELOPMENT.md#what-the-hosted-checks-run): it compiles
+llama.cpp, downloads the model and computes with it each time, which a hosted
+runner does slowly. The same workflow
 writes the [records of the tokenizer](TOKENIZER.md#where-the-expected-values-come-from) again, with the same build:
 `reference_pieces` is the second program of this repository that is built
 with llama.cpp. `reference_chat` is the third: it writes the

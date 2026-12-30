@@ -26,7 +26,7 @@ external Rust dependencies. The core and benchmark are unchanged.
 - `719cb6d` runs the CLI suite serially after X10 and S12 in
   [model CI](../../../.github/workflows/model.yml). The job timeout is
   25 minutes to accommodate the extra full-model runs. The
-  [path check](../../../scripts/tests/test_workflow_paths.py) now follows
+  [path check](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py) now follows
   Cargo's selected package. The [command check](../../../scripts/tests/test_model_text_commands.py)
   rejects filtered, skipped and parallel examples for both suites.
 

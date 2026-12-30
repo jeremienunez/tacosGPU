@@ -256,10 +256,9 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
 - The record of S08 comes from the repository of another project. The workflow of the
   real model fetches two of its files at a pinned revision: if that repository goes,
   the step that rebuilds the record fails, and the committed record stays.
-- The workflow of the real model starts when a path of its two lists changes. The two
-  modules that the scripts of the records of B07 and S08 import for their words and
-  their fields are listed. As the [block page](BLOCK.md#what-this-page-does-not-say) says, the other modules that its
-  scripts import in chain are not.
+- The workflow of the real model starts [by hand](DEVELOPMENT.md#what-the-hosted-checks-run). A
+  change of a script of the records of B07 and S08, or of a module that one imports, is
+  held on the real file only once someone starts it or runs its steps on a machine.
 - The Python check holds the normalization and the gated activation within their stated
   distance, not to the word, as for a block. The refusals of a token are held by Rust
   tests alone: the script computes what is accepted, and refuses a count for a context

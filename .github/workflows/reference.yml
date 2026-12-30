@@ -1,55 +1,10 @@
 name: Reference runtime
-# llama.cpp is built and the 248 MB model fetched only when the reference
-# programs, the prompts, the recorded outputs, the records of the tokenizer and of the
-# conversations, the tokenizer of the engine or these scripts change.
-# Keep both lists of paths identical: scripts/tests/test_workflow_paths.py holds them
-# against each other and against what the steps below run.
+# Started by hand. It builds llama.cpp, fetches the 248 MB model and computes with it,
+# which a hosted runner does slowly: no workflow that starts by itself runs a model, and
+# scripts/tests/test_workflow_models.py holds it. Start it, or run the same commands on a
+# machine of ours, when the reference programs, the prompts, a recorded file or the
+# tokenizer of the engine changes.
 on:
-  push:
-    branches: [main]
-    paths:
-      - reference/**
-      - crates/tacosgpu-core/src/tokenizer/**
-      - crates/tacosgpu-core/tests/pieces_campaign.rs
-      - crates/tacosgpu-core/tests/support/piece_record.rs
-      - fixtures/bonsai-1.7b/conversation_tokens.tsv
-      - fixtures/bonsai-1.7b/conversations.json
-      - fixtures/bonsai-1.7b/prompts.json
-      - fixtures/bonsai-1.7b/reference_outputs.tsv
-      - fixtures/bonsai-1.7b/token_ids.tsv
-      - fixtures/bonsai-1.7b/token_texts.json
-      - fixtures/text/**
-      - fixtures/tokenizer/**
-      - scripts/fetch_pinned_model.sh
-      - scripts/fetch_reference_runtime.sh
-      - scripts/reference_*.py
-      - scripts/tests/stand_in_chat.py
-      - scripts/tests/test_reference_chat.py
-      - scripts/tokenizer_table.py
-      - scripts/vocabulary_file.py
-      - .github/workflows/reference.yml
-  pull_request:
-    paths:
-      - reference/**
-      - crates/tacosgpu-core/src/tokenizer/**
-      - crates/tacosgpu-core/tests/pieces_campaign.rs
-      - crates/tacosgpu-core/tests/support/piece_record.rs
-      - fixtures/bonsai-1.7b/conversation_tokens.tsv
-      - fixtures/bonsai-1.7b/conversations.json
-      - fixtures/bonsai-1.7b/prompts.json
-      - fixtures/bonsai-1.7b/reference_outputs.tsv
-      - fixtures/bonsai-1.7b/token_ids.tsv
-      - fixtures/bonsai-1.7b/token_texts.json
-      - fixtures/text/**
-      - fixtures/tokenizer/**
-      - scripts/fetch_pinned_model.sh
-      - scripts/fetch_reference_runtime.sh
-      - scripts/reference_*.py
-      - scripts/tests/stand_in_chat.py
-      - scripts/tests/test_reference_chat.py
-      - scripts/tokenizer_table.py
-      - scripts/vocabulary_file.py
-      - .github/workflows/reference.yml
   workflow_dispatch:
 permissions:
   contents: read

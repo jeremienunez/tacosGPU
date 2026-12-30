@@ -345,16 +345,11 @@ chained in one call: the [page of the cache](SESSION.md#on-the-real-file) says w
 - The distances of B07 are those of two engines that add in other orders. They say
   nothing of the distance to the reference runtime, which rounds to 8 bits: that
   comparison is TG-006.
-- The workflow of the real model starts when a path of its two lists changes: the
-  scripts that its steps run, the test of the reference script and the script of the
-  weights are among them, and [a test](../scripts/tests/test_workflow_paths.py) holds the lists. So are, since the
-  review of pull request 27, the two modules that the scripts of the two records of
-  BitGPU import themselves, `operator_float32.py` and `operator_oracle.py`. The other
-  modules that those scripts import in chain, 16 files of the earlier slices, are not
-  listed, nor are two support files that the Rust tests on the real file take in, in
-  chain: the test requires them of the workflow of the reference runtime, not of this
-  one. A change limited to one of them runs its own checks in the core workflow, on
-  every push, and not the steps on the real file.
+- The workflow of the real model starts [by hand](DEVELOPMENT.md#what-the-hosted-checks-run)
+  since 2026-12-30, as every workflow that runs a model. A change of a script, of a
+  record or of the engine is held on the real file only once someone starts it or runs
+  its steps on a machine. Before, it started when a path of its two lists changed, and
+  [a test](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py) held those lists.
 - The record of B07 comes from the repository of another project. The workflow of the
   real model fetches three of its files at a pinned revision: if that repository goes,
   the step that rebuilds the record fails, and the committed record stays.

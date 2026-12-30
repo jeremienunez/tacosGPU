@@ -367,7 +367,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   though it said so; `reverse` and `pairs` passed for each other on the sums made by
   hand. Corrected on `correction/tg-005-block/pr-24`, tests first: the page and B07 say
   what is tested, and B03 holds the shared table; both paths are listed, and
-  [a test](scripts/tests/test_workflow_paths.py) holds the lists; the record holds the second token alone, 38 lines,
+  [a test](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py) holds the lists; the record holds the second token alone, 38 lines,
   which the engine builds too in B03; 29 sums, where no way passes for another.
   Proposed as [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25), green in runs
   [51975294800](https://github.com/jeremienunez/tacosGPU/actions/runs/51975294800) and [51975381401](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381401), on the real file [51975381420](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381420). The whole of the validation was
@@ -430,7 +430,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   `correction/tg-005-session/pr-27`, tests first: the control of the review in
   `cache_len`, held by S03 for each of the 32,768 contexts of the pinned model; the
   control of the review in `advance`, with one step more in S05; both paths listed,
-  held by [a test](scripts/tests/test_workflow_paths.py). 14 deliberate faults on the new lines, each caught, the
+  held by [a test](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py). 14 deliberate faults on the new lines, each caught, the
   seven of the row as WASM32 alone. Proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28), green on `ca2bf60`
   in runs [52026948801](https://github.com/jeremienunez/tacosGPU/actions/runs/52026948801) and [52026973571](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973571), on the real file [52026973564](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973564). Evidence:
   [validation record](icm/runs/s2-session/03-validation.md#review-of-pull-request-27-447316b-to-ca2bf60). Left to the owner: three other lengths, in slices
