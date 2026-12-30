@@ -6,6 +6,7 @@ import {plan,admit,profiles,defaultContext} from "./admission.mjs";
 import {score,results} from "./score.mjs";
 import {bridge} from "./adapter.mjs";
 import {evaluate,confirm} from "./runner.mjs";
+import {drive} from "./bench/page.mjs";
 import {decoder} from "./decode.mjs";
 
 const wasm=read(process.env.PTQ_WASM);
@@ -147,4 +148,27 @@ test("bdd_e26_lab_context: the context ceiling of the lab loader is a setting",a
   const long={input:Array(defaultContext).fill(1),limit:2};
   await assert.rejects(evaluate(engine,long),/workload/);
   await evaluate(engine,{...long,context:defaultContext*2});
+});
+
+test("the bench page runs one pass per order and reports the time of each token",async()=>{
+  const orders=[{do:"prepare",job:{output:3}},{do:"pass",pass:0},{do:"pass",pass:1},{do:"close"}];
+  const sent=[];
+  let clock=0, closed=false;
+  const adapter={
+    prepare:async job=>({version:"stand-in",context:job.output}),
+    generate:async(job,onToken)=>{
+      if(sent.length===2) throw Error("engine broke");
+      for(let i=0;i<job.output;i++){clock+=2;onToken();}
+      return {inputTokens:1,answer:"abc"};
+    },
+    close:async()=>{closed=true;}
+  };
+  await drive(adapter,{next:async()=>orders.shift(),send:async body=>sent.push(body)},()=>clock);
+  assert.deepEqual(sent.map(s=>s.event),["ready","result","failed","closed"]);
+  assert.deepEqual(sent[1].token_ms,[2,4,6]);
+  assert.equal(sent[1].output_tokens,3);
+  assert.equal(sent[1].answer_length,3);
+  assert.match(sent[1].answer_sha256,/^ba7816bf/);
+  assert.equal(sent[2].reason,"engine broke");
+  assert.ok(closed);
 });

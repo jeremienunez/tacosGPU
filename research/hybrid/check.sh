@@ -11,3 +11,5 @@ rustc --target wasm32-unknown-unknown --edition 2021 -O --crate-type cdylib \
   -C panic=abort -C strip=symbols ptq.rs -o "$tmp/ptq.wasm"
 for script in ./*.mjs; do node --check "$script"; done
 PTQ_WASM="$tmp/ptq.wasm" node --test tests.mjs
+node --check bench/page.mjs
+python3 bench/tests.py
