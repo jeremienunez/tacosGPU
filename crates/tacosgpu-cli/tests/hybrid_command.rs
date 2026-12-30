@@ -550,6 +550,16 @@ fn settings_fit_the_file() {
         (many.code, many.reason()),
         (REFUSED, format!("expected --threads 1..={threads}").as_str())
     );
+    // What the machine bounds is judged before the budget of the file, as for the 1.7B
+    // file: an invalid command stays an invalid command when its budget is too small.
+    let short = run(&with(
+        &FEW,
+        &["--threads", lasting((threads + 1).to_string()), "--memory-budget-bytes", "1"],
+    ));
+    assert_eq!(
+        (short.code, short.reason()),
+        (REFUSED, format!("expected --threads 1..={threads}").as_str())
+    );
     // The settings of a hybrid file are refused on any other file, by their name.
     let dense = kept("absent", b"");
     fs::remove_file(&dense).unwrap();
