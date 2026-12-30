@@ -32,7 +32,7 @@ satisfying its final acceptance criteria.
 | TG-006 / A01 · Physical ARM | [OnePlus rehearsal](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) | Run on physical 4 GB ARM64 at context 512, up to 128 tokens or EOS. |
 | TG-007–009 · Native | [Exports](docs/BENCHMARK.md), [ARM dispatch](docs/NATIVE.md) and [arena](docs/MEMORY.md#native-buffer-budget) | Compare matched CPU baselines and complete the separate endurance run. |
 | TG-010–012 · Web | [Browser paths](docs/WEB.md), [three GPU families](docs/DEVICES.md) and [RTX fix](research/prefill/RTX.fr.md) | Verify Android offline recovery, held-out quality and sustained performance before release. |
-| TG-012 / TG-013 · Mobile research | [Desktop controls](research/scaling/README.md) with external inference | [4B, 9B, 27B, conversations, reasoning and MoE](#mobile-scaling-experiments). Mobile trials are pending. |
+| TG-012 / TG-013 · Mobile research | [Desktop controls](research/scaling/README.md) with external inference | [4B, 9B, 27B, conversations, reasoning and MoE](#mobile-scaling-experiments). [First OnePlus sessions](research/hybrid/ONEPLUS.md) used external inference; the checks below stay open. |
 
 [Web MVP · S3–S6](#web-mvp) · [Mobile beta and production · S7+](#mobile-beta-and-production)
 · [Engineering history](CHANGELOG.md)
@@ -703,6 +703,13 @@ checks file identities, import behavior, short timings and task scores.
 Both WebGPU loaders returned identical IDs and stops on 56 requests
 per model. BitGPU executed the hybrid layers. No mobile
 throughput or TacosGPU hybrid support follows from this result.
+
+**Recorded on the phone.** The [OnePlus record](research/hybrid/ONEPLUS.md)
+has one complete session per model in Chrome/WebGPU: 39.10 tok/s for
+4B and 17.66 tok/s for 9B, with the desktop IDs on every call. BitGPU
+executed the hybrid layers and the input IDs were prepared on the host.
+Phone tokenization, chat templates, a native backend and llama.cpp on
+the same phone remain open, so the first item below stays unchecked.
 
 - [ ] **OnePlus 15 · 4B then 9B.** Verify the [pinned GGUF files](research/scaling/models.sha256),
   tokenizer and chat template on the phone for [Ternary Bonsai 2 4B](https://huggingface.co/prism-ml/Ternary-Bonsai-2-4B-gguf)

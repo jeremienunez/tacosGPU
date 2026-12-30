@@ -24,8 +24,13 @@ This checks the importer's effect on BitGPU outputs. It does not
 establish independent hybrid execution in the Rust core.
 
 The standalone page also passed offline loading, budget refusal, output
-and cancellation checks at a narrow desktop viewport. Physical OnePlus
-measurements are pending. See the [mobile backlog](../../TODO.md#mobile-scaling-experiments)
+and cancellation checks at a narrow desktop viewport.
+
+On a physical OnePlus 15, the same combined path returned the desktop
+IDs on every call: 39.10 tok/s for 4B and 17.66 tok/s for 9B, medians
+of five timed calls on 30 December 2026. Read the [phone record](ONEPLUS.md)
+before quoting them: an earlier day at 4% battery decoded about 20%
+slower. See the [mobile backlog](../../TODO.md#mobile-scaling-experiments)
 and [scope](../../icm/runs/s7-hybrid-mobile/01-scope.md).
 
 ## Files
@@ -46,6 +51,9 @@ and [scope](../../icm/runs/s7-hybrid-mobile/01-scope.md).
   and a complete on-device tokenizer are outside this first lab.
 - [Native tests](tests.rs), [Node tests](tests.mjs), [test command](check.sh)
   and [external comparison](verify.mjs).
+- [Phone record](ONEPLUS.md), its [prompt-free rows](oneplus.csv) and
+  the [median replay](replay.py). The phone harness and raw sensor
+  logs stay outside Git.
 
 ## Run the model-free checks
 

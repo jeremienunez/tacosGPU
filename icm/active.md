@@ -2,8 +2,9 @@
 
 run_id: s7-hybrid-mobile
 
-- TG-013 · [Streaming hybrid import](runs/s7-hybrid-mobile/01-scope.md)
-  on `feature/tg-013-hybrid-mobile` from `67e9164`.
+- TG-013 · [Streaming hybrid import](runs/s7-hybrid-mobile/04-delivery.md)
+  on `feature/tg-013-hybrid-mobile` from `67e9164`, rebased on `826ec83`.
+  [OnePlus sessions](../research/hybrid/ONEPLUS.md) recorded. Local only.
 
 - TG-010 · [Banners of the README](runs/s4-readme-banners/03-validation.md)
   on `feature/tg-010-page-finish` from `f8136d5`, for
@@ -234,4 +235,4 @@ run_id: s7-hybrid-mobile
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: verify the short OnePlus 4B and 9B measurements separately from desktop results.
+Next action: open the hybrid core run on its own branch and compute the 2B model on CPU before any GPU work.

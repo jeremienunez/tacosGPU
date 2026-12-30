@@ -8,6 +8,21 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-013 · Hybrid lab measured on the OnePlus
+
+- The [phone record](research/hybrid/ONEPLUS.md) has one complete session
+  per model in Chrome/WebGPU: 39.10 tok/s for 4B and 17.66 tok/s for 9B,
+  desktop IDs on every call. BitGPU computes the tokens; the TacosGPU
+  importer loads the file. [Replay](research/hybrid/replay.py) recomputes
+  the medians from [prompt-free rows](research/hybrid/oneplus.csv).
+- A session at 4% battery the day before decoded about 20% slower. Do not
+  quote it as the phone's rate. From 30 December the harness closes
+  background apps, waits for the phone to cool and no longer stops on a
+  temperature. [Checks and limits](icm/runs/s7-hybrid-mobile/03-validation.md).
+- Nothing is pushed and H01 stays open.
+  [Next](icm/runs/s7-hybrid-mobile/04-delivery.md), compute the hybrid
+  models in the Rust engine, CPU reference first.
+
 ## 2026-12-30 — TG-010 · Chat in Chrome, banners on GitHub
 
 - The owner asked for the page and the README to be pushed together, in
