@@ -29,10 +29,13 @@ ROOT = SCRIPTS.parent
 FIXTURES, PAGE = ROOT / "fixtures" / "hybrid", ROOT / "docs" / "HYBRID.md"
 FEATURE, HERE = SCRIPTS / "tests" / "hybrid.feature", Path(__file__)
 SOURCES = [SCRIPTS / f"hybrid_{name}.py" for name in
-           ("cases", "compare", "math", "model", "ptq", "records", "reference", "small", "steps")]
+           ("cases", "compare", "configuration", "directory", "math", "model", "ptq", "records",
+            "reference", "small", "steps")]
 # The files that compare values: they may name a bound, never write one.
 JUDGES = (HERE, SCRIPTS / "hybrid_compare.py", SCRIPTS / "hybrid_records.py")
 # What a writing of the reference would need to call the engine.
+# A record of configuration that comes from a pinned file, the smallest one.
+PINNED = "configuration_2b.tsv"
 ENGINE = ("subprocess", "ctypes", "cargo", "tacosgpu_core", "crates/", ".wasm")
 # One rule made wrong in a copy: its name, the module, the text replaced and its replacement.
 FAULTS = (
@@ -152,11 +155,20 @@ def bdd_f04_reproducible():
         must(done.returncode == 0, f"f04: the records are not written: {done.stderr}")
         written = sorted(path.name for path in Path(fresh).iterdir())
         must(written == sorted(records.files()[0]) and records.GROUPS in written, f"f04: {written}")
-        must(len(written) == len(hybrid_small.settings()) * len(records.RULES) + 2, f"f04: {written}")
+        must(len(written) == len(hybrid_small.settings()) * (len(records.RULES) + 1) + 2, f"f04: {written}")
         for name in written:
             same = (Path(fresh) / name).read_bytes() == (FIXTURES / name).read_bytes()
             must(same, f"f04: {name} is not the committed file, byte for byte")
         must(records.differing(Path(fresh), records.files()[0]) == "", "f04: fresh records are refused")
+        # The record of a pinned file is not written again: it is held against its own keys and tensors.
+        pinned = Path(fresh) / PINNED
+        lines = (FIXTURES / PINNED).read_text(encoding="utf-8").splitlines()
+        place = next(at for at, line in enumerate(lines) if line.startswith("kinds\t"))
+        for kept, refused in ((lines, False), (lines[:place] + [lines[place][:-1]] + lines[place + 1:], True)):
+            pinned.write_text("\n".join(kept) + "\n", encoding="utf-8")
+            done = run(["--check", fresh], "3")
+            must((done.returncode != 0 and PINNED in done.stderr) == refused, f"f04: {PINNED}: {done.stderr!r}")
+        pinned.unlink()
         target = Path(fresh) / written[0]
         lines = target.read_text(encoding="utf-8").splitlines()
         place = next(at for at, line in enumerate(lines) if line.startswith("state\tblock."))

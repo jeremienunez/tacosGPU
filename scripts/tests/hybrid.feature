@@ -38,6 +38,7 @@ Fonctionnalité: La référence Python du graphe hybride et ses petits modèles
     Quand je régénère les petits modèles et leurs relevés dans un dossier neuf
     Alors chaque fichier est identique à l'octet
     Et un relevé modifié est refusé en nommant sa première ligne différente
+    Et le relevé d'un fichier figé dont un chiffre ne suit plus ses clés est refusé en le nommant
 
   # Panne : une tolérance recopiée ou élargie dans un test pour le faire passer.
   @implemented @bdd_f05_named_tolerances

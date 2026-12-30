@@ -10,7 +10,9 @@ of each block after the last token, then the first choices. A value is the 32-bi
 nearest to the 64-bit result. Before a record is written, the two writings of the
 reference must agree, no rounding may sit on a tie and no choice may be a near draw: the
 bounds are named in fixtures/hybrid/tolerances.tsv. fixtures/hybrid/README.md describes
-the lines, and docs/HYBRID.md the graph.
+the lines, and docs/HYBRID.md the graph. The records of configuration of the small
+models are written with them, and those of the pinned files, which
+hybrid_configuration.py writes from a file, are checked against their own first part.
 Shares no code with the engine. Needs Python 3.9 and nothing else.
 """
 import argparse
@@ -21,6 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import hybrid_cases
+import hybrid_configuration
 import hybrid_small
 from hybrid_compare import OBSERVED, Refused, compare, over
 from hybrid_model import Model
@@ -129,6 +132,7 @@ def files():
         for label in RULES:
             out[f"{name}_{label.partition('/')[0]}.tsv"] = lines(name, label)
             seen.append((held(name, label), passes(name, label)[2], f"model {name}, rule {label}"))
+    out.update(hybrid_configuration.small())
     out[GROUPS], out[OBSERVED] = hybrid_cases.groups(), list(NOTE)
     _, facts, where = min((row for row in seen if row[1]["tie"] is not None), key=lambda row: row[1]["tie"])
     out[OBSERVED].append(f"closest_tie\tsmallest {facts['tie']:.1e}\t{where}")
@@ -163,7 +167,7 @@ def main():
     except Refused as why:
         sys.exit(f"hybrid_records.py: {why}")
     if options.check:
-        why = differing(options.check, wanted)
+        why = differing(options.check, wanted) or hybrid_configuration.stale(options.check)
         if why:
             sys.exit(f"hybrid_records.py: {why}")
     for name, content in wanted.items() if options.write else ():

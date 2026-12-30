@@ -12,7 +12,7 @@ a	heads	4
 a	kv_heads	2
 a	head_length	32
 a	rotary	8
-a	sections	11,11,10,0
+a	sections	2,1,1,0
 a	frequency_base	4b189680
 a	epsilon	358637bd
 a	kernel	4
@@ -36,7 +36,7 @@ b	heads	2
 b	kv_heads	2
 b	head_length	64
 b	rotary	16
-b	sections	11,11,10,0
+b	sections	3,3,2,0
 b	frequency_base	4b189680
 b	epsilon	358637bd
 b	kernel	4
