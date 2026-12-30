@@ -31,7 +31,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et un tenseur absent, d'une autre forme, stocké autrement ou inconnu est nommé avec son bloc
     Et une table tournée sans rangée de signes de sa largeur est refusée, comme un signe qui n'est ni +1 ni -1
 
-  @planned @bdd_h05_convolution
+  @implemented @bdd_h05_convolution
   Scénario: La convolution causale, token par token
     Étant donné les entrées de la convolution du premier bloc du petit modèle
     Quand je les donne une par une, avec la mémoire des trois précédentes
@@ -39,7 +39,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et la mémoire contient les trois dernières entrées, dans l'ordre
     Et un premier token ne voit que des zéros derrière lui
 
-  @planned @bdd_h06_recurrence
+  @implemented @bdd_h06_recurrence
   Scénario: La mémoire d'une tête récurrente
     Étant donné les requêtes, clés, valeurs, oublis et poids d'écriture relevés pour chaque token
     Quand je mets à jour la mémoire de chaque tête, token par token
@@ -133,21 +133,21 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Alors chaque ligne est celle d'avant
     Et une clé de rotation ou une clé hybride dans un fichier dense est refusée, comme avant
 
-  @planned @bdd_h18_recurrence_long
+  @implemented @bdd_h18_recurrence_long
   Scénario: Tenir l'état récurrent sur le plus long contexte
     Étant donné une suite aussi longue que le plus grand contexte proposé
     Quand la mémoire d'une tête avance token par token
     Alors aux positions relevées par la référence, l'écart relatif reste sous la tolérance nommée
     Et toutes les valeurs restent finies jusqu'à la dernière position
 
-  @planned @bdd_h19_recurrence_rates
+  @implemented @bdd_h19_recurrence_rates
   Scénario: Calculer les taux aux extrêmes
     Étant donné des entrées de porte nulles, très négatives et très positives, encore finies
     Quand je calcule l'oubli et le poids d'écriture
     Alors les deux restent entre zéro et un, bornes comprises
     Et chaque valeur est celle du relevé à la tolérance nommée
 
-  @planned @bdd_h20_recurrence_silent_input
+  @implemented @bdd_h20_recurrence_silent_input
   Scénario: Avancer avec une clé ou une requête nulle
     Étant donné une mémoire déjà remplie
     Quand arrive un token dont la clé est nulle, puis un token dont la requête est nulle
@@ -163,7 +163,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et la sortie remet les têtes dans l'ordre attendu par la projection suivante
     Et un regroupement que le moteur ne connaît pas est refusé
 
-  @planned @bdd_h22_state_width
+  @implemented @bdd_h22_state_width
   Scénario: Garder les petites écritures dans l'état
     Étant donné une mémoire et une écriture trop petite pour changer la même valeur en binary16
     Quand l'écriture est ajoutée
@@ -177,7 +177,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et à la dernière position du plus grand contexte proposé, ses clés, son angle et sa sortie sont ceux du relevé
     Et des scores d'attention très grands ou tous égaux donnent des poids finis de somme un, à la tolérance nommée
 
-  @planned @bdd_h24_gate_extremes
+  @implemented @bdd_h24_gate_extremes
   Scénario: Ouvrir et fermer une porte jusqu'aux extrêmes
     Étant donné des entrées finies allant du plus petit au plus grand nombre
     Quand elles traversent la porte de l'attention, celle de la récurrence et l'activation de la convolution

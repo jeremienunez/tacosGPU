@@ -16,7 +16,8 @@ import tokenize
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 # Each later node adds the directories it writes.
-WATCHED = ("research/hybrid/bench", "crates/tacosgpu-core/src/ptq1", "crates/tacosgpu-core/src/hybrid")
+WATCHED = ("research/hybrid/bench", "crates/tacosgpu-core/src/ptq1", "crates/tacosgpu-core/src/hybrid",
+           "crates/tacosgpu-core/src/mixer")
 EXEMPT = {}  # "path from the repository root": "why its numbers may stay"
 SMALL = range(9)
 LINE_COMMENT, SCRIPT, MARKUP = "//", "script", "markup"

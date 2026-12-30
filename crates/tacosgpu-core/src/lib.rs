@@ -34,6 +34,7 @@ mod gguf;
 mod hybrid;
 mod matrix;
 mod memory;
+mod mixer;
 mod model;
 mod operators;
 mod positions;
@@ -58,6 +59,9 @@ pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 pub use memory::{
     KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, SessionLayout, SessionRows,
     WorkingBytes,
+};
+pub use mixer::{
+    causal_conv_f32, gate_f32, recurrence_f32, recurrence_rates_f32, silu_f32, unit_f32, Floats,
 };
 pub use model::{BlockWeights, Gains, ModelConfiguration, ModelWeights};
 pub use operators::{

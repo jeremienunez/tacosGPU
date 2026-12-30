@@ -392,6 +392,45 @@ its last tensors cannot be addressed. The session of a pinned file at its traine
 context of 262,144 tokens is refused there too, and that of the 4B, 9B and 27B files
 on every machine is several GiB.
 
+## What the engine computes
+
+The core computes a block with operators that each do one thing, on rows that the
+caller owns. Nothing is allocated. Those of the dense models are in
+[OPERATORS.md](OPERATORS.md) and [ATTENTION.md](ATTENTION.md); the hybrid models add
+the ones below, in `crates/tacosgpu-core/src/mixer`.
+
+| Operator | What it does | How it is computed |
+|---|---|---|
+| `Floats` | a tensor of 32-bit floats left in place in the model file | read four bytes at a time, low byte first, when a value is used; every value is found finite once, when the view is made |
+| `Floats::gemv_f32` | the product of such a tensor, as a table, by a row | 32-bit products in a 64-bit sum rounded once, as for a ternary table |
+| `causal_conv_f32` | one token through the convolution of a recurrent block, and its memory | taps times values in 64 bits, one rounding, then `silu` in 32 bits; the memory drops its oldest row and takes the row that came in |
+| `unit_f32` | rows divided by `max(norm, ε)` | squares summed in 64 bits, each value divided in 64 bits and rounded once; a null row stays null |
+| `recurrence_rates_f32` | `beta` and `decay` of each value head, from its two gates | `beta` as `sigmoid` in 32 bits; `decay` in 64 bits, rounded once |
+| `recurrence_f32` | one token through the memory of one head: the five lines of [a recurrent block](#a-recurrent-block) from `M = decay × M` to `read` | sums in 64 bits; each cell and each read rounded once |
+| `silu_f32` | `x / (1 + e^-x)` | as `swiglu_f32` computes it for a second row of ones |
+| `gate_f32` | a row multiplied by `sigmoid` of its gates | 32 bits |
+
+The gate of a recurrent block, `rms(read) × silu(z)`, is `swiglu_f32` on `z` and the
+normalized read.
+
+**The memory stays in 32 bits.** A cell of `M` is a 32-bit float, and so are `beta`,
+`decay`, the taps and the rows that the memory is computed from. A write may be far
+smaller than what a 16-bit float can add to a cell: scenario h22 holds one of 2⁻²⁰
+beside a cell of one.
+
+**A refusal leaves the memory as it was.** `causal_conv_f32` and `recurrence_f32`
+compute every result once before they keep the first: a bad length, a bad value, or a
+result that leaves the range of a 32-bit float is refused with the memory and the rows
+untouched. `decay` and `beta` are shares, between zero and one, both included, and
+`recurrence_f32` refuses anything else; a rate `ssm_a` over zero would make the memory
+grow, and `recurrence_rates_f32` refuses it.
+
+**Where the 32 bits show.** Against the 64-bit reference, the operators stay within the
+bound `states` on the records of parts and on the
+[cases of the recurrence](../fixtures/hybrid/README.md#the-cases-of-the-recurrence): the
+rates at their extremes, and one head followed over 4,096 tokens, the longest context
+of the campaign of the bench.
+
 ## Checked against the real program
 
 Two writings by the same reader could share a wrong reading of the sources. On
