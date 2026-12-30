@@ -54,7 +54,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Alors ses clés, ses valeurs et sa sortie sont celles du relevé
     Et seule la première part de chaque tête tourne avec la position
 
-  @planned @bdd_h08_small_model
+  @implemented @bdd_h08_small_model
   Scénario: Deux petits modèles hybrides, état par état
     Étant donné un petit modèle à têtes de valeurs regroupées et table de sortie séparée, et un autre à têtes égales et table partagée, dont les fichiers ont l'empreinte du relevé
     Quand les tokens d'un texte traversent tous les blocs
@@ -63,21 +63,21 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et les scores de sortie aussi, avec le même premier choix
     Et le produit par sommes précalculées donne les mêmes choix, à la même tolérance
 
-  @planned @bdd_h09_states_apart
+  @implemented @bdd_h09_states_apart
   Scénario: Aucun état n'est mélangé
     Étant donné deux textes menés en alternance avec les mêmes poids, chacun avec sa rangée d'états
     Quand leurs tokens se succèdent
     Alors chaque texte a, mot pour mot, les états et les scores qu'il a seul
     Et une rangée d'états qui a servi donne, une fois remise à zéro, les mêmes mots qu'une rangée neuve
 
-  @planned @bdd_h10_session_refused
+  @implemented @bdd_h10_session_refused
   Scénario: Une session hybride refuse ce qu'elle ne peut pas faire
     Étant donné une session du petit modèle
     Quand je donne une longueur fautive, un token hors du vocabulaire ou un token de trop
     Alors l'appel est refusé, avec le contexte pour une session pleine, et les états sont intacts
     Et après un résultat qui sort des 32 bits, la session refuse tout token jusqu'à sa remise à zéro
 
-  @planned @bdd_h11_greedy
+  @implemented @bdd_h11_greedy
   Scénario: Choisir et réinjecter un token
     Étant donné un texte et le petit modèle
     Quand je demande des tokens un par un

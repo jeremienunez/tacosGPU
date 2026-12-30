@@ -1,9 +1,9 @@
 //! A block of attention, stage by stage.
-use super::{gate_f32, AttentionRows, AttentionWeights, Mixer};
+use super::{gate_f32, AttentionRows, AttentionWeights, Mixer, TableProduct};
 use crate::operators::{rms_norm_f32, rope_f32};
 use crate::Error;
 
-impl Mixer<'_, '_> {
+impl<'a, P: TableProduct<'a>> Mixer<'_, 'a, P> {
     /// Stage 1: normalize the state of the token, and give it the form in
     /// which the first tables of the block receive it. Leaves `normed` and
     /// the start of `turned`.
@@ -25,8 +25,8 @@ impl Mixer<'_, '_> {
     /// A key or a value of another length is refused before anything is
     /// written (`InvalidLength`).
     pub fn attention_project(
-        &self,
-        weights: &AttentionWeights<'_>,
+        &mut self,
+        weights: &AttentionWeights<'a>,
         key: &mut [f32],
         value: &mut [f32],
         rows: &mut AttentionRows<'_>,
@@ -37,9 +37,9 @@ impl Mixer<'_, '_> {
             return Err(Error::InvalidLength);
         }
         let entered = &rows.turned[..self.width()];
-        weights.queries.gemv_f32(entered, rows.queries)?;
-        weights.keys.gemv_f32(entered, key)?;
-        weights.values.gemv_f32(entered, value)?;
+        self.product.product(weights.queries, entered, rows.queries)?;
+        self.product.product(weights.keys, entered, key)?;
+        self.product.product(weights.values, entered, value)?;
         let (head, mixed) = (self.configuration.attention().head(), rows.mixed.len());
         for (own, gates) in
             rows.queries.chunks_exact(2 * head).zip(rows.mixed.chunks_exact_mut(head))
@@ -120,13 +120,13 @@ impl Mixer<'_, '_> {
 
     /// Stage 6: from `turned`, what the block adds to the state of the token.
     pub fn attention_output(
-        &self,
-        weights: &AttentionWeights<'_>,
+        &mut self,
+        weights: &AttentionWeights<'a>,
         rows: &mut AttentionRows<'_>,
         update: &mut [f32],
     ) -> Result<(), Error> {
         rows.fits(self.configuration)?;
-        weights.output.gemv_f32(&rows.turned[..rows.mixed.len()], update)
+        self.product.product(weights.output, &rows.turned[..rows.mixed.len()], update)
     }
 
     /// The six stages for the token at place `position` of a text, counted
@@ -139,8 +139,8 @@ impl Mixer<'_, '_> {
     /// past the context (`RowOutOfRange`) are refused before anything is
     /// computed.
     pub fn attention_mix(
-        &self,
-        weights: &AttentionWeights<'_>,
+        &mut self,
+        weights: &AttentionWeights<'a>,
         state: &[f32],
         position: usize,
         cache: &mut [f32],

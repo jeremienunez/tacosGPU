@@ -1,7 +1,8 @@
 //! How long the memory of a session and the working row of a block are, in
 //! 32-bit values, for a context. docs/HYBRID.md gives the reason of each row.
 use super::configuration::HybridConfiguration;
-use crate::ModelRefusal;
+use crate::mixer::HybridBlock;
+use crate::{BlockKind, ModelRefusal, PTQ1_SUMS, PTQ1_WEIGHTS};
 
 /// The product of counts. A count of zero gives zero, whatever the others.
 fn product(counts: &[usize]) -> Option<usize> {
@@ -50,43 +51,32 @@ impl HybridConfiguration<'_> {
     }
 
     /// How many values the working row of a block holds, whatever its kind,
-    /// for a token that sees `context` tokens, itself among them.
+    /// for a session of `context` tokens.
     ///
-    /// Two rows of the width of the model, the widest row that a rotated
-    /// table reads, two rows of the feed-forward layer, the longest gains,
-    /// then the rows of the kind that needs most. A count that no row can
-    /// hold is refused (`SizeOverflow`).
+    /// One row of the width of the model for what the mixer of a block adds,
+    /// then the rows of that mixer or those of the feed-forward layer,
+    /// whichever are longer: the longest of the kinds that the model has. The
+    /// output scores borrow less. A count that no row can hold is refused
+    /// (`SizeOverflow`).
     pub fn working_len(&self, context: usize) -> Result<usize, ModelRefusal> {
         self.in_range(context)?;
-        let (shape, heads, memory) = (self.shape, self.attention, self.recurrent);
-        let (mixed, inner) = (heads.query_len(), memory.inner_len());
-        let turned = shape.embedding.max(shape.feed_forward).max(mixed).max(inner);
-        let gains = shape.embedding.max(heads.head()).max(memory.state());
-        let attention = sum(&[
-            Some(self.query_rows),
-            heads.key_len().checked_mul(2),
-            Some(self.positions.rotary()),
-            Some(context),
-            Some(mixed),
-        ]);
-        let recurrent = sum(&[
-            Some(memory.projected_len()),
-            inner.checked_mul(3),
-            memory.value_heads().checked_mul(2),
-            Some(memory.state()),
-        ]);
         // The rows of a kind that the model has no block of are not counted.
-        let of_a_kind = match (shape.attention_blocks() > 0, shape.recurrent_blocks() > 0) {
-            (true, true) => attention.zip(recurrent).map(|(a, b)| a.max(b)),
-            (true, false) => attention,
-            (false, _) => recurrent,
+        let of = |kind, blocks: usize| match blocks {
+            0 => Some(0),
+            _ => HybridBlock::working_len(self, kind, context),
         };
-        row(sum(&[
-            shape.embedding.checked_mul(2),
-            Some(turned),
-            shape.feed_forward.checked_mul(2),
-            Some(gains),
-            of_a_kind,
-        ]))
+        let recurrent = of(BlockKind::Recurrent, self.shape.recurrent_blocks());
+        let attention = of(BlockKind::Attention, self.shape.attention_blocks());
+        row(recurrent.zip(attention).map(|(one, other)| one.max(other)))
+    }
+
+    /// How many values the product through sums borrows for the widest table
+    /// of the model: `Ptq1Matrix::sums_len` of the widest row that a table
+    /// receives. A count that no row can hold is refused (`SizeOverflow`).
+    pub fn sums_len(&self) -> Result<usize, ModelRefusal> {
+        let (shape, heads, memory) = (self.shape, self.attention, self.recurrent);
+        let widest =
+            shape.embedding.max(shape.feed_forward).max(heads.query_len()).max(memory.inner_len());
+        row((widest / PTQ1_WEIGHTS).checked_mul(PTQ1_SUMS))
     }
 }

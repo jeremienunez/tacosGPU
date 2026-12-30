@@ -899,7 +899,7 @@ signs	mixed	width=6144	fnv:37f2e6ce10480325
 signs	inner	width=6144	fnv:37f2e6ce10480325
 signs	feed_forward	width=17408	fnv:d11b6bd46f8d7325
 output	output.weight
-lengths	context=1	session=39256064	working=96480
-lengths	context=4096	session=173441024	working=96480
-lengths	context=262144	session=8629157888	working=350272
+lengths	context=1	session=39256064	working=50176
+lengths	context=4096	session=173441024	working=50176
+lengths	context=262144	session=8629157888	working=302144
 census	tensors=851

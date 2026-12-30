@@ -1,5 +1,5 @@
 //! What the two kinds of block share: the figures of the model and its rule.
-use super::{Activation, Floats};
+use super::{Activation, Direct, Floats};
 use crate::operators::rms_norm_f32;
 use crate::{Error, HybridConfiguration};
 
@@ -11,15 +11,30 @@ use crate::{Error, HybridConfiguration};
 /// attention. A stage reads the rows that the stage before it left, so a test
 /// can run one alone from recorded rows; `recurrent_mix` and `attention_mix`
 /// run them all. docs/HYBRID.md lists what each stage reads and leaves.
+///
+/// `P` multiplies the ternary tables by their rows: [Direct] unless the caller
+/// brings a product of its own with [Mixer::with].
 #[derive(Debug, Clone, Copy)]
-pub struct Mixer<'c, 'a> {
+pub struct Mixer<'c, 'a, P = Direct> {
     pub(super) configuration: &'c HybridConfiguration<'a>,
     activation: Activation,
+    pub(super) product: P,
 }
 
 impl<'c, 'a> Mixer<'c, 'a> {
     pub const fn new(configuration: &'c HybridConfiguration<'a>, activation: Activation) -> Self {
-        Self { configuration, activation }
+        Self { configuration, activation, product: Direct }
+    }
+}
+
+impl<'c, 'a, P> Mixer<'c, 'a, P> {
+    /// The same model and rule, with `product` for its ternary tables.
+    pub fn with(
+        configuration: &'c HybridConfiguration<'a>,
+        activation: Activation,
+        product: P,
+    ) -> Self {
+        Self { configuration, activation, product }
     }
 
     /// The rule under which the rotated tables receive their rows.

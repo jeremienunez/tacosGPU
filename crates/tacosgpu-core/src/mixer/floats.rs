@@ -29,6 +29,11 @@ impl<'a> Floats<'a> {
         Ok(floats)
     }
 
+    /// The same view over bytes whose values were all found finite once already.
+    pub(crate) fn over_found_finite(bytes: &'a [u8]) -> Option<Self> {
+        (bytes.len() % WIDTH == 0).then_some(Self { bytes })
+    }
+
     /// How many values.
     pub const fn len(&self) -> usize {
         self.bytes.len() / WIDTH

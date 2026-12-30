@@ -83,11 +83,10 @@ def lengths(f, context):
     """How many 32-bit values a session keeps for a context, and how many a block works in."""
     held = {"R": (f["kernel"] - 1) * f["projected"] + f["value_heads"] * f["state"] * f["state"],
             "A": 2 * f["keys"] * context}
-    turned = max(f["embedding"], f["feed_forward"], f["mixed"], f["inner"])
-    gains = max(f["embedding"], f["head"], f["state"])
-    rows = {"A": f["queries"] + 2 * f["keys"] + f["rotary"] + context + f["mixed"],
-            "R": f["projected"] + f["inner"] + 2 * f["value_heads"] + f["state"] + 2 * f["inner"]}
-    working = 2 * f["embedding"] + turned + 2 * f["feed_forward"] + gains + max(rows[kind] for kind in set(f["kinds"]))
+    wide, after = f["embedding"], 2 * f["embedding"] + 2 * f["feed_forward"]
+    rows = {"A": wide + max(wide, f["mixed"]) + f["queries"] + f["mixed"] + f["rotary"] + context + max(wide, f["head"]),
+            "R": wide + max(wide, f["inner"]) + f["projected"] + 2 * f["inner"] + 2 * f["value_heads"] + max(wide, f["state"])}
+    working = wide + max(max(rows[kind], after) for kind in set(f["kinds"]))
     return sum(held[kind] for kind in f["kinds"]), working
 
 

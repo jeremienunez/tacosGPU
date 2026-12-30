@@ -475,7 +475,7 @@ signs	mixed	width=4096	fnv:d7e8267c653b6325
 signs	inner	width=4096	fnv:d7e8267c653b6325
 signs	feed_forward	width=12288	fnv:8d6e1073426de325
 output	output.weight
-lengths	context=1	session=13189120	working=69824
-lengths	context=4096	session=80281600	working=69824
-lengths	context=262144	session=4308140032	working=325696
+lengths	context=1	session=13189120	working=36864
+lengths	context=4096	session=80281600	working=36864
+lengths	context=262144	session=4308140032	working=290880
 census	tensors=427

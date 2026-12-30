@@ -475,7 +475,7 @@ signs	mixed	width=4096	fnv:d7e8267c653b6325
 signs	inner	width=4096	fnv:d7e8267c653b6325
 signs	feed_forward	width=9216	fnv:e13c48e0df5af325
 output	token_embd.weight
-lengths	context=1	session=13189120	working=56000
-lengths	context=4096	session=80281600	working=56000
-lengths	context=262144	session=4308140032	working=311872
+lengths	context=1	session=13189120	working=28224
+lengths	context=4096	session=80281600	working=28224
+lengths	context=262144	session=4308140032	working=286272
 census	tensors=426

@@ -54,6 +54,13 @@ impl<'a> Ptq1Matrix<'a> {
         Ok(Self { bytes, rows, cols, stride: len / rows })
     }
 
+    /// The same view over a payload whose scales were all read once already: the
+    /// weights of a file are checked when they are bound, not at every token.
+    pub(crate) fn over_walked_scales(rows: usize, cols: usize, bytes: &'a [u8]) -> Option<Self> {
+        let len = Self::byte_len(rows, cols).ok().filter(|&len| len == bytes.len())?;
+        Some(Self { bytes, rows, cols, stride: len / rows })
+    }
+
     /// Borrow the exact PTQ1_0 payload for a device projection.
     pub const fn packed_bytes(&self) -> &'a [u8] {
         self.bytes

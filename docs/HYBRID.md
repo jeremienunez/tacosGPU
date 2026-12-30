@@ -351,29 +351,31 @@ with `projected = 2 × state_size × group_count + inner_size` and
 computes in, whatever its kind:
 
 ```
-2 × width + turned + 2 × feed_forward + gains + the larger of
-    attention:  queries + 2 × keys + dimension_count + c + mixed
-    recurrent:  projected + 3 × inner_size + 2 × time_step_rank + state_size
+width + the longest of
+    feed-forward:  2 × width + 2 × feed_forward
+    attention:     width + max(width, mixed) + queries + mixed + dimension_count + c + max(width, key_length)
+    recurrent:     width + max(width, inner_size) + projected + 2 × inner_size + 2 × time_step_rank + max(width, state_size)
 ```
 
 | Rows | What they are for |
 |---|---|
-| `2 × width` | the state after its normalization, and what the block adds to the state |
-| `turned` | a row turned for a rotated table: the widest of the four widths |
-| `2 × feed_forward` | the gate of the feed-forward layer and the row that it widens |
-| `gains` | the gains of a normalization, copied from the file: the longest of the width, a head and `state_size` |
-| attention | the queries with their gates (`queries = 2 × mixed`), the keys and the values of the token, the table of its position, one share per visible token, what the heads mix |
-| recurrent | the projection, then three rows of `inner_size`: the gate of the output, what the heads give, and that row in the order that `ssm_out` reads; two gates per value head, and one head for what the memory gives back |
+| `width` | what the mixer of the block adds to the state |
+| feed-forward | the state after its normalization and the gains of that normalization, then the gate of the layer and the row that it widens |
+| attention | the state after its normalization, that row turned for a rotated table, the queries with their gates (`queries = 2 × mixed`), what the heads mix, the table of the position, one share per visible token, the gains of a normalization |
+| recurrent | the state after its normalization, that row turned, the projection, two rows of `inner_size` (the gate of the output and what the heads give), two gates per value head, the gains of a normalization |
 
-The part of a block before its feed-forward layer is written in Rust:
-[the two mixers](#a-block-stage-by-stage) cut their own rows, and take no more than
-this formula counts for them. A recurrent block uses two of its three rows of
-`inner_size` and reads what the memory gives back straight into the second, so one row
-of `inner_size` and one of `state_size` are left for the block as a whole to give
-another use or to drop. A context
-of no token or over the trained one is refused (`ContextOutOfRange`), and a count that
-no row of the machine can hold is refused too (`SizeOverflow`): no shorter length is
-given in its place.
+Only the kinds that the model has a block of are counted. The mixer of a block and its
+feed-forward layer work one after the other in the same values, so the row is as long
+as the longer of the two asks, after the row that carries what the mixer adds:
+[the two mixers](#a-block-stage-by-stage) and the layer cut their own rows from it, and
+`HybridBlock::working_len` gives the count for one kind. The output scores borrow the
+first two rows of the width. A context of no token or over the trained one is refused
+(`ContextOutOfRange`), and a count that no row of the machine can hold is refused too
+(`SizeOverflow`): no shorter length is given in its place.
+
+`sums_len()` is the row that the [product through sums](#what-the-engine-reads) borrows for the widest
+table of the model: `PTQ1_SUMS` values for each block of 128 weights of the widest row
+that a table receives.
 
 [hybrid_configuration.py](../scripts/hybrid_configuration.py) computes the same figures
 from the keys and the tensors alone, with no code of the engine, and writes them in
@@ -383,12 +385,12 @@ rebuild each directory from its record, without weights, and compare line by lin
 
 | Model | Blocks: recurrent, attention | Width, feed-forward | `version` | Group | Context | Session, values | Working row, values |
 |---|---|---|---|---|---|---|---|
-| a | 3, 1 | 256, 384 | 1 | 128 | 32 | 12,544 | 2,592 |
-| b | 2, 2 | 128, 256 | 2 | 128 | 32 | 22,784 | 1,952 |
-| 2b | 18, 6 | 2048, 6144 | 2 | 512 | 4096 | 30,216,192 | 37,024 |
-| 4b | 24, 8 | 2560, 9216 | 2 | 512 | 4096 | 80,281,600 | 56,000 |
-| 9b | 24, 8 | 4096, 12288 | 1 | 4096 | 4096 | 80,281,600 | 69,824 |
-| 27b | 48, 16 | 5120, 17408 | 1 | 1024 | 4096 | 173,441,024 | 96,480 |
+| a | 3, 1 | 256, 384 | 1 | 128 | 32 | 12,544 | 1,552 |
+| b | 2, 2 | 128, 256 | 2 | 128 | 32 | 22,784 | 1,168 |
+| 2b | 18, 6 | 2048, 6144 | 2 | 512 | 4096 | 30,216,192 | 18,496 |
+| 4b | 24, 8 | 2560, 9216 | 2 | 512 | 4096 | 80,281,600 | 28,224 |
+| 9b | 24, 8 | 4096, 12288 | 1 | 4096 | 4096 | 80,281,600 | 36,864 |
+| 27b | 48, 16 | 5120, 17408 | 1 | 1024 | 4096 | 173,441,024 | 50,176 |
 
 On a 32-bit machine, the browser among them, the directory of the 27B file is refused
 by the reader of GGUF files before any configuration: the file is longer than 4 GiB and

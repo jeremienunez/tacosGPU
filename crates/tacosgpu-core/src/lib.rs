@@ -32,6 +32,7 @@ mod conversation;
 mod elementary;
 mod gguf;
 mod hybrid;
+mod hybrid_session;
 mod matrix;
 mod memory;
 mod mixer;
@@ -53,8 +54,10 @@ pub use gguf::{
     GGUF_MAX_NAME_BYTES, GGUF_MAX_RANK, GGUF_VERSION,
 };
 pub use hybrid::{
-    BlockKind, HybridConfiguration, HybridShape, RecurrentShape, Rotation, TextPositions,
+    BlockKind, HybridConfiguration, HybridShape, HybridWeights, RecurrentShape, Rotation,
+    StopTokens, TextPositions,
 };
+pub use hybrid_session::{GreedyRequest, HybridGreedy, HybridSession};
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 pub use memory::{
     KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, SessionLayout, SessionRows,
@@ -62,7 +65,8 @@ pub use memory::{
 };
 pub use mixer::{
     causal_conv_f32, gate_f32, recurrence_f32, recurrence_rates_f32, silu_f32, unit_f32,
-    Activation, AttentionRows, AttentionWeights, Floats, Mixer, RecurrentRows, RecurrentWeights,
+    Activation, AttentionRows, AttentionWeights, BySums, Direct, FeedForward, Floats, HybridBlock,
+    Mixer, MixerWeights, RecurrentRows, RecurrentWeights, TableProduct,
 };
 pub use model::{BlockWeights, Gains, ModelConfiguration, ModelWeights};
 pub use operators::{

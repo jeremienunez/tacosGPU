@@ -140,7 +140,7 @@ fn bdd_h32_recurrent_block() {
         assert_eq!(configuration.session_len(context), Ok(session));
         for (label, states, record) in RULES {
             let (activation, group) = rule(label);
-            let mixer = Mixer::new(&configuration, activation);
+            let mut mixer = Mixer::new(&configuration, activation);
             // Étant donné l'état d'entrée du premier bloc récurrent et le relevé de ses étapes
             let inputs = state(states, "lookup");
             let [entered, conv, write, forget, gated, left, given] =
@@ -208,7 +208,7 @@ fn bdd_h32_recurrent_block() {
             }
         }
         // A row that is not the one of the model is refused, and nothing is computed.
-        let mixer = Mixer::new(&configuration, Activation::Float);
+        let mut mixer = Mixer::new(&configuration, Activation::Float);
         let mut working = vec![0.0; RecurrentRows::len(&configuration).unwrap()];
         assert_eq!(
             RecurrentRows::split(&configuration, &mut working[1..]).err(),
@@ -257,7 +257,7 @@ fn bdd_h07_gated_attention() {
         assert!(rotary < head);
         for (label, states, record) in RULES {
             let (activation, group) = rule(label);
-            let mixer = Mixer::new(&configuration, activation);
+            let mut mixer = Mixer::new(&configuration, activation);
             // Étant donné l'état d'entrée du premier bloc d'attention du petit modèle
             let inputs = state(states, "block.2");
             let tokens = inputs.len() / n;
@@ -454,7 +454,7 @@ fn bdd_h33_block_refusals() {
     let (first, last) = (Stored::of(0, &RECURRENT), Stored::of(3, &ATTENTIVE));
     record::read(&record::directory(record::A), |configuration| {
         let configuration = configuration.unwrap();
-        let mixer = Mixer::new(&configuration, Activation::Float);
+        let mut mixer = Mixer::new(&configuration, Activation::Float);
         let (shape, attention) = (configuration.recurrent(), configuration.attention());
         let (blocks, rotary) = (configuration.shape(), configuration.positions().rotary());
         let (n, context) = (blocks.embedding(), blocks.trained_context());

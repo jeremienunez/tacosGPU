@@ -1,10 +1,10 @@
 //! A recurrent block, stage by stage.
 use super::{causal_conv_f32, recurrence_f32, recurrence_rates_f32, unit_f32};
-use super::{Mixer, RecurrentRows, RecurrentWeights};
+use super::{Mixer, RecurrentRows, RecurrentWeights, TableProduct};
 use crate::operators::{rms_norm_f32, swiglu_f32};
 use crate::Error;
 
-impl Mixer<'_, '_> {
+impl<'a, P: TableProduct<'a>> Mixer<'_, 'a, P> {
     /// Stage 1: normalize the state of the token, and give it the form in
     /// which the first tables of the block receive it. Leaves `normed` and
     /// the start of `turned`.
@@ -23,15 +23,15 @@ impl Mixer<'_, '_> {
     /// it takes the projection of the token last, once nothing else can be
     /// refused. Leaves `projected`, `gates` and `rates`.
     pub fn recurrent_project(
-        &self,
-        weights: &RecurrentWeights<'_>,
+        &mut self,
+        weights: &RecurrentWeights<'a>,
         past: &mut [f32],
         rows: &mut RecurrentRows<'_>,
     ) -> Result<(), Error> {
         rows.fits(self.configuration)?;
         let entered = &rows.turned[..self.width()];
-        weights.projection.gemv_f32(entered, rows.projected)?;
-        weights.gate.gemv_f32(entered, rows.gates)?;
+        self.product.product(weights.projection, entered, rows.projected)?;
+        self.product.product(weights.gate, entered, rows.gates)?;
         let (write, forget) = rows.rates.split_at_mut(rows.rates.len() / 2);
         weights.write.gemv_f32(rows.normed, write)?;
         weights.rise.gemv_f32(rows.normed, forget)?;
@@ -98,14 +98,14 @@ impl Mixer<'_, '_> {
 
     /// Stage 5: from `turned`, what the block adds to the state of the token.
     pub fn recurrent_output(
-        &self,
-        weights: &RecurrentWeights<'_>,
+        &mut self,
+        weights: &RecurrentWeights<'a>,
         rows: &mut RecurrentRows<'_>,
         update: &mut [f32],
     ) -> Result<(), Error> {
         rows.fits(self.configuration)?;
         let inner = self.configuration.recurrent().inner_len();
-        weights.output.gemv_f32(&rows.turned[..inner], update)
+        self.product.product(weights.output, &rows.turned[..inner], update)
     }
 
     /// The five stages for one token. `memory` is what the block keeps
@@ -116,8 +116,8 @@ impl Mixer<'_, '_> {
     /// A memory or an update of another length is refused before anything is
     /// computed (`InvalidLength`).
     pub fn recurrent_mix(
-        &self,
-        weights: &RecurrentWeights<'_>,
+        &mut self,
+        weights: &RecurrentWeights<'a>,
         state: &[f32],
         memory: &mut [f32],
         rows: &mut RecurrentRows<'_>,

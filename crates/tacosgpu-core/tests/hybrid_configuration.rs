@@ -622,16 +622,18 @@ fn bdd_h16_block_kinds() {
     read(&model, |configuration| {
         let configuration = configuration.expect("no recurrent block");
         assert_eq!(configuration.recurrent().inner_len(), 512);
-        // 2 x 256, 512, 2 x 384, 256, then 256 + 2 x 64 + 8 + 1 + 128.
-        assert_eq!(configuration.working_len(1), Ok(2569));
+        // 256, then the longer of 3 x 256 + 256 + 128 + 8 + 1 for the attention and of
+        // 2 x 256 + 2 x 384 for the feed-forward layer. The recurrent rows would take 2320.
+        assert_eq!(configuration.working_len(1), Ok(1536));
     });
     let mut model = rebuilt(A, "RRR");
     model.set("qwen35.attention.head_count", u32_value(16));
     read(&model, |configuration| {
         let configuration = configuration.expect("no block of attention");
         assert_eq!(configuration.attention().query_len(), 512);
-        // 2 x 256, 512, 2 x 384, 256, then 256 + 3 x 128 + 2 x 8 + 16.
-        assert_eq!(configuration.working_len(1), Ok(2720));
+        // 256, then the longer of 4 x 256 + 2 x 128 + 2 x 8 for the recurrence and of
+        // 2 x 256 + 2 x 384 for the feed-forward layer. The rows of attention would take 2569.
+        assert_eq!(configuration.working_len(1), Ok(1552));
     });
     // The pinned files: three recurrent blocks, then one of attention.
     for (name, record) in PINNED {
