@@ -11,6 +11,7 @@ pub mod record;
 pub mod small;
 
 use record::directory::{integers, text, texts, u32_value, Directory};
+use std::ops::Range;
 
 /// The payloads start, and each one ends, at a multiple of this many bytes.
 const ALIGNMENT: usize = 32;
@@ -60,13 +61,21 @@ pub fn directory(model: &str) -> Directory {
 
 /// The file of a directory of a small model: the payloads are those of the model.
 pub fn written(model: &str, directory: &Directory) -> Vec<u8> {
+    laid(model, directory).0
+}
+
+/// The same file, and where it holds the payload of each tensor, in the order of the file.
+pub fn laid(model: &str, directory: &Directory) -> (Vec<u8>, Vec<(String, Range<usize>)>) {
     let mut file = directory.bytes();
     file.resize(file.len().next_multiple_of(ALIGNMENT), 0);
+    let mut places = Vec::new();
     for tensor in &directory.tensors {
+        let start = file.len();
         file.extend(small::stored(model, &tensor.name).0);
+        places.push((tensor.name.clone(), start..file.len()));
         file.resize(file.len().next_multiple_of(ALIGNMENT), 0);
     }
-    file
+    (file, places)
 }
 
 /// The file of a small model, as scripts/hybrid_small.py writes it.

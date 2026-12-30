@@ -13,11 +13,12 @@ use run::file;
 use run::file::record::directory::{texts, u32_value};
 use run::parts::bits;
 use run::{
-    generate_in, generated, refusal, rule, sites, tokens, Counted, Judge, Near, Rows, RECORDS,
+    generate_in, generated, opened, refusal, rule, sites, tokens, Counted, Judge, Near, Rows,
+    RECORDS,
 };
 use tacosgpu_core::{
     BlockKind, Direct, Error, GenerationStep, GreedyRequest, HybridGreedy, HybridSession,
-    HybridWeights, ModelRefusal,
+    HybridWeights, ModelRefusal, StopTokens,
 };
 
 /// A value that is not a memory of a session, written everywhere before a
@@ -258,6 +259,18 @@ fn bdd_h26_stop_priority() {
                     assert_eq!(halted, GenerationStep::Limit, "{what} duplicate");
                 }
             });
+            // The end of text that the file names may carry one of the names: it is
+            // held once, alone or with another name.
+            let bytes = named_file(model, &[(end, NAMES[0])]);
+            run::weights(&bytes, |weights| {
+                assert_eq!(weights.stops().as_slice(), [end], "{what} named end");
+            });
+            let bytes = named_file(model, &[(end, NAMES[0]), (spare[0], NAMES[1])]);
+            run::weights(&bytes, |weights| {
+                let mut expected = vec![spare[0], end];
+                expected.sort_unstable();
+                assert_eq!(weights.stops().as_slice(), expected.as_slice(), "{what} named end");
+            });
             let mut directory = file::directory(model);
             directory.pairs.retain(|(key, _)| key != file::END);
             let missing = file::written(model, &directory);
@@ -265,6 +278,19 @@ fn bdd_h26_stop_priority() {
             directory.set(file::END, u32_value(vocabulary as u32));
             let invalid = file::written(model, &directory);
             assert_eq!(refusal(&invalid), Some(ModelRefusal::InvalidKey(file::END)), "{what}");
+            // The list of tokens is asked of the directory itself: absent, or not a
+            // list of texts.
+            let stops = |directory: &_| {
+                opened(&file::written(model, directory), true, |gguf| StopTokens::read(gguf).err())
+            };
+            let mut directory = file::directory(model);
+            assert_eq!(stops(&directory), None, "{what}");
+            directory.set(file::TOKENS, u32_value(vocabulary as u32));
+            let invalid = Some(ModelRefusal::InvalidKey(file::TOKENS));
+            assert_eq!(stops(&directory), invalid, "{what}");
+            directory.pairs.retain(|(key, _)| key != file::TOKENS);
+            let missing = Some(ModelRefusal::MissingKey(file::TOKENS));
+            assert_eq!(stops(&directory), missing, "{what}");
             // Et un token d'arrêt présent dans le prompt n'arrête rien
             let request = GreedyRequest { prompt: &text, stops: &text, limit: wanted.len() };
             let (found, stop) = generated(weights, record, trained, &request);

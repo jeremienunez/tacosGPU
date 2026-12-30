@@ -21,6 +21,7 @@ use record::directory::u32_value;
 use small::ternary::bound;
 use small::Words;
 use tacosgpu_core::{gate_f32, unfold_f32, Activation, AttentionRows, AttentionWeights, Error};
+use tacosgpu_core::{BlockKind, FeedForward, HybridBlock, MixerWeights};
 use tacosgpu_core::{Floats, Mixer, ModelRefusal, Ptq1Matrix, RecurrentRows, RecurrentWeights};
 
 const MODEL: &str = "a";
@@ -41,6 +42,9 @@ const RECURRENT: [&str; 10] = [
     "ssm_norm.weight",
     "ssm_out.weight",
 ];
+/// The layer that follows the mixer of a block of either kind.
+const AFTER: [&str; 4] =
+    ["post_attention_norm.weight", "ffn_gate.weight", "ffn_up.weight", "ffn_down.weight"];
 const ATTENTIVE: [&str; 7] = [
     "attn_norm.weight",
     "attn_q.weight",
@@ -89,6 +93,15 @@ impl Stored {
             rate: self.floats("ssm_a"),
             head_norm: self.floats("ssm_norm.weight"),
             output: self.table("ssm_out.weight"),
+        }
+    }
+
+    fn after(&self) -> FeedForward<'_> {
+        FeedForward {
+            norm: self.floats("post_attention_norm.weight"),
+            gate: self.table("ffn_gate.weight"),
+            up: self.table("ffn_up.weight"),
+            down: self.table("ffn_down.weight"),
         }
     }
 
@@ -458,6 +471,7 @@ fn bdd_h33_block_refusals() {
         let (shape, attention) = (configuration.recurrent(), configuration.attention());
         let (blocks, rotary) = (configuration.shape(), configuration.positions().rotary());
         let (n, context) = (blocks.embedding(), blocks.trained_context());
+        let hidden = blocks.feed_forward();
         let (size, inner, channels) = (shape.state(), shape.inner_len(), shape.projected_len());
         let (mixed, kept, head) = (attention.query_len(), attention.key_len(), attention.head());
         let (before, heads) = ((shape.kernel() - 1) * channels, shape.value_heads());
@@ -598,6 +612,57 @@ fn bdd_h33_block_refusals() {
         let found = mixer.attention_attend(&seen[..many], &seen[..many], &mut rows);
         assert_eq!(found, Err(InvalidLength));
         mixer.attention_mix(&weights, state, few - 1, &mut text, &mut rows, &mut update).unwrap();
+
+        // un bloc entier ou sa couche d'après: un état, une mémoire ou une ligne de travail
+        // d'une autre longueur, une place hors du contexte
+        let (layers, layer) = ([Stored::of(0, &AFTER), Stored::of(3, &AFTER)], n + n + 2 * hidden);
+        assert_eq!(FeedForward::len(&configuration), Some(layer));
+        let whole_blocks = [
+            (MixerWeights::Recurrent(first.recurrent()), &layers[0], whole, recurrent),
+            (MixerWeights::Attention(last.attention()), &layers[1], cache, attentive),
+        ];
+        for (mixed, after, kept, own) in whole_blocks {
+            let block = HybridBlock { mixer: mixed, after: after.after() };
+            let kind = block.kind();
+            let attends = matches!(mixed, MixerWeights::Attention(_));
+            assert_eq!(kind == BlockKind::Attention, attends);
+            // One row of the width of the model, then the longer of the two sets of rows.
+            let needed = n + own.max(layer);
+            assert_eq!(HybridBlock::working_len(&configuration, kind, context), Some(needed));
+            let mut cases = vec![
+                (0, n - 1, kept, needed, InvalidLength),
+                (0, n + 1, kept, needed, InvalidLength),
+                (0, n, kept - 1, needed, InvalidLength),
+                (0, n, kept + 1, needed, InvalidLength),
+                (0, n, kept, needed - 1, InvalidLength),
+                (0, n, kept, n + own.min(layer), InvalidLength),
+            ];
+            if attends {
+                cases.push((context, n, kept, needed, RowOutOfRange));
+                // The keys and the values of one token more than the model was trained on.
+                cases.push((0, n, kept + kept / context, needed, InvalidLength));
+            }
+            for (place, given, held, lent, why) in cases {
+                let mut state = vec![0.5; given];
+                let (mut memory, mut working) = (vec![0.25; held], vec![0.75; lent]);
+                let found = mixer.block(&block, place, &mut state, &mut memory, &mut working);
+                assert_eq!(found, Err(why), "{kind:?} {place} {given} {held} {lent}");
+                assert!(untouched(&state, 0.5) && untouched(&memory, 0.25), "{kind:?} {lent}");
+                assert!(untouched(&working, 0.75), "{kind:?} {given} {held} {lent}");
+            }
+            for (given, lent) in [(n - 1, layer), (n + 1, layer), (n, layer - 1)] {
+                let (mut state, mut working) = (vec![0.5; given], vec![0.75; lent]);
+                let found = mixer.feed_forward(&block.after, &mut state, &mut working);
+                assert_eq!(found, Err(InvalidLength), "{kind:?} {given} {lent}");
+                assert!(untouched(&state, 0.5) && untouched(&working, 0.75), "{kind:?} {given}");
+            }
+            // With rows of the right lengths the block and its layer take a token.
+            let (mut state, mut memory) = (vec![0.5; n], vec![0.0; kept]);
+            let mut working = vec![0.75; needed];
+            mixer.block(&block, 0, &mut state, &mut memory, &mut working).unwrap();
+            assert!(!untouched(&state, 0.5), "{kind:?}");
+            mixer.feed_forward(&block.after, &mut state, &mut working[..layer]).unwrap();
+        }
 
         // des lignes coupées pour un autre modèle
         record::read(&record::directory(record::B), |other| {

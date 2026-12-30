@@ -46,19 +46,35 @@ pub fn tokens(record: &str, kind: &str) -> Vec<u32> {
     line[0][0].split(',').map(|token| token.parse().unwrap()).collect()
 }
 
+/// Open the directory of a file and give it to `with`. `whole` asks that the bytes hold
+/// every payload; without it, a payload that the bytes end before is only found missing
+/// when it is asked for.
+pub fn opened<R>(bytes: &[u8], whole: bool, with: impl FnOnce(&Gguf<'_, '_>) -> R) -> R {
+    let limits = GgufLimits::default();
+    let required = match Gguf::parse_directory(bytes, &limits, &mut []) {
+        Err(GgufError::IndexTooSmall { required }) => required,
+        other => panic!("a file needs an index: {:?}", other.err()),
+    };
+    let mut index = vec![0; required];
+    let gguf = if whole {
+        Gguf::parse(bytes, &limits, &mut index).expect("a file")
+    } else {
+        Gguf::parse_directory(bytes, &limits, &mut index).expect("a directory")
+    };
+    with(&gguf)
+}
+
 /// Read the weights of a whole file, or why they are refused, and give that to `with`.
 pub fn read<R>(
     bytes: &[u8],
     with: impl FnOnce(Result<&HybridWeights<'_, '_>, ModelRefusal>) -> R,
 ) -> R {
-    let limits = GgufLimits::default();
-    let required = match Gguf::parse(bytes, &limits, &mut []) {
-        Err(GgufError::IndexTooSmall { required }) => required,
-        other => panic!("a file needs an index: {:?}", other.err()),
-    };
-    let mut index = vec![0; required];
-    let gguf = Gguf::parse(bytes, &limits, &mut index).expect("a file");
-    with(HybridWeights::read(&gguf).as_ref().map_err(|refusal| *refusal))
+    opened(bytes, true, |gguf| with(HybridWeights::read(gguf).as_ref().map_err(|refusal| *refusal)))
+}
+
+/// Why the weights of a file are refused when the bytes may end before its last payload.
+pub fn cut_refusal(bytes: &[u8]) -> Option<ModelRefusal> {
+    opened(bytes, false, |gguf| HybridWeights::read(gguf).err())
 }
 
 /// Read the weights of a whole file and give them to `with`.

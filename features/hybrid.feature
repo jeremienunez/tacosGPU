@@ -247,3 +247,14 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Quand je lui donne une ligne de travail, une mémoire, une clé ou une mise à jour d'une autre longueur que celle du modèle, des lignes coupées pour un autre modèle, ou une place hors du contexte
     Alors le bloc refuse en donnant la raison
     Et ce qu'il garde du texte reste tel qu'il était
+
+  @implemented @bdd_h34_payloads_refused
+  Scénario: Un fichier hybride coupé ou un poids qui n'est pas un nombre ne donne aucun poids
+    Étant donné le fichier d'un petit modèle hybride, altéré dans ses poids
+    Quand je lis ses poids
+    Alors le fichier intact est accepté, jusqu'au dernier octet de son dernier tenseur
+    Et chaque tenseur coupé d'un octet est refusé, et le tenseur nommé avec son bloc est bien coupé
+    Et de plusieurs tenseurs coupés, le premier dans l'ordre de la table est nommé, pas le premier du fichier
+    Et un tenseur coupé passe avant toute valeur fautive
+    Et chaque échelle et chaque valeur 32 bits infinie ou qui n'est pas un nombre est refusée et nommée avec son bloc
+    Et de deux valeurs fautives, la première dans l'ordre de la table est nommée

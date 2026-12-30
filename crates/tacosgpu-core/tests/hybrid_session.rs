@@ -16,7 +16,12 @@ use run::parts::{bits, field, hold, lines, state};
 use run::{generated, tokens, Judge, Near, Trace, RECORDS};
 use tacosgpu_core::TableProduct;
 use tacosgpu_core::{sha256, Activation, BlockKind, BySums, Direct, Error, GenerationStep};
-use tacosgpu_core::{GreedyRequest, HybridSession, HybridWeights, Ptq1Matrix};
+use tacosgpu_core::{GreedyRequest, HybridGreedy, HybridSession, HybridWeights, Ptq1Matrix};
+
+/// The key of the count of tokens that a model was trained on.
+const TRAINED: &str = "qwen35.context_length";
+/// Values that no row of a session holds by itself, written before a refused call.
+const MARKS: [f32; 2] = [0.5, 0.75];
 
 /// Hold what a walk kept to the record of its rule: every state of the text, the memory
 /// of each block after its last token, then the choices.
@@ -93,6 +98,13 @@ fn bdd_h08_small_model() {
             let (configuration, what) = (weights.configuration(), format!("{model} {label}"));
             assert_eq!(configuration.rotation().grouped(), model == "a", "{model}");
             assert_eq!(configuration.rotation().tied_output(), model == "b", "{model}");
+            // Each block is given with the kind that the configuration reads for it.
+            let blocks = configuration.shape().blocks();
+            for block in 0..blocks {
+                let kind = weights.block(block).map(|block| block.kind());
+                assert_eq!(kind, configuration.shape().kind(block), "{model} block {block}");
+            }
+            assert!(weights.block(blocks).is_none(), "{model}");
             // Quand les tokens d'un texte traversent tous les blocs
             let mut judge = Judge::new(&near, weights, group, Direct);
             let trace = run::walk(weights, activation, &all, text.len(), &mut judge);
@@ -115,6 +127,14 @@ fn bdd_h08_small_model() {
             assert_eq!(summed.choices, trace.choices, "{what}");
             assert_eq!(judge.met(), near.listed(), "{what}");
             say(&format!("{what}, by sums"), &judge.beside);
+            // A row of sums one value short of what a table needs is refused, and
+            // nothing is written.
+            let table = weights.output();
+            let mut short = vec![0.0; table.sums_len() - 1];
+            let (input, mut output) = (vec![MARKS[0]; table.cols()], vec![MARKS[1]; table.rows()]);
+            let refused = BySums::new(&mut short).product(table, &input, &mut output);
+            assert_eq!(refused, Err(Error::InvalidLength), "{what}");
+            assert!(output.iter().all(|&value| value == MARKS[1]), "{what}");
             // A session gives, bit for bit, what the blocks give one after the other
             // when nothing watches the products.
             let nothing = Near::default();
@@ -233,6 +253,34 @@ impl<'a> TableProduct<'a> for Faulty {
     }
 }
 
+/// Why a generation does not start in a session cut for `cut_for`, with a state and a
+/// working row of these lengths: `None` when it starts. After a refusal the rows of the
+/// session, the state and the working row must be as they went in.
+fn start_refused(
+    weights: &HybridWeights<'_, '_>,
+    cut_for: &HybridWeights<'_, '_>,
+    (activation, context): (Activation, usize),
+    request: &GreedyRequest<'_>,
+    (wide, lent): (usize, usize),
+) -> Option<Error> {
+    let configuration = cut_for.configuration();
+    let mut rows = vec![MARKS[0]; configuration.session_len(context).unwrap()];
+    // A first session puts zeros in the recurrent memories; it is let go at once.
+    let _ = HybridSession::new(configuration, activation, context, &mut rows).unwrap();
+    let kept = bits(&rows);
+    let (mut state, mut working) = (vec![MARKS[0]; wide], vec![MARKS[1]; lent]);
+    let refused = {
+        let session = HybridSession::new(configuration, activation, context, &mut rows).unwrap();
+        HybridGreedy::new(weights, session, request, &mut state, &mut working).err()
+    };
+    if refused.is_some() {
+        assert_eq!(bits(&rows), kept);
+        assert!(state.iter().all(|&value| value == MARKS[0]));
+        assert!(working.iter().all(|&value| value == MARKS[1]));
+    }
+    refused
+}
+
 #[test]
 fn bdd_h10_session_refused() {
     for (model, label, record) in RECORDS {
@@ -304,7 +352,8 @@ fn bdd_h10_session_refused() {
             // A full session says so before it says that a token is unknown.
             let over = weights.advance(vocabulary, &mut session, &mut state, &mut working);
             assert_eq!(over, Err(Error::ContextFull { context }), "{what}");
-            assert_eq!((kept(&session), bits(&state)), (full, row), "{what}");
+            let unchanged = (full, row);
+            assert_eq!((kept(&session), bits(&state)), unchanged, "{what}");
             // A session cut for another rule or another context is not the one of a
             // model with other figures: the rows of the other small model are refused.
             let other = if model == "a" { "b" } else { "a" };
@@ -312,6 +361,21 @@ fn bdd_h10_session_refused() {
                 let result = others.advance(text[0], &mut session, &mut state, &mut working);
                 assert_eq!(result, Err(Error::InvalidLength), "{what}");
             });
+            // Rows of the right length are not enough: the same model trained on one
+            // token more has other figures, and its rows are as long for this context.
+            let mut directory = file::directory(model);
+            let longer = u32::try_from(shape.trained_context() + 1).unwrap();
+            directory.set(TRAINED, u32_value(longer));
+            let longer = file::written(model, &directory);
+            run::weights(&longer, |others| {
+                let same = others.configuration();
+                assert_ne!(same.shape(), shape, "{what}");
+                assert_eq!(same.session_len(context).ok(), Some(len), "{what}");
+                assert_eq!(same.working_len(context).ok(), Some(need), "{what}");
+                let result = others.advance(text[0], &mut session, &mut state, &mut working);
+                assert_eq!(result, Err(Error::InvalidLength), "{what}");
+            });
+            assert_eq!((kept(&session), bits(&state)), unchanged, "{what}");
             // Et après un résultat qui sort des 32 bits, la session refuse tout token
             // jusqu'à sa remise à zéro
             let wanted = alone(weights, activation, context, &text);
@@ -329,6 +393,13 @@ fn bdd_h10_session_refused() {
                     &mut faulty,
                 );
                 assert_eq!(failed, Err(Error::NonFiniteOutput), "{what}, call {at}");
+                // A spoiled session is still not the one of a model with other figures.
+                if at == 0 {
+                    run::weights(&longer, |others| {
+                        let next = others.advance(text[0], &mut session, &mut state, &mut working);
+                        assert_eq!(next, Err(Error::InvalidLength), "{what}, call {at}");
+                    });
+                }
                 for &token in &text {
                     let next = weights.advance(token, &mut session, &mut state, &mut working);
                     assert_eq!(next, Err(Error::NonFiniteOutput), "{what}, call {at}");
@@ -340,6 +411,40 @@ fn bdd_h10_session_refused() {
                     assert_eq!(bits(&state), wanted[..width], "{what}, call {at}");
                 }
             }
+            // The start of a generation refuses the same, before the session changes:
+            // lengths first, then a prompt too long, then a token that the model has not.
+            let (cut, rows, stops) = ((activation, context), (width, need), weights.stops());
+            let (outside, far) = ([text[0], vocabulary], [u32::MAX]);
+            let over = [&text[..], &text[..1]].concat();
+            let ask = |prompt, stops| GreedyRequest { prompt, stops, limit: 1 };
+            let started = |request: &GreedyRequest<'_>, rows| {
+                start_refused(weights, weights, cut, request, rows)
+            };
+            let plain = ask(&text[..], stops.as_slice());
+            assert_eq!(started(&plain, rows), None, "{what}");
+            for (wide, lent) in [(width - 1, need), (width + 1, need), (width, need - 1)] {
+                let found = started(&plain, (wide, lent));
+                assert_eq!(found, Some(Error::InvalidLength), "{what} {wide} {lent}");
+            }
+            let none = started(&ask(&[], &outside), rows);
+            assert_eq!(none, Some(Error::InvalidLength), "{what}");
+            let found = started(&ask(&over, &outside), (width + 1, need));
+            assert_eq!(found, Some(Error::InvalidLength), "{what}");
+            let found = started(&ask(&over, &outside), rows);
+            assert_eq!(found, Some(Error::ContextFull { context }), "{what}");
+            for (prompt, ends) in [
+                (&outside[..], stops.as_slice()),
+                (&far[..], stops.as_slice()),
+                (&text[..], &outside[..]),
+                (&text[..], &far[..]),
+            ] {
+                let found = started(&ask(prompt, ends), rows);
+                assert_eq!(found, Some(Error::RowOutOfRange), "{what} {prompt:?} {ends:?}");
+            }
+            run::weights(&longer, |others| {
+                let found = start_refused(others, weights, cut, &plain, rows);
+                assert_eq!(found, Some(Error::InvalidLength), "{what}");
+            });
         });
     }
 }
