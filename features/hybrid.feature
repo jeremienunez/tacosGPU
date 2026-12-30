@@ -8,7 +8,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
   texte entier d'un coup, là où le moteur tourne les activations et avance token
   par token.
 
-  @planned @bdd_h02_rotation
+  @implemented @bdd_h02_rotation
   Scénario: Tourner une rangée, puis la remettre dans sa base
     Étant donné des rangées de 128 à 4 096 valeurs, un signe par valeur et des groupes de 1 à 4 096 valeurs
     Quand je tourne une rangée
@@ -83,7 +83,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Quand je demande des tokens un par un
     Alors chaque choix est celui du relevé, et l'arrêt dit pourquoi : quota, fin de texte ou contexte plein
 
-  @planned @bdd_h12_rotation_overflow
+  @implemented @bdd_h12_rotation_overflow
   Scénario: Signaler une rotation qui déborde en route
     Étant donné une rangée finie dont une somme intermédiaire dépasse le plus grand nombre fini
     Quand je la tourne

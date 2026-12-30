@@ -14,8 +14,11 @@
 //! - `swiglu`: the gated activation of the feed-forward.
 //! - `softmax`: scores turned into probabilities that add up to 1.
 //! - `residual`: the addition of an update to a state.
+//! - `hadamard`: a row turned by groups, with its signs, for the rotated tables of the
+//!   hybrid models.
 //! - `int8_groups`: a row rounded to 8 bits by groups, for the products of the hybrid models.
 mod embedding;
+mod hadamard;
 mod int8_groups;
 mod residual;
 mod rms_norm;
@@ -24,6 +27,7 @@ mod softmax;
 mod swiglu;
 
 pub use embedding::embedding_f32;
+pub use hadamard::{fold_f32, unfold_f32, SignRow};
 pub use int8_groups::int8_groups;
 pub use residual::add_f32;
 pub use rms_norm::rms_norm_f32;

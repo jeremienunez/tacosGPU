@@ -3,5 +3,6 @@
 two_writings	held at each run	the gap depends on the machine and is printed
 states	not measured	no 32-bit path yet
 ternary_sums	held at each run	by the Rust tests of scenarios q20 and q22
+rotation	held at each run	by the Rust tests of scenarios h02 and h12
 closest_tie	smallest 8.7e-07	model a, rule int8/32
 first_choice	smallest 1.3e-02	model b, rule float

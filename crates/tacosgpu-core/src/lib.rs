@@ -55,7 +55,8 @@ pub use memory::{
 };
 pub use model::{BlockWeights, Gains, ModelConfiguration, ModelWeights};
 pub use operators::{
-    add_f32, embedding_f32, int8_groups, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32,
+    add_f32, embedding_f32, fold_f32, int8_groups, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32,
+    unfold_f32, SignRow,
 };
 pub use positions::{RotaryPositions, RotaryScaling};
 pub use ptq1::{Ptq1Matrix, PTQ1_BYTES, PTQ1_SUMS, PTQ1_WEIGHTS};

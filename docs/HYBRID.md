@@ -177,6 +177,7 @@ holds a measured value from below.
 | `closest_tie` | at_least | 1e-9 | how far the nearest 8-bit rounding of a record stays from a tie, in steps | smallest 8.7e-07, model a, rule int8/32 |
 | `first_choice` | at_least | 1e-2 | the lead of a recorded first choice over the second score | smallest 1.3e-02, model b, rule float |
 | `ternary_sums` | scaled | 1e-6 | the product of a ternary table through its sums against the reference product, by what the weights weigh | held at each run, by the Rust tests of scenarios q20 and q22 |
+| `rotation` | scaled | 1e-6 | a row turned in 32 bits against the Walsh-Hadamard matrix written out, by the largest value of the row | held at each run, by the Rust tests of scenarios h02 and h12 |
 
 - `two_writings`: both writings are in 64 bits and differ by the order of their
   operations. The second one uses the sums and the exponential of the machine on

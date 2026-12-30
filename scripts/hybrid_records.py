@@ -36,7 +36,8 @@ NOTE = ("# What the script says of each bound of tolerances.tsv: a measure and w
         # The second writing uses the sums and the exponential of the machine on purpose.
         "two_writings\theld at each run\tthe gap depends on the machine and is printed",
         "states\tnot measured\tno 32-bit path yet",
-        "ternary_sums\theld at each run\tby the Rust tests of scenarios q20 and q22")
+        "ternary_sums\theld at each run\tby the Rust tests of scenarios q20 and q22",
+        "rotation\theld at each run\tby the Rust tests of scenarios h02 and h12")
 GROUPS = "int8_groups.tsv"
 
 
