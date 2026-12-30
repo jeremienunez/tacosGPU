@@ -1,0 +1,99 @@
+"""The check of hard-coded numbers: every way to write one, what is allowed, what is watched."""
+import importlib.util
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "check_literals.py"
+spec = importlib.util.spec_from_file_location("check_literals", SCRIPT)
+literals = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(literals)
+
+WATCHED = ("watched",)
+# One forbidden number per line: (file, source, line of the number, how it is written).
+REFUSED = [
+    ("decimal.py", "size = 512\n", 1, "512"),
+    ("hexadecimal.py", "\nsize = 0x200\n", 2, "0x200"),
+    ("exponent.py", "size = 5.12e2\n", 1, "5.12e2"),
+    ("separators.py", "size = 1_024\n", 1, "1_024"),
+    ("fraction.py", "share = 0.5\n", 1, "0.5"),
+    ("indented.py", "def size():\n    LIMIT = 512\n    return LIMIT\n", 2, "512"),
+    ("string.py", 'label = "keep 512 tokens"\n', 1, "512"),
+    ("template.py", 'label = f"{count + 512} tokens"\n', 1, "512"),
+    ("format.py", 'label = f"{count:>12}"\n', 1, "12"),
+    ("shader.py", 'SHADER = """\nfn main() {\n  let size = 4096u;\n}\n"""\n', 3, "4096u"),
+    ("suffix.rs", "fn size() -> u32 {\n    512u32\n}\n", 2, "512u32"),
+    ("range.rs", "fn all() { for index in 0..512 {} }\n", 1, "512"),
+    ("shader.rs", 'const SHADER: &str = r#"\n  let size = 4096u;\n"#;\n', 2, "4096u"),
+    ("float.rs", "fn half() -> f32 { 1.5f32 }\n", 1, "1.5f32"),
+    ("kernel.wgsl", "fn size() -> u32 {\n  return 4096u;\n}\n", 2, "4096u"),
+    ("big.mjs", "export function size() { return 10n; }\n", 1, "10n"),
+    ("local.mjs", "export function size() {\n  const LIMIT = 512;\n  return LIMIT;\n}\n", 2, "512"),
+    ("template.mjs", "const SHADER = `let size = ${count} * 512;`;\n", 1, "512"),
+    ("page.html", '<canvas width="640"></canvas>\n', 1, "640"),
+]
+ACCEPTED = {
+    "constant.py": "LIMIT = 512\nSIZES = (0x200, 5.12e2, 1_024)\nLOW, HIGH = 16, 4096\nNAME = 'SHA-256'\n",
+    "table.py": "TABLE = {\n    'short': 128,\n    'long': [1024, 2048],\n}\n",
+    "small.py": "pair = values[0:8]\nhalf = total // 2\nwidth = f'{index:04d}'\n",
+    "comment.py": '"""Up to 512 tokens."""\n# 512 tokens\nsize = None  # 4096\n\n\ndef f():\n    """4096."""\n',
+    "names.py": "import hashlib\nmark = hashlib.sha256(b'')\nutf8 = 'utf-8'\nx512 = f32 = None\n",
+    "constant.rs": "const LIMIT: usize = 512;\npub const TABLE: [u32; 2] = [\n    512,\n    1024,\n];\n"
+                   "impl A {\n    pub(crate) const HIGH: u32 = 4096;\n}\nstatic mut COUNT: u64 = 100;\n",
+    "names.rs": "fn f(x: Vec<f32>) -> u32 { x.len() as u32 } // 512\n/* 4096\n 512 */\n",
+    "constant.wgsl": "const LIMIT = 512u;\noverride SIZE = 64;\nfn f(v: vec4<f32>) {}\n",
+    "constant.mjs": "const LIMIT = 512;\nexport const SIZES = [512, 1024];\nconst NAME = \"SHA-256\";\n// 512\n",
+    "settings.json": '{"limit": 512, "share": 0.5}\n',
+}
+
+
+def tree(files):
+    root = pathlib.Path(tempfile.mkdtemp())
+    for name, source in files.items():
+        (root / "watched" / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / "watched" / name).write_text(source, encoding="utf-8")
+    return root
+
+
+def bdd_e27_literals_seen():
+    for name, source, line, written in REFUSED:
+        count, faults = literals.check(tree({name: source}), WATCHED, {})
+        assert (count, faults) == (1, [f"watched/{name}:{line}: {written}"]), (name, faults)
+    count, faults = literals.check(tree(ACCEPTED), WATCHED, {})
+    assert faults == [] and count == len(ACCEPTED) - 1, faults  # the settings file is not code
+    root = tree({})  # the command itself fails and names the file, the line and the value
+    shutil.copytree(SCRIPT.parent, root / "scripts", ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    bench = root / literals.WATCHED[0]
+    bench.mkdir(parents=True)
+    (bench / "new.py").write_text("LIMIT = 512\n")
+    run = [sys.executable, str(root / "scripts" / SCRIPT.name)]
+    assert subprocess.run(run, capture_output=True, text=True).returncode == 0
+    (bench / "new.py").write_text("\nlimit = 512\n")
+    failed = subprocess.run(run, capture_output=True, text=True)
+    assert failed.returncode != 0 and f"{literals.WATCHED[0]}/new.py:2: 512" in failed.stderr, failed.stderr
+
+
+def bdd_e28_literals_coverage():
+    root = tree({"old.py": "LIMIT = 512\n"})
+    assert literals.check(root, WATCHED, {}) == (1, [])
+    (root / "watched" / "deep" / "er").mkdir(parents=True)
+    (root / "watched" / "deep" / "er" / "new.rs").write_text("fn f() -> u32 { 512 }\n")
+    assert literals.check(root, WATCHED, {}) == (2, ["watched/deep/er/new.rs:1: 512"])
+    named = {"watched/deep/er/new.rs": "generated table, checked by its own test"}
+    assert literals.check(root, WATCHED, named) == (1, [])
+    for wrong in ({"watched/deep/er/new.rs": " "}, {"watched/deep/*": "a whole directory"}):
+        assert literals.check(root, WATCHED, wrong)[1], wrong
+    (root / "watched" / "deep" / "er" / "new.rs").unlink()
+    assert "not watched any more" in literals.check(root, WATCHED, named)[1][0]
+    count, faults = literals.check()  # the repository itself, as configured
+    assert faults == [] and count and all((literals.ROOT / path).is_dir() for path in literals.WATCHED)
+    assert all(str(reason).strip() for reason in literals.EXEMPT.values())
+
+
+if __name__ == "__main__":
+    for name, test in sorted(globals().items()):
+        if name.startswith("bdd_"):
+            test()
+    print("Literals check: every way to write a number is seen, and new files are watched.")

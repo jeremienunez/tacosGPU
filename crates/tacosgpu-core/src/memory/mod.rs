@@ -20,8 +20,12 @@
 //! - `tokenizer_bytes`: the bytes of the stored tokenizer.
 //! - `model_bytes`: the bytes that the file fixes, item by item, and the plan
 //!   they start.
+//! - `hybrid_bytes`: the same for a hybrid file: the attention cache, which
+//!   follows the context, and the two memories of the recurrent blocks, which
+//!   do not.
 mod arena;
 mod block_name;
+mod hybrid_bytes;
 mod kv_storage;
 mod ledger;
 mod model_bytes;
@@ -32,6 +36,7 @@ mod tokenizer_bytes;
 
 pub use arena::{SessionLayout, SessionRows};
 pub(crate) use block_name::BlockName;
+pub use hybrid_bytes::HybridBytes;
 pub use kv_storage::KvStorage;
 pub use ledger::MemoryPlan;
 pub use model_bytes::{ModelBytes, WorkingBytes};

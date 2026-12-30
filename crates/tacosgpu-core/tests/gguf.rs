@@ -2,16 +2,17 @@
 //! scripts/check_oracle.py rebuilds the reference one with its own writer and
 //! pins the same length, digest, offsets, ranges and projection.
 use tacosgpu_core::GgufError as E;
-use tacosgpu_core::GgufTensorType::{F16, F32, Q1};
+use tacosgpu_core::GgufTensorType::{Ptq1, F16, F32, Q1};
 use tacosgpu_core::{
     Error, Gguf, GgufLimits, GgufType, GgufValue, GGUF_DEFAULT_ALIGNMENT, GGUF_MAX_KEY_BYTES,
     GGUF_MAX_NAME_BYTES,
 };
 
-/// GGML identifiers of the three tensor types the reader accepts.
+/// GGML identifiers of the four tensor types the reader accepts.
 const F32_ID: u32 = 0;
 const F16_ID: u32 = 1;
 const Q1_ID: u32 = 41;
+const PTQ1_ID: u32 = 143;
 /// Reference fixture: 24 header bytes, 546 of metadata, 142 of tensor entries.
 const DIRECTORY_END: usize = 712;
 const DATA_OFFSET: usize = 736;
@@ -616,8 +617,8 @@ fn bdd_g08_gguf_invalid_ranges() {
     assert_eq!(outcome(&bytes[..REQUIRED_LEN - 1], &limits, &mut [0; 19]), missing);
     assert_eq!(outcome(&bytes[..DATA_OFFSET], &limits, &mut [0; 19]), missing);
     refuses(E::DataOutOfBounds, |f| f.tensors[2].dims = vec![2, 300]);
-    // Tensor types outside F32, F16 and Q1_0 are named, never reinterpreted.
-    for kind in [2, 8, 24, 28, 30, 34, 40, 42, 43, 143, 144, 0x0100_0000, u32::MAX] {
+    // Tensor types outside F32, F16, Q1_0 and PTQ1_0 are named, never reinterpreted.
+    for kind in [2, 8, 24, 28, 30, 34, 40, 42, 43, 142, 144, 0x0100_0000, u32::MAX] {
         refuses(E::UnsupportedTensorType(kind), |f| f.tensors[1].kind = kind);
     }
 }
@@ -684,4 +685,161 @@ fn bdd_g10_gguf_directory_prefix() {
     assert_eq!((bytes.len(), gguf.metadata_len(), gguf.tensor_len()), (24, 0, 0));
     assert_eq!((gguf.alignment(), gguf.required_len()), (GGUF_DEFAULT_ALIGNMENT, 24));
     assert_eq!(gguf.metadata_iter().count(), 0);
+}
+
+/// Two rows of two PTQ1_0 blocks: every weight is +1, 0 or -1 times the scale of its block.
+fn ptq1_payload() -> Vec<u8> {
+    let blocks = [(0x3800_u16, 255_u8), (0xc000, 128), (0x3c00, 0), (0x3400, 255)];
+    let block = |&(scale, digits): &(u16, u8)| [&[digits; 26][..], &scale.to_le_bytes()].concat();
+    blocks.iter().flat_map(block).collect()
+}
+
+/// The reference file with a PTQ1_0 tensor of two rows of 256 weights in the last place.
+fn ternary() -> Fixture {
+    let mut fixture = reference();
+    fixture.tensors[2] = tensor("ternary.weight", &[256, 2], PTQ1_ID, ptq1_payload());
+    fixture
+}
+
+#[test]
+fn bdd_g11_ternary_tensor() {
+    let (bytes, limits, mut index) = (ternary().build(), GgufLimits::default(), [0; 19]);
+    let gguf = Gguf::parse(&bytes, &limits, &mut index).unwrap();
+    let found = gguf.tensor("ternary.weight").unwrap();
+    assert_eq!((found.kind(), found.dims(), found.byte_len()), (Ptq1, &[256, 2][..], 112));
+    // Its 112 bytes are borrowed from the file, and seen as a ternary table.
+    let payload = found.payload(Ptq1).unwrap();
+    assert_eq!(payload, &ptq1_payload()[..]);
+    assert_eq!(payload.as_ptr(), bytes[found.file_offset()..].as_ptr());
+    let table = found.ptq1_matrix().unwrap();
+    assert_eq!((table.rows(), table.cols()), (2, 256));
+    assert_eq!(table.packed_bytes().as_ptr(), payload.as_ptr());
+    let mut row = [7.0_f32; 256];
+    table.decode_row(0, &mut row).unwrap();
+    assert!(row[..128].iter().all(|&w| w == 0.5) && row[128..].iter().all(|&w| w == 0.0));
+    table.decode_row(1, &mut row).unwrap();
+    assert!(row[..128].iter().all(|&w| w == -1.0) && row[128..].iter().all(|&w| w == 0.25));
+    let mut y = [0.0_f32; 2];
+    table.gemv_f32(&[1.0; 256], &mut y).unwrap();
+    assert_eq!(y, [64.0, -96.0]);
+    // One view a storage: a Q1_0 view of this tensor is refused, and a PTQ1_0 view of another.
+    assert_eq!(found.q1_matrix().unwrap_err(), E::TypeMismatch);
+    assert_eq!(found.payload(Q1), Err(E::TypeMismatch));
+    assert_eq!(found.payload(F32), Err(E::TypeMismatch));
+    for other in ["q1.weight", "norm.weight"] {
+        assert_eq!(gguf.tensor(other).unwrap().ptq1_matrix().unwrap_err(), E::TypeMismatch);
+    }
+    // A row of the table is whole blocks of 128 weights, at every rank.
+    for dims in [&[200, 2][..], &[127], &[129, 1], &[64, 4], &[1, 256]] {
+        refuses(E::InvalidDimensions, |f| f.reshape(2, PTQ1_ID, dims));
+    }
+    // One row for rank 1, no table above rank 2, scales checked by the view.
+    let mut shapes = reference();
+    shapes.tensors = vec![
+        tensor("row", &[128], PTQ1_ID, ptq1_payload()[..28].to_vec()),
+        tensor("cube", &[128, 1, 2], PTQ1_ID, ptq1_payload()[..56].to_vec()),
+        tensor("nan", &[128], PTQ1_ID, [&[0; 26][..], &[0x00, 0x7e]].concat()),
+    ];
+    let bytes = shapes.build();
+    let gguf = Gguf::parse(&bytes, &limits, &mut index).unwrap();
+    let row = gguf.tensor("row").unwrap().ptq1_matrix().unwrap();
+    assert_eq!((row.rows(), row.cols()), (1, 128));
+    let cube = gguf.tensor("cube").unwrap();
+    assert_eq!((cube.dims(), cube.byte_len()), (&[128, 1, 2][..], 56));
+    assert_eq!(cube.ptq1_matrix().unwrap_err(), E::InvalidRank);
+    assert_eq!(
+        gguf.tensor("nan").unwrap().ptq1_matrix().unwrap_err(),
+        E::Payload(Error::InvalidScale)
+    );
+}
+
+#[test]
+fn bdd_g12_ternary_last_byte() {
+    let (padded, limits, mut index) = (ternary().build(), GgufLimits::default(), [0; 19]);
+    let required = Gguf::parse(&padded, &limits, &mut index).unwrap().required_len();
+    // Given: a file that ends with the last byte of its PTQ1_0 tensor, with no padding after.
+    let whole = &padded[..required];
+    assert!(required < padded.len());
+    let gguf = Gguf::parse(whole, &limits, &mut index).unwrap();
+    let found = gguf.tensor("ternary.weight").unwrap();
+    assert_eq!(found.file_offset() + found.byte_len(), whole.len());
+    let last = found.ptq1_matrix().unwrap().stripe(1, 1).unwrap();
+    assert_eq!(last.packed_bytes().as_ptr_range().end, whole.as_ptr_range().end, "no copy");
+    let mut row = [7.0_f32; 256];
+    last.decode_row(0, &mut row).unwrap();
+    assert_eq!((row[0], row[255]), (-1.0, 0.25));
+    // Cut by one byte, the file is refused before any weight is read.
+    let cut = &whole[..required - 1];
+    assert_eq!(outcome(cut, &limits, &mut index), Err(E::DataOutOfBounds));
+    let gguf = Gguf::parse_directory(cut, &limits, &mut index).unwrap();
+    let found = gguf.tensor("ternary.weight").unwrap();
+    assert_eq!(found.payload(Ptq1), Err(E::DataOutOfBounds));
+    assert_eq!(found.ptq1_matrix().unwrap_err(), E::DataOutOfBounds);
+}
+
+#[test]
+fn bdd_g13_sizes_beyond_address() {
+    let limits = GgufLimits::default();
+    let directory = |edit: &dyn Fn(&mut Fixture)| {
+        let mut fixture = ternary();
+        edit(&mut fixture);
+        let bytes = fixture.directory();
+        let offsets =
+            |gguf: Gguf| gguf.tensors().map(|t| t.file_offset() as u64).collect::<Vec<_>>();
+        Gguf::parse_directory(&bytes, &limits, &mut [0; 64]).map(offsets)
+    };
+    // What this machine addresses, or the refusal: never the low bits of a larger number.
+    let addressed = |offsets: [u64; 3]| match offsets.iter().all(|&at| usize::try_from(at).is_ok())
+    {
+        true => Ok(offsets.to_vec()),
+        false => Err(E::SizeOverflow),
+    };
+    assert_eq!(directory(&|_| ()), Ok(vec![736, 832, 864]));
+    // Sizes: tables of 0.9 GB, 3.8 GB and 15 GB of PTQ1_0 before the last tensor.
+    for rows in [1_u64 << 20, 1 << 22, 1 << 24] {
+        let bytes = 4096 / 128 * 28 * rows;
+        let expected = addressed([736, 736 + bytes, 736 + bytes + 32]);
+        let found = directory(&|f| {
+            f.tensors[0] =
+                tensor("ternary.large", &[4096, rows], PTQ1_ID, vec![0; bytes as usize % 32]);
+            f.tensors[1].offset = Some(bytes);
+            f.tensors[2].offset = Some(bytes + 32);
+        });
+        assert_eq!(found, expected, "{rows} rows");
+        assert_eq!(expected.is_ok(), usize::try_from(736 + bytes + 32).is_ok(), "{rows} rows");
+    }
+    // Offsets: the right place plus 2^32, plus 2^63, or the largest number of the format.
+    for beyond in [1_u64 << 32, 1 << 40, 1 << 63, u64::MAX - 128] {
+        for tensor in [1, 2] {
+            let right = [0, 96, 128][tensor];
+            assert_eq!(
+                directory(&|f| f.tensors[tensor].offset = Some(right + beyond)),
+                Err(E::InvalidOffset)
+            );
+        }
+    }
+    // Sizes beyond the number of the format: upstream counts elements as int64.
+    for dims in
+        [&[128, 1 << 56][..], &[1 << 62, 2], &[1 << 32, 1 << 32], &[128, 1 << 20, 1 << 20, 65536]]
+    {
+        assert_eq!(directory(&|f| f.reshape(2, PTQ1_ID, dims)), Err(E::SizeOverflow), "{dims:?}");
+    }
+    for dims in [&[128, 1 << 63][..], &[u64::MAX, 1], &[128, 0]] {
+        assert_eq!(
+            directory(&|f| f.reshape(2, PTQ1_ID, dims)),
+            Err(E::InvalidDimensions),
+            "{dims:?}"
+        );
+    }
+    // One row less than 2^56 stays in the format: accepted where its 28 bytes a row fit.
+    let rows = (1_u64 << 56) - 1;
+    let fits = usize::try_from(28 * rows + 864).is_ok();
+    assert_eq!(directory(&|f| f.reshape(2, PTQ1_ID, &[128, rows])).is_ok(), fits);
+    assert_eq!(
+        directory(&|f| f.reshape(2, PTQ1_ID, &[128, rows])).err(),
+        (!fits).then_some(E::SizeOverflow)
+    );
+    refuses(if fits { E::DataOutOfBounds } else { E::SizeOverflow }, |f| {
+        f.reshape(2, PTQ1_ID, &[128, rows])
+    });
 }

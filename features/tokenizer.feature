@@ -125,3 +125,32 @@ Fonctionnalité: Tokenizer, d'un texte aux tokens du modèle et d'un token à se
     Quand je demande les morceaux de chaque texte
     Alors les 3 583 260 fins sont celles du runtime de référence, sans un seul écart
     Et les morceaux de chaque texte sont des tranches du texte qui, mises bout à bout, le redonnent
+
+  @implemented @bdd_d12_hybrid_vocabulary
+  Scénario: Lire le vocabulaire d'un fichier hybride
+    Étant donné un petit vocabulaire qui porte le découpage, les tokens inutilisés et le token de début des fichiers hybrides
+    Quand je le lis
+    Alors chaque token a le type du relevé
+    Et un autre découpage, un autre type de token ou une clé inconnue reste refusé
+    Et le vocabulaire du 1.7B garde ses refus d'avant
+
+  @implemented @bdd_d13_unused_token
+  Scénario: Rendre un token inutilisé comme la référence
+    Étant donné un token que le vocabulaire déclare inutilisé
+    Quand le modèle le choisit
+    Alors le texte rendu est celui du programme de référence
+    Et son identifiant reste compté et visible dans la trace
+    Et aucun texte tapé par l'utilisateur ne peut le produire
+
+  @implemented @bdd_d14_same_tokens
+  Scénario: Découper comme le programme de référence
+    Étant donné un jeu de textes avec accents combinés, chiffres, espaces et sauts de ligne répétés, écritures sans espace, émojis et marqueurs tapés
+    Quand je les découpe avec le vocabulaire hybride
+    Alors chaque suite d'identifiants est celle de llama-tokenize
+    Et la suite redonne les octets du texte
+
+  @implemented @bdd_d15_vocabulary_and_head
+  Scénario: Accorder le vocabulaire et la table de sortie
+    Étant donné un fichier dont le vocabulaire compte un token de plus ou de moins que la table de sortie
+    Quand je l'ouvre
+    Alors il est refusé avant toute génération, avec les deux comptes

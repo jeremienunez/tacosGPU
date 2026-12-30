@@ -37,7 +37,7 @@ impl ModelConfiguration {
 }
 
 /// The tensor is there, stored as the table says, with its dimensions.
-fn expect(
+pub(crate) fn expect(
     gguf: &Gguf<'_, '_>,
     name: &str,
     block: Option<usize>,
@@ -55,17 +55,20 @@ fn expect(
 }
 
 /// `blk.<block>.<tensor>` for a block under `blocks` and a tensor of the
-/// table. The block is written as the reference runtime writes it: digits,
-/// without a zero in front.
+/// table.
 fn in_a_block(name: &str, blocks: usize, inside: &[Sort]) -> bool {
-    let Some((index, tensor)) = name.strip_prefix("blk.").and_then(|rest| rest.split_once('.'))
-    else {
-        return false;
-    };
+    block_tensor(name).is_some_and(|(block, tensor)| {
+        block < blocks && inside.iter().any(|sort| sort.name == tensor)
+    })
+}
+
+/// The block and the tensor of a name written `blk.<block>.<tensor>`. The
+/// block is written as the reference runtime writes it: digits, without a
+/// zero in front.
+pub(crate) fn block_tensor(name: &str) -> Option<(usize, &str)> {
+    let (index, tensor) = name.strip_prefix("blk.").and_then(|rest| rest.split_once('.'))?;
     // An index of no digit at all is no number either: `parse` refuses it.
     let digits = index.bytes().all(|byte| byte.is_ascii_digit());
     let written = digits && (index == "0" || !index.starts_with('0'));
-    written
-        && index.parse::<usize>().is_ok_and(|block| block < blocks)
-        && inside.iter().any(|sort| sort.name == tensor)
+    index.parse::<usize>().ok().filter(|_| written).map(|block| (block, tensor))
 }

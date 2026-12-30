@@ -1,9 +1,10 @@
 //! One pinned GGUF, one tokenizer, one session. Weights borrow the file.
-use crate::{engine, input::bounded, row, stream, Prepared, Result};
+//! The 1.7B file keeps its loader; an admitted hybrid file is opened by hybrid.
+use crate::{engine, hybrid, input::bounded, row, stream, Admitted, Prepared, Result, ADMITTED};
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
-use tacosgpu_core::{sha256, Gguf, GgufLimits, ModelWeights, Tokenizer};
+use tacosgpu_core::{sha256, Gguf, GgufLimits, HybridWeights, Limits, ModelWeights, Tokenizer};
 
 // Bonsai-1.7B-Q1_0.gguf, see docs/MODEL.md.
 pub(crate) const SIZE: usize = 248_302_272;
@@ -11,6 +12,17 @@ const DIGEST: [u8; 32] = [
     0x3d, 0x7c, 0x6c, 0x90, 0xdd, 0x98, 0x71, 0x7a, 0x20, 0x3a, 0xdb, 0x22, 0xd5, 0xea, 0xcd, 0x25,
     0x81, 0x85, 0x0e, 0x40, 0xaa, 0x53, 0x27, 0xe1, 0x44, 0xb9, 0x77, 0x66, 0xca, 0xe5, 0xf7, 0xe3,
 ];
+
+/// The longest context of the 1.7B file.
+const MAX_CONTEXT: usize = 2048;
+/// What the settings of a request on the 1.7B file may be: the bounds that
+/// its command always had. The width is asked of no setting of this file.
+pub(crate) const LIMITS: Limits = Limits {
+    context: MAX_CONTEXT as u64,
+    threads: engine::MAX_THREADS as u64,
+    width: u64::MAX,
+    machine: usize::MAX as u64,
+};
 
 pub struct Model<'a, 'i> {
     pub(crate) gguf: Gguf<'a, 'i>,
@@ -23,13 +35,41 @@ pub(crate) fn open(path: &Path) -> Result<File> {
     let file = File::open(path).map_err(|_| "cannot open model")?;
     let size = file.metadata().map_err(|_| "cannot inspect model")?.len();
     if size != SIZE as u64 {
-        return Err("unexpected model size (expected the pinned Bonsai 1.7B Q1_0 GGUF)");
+        return Err("unexpected model size (expected one of the admitted files, see --help)");
     }
     Ok(file)
 }
 
+/// The admitted hybrid file that has the length of the file at `path`.
+pub(crate) fn hybrid_entry<'l>(path: &Path, admitted: &'l [Admitted]) -> Option<&'l Admitted> {
+    Admitted::of_size(admitted, std::fs::metadata(path).ok()?.len())
+}
+
 /// Keep both backing rows alive for the call, including during generation.
+/// The file is the pinned 1.7B one or a pinned hybrid one.
 pub fn with_model<T>(
+    path: &Path,
+    context: usize,
+    run: impl FnOnce(&Model<'_, '_>) -> Result<T>,
+) -> Result<T> {
+    with_admitted(path, context, &ADMITTED, run)
+}
+
+/// The same, with the hybrid files that the caller admits.
+pub fn with_admitted<T>(
+    path: &Path,
+    context: usize,
+    admitted: &[Admitted],
+    run: impl FnOnce(&Model<'_, '_>) -> Result<T>,
+) -> Result<T> {
+    match hybrid_entry(path, admitted) {
+        Some(entry) => hybrid::open::with_file(path, entry, context, run),
+        None => with_dense(path, context, run),
+    }
+}
+
+/// The pinned 1.7B file, by the loader that it always had.
+pub(crate) fn with_dense<T>(
     path: &Path,
     context: usize,
     run: impl FnOnce(&Model<'_, '_>) -> Result<T>,
@@ -68,6 +108,11 @@ impl<'a, 'i> Model<'a, 'i> {
     /// Read checked weight views without allocating a generation session.
     pub fn weights(&self) -> Result<ModelWeights<'a, 'i>> {
         ModelWeights::read(&self.gguf).map_err(|_| "invalid model weights")
+    }
+
+    /// Read the checked weights of a hybrid file: every tensor is walked once.
+    pub fn hybrid_weights(&self) -> Result<HybridWeights<'a, 'i>> {
+        HybridWeights::read(&self.gguf).map_err(|_| "invalid model weights")
     }
 
     /// Separate allocation and weight validation from prompt evaluation.
