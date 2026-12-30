@@ -678,8 +678,10 @@ The combined benchmark item below also requires the endurance run.
   BitGPU for computation and cannot close this item.
   Local on `feature/tg-013-hybrid-engine`: the core reads and computes the
   four pinned files on the processor, and `tacosgpu --model`
-  [generates with them](docs/CLI.md#hybrid-files). H01 is not counted as met;
-  the conversation mode and a GPU path for this graph are open
+  [generates with them](docs/CLI.md#hybrid-files). Each block of the 2B file,
+  attention and recurrent, is held alone to
+  [recorded values](docs/HYBRID.md#what-was-measured). H01 is not counted as met:
+  that is the owner's decision. The conversation mode and a GPU path for this graph are open
   ([record](icm/runs/s7-hybrid-core/02-implementation.md)).
 - [ ] **S8 · TG-014** — check persistent model storage, resume, deletion and
   integrity. Run Android natively on two devices, including a 4–6 GB phone.

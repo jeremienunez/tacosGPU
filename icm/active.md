@@ -2,9 +2,10 @@
 
 run_id: s7-hybrid-core
 
-- TG-013 · [Ternary weights and hybrid graph](runs/s7-hybrid-core/01-scope.md)
-  on `feature/tg-013-hybrid-engine` from the closed lab branch at `ff6b0b5`.
-  Scope first written on `feature/tg-013-hybrid-model` at `6d4ab4f`. Local only.
+- TG-013 · [Ternary weights and hybrid graph](runs/s7-hybrid-core/04-delivery.md)
+  on `feature/tg-013-hybrid-engine` from the closed lab branch, rebased on `main` at
+  `bc3056c`. Scope first written on `feature/tg-013-hybrid-model` at `6d4ab4f`.
+  Local only.
 
 - TG-013 · [Streaming hybrid import](runs/s7-hybrid-mobile/04-delivery.md)
   on `feature/tg-013-hybrid-mobile` from `67e9164`, rebased on `826ec83`.
@@ -47,6 +48,10 @@ run_id: s7-hybrid-core
 - TG-010 · [Home page correction](runs/s4-home-page-review/04-delivery.md)
   on `correction/tg-010-home-page/pr-63` from `7d03fe1`, for
   [#63](https://github.com/jeremienunez/tacosGPU/pull/63).
+
+- TG-010 · [Home page with the engine](runs/s4-home-page/04-delivery.md)
+  on `feature/tg-010-home-page` from `b409348`, with
+  [#62](https://github.com/jeremienunez/tacosGPU/pull/62) merged in.
 
 - TG-006 · [Rust quick start and README](runs/s2-readme-rust/04-delivery.md)
   on `feature/tg-006-readme-rust` from `b409348` after
@@ -239,4 +244,4 @@ run_id: s7-hybrid-core
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: write the failing tests of the hybrid scenarios, then read PTQ1_0 and the rotated basis in the core.
+Next action: bring the WebGPU prototype into `research/hybrid/engine` unchanged and replay its requests as a witness.

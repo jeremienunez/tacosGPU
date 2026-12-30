@@ -8,6 +8,26 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-013 · The engine computes the hybrid files on the processor
+
+- `tacosgpu-core` reads PTQ1_0 tables and the rotated basis and computes the hybrid
+  Qwen3.5 graph, recurrent and attention blocks, with no dependency. `tacosgpu --model`
+  [generates](docs/CLI.md#hybrid-files) with the 2B, 4B, 9B and 27B files: the tokens
+  of the reference runtime, its text and its reason to stop. The 27B file parts from it
+  at step 24 on a near tie.
+- Every option is read through one [table of settings](docs/CLI.md#settings); a
+  [ledger](docs/MEMORY.md#a-hybrid-file) counts the memory of a hybrid file before
+  anything is allocated. The 1.7B path gives the bytes of before, on x86-64 and on a
+  phone: 39 recorded commands.
+- Each block of the real 2B file, attention included, meets
+  [recorded values](docs/HYBRID.md#what-was-measured) alone: 8.3e-6 at most for a
+  bound of 1e-4.
+- Rebased on `main` at `bc3056c`. Nothing is pushed. H01 stays planned: the owner
+  decides. No GPU path computes this graph and nothing here is a speed.
+  [Checks and limits](icm/runs/s7-hybrid-core/03-validation.md).
+  [Next](icm/runs/s7-hybrid-core/04-delivery.md), the witness of the WebGPU prototype,
+  then the other engines on the phone.
+
 ## 2026-12-30 — TG-013 · Hybrid lab measured on the OnePlus
 
 - The [phone record](research/hybrid/ONEPLUS.md) has one complete session

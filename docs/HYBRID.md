@@ -805,6 +805,27 @@ tool names the first stage over the bound: the first block, a recurrent one, at 
 first token. That is the rule itself, which rounds every row that a ternary table
 receives; nothing is asserted on it.
 
+**Each block of the 2B file alone.** Scenario `h35` gives every block the recorded state
+at its entry, token by token, and compares the state that it returns with the recorded
+one: a gap then belongs to that block and not to those before it. The record comes from
+the same NumPy program, run unchanged on the pinned file. A watcher kept out of Git
+keeps the state that the program normalizes at the entry of each layer, which is the
+state after the layer before. That run gives the program's own recorded files again
+within 3.4e-6 of their largest value.
+
+| Blocks | How many | `float`: largest gap | `int8/32`: largest gap |
+|---|---|---|---|
+| recurrent | 18 | 8.3e-6, block 9 | 1.8e-3, block 0 |
+| attention | 6 | 2.6e-6, block 3 | 9.8e-4, block 23 |
+
+Under `float` each of the 24 blocks is within the bound `states`, and the test fails
+otherwise; it also fails on a record where a block is missing or holds the state of
+another block. With that record the walk of `h30` compares the same 24 states in order,
+each block on what the blocks before it computed: 8.8e-6 at most, at block 15. What is
+recorded is the state after a whole block. Inside a recurrent block of a real file, the
+convolution and the recurrent state are not recorded apart: the
+[small models](#a-block-stage-by-stage) compare them stage by stage.
+
 **The two rules against each other.** The verdict uses the thresholds of two paths that
 are not meant to give the same bits: at least 98.5 % of the positions with the same
 first choice, and a mean divergence of 0.002 at most. Under 1,000 positions, a setting,
@@ -823,11 +844,12 @@ A mean hides single positions: on the 27B file the two rules part by 0.96 at one
 position of the 3,866, and by less than 3.6e-3 at 99 % of them. The four files took 2
 minutes 30, 8, 16 and 53 minutes, on 24 threads for the first and 12 for the others.
 
-**What this does not show.** The roadmap scenario `H01` stays planned. The engine is
-held to the reference runtime on 48 tokens after one prompt, and to recorded values at
-four stages of the 2B file: no block of attention of a real file is compared alone, as
-the small models are. And one choice of the 2B file under `int8/32` is a gap to explain
-at the confirmed setting: what is written above measures it, and nothing was changed to
+**What this does not show.** The roadmap scenario `H01` stays planned: counting it is
+the owner's decision. The engine is held to the reference runtime on 48 tokens after one
+prompt, and to the recorded values of the 2B file for one prompt of 23 tokens: each
+block alone, and the walk from the lookup to the scores. The 4B, 9B and 27B files have
+no recorded values. And one choice of the 2B file under `int8/32` is a gap to explain at
+the confirmed setting: what is written above measures it, and nothing was changed to
 make it pass.
 
 ## Checked against the real program

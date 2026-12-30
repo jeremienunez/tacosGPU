@@ -9,7 +9,7 @@ rotation, the rounding of the `int8` rule and its configuration, as the
 kind adds to its state, as the
 [third part](#third-part-what-the-core-computes-for-a-block) says; and it takes a text
 through a whole model token by token, on the processor, as the
-[fourth part](#fourth-part-a-session-and-the-real-files) says. The 34 scenarios of
+[fourth part](#fourth-part-a-session-and-the-real-files) says. The 35 scenarios of
 [hybrid.feature](../../../features/hybrid.feature) are implemented. The tokenizer
 reads their vocabulary and the command line generates with them, as the
 [fifth part](#fifth-part-text-settings-and-the-command-line) says. **No GPU path of this
@@ -322,6 +322,15 @@ four pinned files. Scenarios d12 to d15 of
   the reference runtime on 148 texts with a small vocabulary and, on request, with the
   vocabulary of the four pinned files. A file whose vocabulary and tables count other
   tokens is refused with both counts (`VocabularyMismatch`).
+- **Each block of the real 2B file is held alone**, scenario h35. The open point of the
+  fourth part said that no block of attention of a real file was compared alone. The
+  NumPy program that made the recorded values of the framing was run again on the
+  pinned file, unchanged, with a watcher out of Git that keeps the state after each of
+  its 24 layers. Each block of the engine receives the recorded state at its entry and
+  must return the recorded state: 8.3e-6 at most under `float`, for a bound of 1e-4,
+  and 2.6e-6 for the six blocks of attention.
+  [HYBRID.md](../../../docs/HYBRID.md#what-was-measured) gives the table. The record
+  stays out of Git with the other reference data.
 - **The 1.7B file was recorded before its command was touched.** The program built
   from the last commit before this part gave 39 commands (the
   [record](../../../fixtures/hybrid/README.md#the-records-of-the-command-line) names
@@ -360,6 +369,9 @@ four pinned files. Scenarios d12 to d15 of
 
 - **Beyond the first scope.** The [scope](01-scope.md) left the tokenizer of these files
   and the command line to later runs; its addendum of 30 December brings them here.
+- **h35 is not in the catalogue of the plan**: it waits for Jérémie's reading, as h32,
+  h33 and h34 do. No code of the engine changed for it: the scenario and its test hold
+  what was already computed.
 - **x11 stays planned.** The chat templates of the hybrid files are not compared with
   the reference program: ChatML markers and a thinking block in the turn of the
   assistant, and reasoning instructions more in the 27B file.
@@ -383,6 +395,9 @@ python3 scripts/check_bdd.py && python3 scripts/check_icm.py && python3 scripts/
 # The pinned files, when they are on the machine: the head of the test lists the settings.
 TACOSGPU_HYBRID_MODELS=<the folder of the files> TACOSGPU_HYBRID_REFERENCE=<what the runtime gave> \
   cargo test --release -p tacosgpu-core --test hybrid_real -- --ignored --nocapture
+# Each block of the 2B file alone, with the record of its blocks.
+TACOSGPU_HYBRID_MODELS=<the folder of the files> TACOSGPU_HYBRID_WITNESS=<the record> \
+  cargo test --release -p tacosgpu-core --test hybrid_real -- --ignored --nocapture bdd_h35
 # The fifth part.
 python3 scripts/hybrid_memory.py --contexts 512,1024,2048,4096,8192 --check fixtures/hybrid/memory.tsv
 cargo test -p tacosgpu-core --test settings --test hybrid_memory
