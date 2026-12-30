@@ -23,6 +23,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import hybrid_cases
+import hybrid_attention_cases
 import hybrid_configuration
 import hybrid_parts
 import hybrid_recurrence_cases
@@ -43,7 +44,7 @@ NOTE = ("# What the script says of each bound of tolerances.tsv: a measure and w
         "states\tnot measured\tno 32-bit path yet",
         "ternary_sums\theld at each run\tby the Rust tests of scenarios q20 and q22",
         "rotation\theld at each run\tby the Rust tests of scenarios h02 and h12")
-GROUPS, RECURRENCE = "int8_groups.tsv", "recurrence_cases.tsv"
+GROUPS, RECURRENCE, ATTENTION = "int8_groups.tsv", "recurrence_cases.tsv", "attention_cases.tsv"
 
 
 def best(scores, size):
@@ -139,6 +140,7 @@ def files():
                 out[f"parts_{name}_{label.partition('/')[0]}.tsv"] = hybrid_parts.lines(name, label, seen[-1][1])
     out.update(hybrid_configuration.small())
     out[GROUPS], out[RECURRENCE], out[OBSERVED] = hybrid_cases.groups(), hybrid_recurrence_cases.lines(), list(NOTE)
+    out[ATTENTION] = hybrid_attention_cases.lines()
     _, facts, where = min((row for row in seen if row[1]["tie"] is not None), key=lambda row: row[1]["tie"])
     out[OBSERVED].append(f"closest_tie\tsmallest {facts['tie']:.1e}\t{where}")
     _, facts, where = min(seen, key=lambda row: row[1]["lead"])

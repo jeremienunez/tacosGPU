@@ -16,6 +16,7 @@ settings.
 | [int8_groups.tsv](int8_groups.tsv) | script | groups of values rounded to 8 bits, with their levels and their steps |
 | `parts_a_float.tsv`, `parts_a_int8.tsv` | script | what enters and leaves each operator of two blocks of model `a`, per activation rule |
 | [recurrence_cases.tsv](recurrence_cases.tsv) | script | cases of the recurrence: rates at their extremes, a small write, a long sequence |
+| [attention_cases.tsv](attention_cases.tsv) | script | a case of the attention: one token at the last place of the longest context |
 | `configuration_a.tsv`, `configuration_b.tsv` | script | what the directory of each small model fixes |
 | `configuration_2b.tsv`, `configuration_4b.tsv`, `configuration_9b.tsv`, `configuration_27b.tsv` | script, from the real file | the same for the four pinned files |
 
@@ -158,6 +159,28 @@ drawn, counted from 0 in the order of the line, comes from the seed `seed + step
 with the xorshift32 of [operator_float32.py](../../scripts/operator_float32.py): the
 queries, the keys and the values of every token, then one decay and one write weight
 per token. Queries and keys are brought to length one before the memory reads them.
+
+## The case of the attention
+
+[attention_cases.tsv](attention_cases.tsv) is written by
+[hybrid_attention_cases.py](../../scripts/hybrid_attention_cases.py), in 64 bits. One
+token goes through the attention at the last place of the longest context of the
+[campaign of the bench](../../research/hybrid/bench/campaign.json), with a cache that
+lacks only that place.
+
+| Line | Fields |
+|---|---|
+| `last` | the figures of the attention of model `a`, `tokens=`, `seed=`, `step=`, then the two bounds of each drawn row |
+| `angle` | number of values, then the table of the place: a cosine then a sine for each pair of a head that turns |
+| `query` | the queries of the token, normalized and turned, head after head |
+| `key` | the keys of the token as the cache stores them: normalized and turned |
+| `output` | what the heads give after their gate |
+
+Row `n` of what is drawn, counted from 0 in the order of the line `last`, comes from the
+seed `seed + step × n`, as for the cases of the recurrence: the queries and the gates of
+the token, its keys and its values, the gains of the queries and of the keys, then the
+keys and the values of every earlier token as a session would have stored them, the
+keys already normalized and turned.
 
 ## A record of configuration
 
