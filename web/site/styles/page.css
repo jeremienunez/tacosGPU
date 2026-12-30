@@ -21,7 +21,6 @@
   .off { padding: var(--space-section) var(--edge) 0; }
   .pack.off .proof { margin-left: calc(-1 * var(--edge)); }
   .pack.off :is(.gauge, .scale) { margin-left: var(--edge); }
-  .plan.off .scale { margin-right: 0; }
   .arcade, .floor { grid-template-columns: minmax(0, 1fr); }
   .bay, .bay.speed { padding: var(--space-32) var(--space-6) var(--space-8); }
   .floor { gap: var(--space-6); }

@@ -33,7 +33,7 @@ export function memory({ bytes: held, budget }) {
 
 export class Figures {
   constructor({ rings, loader, wall }) {
-    Object.assign(this, { rings, loader, wall, shown: "", held: null, room: null, context: NOW.context, used: 0 });
+    Object.assign(this, { rings, loader, wall, shown: "", held: null, room: null, context: NOW.context, used: 0, grown: {} });
     this.clear();
   }
 
@@ -60,6 +60,14 @@ export class Figures {
     this.shown = `${state} ${share}`;
     this.loader.set(state, state === "idle" ? 0 : share, piece);
     this.wall.light(share);
+    this.grow("got", share);
+  }
+
+  // The size of a figure says its share, from 0 to 1. Only a change is written.
+  grow(id, share) {
+    if (this.grown[id] === share) return;
+    this.grown[id] = share;
+    get(id).style.setProperty("--share", share);
   }
 
   progress(share, mib, model, piece) {
@@ -84,6 +92,7 @@ export class Figures {
     const written = run.offsets.length;
     if (speed === null || this.held === null || written % BEAT === 0 || run.done) this.held = speed;
     get("speed").textContent = rate(speed, 1);
+    this.grow("speed", Math.min(1, (this.held ?? 0) / SCALE));
     get("used").textContent = this.room ? `${count(this.used)} of ${count(this.context)} tokens` : "";
     get("figures").hidden = !written;
     get("first").textContent = time(first);

@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-010 · Sizes of the figures
+
+- [#67](https://github.com/jeremienunez/tacosGPU/pull/67) is merged and the chat is
+  online. The owner then asked for an effect on the size of the figures, in the manner
+  of GSAP. [W43 and W44](features/site.feature), written first.
+- Five figures grow with what they say: both speeds of the race, 344 MiB, 18 bytes, the
+  MiB received and the speed of an answer. Native CSS: no library, no font size that moves.
+- The budget under the plan touched the edge of a phone. It has its margin back.
+- [Record](icm/runs/s4-home-page-sizes/02-implementation.md). Under Node only, local
+  only. Next: the owner looks at it on his phone, then says whether it goes in.
+
 ## 2026-12-30 — TG-010 · Chat in Chrome, banners on GitHub
 
 - The owner asked for the page and the README to be pushed together, in

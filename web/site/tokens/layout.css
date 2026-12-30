@@ -43,6 +43,12 @@
   --type-hero: 700 min(var(--step-10), calc(var(--inner) / 9))/var(--leading-tight) var(--geometric);
   --type-figure: 700 var(--step-9)/var(--leading-flat) var(--geometric);
   --type-title: 700 var(--step-8)/var(--leading-tight) var(--geometric);
+  /* Figures whose size says a value. `--least` keeps a small one readable, and
+     `--swap` is what a figure of the page is to the text beside it. */
+  --type-kpi: 700 var(--step-11)/var(--leading-flat) var(--geometric);
+  --type-live: 700 var(--step-7)/var(--leading-flat) var(--geometric);
+  --least: .45;
+  --swap: 6;
 }
 @media (max-width: 1080px) {
   :root {
@@ -64,6 +70,8 @@
     --type-hero: 700 min(var(--step-8), calc(var(--inner) / 9))/var(--leading-tight) var(--geometric);
     --type-figure: 700 var(--step-7)/var(--leading-flat) var(--geometric);
     --type-title: 700 var(--step-7)/var(--leading-tight) var(--geometric);
+    --type-kpi: 700 var(--step-9)/var(--leading-flat) var(--geometric);
+    --swap: 3.6;
   }
 }
 .full {

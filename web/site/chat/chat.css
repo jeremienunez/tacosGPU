@@ -58,7 +58,8 @@ body:not(.full) .front:has([data-talked=yes]) { --rise: var(--rise-talk); }
 .got { display: none; }
 .got b {
   display: block; color: var(--dome-value); white-space: nowrap; font: var(--type-figure);
-  letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; transform-origin: 50% 84%;
+  transform: scale(calc(var(--least) + (1 - var(--least)) * var(--share))); transition: transform var(--motion-size);
 }
 
 /* The loader takes the dome, on the centre of the arch: signs that light with the

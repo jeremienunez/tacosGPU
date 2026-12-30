@@ -8,7 +8,7 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
 import { everySize, layout } from "./site-layout.mjs";
-import { motion } from "./site-motion.mjs";
+import { motion, sizes } from "./site-motion.mjs";
 
 const { chromium } = createRequire(new URL("../site/package.json", import.meta.url))("playwright-core");
 const site = resolve(process.argv[2] ?? "artifacts/site");
@@ -212,6 +212,11 @@ try {
   assert.equal(await page.locator("#rings .r3").getAttribute("visibility"), card ? "visible" : "hidden");
   assert.equal(await page.locator("#rings .r2").getAttribute("visibility"), "visible");
   assert.ok((await value("backend")).startsWith(picked), await value("backend"));
+  // Without motion a figure stands at its full size.
+  assert.ok(await page.evaluate(() => {
+    const speed = document.querySelector("#speed");
+    return Math.abs(speed.getBoundingClientRect().height - speed.offsetHeight) < 1;
+  }));
   passed("W10");
   passed("W13");
 
@@ -358,8 +363,11 @@ try {
     await item.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((move) => move.finished)));
     assert.equal(await item.evaluate((node) => getComputedStyle(node.querySelector(".proof")).opacity), "1");
   }
-  await moving.context().close();
   passed("W19");
+  await sizes(moving);
+  await moving.context().close();
+  passed("W43");
+  passed("W44");
 
   assert.deepEqual(await layout(page), []);
   await shot("4-whole-page", { fullPage: true });

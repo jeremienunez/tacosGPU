@@ -13,18 +13,27 @@ const LANE = { places: 120, columns: 30 };
 const PLAN_COLUMNS = 32;
 const VISIBLE = 0.35;
 
-const scale = (value, note) => `<p class="scale"><b>${value}</b><span>${note}</span></p>`;
+// The size of a figure says its value. The number stands over its unit, so it can
+// grow without moving it. `step` is what the figure says on the way.
+const figure = (value, unit, step) =>
+  `<p class="figure">${step ? `<i class="part" aria-hidden="true">${step}</i>` : ""}<b>${value}</b><span>${unit}</span></p>`;
+const scale = (main, note) => `<div class="scale">${main}<p class="rest">${note}</p></div>`;
+// Shares of the full size, for the lanes of the race and for the step of the plan.
+export const sizes = {
+  speed: () => SESSION.map(([, rate]) => rate / Math.max(...SESSION.map(([, other]) => other))),
+  plan: () => [PLAN.fixed / (PLAN.fixed + PLAN.cache)],
+};
 
 function pack() {
   const text = bytes("Local inference.");
   return `<div class="block">${svg(text.length, 8, stack(text, "col"))}</div><p class="gauge"><i class="was"></i><i class="now"></i></p>` +
-    scale(`${BLOCK.packed} bytes`, `${BLOCK.plain} bytes in F32`);
+    scale(figure(BLOCK.packed, "bytes"), `<b>${BLOCK.plain}</b> bytes in F32`);
 }
 
 function plan() {
   const { fixed, cache, budget } = PLAN;
   const parts = [[fixed, "file"], [cache, "kv"], [budget - fixed - cache, "idle"]];
-  return `<div class="mib">${field(parts, PLAN_COLUMNS)}</div>` + scale(`${fixed + cache} MiB`, `budget ${budget} MiB`);
+  return `<div class="mib">${field(parts, PLAN_COLUMNS)}</div>` + scale(figure(fixed + cache, "MiB", fixed), `budget ${budget} MiB`);
 }
 
 // Token i lands at i / rate, so each lane plays at its own measured speed.
@@ -39,11 +48,12 @@ function speed() {
   }).join("");
 }
 
-const pictures = { pack, plan, speed };
+export const pictures = { pack, plan, speed };
 
 // The content policy refuses style attributes in markup, so timings are set here.
 function time(item) {
   item.querySelectorAll(".col").forEach((column, i) => column.style.setProperty("--i", i));
+  sizes[item.dataset.claim]?.().forEach((size, n) => item.querySelectorAll(".lane, .figure")[n].style.setProperty("--size", size));
   item.querySelectorAll(".lane").forEach((lane, n) =>
     lane.querySelectorAll(".tok").forEach((token, i) =>
       token.style.setProperty("--at", `${landing(i, SESSION[n][1]).toFixed(0)}ms`)));

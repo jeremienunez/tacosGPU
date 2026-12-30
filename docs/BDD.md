@@ -166,8 +166,8 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [W40](../features/site.feature) | Signs, instants and figures of the banners against their sources | Planned in the registry. [Passed under Node](../icm/runs/s4-readme-banners/02-implementation.check.md). Outlined letters are checked through their description. |
 | [W41](../features/site.feature) | Banners that stop, respect reduced motion, run and load nothing | Planned in the registry. [Passed under Node](../icm/runs/s4-readme-banners/03-validation.md). Seen moving, then still, on GitHub. |
 | [W42](../features/site.feature) | Doors and answer that lead somewhere, a block that unfolds | Planned in the registry. [Passed under Node](../icm/runs/s4-readme-banners/03-validation.md). The block was unfolded on GitHub. |
-| [W43](../features/site.feature) | The size of a figure says its value, in the claims of the page | Planned in the registry. [Test](../web/tests/site-sizes.mjs) written, code to come. |
-| [W44](../features/site.feature) | The speed of an answer and the download grow with their value | Planned in the registry. [Test](../web/tests/site-sizes.mjs) written, code to come. |
+| [W43](../features/site.feature) | The size of a figure says its value, in the claims of the page | Planned in the registry. [Passed under Node](../icm/runs/s4-home-page-sizes/02-implementation.md). Chrome check written, not run. |
+| [W44](../features/site.feature) | The speed of an answer and the download grow with their value | Planned in the registry. [Passed under Node](../icm/runs/s4-home-page-sizes/02-implementation.md). Chrome check written, not run. No physical phone. |
 | T01/T02 | Sustained mobile and Eco profile | Planned. The [391-second trial](../icm/runs/s2-endurance/03-validation.md) cannot replace a 30-minute run. |
 | H01 | Ternary-Bonsai-2 2B | Planned. Verify attention, convolution and recurrent states independently. The [external desktop controls](../research/scaling/README.md) use different sizes and a separate inference engine. |
 | K01 | Paged Q8 KV | Planned. The [current arena](MEMORY.md#native-buffer-budget) uses contiguous F32 KV. |
