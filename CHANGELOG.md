@@ -17,8 +17,9 @@ Workspace version: `0.1.0` (development; no release asserted).
   the check asks for a new drawing. The progress bar and its weights did not change.
 - Limits: sentences, the stage table and linked CI runs stay by hand. The
   [run](icm/runs/s4-living-readme/02-implementation.md) passed locally, not on GitHub yet.
-  Next: the owner decides on a pull request. Quick start, Roadmap, Contributing and
-  License are being rewritten elsewhere, and their new headings must keep the links.
+  The owner asked for its pull request. Next: its CI, then his review. Quick start,
+  Roadmap, Contributing and License are being rewritten elsewhere, and their new
+  headings must keep the links.
 
 ## 2026-12-30 — TG-010 · Chat in Chrome, banners on GitHub
 
