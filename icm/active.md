@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s4-readme-banners
+run_id: s4-living-readme
+
+- TG-010 · [A README that follows the repository](runs/s4-living-readme/02-implementation.md)
+  on `feature/tg-010-living-readme` from `bc3056c`.
 
 - TG-010 · [Banners of the README](runs/s4-readme-banners/03-validation.md)
   on `feature/tg-010-page-finish` from `f8136d5`, for

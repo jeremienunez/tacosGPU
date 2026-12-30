@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-010 · A README that follows the repository
+
+- The owner asked for a README that updates itself as the project moves. Its figures,
+  minimum Rust and models now come from [57 facts](docs/README_FACTS.md) read in the
+  repository. One command writes them, and CI refuses a README that disagrees.
+- [RD01 to RD07](features/readme.feature) were written first. Images are not reworded:
+  the check asks for a new drawing. The progress bar and its weights did not change.
+- Limits: sentences, the stage table and linked CI runs stay by hand. The
+  [run](icm/runs/s4-living-readme/02-implementation.md) passed locally, not on GitHub yet.
+  Next: the owner decides on a pull request. Quick start, Roadmap, Contributing and
+  License are being rewritten elsewhere, and their new headings must keep the links.
+
 ## 2026-12-30 — TG-010 · Chat in Chrome, banners on GitHub
 
 - The owner asked for the page and the README to be pushed together, in
