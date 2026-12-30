@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-010 · Banners of the README
+
+- The owner asked for banners, interactive or not, then for a new table of
+  measurements. [Seven drawings](docs/assets/readme/ASSETS.md#banners) in signs replace
+  the first panel, four links and the table. The figures stay as text under it.
+- [W39 to W42](features/site.feature), written first, read the signs, the instants
+  and the figures again from [q1.rs](crates/tacosgpu-core/src/q1.rs) and the
+  [baseline](research/baseline/README.md).
+- [Record](icm/runs/s4-readme-banners/02-implementation.check.md). Under Node only,
+  nothing is pushed. Next: open the README on GitHub in both themes and on a phone,
+  then decide whether the three PNG panels follow.
+
 ## 2026-12-30 — TG-010 · Clear chat and its full screen
 
 - The owner asked for a chat that is understood at once, with round tops and the

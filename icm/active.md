@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s4-home-page-chat
+run_id: s4-readme-banners
+
+- TG-010 · [Banners of the README](runs/s4-readme-banners/01-scope.md)
+  on `feature/tg-010-readme-banners` from `feature/tg-010-clear-chat`, local only.
 
 - TG-010 · [Clear chat and its full screen](runs/s4-home-page-chat/01-scope.md)
   on `feature/tg-010-clear-chat` from `b7fbd9d`, local only.
