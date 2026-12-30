@@ -216,3 +216,10 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Étant donné la page sur un hébergement statique
     Quand j'ouvre MIT License ou Notices
     Alors le navigateur affiche le texte complet, sans le télécharger
+
+  @planned @bdd_w34_readme_opens_the_page
+  Scénario: Ouvrir la page en ligne depuis le README
+    Étant donné le README du dépôt
+    Quand je cherche à essayer TacosGPU sans rien installer
+    Alors un lien vers la page en ligne vient avant la première commande
+    Et il dit ce que la page télécharge, d'où, et que mes messages restent chez moi

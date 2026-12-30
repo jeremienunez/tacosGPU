@@ -41,6 +41,21 @@ test("W33 · the licences open as text", async () => {
   }
 });
 
+// GitHub Pages makes the address from the owner and the name of the repository.
+test("W34 · the README opens the page online", async () => {
+  const text = await readFile(join(root, "README.md"), "utf8");
+  const [, owner, name] = text.match(/git clone https:\/\/github\.com\/([\w-]+)\/([\w-]+)\.git/);
+  const before = text.slice(0, text.indexOf("```sh"));
+  const link = before.indexOf(`(https://${owner}.github.io/${name}/)`);
+  assert.ok(link > 0, "no link to the page before the first command");
+  // The weight said there is the one of the file that the page downloads.
+  const { SIZE } = await import(pathToFileURL(`${site}/chat/model.mjs`));
+  const said = before.slice(link, before.indexOf("\n\n", link));
+  assert.match(said, new RegExp(`${(SIZE / 1048576).toFixed(1)} MiB`));
+  assert.match(said, /Hugging Face/);
+  assert.match(said, /stay on your device/);
+});
+
 test("W30 · only main puts the tested folder online", async () => {
   const text = await readFile(join(root, ".github/workflows/pages.yml"), "utf8");
   const [head, jobs] = text.split(/^jobs:\n/m);
