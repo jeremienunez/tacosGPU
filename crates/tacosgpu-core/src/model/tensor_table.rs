@@ -8,25 +8,36 @@ use crate::GgufTensorType;
 
 /// One sort of tensor: its name, after the block when it is in one, how it
 /// is stored and its dimensions in the order of the file.
-pub(super) struct Sort {
-    pub(super) name: &'static str,
-    pub(super) storage: GgufTensorType,
+#[derive(Clone, Copy)]
+pub(crate) struct Sort {
+    pub(crate) name: &'static str,
+    pub(crate) storage: GgufTensorType,
     sizes: [usize; 2],
     rank: usize,
 }
 
 impl Sort {
-    pub(super) fn dims(&self) -> &[usize] {
+    /// A tensor of `rank` dimensions, the first of `sizes`.
+    pub(crate) const fn new(
+        name: &'static str,
+        storage: GgufTensorType,
+        sizes: [usize; 2],
+        rank: usize,
+    ) -> Self {
+        Self { name, storage, sizes, rank }
+    }
+
+    pub(crate) fn dims(&self) -> &[usize] {
         self.sizes.get(..self.rank).unwrap_or(&[])
     }
 }
 
 const fn gains(name: &'static str, len: usize) -> Sort {
-    Sort { name, storage: GgufTensorType::F32, sizes: [len, 0], rank: 1 }
+    Sort::new(name, GgufTensorType::F32, [len, 0], 1)
 }
 
 const fn table(name: &'static str, row: usize, rows: usize) -> Sort {
-    Sort { name, storage: GgufTensorType::Q1, sizes: [row, rows], rank: 2 }
+    Sort::new(name, GgufTensorType::Q1, [row, rows], 2)
 }
 
 impl ModelConfiguration {

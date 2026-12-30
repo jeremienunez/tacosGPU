@@ -1,0 +1,14 @@
+# What held for each setting of the command line when it was not given, before the
+# hybrid files were admitted: at the commit `test(cli): register the nineteen catalogue
+# scenarios of the hybrid command line as planned`. Kept by hand: a line is never changed,
+# a setting added since has no line here.
+# Fields: what held (required, absent or off), then the name of the setting.
+required	model
+required	context
+required	max-new-tokens
+absent	threads
+absent	memory-budget-bytes
+absent	system-file
+off	chat
+off	trace-ids
+off	memory-plan

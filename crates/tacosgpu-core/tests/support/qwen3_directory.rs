@@ -5,6 +5,9 @@
 pub const F32_ID: u32 = 0;
 pub const F16_ID: u32 = 1;
 pub const Q1_ID: u32 = 41;
+/// The ternary tables of the hybrid models.
+#[allow(dead_code)]
+pub const PTQ1_ID: u32 = 143;
 /// The data section of the files written here is aligned as upstream does by default.
 const ALIGNMENT: u64 = 32;
 
@@ -59,6 +62,7 @@ impl Tensor {
         let row = match self.kind {
             F32_ID => self.dims[0].wrapping_mul(4),
             F16_ID => self.dims[0].wrapping_mul(2),
+            PTQ1_ID => (self.dims[0] / 128).wrapping_mul(28),
             _ => (self.dims[0] / 128).wrapping_mul(18),
         };
         row.wrapping_mul(rest)

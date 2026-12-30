@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TacosGPU bench</title>
+<p id="state">waiting</p>
+<script type="module">
+  import {drive} from "./page.mjs";
+  const state = document.getElementById("state");
+  const link = {
+    next: async () => (await fetch("next", {cache: "no-store"})).json(),
+    send: body => fetch("result", {method: "POST", body: JSON.stringify(body)}),
+  };
+  const adapter = await import("./adapter.mjs");
+  drive(adapter, link, () => performance.now(), text => { state.textContent = text; });
+</script>

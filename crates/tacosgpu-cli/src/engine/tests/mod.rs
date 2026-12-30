@@ -1,3 +1,8 @@
+//! The scheduler of a request, held to the reference rows.
+//! - this file checks selection, row parity, startup fallback and teardown.
+//! - ternary checks the tables of a hybrid model, also when helpers do not all start.
+mod ternary;
+
 use super::*;
 use std::panic;
 use std::sync::mpsc::channel;

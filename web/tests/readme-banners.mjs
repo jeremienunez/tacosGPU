@@ -60,6 +60,8 @@ test("W40 · the race plays each token at its measured instant", async () => {
   const lanes = [baseline[4], baseline[5], baseline[2], baseline[3]];
   assert.deepEqual(lanes.map((lane) => lane.path.split(" ")[0]), ["TacosGPU", "BitGPU", "TacosGPU", "BitGPU"]);
   for (const tone of TONES) {
+    const said = [...words(await draw("race", tone)).matchAll(/\d+\.\d+/g)].map(([rate]) => rate);
+    assert.deepEqual(said, lanes.map(({ rate }) => rate.toFixed(2)), tone);
     const at = [...(await draw("race", tone)).matchAll(/class="k" style="--d:([\d.]+)s"/g)].map(([, d]) => Number(d));
     assert.equal(at.length, 4 * 128);
     lanes.forEach(({ first, rate }, n) => {

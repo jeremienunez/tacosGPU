@@ -1,0 +1,116 @@
+//! One generation of a hybrid model: the rows of its session, its helpers,
+//! and the steps that a consumer asks for.
+use crate::{engine, row, Result};
+use tacosgpu_core::{
+    Activation, Error, GenerationStep, GreedyRequest, HybridConfiguration, HybridGreedy,
+    HybridSession, HybridWeights,
+};
+
+type Step<'s> = dyn FnMut() -> std::result::Result<GenerationStep, Error> + 's;
+
+/// The longest row that a helper receives, and the most rows that it gives
+/// back, for a request of `threads` threads: the widest input of a table of
+/// the model, and its share of the tallest table.
+pub(crate) fn helper_shape(
+    configuration: &HybridConfiguration<'_>,
+    threads: usize,
+) -> (usize, usize) {
+    let (shape, heads, memory) =
+        (configuration.shape(), configuration.attention(), configuration.recurrent());
+    let columns =
+        shape.embedding().max(shape.feed_forward()).max(heads.query_len()).max(memory.inner_len());
+    let rows = columns.max(shape.vocabulary()).max(memory.projected_len());
+    (columns, rows.div_ceil(threads))
+}
+
+/// The rows of one request on a hybrid model, allocated before any token.
+pub struct HybridPrepared<'w, 'a, 'i> {
+    weights: &'w HybridWeights<'a, 'i>,
+    activation: Activation,
+    context: usize,
+    threads: usize,
+    session: Vec<f32>,
+    state: Vec<f32>,
+    working: Vec<f32>,
+    scores: Vec<f32>,
+}
+
+impl<'w, 'a, 'i> HybridPrepared<'w, 'a, 'i> {
+    /// Rows for a text of `context` tokens at most, under `activation`, on
+    /// `threads` threads, the caller included.
+    pub fn new(
+        weights: &'w HybridWeights<'a, 'i>,
+        activation: Activation,
+        context: usize,
+        threads: usize,
+    ) -> Result<Self> {
+        let configuration = weights.configuration();
+        let session = configuration.session_len(context).map_err(|_| "invalid session layout")?;
+        let working = configuration.working_len(context).map_err(|_| "invalid session layout")?;
+        let shape = configuration.shape();
+        Ok(Self {
+            weights,
+            activation,
+            context,
+            threads: threads.max(1),
+            session: row(session)?,
+            state: row(shape.embedding())?,
+            working: row(working)?,
+            scores: row(shape.vocabulary())?,
+        })
+    }
+
+    /// Read the prompt, then give `consume` the step of the generation. After
+    /// each step that computed scores, `watch` sees them: one for each token
+    /// of the vocabulary, those that the choice was made from.
+    pub fn run<T>(
+        &mut self,
+        request: &GreedyRequest<'_>,
+        watch: impl FnMut(&[f32]),
+        consume: impl FnOnce(&mut Step<'_>) -> Result<T>,
+    ) -> Result<T> {
+        self.run_on(request, watch, |_, step| consume(step))
+    }
+
+    /// As `run`, and `consume` is told first how many threads compute, the
+    /// caller included: fewer than were asked for when helpers did not all
+    /// start. The tokens are the same at every count.
+    pub fn run_on<T>(
+        &mut self,
+        request: &GreedyRequest<'_>,
+        mut watch: impl FnMut(&[f32]),
+        consume: impl FnOnce(usize, &mut Step<'_>) -> Result<T>,
+    ) -> Result<T> {
+        let configuration = self.weights.configuration();
+        let (columns, rows) = helper_shape(configuration, self.threads);
+        let (weights, activation, context) = (self.weights, self.activation, self.context);
+        let (state, working, scores) = (&mut self.state, &mut self.working, &mut self.scores);
+        let session = &mut self.session;
+        engine::with_ternary(
+            self.threads,
+            || engine::Rows::new(columns, rows),
+            |product| {
+                let session = HybridSession::new(configuration, activation, context, session)
+                    .map_err(|error| match error {
+                        Error::InvalidShape => super::NO_GROUP,
+                        _ => "invalid session layout",
+                    })?;
+                let mut greedy =
+                    HybridGreedy::new_with(weights, session, request, state, working, product)
+                        .map_err(|error| match error {
+                            Error::ContextFull { .. } => "prompt exceeds context",
+                            Error::RowOutOfRange => "a token is outside the vocabulary",
+                            _ => "cannot prefill prompt",
+                        })?;
+                let threads = product.threads();
+                consume(threads, &mut || {
+                    let step = greedy.step_with(working, scores, product)?;
+                    if step != GenerationStep::Limit {
+                        watch(scores);
+                    }
+                    Ok(step)
+                })
+            },
+        )
+    }
+}

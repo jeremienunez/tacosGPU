@@ -45,4 +45,11 @@
 //!   for fixed conversations, and makes the calls that write one.
 //!   `tests/conversation.rs`, `tests/text.rs`, `tests/text_allocation.rs`
 //!   and `tests/model_text.rs` include it by its path.
+//! - `hybrid_record`: reads a record of hybrid configuration, builds the
+//!   directory that it describes, rebuilds it with other blocks, and writes
+//!   the lines of a configuration. `tests/hybrid_configuration.rs` includes
+//!   it by its path.
+//! - `ternary`: writes ternary tables as the format defines them, with no
+//!   code of the crate, and reads the named bounds. `tests/ptq1.rs`,
+//!   `tests/gguf.rs` and `tests/hadamard.rs` include it by its path.
 pub mod qwen3_directory;

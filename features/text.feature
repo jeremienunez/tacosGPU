@@ -127,3 +127,10 @@ Fonctionnalité: Un texte à travers le modèle
     Et après ces 33 tokens, le score le plus haut désigne le token 10331 ; après lui, le token de fin 151645 : toute la réponse de l'exécution de référence
     Et les octets du token 10331 redonnent « Blue », et rien n'attend
     Et deux textes du relevé du tokenizer dont des tokens partagent un caractère ressortent entiers, token par token, sans qu'un caractère soit jamais coupé : 18 des 29 tokens de « pictures » et 18 des 24 de « letters-beyond-the-first-plane » ne sont pas des caractères entiers, 3 octets au plus attendent, et un caractère s'y étale sur 3 tokens
+
+  @planned @bdd_x11_hybrid_template
+  Scénario: Ouvrir la conversation seulement si le gabarit concorde
+    Étant donné des conversations avec et sans message système, à plusieurs tours, avec des marqueurs tapés par l'utilisateur
+    Quand j'applique le gabarit du fichier hybride
+    Alors les identifiants sont ceux du programme de référence
+    Et un seul écart garde le mode conversation fermé

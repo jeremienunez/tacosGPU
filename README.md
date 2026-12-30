@@ -23,16 +23,18 @@ Generate a continuation or a single chat reply with a local GGUF file.
 Once the weights are on your device, inference works offline.
 
 **[Try it in your browser](https://jeremienunez.github.io/tacosGPU/)**, with
-nothing to install. Your first message downloads the model, 236.8 MiB, from
+nothing to install. Your first message downloads the model, <!--facts file-->236.8 MiB<!--/facts-->, from
 Hugging Face. The browser keeps it, and your messages stay on your device.
 
 **Experimental.** Use the [pinned Bonsai 1.7B Q1_0](docs/MODEL.md)
 with native CPU, WebAssembly or WebGPU. See [tested devices](docs/DEVICES.md) and
 [known limits](#faq) before choosing a backend.
 
+<!--facts file-->
 <p align="center">
-  <a href="https://jeremienunez.github.io/tacosGPU/"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/answer/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/answer/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/answer/dark.svg"><img src="docs/assets/readme/banners/answer/light.svg" alt="2, 4, 6, 8, 10, goes on with 12, 14, in eight tokens. Open the chat in your browser." width="100%"></picture></a>
+  <a href="https://jeremienunez.github.io/tacosGPU/"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/answer/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/answer/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/answer/dark.svg"><img src="docs/assets/readme/banners/answer/light.svg" alt="2, 4, 6, 8, 10, goes on with 12, 14, in eight tokens. Open the chat in your browser. The model runs on your device, 236.8 MiB to download first." width="100%"></picture></a>
 </p>
+<!--/facts-->
 
 <p align="center"><a href="#quick-start-rust-181"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/door-start/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/door-start/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/door-start/dark.svg"><img src="docs/assets/readme/banners/door-start/light.svg" alt="Quick start" width="25%"></picture></a><a href="#generate-from-rust"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/door-rust/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/door-rust/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/door-rust/dark.svg"><img src="docs/assets/readme/banners/door-rust/light.svg" alt="Rust API" width="25%"></picture></a><a href="#measured-on-hardware"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/door-speed/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/door-speed/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/door-speed/dark.svg"><img src="docs/assets/readme/banners/door-speed/light.svg" alt="Speed, measured on a phone" width="25%"></picture></a><a href="https://jeremienunez.github.io/tacosGPU/"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/door-try/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/door-try/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/door-try/dark.svg"><img src="docs/assets/readme/banners/door-try/light.svg" alt="Try it in your browser" width="25%"></picture></a></p>
 
@@ -71,6 +73,7 @@ with native CPU, WebAssembly or WebGPU. See [tested devices](docs/DEVICES.md) an
 15-token prompt with the same 128 output IDs at context 512. The race
 plays the two GPU labs at their measured speed, first token included.
 
+<!--facts four.taco.rate four.bit.rate generic.taco.rate generic.bit.rate-->
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/race/dark-mobile.svg">
@@ -79,6 +82,7 @@ plays the two GPU labs at their measured speed, first token included.
     <img src="docs/assets/readme/banners/race/light.svg" alt="128 tokens at measured speed. Four-lane lab: TacosGPU 127.24 and BitGPU 98.34 tokens per second. Generic lab: TacosGPU 78.79 and BitGPU 99.58." width="100%">
   </picture>
 </p>
+<!--/facts-->
 
 <p align="center">
   <picture>
@@ -92,6 +96,8 @@ plays the two GPU labs at their measured speed, first token included.
 <details>
 <summary><strong>The same figures as text</strong></summary>
 
+<!--facts native.rate native.first native.whole wasm.rate wasm.first wasm.whole four.taco.rate four.taco.first four.taco.whole four.bit.rate four.bit.first four.bit.whole generic.taco.rate generic.taco.first generic.taco.whole generic.bit.rate generic.bit.first generic.bit.whole-->
+
 | Path | Engine | Decode, tok/s | First token | 128 tokens in |
 | :--- | :--- | ---: | ---: | ---: |
 | [ARM64 CPU](docs/NATIVE.md) · four threads | TacosGPU | 2.66 | 4.04 s | 51.86 s |
@@ -100,6 +106,8 @@ plays the two GPU labs at their measured speed, first token included.
 | | BitGPU | 98.34 | 191.6 ms | 1.48 s |
 | [Adreno WebGPU](research/baseline/README.md) · generic lab | TacosGPU | 78.79 | 64.8 ms | 1.68 s |
 | | BitGPU | 99.58 | 193 ms | 1.48 s |
+
+<!--/facts-->
 
 Medians of five timed runs after warm-up.
 
@@ -117,9 +125,9 @@ skipping 58.
 
 | Experiment | Observation | Scope |
 | :--- | :--- | :--- |
-| [OnePlus 15 · KV sharing](docs/DEVICES.md#webgpu-generation) | 118.72 tok/s with sharing and 93.41 tok/s with BitGPU | Six paired rounds with 128 input and 128 output tokens |
-| [RTX 5070 Ti Laptop](research/prefill/RTX.fr.md) | The optional ordered projection matched all 210 replays. Median paired decode was 20.36% faster than BitGPU. | Five prompts, one browser and driver configuration |
-| [Intel Xe-LPG](icm/runs/s6-architecture-policy/03-validation.md) | The experimental KV policy improved median paired decode by 4.99% over the opposite KV setting. | Four matching traces. The Adreno trial did not reproduce that gain. |
+| [OnePlus 15 · KV sharing](docs/DEVICES.md#webgpu-generation) | <!--facts sharing.taco sharing.bit-->118.72 tok/s with sharing and 93.41 tok/s<!--/facts--> with BitGPU | Six paired rounds with 128 input and 128 output tokens |
+| [RTX 5070 Ti Laptop](research/prefill/RTX.fr.md) | The optional ordered projection matched all <!--facts replays rtx-->210 replays. Median paired decode was 20.36%<!--/facts--> faster than BitGPU. | Five prompts, one browser and driver configuration |
+| [Intel Xe-LPG](icm/runs/s6-architecture-policy/03-validation.md) | The experimental KV policy improved median paired decode by <!--facts intel-->4.99%<!--/facts--> over the opposite KV setting. | Four matching traces. The Adreno trial did not reproduce that gain. |
 
 These are short runs. [Sustained throughput, quality and mobile coverage](docs/DEVICES.md#remaining-evidence)
 still need evidence.
@@ -242,6 +250,9 @@ from the `tacosGPU` directory.
 
 The CLI and browser worker check the exact [Bonsai 1.7B Q1_0](docs/MODEL.md)
 file. If verification fails, rerun the download command above.
+The [page online](https://jeremienunez.github.io/tacosGPU/) runs <!--facts models.run-->Bonsai 1.7B<!--/facts-->.
+In its menu, <!--facts models.wait-->Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts--> do
+not run there yet.
 The [4B, 9B and 27B measurements](research/scaling/README.md) used
 external inference engines on desktop.
 
@@ -250,7 +261,7 @@ external inference engines on desktop.
 <details>
 <summary><strong>How much RAM do I need?</strong></summary>
 
-At 512 slots, file and F32 cache total **348.8 MiB** before workspace
+At 512 slots, file and F32 cache total <!--facts total.512-->**348.8 MiB**<!--/facts--> before workspace
 and runtime costs. Use the [native memory plan](docs/MEMORY.md#native-buffer-budget)
 to check a buffer budget. Validation on a physical 4 GB ARM64 device is pending.
 
@@ -284,12 +295,14 @@ tokens. See [CLI options and errors](docs/CLI.md) for the other cases.
 
 ## Architecture
 
+<!--facts blocks vocabulary-->
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/assets/readme/architecture-mobile.png">
     <img src="docs/assets/readme/architecture.png" alt="The tokenizer turns text into IDs. The 28 transformer blocks and output projection produce 151,669 scores. The greedy sampler feeds each selected token back into the session until it stops." width="100%">
   </picture>
 </p>
+<!--/facts-->
 
 The [CLI](crates/tacosgpu-cli/) owns the model file, input and working buffers.
 The dependency-free [Rust core](crates/tacosgpu-core/) runs with `no_std`.
@@ -298,7 +311,7 @@ The dependency-free [Rust core](crates/tacosgpu-core/) runs with `no_std`.
    compressed Q1_0 weights directly from the file buffer.
 2. The [tokenizer](docs/TOKENIZER.md) encodes plain text or a [chat template](docs/TEXT.md).
    Marker strings inside a user message stay ordinary text.
-3. The [session](docs/SESSION.md) advances each token through all 28 blocks
+3. The [session](docs/SESSION.md) advances each token through all <!--facts blocks-->28<!--/facts--> blocks
    and saves its keys and values in a fixed-capacity cache.
 4. The [greedy loop](docs/GENERATION.md) selects the highest score. The CLI
    flushes complete characters as they arrive. Generation stops on the end
@@ -308,9 +321,9 @@ The dependency-free [Rust core](crates/tacosgpu-core/) runs with `no_std`.
 <summary><strong>Model dimensions and a low-level Rust matrix example</strong></summary>
 
 The CLI accepts the pinned dense Qwen3 Bonsai 1.7B Q1_0 file. Its
-[configuration](docs/CONFIGURATION.md) specifies 2,048 hidden units,
-16 query heads, 8 KV heads and 151,669 vocabulary entries. The model's
-32,768-token training context exceeds the CLI's current limit.
+[configuration](docs/CONFIGURATION.md) specifies <!--facts hidden heads kv_heads vocabulary-->2,048 hidden units,
+16 query heads, 8 KV heads and 151,669<!--/facts--> vocabulary entries. The
+model's <!--facts trained-->32,768<!--/facts-->-token training context exceeds the CLI's current limit.
 
 This standalone kernel example uses the core's [synthetic binary format](docs/FORMAT.md).
 The GGUF code uses a separate [Q1Matrix](crates/tacosgpu-core/src/q1.rs) view.
@@ -334,18 +347,22 @@ The core does not allocate the GEMV output or scratch buffer.
 
 ## Memory
 
+<!--facts total.512 total.2048-->
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/assets/readme/memory-mobile.png">
     <img src="docs/assets/readme/memory.png" alt="File plus F32 KV cache totals 348.8 MiB at 512 tokens and 684.8 MiB at 2,048 tokens. These calculated sizes exclude workspace and other allocations." width="100%">
   </picture>
 </p>
+<!--/facts-->
 
-Each token slot costs **224 KiB** in this model's F32 cache.
+Each token slot costs <!--facts slot-->**224 KiB**<!--/facts--> in this model's F32 cache.
 That is `2 × 28 × 8 × 128 × 4` bytes for keys and values across all layers.
 The CLI reserves the full capacity up front. The [NFR-03 rule](docs/MEMORY.md#nfr-03-and-the-kv-cache)
 reports KV separately from the 25% working allowance. The full cache
 still counts against available memory.
+
+<!--facts context file file kv.512 kv.2048 total.512 total.2048-->
 
 | Component | 512 tokens | 2,048 tokens |
 | :--- | ---: | ---: |
@@ -353,11 +370,13 @@ still counts against available memory.
 | F32 KV cache | 112 MiB | 448 MiB |
 | **File + cache** | **348.8 MiB** | **684.8 MiB** |
 
+<!--/facts-->
+
 A [OnePlus trial](icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal)
-measured 357.84 MiB peak RSS for the 128-token list. The phone had more
+measured <!--facts peak-->357.84 MiB<!--/facts--> peak RSS for the 128-token list. The phone had more
 than 4 GB of RAM and the process had a 4 GB address-space limit.
 At 512 tokens the [session](docs/GENERATION.md)
-also needs 8 KiB for state, 91 KiB for workspace and about 592.5 KiB for
+also needs <!--facts state workspace scores-->8 KiB for state, 91 KiB for workspace and about 592.5 KiB<!--/facts--> for
 scores. The [tokenizer](docs/TOKENIZER.md), input, output and allocator have
 additional costs. See the [memory plan](docs/MEMORY.md).
 
@@ -366,14 +385,16 @@ additional costs. See the [memory plan](docs/MEMORY.md).
 <details>
 <summary><strong>Correctness checks, reference scores and device limits</strong></summary>
 
+<!--facts blocks s08.difference kv.512-->
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/assets/readme/evidence-mobile.png">
     <img src="docs/assets/readme/evidence.png" alt="Bonsai has 28 transformer blocks. S08 observed a maximum absolute difference of 0.0000287 on sampled logits versus BitGPU. The F32 cache at 512 tokens takes 112 MiB." width="100%">
   </picture>
 </p>
+<!--/facts-->
 
-[S08](docs/SESSION.md#on-the-real-file) compares 154 recorded scores per token
+[S08](docs/SESSION.md#on-the-real-file) compares <!--facts s08.scores-->154<!--/facts--> recorded scores per token
 for one 12-token input. The [cache size](#memory) is calculated from the model dimensions.
 
 
@@ -382,10 +403,10 @@ for one 12-token input. The [cache size](#memory) is calculated from the model d
 | [Plain text · L03](features/cli.feature) | 15 input tokens, eight generated IDs matching the reference, exact UTF-8 bytes and `Limit`. |
 | [Chat · L04](features/cli.feature) | A 33-token prompt yields `Blue` then `Eos` at context 34. The end token stays out of the answer. |
 | [Boundaries · L01, L02, L05](crates/tacosgpu-cli/tests/) | Invalid inputs, split characters, output failures, a full cache and a zero quota. |
-| [Scores · S08](docs/SESSION.md#on-the-real-file) | The top five IDs match BitGPU in order for each of 12 tokens. The largest observed absolute difference among the recorded logits is 0.0000287. |
-| [Panel experiment · GB07](docs/PANELS.md) | On one OnePlus CPU core, the seven first-block projection calls took a median 20.40 ms versus 80.39 ms at 512 visible IDs. See [native selection](docs/NATIVE.md) for whole-response dispatch. |
-| [Full logits · S13](docs/LOGITS.md) | On Linux x86-64 and ARM64, all 57 first choices matched a separate scalar F32 calculation. The maximum absolute error across 8,645,133 scores was 5.72 × 10⁻⁶ on each runner. |
-| [Tokenizer · D01–D11](docs/TOKENIZER.md) | Token IDs checked against llama.cpp on 111 small-vocabulary texts and 122 real-model texts. The splitting tests cover 133,481 texts. |
+| [Scores · S08](docs/SESSION.md#on-the-real-file) | The top five IDs match BitGPU in order for each of 12 tokens. The largest observed absolute difference among the recorded logits is <!--facts s08.difference-->0.0000287<!--/facts-->. |
+| [Panel experiment · GB07](docs/PANELS.md) | On one OnePlus CPU core, the seven first-block projection calls took a median <!--facts panels.rows panels.scalar-->20.40 ms versus 80.39 ms<!--/facts--> at 512 visible IDs. See [native selection](docs/NATIVE.md) for whole-response dispatch. |
+| [Full logits · S13](docs/LOGITS.md) | On Linux x86-64 and ARM64, all <!--facts s13.choices-->57<!--/facts--> first choices matched a separate scalar F32 calculation. The maximum absolute error across <!--facts s13.scores s13.error-->8,645,133 scores was 5.72<!--/facts--> × 10⁻⁶ on each runner. |
+| [Tokenizer · D01–D11](docs/TOKENIZER.md) | Token IDs checked against llama.cpp on <!--facts texts.small texts.real texts.campaign-->111 small-vocabulary texts and 122 real-model texts. The splitting tests cover 133,481<!--/facts--> texts. |
 
 The [BDD matrix](docs/BDD.md) links scenarios to tests. The
 [model workflow](https://github.com/jeremienunez/tacosGPU/actions/runs/52122370247)
@@ -427,7 +448,7 @@ cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 binary
 cargo run --release --locked --offline -p tacosgpu-bench -- 512 2048 20 ternary
 ```
 
-The benchmark takes rows (up to 4,096), columns (8,192), iterations (1,000)
+The benchmark takes rows (up to <!--facts bench.rows bench.columns bench.iterations-->4,096), columns (8,192), iterations (1,000<!--/facts-->)
 and format. It compares two int8 implementations on identical weights and
 reports median kernel timings in JSON.
 
@@ -452,6 +473,11 @@ A01 remains open on physical 4 GB ARM64 hardware.
 The [edge lab](research/edge/README.md) studies packed projections on hosted ARM64,
 x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 [Paper](research/edge/paper/) · [Results in French](research/edge/RESULTS.fr.md) · [Sources](research/edge/SOURCES.md)
+
+The [hybrid mobile lab](research/hybrid/README.md) experiments with
+ternary PTQ1_0 files. TacosGPU handles the streaming import and BitGPU
+runs the hybrid network. This separate experiment does not extend the
+standard 1.7B CLI or standalone decoder.
 
 ## Roadmap
 

@@ -1,0 +1,23 @@
+[
+  {
+    "filename": "Ternary-Bonsai-2-4B-PTQ1_0.gguf",
+    "source": "prism-ml/Ternary-Bonsai-2-4B-gguf",
+    "revision": "50ebba61be85e5be07e8083db468ace0fc1bac43",
+    "bytes": 949549920,
+    "sha256": "56711263ec9a9ffeaa74a3a0e58dece8127cf9268404746c721113ca76994d60"
+  },
+  {
+    "filename": "Ternary-Bonsai-2-9B-PTQ1_0.gguf",
+    "source": "prism-ml/Ternary-Bonsai-2-9B-gguf",
+    "revision": "82265ccc78ddaac4700286a35e9badcc32376dd9",
+    "bytes": 1997486976,
+    "sha256": "3561df7ac7d26a71ffa991ac2db740b10841c3a350aa2676ccd3ff5d428b4e8b"
+  },
+  {
+    "filename": "Ternary-Bonsai-2.5-27B-PTQ1_0.gguf",
+    "source": "prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+    "revision": "28a7093cc25bc151cc2b284c5570f12ce343fdcf",
+    "bytes": 5993834848,
+    "sha256": "929560ec9d37cf3cadd4b00cc87b51c570082a628dd830b4692dc0b2ed18dbbe"
+  }
+]

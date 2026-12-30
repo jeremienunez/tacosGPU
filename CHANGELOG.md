@@ -19,6 +19,80 @@ Workspace version: `0.1.0` (development; no release asserted).
 - [Record](icm/runs/s4-home-page-sizes/02-implementation.md). Under Node only, local
   only. Next: the owner looks at it on his phone, then says whether it goes in.
 
+## 2026-12-30 — TG-010 · A README that follows the repository
+
+- The owner asked for a README that updates itself as the project moves. Its figures,
+  minimum Rust and models now come from [57 facts](docs/README_FACTS.md) read in the
+  repository. One command writes them, and CI refuses a README that disagrees.
+- [RD01 to RD07](features/readme.feature) were written first. Images are not reworded:
+  the check asks for a new drawing. The progress bar and its weights did not change.
+- Limits: sentences, the stage table and linked CI runs stay by hand. The
+  [checks](icm/runs/s4-living-readme/03-validation.md) passed on GitHub before the
+  merge of #68, and locally with it.
+- Next: the owner reviews [#70](https://github.com/jeremienunez/tacosGPU/pull/70). Quick start,
+  Roadmap, Contributing and License are being rewritten elsewhere, and their new
+  headings must keep the links.
+
+## 2026-12-30 — TG-013 · Correction of the review of #68
+
+- The review of [#68](https://github.com/jeremienunez/tacosGPU/pull/68) at `1fd8c36` asked for nine corrections before the merge.
+  They are on `correction/tg-013-hybrid-engine/pr-68`: the failing tests first, then
+  one commit for each correction.
+- **Command.** A plan of a hybrid file reads its
+  [directory alone](docs/CLI.md#hybrid-files), of the length that the list of the
+  admitted files gives, and a budget under the file is refused before the file is
+  opened (l16). An `int8` group that the model does not take is refused when the
+  settings are settled, for a plan as for a generation (l17). Helpers that do not all
+  start leave their rows to the caller: same tokens, and the trace says
+  `setting threads started <n>`.
+- **Bench.** The [bench](research/hybrid/bench/README.md) makes a series another one
+  when its prompt changes, asks one token time for each token, gives no rate for one
+  token, holds a device by one lock, asks the browser in front only of a browser
+  engine, and spends the time of a series pass by pass. A session recorded before is
+  measured again.
+- [Checks and limits](icm/runs/s7-hybrid-core/03-validation.md#review-of-pull-request-68):
+  the laptop only; the phone did not run the correction, and the hosted checks are on
+  its pull request. The front page is not changed: its list of files waits for the
+  owner.
+- Next: the owner asked for its pull request against `feature/tg-013-hybrid-engine`
+  and for its merge there. Then run the validations of #68 again; the owner merges #68
+  into `main`. `feature/tg-013-competitor-baseline` is to rebase after that.
+
+## 2026-12-30 — TG-013 · The engine computes the hybrid files on the processor
+
+- `tacosgpu-core` reads PTQ1_0 tables and the rotated basis and computes the hybrid
+  Qwen3.5 graph, recurrent and attention blocks, with no dependency. `tacosgpu --model`
+  [generates](docs/CLI.md#hybrid-files) with the 2B, 4B, 9B and 27B files: the tokens
+  of the reference runtime, its text and its reason to stop. The 27B file parts from it
+  at step 24 on a near tie.
+- Every option is read through one [table of settings](docs/CLI.md#settings); a
+  [ledger](docs/MEMORY.md#a-hybrid-file) counts the memory of a hybrid file before
+  anything is allocated. The 1.7B path gives the bytes of before, on x86-64 and on a
+  phone: 39 recorded commands.
+- Each block of the real 2B file, attention included, meets
+  [recorded values](docs/HYBRID.md#what-was-measured) alone: 8.3e-6 at most for a
+  bound of 1e-4.
+- Rebased on `main` at `bc3056c`. Nothing is pushed. H01 stays planned: the owner
+  decides. No GPU path computes this graph and nothing here is a speed.
+  [Checks and limits](icm/runs/s7-hybrid-core/03-validation.md).
+  [Next](icm/runs/s7-hybrid-core/04-delivery.md), the witness of the WebGPU prototype,
+  then the other engines on the phone.
+
+## 2026-12-30 — TG-013 · Hybrid lab measured on the OnePlus
+
+- The [phone record](research/hybrid/ONEPLUS.md) has one complete session
+  per model in Chrome/WebGPU: 39.10 tok/s for 4B and 17.66 tok/s for 9B,
+  desktop IDs on every call. BitGPU computes the tokens; the TacosGPU
+  importer loads the file. [Replay](research/hybrid/replay.py) recomputes
+  the medians from [prompt-free rows](research/hybrid/oneplus.csv).
+- A session at 4% battery the day before decoded about 20% slower. Do not
+  quote it as the phone's rate. From 30 December the harness closes
+  background apps, waits for the phone to cool and no longer stops on a
+  temperature. [Checks and limits](icm/runs/s7-hybrid-mobile/03-validation.md).
+- Nothing is pushed and H01 stays open.
+  [Next](icm/runs/s7-hybrid-mobile/04-delivery.md), compute the hybrid
+  models in the Rust engine, CPU reference first.
+
 ## 2026-12-30 — TG-010 · Chat in Chrome, banners on GitHub
 
 - The owner asked for the page and the README to be pushed together, in
@@ -220,6 +294,17 @@ Workspace version: `0.1.0` (development; no release asserted).
   `main` at `38a857f`. The [ordered RTX projections](icm/runs/s6-rtx-projections/04-delivery.md)
   target this revision. The measured lab implementation is unchanged.
 - Next, replay the close decisions on unseen prompts and another driver.
+
+## 2026-12-29 — TG-013 · License notices for the experimental page
+
+- Integrated the [MIT decision](icm/runs/s0-mit-license/04-delivery.md)
+  from `c8afb7b`. The [lab credits](docs/LICENSING.md#optional-hybrid-lab)
+  keep the adapted runtime and evaluation data under their upstream terms.
+- [Desktop status](research/hybrid/README.md#validation-status) distinguishes
+  the TacosGPU importer from the external compute backend. Both HTML pages
+  displayed the full notices offline at 390 and 1280 pixels.
+- The [mobile trial](icm/runs/s7-hybrid-mobile/01-scope.md) is still pending.
+  Check device admission before loading the 4B build.
 
 ## 2026-12-29 — TG-002 · MIT licensing
 

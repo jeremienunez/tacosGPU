@@ -2,7 +2,7 @@
 
 The record lists the pairs of a GGUF v3 file that holds a tokenizer and no tensor: a few
 keys, the tokens with their types, and the merges. An ordinary token and the two texts of
-a merge are given as their bytes, in hexadecimal; a marker is given as its text. This
+a merge are given as their bytes, in hexadecimal; a marker, or a token set aside, is given as its text. This
 module writes the bytes of the file as llama.cpp lays it out: the header, then each pair.
 Nothing here imports the Rust code or reads its output: the tests build the same file
 from the same record.
@@ -14,7 +14,8 @@ from reference_record import stop
 
 SCRIPT = "vocabulary_file.py"
 # The types of tokens that a record may name, with their numbers in a file.
-TYPES = {"normal": 1, "control": 3, "user": 4}
+# `unused` is a token that a hybrid file sets aside: it is written as its text, like a marker.
+TYPES = {"normal": 1, "control": 3, "user": 4, "unused": 5}
 TOKENS, TOKEN_TYPES, MERGES = "tokenizer.ggml.tokens", "tokenizer.ggml.token_type", "tokenizer.ggml.merges"
 BYTES = re.compile(r"(?:[0-9a-f]{2})+")
 NUMBER = re.compile(r"[0-9]+")

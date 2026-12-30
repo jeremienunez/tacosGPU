@@ -1,0 +1,190 @@
+{
+  "note": "Texts for the small vocabulary of the hybrid files, fixtures/hybrid/small_vocabulary.tsv, each with what it is there for. scripts/reference_tokens.py gives them to the program llama-tokenize of the reference runtime of the hybrid files and writes small_tokens.tsv.",
+  "texts": [
+    {
+      "name": "mark-after-letter",
+      "shows": "a combining mark goes with the letter before it: `a` and the first byte of the mark are merged",
+      "text": "a\u0301"
+    },
+    {
+      "name": "mark-between-letters",
+      "shows": "letters and marks make one piece",
+      "text": "a\u0301a\u0300a"
+    },
+    {
+      "name": "mark-alone",
+      "shows": "a mark alone is a piece",
+      "text": "\u0301"
+    },
+    {
+      "name": "marks-run",
+      "shows": "several marks make one piece",
+      "text": "\u0301\u0300\u0302"
+    },
+    {
+      "name": "mark-then-letter",
+      "shows": "a mark at the start goes with the letters after it",
+      "text": "\u0300a"
+    },
+    {
+      "name": "mark-then-line-end",
+      "shows": "a line end after a mark is another piece: the merge of the last byte of the mark and the line end is not made",
+      "text": "a\u0301\n"
+    },
+    {
+      "name": "mark-alone-then-line-end",
+      "shows": "the same with no letter before the mark",
+      "text": "\u0301\n"
+    },
+    {
+      "name": "line-end-then-mark",
+      "shows": "a line end takes no mark after it: their merge is not made",
+      "text": "\n\u0301a"
+    },
+    {
+      "name": "number-then-mark",
+      "shows": "a number is alone: the merge of a digit and the first byte of a mark is not made",
+      "text": "1\u0301"
+    },
+    {
+      "name": "mark-then-number",
+      "shows": "a mark takes no number after it",
+      "text": "\u03011"
+    },
+    {
+      "name": "space-then-mark",
+      "shows": "one space goes with the mark after it",
+      "text": " \u0301a"
+    },
+    {
+      "name": "two-spaces-then-mark",
+      "shows": "of two spaces, the last one goes with the mark",
+      "text": "a  \u0301"
+    },
+    {
+      "name": "other-then-mark",
+      "shows": "one other character goes with the mark after it",
+      "text": "!\u0301"
+    },
+    {
+      "name": "other-mark-other",
+      "shows": "the other character after a mark starts another piece: its merge with the last byte of the mark is not made",
+      "text": "!\u0301!"
+    },
+    {
+      "name": "two-others-then-mark",
+      "shows": "of two other characters, only the last one goes with the mark",
+      "text": "!!\u0301"
+    },
+    {
+      "name": "heart-selector-letter",
+      "shows": "a variation selector is a mark: the letter after it is in its piece, and they are merged",
+      "text": "\u2764\ufe0fa"
+    },
+    {
+      "name": "heart-selector",
+      "shows": "a symbol then a variation selector",
+      "text": "\u2764\ufe0f"
+    },
+    {
+      "name": "emoji-joiner",
+      "shows": "a joiner is no mark: a family of three faces",
+      "text": "\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67"
+    },
+    {
+      "name": "emoji-skin",
+      "shows": "a face and its skin tone, which is a symbol",
+      "text": "\ud83d\udc4d\ud83c\udffd a"
+    },
+    {
+      "name": "spacing-mark",
+      "shows": "a mark that takes room, of Balinese: `a` and its first byte are merged",
+      "text": "a\u1b04"
+    },
+    {
+      "name": "enclosing-mark",
+      "shows": "a mark that goes around: `a` and its first byte are merged",
+      "text": "a\u1abe"
+    },
+    {
+      "name": "arabic-mark",
+      "shows": "a mark of two bytes whose first byte starts Arabic digits too",
+      "text": "a\u064e"
+    },
+    {
+      "name": "mark-above-ffff",
+      "shows": "a mark of four bytes: `a` and its first byte are merged",
+      "text": "a\ud83a\udcd0"
+    },
+    {
+      "name": "last-mark",
+      "shows": "the last mark of the table, and the code point after it, which is none",
+      "text": "a\udb40\uddefa\udb40\uddf0a"
+    },
+    {
+      "name": "first-mark",
+      "shows": "the first mark of the table, and the code point before it, which is none",
+      "text": "a\u0300a\u02ffa"
+    },
+    {
+      "name": "devanagari",
+      "shows": "a script with vowel signs, which are marks",
+      "text": "\u0939\u093f\u0928\u094d\u0926\u0940 \u092d\u093e\u0937\u093e"
+    },
+    {
+      "name": "thai",
+      "shows": "a script without spaces, with marks above its letters",
+      "text": "\u0e20\u0e32\u0e29\u0e32\u0e44\u0e17\u0e22\u0e44\u0e21\u0e48\u0e21\u0e35\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07"
+    },
+    {
+      "name": "chinese",
+      "shows": "a script without spaces and without marks",
+      "text": "\u6ca1\u6709\u7a7a\u683c\u7684\u6587\u5b57\uff0c\u6ca1\u6709\u6807\u8bb0\u3002"
+    },
+    {
+      "name": "japanese-voiced",
+      "shows": "a kana and its voicing mark written apart",
+      "text": "\u304b\u3099\u304d\u3099 \u30cf\u309a"
+    },
+    {
+      "name": "decomposed-word",
+      "shows": "a French word with its accents written apart, then written whole",
+      "text": "e\u0301te\u0301 \u00e9t\u00e9"
+    },
+    {
+      "name": "digits",
+      "shows": "digits one by one, with marks and spaces between",
+      "text": "12 345\u0301 6\n789"
+    },
+    {
+      "name": "spaces-and-lines",
+      "shows": "repeated spaces and line ends around a mark",
+      "text": "a   \n\n  \u0301 \r\n\r\n b"
+    },
+    {
+      "name": "contraction-after-mark",
+      "shows": "a contraction after a letter and its mark",
+      "text": "e\u0301's 'LL \u0301'd"
+    },
+    {
+      "name": "set-aside-typed",
+      "shows": "the text of a token set aside, typed: it gives ordinary tokens, never that token",
+      "text": "[PAD336]"
+    },
+    {
+      "name": "set-aside-among-text",
+      "shows": "the same among letters and markers",
+      "text": "a[PAD337]<|end|>[PAD338]<think>"
+    },
+    {
+      "name": "markers-and-marks",
+      "shows": "markers typed around marks",
+      "text": "<|end|>\u0301<think>\u0301<|pad|>a\u0301[<think>]"
+    },
+    {
+      "name": "marker-cut-by-mark",
+      "shows": "a mark inside the text of a marker: no marker is read",
+      "text": "<|e\u0301nd|>"
+    }
+  ]
+}

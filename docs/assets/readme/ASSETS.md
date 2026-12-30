@@ -26,7 +26,8 @@ image is the fallback. Preserve the text alternatives and adjacent figures.
 
 The [CI badge](../../../.github/workflows/ci.yml) follows the main
 branch. The other five badges use Shields.io with the existing palette.
-Check the Rust version against the [workspace](../../../Cargo.toml).
+The Rust version comes from the [workspace](../../../Cargo.toml), like the other
+[figures of the README](../../README_FACTS.md).
 Link the platform badges to the relevant guides. They identify available
 paths, without promising compatibility on every device.
 

@@ -1,0 +1,132 @@
+"""The devices a campaign runs on: the phone through adb, or the desk computer."""
+import datetime
+import math
+import pathlib
+import re
+import subprocess
+import sys
+import time
+
+from . import LinkLost
+
+PLACEHOLDER = "/data/local/tmp/tg008.XXXXXXXX"  # the lab reader insists on a directory
+STATE = ("date +%s; dumpsys window policy | grep -E '^ *showing='; "
+         "dumpsys battery | grep -c 'powered: true'; "
+         "dumpsys activity activities | grep -m1 ResumedActivity")
+FAILURES = (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError)
+
+
+class Clock:
+    now, sleep = staticmethod(time.monotonic), staticmethod(time.sleep)
+
+    @staticmethod
+    def stamp():
+        return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def connect(device, clock, readers):
+    """The device of a campaign entry: the phone through adb, or the desk computer."""
+    if device["kind"] == "phone":
+        return Adb(device, readers.installed_version)
+    return Still(device, clock, readers.program_version)
+
+
+class Adb:
+    """The connected phone. Sensors come from the lab reader already in the repository."""
+
+    def __init__(self, device, version_reader):
+        self.device, self.version_reader = device, version_reader
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "oneplus" / "pairs"))
+        import monitor
+        self.monitor = monitor
+
+    def call(self, *arguments):
+        try:
+            return subprocess.check_output(["adb", "-d", *arguments], text=True, stderr=subprocess.DEVNULL,
+                                           timeout=self.device["command_seconds"]).strip()
+        except FAILURES as error:
+            raise LinkLost(f"adb does not answer ({type(error).__name__})") from error
+
+    def shell(self, command):
+        return self.call("shell", "-T", command)
+
+    def snapshot(self):
+        try:
+            state = self.monitor.snapshot(PLACEHOLDER)
+        except FAILURES as error:
+            raise LinkLost(f"adb does not answer ({type(error).__name__})") from error
+        extra = self.shell(STATE)
+        first, _, rest = extra.partition("\n")
+        state["stamp"] = int(first) if first.isdigit() else None
+        state["locked"] = "showing=true" in rest
+        state["plugged"] = any(line.strip().isdigit() and int(line) > 0 for line in rest.splitlines())
+        state["foreground"] = self.device["browser"] in rest
+        return state
+
+    def model(self):
+        return self.shell("getprop ro.product.model")
+
+    def browser_version(self):
+        return self.version_reader(self.shell("dumpsys package " + self.device["browser"]))
+
+    def background_apps(self):
+        """Third-party packages that have a process, the browser under test excluded."""
+        installed = set(re.findall(r"package:(\S+)", self.shell("pm list packages -3")))
+        alive = set(self.shell("ps -A -o NAME").split())
+        return sorted((installed & alive) - {self.device["browser"]})
+
+    def close(self, package):
+        self.shell("am kill " + package)
+
+    def tunnels(self):
+        return [line for line in self.call("reverse", "--list").splitlines() if line.strip()]
+
+    def remove(self, kind, value):
+        """Undo one thing the bench created: a process, a tunnel or a file of its directory."""
+        if kind == "tunnel":
+            self.call("reverse", "--remove", value)
+        elif kind == "process":
+            self.shell(f"kill {int(value)} 2>/dev/null; true")
+        elif str(value).startswith(self.device["remote_dir"] + "/"):
+            self.shell(f"rm -rf '{value}'")
+        else:
+            raise ValueError(f"{value} is outside the bench directory")
+
+
+class Still:
+    """A device without sensors to watch, such as the desk computer."""
+
+    def __init__(self, device, clock, version_reader):
+        self.device, self.clock, self.version_reader = device, clock, version_reader
+
+    def snapshot(self):
+        return {"stamp": self.clock.now()}
+
+    def model(self):
+        return self.device["model"]
+
+    def browser_version(self):
+        try:
+            report = subprocess.check_output([self.device["browser"], "--version"], text=True,
+                                             timeout=self.device["command_seconds"])
+        except FAILURES:
+            report = ""
+        return self.version_reader(report)
+
+    def background_apps(self):
+        return []
+
+    def tunnels(self):
+        return []
+
+    def remove(self, kind, value):
+        raise ValueError(f"nothing is created on this device: {kind} {value}")
+
+
+def guarded(command, heartbeat, guard_seconds):
+    """Shell line for the device: run `command`, and stop it by itself once the
+    bench has not refreshed `heartbeat` for `guard_seconds` (link lost)."""
+    guard = math.ceil(guard_seconds)
+    return (f"{command} & job=$!; while kill -0 $job 2>/dev/null; do "
+            f"age=$(( $(date +%s) - $(stat -c %Y {heartbeat} 2>/dev/null || echo 0) )); "
+            f"if [ $age -gt {guard} ]; then kill $job; fi; sleep 1; done")

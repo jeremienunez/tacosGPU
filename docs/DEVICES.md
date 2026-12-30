@@ -1,6 +1,6 @@
 # What has run on real devices
 
-Evidence reviewed on 29 December 2026. The supported model for generation
+Evidence reviewed on 30 December 2026. The supported model for generation
 in the [CLI](CLI.md) and [browser](WEB.md) is the pinned
 [Bonsai 1.7B Q1_0](MODEL.md). The [larger models](../research/scaling/README.md)
 have a separate desktop experiment. A working run on one device does
@@ -68,6 +68,25 @@ surface and 35.6 °C for the battery. The workers ran in the same session.
 These readings cannot be assigned to one engine. The 360,846,312 explicit
 GPU buffer bytes per TacosGPU worker exclude driver allocations.
 [Protocol and exclusions](../icm/runs/s6-permanent-kv/03-validation.md#thermal-protocol-and-exclusions)
+
+### Hybrid lab, external inference
+
+The [hybrid lab](../research/hybrid/ONEPLUS.md) loads Ternary Bonsai 2
+files with the TacosGPU importer. **BitGPU computes the tokens.** With
+128 prepared input IDs, 128 generated IDs and 512 slots, every call
+returned the desktop reference IDs.
+
+| Model | Median decode | Median first token | Peak GPU sensor |
+| --- | ---: | ---: | ---: |
+| 4B | 39.10 tok/s | 6,507.4 ms | 105.0 °C |
+| 9B | 17.66 tok/s | 11,913.8 ms | 102.7 °C |
+
+Each cell is a median of five timed calls in one session on 30
+December 2026, phone charging above 80%. The harness waited for the
+phone to cool before each call and did not stop on a temperature.
+Android reported thermal status 0 throughout. A 4B session the day
+before, at 4% battery, gave 30.69 tok/s. These figures say nothing
+about a TacosGPU hybrid engine, conversation quality or endurance.
 
 ## Desktop browsers
 
