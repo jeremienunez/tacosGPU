@@ -13,17 +13,23 @@ settings.
 | [shapes.tsv](shapes.tsv) | hand | what a dimension must be for the GPU kernels |
 | `a_float.tsv`, `a_int8.tsv`, `b_float.tsv`, `b_int8.tsv` | script | one record per model and per activation rule |
 | [observed.tsv](observed.tsv) | script | for each bound, what the script measured and where, or why it has no measure |
+| [int8_groups.tsv](int8_groups.tsv) | script | groups of values rounded to 8 bits, with their levels and their steps |
+| `configuration_a.tsv`, `configuration_b.tsv` | script | what the directory of each small model fixes |
+| `configuration_2b.tsv`, `configuration_4b.tsv`, `configuration_9b.tsv`, `configuration_27b.tsv` | script, from the real file | the same for the four pinned files |
 
 ```sh
 python3 scripts/hybrid_records.py --check fixtures/hybrid
 python3 scripts/hybrid_records.py --write fixtures/hybrid
 python3 scripts/hybrid_small.py a /tmp/a.gguf
+python3 scripts/hybrid_configuration.py 2b Ternary-Bonsai-2-2B-PTQ1_0.gguf fixtures/hybrid
 ```
 
 `--check` computes every written file again, about seven seconds on a laptop, and
 refuses the first one that differs, with its first different line. It also prints the
 largest gap of the two writings on the machine that runs it: that gap is held under
-its bound everywhere, but it is not the same number everywhere, so no file holds it. Do not edit a
+its bound everywhere, but it is not the same number everywhere, so no file holds it. It
+then reads every `configuration_*.tsv` of the directory, the four pinned ones too, and
+refuses a record whose second part no longer follows from its first. Do not edit a
 written file by hand. [test_hybrid_reference.py](../../scripts/tests/test_hybrid_reference.py)
 holds the six scenarios of [hybrid.feature](../../scripts/tests/hybrid.feature).
 
@@ -82,6 +88,65 @@ With `T` tokens in the text, the states are, in this order:
 | `memory.<i>.values` | attention block `i`: `T` rows of values, head by head |
 
 The memories are those after the last token of the text.
+
+## A record of rounded groups
+
+[int8_groups.tsv](int8_groups.tsv) holds what the rule `int8/<n>` gives on chosen rows:
+a null group, a lone value, the smallest float, both ends of the range, exact halves
+and drawn rows. Its fields are the name of the case, the size of a group, the values as
+32-bit words, the level of each value between −127 and 127, and the step of each group
+as a 64-bit word. The Rust test of scenario q23 holds the core to these levels and
+steps, bit for bit.
+
+## A record of configuration
+
+A record has two parts. The first is what the directory of a file holds, the second
+what a reader must find in it. [hybrid_directory.py](../../scripts/hybrid_directory.py)
+writes the first from the start of a file, without reading a weight;
+[hybrid_configuration.py](../../scripts/hybrid_configuration.py) computes the second
+from the first alone. A record is therefore checked without its file, and a pinned
+file of several GiB is needed only to write its record once.
+
+| Line of the first part | Fields |
+|---|---|
+| `file` | name of the model, size of its file in bytes, its SHA-256 |
+| `key` | name, type, value: every key of the `qwen35.` and `prism.` families, the architecture, and the tokens as their number alone (`COUNT`) |
+| `tensor` | name, `F32` or `PTQ1_0`, its sizes joined by `x`, in the order of the file |
+
+A value is written by its type: `UINT32` in digits, `FLOAT32` as the eight hexadecimal
+digits of its word, `BOOL` as `true` or `false`, `STRING` as it is, `INT32S` and
+`STRINGS` as a list separated by commas. The signs are too many for that: `SIGNS` is
+their number, a colon, then one bit per sign in hexadecimal, set for −1, the last
+sign in the lowest bit.
+
+| Line of the second part | Fields |
+|---|---|
+| `figures` | blocks, width, feed-forward width, vocabulary, trained context |
+| `epsilon` | the word of the epsilon of the normalizations |
+| `attention` | heads, shared heads, values of a head, then the lengths of the queries with their gates, of the keys, and of what the heads mix |
+| `recurrent` | kernel of the convolution, values of a head, key heads, value heads, then the lengths of the projection and of what the heads give |
+| `kinds` | the interval, then one letter per block: `R` recurrent, `A` attention |
+| `positions` | turned values of a head, the word of the base, the sections, the number of pairs that move |
+| `table` | a position, then the fingerprint of its table of cosines and sines: positions 0, 1, 2 and the last of the trained context |
+| `rotation` | version, whether the output is the table of tokens, the group, the grouped order, the number of rotated names, the number of inverse names |
+| `signs` | a role, its width, the fingerprint of its row of signs: `embedding`, `mixed`, `inner`, `feed_forward` |
+| `output` | the name of the table that gives the scores |
+| `lengths` | a context, then what a session keeps and the working row, in 32-bit values: contexts 1, 4,096 or the trained one if it is shorter, and the trained one |
+| `census` | the number of tensors |
+
+A fingerprint is the 64-bit FNV-1a of
+[operator_float32.py](../../scripts/operator_float32.py), one step per 32-bit word. The
+[hybrid page](../../docs/HYBRID.md#the-lengths) gives the formula of the lengths.
+
+The Rust tests of [hybrid_configuration.rs](../../crates/tacosgpu-core/tests/hybrid_configuration.rs)
+rebuild a directory from the first part, with no weight behind it, read its
+configuration and compare it with the second part, line by line.
+
+The sections of the positions of the two small models were `11,11,10,0`, those of the
+real files, for heads of 8 and 16 turned values. They are now `2,1,1,0` and `3,3,2,0`,
+which cover their 4 and 8 pairs exactly, as the engine requires. Every pair moved
+before and moves now: the four records of states changed by the checksum of their
+model alone.
 
 ## What the script checks before writing
 

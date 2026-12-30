@@ -4,8 +4,10 @@ The first slice of TG-013. The Ternary-Bonsai-2 files (2B, 4B, 9B) and the 2.5 2
 hold a graph that `tacosgpu-core` does not compute yet: ternary tables stored in a
 rotated basis, and two kinds of blocks, three recurrent blocks for one attention block.
 This page defines that graph and describes the Python reference that every later path
-of the engine is compared with. **No Rust code computes this graph yet: nothing here is
-a result of the engine.**
+of the engine is compared with. The core now reads these files: their ternary tables,
+their rotation and their configuration, as [What the engine reads](#what-the-engine-reads)
+describes. **No Rust code computes a block of this graph yet: nothing here is a result
+of the engine.**
 
 | Script | What it does |
 |---|---|
@@ -117,7 +119,8 @@ out[j + r/2] = x[j] sin + x[j + r/2] cos
 
 `rope.dimension_sections` can freeze some pairs at position zero: with `k` the pair
 `j` modulo the sum of the sections, the pair moves when `k < 3 × sections[k mod 3]`.
-For a text and the sections of these files, every pair moves.
+For a text and the sections of these files, every pair moves. The engine reads a file
+whose sections add up to the `r/2` pairs exactly, and no other.
 
 The score of a token against an earlier token, or itself, is `q · k / sqrt(d)`. The
 scores of the visible tokens become shares by a softmax, the values are mixed by those
@@ -222,6 +225,147 @@ activations by dispatches of 512 values. The small models have widths of 128, 25
 384. The kernels of the engine will have to read these sizes from the file and work
 by blocks of 128.
 
+## What the engine reads
+
+`tacosgpu-core` stays `no_std`, without a dependency, an allocation or `unsafe` code.
+Everything below works on rows that its caller lends.
+
+| In the core | What it does |
+|---|---|
+| `Ptq1Matrix` | views the ternary tables of a file where they are; `gemv_f32` multiplies each weight by its value in 32 bits and adds the products of a row in the order of the columns, in a 64-bit sum rounded once |
+| `Ptq1Matrix::gemv_sums_f32` | the same product through one table of sums per block of 128 columns, built once per input and read by every row; when the values could leave the 32-bit range it gives the row to `gemv_f32` |
+| `fold_f32`, `unfold_f32`, `SignRow` | the rotation of a row, in place: signs then matrix before a rotated table, matrix then signs for the row of a token |
+| `int8_groups` | the rounding of the rule `int8/<n>`: the levels of each group and its step in 64 bits, as the reference computes them |
+| `HybridConfiguration` | what a file fixes, read in its directory alone |
+
+The two products of a ternary table are held within `ternary_sums` of each other, and
+a turned row within `rotation` of the matrix written out. The levels and the steps of
+`int8_groups` are those of [int8_groups.tsv](../fixtures/hybrid/int8_groups.tsv), bit
+for bit: a null group, a lone value, the smallest float, both ends of the range, exact
+halves and drawn rows.
+
+### The configuration
+
+`HybridConfiguration::read` takes the directory of a file, without any weight, and
+gives its figures or one refusal. A file is read whole or not at all: the defaults that
+llama.cpp applies to an absent key are not reproduced.
+
+| Key | Type | Held to |
+|---|---|---|
+| `general.architecture` | text | `qwen35` |
+| `tokenizer.ggml.tokens` | list of texts | not empty: its length is the vocabulary |
+| `qwen35.block_count`, `context_length`, `embedding_length`, `feed_forward_length` | u32 | not zero |
+| `qwen35.attention.head_count`, `head_count_kv` | u32 | the second divides the first |
+| `qwen35.attention.key_length`, `value_length` | u32 | equal |
+| `qwen35.attention.layer_norm_rms_epsilon` | f32 | zero or more |
+| `qwen35.rope.dimension_count` | u32 | even, not over `key_length` |
+| `qwen35.rope.dimension_sections` | four i32 | none under zero; their sum is half `dimension_count` |
+| `qwen35.rope.freq_base` | f32 | over 1 |
+| `qwen35.ssm.conv_kernel`, `state_size` | u32 | not zero |
+| `qwen35.ssm.group_count`, `time_step_rank` | u32 | the first divides the second |
+| `qwen35.ssm.inner_size` | u32 | `state_size × time_step_rank` |
+| `qwen35.full_attention_interval` | u32 | not zero |
+| `prism.hadamard.version` | u32 | 1 or 2 |
+| `prism.hadamard.tied_output` | truth, may be absent | true with `version` 2 and only then |
+| `prism.hadamard.block_size` | u32 | a power of two that divides every width a rotated table reads |
+| `prism.hadamard.transform`, `axis` | text | `normalized-sylvester-walsh-hadamard`, `input-last-dimension` |
+| `prism.hadamard.sign_mode` | text | `explicit`, or `identity` for a file without the two keys of signs |
+| `prism.hadamard.sign_widths` | list of i32 | each width is read by a rotated table and listed once |
+| `prism.hadamard.sign_values` | list of i32 | +1 or −1, as many as the widths add up to, in their order |
+| `prism.hadamard.weight_names` | list of texts | every ternary table but the table of tokens, once each |
+| `prism.hadamard.inverse_weight_names` | list of texts | `token_embd.weight` alone |
+| `prism.hadamard.gdn_v_grouped` | truth, may be absent | |
+
+Any other key that starts with `qwen35.` or `prism.` is refused: the engine cannot tell
+what it changes. Four widths can be read by a rotated table: the width of the model,
+what an attention block mixes (`key_length × head_count`), what a recurrent block gives
+(`inner_size`), and the feed-forward width. Two of them may be the same number and then
+share one row of signs. A kind of block that the model does not have reads nothing.
+
+The tensors are those of [the graph](#the-graph), and no other. A matrix is a ternary
+table and gains are 32-bit floats; `ssm_conv1d`, `ssm_alpha` and `ssm_beta` are 32-bit
+matrices. Block `i` must hold the tensors of its own kind: one of attention when
+`i + 1` is a multiple of the interval, a recurrent one otherwise, the last blocks too
+when no whole run is left for them. A model with `version` 2 has no `output.weight`.
+
+The refusals come in this order, and the first one is given:
+
+| Order | Refusal | When |
+|---|---|---|
+| 1 | `UnsupportedArchitecture` | the architecture is not `qwen35` |
+| 2 | `MissingKey(key)`, `InvalidKey(key)` | a key of the model or the list of tokens is absent, of another type, or zero where the table asks for more |
+| 3 | `MissingKey(key)`, `InvalidKey(key)`, `KeysDisagree(version, tied_output)`, `KeysDisagree(sign_mode, key)` | the keys of the rotation but its two lists of names, in the order of the table: one is absent or not what the table allows; the two keys of the output disagree; a file without signs holds some |
+| 4 | `UnknownKey { pair }` | a key of the two families that is not read, by its place among the pairs |
+| 5 | `KeysDisagree(a, b)`, `InvalidKey(dimension_count)`, `InvalidKey(freq_base)`, `SizeOverflow` | two keys of the model disagree; the turned values are an odd number; the base is not over 1; the machine cannot count a row of heads |
+| 6 | `TensorMismatch { block, tensor }`, `TensorStorage { block, tensor }` | a tensor is absent or of other sizes; it is stored otherwise |
+| 7 | `UnknownTensor { tensor }` | a tensor that the engine does not read, by its place among the tensors |
+| 8 | `MissingKey(key)`, `InvalidKey(key)` | `inverse_weight_names`, then `weight_names`: absent, not a list of texts, not the table of tokens alone, or empty |
+| 9 | `RotatedName { name }` | a rotated name that no tensor has, that is not a ternary table, that is the table of tokens, or that is listed twice, by its place in the list |
+| 10 | `NotRotated { tensor }` | a ternary table that the list leaves out, by its place among the tensors |
+| 11 | `KeysDisagree(block_size, key)` | the group of the rotation does not divide a width: the key of that width is named |
+| 12 | `InvalidKey(sign_widths)`, `KeysDisagree(sign_widths, sign_values)`, `InvalidKey(sign_values)` | a width that no table reads or that is listed twice; signs that are not as many as the widths say; a sign that is neither +1 nor −1 |
+| 13 | `SignsAbsent { block, tensor }` | a width without its signs: the first table that reads it is named |
+
+The list of the rotated names is compared name against name, so its check grows with
+the square of its length: 401 names for the largest file, and never more names than
+the directory holds tensors.
+
+### The lengths
+
+Two lengths follow from the figures, in 32-bit values, for a context of `c` tokens.
+`session_len(c)` is what a session keeps between two tokens:
+
+```
+recurrent block:  (conv_kernel − 1) × projected + time_step_rank × state_size²
+attention block:  2 × keys × c
+```
+
+with `projected = 2 × state_size × group_count + inner_size` and
+`keys = key_length × head_count_kv`. `working_len(c)` is the row that one block
+computes in, whatever its kind:
+
+```
+2 × width + turned + 2 × feed_forward + gains + the larger of
+    attention:  queries + 2 × keys + dimension_count + c + mixed
+    recurrent:  projected + 3 × inner_size + 2 × time_step_rank + state_size
+```
+
+| Rows | What they are for |
+|---|---|
+| `2 × width` | the state after its normalization, and what the block adds to the state |
+| `turned` | a row turned for a rotated table: the widest of the four widths |
+| `2 × feed_forward` | the gate of the feed-forward layer and the row that it widens |
+| `gains` | the gains of a normalization, copied from the file: the longest of the width, a head and `state_size` |
+| attention | the queries with their gates (`queries = 2 × mixed`), the keys and the values of the token, the table of its position, one share per visible token, what the heads mix |
+| recurrent | the projection, then three rows of `inner_size`: the gate of the output, what the heads give, and that row in the order that `ssm_out` reads; two gates per value head, and one head for what the memory gives back |
+
+No block is written in Rust yet. These lengths are what the first one must fit in: if
+it needs other rows, the formula, the script and the records change with it. A context
+of no token or over the trained one is refused (`ContextOutOfRange`), and a count that
+no row of the machine can hold is refused too (`SizeOverflow`): no shorter length is
+given in its place.
+
+[hybrid_configuration.py](../scripts/hybrid_configuration.py) computes the same figures
+from the keys and the tensors alone, with no code of the engine, and writes them in
+one [record](../fixtures/hybrid/README.md#a-record-of-configuration) per model: the two
+small ones and the four pinned files, read from their own directories. The Rust tests
+rebuild each directory from its record, without weights, and compare line by line.
+
+| Model | Blocks: recurrent, attention | Width, feed-forward | `version` | Group | Context | Session, values | Working row, values |
+|---|---|---|---|---|---|---|---|
+| a | 3, 1 | 256, 384 | 1 | 128 | 32 | 12,544 | 2,592 |
+| b | 2, 2 | 128, 256 | 2 | 128 | 32 | 22,784 | 1,952 |
+| 2b | 18, 6 | 2048, 6144 | 2 | 512 | 4096 | 30,216,192 | 37,024 |
+| 4b | 24, 8 | 2560, 9216 | 2 | 512 | 4096 | 80,281,600 | 56,000 |
+| 9b | 24, 8 | 4096, 12288 | 1 | 4096 | 4096 | 80,281,600 | 69,824 |
+| 27b | 48, 16 | 5120, 17408 | 1 | 1024 | 4096 | 173,441,024 | 96,480 |
+
+On a 32-bit machine, the browser among them, the directory of the 27B file is refused
+by the reader of GGUF files before any configuration: the file is longer than 4 GiB and
+its last tensors cannot be addressed. The session of a pinned file at its trained
+context of 262,144 tokens is refused there too, and that of the 4B, 9B and 27B files
+on every machine is several GiB.
+
 ## Checked against the real program
 
 Two writings by the same reader could share a wrong reading of the sources. On
@@ -261,6 +405,11 @@ of that program, and the two differ by the second and third lines of the table.
   decided with the first 32-bit path. The `float` records have no such limit.
 - **Processor and GPU under `int8`.** For the same reason, two paths give the same bits
   only if they compute the turned input in the same order.
+- **Stricter than the real program.** The engine refuses files that llama.cpp loads:
+  lists of signs stored as unsigned numbers, sections of positions that add up to less
+  than the turned pairs, a ternary table left out of the rotated names, a table of
+  tokens that is not rotated, a file without the keys of the rotation. None of the four
+  pinned files is one of them.
 - **Not computed.** Images, the extra blocks of multi-token prediction
   (`nextn_predict_layers`), a scaled rotary base, a list of recurrent blocks given by
   the file, and tensors of scales or biases other than `ssm_dt.bias`: a file that asks

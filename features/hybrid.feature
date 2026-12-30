@@ -16,14 +16,14 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et la rotation inverse rend la rangée de départ, à la même tolérance
     Et une longueur qui n'est pas un nombre entier de groupes, un groupe qui n'est pas une puissance de deux ou un signe manquant est refusé, la rangée intacte
 
-  @planned @bdd_h03_configuration
+  @implemented @bdd_h03_configuration
   Scénario: Lire la configuration des petits modèles et des quatre fichiers figés
     Étant donné le répertoire des deux petits modèles hybrides et ceux relevés dans les fichiers 2B, 4B, 9B et 2.5 27B
     Quand je lis leur configuration
     Alors chaque chiffre est celui du relevé, bloc par bloc : récurrent ou attention
     Et la longueur des états et de la rangée de travail est celle que le script Python calcule
 
-  @planned @bdd_h04_configuration_refused
+  @implemented @bdd_h04_configuration_refused
   Scénario: Refuser un répertoire hybride que le moteur ne sait pas calculer
     Étant donné le répertoire d'un petit modèle hybride
     Quand une clé manque, change de type, se contredit, ou qu'une clé inconnue de la famille du modèle ou de la rotation apparaît
@@ -90,35 +90,35 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Alors le débordement est signalé et la session ne lit pas la rangée tournée
     Et une rangée juste sous cette limite rend des valeurs finies, de même norme à la tolérance nommée
 
-  @planned @bdd_h13_rotated_names
+  @implemented @bdd_h13_rotated_names
   Scénario: Vérifier la liste des poids tournés
     Étant donné le répertoire d'un petit modèle hybride
     Quand la liste des poids tournés oublie une table ternaire, en répète une, nomme un tenseur absent ou un tenseur flottant
     Alors la configuration est refusée et nomme le tenseur
     Et la table des tokens n'est acceptée que dans la liste des rotations inverses
 
-  @planned @bdd_h14_sign_rows
+  @implemented @bdd_h14_sign_rows
   Scénario: Attribuer les signes par largeur
     Étant donné un fichier où deux rôles ont la même largeur et un fichier où ils en ont deux
     Quand je lis les rangées de signes
     Alors chaque rôle reçoit la rangée de sa largeur, partagée ou non
     Et une largeur répétée, ou un total de signes trop court ou trop long d'une valeur, est refusé
 
-  @planned @bdd_h15_configuration_overflow
+  @implemented @bdd_h15_configuration_overflow
   Scénario: Refuser des dimensions dont le produit déborde
     Étant donné un répertoire dont chaque dimension est permise seule
     Quand le produit des blocs, des têtes, des largeurs et du contexte dépasse l'entier de la machine
     Alors la longueur des rangées est refusée par une erreur typée
     Et aucune longueur plus courte n'est proposée
 
-  @planned @bdd_h16_block_kinds
+  @implemented @bdd_h16_block_kinds
   Scénario: Lire l'alternance des blocs dans le fichier
     Étant donné des répertoires qui déclarent des intervalles d'attention différents
     Quand je lis le type de chaque bloc
     Alors il suit l'intervalle déclaré, dernier bloc compris même si l'intervalle ne tombe pas juste
     Et un bloc dont les tenseurs sont ceux de l'autre type est refusé avec son numéro
 
-  @planned @bdd_h17_position_sections
+  @implemented @bdd_h17_position_sections
   Scénario: Lire les sections de position pour du texte seul
     Étant donné un fichier qui découpe la rotation des positions en sections
     Quand un texte avance
@@ -126,7 +126,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et des sections qui ne couvrent pas exactement la part tournante d'une tête sont refusées
 
   # Du catalogue : prévu pour configuration.feature, hors du périmètre du nœud c2.
-  @planned @bdd_r06_dense_still_strict
+  @implemented @bdd_r06_dense_still_strict
   Scénario: Garder la lecture stricte des modèles denses
     Étant donné le petit modèle dense et le répertoire figé du 1.7B
     Quand je lis leur configuration après l'ajout des hybrides

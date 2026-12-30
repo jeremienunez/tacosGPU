@@ -9,6 +9,8 @@
 //! position and `rope_f32` rotates by it; `ln_f32`, `sin_f32` and `cos_f32` serve them.
 //! `GroupedAttention` gives what one token takes from the tokens that it sees.
 //! `ModelConfiguration` reads these figures in the directory of a model file.
+//! `HybridConfiguration` reads those of a hybrid file: the kind of each block, the
+//! rotation folded into its ternary tables, the positions of a text and the lengths.
 //! `ModelWeights` gives the weights of that file as the views that the operators read.
 //! `BlockWeights::advance` takes one token through one block, with the working row that
 //! `ModelConfiguration::block_working_len` counts; `ModelWeights::write_scores` gives the
@@ -29,6 +31,7 @@ mod block;
 mod conversation;
 mod elementary;
 mod gguf;
+mod hybrid;
 mod matrix;
 mod memory;
 mod model;
@@ -47,6 +50,9 @@ pub use gguf::{
     Gguf, GgufArray, GgufError, GgufLimits, GgufMetadata, GgufStrings, GgufTensor, GgufTensorType,
     GgufTensors, GgufType, GgufValue, GGUF_DEFAULT_ALIGNMENT, GGUF_MAX_KEY_BYTES,
     GGUF_MAX_NAME_BYTES, GGUF_MAX_RANK, GGUF_VERSION,
+};
+pub use hybrid::{
+    BlockKind, HybridConfiguration, HybridShape, RecurrentShape, Rotation, TextPositions,
 };
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 pub use memory::{
