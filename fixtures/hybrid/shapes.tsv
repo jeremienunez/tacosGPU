@@ -1,0 +1,8 @@
+# What a dimension of a small model must be for the GPU kernels. Kept by hand.
+# Fields: dimension, rule, value, why. The lab graph is the WebGPU prototype of the owner.
+table_columns	multiple_of	128	a ternary block holds 128 weights, and the lab graph refuses another width
+table_rows	multiple_of	8	the lab graph refuses a table whose rows are not a multiple of eight
+rotation_block	power_of_two	1	a Walsh-Hadamard matrix exists for the powers of two only
+rotary	multiple_of	2	a position turns the values of a head by pairs
+vocabulary	multiple_of	256	the lab kernels of the first choice read the scores by groups of 256
+vocabulary	at_least	256	the same kernels need one full group

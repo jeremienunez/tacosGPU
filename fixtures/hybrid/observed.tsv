@@ -1,0 +1,6 @@
+# What the script says of each bound of tolerances.tsv: a measure and where, or why none.
+# Written by scripts/hybrid_records.py: do not edit by hand.
+two_writings	held at each run	the gap depends on the machine and is printed
+states	not measured	no 32-bit path yet
+closest_tie	smallest 8.7e-07	model a, rule int8/32
+first_choice	smallest 1.3e-02	model b, rule float

@@ -65,6 +65,8 @@ jobs:
       - run: python3 scripts/tests/test_reference_chat.py
       - run: python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
       - run: python3 scripts/tests/test_text_fingerprints.py
+      - run: python3 scripts/hybrid_records.py --check fixtures/hybrid
+      - run: python3 scripts/tests/test_hybrid_reference.py
       - run: cargo test --workspace --locked --offline
       - run: cargo test --locked --offline -p tacosgpu-bench --example prompt_scores
       # The same tests of the core, built with the tiny table of the classes of characters.
