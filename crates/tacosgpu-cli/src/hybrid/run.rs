@@ -66,8 +66,20 @@ impl<'w, 'a, 'i> HybridPrepared<'w, 'a, 'i> {
     pub fn run<T>(
         &mut self,
         request: &GreedyRequest<'_>,
-        mut watch: impl FnMut(&[f32]),
+        watch: impl FnMut(&[f32]),
         consume: impl FnOnce(&mut Step<'_>) -> Result<T>,
+    ) -> Result<T> {
+        self.run_on(request, watch, |_, step| consume(step))
+    }
+
+    /// As `run`, and `consume` is told first how many threads compute, the
+    /// caller included: fewer than were asked for when helpers did not all
+    /// start. The tokens are the same at every count.
+    pub fn run_on<T>(
+        &mut self,
+        request: &GreedyRequest<'_>,
+        mut watch: impl FnMut(&[f32]),
+        consume: impl FnOnce(usize, &mut Step<'_>) -> Result<T>,
     ) -> Result<T> {
         let configuration = self.weights.configuration();
         let (columns, rows) = helper_shape(configuration, self.threads);
@@ -90,7 +102,8 @@ impl<'w, 'a, 'i> HybridPrepared<'w, 'a, 'i> {
                             Error::RowOutOfRange => "a token is outside the vocabulary",
                             _ => "cannot prefill prompt",
                         })?;
-                consume(&mut || {
+                let threads = product.threads();
+                consume(threads, &mut || {
                     let step = greedy.step_with(working, scores, product)?;
                     if step != GenerationStep::Limit {
                         watch(scores);

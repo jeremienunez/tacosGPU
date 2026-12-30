@@ -132,7 +132,10 @@ directory is read first, its weights are not.
 
 `--trace-settings` writes one line per setting on stderr, before any token:
 `setting <name> <given|default|absent> <value>`. A switch is `on` or `off`, an absent
-value is `-`, and `threads` shows the count that the engine uses.
+value is `-`, and `threads` shows the count that the request is settled on. On a hybrid
+file, when the machine starts fewer threads than that, a generation adds one line
+before any token, `setting threads started <count>`: the threads that compute, the
+caller included. Without that line every thread started.
 
 Eight diagnostics of the 1.7B file changed with the table, and only their first line:
 the name of the setting now comes first. `unknown, misplaced or repeated argument` is
@@ -188,7 +191,10 @@ byte before the first tensor.
   weights nor stdin are read.
 - `--threads T` cuts each product of a ternary table into stripes of rows, one per
   thread, the caller included. Every count gives the same bits as one thread. Without
-  it the engine takes the threads of the machine, four at most.
+  it the engine takes the threads of the machine, four at most. A thread that the
+  machine does not start is not waited for: each helper that started keeps the rows
+  planned for T threads, the caller computes the rows that are left, and the tokens are
+  the same.
 
 Limits:
 

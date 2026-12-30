@@ -170,10 +170,13 @@ fn generate(
         let request = GreedyRequest { prompt: &prompt, stops, limit: options.limit };
         let mut prepared =
             HybridPrepared::new(&weights, settled.rule, options.context, settled.threads)?;
-        prepared.run(
+        prepared.run_on(
             &request,
             |_| (),
-            |step| {
+            |threads, step| {
+                if options.settings {
+                    trace::started(log, settled.threads, threads)?;
+                }
                 stream(model.longest, options.trace, out, log, step, |id, bytes| {
                     model.tokenizer.token_bytes(id, bytes)
                 })

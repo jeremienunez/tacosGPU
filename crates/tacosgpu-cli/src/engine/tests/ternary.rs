@@ -109,3 +109,31 @@ fn a_refusal_brings_every_sent_job_back() {
     });
     assert_eq!(shared, Ok(()));
 }
+
+/// The case of the review of pull request 68, under the name it gave it: 12
+/// rows, 4 threads asked, a helper that holds 3 rows, and one helper started.
+#[test]
+#[cfg(not(target_family = "wasm"))]
+fn review_partial_helper_start() {
+    let (count, rows) = (4, 12);
+    let weights = ternary_table(rows);
+    let matrix = Ptq1Matrix::new(rows, PTQ1_WEIGHTS, &weights).unwrap();
+    let mut started = 0;
+    let allocate = || {
+        started += 1;
+        if started > 1 {
+            return Err("allocation refused");
+        }
+        Rows::new(PTQ1_WEIGHTS, rows.div_ceil(count))
+    };
+    let result = with_ternary(count, allocate, |product| {
+        assert_eq!(product.threads(), 2);
+        let input = [1.; PTQ1_WEIGHTS];
+        let (mut out, mut expected) = ([0.; 12], [0.; 12]);
+        matrix.gemv_f32(&input, &mut expected).unwrap();
+        product.product(matrix, &input, &mut out).map_err(|_| "reduced thread count failed")?;
+        assert_eq!(out, expected);
+        Ok(())
+    });
+    assert_eq!(result, Ok(()));
+}

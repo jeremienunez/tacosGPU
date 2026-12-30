@@ -4,6 +4,10 @@
 //! A table is cut in groups of rows, one for each thread. Each row is the
 //! reference product, `Ptq1Matrix::gemv_f32`, whoever computes it: the scores
 //! and the tokens are the same bits at every thread count.
+//!
+//! The rows of a helper are sized for the threads that were asked for. When
+//! fewer helpers start, each keeps that share and the caller computes every
+//! row that is left: no helper is given more rows than it holds.
 use super::jobs::{Port, Rows};
 use crate::Result;
 use std::thread;
@@ -27,7 +31,8 @@ impl Ternary<'_> {
 impl<'a> TableProduct<'a> for Ternary<'a> {
     /// A table of fewer rows than threads is not shared. Lengths and values
     /// are refused as the reference product refuses them, before a row is
-    /// written.
+    /// written. A helper takes an even share of the rows that are left, and
+    /// never more than it holds; the caller computes the rest.
     fn product(
         &mut self,
         table: Ptq1Matrix<'a>,
@@ -41,17 +46,24 @@ impl<'a> TableProduct<'a> for Ternary<'a> {
         if input.len() != table.cols() || output.len() != table.rows() {
             return Err(Error::InvalidLength);
         }
-        let mut offset = 0;
+        let (mut offset, mut sent, mut result) = (0, 0, Ok(()));
         for (place, port) in self.ports.iter_mut().enumerate() {
-            let rows = (output.len() - offset) / (count - place);
-            port.send(table.stripe(offset, rows)?, input)?;
-            offset += rows;
+            let rows = ((output.len() - offset) / (count - place)).min(port.capacity());
+            if rows == 0 {
+                break;
+            }
+            result = table.stripe(offset, rows).and_then(|stripe| port.send(stripe, input));
+            if result.is_err() {
+                break;
+            }
+            (offset, sent) = (offset + rows, sent + 1);
         }
         let (prefix, local) = output.split_at_mut(offset);
-        let mut result = table.stripe(offset, local.len())?.gemv_f32(input, local);
+        let rest = |()| table.stripe(offset, local.len())?.gemv_f32(input, local);
+        let mut result = result.and_then(rest);
         let mut cursor = 0;
-        // Every job comes back, even after a failure.
-        for port in &mut self.ports {
+        // Every job that was sent comes back, even after a failure.
+        for port in &mut self.ports[..sent] {
             result = result.and(port.receive(prefix, &mut cursor));
         }
         result
@@ -61,8 +73,10 @@ impl<'a> TableProduct<'a> for Ternary<'a> {
 /// Start `threads - 1` helpers, each with rows of its own, give the product to
 /// `run`, then stop and join every helper.
 ///
-/// A helper that cannot start is not waited for: the request runs on the
-/// threads that did, with the same result. `Ternary::threads` says how many.
+/// A helper that cannot start is not waited for, and none is started after
+/// it: the request runs on the threads that did, with the same result.
+/// `Ternary::threads` says how many. `allocate` gives each helper the rows of
+/// its share for the threads asked: it keeps that share whatever started.
 pub fn with_ternary<'a, T>(
     threads: usize,
     mut allocate: impl FnMut() -> Result<Rows>,
