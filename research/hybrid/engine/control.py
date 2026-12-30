@@ -108,7 +108,7 @@ class Runtime:
 
 
 def gaps(replay, evaluation, tools, models):
-    pinned = load(compare.HERE.parent / "models.json")
+    pinned, failed = load(compare.HERE.parent / "models.json"), []
     for key in SETTINGS["models"]:
         rows, outputs, _ = replayed(replay, evaluation, key)
         given = {name: [one["output"] for one in load(evaluation / key / file)["outputs"]]
@@ -134,9 +134,10 @@ def gaps(replay, evaluation, tools, models):
         (replay / key / "gaps.json").write_text(json.dumps(found, indent=1) + "\n")
         for name, (_, label) in REFERENCES.items():
             own = [gap for gap in found if gap["against"] == name]
+            passes = compare.passes(own, SETTINGS["near_tie"], SETTINGS["end_tokens"])
+            failed += [] if passes else [f"{key}B against {label}"]
             print(f"{key}B against {label}: {len(rows) - len(own)} of {len(rows)} rows the same, "
-                  f"{len(own)} with a gap; passes: "
-                  f"{compare.passes(own, SETTINGS['near_tie'], SETTINGS['end_tokens'])}")
+                  f"{len(own)} with a gap; passes: {passes}")
         for gap in found:
             ended = gap["candidates"][0] in SETTINGS["end_tokens"]
             first = next((label for side, label in (("witness", "the witness"), ("reference", "the reference"))
@@ -145,6 +146,7 @@ def gaps(replay, evaluation, tools, models):
             print(f"  row {gap['row']}\t{REFERENCES[gap['against']][1]}\tinput {gap['input_tokens']}"
                   f"\tposition {gap['position']}\tmargin {gap['margin']:.4f}\tbest candidate: {first}"
                   f"\t{gap['classed']}")
+    sys.exit(f"control.py: gaps to explain: {', '.join(failed)}" if failed else 0)
 
 
 def isolation(replay, key, requests):
