@@ -14,6 +14,8 @@ settings.
 | `a_float.tsv`, `a_int8.tsv`, `b_float.tsv`, `b_int8.tsv` | script | one record per model and per activation rule |
 | [observed.tsv](observed.tsv) | script | for each bound, what the script measured and where, or why it has no measure |
 | [int8_groups.tsv](int8_groups.tsv) | script | groups of values rounded to 8 bits, with their levels and their steps |
+| `parts_a_float.tsv`, `parts_a_int8.tsv` | script | what enters and leaves each operator of two blocks of model `a`, per activation rule |
+| [recurrence_cases.tsv](recurrence_cases.tsv) | script | cases of the recurrence: rates at their extremes, a small write, a long sequence |
 | `configuration_a.tsv`, `configuration_b.tsv` | script | what the directory of each small model fixes |
 | `configuration_2b.tsv`, `configuration_4b.tsv`, `configuration_9b.tsv`, `configuration_27b.tsv` | script, from the real file | the same for the four pinned files |
 
@@ -97,6 +99,65 @@ and drawn rows. Its fields are the name of the case, the size of a group, the va
 32-bit words, the level of each value between −127 and 127, and the step of each group
 as a 64-bit word. The Rust test of scenario q23 holds the core to these levels and
 steps, bit for bit.
+
+## A record of parts
+
+A record of states says what each block gives. A record of parts says what happens
+inside the first recurrent block and the first block of attention of a model, for every
+token of the same text: the engine is held to it operator by operator.
+[hybrid_parts.py](../../scripts/hybrid_parts.py) takes the values from the token-by-token
+writing, in the very run whose states agree with the first writing. The lines `model`,
+`activation` and `text` are those of a record of states.
+
+| Line | Fields |
+|---|---|
+| `part` | name, number of values, the values as in a record of states |
+| `ties` | name of a rounded part, how many of its roundings are near ties, their places in the part, or `-` |
+
+With `r` the first recurrent block, `t` the first block of attention, and one row per
+token:
+
+| Part | Values of a row |
+|---|---|
+| `entered.<r>`, `entered.<t>` | the normalized state of the block, turned, and rounded under `int8`: what its first tables receive |
+| `mixed.<r>` | what the convolution receives |
+| `conv.<r>` | what the convolution gives, after its activation: the queries, the keys, then the values of the heads |
+| `write.<r>`, `forget.<r>` | the write weight and the decay of each value head |
+| `cells.<r>.<h>` | the memory of value head `h` after the token, by key then value; two heads that read the same key head |
+| `read.<r>` | what each value head reads in its memory |
+| `gated.<r>`, `gated.<t>` | what the heads give after their gate, in the order of the graph |
+| `left.<r>`, `left.<t>` | that row as the output table receives it: in the order of its columns, turned, and rounded under `int8` |
+| `mixer.<r>`, `mixer.<t>` | what the output table gives: what the block adds to the state |
+
+A place of a line `ties` counts the values of its part from zero. A rounding is listed
+when its level, before rounding, is closer to a half than the bound `near_tie`. Under
+`float` nothing is rounded and every list is empty. The
+[hybrid page](../../docs/HYBRID.md#how-a-path-is-judged-under-int8) says how these lists
+are used.
+
+## The cases of the recurrence
+
+[recurrence_cases.tsv](recurrence_cases.tsv) is written by
+[hybrid_recurrence_cases.py](../../scripts/hybrid_recurrence_cases.py), in 64 bits. A value
+is a 32-bit word in hexadecimal.
+
+| Line | Fields |
+|---|---|
+| `write` | a gate, then its write weight |
+| `forget` | a gate, a bias, a rate, then the decay |
+| `width` | values of a head, the place of a cell, the memory, the key, the value, then the memory after one token with a decay and a write weight of one: the cell changes by less than a binary16 can hold |
+| `long` | what is drawn: `size=` values of a head, `epsilon=`, `tokens=`, `seed=`, `step=`, then the two bounds of each drawn row |
+| `read` | a number of tokens, then what the last of them reads |
+| `memory` | the number of tokens, then the memory after the last one |
+
+The gates of `write` and `forget` are null, tiny, on both sides of the threshold of 20
+past which the reference adds the gate itself, and as large as a 32-bit float goes. The
+case `long` has as many tokens as the longest context of the
+[campaign of the bench](../../research/hybrid/bench/campaign.json). Row `n` of what is
+drawn, counted from 0 in the order of the line, comes from the seed `seed + step × n`
+with the xorshift32 of [operator_float32.py](../../scripts/operator_float32.py): the
+queries, the keys and the values of every token, then one decay and one write weight
+per token. Queries and keys are brought to length one before the memory reads them.
 
 ## A record of configuration
 

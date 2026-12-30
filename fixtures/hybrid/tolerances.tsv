@@ -6,3 +6,4 @@ closest_tie	at_least	1e-9	how far the nearest 8-bit rounding of a record stays f
 first_choice	at_least	1e-2	the lead of a recorded first choice over the second score
 ternary_sums	scaled	1e-6	the product of a ternary table through its sums against the reference product, by what the weights weigh
 rotation	scaled	1e-6	a row turned in 32 bits against the Walsh-Hadamard matrix written out, by the largest value of the row
+near_tie	within	1e-3	how close to a tie a rounding of a record must sit for a 32-bit path to be allowed the neighbouring step, in steps

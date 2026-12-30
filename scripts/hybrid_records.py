@@ -24,6 +24,8 @@ from pathlib import Path
 
 import hybrid_cases
 import hybrid_configuration
+import hybrid_parts
+import hybrid_recurrence_cases
 import hybrid_small
 from hybrid_compare import OBSERVED, Refused, compare, over
 from hybrid_model import Model
@@ -41,7 +43,7 @@ NOTE = ("# What the script says of each bound of tolerances.tsv: a measure and w
         "states\tnot measured\tno 32-bit path yet",
         "ternary_sums\theld at each run\tby the Rust tests of scenarios q20 and q22",
         "rotation\theld at each run\tby the Rust tests of scenarios h02 and h12")
-GROUPS = "int8_groups.tsv"
+GROUPS, RECURRENCE = "int8_groups.tsv", "recurrence_cases.tsv"
 
 
 def best(scores, size):
@@ -64,9 +66,10 @@ def passes(name, label):
     rule = Rule(label)
     whole = forward(model, ids, rule)
     session = Session(model, label)
+    session.parts, session.near = ({}, hybrid_parts.near()) if name in hybrid_parts.TRACED else (None, 0.0)
     for token in ids:
         scores = session.step(token)
-    steps, generated = session.states(), []
+    (steps, kept), session.parts, generated = (session.states(), session.parts), None, []
     for _ in range(s["generated"]):
         generated.append(best(scores, model.vocabulary)[0][0])
         scores = session.step(generated[-1])
@@ -76,7 +79,7 @@ def passes(name, label):
     facts = {"model": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
              "text": ids, "choices": [token for token, _ in longer[:len(ids)]],
              "generated": generated, "lead": min(lead for _, lead in longer),
-             "tie": rule.margin if rule.group else None}
+             "tie": rule.margin if rule.group else None, "shape": model, "kept": kept}
     return ({"activation": label, "states": whole}, {"activation": label, "states": steps}, facts)
 
 
@@ -132,12 +135,17 @@ def files():
         for label in RULES:
             out[f"{name}_{label.partition('/')[0]}.tsv"] = lines(name, label)
             seen.append((held(name, label), passes(name, label)[2], f"model {name}, rule {label}"))
+            if name in hybrid_parts.TRACED:
+                out[f"parts_{name}_{label.partition('/')[0]}.tsv"] = hybrid_parts.lines(name, label, seen[-1][1])
     out.update(hybrid_configuration.small())
-    out[GROUPS], out[OBSERVED] = hybrid_cases.groups(), list(NOTE)
+    out[GROUPS], out[RECURRENCE], out[OBSERVED] = hybrid_cases.groups(), hybrid_recurrence_cases.lines(), list(NOTE)
     _, facts, where = min((row for row in seen if row[1]["tie"] is not None), key=lambda row: row[1]["tie"])
     out[OBSERVED].append(f"closest_tie\tsmallest {facts['tie']:.1e}\t{where}")
     _, facts, where = min(seen, key=lambda row: row[1]["lead"])
     out[OBSERVED].append(f"first_choice\tsmallest {facts['lead']:.1e}\t{where}")
+    for _, facts, where in seen:
+        if facts["tie"] is not None and facts["kept"] is not None:
+            out[OBSERVED].append("near_tie\t{} roundings of {} listed\tparts of {}".format(*hybrid_parts.listed(facts), where))
     gap, _, where = max(seen, key=lambda row: row[0])
     return out, f"{gap:.1e} ({where})"
 

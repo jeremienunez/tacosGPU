@@ -5,7 +5,9 @@ once. Here nothing is brought back: the input of a product is given its signs an
 multiplied by the Walsh-Hadamard matrix written entry by entry, the convolution keeps
 its last inputs, a recurrent head keeps its memory with the value first, the attention
 keeps its keys. Sums are plain sums and the functions are those of the C library. The
-two writings must agree to the tolerance `two_writings`: see docs/HYBRID.md.
+two writings must agree to the tolerance `two_writings`: see docs/HYBRID.md. With `parts`
+set to a dictionary, a session also keeps what happens inside its blocks, and which
+roundings come within `near` of a tie: hybrid_parts.py writes them.
 Shares no code with the engine. Needs Python 3.9 and nothing else.
 """
 import math
@@ -13,7 +15,7 @@ from operator import mul
 
 from hybrid_ptq import entry
 
-LEVELS, LINEAR, PARTS = 127, 20.0, 3
+LEVELS, LINEAR, PARTS, HALF = 127, 20.0, 3, 0.5
 LOOKUP = "token_embd.weight"
 
 
@@ -26,7 +28,7 @@ class Session:
         self.model, self.group = model, int(label.partition("/")[2] or 0)
         size = model.block
         self.matrix = [[entry(r, c, size) for c in range(size)] for r in range(size)]
-        self.position, self.trace = 0, {}
+        self.position, self.trace, self.parts, self.near = 0, {}, None, 0.0
         self.line, self.cells, self.keys, self.values = {}, {}, {}, {}
 
     def spin(self, x):
@@ -36,14 +38,20 @@ class Session:
             out += [sum(map(mul, row, group)) for row in self.matrix]
         return out
 
-    def pack(self, x):
-        """8-bit levels by groups: whole steps of the peak of the group over 127."""
+    def keep(self, name, values):
+        if self.parts is not None:
+            self.parts.setdefault(name, []).extend(values)
+
+    def pack(self, x, close):
+        """8-bit levels by groups: whole steps of the peak of the group over 127. `close`
+        receives the places of the levels that come within `near` of a tie."""
         out = []
         for start in range(0, len(x), self.group):
             part = x[start:start + self.group]
             peak = max(map(abs, part))
-            levels = [round(abs(value) * LEVELS / peak) if peak else 0 for value in part]
-            out += [math.copysign(level * peak / LEVELS, value) for level, value in zip(levels, part)]
+            exact = [abs(value) * LEVELS / peak if peak else 0.0 for value in part]
+            close += [start + at for at, level in enumerate(exact) if abs(level % 1 - HALF) < self.near]
+            out += [math.copysign(round(level) * peak / LEVELS, value) for level, value in zip(exact, part)]
         return out
 
     def product(self, name, x):
@@ -51,8 +59,11 @@ class Session:
         x, signs = model.enter(name, x), model.fold(name)
         if signs is not None:
             x = self.spin([value * sign for value, sign in zip(x, signs)])
+        close, base = [], len((self.parts or {}).get("into." + name, ()))
         if self.group and model.ternary(name):
-            x = self.pack(x)
+            x = self.pack(x, close)
+        self.keep("ties." + name, [base + at for at in close])
+        self.keep("into." + name, x)
         return [sum(map(mul, row, x)) for row in model.stored(name)]
 
     def norm(self, x, name):
@@ -87,6 +98,7 @@ class Session:
             for i in range(d):
                 seen = sum(w * past[g][i] for w, past in zip(weights, self.values[block])) / sum(weights)
                 out.append(seen * logistic(both[2 * d * h + d + i]))
+        self.keep(f"gated.{block}", out)
         return self.product(name + "attn_output.weight", out)
 
     def memory(self, block, a):
@@ -99,6 +111,8 @@ class Session:
         self.line[block] = window[1:]
         sums = [sum(taps[c][i] * window[i][c] for i in range(model.kernel)) for c in range(len(mixed))]
         conv = [value * logistic(value) for value in sums]
+        self.keep(f"mixed.{block}", mixed)
+        self.keep(f"conv.{block}", conv)
         write, forget = model.matrix(name + "ssm_beta.weight"), model.matrix(name + "ssm_alpha.weight")
         bias, rate = model.gains(name + "ssm_dt.bias"), model.gains(name + "ssm_a")
         cells = self.cells.setdefault(block, [[[0.0] * size for _ in range(size)] for _ in range(nv)])
@@ -122,9 +136,14 @@ class Session:
                 for i in range(size):
                     column[i] += k[i] / k_norm * error
                 read.append(sum(column[i] * q[i] / q_norm for i in range(size)) / math.sqrt(size))
+            self.keep(f"write.{block}", [beta])
+            self.keep(f"forget.{block}", [decay])
+            self.keep(f"cells.{block}.{head}", [column[i] for i in range(size) for column in cells[head]])
+            self.keep(f"read.{block}", read)
             normed = self.norm(read, name + "ssm_norm.weight")
             gate = gates[size * head:size * head + size]
             out += [value * z * logistic(z) for value, z in zip(normed, gate)]
+        self.keep(f"gated.{block}", out)
         return self.product(name + "ssm_out.weight", out)
 
     def note(self, name, values):
@@ -141,7 +160,9 @@ class Session:
             name = f"blk.{block}."
             a = self.norm(x, name + "attn_norm.weight")
             mixer = self.memory if model.recurrent(block) else self.attention
-            h = [p + q for p, q in zip(x, mixer(block, a))]
+            mixed = mixer(block, a)
+            self.keep(f"mixer.{block}", mixed)
+            h = [p + q for p, q in zip(x, mixed)]
             f = self.norm(h, name + "post_attention_norm.weight")
             gate, up = self.product(name + "ffn_gate.weight", f), self.product(name + "ffn_up.weight", f)
             inner = [g * logistic(g) * u for g, u in zip(gate, up)]

@@ -29,8 +29,8 @@ ROOT = SCRIPTS.parent
 FIXTURES, PAGE = ROOT / "fixtures" / "hybrid", ROOT / "docs" / "HYBRID.md"
 FEATURE, HERE = SCRIPTS / "tests" / "hybrid.feature", Path(__file__)
 SOURCES = [SCRIPTS / f"hybrid_{name}.py" for name in
-           ("cases", "compare", "configuration", "directory", "math", "model", "ptq", "records",
-            "reference", "small", "steps")]
+           ("cases", "compare", "configuration", "directory", "math", "model", "parts", "ptq",
+            "records", "recurrence_cases", "reference", "small", "steps")]
 # The files that compare values: they may name a bound, never write one.
 JUDGES = (HERE, SCRIPTS / "hybrid_compare.py", SCRIPTS / "hybrid_records.py")
 # What a writing of the reference would need to call the engine.
@@ -155,7 +155,8 @@ def bdd_f04_reproducible():
         must(done.returncode == 0, f"f04: the records are not written: {done.stderr}")
         written = sorted(path.name for path in Path(fresh).iterdir())
         must(written == sorted(records.files()[0]) and records.GROUPS in written, f"f04: {written}")
-        must(len(written) == len(hybrid_small.settings()) * (len(records.RULES) + 1) + 2, f"f04: {written}")
+        parts = len(records.hybrid_parts.TRACED) * len(records.RULES)
+        must(len(written) == len(hybrid_small.settings()) * (len(records.RULES) + 1) + parts + 3, f"f04: {written}")
         for name in written:
             same = (Path(fresh) / name).read_bytes() == (FIXTURES / name).read_bytes()
             must(same, f"f04: {name} is not the committed file, byte for byte")
@@ -183,7 +184,7 @@ def bdd_f05_named_tolerances():
     table, nothing = bounds.tolerances(), {"activation": "float", "states": {}}
     must(refusal(bounds.compare, nothing, nothing, "states") == "", "f05: an empty comparison")
     for name, (operator, written, value, what) in table.items():
-        must(operator in (bounds.SCALED, bounds.AT_LEAST) and float(written) == value and what,
+        must(operator in bounds.OPERATORS and float(written) == value and what,
              f"f05: the bound {name} has no operator, value or purpose")
         held_as_states = refusal(bounds.compare, nothing, nothing, name) == ""
         must(held_as_states == (operator == bounds.SCALED), f"f05: {name} is held with the wrong operator")

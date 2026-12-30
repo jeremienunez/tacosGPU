@@ -166,12 +166,32 @@ are. The two rules do not give the same states, and often not the same first cho
 record carries its rule, and [hybrid_compare.py](../scripts/hybrid_compare.py) refuses
 to hold a path under one rule against the record of the other.
 
+### How a path is judged under `int8`
+
+A 32-bit path does not compute the turned input of a product to the last bit of the
+64-bit reference. A value that the reference finds a hair under a half step may be a
+hair over it for the path: the two then round to neighbouring steps, and everything
+after that product differs by more than the bound `states`. Neither is wrong.
+
+So a path is judged stage by stage, and each stage starts from recorded values:
+
+1. **A rounding.** From the recorded input of a product, the path turns and rounds the
+   row. Each value must be the recorded one, within `states`. At a place that the
+   record lists as a near tie, and only there, the neighbouring step is accepted too.
+2. **What follows it.** From the recorded rounded row, the path computes up to the next
+   rounding, and is held to the record within `states`, with no exception.
+
+A rounding that differs from the record away from a listed tie is a fault. Under the
+rule `float` nothing is rounded: the same stages are compared, and the whole block too,
+from its input to its output.
+
 ## Tolerances
 
 The bounds are written once, in
 [tolerances.tsv](../fixtures/hybrid/tolerances.tsv). A comparison names the bound that it
 uses. `scaled` divides a gap by the largest magnitude of the wanted state; `at_least`
-holds a measured value from below.
+holds a measured value from below; `within` is the half-width of a window around a
+rounding tie.
 
 | Bound | Held | Value | What it bounds | Measured |
 |---|---|---|---|---|
@@ -181,6 +201,7 @@ holds a measured value from below.
 | `first_choice` | at_least | 1e-2 | the lead of a recorded first choice over the second score | smallest 1.3e-02, model b, rule float |
 | `ternary_sums` | scaled | 1e-6 | the product of a ternary table through its sums against the reference product, by what the weights weigh | held at each run, by the Rust tests of scenarios q20 and q22 |
 | `rotation` | scaled | 1e-6 | a row turned in 32 bits against the Walsh-Hadamard matrix written out, by the largest value of the row | held at each run, by the Rust tests of scenarios h02 and h12 |
+| `near_tie` | within | 1e-3 | how close to a tie a rounding of a record must sit for a 32-bit path to be allowed the neighbouring step, in steps | 6 roundings of 4608 listed, parts of model a, rule int8/32 |
 
 - `two_writings`: both writings are in 64 bits and differ by the order of their
   operations. The second one uses the sums and the exponential of the machine on
@@ -195,6 +216,11 @@ holds a measured value from below.
   round the same way. It says nothing of a 32-bit path: see the limits.
 - `first_choice`: a recorded choice that a 32-bit path could lose by its rounding would
   be a poor record.
+- `near_tie`: a rounding of a record that sits closer to a tie than this is listed in
+  the [record of parts](../fixtures/hybrid/README.md#a-record-of-parts). There, and
+  nowhere else, a 32-bit path may give the neighbouring step: its own turned row differs
+  from the 64-bit one by far less than this part of a step, and by more than the
+  nearest ties of the records. See [how a path is judged](#how-a-path-is-judged-under-int8).
 
 ## The small models
 

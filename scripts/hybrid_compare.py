@@ -11,8 +11,10 @@ from pathlib import Path
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "hybrid"
 OBSERVED = "observed.tsv"
-# How a bound is held: against the largest value of the wanted state, or from below.
-SCALED, AT_LEAST = "scaled", "at_least"
+# How a bound is held: against the largest value of the wanted state, from below, or as
+# the half-width of a window around a rounding tie.
+SCALED, AT_LEAST, WITHIN = "scaled", "at_least", "within"
+OPERATORS = (SCALED, AT_LEAST, WITHIN)
 
 
 class Refused(Exception):
