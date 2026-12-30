@@ -50,7 +50,7 @@ test("W40 · the signs of the first banner spell its first line", async () => {
   for (const name of ["hero", "unfolded"]) for (const tone of TONES) {
     const signs = [...(await draw(name, tone)).matchAll(/class="flip"[^>]*><path fill="none" stroke="var\(--(one|zero)\)"/g)].map(([, bit]) => bit === "one");
     assert.equal(signs.length, weights);
-    const spelled = Buffer.from({ length: weights / 8 }, (_, n) => signs.slice(n * 8, n * 8 + 8).reduce((byte, bit, place) => byte | bit << place, 0));
+    const spelled = Buffer.from(Array.from({ length: weights / 8 }, (_, n) => signs.slice(n * 8, n * 8 + 8).reduce((byte, bit, place) => byte | bit << place, 0)));
     assert.equal(spelled.toString(), "Local inference.", `${name}/${tone}`);
   }
 });
@@ -97,7 +97,7 @@ test("W42 · each door and the answer lead somewhere", async () => {
   const [, owner, name] = readme.match(/git clone https:\/\/github\.com\/([\w-]+)\/([\w-]+)\.git/);
   const live = `https://${owner}.github.io/${name}/`;
   const anchors = readme.split("\n").filter((line) => /^#+ /.test(line)).map((line) => "#" + line.replace(/^#+ /, "").toLowerCase().replace(/[^\w\- ]/g, "").replaceAll(" ", "-"));
-  const links = [...readme.matchAll(/<a href="([^"]+)">\s*<picture>[\s\S]*?banners\/([\w-]+)\/light\.svg[\s\S]*?<\/a>/g)].map(([, href, banner]) => [banner, href]);
+  const links = [...readme.matchAll(/<a href="([^"]+)">\s*<picture>(?:(?!<\/a>)[\s\S])*?banners\/([\w-]+)\/light\.svg/g)].map(([, href, banner]) => [banner, href]);
   const led = Object.fromEntries(links);
   assert.deepEqual(Object.keys(led).sort(), NAMES.filter((n) => n === "answer" || n.startsWith("door-")));
   assert.equal(led.answer, live);

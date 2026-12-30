@@ -1,7 +1,9 @@
 <p align="center">
   <picture>
-    <source media="(max-width: 600px)" srcset="docs/assets/readme/hero-mobile.png">
-    <img src="docs/assets/readme/hero.png" alt="TacosGPU · Local inference. Within your means. Each Q1_0 block stores 128 weights in 18 bytes, with 16 bytes of signs and a 2-byte scale." width="100%">
+    <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/hero/dark-mobile.svg">
+    <source media="(max-width: 600px)" srcset="docs/assets/readme/banners/hero/light-mobile.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/hero/dark.svg">
+    <img src="docs/assets/readme/banners/hero/light.svg" alt="TacosGPU. Local inference. Within your means. The first line is drawn as the 128 signs of one Q1_0 block, 16 bytes. Two more bytes hold its scale." width="100%">
   </picture>
 </p>
 
@@ -29,10 +31,12 @@ with native CPU, WebAssembly or WebGPU. See [tested devices](docs/DEVICES.md) an
 [known limits](#faq) before choosing a backend.
 
 <p align="center">
-  <a href="https://jeremienunez.github.io/tacosGPU/">Live page</a> ·
-  <a href="#quick-start-rust-181">Quick start</a> ·
-  <a href="#generate-from-rust">Rust API</a> ·
-  <a href="#measured-on-hardware">Benchmarks</a> ·
+  <a href="https://jeremienunez.github.io/tacosGPU/"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/answer/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/answer/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/answer/dark.svg"><img src="docs/assets/readme/banners/answer/light.svg" alt="2, 4, 6, 8, 10, goes on with 12, 14, in eight tokens. Open the chat in your browser." width="100%"></picture></a>
+</p>
+
+<p align="center"><a href="#quick-start-rust-181"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/door-start/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/door-start/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/door-start/dark.svg"><img src="docs/assets/readme/banners/door-start/light.svg" alt="Quick start" width="25%"></picture></a><a href="#generate-from-rust"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/door-rust/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/door-rust/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/door-rust/dark.svg"><img src="docs/assets/readme/banners/door-rust/light.svg" alt="Rust API" width="25%"></picture></a><a href="#measured-on-hardware"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/door-speed/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/door-speed/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/door-speed/dark.svg"><img src="docs/assets/readme/banners/door-speed/light.svg" alt="Speed, measured on a phone" width="25%"></picture></a><a href="https://jeremienunez.github.io/tacosGPU/"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/door-try/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/door-try/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/door-try/dark.svg"><img src="docs/assets/readme/banners/door-try/light.svg" alt="Try it in your browser" width="25%"></picture></a></p>
+
+<p align="center">
   <a href="docs/DEVICES.md">Devices</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#faq">FAQ</a> ·
@@ -49,25 +53,64 @@ with native CPU, WebAssembly or WebGPU. See [tested devices](docs/DEVICES.md) an
   </a>
 </p>
 
+<details>
+<summary><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/fold/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/fold/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/fold/dark.svg"><img src="docs/assets/readme/banners/fold/light.svg" alt="One block, folded: 18 bytes. Unfold the 128 weights." width="96%"></picture></summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/unfolded/dark-mobile.svg">
+  <source media="(max-width: 600px)" srcset="docs/assets/readme/banners/unfolded/light-mobile.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/unfolded/dark.svg">
+  <img src="docs/assets/readme/banners/unfolded/light.svg" alt="One Q1_0 block, unfolded. An arch is plus, a bowl is minus. 128 signs fill 16 bytes and one binary16 scale takes the last 2. The same 128 weights take 512 bytes in F32." width="100%">
+</picture>
+
+</details>
+
 ## Measured on hardware
 
 **OnePlus 15 · Bonsai 1.7B Q1_0.** All four paths completed the same
-15-token prompt with the same 128 output IDs at context 512. The table
-shows median decode speed in tokens per second over five timed runs.
+15-token prompt with the same 128 output IDs at context 512. The race
+plays the two GPU labs at their measured speed, first token included.
 
-| Path | TacosGPU | BitGPU |
-| :--- | ---: | ---: |
-| [ARM64 CPU](docs/NATIVE.md) · four threads | 2.66 | — |
-| [Chrome WASM SIMD](docs/WEB.md) · one worker | 1.32 | — |
-| [Adreno WebGPU](research/baseline/README.md) · generic lab | 78.79 | 99.58 |
-| [Adreno WebGPU](research/baseline/README.md) · four-lane lab | 127.24 | 98.34 |
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/race/dark-mobile.svg">
+    <source media="(max-width: 600px)" srcset="docs/assets/readme/banners/race/light-mobile.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/race/dark.svg">
+    <img src="docs/assets/readme/banners/race/light.svg" alt="128 tokens at measured speed. Four-lane lab: TacosGPU 127.24 and BitGPU 98.34 tokens per second. Generic lab: TacosGPU 78.79 and BitGPU 99.58." width="100%">
+  </picture>
+</p>
 
-Compare engines within each WebGPU row. The two GPU experiments
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/measurements/dark-mobile.svg">
+    <source media="(max-width: 600px)" srcset="docs/assets/readme/banners/measurements/light-mobile.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/measurements/dark.svg">
+    <img src="docs/assets/readme/banners/measurements/light.svg" alt="Decode speed, first token and full request of the four paths, in three arches: CPU, four-lane GPU lab, generic GPU lab. The same figures follow as text." width="100%">
+  </picture>
+</p>
+
+<details>
+<summary><strong>The same figures as text</strong></summary>
+
+| Path | Engine | Decode, tok/s | First token | 128 tokens in |
+| :--- | :--- | ---: | ---: | ---: |
+| [ARM64 CPU](docs/NATIVE.md) · four threads | TacosGPU | 2.66 | 4.04 s | 51.86 s |
+| [Chrome WASM SIMD](docs/WEB.md) · one worker | TacosGPU | 1.32 | 7.42 s | 103.82 s |
+| [Adreno WebGPU](research/baseline/README.md) · four-lane lab | TacosGPU | 127.24 | 59.1 ms | 1.06 s |
+| | BitGPU | 98.34 | 191.6 ms | 1.48 s |
+| [Adreno WebGPU](research/baseline/README.md) · generic lab | TacosGPU | 78.79 | 64.8 ms | 1.68 s |
+| | BitGPU | 99.58 | 193 ms | 1.48 s |
+
+Medians of five timed runs after warm-up.
+
+</details>
+
+Compare engines within one GPU lab only. The two GPU experiments
 used INT8 activations in separate sessions. The CPU paths used F32.
 All paths reproduced the same error in the even-number sequence,
 skipping 58.
 
-[Full results and first-token latency](research/baseline/README.md) · [Device coverage](docs/DEVICES.md)
+[Full results and conditions](research/baseline/README.md) · [Device coverage](docs/DEVICES.md)
 
 <details>
 <summary><strong>Longer prompts and desktop GPU experiments</strong></summary>
