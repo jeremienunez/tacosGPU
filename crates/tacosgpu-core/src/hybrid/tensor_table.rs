@@ -31,6 +31,10 @@ const fn table(name: &'static str, row: usize, rows: usize) -> Sort {
     Sort::new(name, GgufTensorType::Ptq1, [row, rows], 2)
 }
 
+/// How many tensors a block of each kind holds.
+const ATTENTION_TENSORS: usize = 11;
+const RECURRENT_TENSORS: usize = 14;
+
 impl HybridConfiguration<'_> {
     /// The table of tokens, the gains of the last normalization, then the
     /// output table, and how many of the three the file holds: a model that
@@ -47,7 +51,7 @@ impl HybridConfiguration<'_> {
 
     /// The tensors of a block of attention, in the order that it uses them.
     /// The table of the queries also gives one gate for each value mixed.
-    pub(super) const fn attention_block(&self) -> [Sort; 11] {
+    pub(super) const fn attention_block(&self) -> [Sort; ATTENTION_TENSORS] {
         let (wide, hidden) = (self.shape.embedding, self.shape.feed_forward);
         let (mixed, keys) = (self.attention.query_len(), self.attention.key_len());
         let head = self.attention.head();
@@ -67,7 +71,7 @@ impl HybridConfiguration<'_> {
     }
 
     /// The tensors of a recurrent block, in the order that it uses them.
-    pub(super) const fn recurrent_block(&self) -> [Sort; 14] {
+    pub(super) const fn recurrent_block(&self) -> [Sort; RECURRENT_TENSORS] {
         let (wide, hidden) = (self.shape.embedding, self.shape.feed_forward);
         let memory = self.recurrent;
         let (projected, inner, heads) =

@@ -4,6 +4,8 @@ use crate::Error;
 
 /// The whole steps on each side of zero.
 const LEVELS: f64 = 127.0;
+/// Half a step: over it a level goes up, on it the even level is kept.
+const HALF: f64 = 0.5;
 
 /// Round `values` to whole steps, by consecutive groups of `group` values: the rule
 /// `int8/<group>` of docs/HYBRID.md.
@@ -47,7 +49,7 @@ pub fn int8_groups(
             // A level is between 0 and 127: its whole part is itself a step.
             let whole = level as i8;
             let rest = level - f64::from(whole);
-            let rounded = whole + i8::from(rest > 0.5 || (rest == 0.5 && whole % 2 != 0));
+            let rounded = whole + i8::from(rest > HALF || (rest == HALF && whole % 2 != 0));
             *step = if value.is_sign_negative() { -rounded } else { rounded };
         }
     }

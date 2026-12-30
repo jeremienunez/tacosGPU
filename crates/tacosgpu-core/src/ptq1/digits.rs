@@ -29,14 +29,36 @@ const fn trits() -> [[i8; DIGITS]; BYTE_VALUES] {
     table
 }
 
+/// The runs of bytes of a block, in their order: how many bytes, and the digits of each.
+const STAGES: [(usize, usize); 3] = [(16, DIGITS), (8, DIGITS), (2, DIGITS - 1)];
+
+/// For the byte at each place: the digits that it holds, the column of its first one and
+/// the columns between two of them. The bytes of a run hold the same digit of consecutive
+/// columns, so two digits of a byte are as far apart as the run is long, and a run starts
+/// at the column where the one before it ends.
+const SPOTS: [(usize, usize, usize); PLACES] = spots();
+
+const fn spots() -> [(usize, usize, usize); PLACES] {
+    let mut table = [(0, 0, 0); PLACES];
+    let (mut stage, mut place, mut column) = (0, 0, 0);
+    while stage < STAGES.len() {
+        let (bytes, digits) = STAGES[stage];
+        let mut byte = 0;
+        while byte < bytes {
+            table[place] = (digits, column + byte, bytes);
+            place += 1;
+            byte += 1;
+        }
+        column += bytes * digits;
+        stage += 1;
+    }
+    table
+}
+
 /// The digits that the byte at `place` holds, the column of its first one and the columns
 /// between two of them: 16 bytes of five digits, 8 of five, then 2 of four.
 pub(super) const fn spot(place: usize) -> (usize, usize, usize) {
-    match place {
-        0..=15 => (DIGITS, place, 16),
-        16..=23 => (DIGITS, 80 + (place - 16), 8),
-        _ => (DIGITS - 1, 120 + (place - 24), 2),
-    }
+    SPOTS[place]
 }
 
 /// The 128 digits of a block, less one, each at its column.
