@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { paper } from "./site-paper.mjs";
 
 const site = resolve(process.env.TACOSGPU_SITE ?? new URL("../../artifacts/site", import.meta.url).pathname);
 const load = (name) => import(pathToFileURL(`${site}/${name}`));
@@ -31,52 +32,42 @@ function read(art, columns, rows, down = false) {
   return new TextDecoder().decode(Uint8Array.from(found));
 }
 
-test("W25 · an answer is woven from its last bytes, and folds to one row", async () => {
-  const { frieze, hem, reading } = await load("chat/weaves.mjs");
-  assert.equal(read(frieze(HAIKU, 64), 64, 8), HAIKU.slice(-64));
-  assert.equal(read(frieze(HAIKU, 40), 40, 8), HAIKU.slice(-40));
+test("W25 · an answer has its last bytes woven under it, on one row", async () => {
+  const { hem } = await load("chat/weaves.mjs");
+  assert.equal(read(hem(HAIKU, 64), 64, 1, true), HAIKU.slice(-8));
+  assert.equal(read(hem(HAIKU, 40), 40, 1, true), HAIKU.slice(-5));
   // A short answer leaves the rest of the row idle.
-  assert.equal(read(frieze("Blue", 64), 64, 8), "Blue");
-  assert.equal(read(hem(HAIKU, 64), 64, 1, true), HAIKU.slice(0, 8));
-  // While the engine reads, each letter of the question is a column of its own.
-  const columns = [...reading("What is a GPU?", 64).matchAll(/<g transform="translate\((\d+) 0\)"><g class="read">(.*?)<\/g><\/g>/g)];
-  assert.deepEqual(columns.map(([, x]) => x / CELL), Array.from("What is a GPU?", (_, i) => i));
-  const spelled = columns.map(([, , body]) => read(`viewBox="0 0 ${CELL} ${8 * CELL}"${body}`, 1, 8)).join("");
-  assert.equal(spelled, "What is a GPU?");
-  assert.equal([...reading(HAIKU.repeat(4), 40).matchAll(/class="read"/g)].length, 40);
+  assert.equal(read(hem("Blue", 64), 64, 1, true), "Blue");
+  assert.doesNotMatch(hem("", 64), /class="(one|zero)"/);
 });
 
-test("W26 · the row above the field spells what is typed", async () => {
-  const { loom } = await load("chat/weaves.mjs");
-  assert.equal(read(loom("Hi there", 80), 80, 2, true), "Hi there");
-  assert.equal(read(loom(HAIKU, 80), 80, 2, true), HAIKU.slice(-20));
-  assert.equal(read(loom(HAIKU, 48), 48, 2, true), HAIKU.slice(-12));
-  assert.doesNotMatch(loom("", 80), /class="(one|zero)"/);
-  // Words name the two sides of the button. The signs are never read aloud.
+test("W35 · one box holds the message, the model, the reasoning and Ask, each with its name", async () => {
   const html = await readFile(`${site}/index.html`, "utf8");
-  assert.match(html, /<button[^>]* id="send"[^>]*>Ask<\/button>/);
-  assert.match(html, /<button[^>]* id="stop"[^>]*>Stop<\/button>/);
-  for (const name of ["loom", "sizes"]) assert.match(html, new RegExp(`id="${name}"[^>]*aria-hidden="true"`));
-  assert.match(html, /<label[^>]* for="message">Your message<\/label>/);
-});
-
-test("W27 · the area of an arch is the weight of its model", async () => {
-  const { weights } = await load("chat/weaves.mjs");
-  const { models } = await load("models.mjs");
-  for (const own of models) {
-    const arches = [...weights(models, own).matchAll(/<path class="(\w+)" d="M[\d.]+ [\d.]+a([\d.]+) /g)]
-      .map(([, name, r]) => ({ name, area: Number(r) ** 2 }));
-    assert.equal(arches.length, models.length);
-    // The largest first, so that no arch hides another.
-    const sorted = models.toSorted((a, b) => b.bytes - a.bytes);
-    arches.forEach(({ name, area }, i) => {
-      const share = sorted[i].bytes / sorted[0].bytes;
-      assert.ok(Math.abs(area / arches[0].area - share) < 0.005, `${sorted[i].name} ${area}`);
-      assert.equal(name, sorted[i] === own ? "own" : "far");
-    });
+  const box = html.match(/<form[^>]* id="composer"[^]*?<\/form>/)[0];
+  assert.match(box, /<label[^>]* for="message">Your message<\/label>/);
+  assert.match(box, /<button[^>]* id="send"[^>]*>Ask<\/button>/);
+  assert.match(box, /<button[^>]* id="stop"[^>]*>Stop<\/button>/);
+  for (const [id, name] of [["model", "Model"], ["mode", "Reasoning"]]) {
+    const [, open, inside] = box.match(new RegExp(`<button([^>]* id="${id}"[^>]*)>([^]*?)</button>`));
+    assert.ok(inside.startsWith(`<small>${name}</small>`), id);
+    assert.match(open, /aria-expanded="false"/);
+    assert.match(html, new RegExp(`id="${open.match(/aria-controls="([^"]+)"/)[1]}"[^>]* hidden`));
   }
-  const html = await readFile(`${site}/index.html`, "utf8");
-  assert.match(html, /<label[^>]* for="model">Model<\/label>[^]*<select[^>]* id="model"[^>]*aria-describedby="model-why"/);
+  // Return in a radio button would send the form: the menus are outside it.
+  assert.doesNotMatch(box, /<fieldset|type="radio"/);
+  assert.equal(html.match(/<textarea/g).length, 1);
+});
+
+test("W21 · the paths of the menu follow what the browser can open", async () => {
+  const { ways } = await load("machine.mjs");
+  const gpu = { name: "acme one", software: false, binding: 2 ** 30 };
+  const list = (found) => ways({ gpu, suspends: true, simd: true, ...found }).map(({ id, path, closed }) => [id, path, Boolean(closed)]);
+  assert.deepEqual(list({}), [["auto", "webgpu", false], ["webgpu", "webgpu", false], ["cpu", "simd", false]]);
+  assert.deepEqual(list({ gpu: null }), [["auto", "simd", false], ["webgpu", "webgpu", true], ["cpu", "simd", false]]);
+  assert.deepEqual(list({ suspends: false, simd: false }), [["auto", "scalar", false], ["webgpu", "webgpu", true], ["cpu", "scalar", false]]);
+  // An emulated card is a poor pick, not an impossible one.
+  assert.deepEqual(list({ gpu: { ...gpu, software: true } })[1], ["webgpu", "webgpu", false]);
+  for (const way of ways({ gpu: null, suspends: false, simd: true })) assert.ok(way.why.length > 8, way.id);
 });
 
 test("W29 · the button says what happened to the text", async (t) => {
@@ -101,29 +92,18 @@ test("W29 · the button says what happened to the text", async (t) => {
   assert.deepEqual(selected, [node, node]);
 });
 
-// The least of a page that an exchange needs to be built.
-function paper(t) {
-  const node = () => ({
-    dataset: {}, children: [], hidden: false,
-    append(...items) { this.children.push(...items); },
-    setAttribute() {},
-    get firstChild() { return this.children[0]; },
-  });
-  const log = node();
-  Object.assign(globalThis, {
-    document: { createElement: node, getElementById: () => log },
-    getComputedStyle: () => ({ getPropertyValue: () => "64" }),
-  });
-  t.after(() => ["document", "getComputedStyle"].forEach((name) => delete globalThis[name]));
-}
+test("W38 · Copy takes the text as the model wrote it", async () => {
+  const { copy } = await load("copy.mjs");
+  const taken = [];
+  const node = { textContent: "Pens12 euros", dataset: { said: "1. **Pens:** 12 euros" } };
+  await copy({ textContent: "Copy" }, node, { clipboard: { writeText: async (text) => taken.push(text) } });
+  assert.deepEqual(taken, ["1. **Pens:** 12 euros"]);
+});
 
 test("W29 · Try again is offered after a stop alone", async (t) => {
   paper(t);
   const { Turn } = await load("chat/turn.mjs");
-  const offered = (turn) => {
-    const acts = turn.item.children.find(({ className }) => className === "acts");
-    return acts.hidden ? [] : acts.children.filter(({ hidden }) => !hidden).map(({ textContent }) => textContent);
-  };
+  const offered = ({ copy, again, acts }) => (acts.hidden ? [] : [copy, again].filter(({ hidden }) => !hidden).map(({ textContent }) => textContent));
   const turn = new Turn("Count to ten.");
   assert.deepEqual(offered(turn), [], "nothing while the answer is on its way");
   turn.end("1, 2, 3");
@@ -136,4 +116,19 @@ test("W29 · Try again is offered after a stop alone", async (t) => {
   // Stopped before its first word: nothing to copy.
   turn.stop("");
   assert.deepEqual(offered(turn), ["Try again"]);
+});
+
+test("W36 · a thought is written apart, and folds when the answer begins", async (t) => {
+  paper(t);
+  const { Turn } = await load("chat/turn.mjs");
+  const turn = new Turn("What do I pay?");
+  assert.equal(turn.thought.hidden, true, "no thought, no place for one");
+  turn.think("Four pens, so 12.", 5, 96);
+  assert.deepEqual([turn.thought.hidden, turn.thought.open, turn.thinking.textContent], [false, true, "Four pens, so 12."]);
+  assert.equal(turn.summary.textContent, "Thinking, 5 of 96 tokens");
+  assert.equal(turn.wait.hidden, true);
+  turn.fold(840);
+  assert.deepEqual([turn.thought.open, turn.summary.textContent], [false, "Thought for 0.8 s"]);
+  turn.write("You pay 22 euros.");
+  assert.equal(turn.words.dataset.said, "You pay 22 euros.");
 });

@@ -18,11 +18,11 @@ const breakpoint = /@media \(max-width: (\d+)px\)/g;
 const all = (code, pattern) => [...code.matchAll(pattern)].map(([hit]) => hit);
 
 test("W18 · no colour, size, duration or typeface outside the tokens", () => {
-  assert.ok(tokens.length === 4 && painted.length === 5);
+  assert.ok(tokens.length === 4 && painted.length === 8);
   for (const [name, code] of painted) {
     const rules = code.replace(breakpoint, "");
     assert.deepEqual(all(rules, /#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch|color)a?\(/gi), [], `${name}: colour`);
-    assert.deepEqual(all(rules, /(?<![\w-])\d*\.?\d+(?:px|rem|vw|vh|svh)\b/g), [], `${name}: size`);
+    assert.deepEqual(all(rules, /(?<![\w-])\d*\.?\d+(?:px|rem|vw|[sdl]?vh)\b/g), [], `${name}: size`);
     assert.deepEqual(all(rules, /(?<![\w-])\d*\.?\d+m?s\b/g), [], `${name}: duration`);
     assert.deepEqual(all(rules, /font-family:(?! inherit)[^;]+/g), [], `${name}: typeface`);
     assert.deepEqual(all(rules, /var\(--(?:ink|ivory|sapin|copper|ember)-\d+\)/g), [], `${name}: a primitive colour`);
@@ -53,7 +53,7 @@ test("W18 · one breakpoint, and no geometry copied into a script", () => {
     assert.doesNotMatch(code, /innerWidth|innerHeight|max-width/, `${name}: the layout decides, not the script`);
   }
   // What draws the layout holds no unnamed number: a value above 9 has a name.
-  for (const name of ["page.mjs", "chat/rings.mjs", "chat/figures.mjs", "chat/follow.mjs", "chat/loader.mjs", "chat/turn.mjs", "chat/weaves.mjs",
+  for (const name of ["page.mjs", "chat/rings.mjs", "chat/figures.mjs", "chat/full.mjs", "chat/loader.mjs", "chat/turn.mjs", "chat/weaves.mjs",
     "pictures/claims.mjs", "pictures/wall.mjs"]) {
     const lines = files.get(name).split("\n").filter((line) => !/^(?:export )?const [A-Z]/.test(line));
     const code = lines.join("\n").replace(/"[^"]*"/g, '""');

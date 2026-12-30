@@ -42,6 +42,18 @@ export async function motion(page) {
   // The rings follow in the next frame, through their observer.
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   assert.deepEqual(await layout(page), [], "layout after the rise");
+  // The chat grows over the screen from the place it had.
+  await page.click("#open");
+  assert.ok((await seek(page, 0.5)).includes("grow"));
+  assert.ok(await field(page) >= -1, "the field stays on screen while the chat grows");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), "no sideways scroll");
+  await seek(page, 1);
+  assert.deepEqual(await layout(page), [], "layout in full screen");
+  await page.click("#back");
+  await page.waitForFunction(() => !document.body.classList.contains("full"));
+  await seek(page, 1);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  assert.deepEqual(await layout(page), [], "layout back on the site");
   // The engine reads the file: one wave per sign, and it goes on until the state changes.
   await set(page, { load: "check" });
   const waves = await page.evaluate(() => document.getAnimations().filter((item) => item.animationName === "wave").map((item) => item.effect.getComputedTiming().iterations));
