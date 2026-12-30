@@ -28,7 +28,7 @@ mod swiglu;
 
 pub use embedding::embedding_f32;
 pub use hadamard::{fold_f32, unfold_f32, SignRow};
-pub use int8_groups::int8_groups;
+pub use int8_groups::{int8_groups, int8_round_f32};
 pub use residual::add_f32;
 pub use rms_norm::rms_norm_f32;
 pub use rotation::rope_f32;

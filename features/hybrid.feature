@@ -47,7 +47,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et deux têtes de valeurs qui partagent une tête de clés gardent chacune sa mémoire
     Et des longueurs ou des valeurs fautives sont refusées avant toute écriture
 
-  @planned @bdd_h07_gated_attention
+  @implemented @bdd_h07_gated_attention
   Scénario: L'attention à porte des blocs pleins
     Étant donné l'état d'entrée du premier bloc d'attention du petit modèle
     Quand chaque token traverse l'attention en voyant ceux qui le précèdent
@@ -155,7 +155,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et avec une requête nulle la lecture vaut zéro
     Et tout reste fini
 
-  @planned @bdd_h21_head_order
+  @implemented @bdd_h21_head_order
   Scénario: Associer les têtes comme le fichier les range
     Étant donné un petit modèle à têtes de valeurs regroupées, dont chaque tête porte une marque distincte
     Quand un token traverse la récurrence
@@ -169,7 +169,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Quand l'écriture est ajoutée
     Alors la mémoire F32 change, du montant du relevé
 
-  @planned @bdd_h23_attention_ends
+  @implemented @bdd_h23_attention_ends
   Scénario: Calculer l'attention aux deux bouts du contexte
     Étant donné un cache vide, puis un cache auquel il ne manque qu'une position
     Quand un token traverse l'attention
@@ -183,3 +183,11 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Quand elles traversent la porte de l'attention, celle de la récurrence et l'activation de la convolution
     Alors une porte fermée rend zéro et une porte ouverte rend son entrée, à la tolérance nommée
     Et un résultat non fini est signalé, jamais rendu
+
+  @implemented @bdd_h25_recurrent_block
+  Scénario: Le bloc récurrent entier, étape par étape, sous chaque règle d'activation
+    Étant donné l'état d'entrée du premier bloc récurrent du petit modèle et le relevé de ses étapes, un par règle d'activation
+    Quand chaque token traverse le bloc, chaque étape partant des valeurs relevées de la précédente
+    Alors la ligne que reçoit chaque table, la convolution, les taux, la mémoire et ce que le bloc ajoute à l'état sont ceux du relevé
+    Et un arrondi ne s'écarte du relevé que d'un pas, et seulement aux endroits que le relevé liste comme proches d'une égalité
+    Et sans arrondi, le bloc donne le même résultat d'une seule traite

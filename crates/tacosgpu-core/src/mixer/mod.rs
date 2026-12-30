@@ -17,16 +17,31 @@
 //! - `convolution`: the causal convolution, token by token, with its memory.
 //! - `rates`: the write weight and the decay of each head of the recurrence.
 //! - `memory`: one token through the memory of one head.
+//! - `activation`: the rule under which a rotated table receives its row.
+//! - `block`: what the two kinds of block share, the figures of the model and its rule.
+//! - `recurrent_rows`, `recurrent`: the tensors and the rows of a recurrent block, then
+//!   the block stage by stage.
+//! - `attention_rows`, `attentive`: the same for a block of attention.
+mod activation;
+mod attention_rows;
+mod attentive;
+mod block;
 mod convolution;
 mod floats;
 mod gate;
 mod memory;
 mod rates;
+mod recurrent;
+mod recurrent_rows;
 mod unit;
 
+pub use activation::Activation;
+pub use attention_rows::{AttentionRows, AttentionWeights};
+pub use block::Mixer;
 pub use convolution::causal_conv_f32;
 pub use floats::Floats;
 pub use gate::{gate_f32, silu_f32};
 pub use memory::recurrence_f32;
 pub use rates::recurrence_rates_f32;
+pub use recurrent_rows::{RecurrentRows, RecurrentWeights};
 pub use unit::unit_f32;

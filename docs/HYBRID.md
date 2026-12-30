@@ -365,8 +365,12 @@ computes in, whatever its kind:
 | attention | the queries with their gates (`queries = 2 × mixed`), the keys and the values of the token, the table of its position, one share per visible token, what the heads mix |
 | recurrent | the projection, then three rows of `inner_size`: the gate of the output, what the heads give, and that row in the order that `ssm_out` reads; two gates per value head, and one head for what the memory gives back |
 
-No block is written in Rust yet. These lengths are what the first one must fit in: if
-it needs other rows, the formula, the script and the records change with it. A context
+The part of a block before its feed-forward layer is written in Rust:
+[the two mixers](#a-block-stage-by-stage) cut their own rows, and take no more than
+this formula counts for them. A recurrent block uses two of its three rows of
+`inner_size` and reads what the memory gives back straight into the second, so one row
+of `inner_size` and one of `state_size` are left for the block as a whole to give
+another use or to drop. A context
 of no token or over the trained one is refused (`ContextOutOfRange`), and a count that
 no row of the machine can hold is refused too (`SizeOverflow`): no shorter length is
 given in its place.
@@ -409,6 +413,8 @@ the ones below, in `crates/tacosgpu-core/src/mixer`.
 | `recurrence_f32` | one token through the memory of one head: the five lines of [a recurrent block](#a-recurrent-block) from `M = decay × M` to `read` | sums in 64 bits; each cell and each read rounded once |
 | `silu_f32` | `x / (1 + e^-x)` | as `swiglu_f32` computes it for a second row of ones |
 | `gate_f32` | a row multiplied by `sigmoid` of its gates | 32 bits |
+| `int8_round_f32` | a row rounded in place under the rule `int8/<group>` | each value becomes the step that `int8_groups` gives it times the scale of its group, rounded once to 32 bits |
+| `Activation::receive` | what a rotated table receives: the signs, the turn, then the rounding of the rule | `fold_f32`, then `int8_round_f32` under `Int8 { group }` and nothing under `Float` |
 
 The gate of a recurrent block, `rms(read) × silu(z)`, is `swiglu_f32` on `z` and the
 normalized read.
@@ -425,11 +431,69 @@ untouched. `decay` and `beta` are shares, between zero and one, both included, a
 `recurrence_f32` refuses anything else; a rate `ssm_a` over zero would make the memory
 grow, and `recurrence_rates_f32` refuses it.
 
-**Where the 32 bits show.** Against the 64-bit reference, the operators stay within the
-bound `states` on the records of parts and on the
-[cases of the recurrence](../fixtures/hybrid/README.md#the-cases-of-the-recurrence): the
-rates at their extremes, and one head followed over 4,096 tokens, the longest context
-of the campaign of the bench.
+**Where the 32 bits show.** Against the 64-bit reference, the bound `states` is 1e-4 of
+the largest value of a row. On this machine the largest gap is 1e-6 on the records of
+parts of both rules, 6e-7 on one head followed over 4,096 tokens, the longest context of
+the campaign of the bench, and 4e-7 on the angles, the queries, the keys and the output
+of an attention at the last place of that context
+([the cases](../fixtures/hybrid/README.md#the-cases-of-the-recurrence)). Under `int8/32`
+the records list six roundings near a tie, of 4,608: the engine rounds all six as the
+reference does. `TACOSGPU_SHOW_GAPS=1 cargo test -- --nocapture` prints every gap.
+
+### A block, stage by stage
+
+`Mixer` holds the configuration of a model and an activation rule. It computes what a
+block adds to its state before the feed-forward layer, the `mixer(a)` of
+[the graph](#the-graph), in stages. Each stage reads rows that the stage before it left
+and leaves its own, so a test can run one stage alone from recorded rows: this is
+[how a path is judged](#how-a-path-is-judged-under-int8). `recurrent_mix` and
+`attention_mix` run every stage for one token.
+
+The tensors of a block are views on the model file, `RecurrentWeights` and
+`AttentionWeights`: nothing is copied but the gains of a normalization. The working
+rows are cut once from one row of the caller, by `RecurrentRows::split` and
+`AttentionRows::split`, and a stage refuses rows that were cut for another model.
+
+A recurrent block, with the part of the [record of parts](../fixtures/hybrid/README.md#a-record-of-parts)
+that each stage is held to:
+
+| Stage | Reads | Leaves | Held to |
+|---|---|---|---|
+| `recurrent_enter` | the state of the token | `normed`, and `turned`: that row as `attn_qkv` and `attn_gate` receive it | `entered`, a rounding |
+| `recurrent_project` | `turned`, `normed`, the memory of the convolution | `projected` after the convolution, the gates `z`, `beta` and `decay` in `rates` | `conv`, `write`, `forget` |
+| `recurrent_remember` | `projected`, `rates`, `z`, the memory of the heads | what the heads give, `u` | `cells`, `gated` |
+| `recurrent_leave` | `u` | `turned`: `u` in the order of the columns of `ssm_out`, as that table receives it | `left`, a rounding |
+| `recurrent_output` | `turned` | what the block adds to the state | `mixer` |
+
+A block of attention:
+
+| Stage | Reads | Leaves | Held to |
+|---|---|---|---|
+| `attention_enter` | the state of the token | `normed`, and `turned`: that row as `attn_q`, `attn_k` and `attn_v` receive it | `entered`, a rounding |
+| `attention_project` | `turned` | the queries of every head then the gates of every head, the keys and the values of the token | |
+| `attention_turn` | the queries, the keys, the place of the token | the table of the place; the queries and the keys normalized, their first values turned | the keys of the record of states |
+| `attention_attend` | the queries, the gates, the keys and the values of the visible tokens | what the heads give after their gate, and the shares of the last head | `gated` |
+| `attention_leave` | what the heads give | `turned`: that row as `attn_output` receives it | `left`, a rounding |
+| `attention_output` | `turned` | what the block adds to the state | `mixer` |
+
+**What a block keeps of a text.** A recurrent block keeps the rows that its convolution
+reads again, the oldest first, then the memory of each value head, the cells of a key
+place one after the other: `session_len` counts them in that order. A block of attention
+keeps one row of keys per token of the context, then one row of values per token.
+`recurrent_mix` and `attention_mix` refuse a memory of another length before they
+compute anything. The convolution takes the projection of a token only once nothing
+else of its stage can be refused. Past that point an error may leave the memory of the
+first heads ahead of the others: the state of that text is then to be discarded.
+
+**A place past the context is refused.** The rows of a block of attention are cut for a
+context, which the model must have; `attention_turn` and `attention_mix` refuse a place
+at or past it (`RowOutOfRange`).
+
+**The order of the heads.** Value head `v` reads the query and the key of head
+`v mod NK`. When the file says that `ssm_out` holds its columns grouped by key head
+(`prism.hadamard.gdn_v_grouped`), slot `r + R × k` of the row that it receives takes
+head `k + NK × r`, with `R = NV / NK`. Scenario h21 marks each head and follows the
+marks through both.
 
 ## Checked against the real program
 

@@ -1,7 +1,7 @@
 //! Scenario q23 of features/quantization.feature: activations rounded to 8 bits by
 //! groups, held against fixtures/hybrid/int8_groups.tsv, which scripts/hybrid_records.py
 //! writes with the rule of the records of the hybrid reference.
-use tacosgpu_core::{int8_groups, Error};
+use tacosgpu_core::{int8_groups, int8_round_f32, Error};
 
 const RECORD: &str = include_str!("../../../fixtures/hybrid/int8_groups.tsv");
 
@@ -51,6 +51,13 @@ fn bdd_q23_int8_groups() {
         assert_eq!(steps, case.steps, "{}", case.name);
         let bits = |scales: &[f64]| scales.iter().map(|scale| scale.to_bits()).collect::<Vec<_>>();
         assert_eq!(bits(&scales), bits(&case.scales), "{}", case.name);
+        // In place, each value becomes what its step stands for, rounded once to 32 bits.
+        let mut rounded = case.values.clone();
+        int8_round_f32(&mut rounded, case.size).unwrap();
+        for (at, value) in rounded.iter().enumerate() {
+            let stood = (f64::from(steps[at]) * scales[at / case.size]) as f32;
+            assert_eq!(value.to_bits(), stood.to_bits(), "{}", case.name);
+        }
         for (group, values) in case.values.chunks_exact(case.size).enumerate() {
             let peak = values.iter().fold(0.0_f32, |peak, value| peak.max(value.abs()));
             // No finite group gives an infinite scale, and only a null group a null one.

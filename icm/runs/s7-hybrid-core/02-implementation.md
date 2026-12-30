@@ -1,15 +1,17 @@
-# TG-013 · Implementation: the Python reference, then what the core reads
+# TG-013 · Implementation: the Python reference, what the core reads, what it computes
 
 This stage is open and not finished. What exists on 30 December 2026 is the reference
 that the [scope](01-scope.md) asks for before any Rust code: 64-bit floats, tables
 brought back to the plain basis, the convolution on the whole text at once, stated
 tolerances. On top of it, the core now reads a hybrid file: its ternary tables, its
 rotation, the rounding of the `int8` rule and its configuration, as the
-[second part](#second-part-what-the-core-reads) says. **No Rust code computes a block
-of the hybrid graph yet**: twenty-one scenarios of
+[second part](#second-part-what-the-core-reads) says, and computes what a block of each
+kind adds to its state before the feed-forward layer, as the
+[third part](#third-part-what-the-core-computes-for-a-block) says. **No Rust code runs a
+whole hybrid model yet**: thirty-two scenarios of
 [hybrid.feature](../../../features/hybrid.feature),
 [quantization.feature](../../../features/quantization.feature) and
-[gguf.feature](../../../features/gguf.feature) are implemented, and those of the blocks
+[gguf.feature](../../../features/gguf.feature) are implemented, and those of the session
 are still planned.
 
 ## What was written
@@ -54,7 +56,8 @@ are still planned.
 - **Near ties under `int8`.** A 32-bit path can round the other way a value that sits
   within its own noise of a half step; one such rounding moved the log-probabilities of
   the witness by 0.026. The bound `states` alone cannot judge an `int8` path: the rule
-  for near ties is to be decided with the first 32-bit path.
+  for near ties came with the first 32-bit path, in the
+  [third part](#third-part-what-the-core-computes-for-a-block).
 - The lab kernels fix the head of 256 values and the state of 128 of the real files and
   round by dispatches of 512 values. The small models need kernels that read these
   sizes from the file and work by blocks of 128.
@@ -110,7 +113,57 @@ was not kept at the time; it was shown afterwards on the commit that precedes th
   their pairs exactly; the four records of states changed by one checksum each.
 - On a 32-bit machine the directory of the 27B file is refused by the reader of
   directories: its test says so in place of comparing a configuration.
-- Near ties under `int8` are still to be decided, before the first block.
+- Near ties under `int8` were still to be decided when this part was written: the third
+  part decides them.
+
+## Third part: what the core computes for a block
+
+Scenarios h05 to h07 and h18 to h25 of [hybrid.feature](../../../features/hybrid.feature):
+the convolution, the memory of a recurrent block and the attention with its gate, each
+held alone to the Python reference, then the two kinds of block stage by stage under
+both activation rules. The tests were written first and seen failing.
+
+| Path | Contents |
+|---|---|
+| `crates/tacosgpu-core/src/mixer/` | `Floats`, the operators of a recurrent block, `Activation`, `Mixer` and its stages for the two kinds of block |
+| `crates/tacosgpu-core/src/operators/int8_groups.rs` | `int8_round_f32`, the rounding of the rule `int8/<group>` in place |
+| `crates/tacosgpu-core/src/elementary/square_root.rs` | a 64-bit square root for sums of squares |
+| `crates/tacosgpu-core/tests/hybrid_recurrent.rs`, `hybrid_blocks.rs` | eleven scenarios; `support/hybrid_parts.rs` reads the records, `support/hybrid_small.rs` draws the weights of the small model |
+| `scripts/hybrid_parts.py`, `hybrid_recurrence_cases.py`, `hybrid_attention_cases.py` | the records of parts and of cases, written by `hybrid_records.py` |
+
+### Decisions
+
+- **A path is judged stage by stage under `int8`.** The open point of the first part is
+  closed this way: the reference records what enters and leaves each operator of two
+  blocks, and lists the roundings within the bound `near_tie` of a tie. A stage starts
+  from the recorded values of the one before it. A rounding may take the step beside
+  the recorded one at a listed place, and nowhere else; everything else is held to
+  `states` with no exception. [HYBRID.md](../../../docs/HYBRID.md#how-a-path-is-judged-under-int8)
+  gives the rule. Jérémie has not confirmed it yet.
+- **Weights stay in the file.** `Floats` reads a 32-bit tensor four bytes at a time when
+  a value is used: the taps, the two tables of gates and the rates of a recurrent block
+  are not copied into the working row, which has no room for them.
+- **The memory is never left half written by a refusal** of the convolution or of the
+  memory of a head: both compute every result before they keep the first.
+- **Sums in 64 bits, one rounding**, for the convolution, the rates and the memory. The
+  memory itself and its inputs are 32-bit floats.
+- **A scenario was added**, h25, for the recurrent block as a whole and for the rule on
+  roundings: the catalogue held the block of attention (h07) but no scenario for the
+  recurrent block from its input to its output.
+
+### Deviations and open points
+
+- **Parts are recorded for model `a` only**, for its first recurrent block and its first
+  block of attention, and the memory of two value heads per token: the records weigh
+  260 KB. Model `b` and the other blocks are held state by state with the session.
+- **No rounding of the records falls on the other side for the engine** on this machine:
+  the six listed near ties are rounded as the reference does. The exception of the rule
+  is held by a test of the judge itself, on a row built for it.
+- **The working row holds one row of `inner_size` and one of `state_size` more than the
+  recurrent mixer uses.** The formula of the second part is unchanged; the block as a
+  whole decides with the session.
+- **The feed-forward layer, the residual additions and the session are not written.**
+  A mixer gives what a block adds to its state, nothing more.
 
 ## Commands
 

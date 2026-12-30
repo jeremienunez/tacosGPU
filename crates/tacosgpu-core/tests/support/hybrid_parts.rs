@@ -90,7 +90,16 @@ pub fn gap(found: &[f32], wanted: &[f32]) -> f64 {
 pub fn hold(what: &str, found: &[f32], wanted: &[f32], limit: f64) -> f64 {
     let seen = gap(found, wanted);
     assert!(seen <= limit, "{what}: a gap of {seen:e} over {limit:e}");
+    shown(|| format!("gap\t{what}\t{seen:e}"));
     seen
+}
+
+/// With `TACOSGPU_SHOW_GAPS` set, print what a comparison measured: the tests say
+/// nothing otherwise. `cargo test -- --nocapture` shows the lines.
+fn shown(line: impl Fn() -> String) {
+    if std::env::var_os("TACOSGPU_SHOW_GAPS").is_some() {
+        println!("{}", line());
+    }
 }
 
 pub fn bits(values: &[f32]) -> Vec<u32> {
@@ -100,4 +109,63 @@ pub fn bits(values: &[f32]) -> Vec<u32> {
 /// 32-bit floats as a model file stores them: low byte first.
 pub fn stored(values: &[f32]) -> Vec<u8> {
     values.iter().flat_map(|value| value.to_le_bytes()).collect()
+}
+
+/// The whole steps on each side of zero of a row rounded to 8 bits.
+const LEVELS: f64 = 127.0;
+
+/// The row of one token in rows of `width` values.
+pub fn row(values: &[f32], width: usize, token: usize) -> &[f32] {
+    &values[width * token..][..width]
+}
+
+/// The places of the row of one token that its record lists as near ties.
+pub fn row_ties(record: &str, name: &str, width: usize, token: usize) -> Vec<usize> {
+    let places = ties(record, name).into_iter().filter(|place| place / width == token);
+    places.map(|place| place % width).collect()
+}
+
+/// Judge a rounded row against the recorded one, as docs/HYBRID.md says a path is
+/// judged: each value is the recorded one within `limit`; at a place listed as a near
+/// tie, and only there, the step beside it is accepted too. A step is the largest
+/// recorded magnitude of the group of `group` values, over 127. Gives how many listed
+/// places took the other step, or the first place that is refused.
+pub fn judged(
+    found: &[f32],
+    wanted: &[f32],
+    near: &[usize],
+    group: usize,
+    limit: f64,
+) -> Result<usize, String> {
+    assert_eq!(found.len(), wanted.len());
+    let peak = |values: &[f32]| values.iter().fold(0.0_f64, |all, x| all.max(f64::from(x.abs())));
+    let allowed = limit * if peak(wanted) > 0.0 { peak(wanted) } else { 1.0 };
+    let mut other = 0;
+    for (place, (seen, value)) in found.iter().zip(wanted).enumerate() {
+        let gap = (f64::from(*seen) - f64::from(*value)).abs();
+        if seen.is_finite() && gap <= allowed {
+            continue;
+        }
+        let step = peak(&wanted[place - place % group..][..group]) / LEVELS;
+        if !(near.contains(&place) && (gap - step).abs() <= allowed) {
+            return Err(format!("place {place}: {seen:e} for {value:e}, where a step is {step:e}"));
+        }
+        other += 1;
+    }
+    Ok(other)
+}
+
+/// Hold a rounded row to the recorded one, as `judged` judges it.
+pub fn hold_rounded(
+    what: &str,
+    found: &[f32],
+    wanted: &[f32],
+    near: &[usize],
+    group: usize,
+    limit: f64,
+) -> usize {
+    let other =
+        judged(found, wanted, near, group, limit).unwrap_or_else(|why| panic!("{what}: {why}"));
+    shown(|| format!("ties\t{what}\t{} listed\t{other} took the other step", near.len()));
+    other
 }
