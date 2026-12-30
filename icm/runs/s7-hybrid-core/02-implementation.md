@@ -3,16 +3,16 @@
 This stage is open and not finished. What exists on 30 December 2026 is the reference
 that the [scope](01-scope.md) asks for before any Rust code: 64-bit floats, tables
 brought back to the plain basis, the convolution on the whole text at once, stated
-tolerances. On top of it, the core now reads a hybrid file: its ternary tables, its
+tolerances. On top of it, the core reads a hybrid file: its ternary tables, its
 rotation, the rounding of the `int8` rule and its configuration, as the
-[second part](#second-part-what-the-core-reads) says, and computes what a block of each
-kind adds to its state before the feed-forward layer, as the
-[third part](#third-part-what-the-core-computes-for-a-block) says. **No Rust code runs a
-whole hybrid model yet**: thirty-three scenarios of
-[hybrid.feature](../../../features/hybrid.feature),
-[quantization.feature](../../../features/quantization.feature) and
-[gguf.feature](../../../features/gguf.feature) are implemented, and those of the session
-are still planned.
+[second part](#second-part-what-the-core-reads) says; it computes what a block of each
+kind adds to its state, as the
+[third part](#third-part-what-the-core-computes-for-a-block) says; and it takes a text
+through a whole model token by token, on the processor, as the
+[fourth part](#fourth-part-a-session-and-the-real-files) says. The 34 scenarios of
+[hybrid.feature](../../../features/hybrid.feature) are implemented. **No command line,
+no tokenizer and no GPU path of this repository reads these files yet, and nothing
+here is a speed.**
 
 ## What was written
 
@@ -172,11 +172,124 @@ written first and seen failing; the test of the refusals came with the deliberat
 - **One fault of the last pass does not compile**, so it tests nothing: it replaced the
   refusal of more tokens than the rows count by a shorter row, which the attention
   operator refuses in the same way. The 169 others fail a test.
-- **The working row holds one row of `inner_size` and one of `state_size` more than the
-  recurrent mixer uses.** The formula of the second part is unchanged; the block as a
-  whole decides with the session.
-- **The feed-forward layer, the residual additions and the session are not written.**
-  A mixer gives what a block adds to its state, nothing more.
+- **The working row held one row of `inner_size` and one of `state_size` more than the
+  recurrent mixer uses.** Closed by the
+  [fourth part](#fourth-part-a-session-and-the-real-files): the length is now exact.
+- **The feed-forward layer, the residual additions and the session were not written**
+  at the end of this part. They are the fourth part.
+
+## Fourth part: a session and the real files
+
+Scenarios h08 to h11, h25 to h31 and h34 of
+[hybrid.feature](../../../features/hybrid.feature): a text taken through a whole model
+token by token, its states never mixed with those of another text, what a session
+refuses, the choice of the tokens and each reason to stop; then the four pinned files,
+held to the reference runtime. The tests of h08 to h11 were written first and seen
+failing. Those of h25 to h31 were registered as planned before the code and written
+after it: each one passed at its first run, and the deliberate faults below say what
+they catch. h34 was added after those faults, for refusals that no test held.
+
+| Path | Contents |
+|---|---|
+| `crates/tacosgpu-core/src/hybrid/weights.rs`, `payloads.rs`, `stops.rs` | `HybridWeights`, the weights of a file checked once and given as views; `StopTokens`, the tokens that end a generation |
+| `crates/tacosgpu-core/src/hybrid_session/` | `HybridSession`, `advance`, `write_last`, `write_scores`, `HybridGreedy` and `GreedyRequest` |
+| `crates/tacosgpu-core/src/mixer/product.rs`, `feed_forward.rs`, `whole.rs` | `TableProduct` with `Direct` and `BySums`; the feed-forward layer; `Mixer::block`, a whole block |
+| `crates/tacosgpu-core/tests/hybrid_session.rs`, `hybrid_catalogue.rs`, `hybrid_allocation.rs`, `hybrid_gap.rs`, `hybrid_payloads.rs` | eleven scenarios on the small models; `support/hybrid_run.rs` walks a model and judges a session, `support/hybrid_gap.rs` names the first gap |
+| `crates/tacosgpu-core/tests/hybrid_real.rs` | h30, ignored by default; `support/hybrid_reference.rs` reads what the reference runtime gave |
+
+### Decisions
+
+- **The weights are bound once.** `HybridWeights::read` checks the directory, then every
+  payload: each tensor whole, no scale and no 32-bit value infinite or NaN. Nothing is
+  checked again when a token goes through.
+- **The rule and the context belong to the session.** The caller chooses a context from
+  one to the trained one when it makes the session, and lends rows cut for it.
+  `working_len` is now exact: the width, plus the longest need among the kinds of block
+  that the model has. This closes the open point of the third part, and changes the
+  lengths of the six records of configuration.
+- **A failure inside a block spoils the session.** It leaves a memory half written: the
+  session gives that failure to every token until its `reset`. Every refusal before the
+  lookup leaves the rows as they were.
+- **The product of a table is a trait.** `Direct` and `BySums` are the two products of
+  the crate; a session takes any `TableProduct`. The tests give it a product that
+  watches the rows, and a GPU path will give its own.
+- **Five tokens end a generation, not two.** The plan expected two. The reference
+  runtime prints the tokens at which it ends a generation: for each of the four pinned
+  files, the same five. `StopTokens::read` takes them from the file: the end of text
+  that it names, and the tokens of its vocabulary that carry one of five names. The
+  test of the real files holds the two lists against each other.
+- **A whole session is judged through its near ties under `int8`.** The records list the
+  roundings of a session that sit within `near_tie` of a tie. At such a place, and
+  nowhere else, the engine may give the step beside the recorded one; the product of
+  the tests counts it and puts the recorded step back. Of the 77 listed roundings of
+  model `a` the direct product gave one beside the record, the product by sums none;
+  of the 58 of model `b`, neither gave any. Jérémie has not confirmed the rule yet.
+- **A different choice on a real file is classed by its lead.** A near tie when the two
+  choices are each other's second candidate and both leads are under a setting, 0.05
+  of log-probability by default; else a gap to explain, which fails the test.
+  Jérémie confirmed the setting on 30 December 2026.
+- **H01 stays planned.** [HYBRID.md](../../../docs/HYBRID.md#the-real-files) says what
+  was measured and what is missing.
+- **Deliberate faults.** 125 faults were planted one at a time in the code of this
+  part; the Pulse run keeps the list, the script and the logs. The first pass caught
+  110. Of the 15 others, 14 were holes in the tests, closed since: a file whose payload
+  is cut or holds a value that is no number, which no test gave to `HybridWeights::read`
+  (scenario h34, added for it); a whole block and its feed-forward layer given rows of
+  the wrong length; the start of a generation given a state too long or a stop token
+  that the model has not; a session of the right length cut for other figures, spoiled
+  or not; an end of text that carries one of the five names; a list of tokens that is
+  absent; a row of sums too short; the kind that a block says it has. The last one is
+  no hole: the reader of a file walks every text of a list when it opens the file, so
+  the count that `StopTokens::read` checks again cannot be wrong for a directory that
+  was opened. The check stays as a guard.
+
+### What was measured on the real files
+
+On 30 December 2026, on Linux x86-64, against PrismML llama.cpp 0.7.0-dev, build 12397,
+with CUDA. [HYBRID.md](../../../docs/HYBRID.md#the-real-files) gives the tables.
+
+- The four files give the five stop tokens of the runtime.
+- Of 384 choices, 48 for each file and each rule, 382 are the runtime's. One is a near
+  tie: 27B, `float`, step 24. One is to explain: 2B, `int8/32`, step 22, where the
+  runtime leads by 0.049 and the rule `float` by 0.021.
+- The rule `float` holds the recorded values of the 2B file at the four recorded
+  stages: 1.1e-5 at most, for a bound of 1e-4.
+- The two rules against each other, over the 49 inputs of the lab's evaluation
+  requests:
+  - 2B: 3,841 of 3,866 positions with the same first choice, 99.35 %, and a mean
+    divergence of 1.1e-4;
+  - 4B: 3,839, 99.30 %, and 1.8e-4;
+  - 9B: 3,853, 99.66 %, and 1.1e-4;
+  - 27B: 3,852, 99.64 %, and 5.6e-4, with one position at 0.96.
+
+  All four are within the thresholds of two paths that are not meant to give the same
+  bits: 98.5 % and 0.002.
+
+### Deviations and open points
+
+- **One choice is a gap to explain at the confirmed setting**: 2B, `int8/32`, step 22.
+  The two choices are each other's second candidate; the lead of the engine, 0.068, is
+  over 0.05. The rounding of the rule moves the difference between these two candidates
+  by 0.089, where the rule `float` leads by 0.021. With all 48 tokens the test of the
+  real files therefore fails on that file and rule; with its default of eight it passes.
+- **No block of attention of a real file is compared alone.** The recorded values of the
+  2B file cover the lookup, the first block, which is recurrent, the last normalization
+  and the scores. The files 4B, 9B and 27B have no recorded values: they are held to
+  the choices of the runtime only.
+- **The reference runtime is nearer to `float` than to `int8/32` on three files of
+  four.** The largest gap of log-probability on its two best candidates is 0.091 and
+  0.18 for the 2B file, 0.15 and 0.20 for 4B, 0.072 and 0.083 for 9B, 0.049 and 0.089
+  for 27B. On the processor that runtime rounds by groups of 32, as
+  [the comparison of the small models](../../../docs/HYBRID.md#checked-against-the-real-program)
+  showed; what its CUDA kernels round was not read.
+- **The texts of the long measure are the lab's**, 3,866 tokens in 49 texts of 18 to 195
+  tokens. A public text is not chosen yet.
+- **Nothing here is a speed.** The core computes one token at a time on one thread.
+  Taking 70 tokens through the 2B file took 15 s, and 224 s through the 27B file.
+- **The tests of h25 to h31 came after the code**, as said above, and h34 is not in the
+  catalogue of the plan: it waits for Jérémie's reading, as h32 and h33 do.
+- **The reader of texts, the settings and the classing live in the tests.** The command
+  line and the API of the next slice will need their own.
 
 ## Commands
 
@@ -184,4 +297,7 @@ written first and seen failing; the test of the refusals came with the deliberat
 python3 scripts/hybrid_records.py --check fixtures/hybrid
 python3 scripts/tests/test_hybrid_reference.py
 python3 scripts/check_bdd.py && python3 scripts/check_icm.py && python3 scripts/check_layout.py
+# The pinned files, when they are on the machine: the head of the test lists the settings.
+TACOSGPU_HYBRID_MODELS=<the folder of the files> TACOSGPU_HYBRID_REFERENCE=<what the runtime gave> \
+  cargo test --release -p tacosgpu-core --test hybrid_real -- --ignored --nocapture
 ```

@@ -509,7 +509,8 @@ at or past it (`RowOutOfRange`).
 **What does not fit a block is refused first.** Working rows, a memory, a cache, a key,
 a value or an update of another length are refused (`InvalidLength`) before the stage
 writes anything, and so are rows that were cut for another model. Scenario h33 holds
-each of these refusals, and that what the block keeps of a text is then as it was.
+each of these refusals, for a stage, for a whole block and for its feed-forward layer,
+and that what the block keeps of a text is then as it was.
 
 **The order of the heads.** Value head `v` reads the query and the key of head
 `v mod NK`. When the file says that `ssm_out` holds its columns grouped by key head
@@ -552,6 +553,12 @@ no 32-bit value is infinite or NaN. Its refusals come in this order: those of
 `HybridConfiguration::read`; then `TensorTruncated` and `TensorNotFinite` for the first
 payload at fault; then those of `StopTokens::read`. It also resolves the stop tokens,
 and `stops` gives them.
+
+The first payload at fault is the first in the order of the reader's table, not in the
+order of the file: the table of tokens, the gains of the output, the output table when
+the model has one of its own, then the blocks one after the other. Every tensor is
+found whole before any value is read, so a tensor that is cut is named before a value
+that is not finite.
 
 The weights stay where the file holds them. The views are `tokens`, one row for each
 token; `output_gains`, the gains of the normalization before the output table; `output`,
@@ -709,6 +716,7 @@ files holds the two lists against each other.
 | `h29` | the tool that names the first stage, operator and token where a path leaves a record |
 | `h30` | the pinned files, when they are on the machine: see [the real files](#the-real-files) |
 | `h31` | the same bits at every context |
+| `h34` | a file cut short, or with a scale or a 32-bit value that is no number: the tensor is named with its block, in the order of the table |
 
 ## The real files
 
@@ -744,7 +752,7 @@ candidates are nearly level. A different choice is a **near tie** when the two c
 are each other's second candidate and both leads, the engine's and the runtime's, are
 under a setting, 0.05 of log-probability by default. Anything else is a gap **to
 explain**: the test fails once every file has been held, and describes the first gap of
-each file and rule. Jérémie has not confirmed the value of the setting.
+each file and rule. Jérémie confirmed the value of the setting on 30 December 2026.
 
 ### What was measured
 
@@ -806,12 +814,20 @@ session of its own; here, the 49 inputs of the lab's evaluation requests, from 1
 | File | Positions | Same first choice | Mean divergence | 99 % of the positions under | Largest | Verdict |
 |---|---|---|---|---|---|---|
 | 2B | 3,866 | 3,841, or 99.35 % | 1.1e-4 | 8.5e-4 | 5.0e-3 | within |
+| 4B | 3,866 | 3,839, or 99.30 % | 1.8e-4 | 1.5e-3 | 7.4e-2 | within |
+| 9B | 3,866 | 3,853, or 99.66 % | 1.1e-4 | 1.0e-3 | 2.8e-2 | within |
+| 27B | 3,866 | 3,852, or 99.64 % | 5.6e-4 | 3.6e-3 | 0.96 | within |
+
+A mean hides single positions: on the 27B file the two rules part by 0.96 at one
+position of the 3,866, and by less than 3.6e-3 at 99 % of them. The four files took 2
+minutes 30, 8, 16 and 53 minutes, on 24 threads for the first and 12 for the others.
 
 **What this does not show.** The roadmap scenario `H01` stays planned. The engine is
 held to the reference runtime on 48 tokens after one prompt, and to recorded values at
 four stages of the 2B file: no block of attention of a real file is compared alone, as
-the small models are. And one choice of the 2B file under `int8/32` is still classed
-"to explain" until the setting of a near tie is confirmed.
+the small models are. And one choice of the 2B file under `int8/32` is a gap to explain
+at the confirmed setting: what is written above measures it, and nothing was changed to
+make it pass.
 
 ## Checked against the real program
 
