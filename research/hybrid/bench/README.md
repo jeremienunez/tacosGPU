@@ -2,8 +2,8 @@
 
 One bench measures every engine under the same conditions: same prompts, same points,
 same phone rule, same definition of the decode rate. Nothing is measured here yet: this
-directory holds the bench itself, a scripted engine and a scripted phone to rehearse it.
-The engine modules of TacosGPU and of the other runtimes come next.
+directory holds the bench itself, a scripted engine and a scripted phone to rehearse it,
+and the modules of the other runtimes. The module of TacosGPU itself comes next.
 
 ## The rules it applies
 
@@ -62,6 +62,19 @@ python3 run.py --campaign my-campaign.json --out /path/outside/git --device pc
 python3 table.py /path/outside/git/sessions table.csv --corrections corrections.json
 ```
 
+The other engines have their own campaign file. Their binaries, their models and the
+record that proves them stay outside Git:
+
+```sh
+P=/path/outside/git/provenance.json
+# Send to the phone what one series needs, and take it away afterwards.
+python3 -m engines.install --campaign engines/concurrents.json --set provenance.record=$P \
+  --only mnn-android --model bonsai-2-4b-mnn-tokforge            # add --remove to free the space
+# The short trial of every engine of a device: prepared or not, and on which backend.
+python3 -m engines.trial --campaign engines/concurrents.json --set provenance.record=$P \
+  --device pc --out /path/outside/git/trials
+```
+
 Relaunching the same command resumes the campaign: a series that already has a complete
 session is not run again. A series is recognised by the fingerprint of its settings, its
 model, its engine version, its browser version and the identifiers of its prompt, so a
@@ -89,6 +102,15 @@ device it stands for.
 | `page.html`, `page.mjs` | The browser side: runs one pass per order, reports token times. |
 | `engines/` | One module per engine, plus the device, the leftovers, the local server and the plan of a series: its passes, the reduced series, the time left. |
 | `engines/factice.*` | The scripted engine, phone and rehearsal campaign. |
+| `engines/provenance.py` | Refuses a file that is not the one of the provenance record. |
+| `engines/trial.py` | The short trial: `prepared` or not, and the backend the output proves. |
+| `engines/install.py` | Sends proved files to the phone, checks them there, removes them. |
+| `engines/native.py` | What native engines share: files on the device, guarded process, proof. |
+| `engines/llama_cpp.py` | llama.cpp through its server: token identifiers in, each token timed. |
+| `engines/litert_lm.py`, `litert_lm.cpp` | LiteRT-LM through the small launcher linked to its library. |
+| `engines/mnn.py`, `executorch.py`, `mlx_lm.py` | MNN, ExecuTorch and MLX through their own bench tools. |
+| `engines/concurrents.json` | The campaign of the other engines: entries, models, ranks, proofs. |
+| `engines/counted.py` | A vocabulary for tools that fill the prompt themselves: one position, one token. |
 | `tests.py`, `engines/tests/` | One test per scenario. |
 
 ## Sessions and statuses
@@ -109,6 +131,41 @@ keeps fingerprints and lengths, never a prompt, an answer, a path or a device nu
 
 A series is tried up to `series.attempts` times in one launch. A refusal before any
 generation is not an attempt.
+
+## The other engines
+
+| Entry | Device and backends | How it is driven | What it cannot hold |
+| --- | --- | --- | --- |
+| `llama-cpp-*` | PC: CUDA, CPU. Phone: CPU | `llama-server`, one per series; prompt as token identifiers, cache off, each token timed on arrival | nothing |
+| `litert-lm-*` | PC and phone: GPU, CPU | `litert_lm.cpp`, linked to the published library; its benchmark mode reads and produces exactly the counts asked | prompt content is the library's; rate is the library's own, first token included |
+| `mnn-android` | Phone: OpenCL, CPU | `llm_bench -pg read,produced` | prompt is one repeated token; no context window to set; first token computed from the read rate |
+| `executorch-android*` | Phone: CPU | `llama_main`, one warm-up and one generation per process | context fixed by the model file; prompt is one repeated word |
+| `mlx-lm-pc` | PC: CUDA | `mlx_lm.benchmark` | prompt is random tokens; no context window to set; first token computed |
+
+Each limit is written on the line of the series (its `version` column), never left
+unsaid. MLX Swift is not measured here: it runs on Apple hardware only.
+
+**Provenance.** A series starts only when its engine and its model are in the record
+named by `provenance.record`, with a version, a source and the SHA-256 of every file, and
+when each file on disk has that hash. On the phone, `engines.install` hashes each file
+again after the copy and writes a mark beside it; a file changed since is refused with its
+name. A model converted by someone who is neither its publisher nor the engine's carries
+`model converted by a third party (who)` up to the table.
+
+**Trial.** `engines.trial` runs each series once at `trial.input` + `trial.output` tokens.
+An engine is `prepared` only if it produced the count asked. The backend written is the
+one its output proves, by the patterns of `engines.<name>.options.proofs`; the output of
+another backend is a fallback and is refused; without proof the line says
+`backend unconfirmed`. A campaign refuses a series whose trial failed.
+
+**On the device.** Every native program runs under a guard that ends it when the bench
+stops refreshing its heartbeat, so a lost cable or a thermal stop leaves nothing
+computing. Its output file, its tunnel and its heartbeat are declared and removed.
+
+**Building the launcher.** `litert_lm.cpp` needs the C library of a LiteRT-LM release
+(`engine.h` and `liblitert-lm.so`): `g++ -std=c++17 -O2 -I<include> litert_lm.cpp -o
+litert_lm -L<lib> -llitert-lm`, or the same with the NDK's `aarch64-linux-android31-clang++
+-static-libstdc++` for the phone. The binary stays outside Git and goes in the record.
 
 ## Adding an engine
 
@@ -136,9 +193,11 @@ bash research/hybrid/check.sh              # the lab, the page and the bench tog
 
 ## Not done yet
 
-- No real engine module: the adapters of TacosGPU, of the lab loader and of the other
-  runtimes are the next steps.
-- `engines/device.py` talks to the phone through `adb`. Its guards are tested with the
-  scripted phone; the `adb` commands themselves have not run on the OnePlus yet.
-- The public text of the real campaign is not chosen. The rehearsal cuts this directory's
-  own `bench.feature`.
+- No module for TacosGPU itself yet: its adapter and the lab loader's are the next steps.
+- The other engines passed their short trial on the desk computer only. On the phone their
+  modules, the installer and the `adb` commands of `engines/device.py` have not run yet;
+  the proof patterns of the phone backends (OpenCL, the phone's GPU) are to confirm there.
+- The public text of the real campaign is not chosen. The other engines use the `counted`
+  vocabulary, where only the length of the text matters; a comparison on the same model
+  file should give both engines the same token identifiers, with a real vocabulary.
+- `models.<name>.rank` is recorded but the table does not use it yet.
