@@ -27,16 +27,25 @@ def positive(value):
     return isinstance(value, (int, float)) and math.isfinite(value) and value > 0
 
 
+def moment(value):
+    """A token time: a finite number, never negative. A truth value is not a number."""
+    number = isinstance(value, (int, float)) and not isinstance(value, bool)
+    return number and math.isfinite(value) and value >= 0
+
+
 def rate(result):
     """One definition for every engine: tokens after the first, over the time since the first.
-    An engine that only gives its own figure keeps the name of its own definition."""
+    An engine that only gives its own figure keeps the name of its own definition.
+    Token times count only when there is one for each token that the engine says it produced."""
     times = result.get("token_ms")
     if times is None:
         if not positive(result.get("own_rate")):
             raise Unreadable(f"rate {result.get('own_rate')} is not a positive finite number")
         return result["own_rate"], result.get("rate_definition") or "unspecified"
-    if any(not math.isfinite(time) for time in times) or sorted(times) != list(times):
-        raise Unreadable("token times are not finite and increasing")
+    if not all(moment(time) for time in times) or sorted(times) != list(times):
+        raise Unreadable("token times are not finite, increasing numbers from zero up")
+    if len(times) != result["output_tokens"]:
+        raise Unreadable(f"{len(times)} token times for {result['output_tokens']} tokens produced")
     if len(times) < 2:
         return None, BENCH_DEFINITION
     if not positive(times[-1] - times[0]):
