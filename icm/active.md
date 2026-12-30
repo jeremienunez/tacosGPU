@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s7-hybrid-core
+run_id: s4-living-readme
+
+- TG-010 · [A README that follows the repository](runs/s4-living-readme/03-validation.md)
+  on `feature/tg-010-living-readme` from `bc3056c`, for
+  [#70](https://github.com/jeremienunez/tacosGPU/pull/70).
 
 - TG-013 · [Correction of the review of #68](runs/s7-hybrid-core/04-delivery.md#correction-of-pull-request-68)
   on `correction/tg-013-hybrid-engine/pr-68` from `1fd8c36`, for

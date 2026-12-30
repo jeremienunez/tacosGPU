@@ -23,6 +23,8 @@ jobs:
       - run: python3 scripts/check_bdd.py
       - run: python3 scripts/tests/test_bdd.py
       - run: python3 scripts/tests/test_license.py
+      - run: python3 scripts/tests/test_readme.py
+      - run: python3 scripts/readme_facts.py
       - run: python3 scripts/tests/test_generation.py
       - run: python3 scripts/tests/test_native_generation.py
       - run: python3 scripts/tests/test_profile_summary.py
@@ -142,6 +144,7 @@ jobs:
       - run: node research/prefill/profile/sharing.mjs > "$RUNNER_TEMP/kv-summary.json"
       - run: research/hybrid/check.sh
       - run: node scripts/web_size.mjs
+      - run: node --test web/tests/readme-banners.mjs
       - run: web/tests/limits.sh
       - run: npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund
       - run: npm run build --prefix web/standalone

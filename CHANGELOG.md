@@ -8,6 +8,20 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-010 · A README that follows the repository
+
+- The owner asked for a README that updates itself as the project moves. Its figures,
+  minimum Rust and models now come from [57 facts](docs/README_FACTS.md) read in the
+  repository. One command writes them, and CI refuses a README that disagrees.
+- [RD01 to RD07](features/readme.feature) were written first. Images are not reworded:
+  the check asks for a new drawing. The progress bar and its weights did not change.
+- Limits: sentences, the stage table and linked CI runs stay by hand. The
+  [checks](icm/runs/s4-living-readme/03-validation.md) passed on GitHub before the
+  merge of #68, and locally with it.
+- Next: the owner reviews [#70](https://github.com/jeremienunez/tacosGPU/pull/70). Quick start,
+  Roadmap, Contributing and License are being rewritten elsewhere, and their new
+  headings must keep the links.
+
 ## 2026-12-30 — TG-013 · Correction of the review of #68
 
 - The review of [#68](https://github.com/jeremienunez/tacosGPU/pull/68) at `1fd8c36` asked for nine corrections before the merge.
