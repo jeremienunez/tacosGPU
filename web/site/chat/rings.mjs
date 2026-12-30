@@ -35,7 +35,7 @@ export class Rings {
   fit() {
     const { width, height } = this.parent.getBoundingClientRect();
     if (!width || !height) return;
-    const room = parseFloat(getComputedStyle(this.arch).paddingTop);
+    const room = parseFloat(getComputedStyle(this.arch).paddingLeft);
     const rise = parseFloat(getComputedStyle(this.sheet).borderTopLeftRadius);
     this.parent.firstChild.setAttribute("viewBox", `0 0 ${width} ${height}`);
     geometry({ width, height, room, rise }).forEach((d, k) => {

@@ -88,6 +88,8 @@ test("W24 · the page brings its typefaces and their licences", async () => {
   assert.match(values, /--geometric: Gabarito,/);
   assert.match(values, /--sans: Figtree,/);
   // Every figure that moves asks for digits of one width.
-  const painted = await readFile(`${site}/chat/chat.css`, "utf8");
-  for (const rule of [".dome b", ".marg"]) assert.match(painted.split(`\n${rule} {`)[1].split("}")[0], /tabular-nums/, rule);
+  for (const [name, rule] of [["chat", ".got b"], ["turn", ".after"], ["box", ".facts"]]) {
+    const painted = await readFile(`${site}/chat/${name}.css`, "utf8");
+    assert.match(painted.split(`\n${rule} {`)[1].split("}")[0], /tabular-nums/, rule);
+  }
 });

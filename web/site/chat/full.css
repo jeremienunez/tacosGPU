@@ -1,0 +1,46 @@
+/* Full screen: the same sheet and the same box, without the site around them.
+   The rings run over the top edge, their feet are off the screen. */
+.bar { display: none; }
+body:not(.full) .past { display: none; }
+.full { overflow: hidden; }
+
+/* The page keeps a height while its console is out of the flow. */
+.full .front { min-height: var(--ground); }
+.full .arch {
+  position: fixed; z-index: 2; top: var(--view-top); left: calc(-1 * var(--rings)); right: calc(-1 * var(--rings));
+  display: flex; flex-direction: column; height: var(--view); margin: 0; padding: 0 var(--rings); border-radius: 0;
+  transition: none; animation: grow var(--motion-grow);
+}
+.full .bar {
+  display: flex; align-items: center; justify-content: space-between; flex: none; height: var(--bar);
+  margin-bottom: var(--rings); padding: 0 var(--space-3);
+}
+.way { display: flex; align-items: center; min-height: var(--control); padding: 0 var(--space-3); font: var(--type-strong); }
+.way:hover { background: var(--way-hover); }
+.way:disabled { display: none; }
+.way i {
+  width: var(--space-4); height: var(--space-2); margin-right: var(--space-3); border: var(--stroke-3) solid var(--way-mark);
+  border-bottom: 0; border-radius: var(--round) var(--round) 0 0; transform: rotate(-90deg);
+}
+.full .rings { top: var(--bar); }
+.full .talk { flex: 1; min-height: 0; transition: none; }
+.full .tab { display: none; }
+.full :not([data-load=load], [data-load=check], [data-load=done][data-talked=yes]) > .dome { display: none; }
+.full .dome { flex: none; min-height: 0; padding-top: var(--space-8); }
+.full .hello { margin: auto; padding: var(--space-6) 0; }
+
+/* The log alone scrolls. The last exchange can fill it, so that its question
+   comes to the top. */
+.full #log {
+  flex: 1; min-height: 0; margin: 0 calc(-1 * var(--gutter)); padding: var(--space-6) var(--gutter) 0; overflow-y: auto;
+  overscroll-behavior: contain; scroll-behavior: smooth; border-radius: var(--rise) var(--rise) 0 0;
+}
+.full [data-talked=""] #log { display: none; }
+.full .past + .last { min-height: 100%; }
+.full :is(.ideas, .error) { order: 1; flex: none; }
+.full .ideas { margin: 0 0 var(--space-4); }
+.full .dock { order: 2; position: relative; flex: none; margin-top: 0; padding-inline: max(var(--inset), calc(var(--gutter) - var(--inset))); }
+.full .menu { left: max(var(--inset), calc(var(--gutter) - var(--inset))); right: max(var(--inset), calc(var(--gutter) - var(--inset))); }
+@keyframes grow {
+  from { clip-path: inset(var(--from, 0) round var(--space-32) var(--space-32) 0 0); }
+}

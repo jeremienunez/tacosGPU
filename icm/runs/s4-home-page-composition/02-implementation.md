@@ -7,7 +7,7 @@
   engine. [figures.mjs](../../../web/site/chat/figures.mjs) moves one set of
   figures to the current answer. [rings.mjs](../../../web/site/chat/rings.mjs)
   reads its radius and room from the resolved style, so the layout has one
-  source. [follow.mjs](../../../web/site/chat/follow.mjs) keeps the last line
+  source. follow.mjs keeps the last line
   above the message field until the reader scrolls away.
 - [engine.mjs](../../../web/site/chat/engine.mjs) describes the path that
   opened: the INT8 plan then the reported buffers under 384 MiB on WebGPU,

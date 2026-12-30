@@ -1,6 +1,17 @@
 # Active work item
 
-run_id: s4-home-page-online
+run_id: s4-readme-banners
+
+- TG-010 · [Banners of the README](runs/s4-readme-banners/03-validation.md)
+  on `feature/tg-010-page-finish` from `f8136d5`, for
+  [#67](https://github.com/jeremienunez/tacosGPU/pull/67).
+
+- TG-010 · [Clear chat and its full screen](runs/s4-home-page-chat/03-validation.md)
+  on `feature/tg-010-page-finish` from `b7fbd9d`, for
+  [#67](https://github.com/jeremienunez/tacosGPU/pull/67).
+
+- TG-010 · [Defects of the page online](runs/s4-home-page-finish/01-scope.md)
+  on `feature/tg-010-page-finish` from `3cd56b0`.
 
 - TG-010 · [Page online](runs/s4-home-page-online/04-delivery.md)
   on `feature/tg-010-pages` from `b219b07`.

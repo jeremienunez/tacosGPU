@@ -1,8 +1,7 @@
-// A conversation in a window of 512 tokens. The engine reads the whole of it
+// A conversation in the window of the engine, 512 tokens today. The engine reads the whole of it
 // for each answer. When it no longer fits, the oldest exchange goes first.
 import { decodeRate } from "../measurements.mjs";
 
-export const CONTEXT = 512;
 export const LIMIT = 128;
 const THINK_END = "</think>";
 
@@ -13,12 +12,15 @@ export class Dialogue {
 
   // Give the question, take the answer. A refused or stopped question leaves
   // the turns as they were.
-  async ask(engine, text, hooks = {}) {
+  // The system message goes in front each time and is not one of the turns.
+  async ask(engine, text, hooks = {}, { system, think } = {}) {
+    const maxNewTokens = engine.can?.maxNewTokens ?? LIMIT;
+    const order = system ? [{ role: "system", text: system }] : [];
     const question = { role: "user", text };
     for (let dropped = 0; ; dropped++) {
       const turns = [...this.turns.slice(2 * dropped), question];
       try {
-        const answer = await engine.generate(turns, { ...hooks, maxNewTokens: LIMIT });
+        const answer = await engine.generate([...order, ...turns], { ...hooks, ...(think && { think }), maxNewTokens });
         // The chat template keeps only what follows a think block.
         const said = answer.text.split(THINK_END).at(-1);
         this.turns = [...turns, { role: "assistant", text: said }];

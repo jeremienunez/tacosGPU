@@ -34,10 +34,11 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
   Scénario: Mesurer chaque réponse pendant son écriture
     Étant donné une réponse en cours
     Quand les tokens arrivent
-    Alors la page affiche tokens par seconde, premier token, lecture, contexte et mémoire
+    Alors une ligne sous elle donne tokens par seconde, premier mot, lecture et mémoire
+    Et le contexte occupé se lit sous le champ
     Et le chemin affiché est celui que le moteur a ouvert, avec son temps de démarrage
     Et le budget de mémoire n'apparaît que sur une carte graphique
-    Et le temps de chargement du moteur n'entre pas dans le premier token
+    Et le temps de chargement du moteur n'entre pas dans le premier mot
     Et une valeur inconnue s'affiche comme un tiret, jamais comme zéro mesuré
 
   @planned @bdd_w14_stop_and_resume
@@ -101,13 +102,16 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
       | 32 Gio           | Bonsai 27B  |
 
   @planned @bdd_w21_model_choice
-  Scénario: Choisir le modèle soi-même
+  Scénario: Choisir le modèle et la voie soi-même
     Étant donné une conversation commencée avec un modèle
     Quand j'en prends un autre dans le menu
     Alors le message suivant le charge et lui donne la conversation à relire
     Et mon choix est retrouvé à la visite suivante
-    Et un modèle que l'appareil ou les moteurs ne peuvent pas ouvrir est grisé, avec sa raison
+    Et un modèle que l'appareil ou les moteurs ne peuvent pas ouvrir est fermé, avec sa raison
     Et un téléphone ou une connexion limitée garde le plus petit en Auto
+    Quand je change la voie de calcul entre Auto, WebGPU et CPU
+    Alors le moteur se rouvre dessus au message suivant, sans nouveau téléchargement
+    Et WebGPU reste fermé quand le navigateur ne peut pas l'ouvrir
 
   @planned @bdd_w22_wall
   Scénario: Voir le grand logo derrière la console
@@ -138,40 +142,38 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et un chiffre qui change garde la même largeur
 
   @planned @bdd_w25_woven_talk
-  Scénario: Lire un échange plié et tissé
+  Scénario: Savoir qui parle sans lire
     Étant donné une question envoyée au modèle
-    Quand le moteur la lit
-    Alors la lumière passe sur les signes de cette question
+    Alors elle est à droite, dans une arche ronde en haut et plate en bas
+    Et tant que le moteur la lit, trois arches ondulent à la place de la réponse
     Quand la réponse s'écrit
-    Alors elle reste du texte, avec ses 64 derniers octets tissés dessous
-    Et la question est un onglet du papier, qui sort du bord de la feuille
+    Alors elle est à gauche, à même la feuille, avec ses derniers octets tissés dessous sur un rang
     Quand je pose la question suivante
-    Alors l'échange précédent se replie sur un seul rang de signes
+    Alors l'échange précédent pâlit et perd ses boutons
     Et un lecteur d'écran entend la réponse entière, jamais les signes
 
   @planned @bdd_w26_ask_and_stop
   Scénario: Écrire, envoyer et arrêter au clavier
-    Étant donné le champ de message, son bouton et le menu, chacun avec son nom
-    Quand je tape
-    Alors les derniers octets du message s'écrivent en signes au-dessus du champ
+    Étant donné le champ de message et son bouton, chacun avec son nom
     Quand j'envoie avec Entrée
     Alors l'arche Ask se retourne en Stop, et Stop reçoit le focus
     Et une touche Entrée restée enfoncée n'arrête rien
     Quand j'appuie de nouveau sur Entrée
     Alors la réponse s'arrête et le focus revient au champ
+    Et sur un écran tactile il va au chat, pour que le clavier ne couvre pas la réponse
 
   @planned @bdd_w27_model_weights
-  Scénario: Voir le poids de chaque modèle à côté du menu
-    Étant donné quatre arches emboîtées, une par modèle
-    Quand un modèle est choisi, par Auto ou par moi
-    Alors la surface de chaque arche suit le poids réel de son fichier
-    Et seule l'arche du modèle choisi est pleine
-    Et le menu reste une liste native, au clavier comme au toucher
+  Scénario: Lire le menu des modèles
+    Étant donné le menu du modèle ouvert au-dessus du champ
+    Alors chaque ligne donne un nom, le poids réel du fichier, et la raison quand elle est fermée
+    Et une seule arche est pleine, celle du modèle choisi
+    Et les choix sont des boutons radio natifs, au clavier comme au toucher
+    Et je peux y ouvrir un fichier local ou retirer le modèle gardé
 
   @planned @bdd_w28_motion
   Scénario: Finir chaque mouvement à sa place
     Étant donné un navigateur qui accepte les animations
-    Quand la console monte, que le chargeur ondule ou que Ask se retourne
+    Quand la console monte, que le chargeur ondule, que Ask se retourne ou que le chat s'agrandit
     Alors à mi-course rien ne défile sur le côté et le champ reste à l'écran
     Et à la fin chaque élément est là où il serait sans animation
 
@@ -197,3 +199,101 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et il ne contient aucun poids: l'appareil prend le modèle chez son éditeur
     Et une pull request construit la page sans la mettre en ligne
     Et tant que Pages n'est pas activé, rien ne part et le workflow dit quoi régler
+
+  @planned @bdd_w31_end_in_view
+  Scénario: Lire une réponse depuis son début
+    Étant donné une réponse plus haute que l'écran
+    Quand j'envoie la question
+    Alors elle se place en haut du chat et la réponse grandit dessous
+    Et rien ne défile tout seul pendant l'écriture
+    Et une fois en bas, Copy est entier au-dessus du champ
+
+  @planned @bdd_w32_wall_to_the_foot
+  Scénario: Garder le mur derrière l'arche en descendant
+    Étant donné une console plus haute que l'écran
+    Quand je descends jusqu'à son pied
+    Alors le mur de signes couvre tout le fond visible de la console
+
+  @planned @bdd_w33_licences_shown
+  Scénario: Lire les licences dans le navigateur
+    Étant donné la page sur un hébergement statique
+    Quand j'ouvre MIT License ou Notices
+    Alors le navigateur affiche le texte complet, sans le télécharger
+
+  @planned @bdd_w34_readme_opens_the_page
+  Scénario: Ouvrir la page en ligne depuis le README
+    Étant donné le README du dépôt
+    Quand je cherche à essayer TacosGPU sans rien installer
+    Alors un lien vers la page en ligne vient avant la première commande
+    Et il dit ce que la page télécharge, d'où, et que mes messages restent chez moi
+
+  @planned @bdd_w35_clear_box
+  Scénario: Comprendre la boîte au premier regard
+    Étant donné une première visite
+    Quand je regarde la console
+    Alors un seul champ de papier dit à qui j'écris
+    Et le modèle, le raisonnement et Ask sont dans cette boîte, chacun avec son nom
+    Et une ligne dit que ça tourne ici, et ce que la première question télécharge
+    Et un menu ouvert se ferme avec Échap, un choix ou un clic ailleurs, et rend le focus
+
+  @planned @bdd_w36_reasoning
+  Scénario: Régler le raisonnement et la longueur
+    Étant donné le menu du raisonnement
+    Quand je choisis Step by step
+    Alors un message système demande les étapes, et la conversation gardée ne le contient pas
+    Quand je choisis One sentence
+    Alors un message système demande une seule phrase
+    Et Think first reste fermé, avec sa raison, tant que le moteur ne l'annonce pas
+    Quand le moteur l'annonce
+    Alors la demande porte un budget de réflexion
+    Et la réflexion s'écrit à part, puis se replie avec sa durée quand la réponse commence
+
+  @planned @bdd_w37_full_screen
+  Scénario: Écrire en plein écran, puis revenir au site
+    Étant donné la page d'accueil
+    Quand je touche le champ, que je tape ou que j'envoie une question
+    Alors le chat prend tout l'écran, avec un bouton Back to the site
+    Et le champ reste visible au-dessus du clavier du téléphone
+    Quand j'appuie sur ce bouton, sur Échap ou sur le retour du téléphone
+    Alors le site revient, et mon brouillon, le téléchargement et la réponse continuent
+    Et la console montre le dernier échange, avec un bouton pour rouvrir le chat
+    Et parcourir la page au clavier n'ouvre rien tant que je n'écris pas
+
+  @planned @bdd_w38_written_form
+  Scénario: Lire les listes et le gras que le modèle écrit
+    Étant donné une réponse avec des listes et du gras en Markdown
+    Quand elle s'affiche, même à moitié écrite
+    Alors je vois des listes et du gras, sans astérisques
+    Et une puissance comme 2**3, une balise ou un lien restent du texte
+    Et Copy prend le texte tel que le modèle l'a écrit
+
+  @planned @bdd_w39_readme_banners
+  Scénario: Voir les bannières du README sur mon écran
+    Étant donné le README du dépôt, en clair ou en sombre, sur un ordinateur ou un téléphone
+    Quand il s'affiche
+    Alors chaque bannière a un dessin pour chacun des quatre cas
+    Et celui de l'ordinateur en clair sert quand rien d'autre ne convient
+    Et un texte dit ce que l'image montre
+
+  @planned @bdd_w40_banner_figures
+  Scénario: Croire ce que les bannières montrent
+    Étant donné les mesures de research/baseline/README.md et le bloc Q1_0 du moteur
+    Quand je compare les dessins et le tableau du README avec ces sources
+    Alors les 128 signes de la bannière de tête épellent « Local inference. »
+    Et la course donne à chaque token son instant mesuré, dans les deux campagnes
+    Et le tableau dessiné et sa version en texte portent les mêmes chiffres que la source
+
+  @planned @bdd_w41_quiet_banners
+  Scénario: Lire le README sans être dérangé
+    Étant donné une bannière animée
+    Quand elle joue
+    Alors elle s'arrête en moins de cinq secondes, et la course se repose entre deux départs
+    Et avec un mouvement réduit elle montre tout de suite son image finale
+    Et aucune bannière n'exécute de script ni ne charge autre chose qu'elle-même
+
+  @planned @bdd_w42_banner_links
+  Scénario: Aller plus loin depuis une bannière
+    Étant donné le README du dépôt
+    Quand je touche une porte ou la réponse
+    Alors j'arrive à une section qui existe, ou à la page en ligne
+    Et le bloc plié s'ouvre sur place, sans script

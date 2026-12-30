@@ -1,120 +1,68 @@
-/* The chat box, made of what the page is made of: the sheet, its folds, the arch
-   and the two signs. A question is a tab folded out of the left edge and closed
-   by an arch. An answer is text on the sheet, woven under itself. What is typed
-   is woven too. An arch up asks, an arch down stops. */
-.ask, .idea, .error { font: var(--type-tab); }
-.ask {
-  width: fit-content; max-width: calc(100% + var(--gutter)); margin: 0 0 var(--space-6) calc(-1 * var(--gutter));
-  padding: var(--space-3) var(--space-12) var(--space-3) var(--gutter); border-radius: 0 var(--round) var(--round) 0;
-  background: var(--tab-surface); color: var(--tab-text); font: var(--type-question); text-wrap: balance;
+/* The box: paper on copper, the only one on the page, so it reads as a field. It
+   holds all that is set before asking: the message, the model, the reasoning.
+   An arch up asks, an arch down stops. */
+.dock {
+  position: relative; margin: 0 calc(-1 * var(--gutter)); padding: var(--inset) var(--inset) var(--space-2);
+  border-radius: var(--bend-band);
 }
-.past .ask { font: var(--type-tab); }
-.ans {
-  max-width: var(--measure-read); font: var(--type-answer); color: var(--turn-answer);
-  letter-spacing: var(--tracking-text); white-space: pre-line; text-wrap: pretty;
-}
-.past .ans { font: var(--type-past); color: var(--turn-past); }
-
-/* The pen is an arch that flips, like the signs it writes. */
-.pen {
-  display: inline-block; width: .56em; height: .28em; margin-left: .16em; border: .13em solid var(--turn-pen);
-  border-bottom: 0; border-radius: 1em 1em 0 0; animation: flip var(--motion-pulse) steps(2) infinite;
-}
-.frieze { margin-top: var(--space-6); }
-.frieze:empty { display: none; }
-.frieze svg, .loom svg, .sizes svg { width: 100%; }
-.frieze svg { max-width: calc(var(--columns) * var(--space-3)); }
-.frieze :is(.one, .zero) { stroke-width: 4.2; }
-.past .frieze path { stroke: var(--sign-idle); stroke-width: 3; }
-.acts { display: flex; gap: var(--space-6); margin-top: var(--space-3); }
-.past .acts { display: none; }
-.read { animation: read var(--motion-read) calc(var(--i) * var(--motion-read) / 64) infinite; }
-
-/* The band runs from edge to edge of the sheet, and stays in view. */
-.dock { position: relative; margin: 0 calc(-1 * var(--gutter)); padding-left: var(--gutter); }
-[data-talked=yes] .dock { position: sticky; bottom: 0; margin-top: auto; }
-.loom { margin-left: calc(-1 * var(--gutter)); padding-top: var(--space-2); }
-.loom .idle { stroke-width: 2.2; }
-.sheet { display: flex; align-items: flex-end; }
-.sheet:focus-within { box-shadow: inset 0 calc(-1 * var(--line)) var(--focus); }
+[data-talked=yes] .dock { position: sticky; bottom: 0; z-index: 1; margin-top: auto; }
+.box { border-radius: var(--bend); background: var(--box-surface); }
+.box:focus-within { box-shadow: 0 0 0 var(--stroke-3) var(--box-ring); }
+.dock:has(.menu:not([hidden])) .box { border-radius: 0; }
 .field {
-  flex: 1; height: var(--composer-height); padding: var(--space-4) var(--space-2) 0 0; border: 0; outline: 0;
-  background: none; color: var(--composer-text); font: var(--composer-type); resize: none; caret-color: var(--composer-text);
+  display: block; width: 100%; min-height: var(--box-height); max-height: calc(var(--box-height) * 3); field-sizing: content;
+  padding: var(--space-4) var(--space-6) 0; border: 0; outline: 0; background: none; color: inherit; font: var(--box-type);
+  resize: none; caret-color: var(--accent);
 }
-.field::placeholder { color: var(--composer-hint); opacity: 1; }
+.field::placeholder { color: var(--box-hint); opacity: 1; }
+.row { display: flex; align-items: flex-end; gap: var(--space-2); padding: 0 var(--space-3); }
+.pill {
+  display: grid; justify-items: start; min-height: var(--control); margin-bottom: var(--space-3); padding: var(--space-1) var(--space-3);
+  text-align: left; white-space: nowrap;
+}
+.pill small { color: var(--box-hint); font: var(--type-label); line-height: var(--leading-snug); }
+.pill b { font: var(--type-tab); }
+.pill b::after { display: inline-block; margin: 0 0 var(--stroke-3) var(--space-2); vertical-align: middle; }
+.pill:is(:hover, [aria-expanded=true]) { background: var(--surface-sunken); }
+.pill[aria-expanded=true] b::after { transform: scaleY(-1); }
+.pill:disabled { opacity: .55; background: none; cursor: default; }
 
 /* One button, two signs: up is a one, down is a zero. */
 .turnover {
-  flex: none; width: calc(var(--composer-height) * 2); height: var(--composer-height); margin: var(--space-2) var(--space-8) 0 0;
-  background: var(--act-surface); color: var(--act-text); font: var(--type-tab); transition: background var(--motion-hover);
+  flex: none; width: calc(var(--space-32) - var(--space-1)); height: var(--space-14); margin-left: auto;
+  background: var(--act-surface); color: var(--act-text); font: var(--type-question); transition: background var(--motion-hover);
 }
 .turnover:hover { background: var(--act-hover); }
-.turnover:disabled { opacity: .5; cursor: default; }
-.go { padding-top: var(--space-3); border-radius: var(--round) var(--round) 0 0; }
-.halt { padding-bottom: var(--space-3); border-radius: 0 0 var(--round) var(--round); }
+.go { padding-top: var(--space-2); border-radius: var(--round) var(--round) 0 0; }
+.halt { margin-bottom: var(--space-2); padding-bottom: var(--space-1); border-radius: 0 0 var(--round) var(--round); }
 .halt { animation: over var(--motion-sign); }
 :is([data-state=busy], [data-state=loading]) .go, :not([data-state=busy], [data-state=loading]) > .dock .halt { display: none; }
-.picker {
-  display: flex; align-items: center; gap: var(--space-4); min-height: var(--space-14); margin-left: calc(-1 * var(--gutter));
-  padding: 0 var(--space-8) 0 var(--gutter); border-top: var(--line) solid var(--border);
+.go:disabled { opacity: .5; cursor: default; }
+.facts {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-6);
+  padding: var(--space-2) var(--space-6) var(--space-1); font: var(--type-label); font-variant-numeric: tabular-nums;
 }
-.sizes { flex: none; align-self: flex-end; width: var(--space-20); }
-.far { fill: none; stroke: var(--border); stroke-width: 3; }
-.own { fill: var(--text); }
-.menu { position: relative; display: flex; }
-.menu::after {
-  content: ""; position: absolute; right: 0; top: 50%; width: var(--space-3); height: calc(var(--space-3) / 2);
-  border: var(--line) solid var(--select-text); border-top: 0; border-radius: 0 0 var(--round) var(--round); pointer-events: none;
-}
-.select {
-  max-width: 100%; height: var(--control); padding: 0 var(--space-6) 0 0; border: 0; appearance: none; background: none;
-  color: var(--select-text); font: var(--type-tab); text-overflow: ellipsis; cursor: pointer;
-}
-.select:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
-.select:disabled { opacity: 1; cursor: default; }
-.select option { background: var(--select-surface); color: var(--select-text); }
-.why { color: var(--text-soft); font: var(--type-label); }
-.load { position: absolute; clip-path: inset(50%); }
-:is([data-state=loading], [data-state=opening]) :is(.loom, .field) { visibility: hidden; }
-:is([data-state=loading], [data-state=opening]) .load {
-  left: var(--gutter); right: calc(var(--space-40) + var(--space-8)); top: var(--space-8); clip-path: none; font: var(--type-tab);
-  font-variant-numeric: tabular-nums;
-}
+.facts > span:has(#used:empty) { display: none; }
 
-/* An idea is a question that nobody has asked yet: the same tab, still plain paper. */
-.ideas { display: grid; justify-items: start; gap: var(--space-2); margin: var(--space-6) 0 0 calc(-1 * var(--gutter)); }
-.idea {
-  min-height: var(--control); padding: 0 var(--space-10) 0 var(--gutter); border-radius: 0 var(--round) var(--round) 0;
-  background: var(--tab-surface); color: var(--tab-text); text-align: left;
-  transition: background var(--motion-hover), color var(--motion-hover), padding var(--motion-hover);
+/* A question that nobody has asked yet is the same arch, still plain paper. */
+.ideas { display: grid; justify-items: start; gap: var(--space-2); margin: var(--space-5) 0 var(--space-6); }
+.idea, .tab {
+  min-height: var(--control); padding: var(--space-2) var(--space-6) var(--space-1); border-radius: var(--bend-small);
+  background: var(--tab-surface); color: var(--tab-text); font: var(--type-tab); text-align: left;
+  transition: background var(--motion-hover), color var(--motion-hover);
 }
-.idea:hover { padding-left: calc(var(--gutter) + var(--space-3)); padding-right: calc(var(--space-10) - var(--space-3)); }
+.tab:hover { text-decoration: underline; text-underline-offset: var(--space-1); }
 [data-talked=yes] .ideas { display: none; }
-
-/* Trouble comes from the other edge. */
-.error {
-  align-self: flex-end; max-width: calc(100% + var(--gutter)); margin: 0 calc(-1 * var(--gutter)) var(--space-8) 0;
-  padding: var(--space-4) var(--gutter) var(--space-4) var(--space-12); border-radius: var(--round) 0 0 var(--round);
-  background: var(--notice-surface); color: var(--notice-text);
-}
-.error:empty { display: none; }
-@keyframes flip {
-  50% { transform: scaleY(-1); }
-}
 @keyframes over {
   from { transform: scaleY(-1); }
 }
-@keyframes read {
-  0%, 40%, 100% { opacity: .22; }
-  12% { opacity: 1; }
-}
 @media (max-width: 1080px) {
-  .ask { padding-right: var(--space-8); }
-  .sheet { --composer-height: var(--space-14); }
-  .field { padding-top: var(--space-3); }
-  .turnover { width: var(--space-24); margin-right: var(--space-4); }
-  .picker { padding-right: var(--space-4); }
-  .why { position: absolute; left: 0; right: 0; clip-path: inset(50%); }
-  .idea { padding-right: var(--space-8); }
-  :is([data-state=loading], [data-state=opening]) .load { top: var(--space-6); right: var(--space-32); }
+  .dock { padding-bottom: var(--space-1); }
+  .box { --box-height: var(--space-14); }
+  .field { padding: var(--space-3) var(--space-4) 0; }
+  .row { gap: 0; padding: 0 var(--space-1); }
+  .pill { margin-bottom: var(--space-2); padding-right: var(--space-2); }
+  .turnover { width: var(--space-20); height: var(--space-12); }
+  .facts { padding-inline: var(--space-3); }
+  .idea { padding-inline: var(--space-4); }
 }

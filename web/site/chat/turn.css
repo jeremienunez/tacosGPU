@@ -1,0 +1,80 @@
+/* One exchange. The question is an arch on the right, round on top and flat at
+   its foot. The answer is the text of the sheet, on the left. Its last bytes
+   hem it, then one line says what it cost and what can be done with it. */
+.turn { padding-bottom: var(--space-turn); }
+.ask {
+  width: fit-content; max-width: 86%; margin: 0 0 var(--space-6) auto; padding: var(--space-4) var(--space-6) var(--space-3);
+  border-radius: var(--bend); background: var(--tab-surface); color: var(--tab-text); font: var(--type-question);
+  white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty;
+}
+.ans { max-width: var(--measure-answer); color: var(--turn-answer); font: var(--type-answer); overflow-wrap: anywhere; }
+.ans p { white-space: pre-line; text-wrap: pretty; }
+.ans > * + * { margin-top: var(--space-3); }
+.ans :is(ol, ul) { margin-bottom: 0; padding-left: 1.4em; }
+.ans ol { list-style: decimal; }
+.ans ul { list-style: disc; }
+.ans li::marker { color: var(--turn-pen); font-weight: 700; }
+.past .ans { color: var(--turn-past); }
+
+/* The pen is an arch that flips, like the signs it writes. */
+.pen {
+  display: inline-block; width: .56em; height: .28em; margin-left: .16em; border: .13em solid var(--turn-pen);
+  border-bottom: 0; border-radius: 1em 1em 0 0; animation: flip var(--motion-pulse) steps(2) infinite;
+}
+.wait { display: flex; align-items: center; gap: var(--space-4); min-height: var(--space-10); color: var(--turn-past); font: var(--type-body); }
+.mini { flex: none; width: var(--space-12); }
+.mini path { fill: none; stroke: var(--sign-one); stroke-width: 25; animation: beat var(--motion-wait) infinite; }
+.mini path:nth-child(2) { animation-delay: calc(var(--duration-1) * 1.5); }
+.mini path:nth-child(3) { animation-delay: calc(var(--duration-1) * 3); }
+.thought { margin-bottom: var(--space-5); color: var(--turn-past); font: var(--type-body); }
+.thought summary {
+  display: flex; align-items: center; gap: var(--space-3); width: fit-content; min-height: var(--control);
+  color: var(--turn-answer); font: var(--type-strong); font-variant-numeric: tabular-nums; cursor: pointer; list-style: none;
+}
+.thought summary::-webkit-details-marker { display: none; }
+.thought summary::before, .pill b::after {
+  content: ""; width: var(--space-3); height: calc(var(--space-3) / 2); border: var(--line) solid var(--accent);
+  border-top: 0; border-radius: 0 0 var(--round) var(--round);
+}
+.thought[open] summary::before { transform: scaleY(-1); }
+.thought p { max-width: var(--measure-answer); white-space: pre-line; }
+.hem { max-width: var(--measure-answer); margin-top: var(--space-4); }
+.hem svg { width: 100%; }
+.after {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-6); margin-top: var(--space-3);
+  color: var(--turn-past); font: var(--type-label); font-variant-numeric: tabular-nums;
+}
+.acts { display: flex; gap: var(--space-5); }
+.acts .tool { color: var(--turn-answer); font: var(--type-strong); text-decoration: none; }
+.acts .tool:hover { color: var(--turn-pen); }
+.after .note { margin: 0; }
+.figures { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); min-height: var(--control); }
+.figures b { font-weight: 700; color: var(--turn-answer); }
+:is(.k1, .k2, .k3) {
+  display: inline-block; width: var(--space-4); height: var(--space-2); margin-right: var(--space-2);
+  border-radius: var(--round) var(--round) 0 0;
+}
+.k1 { background: var(--key-speed); }
+.k2 { background: var(--key-context); }
+.k3 { background: var(--key-memory); }
+.past :is(.hem, .acts, .figures) { display: none; }
+.tool { min-height: var(--control); color: var(--text-soft); font: var(--type-label); text-decoration: underline; text-underline-offset: var(--space-1); }
+.tool:hover { color: var(--text); }
+.tool:disabled { display: none; }
+
+/* Trouble is said in the same arch, in ink. */
+.error {
+  align-self: flex-end; max-width: 86%; margin: 0 0 var(--space-6) auto; padding: var(--space-4) var(--space-6) var(--space-3);
+  border-radius: var(--bend); background: var(--notice-surface); color: var(--notice-text); font: var(--type-tab);
+}
+.error:empty { display: none; }
+@keyframes flip {
+  50% { transform: scaleY(-1); }
+}
+@keyframes beat {
+  0%, 60%, 100% { opacity: .22; }
+  20% { opacity: 1; }
+}
+@media (max-width: 1080px) {
+  .ask { max-width: 92%; margin-bottom: var(--space-5); padding: var(--space-3) var(--space-5) var(--space-2); }
+}

@@ -13,7 +13,7 @@ const REACH = RINGS * STEP + CORE;
 const TURN = 180;
 const MARGIN = 4;
 // The three arches of the mark, as shares of the reach.
-const ARCHES = [0.36, 0.62, 0.88];
+export const ARCHES = [0.36, 0.62, 0.88];
 // A file that is already here shows the four bytes it starts with.
 const MAGIC = bytes("GGUF");
 

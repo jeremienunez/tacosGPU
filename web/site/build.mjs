@@ -10,7 +10,7 @@ const root = resolve(here, "../..");
 const source = resolve(process.argv[2] ?? join(root, "artifacts/web"));
 const output = resolve(process.argv[3] ?? join(root, "artifacts/site"));
 
-const pages = ["index.html", "icon.svg", "page.mjs", "copy.mjs", "machine.mjs", "models.mjs", "tokens", "styles", "chat", "pictures"];
+const pages = ["index.html", "icon.svg", "page.mjs", "nodes.mjs", "copy.mjs", "machine.mjs", "models.mjs", "tokens", "styles", "chat", "pictures"];
 const engine = ["index.mjs", "worker.mjs", "scalar.wasm", "simd.wasm", "webgpu.wasm", "gpu"];
 const fonts = [
   ["Gabarito", "gabarito", [700]],
@@ -27,7 +27,8 @@ await cp(join(here, "../standalone/measurements.mjs"), join(output, "measurement
 const readme = await readFile(join(root, "README.md"), "utf8");
 await writeFile(join(output, "words.mjs"), `export const words = ${JSON.stringify(readme.slice(readme.indexOf("# TacosGPU")))};\n`);
 for (const name of engine) await cp(join(source, name), join(output, "engine", name), { recursive: true });
-for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"]) await cp(join(root, name), join(output, name));
+// A static host reads the type of a file from its extension.
+for (const name of ["LICENSE", "THIRD_PARTY_NOTICES"]) await cp(join(root, name), join(output, `${name}.txt`));
 
 let css = "";
 for (const [family, name, weights] of fonts) {

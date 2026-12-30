@@ -7,23 +7,32 @@
   --action-pad: var(--space-5);
 }
 .action.plain { --action-surface: var(--fill); --action-text: var(--on-fill); --action-hover: var(--fill-hover); }
-.sheet {
-  --composer-text: var(--text);
-  --composer-hint: var(--text-soft);
-  --composer-type: var(--type-input);
-  --composer-height: var(--space-16);
+.box {
+  --box-surface: var(--surface-raised);
+  --box-hint: var(--text-soft);
+  --box-ring: var(--text);
+  --box-type: var(--type-input);
+  --box-height: var(--space-16);
 }
 .turnover { --act-surface: var(--accent); --act-text: var(--on-accent); --act-hover: var(--accent-hover); }
 .halt { --act-surface: var(--surface); --act-text: var(--text); --act-hover: var(--surface-raised); }
-.select { --select-surface: var(--surface-raised); --select-text: var(--text); }
-.ask, .idea:hover { --tab-surface: var(--fold); --tab-text: var(--on-fold); }
-.past .ask, .idea:not(:hover) { --tab-surface: var(--surface-sunken); --tab-text: var(--text); }
+.menu {
+  --menu-surface: var(--surface-raised);
+  --menu-hover: var(--surface-sunken);
+  --menu-mark: var(--accent);
+  --menu-rest: var(--border);
+  --menu-height: calc(var(--view) * .56);
+}
+.cut { --cut-surface: var(--fill); --cut-text: var(--on-fill); }
+.last .ask, .idea:hover { --tab-surface: var(--fold); --tab-text: var(--on-fold); }
+.past .ask, .idea:not(:hover), .tab { --tab-surface: var(--surface-sunken); --tab-text: var(--text); }
 .turn {
   --turn-answer: var(--text);
   --turn-past: var(--text-soft);
   --turn-pen: var(--accent);
 }
-.meter { --meter-value: var(--text); --meter-label: var(--text-soft); }
+.way { --way-hover: var(--surface-raised); --way-mark: var(--accent); }
+.dome { --dome-value: var(--text); --dome-label: var(--text-soft); }
 .loader {
   --loader-one: var(--sign-one);
   --loader-zero: var(--sign-zero);

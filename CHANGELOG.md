@@ -8,6 +8,55 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-010 · Chat in Chrome, banners on GitHub
+
+- The owner asked for the page and the README to be pushed together, in
+  [#67](https://github.com/jeremienunez/tacosGPU/pull/67). His engine comes later
+  and he rebases it.
+- The first run in Chrome failed in the check: the made-up conversation of the
+  layout step stayed on the page. The visit now starts from a page loaded again.
+- [Chat](icm/runs/s4-home-page-chat/03-validation.md) passed in Chrome with the
+  real model. [Banners](icm/runs/s4-readme-banners/03-validation.md) seen on GitHub
+  in the light theme. Next: the owner merges, which puts the chat online, then
+  opens it on his Android phone.
+
+## 2026-12-30 — TG-010 · Banners of the README
+
+- The owner asked for banners, interactive or not, then for a new table of
+  measurements. [Seven drawings](docs/assets/readme/ASSETS.md#banners) in signs replace
+  the first panel, four links and the table. The figures stay as text under it.
+- [W39 to W42](features/site.feature), written first, read the signs, the instants
+  and the figures again from [q1.rs](crates/tacosgpu-core/src/q1.rs) and the
+  [baseline](research/baseline/README.md).
+- [Record](icm/runs/s4-readme-banners/02-implementation.check.md). Under Node only,
+  nothing is pushed. Next: open the README on GitHub in both themes and on a phone,
+  then decide whether the three PNG panels follow.
+
+## 2026-12-30 — TG-010 · Clear chat and its full screen
+
+- The owner asked for a chat that is understood at once, with round tops and the
+  whole screen while writing, then accepted the drawing. One
+  [box](web/site/chat/box.css) holds the message, the model, the reasoning and
+  Ask. [W35 to W38](features/site.feature) are new. W13, W21, W25 to W28 and W31
+  are rewritten. All came first.
+- Gone with the old box: signs over the field, folded questions, the four nested
+  arches, figures in the margin, and the page that followed the last line.
+- The owner does the engine himself. The page reads what it
+  [announces](docs/WEB.md#what-an-engine-can-announce) and changes nothing in it.
+- [Record](icm/runs/s4-home-page-chat/02-implementation.md). Under Node only:
+  the Chrome checks are written and have not run, because nothing is pushed
+  until the owner says so. Next: run them in the Home page workflow.
+
+## 2026-12-30 — TG-010 · Three defects of the page online
+
+- The page is online since 2026-12-30, at `3cd56b0`. Seen there: Copy half
+  hidden after a long answer, bare ground under the wall, and licences saved
+  instead of shown. [W31 to W33](features/site.feature), written first.
+- The owner asked for the page in the README. It comes before the first command,
+  with the weight of the download. [W34](features/site.feature), written first.
+- [Record](icm/runs/s4-home-page-finish/02-implementation.md). W31 and W32 passed
+  in Chrome. Nothing more is pushed until the owner says so.
+
 ## 2026-12-30 — TG-010 · Page online
 
 - The owner asked for the workflow of GitHub Pages, and that we host nothing.

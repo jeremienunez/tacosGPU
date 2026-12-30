@@ -1,4 +1,4 @@
-// Copy the words of a node, and say so on the button that was pressed. Where the
+// Copy the words of a node, or what it was formed from (`data-said`), and say so on the button that was pressed. Where the
 // browser gives no clipboard, the words are selected for the visitor to copy.
 const SHOWN = 1600;
 const names = new WeakMap();
@@ -8,7 +8,7 @@ export async function copy(button, node, { clipboard, selection } = { clipboard:
   if (!names.has(button)) names.set(button, button.textContent);
   let done = "Copied";
   try {
-    await clipboard.writeText(node.textContent);
+    await clipboard.writeText(node.dataset?.said ?? node.textContent);
   } catch {
     selection.selectAllChildren(node);
     done = "Selected";

@@ -1,55 +1,76 @@
 /* Tier 2, layout. Where the page puts things: an arch of paper with three rings
-   around it, a margin for the figures, one reading line down to the footer. The
-   mark of the wall is one more band around the arch, on the same centre. */
+   around it, and one reading line down to the footer. The mark of the wall is one
+   more band around the arch, on the same centre. In full screen the chat keeps
+   the sheet and its rings, and nothing of the page. */
 :root {
-  --margin: calc(var(--space-40) + var(--space-16));
   --gutter: var(--space-20);
   --page: calc(var(--space-40) * 7.6);
   --edge: max(var(--space-page), calc((100vw - var(--page)) / 2));
   --head: calc(var(--space-20) + var(--space-2));
-  --reading: calc(var(--edge) + var(--margin) + var(--rings) + var(--gutter));
+  --console: calc(var(--space-40) * 6.4);
+  --front: max(var(--space-page), calc((100vw - var(--console)) / 2));
+  --reading: calc(var(--front) + var(--rings) + var(--gutter));
   /* What the console needs on a first visit. The rest of the screen shows the mark. */
-  --home: calc(var(--space-40) * 3 + var(--space-20));
+  --home: calc(var(--space-40) * 3.7);
   --rest: max(0px, calc(var(--sheet-height) - var(--home)));
   --drop: 0px;
-  --halo: calc((100vw - 2 * var(--edge) - var(--margin)) * 1.38);
+  --halo: calc((100vw - 2 * var(--front)) * 1.38);
   --screen: calc(100svh - var(--head));
+  /* The wall stays while the page scrolls: it needs the tallest screen, once the
+     header and the bars of a phone are gone. */
+  --ground: 100lvh;
   --sheet-height: calc(var(--screen) - var(--rings));
   --cell: var(--space-4);
-  /* Signs across: an answer, and the message above the field. */
+  /* Signs across, under an answer. */
   --columns: 64;
-  --warp: 80;
+  /* The arch is wide around the title, and opens once there is a talk to read. */
   --rise: calc(var(--space-40) * 1.75);
+  --rise-talk: calc(var(--space-40) * .875);
   --rings: var(--space-20);
   --ring: var(--space-4);
-  --dome: calc(var(--space-32) + var(--space-8));
-  --margin-height: calc(var(--space-40) * 2);
+  /* The one bend of the chat: round on top, flat at the foot, as the arch. The
+     band follows the box that it holds. */
+  --bubble: var(--space-8);
+  --inset: var(--space-4);
+  --bend: var(--bubble) var(--bubble) 0 0;
+  --bend-band: calc(var(--bubble) + var(--inset)) calc(var(--bubble) + var(--inset)) 0 0;
+  --bend-small: var(--space-5) var(--space-5) 0 0;
+  /* The room that the screen leaves, less the keyboard: chat/full.mjs. */
+  --view: 100dvh;
+  --view-top: 0px;
   /* The title keeps its two lines at any width: the longer one is under nine ems. */
-  --inner: calc(100vw - 2 * var(--edge) - var(--margin) - 2 * var(--rings) - 2 * var(--gutter));
+  --inner: calc(100vw - 2 * var(--front) - 2 * var(--rings) - 2 * var(--gutter));
   --type-hero: 700 min(var(--step-10), calc(var(--inner) / 9))/var(--leading-tight) var(--geometric);
-  --type-answer: 400 var(--step-6)/var(--leading-read) var(--sans);
   --type-figure: 700 var(--step-9)/var(--leading-flat) var(--geometric);
   --type-title: 700 var(--step-8)/var(--leading-tight) var(--geometric);
 }
 @media (max-width: 1080px) {
   :root {
     --edge: var(--space-page);
+    --front: 0px;
     --gutter: max(var(--space-5), calc((100vw - var(--space-40) * 4.5) / 2));
     --head: var(--space-16);
     --cell: var(--space-3);
     --columns: 40;
-    --warp: 48;
-    --home: calc(var(--space-40) * 2.85);
+    --home: calc(var(--space-40) * 3.1);
     --halo: min(96%, calc(var(--rest) * 1.36));
     --rise: var(--space-32);
     --rings: var(--space-8);
     --ring: var(--space-1);
-    --dome: var(--space-24);
-    --margin-height: 0px;
+    --rise-talk: var(--space-20);
+    --bubble: var(--space-6);
+    --inset: var(--space-3);
     --inner: calc(100vw - 2 * var(--rings) - 2 * var(--gutter));
     --type-hero: 700 min(var(--step-8), calc(var(--inner) / 9))/var(--leading-tight) var(--geometric);
-    --type-answer: 400 var(--step-4)/var(--leading-read) var(--sans);
     --type-figure: 700 var(--step-7)/var(--leading-flat) var(--geometric);
     --type-title: 700 var(--step-7)/var(--leading-tight) var(--geometric);
   }
+}
+.full {
+  --rings: var(--space-8);
+  --ring: var(--space-1);
+  --rise: var(--space-14);
+  --bar: var(--space-14);
+  --column: calc(var(--space-40) * 4.75);
+  --gutter: max(var(--space-5), calc((100vw - var(--column)) / 2));
 }

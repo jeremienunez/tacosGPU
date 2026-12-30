@@ -1,37 +1,52 @@
 // The console: get the model, talk to it, stop it, start again.
 //
 // - chat.mjs: the states of the console. controls.mjs: its buttons and keys.
-// - picker.mjs: the model menu, Auto or by name.
+// - full.mjs: the chat over the whole screen, and the ways back to the site.
+// - menus.mjs: the two menus. picker.mjs: which model, where. reasoning.mjs: how.
 // - model.mjs: the model file, from its repository, the browser or the disk.
 // - engine.mjs: the engine of web/index.mjs, opened again after a stop.
 // - dialogue.mjs: the turns that fit the context, and the figures of an answer.
 // - figures.mjs: these figures on screen. rings.mjs: three of them as gauges.
 // - loader.mjs: the model on its way, sign by sign.
-// - weaves.mjs: the chat in signs. turn.mjs: one exchange on screen. follow.mjs: keeps its last line in view.
+// - writing.mjs: an answer on its way. turn.mjs: one exchange on screen.
+// - markdown.mjs: its lists and bold. weaves.mjs: its last bytes in signs.
 // - troubles.mjs: failures in words.
-import { Dialogue, LIMIT } from "./dialogue.mjs";
-import { Engine } from "./engine.mjs";
-import { bind, fill, gates } from "./controls.mjs";
-import { Follow } from "./follow.mjs";
-import { Turn } from "./turn.mjs";
-import { SIZE, download, kept, saved } from "./model.mjs";
-import { MIB } from "../machine.mjs";
+import { Dialogue } from "./dialogue.mjs";
+import { Engine, NOW } from "./engine.mjs";
+import { bind, fill, gates, rest, tell } from "./controls.mjs";
+import { Turn, lift } from "./turn.mjs";
+import { kept, obtain } from "./model.mjs";
 import { models, size as weight } from "../models.mjs";
 import { say, troubles } from "./troubles.mjs";
+import { Writing } from "./writing.mjs";
 
 const get = (id) => document.getElementById(id);
 export class Chat {
-  constructor(view) {
-    Object.assign(this, { view, follow: new Follow(get("log"), get("dock")), dialogue: new Dialogue(), engine: null, stop: null, path: "simd", model: models[0] });
+  constructor(view, full, reasoning) {
+    Object.assign(this, { view, full, reasoning, dialogue: new Dialogue(), engine: null, stop: null, path: "simd", model: models[0] });
+    full.onchange = () => this.place();
     bind(this);
     this.state("empty");
   }
 
-  // `data-state` on the console decides what CSS shows.
+  // CSS shows what `data-state` says.
   state(name, status) {
     get("console").dataset.state = name;
     get("status").textContent = status ?? { empty: "No model yet", ready: "Ready", busy: "Writing" }[name] ?? "";
     gates(name);
+    tell(this, name);
+  }
+
+  // Someone has asked something: CSS shows the log and not the title.
+  talk(on) {
+    this.talked = on;
+    get("console").dataset.talked = on ? "yes" : "";
+    this.view.rings.fit();
+  }
+
+  place() {
+    this.view.rings.fit();
+    if (this.full.on) lift(get("log"));
   }
 
   trouble(message = "") {
@@ -49,6 +64,18 @@ export class Chat {
     this.look();
   }
 
+  // Another path. The engine opens on it with the next message, from its file.
+  route(path) {
+    if (path === this.path) return;
+    this.path = path;
+    this.engine?.close();
+    if (this.engine) this.engine.path = path;
+  }
+
+  can() {
+    return this.engine?.can ?? { ...NOW, ...this.model.can };
+  }
+
   reset() {
     this.engine?.close();
     this.engine = null;
@@ -58,11 +85,12 @@ export class Chat {
 
   fresh() {
     this.dialogue = new Dialogue();
-    // The figures stand inside the last answer: take them back first.
+    this.view.used = 0;
     this.view.clear();
     get("log").replaceChildren();
-    get("console").dataset.talked = "";
+    this.talk(false);
     this.trouble();
+    tell(this);
   }
 
   // The browser may hold the file from an earlier visit.
@@ -70,6 +98,8 @@ export class Chat {
     this.kept = await kept();
     get("get").textContent = this.kept ? "Open the saved model" : `Load ${this.model.name}, ${weight(this.model.bytes)}`;
     get("forget").hidden = !this.kept;
+    this.reasoning.look(this.can());
+    tell(this);
   }
 
   async fetch() {
@@ -77,13 +107,9 @@ export class Chat {
     this.trouble();
     this.state("loading", "Downloading");
     this.view.progress(0, 0, this.model);
-    let shown = 0;
     try {
-      const file = (await saved()) ?? await download((size, piece) => {
-        const mib = Math.floor(size / MIB);
-        if (mib === shown) return;
-        shown = mib;
-        this.view.progress(size / SIZE, mib, this.model, piece);
+      const file = await obtain((mib, share, piece) => {
+        this.view.progress(share, mib, this.model, piece);
         get("status").textContent = `Hugging Face, prism-ml: ${mib} of ${weight(this.model.bytes)}`;
       }, stop.signal);
       await this.look();
@@ -107,8 +133,9 @@ export class Chat {
       this.view.engine(engine);
       this.view.show({ offsets: [] });
       this.view.load("done");
+      this.reasoning.look(this.can());
       this.state("ready");
-      get("message").focus({ preventScroll: true });
+      rest(this.full.on);
     } catch (error) {
       this.engine = null;
       this.state("empty");
@@ -123,70 +150,51 @@ export class Chat {
     const state = () => get("console").dataset.state;
     if (!["empty", "ready"].includes(state())) return;
     fill(draft);
-    get("console").dataset.talked = "yes";
+    this.full.open();
+    this.talk(true);
     const turn = new Turn(text);
+    this.place();
     if (state() === "empty") await this.fetch();
     if (state() !== "ready") return this.giveBack(turn, draft || text);
     this.trouble();
-    this.view.attach(turn.item);
+    this.view.attach(turn);
     turn.read();
-    this.follow.start();
+    this.place();
     const stop = (this.stop = new AbortController());
-    let start = performance.now();
-    const run = { input: 0, read: null, offsets: [] };
-    let written = "";
+    const order = this.reasoning.request(this.can());
+    const writing = new Writing(turn, this.view, order, () => this.state("busy"));
     this.state("busy", this.engine.model ? "Reading" : "Restarting the engine");
+    let refused;
     try {
       const done = await this.dialogue.ask(this.engine, text, {
+        ...writing.hooks(),
         signal: stop.signal,
         onReady: () => {
-          // Loading time has its own figure.
-          start = performance.now();
+          writing.restart();
           this.view.engine(this.engine);
         },
-        onPrefill: (tokens) => Object.assign(run, { input: tokens, read: performance.now() - start }),
-        onToken: ({ text: piece }) => {
-          run.offsets.push(performance.now() - start);
-          written += piece;
-          if (run.offsets.length === 1) this.state("busy");
-          this.paint(run, turn, written);
-        },
-      });
-      written = done.said.trim();
-      turn.end(written, [done.stop === "limit" && `cut at ${LIMIT} tokens`,
+      }, order);
+      turn.end(done.said.trim(), [done.stop === "limit" && `cut at ${this.can().maxNewTokens} tokens`,
         done.dropped > 0 && "the oldest messages were dropped to make room"]);
     } catch (error) {
-      if (error.code === "Cancelled") turn.stop(written);
+      if (error.code === "Cancelled") turn.stop(writing.text);
       else {
+        refused = true;
         this.view.clear();
         this.giveBack(turn, draft || text);
-        [run.offsets, written] = [[], ""];
         this.trouble(say(error));
       }
     }
-    cancelAnimationFrame(this.frame);
-    this.frame = 0;
-    this.view.show({ ...run, done: true });
+    writing.end(refused);
     this.view.engine(this.engine);
     this.state("ready");
-    get("message").focus({ preventScroll: true });
+    rest(this.full.on);
   }
 
   // Give the message back rather than lose it.
   giveBack(turn, text) {
     turn.remove();
-    if (!get("log").childElementCount) get("console").dataset.talked = "";
+    this.talk(get("log").childElementCount > 0);
     fill(text);
-  }
-
-  // At most one repaint per frame.
-  paint(run, turn, written) {
-    if (this.frame) return;
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      turn.write(written);
-      this.view.show(run);
-      this.follow.step();
-    });
   }
 }
