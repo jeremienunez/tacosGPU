@@ -220,7 +220,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Alors il nomme le premier bloc, l'opérateur et la position hors tolérance
     Et une longueur différente ou une valeur non finie est un écart
 
-  @planned @bdd_h30_real_files
+  @implemented @bdd_h30_real_files
   Scénario: Lire les quatre fichiers réels par le même code
     Étant donné chaque fichier hybride figé présent sur la machine
     Quand quelques tokens traversent tous ses blocs

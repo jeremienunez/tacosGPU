@@ -1,474 +1,394 @@
-//! Scenarios h29 and h30 of features/hybrid.feature: locating the first gap between a
-//! record of states and a path.
+//! Scenario h30 of features/hybrid.feature: the pinned hybrid files, read and computed by
+//! the code that holds the small models.
 //!
-//! This file holds scenario h29 on the small models. Scenario h30, on the real model
-//! files, uses the same tool and comes with those files.
+//! The files are out of Git, and so is what the reference runtime gave on them. The test
+//! runs only when it is asked for (`--ignored`), and reads where they are, and every
+//! setting, in the environment:
+//!
+//! | Variable | What it gives | Without it |
+//! |---|---|---|
+//! | `TACOSGPU_HYBRID_MODELS` | the directory of the pinned files | the test fails |
+//! | `TACOSGPU_HYBRID_REFERENCE` | the directory of the `reference-<name>.tsv` files | the test fails |
+//! | `TACOSGPU_HYBRID_FILES` | the files to hold, by name: `2b,4b` | all four |
+//! | `TACOSGPU_HYBRID_TOKENS` | how many tokens of the reference are compared | 8 |
+//! | `TACOSGPU_HYBRID_NEAR_TIE` | the lead, in log-probability, under which two candidates are near a tie | 0.05 |
+//! | `TACOSGPU_HYBRID_WITNESS` | the directory of the recorded values of the 2B file | not compared |
+//! | `TACOSGPU_HYBRID_TEXTS` | a file of texts, one per line, token numbers between commas | no long measure |
+//! | `TACOSGPU_HYBRID_POSITIONS` | the fewest positions for a verdict between the two rules | 1000 |
+//! | `TACOSGPU_HYBRID_THREADS` | how many texts are computed at once | what the machine offers |
+//!
+//! A file that is absent is printed as ignored. A choice that is not the one of the
+//! reference is classed by its lead: a near tie when the two choices are each other's
+//! second candidate and both leads are under the setting, else a gap to explain, which
+//! fails the test once every file has been held. Every step is printed with the two best
+//! candidates of each side and their lead; the failure describes only the first gap of a
+//! file and of a rule. The verdict between the two rules is a measure: nothing fails on it.
 #[path = "support/hybrid_gap.rs"]
 mod gap;
+#[path = "support/hybrid_reference.rs"]
+mod reference;
 #[path = "support/hybrid_run.rs"]
 mod run;
 
-use gap::{Fault, Gap, Stage};
+use gap::Stage;
+use reference::{Class, Reference};
 use run::file::small::ternary::bound;
-use run::parts::state;
-use run::{tokens, Judge, Near, Trace, RECORDS};
-use tacosgpu_core::{BlockKind, Direct, HybridWeights};
+use run::{Judge, Near, Rows, Trace};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+use std::time::Instant;
+use tacosgpu_core::{greedy_token, BlockKind, BySums, GenerationStep, GreedyRequest};
+use tacosgpu_core::{HybridGreedy, HybridSession, HybridWeights};
 
-const FAR: f64 = 100.0;
-const HALF: f64 = 0.5;
-const TWICE: f64 = 2.0;
-const RULE: &str = "h29";
-const SYNTHETIC: &str = "synthetic";
-const SYNTHETIC_WANTED: [f32; 2] = [1.0, 0.0];
-const SYNTHETIC_ODD: [f32; 3] = [1.0, 0.0, 0.0];
+const RULES: [&str; 2] = ["float", "int8/32"];
+const MODELS: &str = "TACOSGPU_HYBRID_MODELS";
+const REFERENCE: &str = "TACOSGPU_HYBRID_REFERENCE";
+const FILES: &str = "TACOSGPU_HYBRID_FILES";
+const TOKENS: &str = "TACOSGPU_HYBRID_TOKENS";
+const FEW: usize = 8;
+const NEAR_TIE_SETTING: &str = "TACOSGPU_HYBRID_NEAR_TIE";
+const NEAR_TIE: f64 = 0.05;
+const WITNESS: &str = "TACOSGPU_HYBRID_WITNESS";
+const WITNESS_MODEL: &str = "2b";
+const TEXTS: &str = "TACOSGPU_HYBRID_TEXTS";
+const POSITIONS_SETTING: &str = "TACOSGPU_HYBRID_POSITIONS";
+const POSITIONS: usize = 1000;
+const THREADS: &str = "TACOSGPU_HYBRID_THREADS";
+/// The thresholds of a verdict between two paths that are not meant to give the same
+/// bits: the share of positions with the same first choice, and the mean divergence.
+const AGREEMENT: f64 = 0.985;
+const MEAN_DIVERGENCE: f64 = 0.002;
+/// The share of the positions under the divergence that is printed beside the mean.
+const SHARE: f64 = 0.99;
+const FIRST_BLOCK: usize = 0;
 
-#[derive(Clone)]
-struct OwnedStage {
-    block: String,
-    operator: &'static str,
-    width: usize,
-    wanted: Vec<f32>,
-    found: Vec<f32>,
+/// One pinned file that is present, with what the reference runtime gave on it.
+struct Held<'t> {
+    name: &'t str,
+    file: &'t str,
+    oracle: &'t Reference,
+    /// How many tokens of the reference are compared.
+    count: usize,
+    near_tie: f64,
 }
 
-fn scale_of(wanted: &[f32]) -> f64 {
-    let largest = wanted.iter().fold(0.0_f64, |all, value| all.max(f64::from(value.abs())));
-    if largest > 0.0 && largest.is_finite() {
-        largest
-    } else {
-        1.0
+impl Held<'_> {
+    fn said(&self, label: &str, step: &str) -> String {
+        format!("file {} ({}), rule {label}, step {step}", self.file, self.name)
     }
 }
 
-fn owned_stage(
-    record: &str,
-    block: String,
-    operator: &'static str,
-    width: usize,
-    found: &[f32],
-) -> OwnedStage {
-    let wanted = state(record, &block);
-    let found = found[..wanted.len()].to_vec();
-    OwnedStage { block, operator, width, wanted, found }
+fn directory(variable: &str) -> PathBuf {
+    match std::env::var(variable) {
+        Ok(value) if !value.is_empty() => PathBuf::from(value),
+        _ => panic!(
+            "{variable} is not set: the test of the real files wants {MODELS}, the directory \
+             of the pinned files, and {REFERENCE}, the directory of their reference-<name>.tsv"
+        ),
+    }
 }
 
-fn owned_rows(weights: &HybridWeights<'_, '_>, trace: &Trace, record: &str) -> Vec<OwnedStage> {
-    let configuration = weights.configuration();
-    let shape = configuration.shape();
-    let mut rows = Vec::new();
-    rows.push(owned_stage(record, "lookup".into(), "lookup", shape.embedding(), &trace.lookup));
-    for (block, states) in trace.blocks.iter().enumerate() {
-        let operator = match configuration.block_kind(block).unwrap() {
-            BlockKind::Recurrent => "recurrent",
-            BlockKind::Attention => "attention",
+/// Take the tokens of the reference through every block under one rule, class each
+/// choice against the reference, then hold a session to the same choices.
+fn check_rule(
+    weights: &HybridWeights<'_, '_>,
+    held: &Held<'_>,
+    label: &str,
+    forced: &[u32],
+    gaps: &mut Vec<String>,
+) -> Trace {
+    let (configuration, oracle, count) = (weights.configuration(), held.oracle, held.count);
+    let vocabulary = configuration.shape().vocabulary();
+    let (activation, group) = run::rule(label);
+    let context = forced.len() + 1;
+    let nothing = Near::default();
+    let mut sums = vec![0.0; configuration.sums_len().unwrap()];
+    let started = Instant::now();
+    // Quand quelques tokens traversent tous ses blocs
+    let trace = {
+        let mut judge = Judge::new(&nothing, weights, group, BySums::new(&mut sums));
+        run::walk_in(weights, activation, forced, forced.len(), context, &mut judge)
+    };
+    let seconds = started.elapsed().as_secs_f64();
+    assert_eq!(trace.choices.len(), forced.len(), "{}", held.said(label, "walk"));
+    // Alors le premier choix est celui de la référence CUDA, ou l'écart est classé par sa marge
+    let (mut same, mut ties, mut others, mut largest) = (0, 0, 0, 0.0_f64);
+    for (at, step) in oracle.steps.iter().enumerate().take(count) {
+        let position = oracle.prompt.len() - 1 + at;
+        let row = &trace.scores[position * vocabulary..(position + 1) * vocabulary];
+        let [(first, lead), (second, behind)] = reference::two_best(row);
+        let class = reference::class(row, step, held.near_tie);
+        let own = format!("{first} before {second} by {:e}", f64::from(lead) - f64::from(behind));
+        let wanted = format!("{} before {} by {:e}", step.best, step.second, step.margin());
+        let word = match class {
+            Class::Same => "same",
+            Class::NearTie { .. } => "near tie",
+            Class::ToExplain { .. } => "to explain",
         };
-        rows.push(owned_stage(
-            record,
-            format!("block.{block}"),
-            operator,
-            shape.embedding(),
-            states,
-        ));
-    }
-    rows.push(owned_stage(record, "last".into(), "rms_norm", shape.embedding(), &trace.last));
-    rows.push(owned_stage(record, "scores".into(), "output", shape.vocabulary(), &trace.scores));
-    rows
-}
-
-fn borrowed<'a>(rows: &'a [OwnedStage]) -> Vec<Stage<'a>> {
-    rows.iter()
-        .map(|row| Stage {
-            block: &row.block,
-            operator: row.operator,
-            width: row.width,
-            wanted: &row.wanted,
-            found: &row.found,
-        })
-        .collect()
-}
-
-fn expect_apart(
-    what: &str,
-    case: &str,
-    stages: &[Stage<'_>],
-    limit: f64,
-    (stage, block, operator): (usize, &str, &str),
-    (position, index): (usize, usize),
-) {
-    match gap::locate(stages, limit) {
-        Some(Gap { stage: at, block: got_block, operator: got_operator, fault }) => {
-            assert_eq!(
-                (at, got_block.as_str(), got_operator.as_str()),
-                (stage, block, operator),
-                "model {what} rule {RULE} {case}: stage, block and operator"
-            );
-            match fault {
-                Fault::Apart { position: got_position, index: got_index, gap } => {
-                    assert_eq!(
-                        (got_position, got_index),
-                        (position, index),
-                        "model {what} rule {RULE} {case}: position and index"
-                    );
-                    assert!(
-                        gap > limit,
-                        "model {what} rule {RULE} {case}: gap {gap:e} over {limit:e}"
-                    );
+        println!(
+            "step\t{}\t{label}\t{at}\tthe path {own}\tthe reference {wanted}\t{word}",
+            held.name
+        );
+        match class {
+            Class::Same => same += 1,
+            Class::NearTie { .. } => ties += 1,
+            Class::ToExplain { .. } => {
+                if others == 0 {
+                    let said = held.said(label, &at.to_string());
+                    gaps.push(format!("{said}: the path chooses {own}, the reference {wanted}"));
                 }
-                other => panic!("model {what} rule {RULE} {case}: not Apart: {other:?}"),
+                others += 1;
             }
         }
-        other => panic!("model {what} rule {RULE} {case}: no gap: {other:?}"),
-    }
-}
-
-fn expect_not_finite(
-    what: &str,
-    case: &str,
-    stages: &[Stage<'_>],
-    limit: f64,
-    (stage, block, operator): (usize, &str, &str),
-    (position, index): (usize, usize),
-) {
-    match gap::locate(stages, limit) {
-        Some(Gap { stage: at, block: got_block, operator: got_operator, fault }) => {
-            assert_eq!(
-                (at, got_block.as_str(), got_operator.as_str()),
-                (stage, block, operator),
-                "model {what} rule {RULE} {case}: stage, block and operator"
-            );
-            match fault {
-                Fault::NotFinite { position: got_position, index: got_index } => {
-                    assert_eq!(
-                        (got_position, got_index),
-                        (position, index),
-                        "model {what} rule {RULE} {case}: position and index"
-                    );
-                }
-                other => panic!("model {what} rule {RULE} {case}: not NotFinite: {other:?}"),
-            }
+        let own = reference::log_probabilities(row);
+        for (token, wanted) in [(step.best, step.best_logprob), (step.second, step.second_logprob)]
+        {
+            largest = largest.max((own[token as usize] - wanted).abs());
         }
-        other => panic!("model {what} rule {RULE} {case}: no gap: {other:?}"),
     }
-}
+    println!(
+        "real\t{}\t{label}\t{count} tokens\tsame {same}\tnear ties {ties}\tto explain {others}\t\
+         largest log-probability gap {largest:e}\t{seconds:.1}s",
+        held.name
+    );
 
-fn expect_length(
-    what: &str,
-    case: &str,
-    stages: &[Stage<'_>],
-    limit: f64,
-    (stage, block, operator): (usize, &str, &str),
-    (wanted, found): (usize, usize),
-) {
-    match gap::locate(stages, limit) {
-        Some(Gap { stage: at, block: got_block, operator: got_operator, fault }) => {
-            assert_eq!(
-                (at, got_block.as_str(), got_operator.as_str()),
-                (stage, block, operator),
-                "model {what} rule {RULE} {case}: stage, block and operator"
-            );
-            match fault {
-                Fault::Length { wanted: got_wanted, found: got_found } => {
-                    assert_eq!(
-                        (got_wanted, got_found),
-                        (wanted, found),
-                        "model {what} rule {RULE} {case}: lengths"
-                    );
-                }
-                other => panic!("model {what} rule {RULE} {case}: not Length: {other:?}"),
-            }
+    // A session gives what the walk gives, for as long as the text is the reference's.
+    let stops = weights.stops();
+    let mut rows = Rows::new(weights, context);
+    let session =
+        HybridSession::new(configuration, activation, context, &mut rows.session).unwrap();
+    let request = GreedyRequest { prompt: &oracle.prompt, stops: stops.as_slice(), limit: count };
+    let (state, working, scores) = (&mut rows.state, &mut rows.working, &mut rows.scores);
+    let mut product = BySums::new(&mut sums);
+    let mut greedy =
+        HybridGreedy::new_with(weights, session, &request, state, working, &mut product).unwrap();
+    for at in 0..count {
+        let choice = trace.choices[oracle.prompt.len() - 1 + at];
+        let wanted = if stops.as_slice().contains(&choice) {
+            GenerationStep::Eos
+        } else {
+            GenerationStep::Token(choice)
+        };
+        let step = greedy.step_with(working, scores, &mut product);
+        assert_eq!(step, Ok(wanted), "{}", held.said(label, &format!("{at} of the session")));
+        if choice != oracle.tokens[at] {
+            return trace;
         }
-        other => panic!("model {what} rule {RULE} {case}: no gap: {other:?}"),
+    }
+    let step = greedy.step_with(working, scores, &mut product);
+    assert_eq!(step, Ok(GenerationStep::Limit), "{}", held.said(label, "the end of the session"));
+    trace
+}
+
+/// The recorded values of a file against the walk under each rule, stage by stage. They
+/// were computed without any rounding of the activations, which is the `float` rule.
+fn check_witness(
+    directory: &Path,
+    weights: &HybridWeights<'_, '_>,
+    held: &Held<'_>,
+    traces: &[Trace],
+) {
+    let (shape, oracle) = (weights.configuration().shape(), held.oracle);
+    let (width, vocabulary, tokens) = (shape.embedding(), shape.vocabulary(), oracle.prompt.len());
+    if reference::numbers(&directory.join("ids.i32.bin")) != oracle.prompt {
+        println!("witness\t{}\tanother prompt", held.name);
+        return;
+    }
+    let values = |name: &str| reference::floats(&directory.join(name));
+    let (embed, layer, last) = (values("embed.bin"), values("layer0.bin"), values("finalnorm.bin"));
+    let logits = values("logits.bin");
+    // The scores are recorded for the last positions of the prompt only.
+    let rows = logits.len() / vocabulary;
+    assert!(
+        logits.len() % vocabulary == 0 && (1..=tokens).contains(&rows),
+        "{}: {} recorded scores",
+        held.said("float", "the recorded values"),
+        logits.len()
+    );
+    let operator = match weights.configuration().block_kind(FIRST_BLOCK).unwrap() {
+        BlockKind::Recurrent => "recurrent",
+        BlockKind::Attention => "attention",
+    };
+    let first = format!("block.{FIRST_BLOCK}");
+    for (label, trace) in RULES.iter().zip(traces) {
+        let scores = &trace.scores[(tokens - rows) * vocabulary..tokens * vocabulary];
+        let stage =
+            |block, operator, width, wanted, found| Stage { block, operator, width, wanted, found };
+        let stages = [
+            stage("lookup", "lookup", width, &embed[..], &trace.lookup[..tokens * width]),
+            stage(&first, operator, width, &layer, &trace.blocks[FIRST_BLOCK][..tokens * width]),
+            stage("last", "rms_norm", width, &last, &trace.last[..tokens * width]),
+            stage("scores", "output", vocabulary, &logits, scores),
+        ];
+        for stage in &stages {
+            let measure = gap::measure(stage, f64::INFINITY);
+            println!("witness\t{}\t{label}\t{}\t{measure:?}", held.name, stage.block);
+        }
+        let limit = bound("states", "scaled");
+        let gap = gap::locate(&stages, limit);
+        println!("witness\t{}\t{label}\tfirst gap over {limit:e}\t{gap:?}", held.name);
+        if *label == RULES[0] {
+            assert!(gap.is_none(), "{}: {gap:?}", held.said(label, "the recorded values"));
+        }
     }
 }
 
+/// The two rules over the same positions of two walks: how many give the same first
+/// choice, and the divergence of the `float` row from the `int8` row at each position.
+fn between(float: &Trace, int8: &Trace, vocabulary: usize) -> (usize, Vec<f64>) {
+    let same = float.choices.iter().zip(&int8.choices).filter(|(left, right)| left == right);
+    let rows = float.scores.chunks_exact(vocabulary).zip(int8.scores.chunks_exact(vocabulary));
+    let divergences = rows.map(|(left, right)| {
+        let (left, right) =
+            (reference::log_probabilities(left), reference::log_probabilities(right));
+        reference::divergence(&left, &right)
+    });
+    (same.count(), divergences.collect())
+}
+
+/// The same measure over one text, the two rules side by side, each in a session of its
+/// own: nothing is kept but the count and the divergences.
+fn apart(weights: &HybridWeights<'_, '_>, text: &[u32]) -> (usize, Vec<f64>) {
+    let configuration = weights.configuration();
+    let ((float, _), (int8, _)) = (run::rule(RULES[0]), run::rule(RULES[1]));
+    let context = text.len();
+    let (mut left, mut right) = (Rows::new(weights, context), Rows::new(weights, context));
+    let mut sums = vec![0.0; configuration.sums_len().unwrap()];
+    let mut first = HybridSession::new(configuration, float, context, &mut left.session).unwrap();
+    let mut second = HybridSession::new(configuration, int8, context, &mut right.session).unwrap();
+    let (mut same, mut divergences) = (0, Vec::with_capacity(text.len()));
+    for &token in text {
+        let mut product = BySums::new(&mut sums);
+        let (state, working, scores) = (&mut left.state, &mut left.working, &mut left.scores);
+        weights.advance_with(token, &mut first, state, working, &mut product).unwrap();
+        weights.write_scores_with(float, state, working, scores, &mut product).unwrap();
+        let (state, working, scores) = (&mut right.state, &mut right.working, &mut right.scores);
+        weights.advance_with(token, &mut second, state, working, &mut product).unwrap();
+        weights.write_scores_with(int8, state, working, scores, &mut product).unwrap();
+        same += usize::from(greedy_token(&left.scores) == greedy_token(&right.scores));
+        let (float, int8) = (
+            reference::log_probabilities(&left.scores),
+            reference::log_probabilities(&right.scores),
+        );
+        divergences.push(reference::divergence(&float, &int8));
+    }
+    (same, divergences)
+}
+
+/// `apart` over several texts, `threads` of them at once.
+fn spread(
+    weights: &HybridWeights<'_, '_>,
+    texts: &[Vec<u32>],
+    threads: usize,
+) -> (usize, Vec<f64>) {
+    let (next, done) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
+    std::thread::scope(|scope| {
+        for _ in 0..threads.clamp(1, texts.len().max(1)) {
+            scope.spawn(|| {
+                while let Some(text) = texts.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let found = apart(weights, text);
+                    done.lock().unwrap().push(found);
+                }
+            });
+        }
+    });
+    let done = done.into_inner().unwrap();
+    let same = done.iter().map(|(same, _)| same).sum();
+    (same, done.into_iter().flat_map(|(_, divergences)| divergences).collect())
+}
+
+/// Print the measure between the two rules, and its verdict.
+fn verdict(name: &str, what: &str, (same, divergences): (usize, Vec<f64>), wanted: usize) {
+    let positions = divergences.len();
+    let mean = divergences.iter().sum::<f64>() / positions.max(1) as f64;
+    let (most, largest) = (
+        reference::percentile(&divergences, SHARE),
+        divergences.iter().copied().fold(0.0, f64::max),
+    );
+    let said = if positions < wanted {
+        "not conclusive"
+    } else if same as f64 >= AGREEMENT * positions as f64 && mean <= MEAN_DIVERGENCE {
+        "within"
+    } else {
+        "over"
+    };
+    println!(
+        "rules\t{name}\t{what}\tpositions {positions}\tsame {same}\tmean {mean:e}\t\
+         p99 {most:e}\tmax {largest:e}\t{said}"
+    );
+}
+
+#[ignore = "needs the pinned hybrid files: TACOSGPU_HYBRID_MODELS and TACOSGPU_HYBRID_REFERENCE"]
 #[test]
-fn bdd_h29_gap_located() {
-    let limit = bound("states", "scaled");
-    for (model, label, record) in RECORDS {
-        let bytes = run::file::file(model);
-        let (activation, group) = run::rule(label);
-        let (text, near) = (tokens(record, "text"), Near::of(record));
-        let all = [text.clone(), tokens(record, "generated")].concat();
+fn bdd_h30_real_files() {
+    let (models, references) = (directory(MODELS), directory(REFERENCE));
+    let kept = std::env::var(FILES).ok();
+    let witness = std::env::var_os(WITNESS).map(PathBuf::from);
+    let texts = std::env::var_os(TEXTS).map(|path| reference::texts(Path::new(&path)));
+    let near_tie = reference::setting(NEAR_TIE_SETTING, NEAR_TIE);
+    let positions = reference::setting(POSITIONS_SETTING, POSITIONS);
+    let offered = std::thread::available_parallelism().map_or(1, usize::from);
+    let threads = reference::setting(THREADS, offered);
+    let (mut held_files, mut ignored, mut gaps) = (0, 0, Vec::new());
+    for (name, record) in run::file::record::PINNED {
+        if kept.as_ref().is_some_and(|kept| !kept.split(',').any(|one| one.trim() == name)) {
+            continue;
+        }
+        // Étant donné chaque fichier hybride figé présent sur la machine
+        let line = &run::file::record::fields(record, "file")[0];
+        let (file, size, digest) = (line[0], line[1].parse::<usize>().unwrap(), line[2]);
+        let path = models.join(file);
+        if !path.exists() {
+            // Et un fichier absent est compté « ignoré », et le jalon hybride reste planifié
+            ignored += 1;
+            println!("ignored\t{name}\tthe file is absent");
+            continue;
+        }
+        let bytes =
+            std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        assert_eq!(bytes.len(), size, "file {file} ({name}): its size is not the pinned one");
+        let found = run::file::hexadecimal(&tacosgpu_core::sha256(&bytes));
+        assert_eq!(found, digest, "file {file} ({name}): its SHA-256 is not the pinned one");
+        let path = references.join(format!("reference-{name}.tsv"));
+        let text = std::fs::read_to_string(&path)
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let oracle =
+            reference::parse(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        assert_eq!(
+            (oracle.file.as_str(), oracle.size, oracle.sha256.as_str()),
+            (file, size, digest),
+            "{}: the reference was taken on another file",
+            path.display()
+        );
+        held_files += 1;
+        let count = reference::setting(TOKENS, FEW).clamp(1, oracle.tokens.len());
+        let held = Held { name, file, oracle: &oracle, count, near_tie };
         run::weights(&bytes, |weights| {
-            let configuration = weights.configuration();
-            let mut judge = Judge::new(&near, weights, group, Direct);
-            let trace = run::walk(weights, activation, &all, text.len(), &mut judge);
-            let what = format!("{model} {label}");
-            let blocks = configuration.shape().blocks();
-            // Étant donné des relevés par bloc et une suite d'états faussée à un seul endroit
-            let owned = owned_rows(weights, &trace, record);
-            let clean = borrowed(&owned);
-            let choices = [0, 1 + blocks / 2, owned.len() - 1];
-            let block_stage = choices[1];
-            let block_width = owned[block_stage].width;
-            let block_tokens = owned[block_stage].wanted.len() / block_width;
-            let block_name = owned[block_stage].block.clone();
-            let block_operator = owned[block_stage].operator;
-            // Quand l'outil de comparaison les parcourt
-            assert_eq!(gap::locate(&clean, limit), None, "model {what} rule {RULE} clean: no gap");
-            for (stage, row) in clean.iter().zip(&owned) {
-                let expected = run::parts::gap(&row.found, &row.wanted);
-                assert_eq!(
-                    gap::measure(stage, limit),
-                    Ok(expected),
-                    "model {what} rule {RULE} clean {}: measure matches the gap",
-                    row.block
-                );
+            // The tokens that end a generation are those that the reference runtime lists.
+            assert_eq!(weights.stops().as_slice(), oracle.stops, "{}", held.said("any", "stops"));
+            let forced = [&oracle.prompt[..], &oracle.tokens[..count - 1]].concat();
+            let traces: Vec<Trace> = RULES
+                .iter()
+                .map(|label| check_rule(weights, &held, label, &forced, &mut gaps))
+                .collect();
+            let vocabulary = weights.configuration().shape().vocabulary();
+            let measure = between(&traces[0], &traces[1], vocabulary);
+            verdict(name, "the tokens of the reference", measure, positions);
+            if let Some(directory) = witness.as_deref().filter(|_| name == WITNESS_MODEL) {
+                check_witness(directory, weights, &held, &traces);
             }
-            // Alors il nomme le premier bloc, l'opérateur et la position hors tolérance
-            for &stage in &choices {
-                let width = owned[stage].width;
-                let token_count = owned[stage].wanted.len() / width;
-                let positions = [0, token_count - 1];
-                let indices = [0, width - 1];
-                for &position in &positions {
-                    for &index in &indices {
-                        let mut changed = owned.clone();
-                        let at = position * width + index;
-                        let scale = scale_of(&changed[stage].wanted);
-                        let shift = (FAR * limit * scale) as f32;
-                        changed[stage].found[at] += shift;
-                        let block = changed[stage].block.clone();
-                        let operator = changed[stage].operator;
-                        let seen = borrowed(&changed);
-                        let case = format!("apart stage {stage} at ({position}, {index})");
-                        expect_apart(
-                            &what,
-                            &case,
-                            &seen,
-                            limit,
-                            (stage, &block, operator),
-                            (position, index),
-                        );
-                    }
-                }
+            drop(traces);
+            if let Some(texts) = &texts {
+                let started = Instant::now();
+                let measure = spread(weights, texts, threads);
+                let what =
+                    format!("{} texts in {:.0}s", texts.len(), started.elapsed().as_secs_f64());
+                verdict(name, &what, measure, positions);
             }
-
-            // A real divergence reaches every later stage; the first faulty stage is named.
-            let first_position = block_tokens - 1;
-            let first_index = block_width - 1;
-            let mut changed = owned.clone();
-            let scale = scale_of(&changed[block_stage].wanted);
-            let shift = (FAR * limit * scale) as f32;
-            let first_at = first_position * block_width + first_index;
-            changed[block_stage].found[first_at] += shift;
-            for later in changed.iter_mut().skip(block_stage + 1) {
-                let later_shift = (FAR * limit * scale_of(&later.wanted)) as f32;
-                later.found[0] += later_shift;
-            }
-            let seen = borrowed(&changed);
-            expect_apart(
-                &what,
-                "first fault wins over later stages",
-                &seen,
-                limit,
-                (block_stage, &block_name, block_operator),
-                (first_position, first_index),
-            );
-
-            // Two faults in one stage: the earlier token is named.
-            assert!(
-                block_tokens > 1,
-                "model {what} rule {RULE} two positions: record has a second token"
-            );
-            let later_position = block_tokens - 1;
-            let early_index = block_width - 1;
-            let mut changed = owned.clone();
-            let scale = scale_of(&changed[block_stage].wanted);
-            let shift = (FAR * limit * scale) as f32;
-            changed[block_stage].found[early_index] += shift;
-            changed[block_stage].found[later_position * block_width] += shift;
-            let seen = borrowed(&changed);
-            expect_apart(
-                &what,
-                "two positions: earlier token wins",
-                &seen,
-                limit,
-                (block_stage, &block_name, block_operator),
-                (0, early_index),
-            );
-
-            // Two faults in one token: the larger gap is named.
-            assert!(
-                block_width > 1,
-                "model {what} rule {RULE} two indices: record has two values per token"
-            );
-            let token_position = block_tokens - 1;
-            let small_index = 0;
-            let large_index = block_width - 1;
-            let mut changed = owned.clone();
-            let scale = scale_of(&changed[block_stage].wanted);
-            let small_shift = (FAR * limit * scale) as f32;
-            let large_shift = (TWICE * FAR * limit * scale) as f32;
-            let base = token_position * block_width;
-            changed[block_stage].found[base + small_index] += small_shift;
-            changed[block_stage].found[base + large_index] += large_shift;
-            let seen = borrowed(&changed);
-            expect_apart(
-                &what,
-                "two indices: larger gap wins",
-                &seen,
-                limit,
-                (block_stage, &block_name, block_operator),
-                (token_position, large_index),
-            );
-
-            // Et une longueur différente ou une valeur non finie est un écart
-            let length_stage = 0;
-            let wanted_len = owned[length_stage].wanted.len();
-            let mut changed = owned.clone();
-            let removed = changed[length_stage].found.pop();
-            assert!(removed.is_some(), "model {what} rule {RULE} shorter row: a value to remove");
-            let block = changed[length_stage].block.clone();
-            let operator = changed[length_stage].operator;
-            let seen = borrowed(&changed);
-            expect_length(
-                &what,
-                "found one value shorter",
-                &seen,
-                limit,
-                (length_stage, &block, operator),
-                (wanted_len, wanted_len - 1),
-            );
-
-            let mut changed = owned.clone();
-            let extra = changed[length_stage].found[0];
-            changed[length_stage].found.push(extra);
-            let block = changed[length_stage].block.clone();
-            let operator = changed[length_stage].operator;
-            let seen = borrowed(&changed);
-            expect_length(
-                &what,
-                "found one value longer",
-                &seen,
-                limit,
-                (length_stage, &block, operator),
-                (wanted_len, wanted_len + 1),
-            );
-
-            let last_position = block_tokens - 1;
-            let last_index = block_width - 1;
-            let at = last_position * block_width + last_index;
-            let mut changed = owned.clone();
-            changed[block_stage].found[at] = f32::NAN;
-            let seen = borrowed(&changed);
-            expect_not_finite(
-                &what,
-                "NaN in found",
-                &seen,
-                limit,
-                (block_stage, &block_name, block_operator),
-                (last_position, last_index),
-            );
-
-            let mut changed = owned.clone();
-            changed[block_stage].found[at] = f32::INFINITY;
-            let seen = borrowed(&changed);
-            expect_not_finite(
-                &what,
-                "infinity in found",
-                &seen,
-                limit,
-                (block_stage, &block_name, block_operator),
-                (last_position, last_index),
-            );
-
-            let mut changed = owned.clone();
-            changed[block_stage].wanted[at] = f32::NAN;
-            let seen = borrowed(&changed);
-            expect_not_finite(
-                &what,
-                "NaN in wanted",
-                &seen,
-                limit,
-                (block_stage, &block_name, block_operator),
-                (last_position, last_index),
-            );
-
-            // Within one token, a non-finite value wins over a large gap.
-            let mut changed = owned.clone();
-            let scale = scale_of(&changed[block_stage].wanted);
-            let shift = (FAR * limit * scale) as f32;
-            let base = last_position * block_width;
-            changed[block_stage].found[base] += shift;
-            changed[block_stage].found[base + block_width - 1] = f32::NAN;
-            let seen = borrowed(&changed);
-            expect_not_finite(
-                &what,
-                "NaN later and a large gap earlier in one token",
-                &seen,
-                limit,
-                (block_stage, &block_name, block_operator),
-                (last_position, block_width - 1),
-            );
         });
     }
-
-    // The bound itself, on a small synthetic stage.
-    let wanted = SYNTHETIC_WANTED;
-    let odd = SYNTHETIC_ODD;
-    let scale = scale_of(&wanted);
-    let half_found = [wanted[0] + (HALF * limit * scale) as f32, wanted[1]];
-    let half = Stage {
-        block: SYNTHETIC,
-        operator: "output",
-        width: wanted.len(),
-        wanted: &wanted,
-        found: &half_found,
-    };
-    match gap::measure(&half, limit) {
-        Ok(measured) => assert!(
-            measured <= limit,
-            "model {SYNTHETIC} rule {RULE} bound: gap {measured:e} over {limit:e}"
-        ),
-        Err(fault) => panic!("model {SYNTHETIC} rule {RULE} bound: half is a fault: {fault:?}"),
-    }
-
-    let twice_found = [wanted[0] + (TWICE * limit * scale) as f32, wanted[1]];
-    let twice = Stage {
-        block: SYNTHETIC,
-        operator: "output",
-        width: wanted.len(),
-        wanted: &wanted,
-        found: &twice_found,
-    };
-    match gap::measure(&twice, limit) {
-        Err(Fault::Apart { position, index, gap }) => {
-            assert_eq!(
-                (position, index),
-                (0, 0),
-                "model {SYNTHETIC} rule {RULE} bound: twice the limit position"
-            );
-            assert!(gap > limit, "model {SYNTHETIC} rule {RULE} bound: gap {gap:e} over {limit:e}");
-        }
-        other => panic!("model {SYNTHETIC} rule {RULE} bound: twice is not Apart: {other:?}"),
-    }
-
-    let zero_width =
-        Stage { block: SYNTHETIC, operator: "output", width: 0, wanted: &wanted, found: &wanted };
-    assert_eq!(
-        gap::measure(&zero_width, limit),
-        Err(Fault::Length { wanted: wanted.len(), found: wanted.len() }),
-        "model {SYNTHETIC} rule {RULE} bound: zero width is a length fault"
-    );
-
-    let nonmultiple = Stage {
-        block: SYNTHETIC,
-        operator: "output",
-        width: wanted.len(),
-        wanted: &odd,
-        found: &odd,
-    };
-    assert_eq!(
-        gap::measure(&nonmultiple, limit),
-        Err(Fault::Length { wanted: odd.len(), found: odd.len() }),
-        "model {SYNTHETIC} rule {RULE} bound: length not a multiple of width"
-    );
-
-    let empty: &[Stage<'_>] = &[];
-    assert_eq!(
-        gap::locate(empty, limit),
-        None,
-        "model {SYNTHETIC} rule {RULE} bound: empty list has no gap"
-    );
+    println!("files\theld {held_files}\tignored {ignored}");
+    assert!(held_files > 0, "no pinned file is present in {}", models.display());
+    assert!(gaps.is_empty(), "gaps to explain:\n{}", gaps.join("\n"));
 }

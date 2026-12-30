@@ -1,13 +1,15 @@
 # The hybrid graph and its Python reference
 
 The first slice of TG-013. The Ternary-Bonsai-2 files (2B, 4B, 9B) and the 2.5 27B file
-hold a graph that `tacosgpu-core` does not compute yet: ternary tables stored in a
-rotated basis, and two kinds of blocks, three recurrent blocks for one attention block.
-This page defines that graph and describes the Python reference that every later path
-of the engine is compared with. The core now reads these files: their ternary tables,
-their rotation and their configuration, as [What the engine reads](#what-the-engine-reads)
-describes. **No Rust code computes a block of this graph yet: nothing here is a result
-of the engine.**
+hold a graph of their own: ternary tables stored in a rotated basis, and two kinds of
+blocks, three recurrent blocks for one attention block. This page defines that graph and
+describes the Python reference that every path of the engine is compared with. Then it
+says what `tacosgpu-core` does with these files: it [reads them](#what-the-engine-reads),
+[computes each block](#what-the-engine-computes), takes a text through a model
+[token by token](#a-session), and is held to the reference runtime on
+[the real files](#the-real-files). The core computes on the processor, one token at a
+time. **Nothing here is a speed, and no GPU path of this repository computes this graph
+yet.**
 
 | Script | What it does |
 |---|---|
@@ -185,6 +187,17 @@ A rounding that differs from the record away from a listed tie is a fault. Under
 rule `float` nothing is rounded: the same stages are compared, and the whole block too,
 from its input to its output.
 
+**A whole session.** A session runs free: it starts from no recorded value, and one
+rounding that goes the other way changes everything after it. So the `int8` record of a
+small model also lists the near ties of its whole session, in the lines `near` that
+[the records](../fixtures/hybrid/README.md#the-near-ties-of-a-session) describe. The
+tests give the session a product that watches the rows. At a listed place where the
+engine gave the level beside the recorded one, it counts the place and puts the recorded
+level back, so that what follows is still held to the record within `states`. Away from
+a listed place nothing is put back. On 30 December 2026, on Linux x86-64: of the 77
+listed roundings of model a, the direct product gave one beside the record and the
+product by sums none; of the 58 of model b, neither gave any.
+
 ## Tolerances
 
 The bounds are written once, in
@@ -196,7 +209,7 @@ rounding tie.
 | Bound | Held | Value | What it bounds | Measured |
 |---|---|---|---|---|
 | `two_writings` | scaled | 1e-12 | the two 64-bit writings of the reference, state by state | held at each run, the gap depends on the machine and is printed |
-| `states` | scaled | 1e-4 | a 32-bit path against the record of its own activation rule, state by state | not measured, no 32-bit path yet |
+| `states` | scaled | 1e-4 | a 32-bit path against the record of its own activation rule, state by state | held at each run, by the Rust tests of scenarios h05 to h08, and h30 on the real files |
 | `closest_tie` | at_least | 1e-9 | how far the nearest 8-bit rounding of a record stays from a tie, in steps | smallest 8.7e-07, model a, rule int8/32 |
 | `first_choice` | at_least | 1e-2 | the lead of a recorded first choice over the second score | smallest 1.3e-02, model b, rule float |
 | `ternary_sums` | scaled | 1e-6 | the product of a ternary table through its sums against the reference product, by what the weights weigh | held at each run, by the Rust tests of scenarios q20 and q22 |
@@ -211,7 +224,9 @@ rounding tie.
 - `states`: the bound for a path of the engine. On 30 December 2026, a copy of the
   second writing that rounds every stored vector to 32 bits stayed within 1.5e-6 of the
   four records, and each of the six faults of the [scenarios](../scripts/tests/hybrid.feature)
-  left the bound by a factor of 10,000 at least on model a.
+  left the bound by a factor of 10,000 at least on model a. The engine is held to it at
+  each run: on the same day its largest gap was 2.6e-6 on the small models, and 1.1e-5
+  against the recorded values of the real 2B file.
 - `closest_tie`: the two writings differ by far less than this part of a step, so both
   round the same way. It says nothing of a 32-bit path: see the limits.
 - `first_choice`: a recorded choice that a 32-bit path could lose by its rounding would
@@ -502,6 +517,302 @@ each of these refusals, and that what the block keeps of a text is then as it wa
 head `k + NK × r`, with `R = NV / NK`. Scenario h21 marks each head and follows the
 marks through both.
 
+## A session
+
+A session takes a text through a hybrid model one token at a time. The caller lends
+every row that it uses, and nothing is allocated. The code is in
+`crates/tacosgpu-core/src/hybrid_session` and `src/hybrid`.
+
+| Item | What it does |
+|---|---|
+| `HybridWeights::read` | checks the directory and payloads, and gives views on the weights |
+| `HybridWeights::lookup` | writes the row of a token as the first block receives it |
+| `HybridWeights::block` | gives the tensors of one block, or `None` past the last |
+| `HybridWeights::stops` | gives the stop tokens of the file |
+| `StopTokens` | holds the tokens that end a generation, in rising order, each once |
+| `HybridSession::new` | starts a text in lent rows for a context and a rule |
+| `HybridSession::reset` | forgets the text and puts recurrent memories at zero |
+| `HybridSession::memory` | gives the memory of one block, or `None` past the last |
+| `HybridWeights::advance` and `advance_with` | takes one token through every block |
+| `HybridWeights::write_last` | writes in `last` the state after the last normalization |
+| `write_scores` and `write_scores_with` | writes one score for each token of the vocabulary |
+| `HybridGreedy::new` / `new_with` / `new_interruptible` | reads a prompt and makes a generation |
+| `HybridGreedy::step` / `step_with` / `step_interruptible` | chooses the next token and takes it through the model |
+| `GreedyRequest` | the prompt, the stop tokens and the quota of a generation |
+| `TableProduct` with `Direct` and `BySums` | the product of a ternary table by a row |
+| `Mixer::block` | takes the state of a token through one whole block |
+| `HybridBlock` | the mixer and feed-forward tensors of one block |
+| `FeedForward` | the normalization gains and tables of a feed-forward layer |
+
+### The weights are bound once
+
+**What `read` checks.** `HybridWeights::read` checks the directory with
+`HybridConfiguration::read`, then every payload: each tensor is whole, and no scale and
+no 32-bit value is infinite or NaN. Its refusals come in this order: those of
+`HybridConfiguration::read`; then `TensorTruncated` and `TensorNotFinite` for the first
+payload at fault; then those of `StopTokens::read`. It also resolves the stop tokens,
+and `stops` gives them.
+
+The weights stay where the file holds them. The views are `tokens`, one row for each
+token; `output_gains`, the gains of the normalization before the output table; `output`,
+the table of output scores, which is `tokens` when the model ties the two; and the
+tensors of each block through `block`. A block view is a `HybridBlock`: its mixer
+weights and its `FeedForward`.
+
+**Nothing is checked again.** `HybridWeights` can only come from `read`. A view given
+afterwards reads no scale again.
+
+### The rows of a session
+
+**The rows.** The caller lends three rows. The first is the memory of the session,
+`session_len(context)` values. The second is the state, one row of the width of the
+model. The third is the working row, `working_len(context)` values, or more. The caller
+also lends the scores, one for each token of the vocabulary, and, for `BySums`, a row of
+sums of `sums_len()` values. `write_last` writes in `last`, one row of the width, and
+borrows the start of the working row, one row of the width; `write_scores` and
+`write_scores_with` borrow two rows of the width.
+
+**The context and the rule.** The context is chosen when the session is made, and may be
+any count from one to the trained context. The activation rule belongs to the session:
+`HybridSession::new` takes it, `advance` reads it from the session, and `write_scores`
+receives the rule of the session that gave the state.
+
+**What the session keeps.** The memories of the blocks follow each other in the session
+row, the first block first. `memory` gives what block `block` keeps: for a recurrent
+block the rows that its convolution reads again, oldest first, then its square memories;
+for a block of attention the keys of every token of the context, then their values. Past
+the last block it gives `None`.
+
+**What `new` and `reset` do to the rows.** Both put the memory of every recurrent block
+at zero, whatever the rows held. A block of attention keeps its keys and values as they
+are: none is read before a token writes it. `new` refuses an `int8` rule whose group is
+zero or does not divide every row that a table of the model receives (`InvalidShape`);
+a context that the model does not have, and rows whose length is not what that context
+asks, are refused (`InvalidLength`).
+
+### One token
+
+**One token through the blocks.** `HybridWeights::advance` takes one token through every
+block. `token` is the number of the token; its place is the count of tokens that the
+session holds. On success, `state` holds the state of the token after the last block, the
+one that `write_scores` reads, and the session holds one token more. What `state` holds
+on the way in is not read. `working` is scratch: what it holds is not read, and it means
+nothing afterwards. `advance_with` is the same with the product of the caller's for the
+ternary tables; `advance` uses `Direct`.
+
+The refusals come before any write, in this order:
+
+| Refusal | Error | What it leaves |
+|---|---|---|
+| a session cut for a model of other figures, a state not as wide as the model, or a working row too short | `InvalidLength` | session, state and working row as they were |
+| a session that a failure spoiled | that failure | session, state and working row as they were |
+| a session that is full | `ContextFull`, with its context | session, state and working row as they were |
+| a token that is not in the vocabulary | `RowOutOfRange` | session, state and working row as they were |
+
+Then `lookup` writes the state of the token as the first block receives it, and the
+blocks run in order.
+
+**A failure inside a block spoils the session.** The failure leaves the memory of some
+block half written. The session is spoiled with that failure and gives it to every
+token until its `reset`. A value that left the 32-bit range is reported as
+`NonFiniteOutput`, whichever operator met it first. The state and the working row are to
+be discarded.
+
+### The product of a table
+
+The trait `TableProduct<'a>` is the product of a ternary table by the row that it
+receives. Its method `product` takes a table, an input row and an output row, and returns
+`Result<(), Error>`. A session asks for the product once for each table that a token goes
+through, in the order of the graph. An implementation keeps the lengths, the refusals and
+the result of `Ptq1Matrix::gemv_f32`, to the rounding that it states. It writes every row
+before it returns; when it fails, the caller discards the output. Only the table borrows
+the model file.
+
+The two products of the crate are `Direct` and `BySums`. `Direct` multiplies each row of
+the table by the input, one weight after the other: `Ptq1Matrix::gemv_f32`. `BySums` goes
+through sums kept for each byte of digits: `Ptq1Matrix::gemv_sums_f32`. It differs from
+`Direct` by the bound `ternary_sums` of `fixtures/hybrid/tolerances.tsv` at most.
+`BySums::new` borrows a row of sums. The row is as long as the widest table of the model
+needs, `HybridConfiguration::sums_len`, or longer. What the row holds is not read, and it
+means nothing afterwards. A row of sums too short for a table is refused (`InvalidLength`)
+before anything is written.
+
+A caller may give its own product: a GPU path, or a test that watches the rows.
+
+### Choosing the tokens
+
+**The request and the prompt.** `HybridGreedy` reads a prompt and then chooses tokens one
+at a time, each the one of highest score. `GreedyRequest` holds the prompt, the stop
+tokens and the quota: `prompt`, `stops` and `limit`. `limit` is how many tokens the
+generation may give at most; `stops` is a plain slice. The generation keeps the session
+and the state of the last token, one row of the width of the model. `working` is the
+working row of `HybridWeights::advance` for the context of the session.
+
+`new` reads the prompt into the session, after the tokens that it holds. A stop token in
+the prompt is read as any other. `new` is refused before the session changes, in this
+order:
+
+| Refusal of `new` | Error |
+|---|---|
+| an empty prompt, a session cut for other figures, a state not as wide as the model, or a working row too short | `InvalidLength` |
+| a prompt that the session has no room for | `ContextFull`, with its context |
+| a token of the prompt or a stop token that is not in the vocabulary | `RowOutOfRange` |
+
+`new_with` is the same with the product of the caller's; `new` uses `Direct`.
+`new_interruptible` asks `cancelled` before each token of the prompt, and reading stops
+with `Cancelled` as soon as it says yes.
+
+**The step.** `step` chooses the next token and takes it through the model. `scores`
+receives the scores that the choice was made from, one for each token of the vocabulary.
+The answers come in this order: `Limit` when the quota is spent, before any score is
+computed; `Eos` when the token chosen is a stop token, which is not given; `ContextFull`
+when the session has no room for the token chosen; else the token. A stop and an
+arithmetic failure are final: they are given again at every call. Rows of the wrong
+length are refused (`InvalidLength`) and stop nothing. `step_with` is the same with the
+product of the caller's; `step` uses `Direct`.
+`step_interruptible` asks `cancelled` once, after the quota and before any score; when it
+says yes the generation ends with `Cancelled`.
+
+### The tokens that end a generation
+
+**Where the list comes from.** The stop tokens are read once, in the directory of
+the file, when `HybridWeights::read` calls `StopTokens::read`. The list holds
+the token that `tokenizer.ggml.eos_token_id` names and each token of
+`tokenizer.ggml.tokens` that carries one of five names: `<|endoftext|>`, `<|im_end|>`,
+`<|fim_pad|>`, `<|repo_name|>`, `<|file_sep|>`. The tokens are kept in rising order,
+each once. A name that two tokens carry gives the last of them, as the reference runtime
+does. A caller may give another list: `GreedyRequest::stops` is a plain slice.
+
+`StopTokens::read` refuses a missing end of text or list of tokens with `MissingKey`. It
+refuses an end of text that is not a 32-bit count or not a token of the vocabulary, and
+a list that is not one of texts or that ends before its count, with `InvalidKey`.
+
+Measured on 30 December 2026: PrismML llama.cpp, build 12397 (`30256a29a`), prints the
+tokens at which it ends a generation when it loads a vocabulary. For each of the four
+pinned files (2B, 4B, 9B, 27B), it prints the same five: 248044 (`<|endoftext|>`), 248046
+(`<|im_end|>`), 248063 (`<|fim_pad|>`), 248064 (`<|repo_name|>`), 248065
+(`<|file_sep|>`). The engine reads the same five from each file, and the test of the real
+files holds the two lists against each other.
+
+### What the scenarios hold
+
+| Scenario | What it holds |
+|---|---|
+| `h08` | both small models: the state after each block, the memory of every block, the last normalization and the scores, under both rules and both products; the file is rebuilt byte for byte and its SHA-256 is the one in the record |
+| `h09` | two texts in turn with the same weights never mix; a session reset, or made over rows that served, gives the words of a new one |
+| `h10` | the refusals of a session and their order; a failure spoils it until its reset |
+| `h11` | the choices of the record, and each reason to stop |
+| `h25` | a prompt of one token, a prompt as long as the context, a prompt one token longer |
+| `h26` | the order of the reasons to stop; each of the five names; a stop token in the prompt |
+| `h27` | a cancel before the first token, in the prompt and while decoding, then the same words in the same rows |
+| `h28` | no request for memory, with a counter that sees one vector |
+| `h29` | the tool that names the first stage, operator and token where a path leaves a record |
+| `h30` | the pinned files, when they are on the machine: see [the real files](#the-real-files) |
+| `h31` | the same bits at every context |
+
+## The real files
+
+The four pinned files are out of Git, and so is what the reference runtime gives on
+them. Scenario `h30` holds them when they are on the machine. Its test is ignored by
+default, and reads where the files are, and every setting, in the environment: the head
+of [hybrid_real.rs](../crates/tacosgpu-core/tests/hybrid_real.rs) lists the variables.
+A file that is absent is printed as ignored, and nothing is counted as passed.
+
+**The reference runtime** is PrismML llama.cpp 0.7.0-dev, build 12397 (`30256a29a`),
+with CUDA on an NVIDIA GeForce RTX 5070 Ti Laptop GPU, started as the lab starts it:
+one sequence, greedy choice, no cache of the prompt. A script outside Git asks it, for
+each file, the tokens at which it ends a generation, then a continuation of a prompt of
+23 tokens, with the two best candidates of each step and their log-probabilities.
+
+**What is compared, for each file.**
+
+1. Its size and its SHA-256, with those of its
+   [record of configuration](../fixtures/hybrid/README.md).
+2. The tokens that end a generation, with the list that the runtime prints.
+3. The prompt and the tokens that the runtime chose, taken through every block under
+   each rule, with the product by sums and a context cut for that text. At each step
+   the first choice of the engine is compared with the choice of the runtime.
+4. A session asked for the same tokens: it gives what step 3 gave.
+5. The two rules against each other, position by position: the share of positions with
+   the same first choice, and the Kullback-Leibler divergence of the scores of `float`
+   from those of `int8/32`.
+6. For the 2B file, the recorded values: see below.
+
+**How a different choice is classed.** The engine and the runtime do not compute in the
+same order or with the same precision, so they may choose differently where two
+candidates are nearly level. A different choice is a **near tie** when the two choices
+are each other's second candidate and both leads, the engine's and the runtime's, are
+under a setting, 0.05 of log-probability by default. Anything else is a gap **to
+explain**: the test fails once every file has been held, and describes the first gap of
+each file and rule. Jérémie has not confirmed the value of the setting.
+
+### What was measured
+
+On 30 December 2026, on Linux x86-64, with the 48 tokens that the runtime chose after
+the prompt:
+
+| File | Rule | Same choice | Near tie | To explain | Largest gap of log-probability, on the two best candidates of the runtime |
+|---|---|---|---|---|---|
+| 2B | `float` | 48 | 0 | 0 | 0.091 |
+| 2B | `int8/32` | 47 | 0 | 1 | 0.18 |
+| 4B | `float` | 48 | 0 | 0 | 0.15 |
+| 4B | `int8/32` | 48 | 0 | 0 | 0.20 |
+| 9B | `float` | 48 | 0 | 0 | 0.072 |
+| 9B | `int8/32` | 48 | 0 | 0 | 0.083 |
+| 27B | `float` | 47 | 1 | 0 | 0.049 |
+| 27B | `int8/32` | 48 | 0 | 0 | 0.089 |
+
+The four files give the list of five tokens that the runtime prints. With the default
+of eight tokens every choice is the runtime's, for every file and both rules.
+
+**The two different choices.**
+
+- 27B, `float`, step 24: the runtime chooses 1056 before 16025 by 0.016, the engine
+  16025 before 1056 by 0.007. A near tie. Under `int8/32` the engine chooses 1056.
+- 2B, `int8/32`, step 22: the runtime chooses 4650 before 11855 by 0.049, the engine
+  11855 before 4650 by 0.068. The two choices are each other's second candidate, but
+  the lead of the engine is over the setting: a gap to explain. Under `float` the engine
+  chooses 4650, by 0.021 only: the rounding of the rule moves the difference between
+  these two candidates by 0.089. It moves the lead of step 21 by 0.047 and the lead of
+  step 40 by 0.081, without changing those choices, which the runtime makes by 0.10 and
+  0.071. The measure between the two rules, below, says how often this happens.
+
+**The recorded values of the 2B file.** The framing of the run names values recorded by
+a NumPy program for the same prompt: the row of each token after the lookup, after the
+first block and after the last normalization, and the scores of the last two positions.
+That program rounds no activation, which is the rule `float`. They are test data, read
+through `TACOSGPU_HYBRID_WITNESS`, and nothing of that program is linked or copied.
+
+| Stage | `float`: largest gap | `int8/32`: largest gap |
+|---|---|---|
+| the lookup | 1.3e-6 | 1.3e-6 |
+| the first block | 1.5e-6 | 1.8e-3 |
+| the last normalization | 1.1e-5 | 3.0e-2 |
+| the scores | 8.7e-6 | 4.1e-3 |
+
+A gap is scaled by the largest value of the recorded row. Under `float` every stage is
+within the bound `states`, 1e-4, and the test fails otherwise. Under `int8/32` the gap
+tool names the first stage over the bound: the first block, a recurrent one, at the
+first token. That is the rule itself, which rounds every row that a ternary table
+receives; nothing is asserted on it.
+
+**The two rules against each other.** The verdict uses the thresholds of two paths that
+are not meant to give the same bits: at least 98.5 % of the positions with the same
+first choice, and a mean divergence of 0.002 at most. Under 1,000 positions, a setting,
+it is "not conclusive". The texts are those of `TACOSGPU_HYBRID_TEXTS`, each in a
+session of its own; here, the 49 inputs of the lab's evaluation requests, from 18 to
+195 tokens.
+
+| File | Positions | Same first choice | Mean divergence | 99 % of the positions under | Largest | Verdict |
+|---|---|---|---|---|---|---|
+| 2B | 3,866 | 3,841, or 99.35 % | 1.1e-4 | 8.5e-4 | 5.0e-3 | within |
+
+**What this does not show.** The roadmap scenario `H01` stays planned. The engine is
+held to the reference runtime on 48 tokens after one prompt, and to recorded values at
+four stages of the 2B file: no block of attention of a real file is compared alone, as
+the small models are. And one choice of the 2B file under `int8/32` is still classed
+"to explain" until the setting of a near tie is confirmed.
+
 ## Checked against the real program
 
 Two writings by the same reader could share a wrong reading of the sources. On
@@ -537,8 +848,9 @@ of that program, and the two differ by the second and third lines of the table.
   comparison above, one rounding out of about 24,000 went the other way and moved the
   log-probabilities by 0.026. The nearest ties of the records are 8.7e-7 and 6.8e-6 of
   a step away, closer than a 32-bit path can tell. Such a path cannot be held against
-  an `int8` record by the bound `states` alone: how its near ties are settled is to be
-  decided with the first 32-bit path. The `float` records have no such limit.
+  an `int8` record by the bound `states` alone:
+  [how a path is judged](#how-a-path-is-judged-under-int8) says how its near ties are
+  settled. The `float` records have no such limit.
 - **Processor and GPU under `int8`.** For the same reason, two paths give the same bits
   only if they compute the turned input in the same order.
 - **Stricter than the real program.** The engine refuses files that llama.cpp loads:
@@ -551,4 +863,5 @@ of that program, and the two differ by the second and third lines of the table.
   the file, and tensors of scales or biases other than `ssm_dt.bias`: a file that asks
   for one of them is refused, not guessed.
 - **Short texts.** A record covers six tokens and three generated ones. It proves each
-  formula and each memory, not a long context.
+  formula and each memory, not a long context. [The real files](#the-real-files) are
+  taken through longer texts.
