@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s4-home-page-online
+run_id: s4-home-page-finish
+
+- TG-010 · [Defects of the page online](runs/s4-home-page-finish/01-scope.md)
+  on `feature/tg-010-page-finish` from `3cd56b0`.
 
 - TG-010 · [Page online](runs/s4-home-page-online/04-delivery.md)
   on `feature/tg-010-pages` from `b219b07`.

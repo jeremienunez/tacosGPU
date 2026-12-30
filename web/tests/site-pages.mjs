@@ -30,6 +30,17 @@ test("W30 · the folder holds the page and no model", async () => {
   assert.equal(new URL(ADDRESS).host, "huggingface.co");
 });
 
+// GitHub Pages names the type of a file from its extension. Without one, the
+// browser saves the file instead of showing it.
+test("W33 · the licences open as text", async () => {
+  const html = await readFile(join(site, "index.html"), "utf8");
+  for (const [name, link] of [["LICENSE", "MIT License"], ["THIRD_PARTY_NOTICES", "Notices"]]) {
+    const [, address] = html.match(new RegExp(`href="([^"]+)">${link}<`));
+    assert.equal(address, `${name}.txt`);
+    assert.equal(await readFile(join(site, address), "utf8"), await readFile(join(root, name), "utf8"));
+  }
+});
+
 test("W30 · only main puts the tested folder online", async () => {
   const text = await readFile(join(root, ".github/workflows/pages.yml"), "utf8");
   const [head, jobs] = text.split(/^jobs:\n/m);

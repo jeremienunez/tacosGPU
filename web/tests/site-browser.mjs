@@ -226,6 +226,9 @@ try {
   await page.click("#stop");
   await state("ready");
   await page.fill("#message", "a draft");
+  // On a screen too low for the answer, its end has to come into view.
+  const screen = page.viewportSize();
+  await page.setViewportSize({ width: screen.width, height: 520 });
   await act("Try again").focus();
   await page.keyboard.press("Enter");
   await state("busy");
@@ -241,6 +244,13 @@ try {
   assert.equal(again, whole);
   await page.fill("#message", "");
   passed("W29");
+  const end = await page.evaluate(() => {
+    const [copy, dock] = ["#log .last [data-act=copy]", "#dock"].map((query) => document.querySelector(query).getBoundingClientRect());
+    return { hidden: copy.bottom - dock.top, scrolled: scrollY };
+  });
+  assert.ok(end.scrolled > 0 && end.hidden <= 0, `Copy is in view: ${JSON.stringify(end)}`);
+  await page.setViewportSize(screen);
+  passed("W31");
 
   // Without motion every claim stands in its final state. With motion each one
   // plays when it comes into view, and ends there too.

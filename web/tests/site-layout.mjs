@@ -87,6 +87,17 @@ export async function everySize(page, shot) {
       tops.push(await page.evaluate(() => document.querySelector("#arch").getBoundingClientRect().top));
       if (!talked) await shot(`first-${width}`);
     }
+    // Down to its foot, the wall fills what shows behind the console.
+    const gaps = await page.evaluate(() => {
+      const [front, wall] = [".front", "#wall"].map((query) => document.querySelector(query));
+      const end = front.getBoundingClientRect().bottom - innerHeight;
+      return [0, 0.25, 0.5, 0.75, 1].map((part) => {
+        scrollTo(0, Math.max(0, end * part));
+        return Math.round(Math.min(innerHeight, front.getBoundingClientRect().bottom) - wall.getBoundingClientRect().bottom);
+      }).filter((gap) => gap > 1);
+    });
+    assert.deepEqual(gaps, [], `W32, bare ground under the wall at ${width} x ${height}`);
+    await page.evaluate(() => scrollTo(0, 0));
     // Low on a first visit, up under the header once there is an answer to read.
     const room = await page.evaluate(() => [document.querySelector(".top").getBoundingClientRect().bottom,
       document.querySelectorAll("#wall .trace").length, parseFloat(getComputedStyle(document.querySelector("#wall svg")).opacity)]);

@@ -197,3 +197,22 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et il ne contient aucun poids: l'appareil prend le modèle chez son éditeur
     Et une pull request construit la page sans la mettre en ligne
     Et tant que Pages n'est pas activé, rien ne part et le workflow dit quoi régler
+
+  @planned @bdd_w31_end_in_view
+  Scénario: Voir la fin d'une réponse et ses boutons
+    Étant donné une réponse plus haute que l'écran
+    Quand elle se termine et que je n'ai pas remonté la page
+    Alors Copy est entier au-dessus de la bande du champ
+    Mais si j'ai remonté la page, elle ne bouge pas
+
+  @planned @bdd_w32_wall_to_the_foot
+  Scénario: Garder le mur derrière l'arche en descendant
+    Étant donné une console plus haute que l'écran
+    Quand je descends jusqu'à son pied
+    Alors le mur de signes couvre tout le fond visible de la console
+
+  @planned @bdd_w33_licences_shown
+  Scénario: Lire les licences dans le navigateur
+    Étant donné la page sur un hébergement statique
+    Quand j'ouvre MIT License ou Notices
+    Alors le navigateur affiche le texte complet, sans le télécharger
