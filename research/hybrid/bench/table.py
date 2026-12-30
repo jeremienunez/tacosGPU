@@ -36,18 +36,20 @@ def moment(value):
 def rate(result):
     """One definition for every engine: tokens after the first, over the time since the first.
     An engine that only gives its own figure keeps the name of its own definition.
-    Token times count only when there is one for each token that the engine says it produced."""
-    times = result.get("token_ms")
+    Token times count only when there is one for each token that the engine says it produced.
+    One token leaves no interval: there is no rate, whatever the engine gives for its own."""
+    times, count = result.get("token_ms"), result["output_tokens"]
+    if times is not None:
+        if not all(moment(time) for time in times) or sorted(times) != list(times):
+            raise Unreadable("token times are not finite, increasing numbers from zero up")
+        if len(times) != count:
+            raise Unreadable(f"{len(times)} token times for {count} tokens produced")
+    if count < 2:
+        return None, BENCH_DEFINITION
     if times is None:
         if not positive(result.get("own_rate")):
             raise Unreadable(f"rate {result.get('own_rate')} is not a positive finite number")
         return result["own_rate"], result.get("rate_definition") or "unspecified"
-    if not all(moment(time) for time in times) or sorted(times) != list(times):
-        raise Unreadable("token times are not finite, increasing numbers from zero up")
-    if len(times) != result["output_tokens"]:
-        raise Unreadable(f"{len(times)} token times for {result['output_tokens']} tokens produced")
-    if len(times) < 2:
-        return None, BENCH_DEFINITION
     if not positive(times[-1] - times[0]):
         raise Unreadable("no time passed between the first and the last token")
     return (len(times) - 1) * MS / (times[-1] - times[0]), BENCH_DEFINITION
