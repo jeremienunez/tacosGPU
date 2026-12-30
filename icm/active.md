@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s4-home-page-finish
+run_id: s4-home-page-chat
+
+- TG-010 · [Clear chat and its full screen](runs/s4-home-page-chat/01-scope.md)
+  on `feature/tg-010-clear-chat` from `b7fbd9d`, local only.
 
 - TG-010 · [Defects of the page online](runs/s4-home-page-finish/01-scope.md)
   on `feature/tg-010-page-finish` from `3cd56b0`.

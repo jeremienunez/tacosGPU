@@ -93,15 +93,43 @@ arrives, [128 signs](../web/site/chat/loader.mjs) light with the bytes
 received, and the mark lights with them. Nothing gives a percentage while the
 worker checks the SHA-256, since it reports none. Titles are in Gabarito and
 text in Figtree, both served by the page.
-The [chat box](../web/site/chat/box.css) uses the same parts as the page. A
-question is a tab folded out of the sheet, an answer is text with its last
-bytes [woven under it](../web/site/chat/weaves.mjs), and the band of the field
-spells what is typed. Ask is an arch up and Stop the same arch down. Four
-arches show the weight of the models beside a native list. The keyboard goes
-from the field to Stop and back, and a screen reader gets the words only.
-Copy takes the words of the last answer. After a stop, Try again sends the same
+The [box](../web/site/chat/box.css) holds what a visitor sets before asking: the
+message, the model, the reasoning, then Ask. A question is an arch on the right
+and its answer the text of the sheet, with its last bytes
+[woven under it](../web/site/chat/weaves.mjs) and one line of figures. Lists and
+bold are [read from Markdown](../web/site/chat/markdown.mjs) into nodes. All the
+rest stays text. The question goes to the top and nothing scrolls by itself.
+
+Writing opens the chat [over the whole screen](../web/site/chat/full.mjs). Its
+button, Escape and the back button of a phone return to the site, where the last
+exchange stays. A download or an answer goes on across both views. The
+[two menus](../web/site/chat/menus.mjs) are native radio buttons. The model menu
+also picks the path, Auto, WebGPU or CPU, and holds the local file and the
+saved model.
+
+[Step by step and One sentence](../web/site/chat/reasoning.mjs) are system
+messages, sent with each question and kept out of the conversation. Think first
+is closed: the chat template shuts the thought before the answer. Copy takes the
+last answer as the model wrote it. After a stop, Try again sends the same
 question in a new exchange. A finished answer does not offer it: the sampler is
 greedy, and [gave the same words](../icm/runs/s4-home-page-acts/03-validation.md).
+
+### What an engine can announce
+
+The page takes today's limits when the loaded model says nothing. A model that
+does more carries `can`, and [engine.mjs](../web/site/chat/engine.mjs) reads it.
+None of it is in the public API yet.
+
+| Announced | The page then |
+| --- | --- |
+| `can.context`, `can.maxNewTokens` | Counts and asks up to these numbers |
+| `can.think: { budget: [least, most] }` | Opens Think first and passes `think: { budget }` to `generate` |
+| `onToken({ id, text, part: "thought" })` | Writes it apart, then folds it at the first token without this part |
+| Error code `Unsupported` | Gives the question back and keeps the worker open |
+
+Before a model is loaded, the menu goes by its row in
+[models.mjs](../web/site/models.mjs): `engine` opens it, `can` says the same as above.
+
 Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
 theme and layout, then components. A test refuses a value written elsewhere.
 The [Home page workflow](../.github/workflows/site.yml) uses the built page

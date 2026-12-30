@@ -8,6 +8,21 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-30 — TG-010 · Clear chat and its full screen
+
+- The owner asked for a chat that is understood at once, with round tops and the
+  whole screen while writing, then accepted the drawing. One
+  [box](web/site/chat/box.css) holds the message, the model, the reasoning and
+  Ask. [W35 to W38](features/site.feature) are new. W13, W21, W25 to W28 and W31
+  are rewritten. All came first.
+- Gone with the old box: signs over the field, folded questions, the four nested
+  arches, figures in the margin, and the page that followed the last line.
+- The owner does the engine himself. The page reads what it
+  [announces](docs/WEB.md#what-an-engine-can-announce) and changes nothing in it.
+- [Record](icm/runs/s4-home-page-chat/02-implementation.md). Under Node only:
+  the Chrome checks are written and have not run, because nothing is pushed
+  until the owner says so. Next: run them in the Home page workflow.
+
 ## 2026-12-30 — TG-010 · Three defects of the page online
 
 - The page is online since 2026-12-30, at `3cd56b0`. Seen there: Copy half
