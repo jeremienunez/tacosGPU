@@ -2,7 +2,8 @@
 //! - jobs exchanges model views and preallocated rows with each worker.
 //! - pinned verifies all score words from one recorded request.
 //! - ternary shares the tables of a hybrid model between the same helpers.
-//! - tests checks selection, row parity, startup fallback and teardown.
+//! - tests checks selection, row parity, startup fallback and teardown, and
+//!   the tables of a hybrid model when helpers do not all start.
 mod jobs;
 #[cfg(test)]
 mod pinned;

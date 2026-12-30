@@ -1,4 +1,4 @@
-//! Scenarios l07 to l14 of features/cli.feature: the command on a hybrid file.
+//! Scenarios l07 to l14, l16 and l17 of features/cli.feature: the command on a hybrid file.
 //!
 //! The command runs in the process, by the function that the program calls, on the small
 //! hybrid models of fixtures/hybrid: `support/small.rs` writes them and admits them. The
@@ -416,6 +416,66 @@ fn bdd_l14_chat_closed() {
     fs::remove_file(&path).unwrap();
     assert_eq!((found.code, found.reason()), (REFUSED, CLOSED));
     assert_eq!((plain.code, plain.reason()), (FAILED, NOT_SHA));
+}
+
+/// A text that lasts as long as the tests: an option written from a number.
+fn lasting(text: String) -> &'static str {
+    Box::leak(text.into_boxed_str())
+}
+
+#[test]
+fn bdd_l16_plan_reads_directory() {
+    // Étant donné un fichier hybride admis, dont la liste donne la longueur du répertoire
+    let model = small("a");
+    let size = fs::read(&model.path).unwrap().len();
+    let plan = ["--context", CONTEXT, "--memory-plan"];
+    // Quand je demande le plan mémoire
+    let counted = gave(&model.path, &model.list, &plan, "");
+    assert_eq!((counted.code, counted.log.as_str()), (DONE, ""));
+
+    // Et un budget plus petit que le fichier et sa sentinelle est refusé avant toute
+    // lecture du fichier, avec cette borne. Un fichier de la bonne longueur, sans
+    // répertoire, le montre : il n'est refusé pour ses octets que si le budget le tient.
+    let blank = kept("blank", &vec![0; size]);
+    let budget = |options: &[&'static str], bytes: usize, input: &str| {
+        let asked = with(options, &["--memory-budget-bytes", lasting(bytes.to_string())]);
+        gave(&blank, &model.list, &asked, input)
+    };
+    let bound =
+        format!("tacosgpu: InsufficientMemory {{ required: {}, budget: {size} }}\n", size + 1);
+    let refused = Gave { code: FAILED, out: String::new(), log: bound };
+    assert_eq!(budget(&plan, size, ""), refused);
+    assert_eq!(budget(&FEW, size, &prompt(A_FLOAT)), refused);
+    let read = budget(&plan, size + 1, "");
+    assert_eq!((read.code, read.reason(), read.out.as_str()), (FAILED, NOT_DIRECTORY, ""));
+    fs::remove_file(&blank).unwrap();
+}
+
+#[test]
+fn bdd_l17_activation_group_fits() {
+    // Étant donné un fichier hybride et un groupe de la règle int8 qui ne divise pas
+    // ses largeurs
+    let model = small("a");
+    let odd = ["--activation", "int8", "--activation-group", "3"];
+    let reason = "tacosgpu: the activation group does not divide the model\n";
+    let failed = Gave { code: FAILED, out: String::new(), log: reason.to_owned() };
+    let plan = ["--context", CONTEXT, "--memory-plan"];
+    // Quand je demande le plan mémoire, ou une génération
+    // Alors la demande échoue avec la raison, dès les réglages résolus
+    assert_eq!(gave(&model.path, &model.list, &with(&plan, &odd), ""), failed);
+    assert_eq!(gave(&model.path, &model.list, &with(&FEW, &odd), &prompt(A_FLOAT)), failed);
+    // Et ni les poids ni l'entrée standard ne sont lus : un poids qui n'est pas celui
+    // du fichier admis et une entrée vide ne changent pas la raison.
+    let mut bytes = fs::read(&model.path).unwrap();
+    *bytes.last_mut().unwrap() ^= 1;
+    let altered = kept("altered", &bytes);
+    assert_eq!(gave(&altered, &model.list, &with(&FEW, &odd), &prompt(A_FLOAT)), failed);
+    fs::remove_file(&altered).unwrap();
+    assert_eq!(gave(&model.path, &model.list, &with(&FEW, &odd), ""), failed);
+    // Et un groupe qui divise chaque largeur est pris par le plan comme par la génération
+    let (_, even) = rule(A_INT8);
+    assert_eq!(gave(&model.path, &model.list, &with(&plan, &even), "").code, DONE);
+    assert_eq!(gave(&model.path, &model.list, &with(&FEW, &even), &prompt(A_INT8)).code, DONE);
 }
 
 #[test]

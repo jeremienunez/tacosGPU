@@ -111,3 +111,21 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Quand je rejoue les mêmes commandes
     Alors la sortie standard, le diagnostic et le code de sortie sont identiques à l'octet
     Et chaque option d'avant existe encore sous le même nom
+
+  # Revue de la PR #68 : le plan lisait le début du fichier, des tenseurs compris, avant de regarder le budget.
+  @implemented @bdd_l16_plan_reads_directory
+  Scénario: Compter le plan d'un fichier hybride sans lire un tenseur
+    Étant donné un fichier hybride admis, dont la liste donne la longueur du répertoire
+    Quand je demande le plan mémoire
+    Alors le programme lit le répertoire jusqu'à son dernier octet, et aucun octet d'un tenseur
+    Et un budget plus petit que le fichier et sa sentinelle est refusé avant toute lecture du fichier, avec cette borne
+    Et un répertoire qui ne finit pas où la liste le dit est refusé, sans autre lecture
+
+  # Revue de la PR #68 : le plan acceptait un groupe que la génération refusait après avoir lu les poids et l'entrée.
+  @implemented @bdd_l17_activation_group_fits
+  Scénario: Refuser un groupe d'activation que le modèle ne prend pas
+    Étant donné un fichier hybride et un groupe de la règle int8 qui ne divise pas ses largeurs
+    Quand je demande le plan mémoire, ou une génération
+    Alors la demande échoue avec la raison, dès les réglages résolus
+    Et ni les poids ni l'entrée standard ne sont lus
+    Et un groupe qui divise chaque largeur est pris par le plan comme par la génération
