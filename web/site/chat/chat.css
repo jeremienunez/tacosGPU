@@ -1,9 +1,9 @@
 /* The front of the page. The console is an arch of paper in front of the wall,
-   its three rings are live gauges, and the page flows out of its foot. The
-   figures of an answer stand in the margin, on the line of that answer. */
+   its three rings are live gauges, and the page flows out of its foot. */
 .front { position: relative; --mark: var(--wall-quiet); --light: .6; }
 
 /* While there is no answer to read, the arch waits low and the mark shows. */
+body:not(.full) .front:has([data-talked=yes]) { --rise: var(--rise-talk); }
 .front:not(:has(#log:not([hidden]) .ans:not([hidden]), [data-state=busy])) { --drop: var(--rest); --mark: var(--wall-mark); --light: 1; }
 .behind { position: absolute; inset: var(--head) 0 0; overflow: clip; }
 .wall { position: sticky; top: 0; height: var(--ground); overflow: hidden; }
@@ -18,13 +18,13 @@
 .wall .trace { stroke: var(--wall-quiet); stroke-width: 5.8; transition: stroke var(--duration-4); }
 .wall .trace.on { stroke: var(--mark); }
 .halo {
-  position: absolute; left: calc(50% + var(--margin) / 2); top: var(--rest); width: var(--halo);
+  position: absolute; left: 50%; top: var(--rest); width: var(--halo);
   aspect-ratio: 267 / 196; transform: translate(-49.4%, -23%); visibility: hidden;
 }
 .top { position: relative; background: var(--surface); display: flex; align-items: center; gap: var(--space-6); height: var(--head); padding: 0 var(--edge); }
 .run { margin-left: auto; color: var(--text-soft); font: var(--type-code); }
 .arch {
-  position: relative; margin: var(--drop) var(--edge) 0 calc(var(--edge) + var(--margin)); padding: var(--rings) var(--rings) 0;
+  position: relative; margin: var(--drop) var(--front) 0; padding: var(--rings) var(--rings) 0;
   border-radius: calc(var(--rise) + var(--rings)) calc(var(--rise) + var(--rings)) 0 0;
   background: var(--surface); transition: margin-top var(--motion-rise);
 }
@@ -36,42 +36,42 @@
 .r2 { stroke: var(--data-context); }
 .r3 { stroke: var(--data-memory); }
 
-/* The last gap, painted over: a tab that comes out of the sheet passes under it. */
+/* The last gap, painted over: nothing of the sheet passes under the rings. */
 .rings .edge { stroke: var(--surface); }
 .talk {
   position: relative; display: flex; flex-direction: column; min-height: calc(var(--sheet-height) - var(--drop));
   transition: min-height var(--motion-rise);
-  padding: 0 var(--gutter) var(--space-8); border-radius: var(--rise) var(--rise) 0 0;
+  padding: 0 var(--gutter); border-radius: var(--rise) var(--rise) 0 0;
 }
-
-/* The dome holds one thing: the title, then the speed. */
-.dome {
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: var(--dome);
-  margin-bottom: var(--space-8); color: var(--meter-label); text-align: center;
-}
-.dome b { color: var(--meter-value); white-space: nowrap; font: var(--type-figure); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
-:is(.dome, .marg dt) i {
-  display: inline-block; width: var(--space-4); height: var(--space-2); margin-right: var(--space-2);
-  border-radius: var(--round) var(--round) 0 0;
-}
-.k1 { background: var(--data-speed); }
-.k2 { background: var(--data-context); }
-.k3 { background: var(--data-memory); }
-.dome .k1 { background: var(--sign-zero); }
+.arch:focus { outline: 0; }
 .hello { max-width: 9em; margin: 0 auto var(--space-block); text-align: center; }
 [data-talked=yes] .hello { display: none; }
-[data-talked=""] .dome { height: var(--space-24); margin: 0; }
-[data-talked=""]:not([data-load=load], [data-load=check]) .dome > * { display: none; }
+
+/* The dome is the room under the crown. It holds the model on its way, then the
+   way into the chat. */
+.dome {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--space-4);
+  min-height: var(--space-24); color: var(--dome-label); text-align: center;
+}
+[data-talked=yes] .dome { margin-bottom: var(--space-6); }
+[data-talked=""] .tab { display: none; }
+.got { display: none; }
+.got b {
+  display: block; color: var(--dome-value); white-space: nowrap; font: var(--type-figure);
+  letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums;
+}
 
 /* The loader takes the dome, on the centre of the arch: signs that light with the
    file, a wave while the engine reads it, the mark until the first token. */
-.loader { display: none; width: calc(var(--space-40) * 1.9); margin-bottom: var(--space-4); }
+.loader { display: none; width: calc(var(--space-40) * 1.9); }
 .loader svg { width: 100%; overflow: visible; }
-:is([data-load=load], [data-load=check]) .hello { display: none; }
-:is([data-load=load], [data-load=check]) .dome { height: auto; margin-bottom: var(--space-6); padding-top: var(--space-10); }
-:is([data-load=load], [data-load=check], [data-load=done][data-talked=yes]) > .dome > .loader { display: block; }
-[data-load=done] .dome > .loader { width: calc(var(--dome) * 1.8); margin: 0; }
-[data-load=done] .loader ~ * { display: none; }
+:is([data-load=load], [data-load=check]) .hello,
+body:not(.full) :is([data-load=load], [data-load=check]) > #log { display: none; }
+:is([data-load=load], [data-load=check]) .dome { margin-bottom: var(--space-6); padding-top: var(--space-10); }
+:is([data-load=load], [data-load=check]) :is(.loader, .got),
+[data-load=done][data-talked=yes] .loader { display: block; }
+[data-load=done] .dome { padding-top: var(--space-6); }
+[data-load=done] .loader { width: var(--space-40); }
 .sign, .band { fill: none; }
 .sign {
   stroke: var(--loader-idle); stroke-width: 1.4; transform: scale(.62);
@@ -86,21 +86,6 @@
 }
 [data-load=done] .sign { opacity: 0; }
 [data-load=done] .band { stroke-dasharray: 100 0; opacity: 1; }
-.turn { position: relative; padding-bottom: var(--space-turn); }
-.past { padding-bottom: var(--space-8); }
-.last .marg { min-height: var(--margin-height); }
-.note { margin-top: var(--space-2); }
-.marg {
-  position: absolute; top: 0; right: calc(100% + var(--gutter) + var(--rings)); width: var(--margin);
-  padding: var(--space-3) var(--space-8) var(--space-3) 0; background: var(--surface); text-align: right; font-variant-numeric: tabular-nums;
-}
-.rate { color: var(--text-soft); font: var(--type-label); }
-.marg dd { font: var(--type-number); }
-.marg dt { margin-bottom: var(--space-3); color: var(--meter-label); font: var(--type-label); }
-.tools { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); margin-top: var(--space-3); }
-.tool { min-height: var(--control); color: var(--text-soft); font: var(--type-label); text-decoration: underline; text-underline-offset: var(--space-1); }
-.tool:hover { color: var(--text); }
-.tool:disabled { display: none; }
 @keyframes wave {
   0%, 45%, 100% { transform: scale(1, var(--way)); }
   20% { transform: scale(1.12, calc(var(--way) * -1)); }
@@ -108,21 +93,9 @@
 @media (max-width: 1080px) {
   .run, .wide { display: none; }
   .top .action { margin-left: auto; }
-  .rate { display: none; }
-  .arch { margin-inline: 0; }
-  .halo { left: 50%; top: 0; transform: translateX(-49.4%); }
-  .talk { padding-bottom: var(--space-3); }
+  .halo { top: 0; transform: translateX(-49.4%); }
+  .dome { min-height: var(--space-20); }
   .loader { width: calc(var(--space-40) * 1.5); }
   :is([data-load=load], [data-load=check]) .dome { padding-top: var(--space-6); }
-  .dome { margin-bottom: var(--space-5); }
   .hello { margin-bottom: var(--space-6); }
-  .marg {
-    position: static; width: auto;
-    margin: var(--space-4) calc(-1 * var(--gutter)) 0; padding: var(--space-3) var(--gutter);
-    background: var(--surface); text-align: left;
-  }
-  .marg dl { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); }
-  .marg dl div { display: flex; flex-direction: column-reverse; }
-  .marg dt { margin: 0; }
-  .marg dd { font: var(--type-strong); }
 }

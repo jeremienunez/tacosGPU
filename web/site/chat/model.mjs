@@ -1,5 +1,7 @@
 // The model file: from the browser's own storage, from its publisher, or from
 // the disk. The worker checks its SHA-256 before use, whatever the source.
+import { MIB } from "../machine.mjs";
+
 export const SIZE = 248302272;
 export const ADDRESS =
   "https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/resolve/210a9e99f79cb184909d49595906526eb2b3dd9a/Bonsai-1.7B-Q1_0.gguf";
@@ -54,4 +56,17 @@ export async function download(onProgress, signal) {
     // Not enough room to keep it: this visit still has the file.
   }
   return file;
+}
+
+// The kept file, or a download that tells each new MiB of it.
+export async function obtain(onStep, signal) {
+  const file = await saved();
+  if (file) return file;
+  let shown = 0;
+  return download((size, piece) => {
+    const mib = Math.floor(size / MIB);
+    if (mib === shown) return;
+    shown = mib;
+    onStep(mib, size / SIZE, piece);
+  }, signal);
 }

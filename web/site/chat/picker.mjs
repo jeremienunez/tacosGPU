@@ -1,7 +1,9 @@
-// The model menu: Auto, or a model that the visitor names, and one arch for the
-// weight of each. It keeps the choice for the next visit when the browser lets it.
-import { weights } from "./weaves.mjs";
+// The model menu: Auto or a model by name, then where it runs. The menu keeps the
+// model for the next visit when the browser lets it.
+import { menu, row } from "./menus.mjs";
+import { ways } from "../machine.mjs";
 import { AUTO, fit, models, pick, size } from "../models.mjs";
+import { item } from "../nodes.mjs";
 
 const KEY = "tacosgpu-choice";
 const get = (id) => document.getElementById(id);
@@ -23,37 +25,49 @@ function keep(id) {
 }
 
 export class Picker {
-  constructor(onPick, list = models) {
-    Object.assign(this, { list, onPick, device: null });
-    get("model").onchange = () => {
-      keep(get("model").value);
-      this.apply();
+  // `onModel` gets a model, `onPath` the path to ask the engine for.
+  constructor({ onModel, onPath }, list = models) {
+    Object.assign(this, { list, onModel, onPath, found: null, way: AUTO });
+    menu(get("model"), get("model-menu"));
+    get("model-list").onchange = ({ target }) => {
+      keep(target.value);
+      this.apply(target.value);
+    };
+    get("paths").onchange = ({ target }) => {
+      this.way = target.value;
+      this.look(this.found);
     };
   }
 
   // The device is known: name the pick, close what it cannot open.
-  look(device) {
-    this.device = device;
-    const auto = pick(device, this.list);
+  look(found) {
+    this.found = found;
+    const paths = ways(found);
+    const way = paths.find(({ id }) => id === this.way);
+    if (!get("paths").querySelector("label"))
+      get("paths").append(...paths.map((one) => row("path", { ...one, why: "", on: one === way }, "cut")));
+    get("path-why").textContent = way.why;
+    // On the processor by choice, the card is out of reach for every model.
+    this.device = way.id === "cpu" ? { ...found, gpu: null } : found;
+    const auto = pick(this.device, this.list);
     const rows = this.list.map((model) => {
-      const { fits, why } = fit(model, device);
-      const row = new Option(`${model.name}, ${size(model.bytes)}${fits === "yes" ? "" : `, ${why}`}`, model.id);
-      row.disabled = fits === "no";
-      return row;
+      const { fits, why } = fit(model, this.device);
+      return { id: model.id, name: model.name, why: why[0].toUpperCase() + why.slice(1), size: size(model.bytes), closed: fits === "no" };
     });
-    get("model").replaceChildren(new Option(`Auto: ${auto.model.name}`, AUTO), ...rows);
     const before = recall();
-    const known = rows.find((row) => row.value === before && !row.disabled);
-    get("model").value = known ? before : AUTO;
-    this.apply();
+    const id = rows.some((one) => one.id === before && !one.closed) ? before : AUTO;
+    const first = { id: AUTO, name: "Auto", why: `Takes ${auto.model.name}: ${auto.why}` };
+    get("model-list").replaceChildren(...[first, ...rows].map((one) => row("model", { ...one, on: one.id === id })));
+    this.onPath(way.path);
+    this.apply(id);
   }
 
-  apply() {
-    const id = get("model").value;
-    const chosen = this.list.find((model) => model.id === id);
-    const { model, why } = chosen ? { model: chosen, why: fit(chosen, this.device).why } : pick(this.device, this.list);
-    get("model-why").textContent = why;
-    get("sizes").innerHTML = weights(this.list, model);
-    this.onPick(model);
+  apply(id) {
+    const model = this.list.find((one) => one.id === id) ?? pick(this.device, this.list).model;
+    const cut = model.name.lastIndexOf(" ") + 1;
+    const family = `${id === AUTO ? "Auto: " : ""}${model.name.slice(0, cut)}`;
+    // A phone has room for the last word of the name.
+    get("model-name").replaceChildren(item("span", "wide", family), model.name.slice(cut));
+    this.onModel(model);
   }
 }

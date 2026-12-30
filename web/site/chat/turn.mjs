@@ -1,22 +1,29 @@
-// One exchange on screen: the question, the answer, the same answer in signs,
-// a line when something kept it out of the conversation, and what can be done
-// with it.
-import { columns, frieze, hem, reading } from "./weaves.mjs";
+// One exchange on screen: the question, what the engine thinks apart, the
+// answer with its last bytes in signs, a line when something kept it out of the
+// conversation, and what can be done with it.
+import { item } from "../nodes.mjs";
+import { ARCHES } from "./loader.mjs";
+import { form } from "./markdown.mjs";
+import { columns, hem } from "./weaves.mjs";
 
-function item(name, className, text = "") {
-  const node = document.createElement(name);
-  node.className = className;
-  node.textContent = text;
-  return node;
+const SECOND = 1000;
+// Half the width of the three arches that wait for the first word.
+const REACH = 160;
+const arches = ARCHES.map((share) => {
+  const r = REACH * share;
+  return `<path d="M${REACH - r} ${REACH}a${r} ${r} 0 0 1 ${2 * r} 0"/>`;
+}).join("");
+
+function lead(turn, leads) {
+  turn?.classList.toggle("last", leads);
+  turn?.classList.toggle("past", !leads);
 }
 
-// The exchange that leads shows its last bytes. One that is over keeps a row.
-function lead(turn, leads) {
-  if (!turn) return;
-  turn.classList.toggle("last", leads);
-  turn.classList.toggle("past", !leads);
-  const [signs, text] = [turn.querySelector(".frieze"), turn.querySelector(".ans").textContent];
-  signs.innerHTML = text ? (leads ? frieze : hem)(text, columns(signs)) : "";
+// The last question goes to the top of the log and stays there: its answer grows
+// under it, and nothing scrolls by itself.
+export function lift(log) {
+  const [first, last] = [log.firstElementChild, log.lastElementChild];
+  if (last) log.scrollTo({ top: last.offsetTop - first.offsetTop });
 }
 
 function button(act, name) {
@@ -26,49 +33,73 @@ function button(act, name) {
   return node;
 }
 
+// A picture: a screen reader skips it.
+function picture(name, className) {
+  const node = item(name, className);
+  node.setAttribute("aria-hidden", "true");
+  return node;
+}
+
 export class Turn {
   constructor(question) {
     const log = document.getElementById("log");
     lead(log.lastElementChild, false);
-    this.question = question;
     this.item = item("li", "turn last");
-    this.words = item("p", "ans");
-    this.note = item("p", "note");
+    this.thought = item("details", "thought");
+    this.summary = item("summary");
+    this.thinking = item("p");
+    this.thought.append(this.summary, this.thinking);
+    this.wait = item("p", "wait");
+    const mini = picture("span", "mini");
+    mini.innerHTML = `<svg viewBox="0 0 ${2 * REACH} ${REACH}">${arches}</svg>`;
+    this.wait.append(mini, "Reading your question");
+    this.words = item("div", "ans");
     // An arch at the end of the line that is being written.
     this.pen = item("i", "pen");
-    // Pictures of the words above them: a screen reader skips them.
-    this.signs = item("div", "frieze");
-    this.signs.setAttribute("aria-hidden", "true");
-    // For the last answer alone: box.css hides them once an exchange is over.
+    this.signs = picture("div", "hem");
+    this.after = item("div", "after");
+    this.after.setAttribute("aria-live", "off");
     this.acts = item("p", "acts");
-    this.acts.setAttribute("aria-live", "off");
     this.copy = button("copy", "Copy");
     this.again = button("again", "Try again");
     this.acts.append(this.copy, this.again);
-    this.words.hidden = this.note.hidden = this.acts.hidden = true;
-    this.item.append(item("p", "ask", question), this.words, this.signs, this.note, this.acts);
+    this.note = item("p", "note");
+    this.after.append(this.acts, this.note);
+    for (const node of [this.thought, this.wait, this.words, this.signs, this.note, this.acts]) node.hidden = true;
+    this.item.append(item("p", "ask", question), this.thought, this.wait, this.words, this.signs, this.after);
     log.append(this.item);
     this.across = columns(this.signs);
   }
 
-  // The engine reads: light passes over the signs of the question.
+  // The engine reads the question: nothing of the answer yet.
   read() {
-    this.signs.innerHTML = reading(this.question, this.across);
-    // The content policy refuses style attributes in markup: delays are set here.
-    this.signs.querySelectorAll(".read").forEach((column, i) => column.style.setProperty("--i", i));
+    this.wait.hidden = false;
   }
 
-  write(text) {
-    this.words.hidden = false;
-    this.words.textContent = text;
-    this.words.append(this.pen);
-    this.signs.innerHTML = frieze(text, this.across);
+  think(text, count, budget) {
+    this.wait.hidden = true;
+    this.thought.hidden = false;
+    this.thought.open = true;
+    this.summary.textContent = `Thinking, ${count} of ${budget} tokens`;
+    this.thinking.textContent = text;
+  }
+
+  // The answer begins: the thought folds, one press away.
+  fold(ms) {
+    this.thought.open = false;
+    this.summary.textContent = `Thought for ${(ms / SECOND).toFixed(1)} s`;
+  }
+
+  write(text, pen = this.pen) {
+    this.wait.hidden = true;
+    this.words.hidden = this.signs.hidden = !text;
+    this.words.dataset.said = text;
+    form(this.words, text, pen);
+    this.signs.innerHTML = hem(text, this.across);
   }
 
   end(text, notes = []) {
-    this.words.hidden = !text;
-    this.words.textContent = text;
-    this.signs.innerHTML = text ? frieze(text, this.across) : "";
+    this.write(text, null);
     this.note.textContent = notes.filter(Boolean).join(", ");
     this.note.hidden = !this.note.textContent;
     this.acts.hidden = false;

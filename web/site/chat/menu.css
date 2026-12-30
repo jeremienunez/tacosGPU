@@ -1,0 +1,44 @@
+/* A menu says what each choice costs, and why one is closed. It stands on the
+   box, with the bend of the box. */
+.menu {
+  position: absolute; z-index: 3; left: var(--inset); right: var(--inset); bottom: calc(100% - var(--inset));
+  max-height: var(--menu-height); padding: var(--space-4) var(--space-3) var(--space-2); overflow-y: auto;
+  border-radius: var(--bend); border-bottom: var(--line) solid var(--menu-rest); background: var(--menu-surface);
+}
+:is(.opt, .cut) { position: relative; cursor: pointer; }
+:is(.opt, .cut):has(:focus-visible) { outline: var(--line) solid var(--focus); outline-offset: calc(-1 * var(--line)); }
+:is(.opt, .cut):has(:disabled) { color: var(--text-soft); cursor: default; }
+.opt {
+  display: grid; grid-template-columns: var(--space-8) minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-2);
+  min-height: var(--space-14); padding: var(--space-2) var(--space-3);
+}
+
+/* A full arch is the choice. */
+.opt::before {
+  content: ""; grid-area: 1 / 1 / span 2; width: var(--space-5); height: calc(var(--space-5) / 2);
+  border: var(--stroke-3) solid var(--menu-rest); border-bottom: 0; border-radius: var(--round) var(--round) 0 0;
+}
+.opt b { grid-area: 1 / 2; font: var(--type-tab); }
+.opt span { grid-area: 2 / 2; color: var(--text-soft); font: var(--type-label); }
+.opt em { grid-area: 1 / 3 / span 2; font: var(--type-label); }
+.opt:has(:disabled) b { font-weight: 400; }
+.opt:is(:has(:checked), :hover:not(:has(:disabled))) { background: var(--menu-hover); }
+.opt:has(:checked)::before { border-color: var(--menu-mark); background: var(--menu-mark); }
+.cuts {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); padding: var(--space-3) var(--space-3) 0;
+  border-top: var(--line) solid var(--menu-rest); font: var(--type-label);
+}
+.cuts p { margin-right: auto; }
+.cut { display: flex; align-items: center; min-height: var(--control); padding: 0 var(--space-4); }
+.cut b { font: var(--type-strong); }
+.cut:has(:checked) { background: var(--cut-surface); color: var(--cut-text); }
+.cut:hover:not(:has(:disabled), :has(:checked)) { background: var(--menu-hover); }
+.cut:has(:disabled) { text-decoration: line-through; }
+.why { padding: var(--space-1) var(--space-3) 0; color: var(--text-soft); font: var(--type-label); }
+.tools { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); padding: 0 var(--space-3); }
+@media (max-width: 1080px) {
+  .menu { padding: var(--space-3) var(--space-2) var(--space-1); }
+  .opt { padding-inline: var(--space-1); }
+  .cuts, .why, .tools { padding-inline: var(--space-1); }
+  .cuts p { width: 100%; }
+}

@@ -80,11 +80,10 @@
 :root {
   --type-title: 700 var(--step-9)/var(--leading-tight) var(--geometric);
   --type-subtitle: 700 var(--step-5)/var(--leading-snug) var(--geometric);
-  --type-answer: 400 var(--step-5)/var(--leading-read) var(--sans);
-  --type-past: 400 var(--step-4)/var(--leading-read) var(--sans);
-  --type-question: 700 var(--step-5)/var(--leading-snug) var(--geometric);
+  --type-answer: 400 var(--step-4)/var(--leading-ui) var(--sans);
+  --type-question: 700 var(--step-4)/var(--leading-snug) var(--geometric);
   --type-tab: 700 var(--step-3)/var(--leading-snug) var(--geometric);
-  --type-input: 400 var(--step-5)/var(--leading-snug) var(--sans);
+  --type-input: 400 var(--step-4)/var(--leading-read) var(--sans);
   --type-figure: 700 var(--step-10)/var(--leading-flat) var(--geometric);
   --type-number: 700 var(--step-6)/var(--leading-tight) var(--geometric);
   --type-lead: 400 var(--step-4)/var(--leading-read) var(--sans);
@@ -96,6 +95,10 @@
   --type-code: 400 var(--step-1)/var(--leading-code) var(--mono);
   --tracking-display: var(--tracking-tight);
   --tracking-text: var(--tracking-snug);
+  /* The rings are read in the figures of an answer by these, on any tone. */
+  --key-speed: var(--ember-500);
+  --key-context: var(--ivory-50);
+  --key-memory: var(--sapin-400);
   --control: var(--space-12);
   --line: var(--stroke-2);
   --line-hair: var(--stroke-1);
@@ -105,10 +108,12 @@
   --space-turn: var(--space-10);
   --space-section: var(--space-24);
   --measure-read: 27em;
+  --measure-answer: 33em;
   --motion-hover: var(--duration-2) var(--ease-out);
   --motion-sign: var(--duration-3) var(--ease-spring);
   --motion-rise: calc(var(--duration-3) * 2) var(--ease-out);
-  --motion-read: calc(var(--duration-4) * 1.8);
+  --motion-grow: var(--duration-3) var(--ease-out);
+  --motion-wait: calc(var(--duration-4) * 1.6);
   --motion-pulse: var(--duration-4);
 }
 @media (max-width: 1080px) {
@@ -116,11 +121,10 @@
     --type-title: 700 var(--step-7)/var(--leading-tight) var(--geometric);
     --type-figure: 700 var(--step-8)/var(--leading-flat) var(--geometric);
     --type-number: 700 var(--step-5)/var(--leading-tight) var(--geometric);
-    --type-answer: 400 var(--step-4)/var(--leading-read) var(--sans);
-    --type-past: 400 var(--step-3)/var(--leading-read) var(--sans);
+    --type-answer: 400 var(--step-3)/var(--leading-ui) var(--sans);
     --type-lead: 400 var(--step-3)/var(--leading-read) var(--sans);
-    --type-input: 400 var(--step-3)/var(--leading-snug) var(--sans);
-    --type-question: 700 var(--step-4)/var(--leading-snug) var(--geometric);
+    --type-input: 400 var(--step-3)/var(--leading-read) var(--sans);
+    --type-question: 700 var(--step-3)/var(--leading-snug) var(--geometric);
     --type-tab: 700 var(--step-2)/var(--leading-snug) var(--geometric);
     --space-page: var(--space-5);
     --space-turn: var(--space-6);

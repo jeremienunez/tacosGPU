@@ -47,6 +47,18 @@ export async function inspect(browser = navigator, wasm = WebAssembly, module = 
   };
 }
 
+// The choices of the visitor: Auto, or a path by name. `closed` is what the
+// browser refuses for sure.
+export function ways(found) {
+  const auto = choose(found);
+  const cpu = found.simd ? "simd" : "scalar";
+  return [
+    { id: "auto", name: "Auto", path: auto.path, why: `${names[auto.path]}. ${auto.why}` },
+    { id: "webgpu", name: "WebGPU", path: "webgpu", closed: !(found.gpu && found.suspends), why: "The graphics card, or the processor if it refuses." },
+    { id: "cpu", name: "CPU", path: cpu, why: `${names[cpu]}, on one thread.` },
+  ];
+}
+
 export function choose({ gpu, suspends, simd }) {
   const cpu = simd ? "simd" : "scalar";
   if (!gpu) return { path: cpu, why: "This browser gives no access to a graphics card." };
