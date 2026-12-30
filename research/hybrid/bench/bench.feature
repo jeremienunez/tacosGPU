@@ -258,3 +258,20 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Alors le fichier est contrôlé
     Et une exemption n'est acceptée que si elle nomme le fichier et sa raison
     Et une exemption qui ne vise plus aucun fichier fait échouer le contrôle
+
+  # Panne : un binaire remplacé, une conversion d'un tiers présentée comme officielle. Sert D12, D6, OP-9. Preuve : banc.
+  @planned @bdd_e29_provenance
+  Scénario: Refuser un fichier qui n'est pas celui de la fiche
+    Étant donné la fiche de provenance d'un moteur et de son modèle
+    Quand l'empreinte, la version ou la source manque ou ne correspond pas
+    Alors le moteur est refusé avant tout lancement, avec le fichier en cause
+    Et une conversion faite par un tiers porte cette mention jusque dans le tableau
+
+  # Panne : un moteur qui annonce le GPU et calcule sur le CPU. Sert D12, OP-9. Preuve : banc.
+  @planned @bdd_e30_real_backend
+  Scénario: Confirmer le backend réellement utilisé
+    Étant donné un moteur lancé sur un backend demandé
+    Quand l'essai court se termine
+    Alors le moteur n'est « préparé » que s'il a produit le nombre demandé de tokens
+    Et le backend écrit est celui que sa sortie prouve
+    Et un repli sur un autre backend est refusé, un backend sans preuve est marqué « non confirmé »
