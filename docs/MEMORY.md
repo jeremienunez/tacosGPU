@@ -128,6 +128,7 @@ A model that the crate cannot count gives a typed reason and no figure.
 | `MissingKey(key)` | a needed key is absent |
 | `InvalidKey(key)` | its value has another type than expected, is zero, or is an empty list |
 | `TensorMismatch { block, tensor }` | a required tensor is absent, its dimensions contradict the keys, or a K/V projection is outside the declared blocks, even after a gap |
+| `VocabularyMismatch { tokens, rows }` | a hybrid file only: a table of tokens as wide as the model whose rows are not as many as the tokens of the vocabulary; see [HYBRID.md](HYBRID.md) |
 | `ContextOutOfRange { requested, trained }` | the context is zero or longer than the trained context |
 | `SizeOverflow` | a byte count or block index exceeds `usize` |
 

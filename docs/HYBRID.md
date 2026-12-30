@@ -338,7 +338,7 @@ The refusals come in this order, and the first one is given:
 | 3 | `MissingKey(key)`, `InvalidKey(key)`, `KeysDisagree(version, tied_output)`, `KeysDisagree(sign_mode, key)` | the keys of the rotation but its two lists of names, in the order of the table: one is absent or not what the table allows; the two keys of the output disagree; a file without signs holds some |
 | 4 | `UnknownKey { pair }` | a key of the two families that is not read, by its place among the pairs |
 | 5 | `KeysDisagree(a, b)`, `InvalidKey(dimension_count)`, `InvalidKey(freq_base)`, `SizeOverflow` | two keys of the model disagree; the turned values are an odd number; the base is not over 1; the machine cannot count a row of heads |
-| 6 | `TensorMismatch { block, tensor }`, `TensorStorage { block, tensor }` | a tensor is absent or of other sizes; it is stored otherwise |
+| 6 | `VocabularyMismatch { tokens, rows }`, `TensorMismatch { block, tensor }`, `TensorStorage { block, tensor }` | the table of tokens, or the output table of a model that has one, is as wide as the model and has another number of rows than the vocabulary has tokens: both counts are given (scenario d15); a tensor is absent or of other sizes; it is stored otherwise |
 | 7 | `UnknownTensor { tensor }` | a tensor that the engine does not read, by its place among the tensors |
 | 8 | `MissingKey(key)`, `InvalidKey(key)` | `inverse_weight_names`, then `weight_names`: absent, not a list of texts, not the table of tokens alone, or empty |
 | 9 | `RotatedName { name }` | a rotated name that no tensor has, that is not a ternary table, that is the table of tokens, or that is listed twice, by its place in the list |

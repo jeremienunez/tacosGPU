@@ -22,6 +22,10 @@ pub enum ModelRefusal {
     /// the keys. `block` is `None` for a tensor outside the blocks. A block
     /// found after the last declared one is reported under its own number.
     TensorMismatch { block: Option<usize>, tensor: &'static str },
+    /// A table of tokens of a hybrid file, or its output table, has the width
+    /// of the model and another number of rows than the vocabulary has
+    /// tokens: both counts are given.
+    VocabularyMismatch { tokens: usize, rows: usize },
     /// The requested context is zero, or longer than the trained context.
     ContextOutOfRange { requested: usize, trained: usize },
     /// A byte count or a block index cannot be represented by `usize`, or

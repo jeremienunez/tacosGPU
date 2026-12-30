@@ -149,7 +149,7 @@ Fonctionnalité: Tokenizer, d'un texte aux tokens du modèle et d'un token à se
     Alors chaque suite d'identifiants est celle de llama-tokenize
     Et la suite redonne les octets du texte
 
-  @planned @bdd_d15_vocabulary_and_head
+  @implemented @bdd_d15_vocabulary_and_head
   Scénario: Accorder le vocabulaire et la table de sortie
     Étant donné un fichier dont le vocabulaire compte un token de plus ou de moins que la table de sortie
     Quand je l'ouvre

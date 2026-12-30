@@ -20,6 +20,7 @@ impl HybridConfiguration<'_> {
             }
         };
         for sort in outside {
+            agreed(gguf, sort)?;
             expect(gguf, sort.name, None, sort)?;
         }
         // An absent tensor ends the walk, so it takes at most one step per
@@ -45,5 +46,21 @@ impl HybridConfiguration<'_> {
             }
         }
         Ok(())
+    }
+}
+
+/// A table as wide as the model whose rows are not the tokens of the
+/// vocabulary is refused with both counts (`VocabularyMismatch`): the table
+/// of tokens, and the output table of a model that has one of its own. Any
+/// other fault of a tensor is left to the census.
+fn agreed(gguf: &Gguf<'_, '_>, sort: &Sort) -> Result<(), ModelRefusal> {
+    let (Some(found), &[wide, tokens]) = (gguf.tensor(sort.name), sort.dims()) else {
+        return Ok(());
+    };
+    match *found.dims() {
+        [row, rows] if row == wide && rows != tokens => {
+            Err(ModelRefusal::VocabularyMismatch { tokens, rows })
+        }
+        _ => Ok(()),
     }
 }
