@@ -152,7 +152,8 @@
       ],
       "best": "gpu",
       "models": [
-        "qwen3_5-4b-litert-int4-gpu"
+        "qwen3_5-4b-litert-int4-gpu",
+        "bonsai-2-9b-litert-int2-gpu"
       ],
       "options": {
         "passes": 2,
@@ -328,6 +329,47 @@
         },
         "fixed_context": 2048,
         "provenance": "executorch-android"
+      }
+    },
+    "llama-cpp-android-vulkan": {
+      "module": "llama_cpp",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "vulkan"
+      ],
+      "best": "vulkan",
+      "models": [
+        "bonsai-1_7b-q1",
+        "bonsai-2-4b-ptq1",
+        "bonsai-2-9b-ptq1"
+      ],
+      "options": {
+        "threads": 4,
+        "port": 8317,
+        "ready_seconds": 180,
+        "poll_seconds": 0.5,
+        "request_seconds": 900,
+        "arguments": [
+          "-np",
+          1,
+          "--no-webui",
+          "--no-cache-prompt",
+          "-cram",
+          0,
+          "--no-warmup",
+          "-lv",
+          4
+        ],
+        "layers": {
+          "vulkan": 99
+        },
+        "proofs": {
+          "vulkan": "(?s)(?=.*using device Vulkan\\d)(?=.*load_tensors: offloaded (\\d+)/\\1 layers to GPU)",
+          "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
+        },
+        "provenance": "llama-cpp-android-vulkan"
       }
     }
   }
