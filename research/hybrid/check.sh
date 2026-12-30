@@ -13,3 +13,6 @@ for script in ./*.mjs; do node --check "$script"; done
 PTQ_WASM="$tmp/ptq.wasm" node --test tests.mjs
 node --check bench/page.mjs
 python3 bench/tests.py
+for script in engine/*.mjs engine/pc.cjs; do node --check "$script"; done
+(cd engine && sha256sum --check --quiet origin.sha256)
+python3 engine/tests.py
