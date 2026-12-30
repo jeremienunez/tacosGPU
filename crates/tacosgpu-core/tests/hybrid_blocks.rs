@@ -1,5 +1,5 @@
-//! The two kinds of block of a hybrid model, stage by stage: scenarios h07, h21, h23
-//! and h25 of features/hybrid.feature.
+//! The two kinds of block of a hybrid model, stage by stage: scenarios h07, h21, h23,
+//! h32 and h33 of features/hybrid.feature.
 //!
 //! A block is computed in stages, and the record of parts of the small model `a` holds
 //! what each stage starts from and what it must give, one record per activation rule.
@@ -117,7 +117,7 @@ fn rule(label: &str) -> (Activation, usize) {
 }
 
 #[test]
-fn bdd_h25_recurrent_block() {
+fn bdd_h32_recurrent_block() {
     let limit = bound("states", "scaled");
     let file = Stored::of(0, &RECURRENT);
     let mut listed = 0;
@@ -449,7 +449,7 @@ fn untouched(values: &[f32], filled: f32) -> bool {
 }
 
 #[test]
-fn bdd_h26_block_refusals() {
+fn bdd_h33_block_refusals() {
     use Error::{InvalidLength, RowOutOfRange};
     let (first, last) = (Stored::of(0, &RECURRENT), Stored::of(3, &ATTENTIVE));
     record::read(&record::directory(record::A), |configuration| {

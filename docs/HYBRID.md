@@ -491,7 +491,7 @@ at or past it (`RowOutOfRange`).
 
 **What does not fit a block is refused first.** Working rows, a memory, a cache, a key,
 a value or an update of another length are refused (`InvalidLength`) before the stage
-writes anything, and so are rows that were cut for another model. Scenario h26 holds
+writes anything, and so are rows that were cut for another model. Scenario h33 holds
 each of these refusals, and that what the block keeps of a text is then as it was.
 
 **The order of the heads.** Value head `v` reads the query and the key of head

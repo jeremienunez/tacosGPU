@@ -118,7 +118,7 @@ was not kept at the time; it was shown afterwards on the commit that precedes th
 
 ## Third part: what the core computes for a block
 
-Scenarios h05 to h07 and h18 to h26 of [hybrid.feature](../../../features/hybrid.feature):
+Scenarios h05 to h07, h18 to h24, h32 and h33 of [hybrid.feature](../../../features/hybrid.feature):
 the convolution, the memory of a recurrent block and the attention with its gate, each
 held alone to the Python reference, then the two kinds of block stage by stage under
 both activation rules, and what a block refuses. The tests of the computations were
@@ -148,9 +148,10 @@ written first and seen failing; the test of the refusals came with the deliberat
   memory of a head: both compute every result before they keep the first.
 - **Sums in 64 bits, one rounding**, for the convolution, the rates and the memory. The
   memory itself and its inputs are 32-bit floats.
-- **Two scenarios were added.** h25, for the recurrent block as a whole and for the rule
+- **Two scenarios were added.** h32, for the recurrent block as a whole and for the rule
   on roundings: the catalogue held the block of attention (h07) but no scenario for the
-  recurrent block from its input to its output. h26, for what a block refuses.
+  recurrent block from its input to its output. h33, for what a block refuses. Their
+  numbers come after h25 to h31, which the catalogue keeps for the session.
 - **Deliberate faults.** One hundred faults were planted one at a time in the new code,
   and seventy in the records: a value moved by a hundredth of the largest of its row.
   Every fault in a record failed a test. Twenty-three faults in the code failed none

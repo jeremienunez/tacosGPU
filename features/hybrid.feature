@@ -184,7 +184,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Alors une porte fermée rend zéro et une porte ouverte rend son entrée, à la tolérance nommée
     Et un résultat non fini est signalé, jamais rendu
 
-  @implemented @bdd_h25_recurrent_block
+  @implemented @bdd_h32_recurrent_block
   Scénario: Le bloc récurrent entier, étape par étape, sous chaque règle d'activation
     Étant donné l'état d'entrée du premier bloc récurrent du petit modèle et le relevé de ses étapes, un par règle d'activation
     Quand chaque token traverse le bloc, chaque étape partant des valeurs relevées de la précédente
@@ -192,7 +192,7 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Et un arrondi ne s'écarte du relevé que d'un pas, et seulement aux endroits que le relevé liste comme proches d'une égalité
     Et sans arrondi, le bloc donne le même résultat d'une seule traite
 
-  @implemented @bdd_h26_block_refusals
+  @implemented @bdd_h33_block_refusals
   Scénario: Un bloc refuse ce qui n'est pas à sa mesure, sans rien garder
     Étant donné un bloc de chaque sorte du petit modèle, ses lignes de travail et ce qu'il garde d'un texte
     Quand je lui donne une ligne de travail, une mémoire, une clé ou une mise à jour d'une autre longueur que celle du modèle, des lignes coupées pour un autre modèle, ou une place hors du contexte
