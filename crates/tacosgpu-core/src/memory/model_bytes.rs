@@ -4,7 +4,7 @@ use super::ledger::MemoryPlan;
 use super::model_shape::ModelShape;
 use super::refusal::ModelRefusal;
 use super::tokenizer_bytes::tokenizer_bytes;
-use crate::{Gguf, GgufTensorType, Q1_BYTES, Q1_WEIGHTS};
+use crate::{Gguf, GgufTensorType, PTQ1_BYTES, Q1_BYTES, Q1_WEIGHTS};
 
 /// Of the bytes of one Q1_0 block, those that hold one sign per weight.
 const Q1_SIGN_BYTES: usize = Q1_WEIGHTS / 8;
@@ -57,6 +57,8 @@ impl ModelBytes {
             // The reader accepted a Q1_0 payload only as whole blocks.
             let own_scales = match tensor.kind() {
                 GgufTensorType::Q1 => tensor.byte_len() / Q1_BYTES * Q1_SCALE_BYTES,
+                // A PTQ1_0 block ends with a scale of the same size.
+                GgufTensorType::Ptq1 => tensor.byte_len() / PTQ1_BYTES * Q1_SCALE_BYTES,
                 GgufTensorType::F32 | GgufTensorType::F16 => 0,
             };
             let own_weights = tensor.byte_len().saturating_sub(own_scales);

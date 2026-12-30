@@ -1,6 +1,7 @@
 //! TacosGPU experimental dependency-free kernel core.
 //! The internal `PackedMatrix` formats are NOT GGUF quantization identifiers.
-//! `Gguf` reads the directory of a GGUF v3 file; `Q1Matrix` views a Q1_0 payload.
+//! `Gguf` reads the directory of a GGUF v3 file; `Q1Matrix` views a Q1_0 payload and
+//! `Ptq1Matrix` a PTQ1_0 payload, the ternary format of the hybrid models.
 //! `ModelBytes` counts, from that directory, the bytes that a model file fixes.
 //! `rms_norm_f32`, `swiglu_f32`, `softmax_f32` and `add_f32` are the operators of the
 //! reference path on one row of values; `sqrt_f32` and `exp_f32` serve them.
@@ -33,6 +34,7 @@ mod memory;
 mod model;
 mod operators;
 mod positions;
+mod ptq1;
 mod q1;
 mod session;
 mod text;
@@ -52,8 +54,11 @@ pub use memory::{
     WorkingBytes,
 };
 pub use model::{BlockWeights, Gains, ModelConfiguration, ModelWeights};
-pub use operators::{add_f32, embedding_f32, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32};
+pub use operators::{
+    add_f32, embedding_f32, int8_groups, rms_norm_f32, rope_f32, softmax_f32, swiglu_f32,
+};
 pub use positions::{RotaryPositions, RotaryScaling};
+pub use ptq1::{Ptq1Matrix, PTQ1_BYTES, PTQ1_SUMS, PTQ1_WEIGHTS};
 pub use q1::{Q1Matrix, Q1_BYTES, Q1_WEIGHTS};
 pub use session::{greedy_token, GenerationStep, Greedy, KvCache};
 pub use text::{JoinedText, TextOut, TextRefusal};

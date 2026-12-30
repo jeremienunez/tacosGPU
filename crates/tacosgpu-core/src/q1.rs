@@ -11,7 +11,7 @@ pub const Q1_BYTES: usize = 18;
 
 /// Convert a finite little-endian IEEE binary16 value into an exact f32.
 /// Subnormals are multiples of 2^-24 and fit exactly in f32.
-fn scale(bytes: &[u8]) -> Result<f32, Error> {
+pub(crate) fn scale(bytes: &[u8]) -> Result<f32, Error> {
     let h = u16::from_le_bytes([bytes[0], bytes[1]]);
     let sign = u32::from(h & 0x8000) << 16;
     let exponent = u32::from((h >> 10) & 31);

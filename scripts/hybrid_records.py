@@ -20,6 +20,7 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
+import hybrid_cases
 import hybrid_small
 from hybrid_compare import OBSERVED, Refused, compare, over
 from hybrid_model import Model
@@ -34,7 +35,9 @@ NOTE = ("# What the script says of each bound of tolerances.tsv: a measure and w
         "# Written by scripts/hybrid_records.py: do not edit by hand.",
         # The second writing uses the sums and the exponential of the machine on purpose.
         "two_writings\theld at each run\tthe gap depends on the machine and is printed",
-        "states\tnot measured\tno 32-bit path yet")
+        "states\tnot measured\tno 32-bit path yet",
+        "ternary_sums\theld at each run\tby the Rust tests of scenarios q20 and q22")
+GROUPS = "int8_groups.tsv"
 
 
 def best(scores, size):
@@ -125,7 +128,7 @@ def files():
         for label in RULES:
             out[f"{name}_{label.partition('/')[0]}.tsv"] = lines(name, label)
             seen.append((held(name, label), passes(name, label)[2], f"model {name}, rule {label}"))
-    out[OBSERVED] = list(NOTE)
+    out[GROUPS], out[OBSERVED] = hybrid_cases.groups(), list(NOTE)
     _, facts, where = min((row for row in seen if row[1]["tie"] is not None), key=lambda row: row[1]["tie"])
     out[OBSERVED].append(f"closest_tie\tsmallest {facts['tie']:.1e}\t{where}")
     _, facts, where = min(seen, key=lambda row: row[1]["lead"])

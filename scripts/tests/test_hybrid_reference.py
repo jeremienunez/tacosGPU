@@ -29,7 +29,7 @@ ROOT = SCRIPTS.parent
 FIXTURES, PAGE = ROOT / "fixtures" / "hybrid", ROOT / "docs" / "HYBRID.md"
 FEATURE, HERE = SCRIPTS / "tests" / "hybrid.feature", Path(__file__)
 SOURCES = [SCRIPTS / f"hybrid_{name}.py" for name in
-           ("compare", "math", "model", "ptq", "records", "reference", "small", "steps")]
+           ("cases", "compare", "math", "model", "ptq", "records", "reference", "small", "steps")]
 # The files that compare values: they may name a bound, never write one.
 JUDGES = (HERE, SCRIPTS / "hybrid_compare.py", SCRIPTS / "hybrid_records.py")
 # What a writing of the reference would need to call the engine.
@@ -151,7 +151,8 @@ def bdd_f04_reproducible():
         done = run(["--write", fresh], "1")
         must(done.returncode == 0, f"f04: the records are not written: {done.stderr}")
         written = sorted(path.name for path in Path(fresh).iterdir())
-        must(len(written) == len(hybrid_small.settings()) * len(records.RULES) + 1, f"f04: {written}")
+        must(written == sorted(records.files()[0]) and records.GROUPS in written, f"f04: {written}")
+        must(len(written) == len(hybrid_small.settings()) * len(records.RULES) + 2, f"f04: {written}")
         for name in written:
             same = (Path(fresh) / name).read_bytes() == (FIXTURES / name).read_bytes()
             must(same, f"f04: {name} is not the committed file, byte for byte")

@@ -30,16 +30,22 @@ class Rule:
             raise ValueError(f"{label}: an activation rule is float or int8/<group>")
         self.label, self.group, self.margin = label, int(group or 0), 0.5
 
+    def levels(self, part):
+        """The whole steps of one group, with their signs, and its step: peak / 127. Half
+        a step goes to the even one; a null group has null steps and a null step."""
+        peak, found = max(abs(value) for value in part), []
+        for value in part:
+            level = abs(value) * LEVELS / peak if peak else 0.0
+            self.margin = min(self.margin, abs(level - math.floor(level) - 0.5))
+            found.append(math.copysign(round(level), value))
+        return found, peak / LEVELS
+
     def round(self, values):
-        """Each group to whole steps of its peak / 127, half to even; a null group stays null."""
+        """Each group to whole steps of its peak / 127: what `levels` gives, as values."""
         out = []
         for start in range(0, len(values), self.group):
-            part = values[start:start + self.group]
-            peak = max(abs(value) for value in part)
-            for value in part:
-                level = abs(value) * LEVELS / peak if peak else 0.0
-                self.margin = min(self.margin, abs(level - math.floor(level) - 0.5))
-                out.append(math.copysign(round(level) * (peak / LEVELS), value))
+            found, step = self.levels(values[start:start + self.group])
+            out += [level * step for level in found]
         return out
 
     def through(self, x, signs, block):

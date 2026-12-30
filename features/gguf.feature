@@ -51,7 +51,7 @@ Fonctionnalité: Lecture bornée du répertoire GGUF v3
   @implemented @bdd_g08_gguf_invalid_ranges
   Scénario: Plages et types de tenseur invalides
     Étant donné des offsets qui se chevauchent, laissent un trou ou ne sont pas alignés
-    Et une charge utile hors du fichier ou un type autre que F32, F16 et Q1_0
+    Et une charge utile hors du fichier ou un type autre que F32, F16, Q1_0 et PTQ1_0
     Quand le parser traite le fichier
     Alors je reçois InvalidOffset, DataOutOfBounds ou UnsupportedTensorType avec le type lu
     Et aucun tenseur n'est réinterprété dans un autre type
@@ -71,21 +71,21 @@ Fonctionnalité: Lecture bornée du répertoire GGUF v3
     Et une charge utile absente du préfixe renvoie DataOutOfBounds
     Et un fichier sans tenseur est accepté sans section de données
 
-  @planned @bdd_g11_ternary_tensor
+  @implemented @bdd_g11_ternary_tensor
   Scénario: Trouver un tenseur ternaire PTQ1_0 dans un fichier GGUF
     Étant donné un fichier avec un tenseur de type 143, deux lignes de 256 poids
     Quand je le demande par son nom
     Alors ses 112 octets sont empruntés au fichier et vus comme une table ternaire
     Et une largeur qui n'est pas un multiple de 128 est refusée, et une vue Q1_0 de ce tenseur aussi
 
-  @planned @bdd_g12_ternary_last_byte
+  @implemented @bdd_g12_ternary_last_byte
   Scénario: Lire un tenseur ternaire qui finit avec le fichier
     Étant donné un fichier dont le dernier tenseur est PTQ1_0
     Quand je l'ouvre entier, puis coupé d'un octet
     Alors entier, sa dernière ligne se lit sans copie
     Et coupé, il est refusé avant toute lecture de poids
 
-  @planned @bdd_g13_sizes_beyond_address
+  @implemented @bdd_g13_sizes_beyond_address
   Scénario: Refuser une taille que la machine ne peut pas adresser
     Étant donné un répertoire dont les tailles ou les décalages PTQ1_0 dépassent l'entier de la machine, puis l'entier du format
     Quand je lis le répertoire sur une machine 64 bits et sur une machine 32 bits
