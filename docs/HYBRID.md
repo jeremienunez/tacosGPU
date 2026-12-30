@@ -8,7 +8,8 @@ says what `tacosgpu-core` does with these files: it [reads them](#what-the-engin
 [computes each block](#what-the-engine-computes), takes a text through a model
 [token by token](#a-session), and is held to the reference runtime on
 [the real files](#the-real-files). The core computes on the processor, one token at a
-time. **Nothing here is a speed, and no GPU path of this repository computes this graph
+time, and the [command line](CLI.md#hybrid-files) generates text with these files.
+**Nothing here is a speed, and no GPU path of this repository computes this graph
 yet.**
 
 | Script | What it does |
@@ -878,6 +879,9 @@ of that program, and the two differ by the second and third lines of the table.
   (`nextn_predict_layers`), a scaled rotary base, a list of recurrent blocks given by
   the file, and tensors of scales or biases other than `ssm_dt.bias`: a file that asks
   for one of them is refused, not guessed.
+- **No conversation yet.** The chat templates of these files are not compared with the
+  reference program: the [command line](CLI.md#hybrid-files) refuses `--chat` for them
+  and takes plain text or token IDs.
 - **Short texts.** A record covers six tokens and three generated ones. It proves each
   formula and each memory, not a long context. [The real files](#the-real-files) are
   taken through longer texts.

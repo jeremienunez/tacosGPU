@@ -1,6 +1,6 @@
 # TG-013 · Implementation: the Python reference, what the core reads, what it computes
 
-This stage is open and not finished. What exists on 30 December 2026 is the reference
+This stage closed on 30 December 2026. What it wrote starts with the reference
 that the [scope](01-scope.md) asks for before any Rust code: 64-bit floats, tables
 brought back to the plain basis, the convolution on the whole text at once, stated
 tolerances. On top of it, the core reads a hybrid file: its ternary tables, its
@@ -10,9 +10,10 @@ kind adds to its state, as the
 [third part](#third-part-what-the-core-computes-for-a-block) says; and it takes a text
 through a whole model token by token, on the processor, as the
 [fourth part](#fourth-part-a-session-and-the-real-files) says. The 34 scenarios of
-[hybrid.feature](../../../features/hybrid.feature) are implemented. **No command line,
-no tokenizer and no GPU path of this repository reads these files yet, and nothing
-here is a speed.**
+[hybrid.feature](../../../features/hybrid.feature) are implemented. The tokenizer
+reads their vocabulary and the command line generates with them, as the
+[fifth part](#fifth-part-text-settings-and-the-command-line) says. **No GPU path of this
+repository reads these files yet, and nothing here is a speed.**
 
 ## What was written
 
@@ -291,6 +292,88 @@ with CUDA. [HYBRID.md](../../../docs/HYBRID.md#the-real-files) gives the tables.
 - **The reader of texts, the settings and the classing live in the tests.** The command
   line and the API of the next slice will need their own.
 
+## Fifth part: text, settings and the command line
+
+The tokenizer reads the vocabulary of a hybrid file, one table holds every setting, a
+ledger counts the memory of a hybrid file, and `tacosgpu --model` generates with the
+four pinned files. Scenarios d12 to d15 of
+[tokenizer.feature](../../../features/tokenizer.feature), n01 to n04 of
+[settings.feature](../../../features/settings.feature), m13 of
+[memory.feature](../../../features/memory.feature) and l07 to l15 of
+[cli.feature](../../../features/cli.feature) are implemented. x11 of
+[text.feature](../../../features/text.feature) stays planned.
+
+| Path | Role |
+| --- | --- |
+| [tokenizer](../../../crates/tacosgpu-core/src/tokenizer/mod.rs), [its page](../../../docs/TOKENIZER.md#the-cut-of-the-hybrid-files) | the cut `qwen35`, the first token, the tokens set aside |
+| [settings](../../../crates/tacosgpu-core/src/settings/mod.rs) | the table, a request, its refusals, the resolved values and where each comes from |
+| [hybrid_bytes.rs](../../../crates/tacosgpu-core/src/memory/hybrid_bytes.rs), [hybrid_memory.py](../../../scripts/hybrid_memory.py), [memory.tsv](../../../fixtures/hybrid/memory.tsv) | the ledger of a hybrid file and its Python reference |
+| [command.rs](../../../crates/tacosgpu-cli/src/command.rs), [arguments.rs](../../../crates/tacosgpu-cli/src/arguments.rs), [admitted.rs](../../../crates/tacosgpu-cli/src/admitted.rs), [trace.rs](../../../crates/tacosgpu-cli/src/trace.rs) | the command as a function of the library, its options read through the table, the admitted files, the trace of the settings |
+| [hybrid](../../../crates/tacosgpu-cli/src/hybrid/mod.rs) | the path of a hybrid file: directory, settings, plan, whole file, generation |
+| [ternary.rs](../../../crates/tacosgpu-cli/src/engine/ternary.rs), [jobs.rs](../../../crates/tacosgpu-cli/src/engine/jobs.rs) | a product of a ternary table shared by rows between threads; one kind of job for both formats |
+| [hybrid_command.rs](../../../crates/tacosgpu-cli/tests/hybrid_command.rs), [hybrid_pinned.rs](../../../crates/tacosgpu-cli/tests/hybrid_pinned.rs), [dense_unchanged.rs](../../../crates/tacosgpu-cli/tests/dense_unchanged.rs) | l07 to l14 on the small models; the pinned files on request; the 39 commands of the 1.7B file |
+| [CLI.md](../../../docs/CLI.md#settings), [MEMORY.md](../../../docs/MEMORY.md#a-hybrid-file) | the settings, the hybrid files, their limits |
+
+### Decisions
+
+- **The vocabulary of a hybrid file is read as the reference runtime reads it.** The cut
+  `qwen35`, the key of the first token and the tokens of type 5 go together and stay
+  refused in a vocabulary of the first kind. The engine is held to `llama-tokenize` of
+  the reference runtime on 148 texts with a small vocabulary and, on request, with the
+  vocabulary of the four pinned files. A file whose vocabulary and tables count other
+  tokens is refused with both counts (`VocabularyMismatch`).
+- **The 1.7B file was recorded before its command was touched.** The program built
+  from the last commit before this part gave 39 commands (the
+  [record](../../../fixtures/hybrid/README.md#the-records-of-the-command-line) names
+  that commit); the record holds their exit codes, outputs and
+  diagnostics. The new program gives the same bytes. Eight first lines of diagnostics
+  changed on purpose and are listed in the test: the name of the setting comes first.
+  No option was removed or renamed.
+- **One table, resolved once.** Contradictions come first, then requirements, then one
+  pass in the order of the table. A count that is required, absent and bounded is
+  reported with its bounds, which keeps `expected --context 1..=2048`. For a hybrid
+  file the request is resolved after the directory is read, so a refused context shows
+  the bounds of that model. No value is corrected in silence.
+- **The length of a file chooses its path.** A file of the length of an admitted hybrid
+  file takes the hybrid path. Anything else, a missing file included, takes the path of
+  the 1.7B file, whose bounds, messages and exit codes are unchanged.
+- **Admission in two steps.** The plan is counted from the directory and admitted
+  against the budget before any weight is read. A generation then reads the whole file
+  and holds it to its SHA-256.
+- **Threads cut rows.** A product of a ternary table is cut into stripes of rows, one
+  per thread, so every count of threads gives the bits of one thread. A helper that
+  cannot start is left out, and every helper is joined. Without `--threads` a hybrid
+  file takes the threads of the machine, four at most.
+- **Three settings need a hybrid file.** `--ignore-end-of-text`, `--activation` and
+  `--activation-group` are refused by name with the 1.7B file: its core takes one end
+  token, and its web entry is outside this slice.
+- **No conversation with a hybrid file.** The engine knows the template of the 1.7B
+  file by its SHA-256 and no other. `--chat` is refused with its reason before the
+  weights are read.
+- **The small models get a vocabulary that a tokenizer reads, in the tests of the
+  command.** The files of `hybrid_small.py` name their tokens by their numbers, and no
+  tokenizer reads that: no token stands for each byte. The tests give the first 256
+  tokens the byte of their number and leave every weight alone, so the tokens that a
+  model chooses are still those of its records.
+
+### Deviations and open points
+
+- **Beyond the first scope.** The [scope](01-scope.md) left the tokenizer of these files
+  and the command line to later runs; its addendum of 30 December brings them here.
+- **x11 stays planned.** The chat templates of the hybrid files are not compared with
+  the reference program: ChatML markers and a thinking block in the turn of the
+  assistant, and reasoning instructions more in the 27B file.
+- **The plan is counted before the SHA-256.** A file of an admitted length with a
+  changed directory gets the plan of that directory. Holding the directory to a digest
+  of its own, kept in the records of configuration, would close it.
+- **The command counts the row of sums that its product does not use.** Its total is a
+  little over what it allocates.
+- **The scenarios came before the code; the tests of l07 to l14 came after the code
+  that they hold.** The tests of the settings and of the ledger were written with it.
+- **Nothing here is a speed.** With the 2B file, 23 tokens of prompt and 8 chosen
+  tokens took 13 s on four threads and 38 s on one, reading and hashing the file
+  included.
+
 ## Commands
 
 ```sh
@@ -300,4 +383,12 @@ python3 scripts/check_bdd.py && python3 scripts/check_icm.py && python3 scripts/
 # The pinned files, when they are on the machine: the head of the test lists the settings.
 TACOSGPU_HYBRID_MODELS=<the folder of the files> TACOSGPU_HYBRID_REFERENCE=<what the runtime gave> \
   cargo test --release -p tacosgpu-core --test hybrid_real -- --ignored --nocapture
+# The fifth part.
+python3 scripts/hybrid_memory.py --contexts 512,1024,2048,4096,8192 --check fixtures/hybrid/memory.tsv
+cargo test -p tacosgpu-core --test settings --test hybrid_memory
+cargo test -p tacosgpu-cli --test hybrid_command
+TACOSGPU_BONSAI_GGUF=<the 1.7B file> \
+  cargo test --release -p tacosgpu-cli --test dense_unchanged -- --ignored bdd_l15
+TACOSGPU_HYBRID_MODELS=<the folder of the files> TACOSGPU_HYBRID_REFERENCE=<what the runtime gave> \
+  cargo test --release -p tacosgpu-cli --test hybrid_pinned -- --ignored --nocapture
 ```

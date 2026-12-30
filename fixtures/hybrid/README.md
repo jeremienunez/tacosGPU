@@ -19,6 +19,9 @@ settings.
 | [attention_cases.tsv](attention_cases.tsv) | script | a case of the attention: one token at the last place of the longest context |
 | `configuration_a.tsv`, `configuration_b.tsv` | script | what the directory of each small model fixes |
 | `configuration_2b.tsv`, `configuration_4b.tsv`, `configuration_9b.tsv`, `configuration_27b.tsv` | script, from the real file | the same for the four pinned files |
+| [memory.tsv](memory.tsv) | script | the bytes that each pinned file and a session of each offered context fix |
+| [settings_defaults.tsv](settings_defaults.tsv) | hand | what stood for each setting of the command line before the table of settings |
+| [dense_commands.tsv](dense_commands.tsv) | Rust test, from the program of before | what 39 commands gave with the pinned 1.7B file |
 
 ```sh
 python3 scripts/hybrid_records.py --check fixtures/hybrid
@@ -301,3 +304,56 @@ the source file `src/unicode-data.cpp` of the reference runtime, 312,975 bytes a
 pinned revision; `--table --write|--check` writes or checks the binary table of marks,
 `crates/tacosgpu-core/src/tokenizer/mark_table.bin`, from that record. That table holds
 310 runs, 2,450 code points, 1,240 bytes.
+
+## A record of memory
+
+[memory.tsv](memory.tsv) holds the bytes that each pinned hybrid file and a session of
+each offered context fix, item by item. [hybrid_memory.py](../../scripts/hybrid_memory.py)
+computes it from the first part of the four pinned
+[records of configuration](#a-record-of-configuration) alone, their `key` and `tensor`
+lines, without a model file and without the engine.
+
+```sh
+python3 scripts/hybrid_memory.py --contexts 512,1024,2048,4096,8192 --check fixtures/hybrid/memory.tsv
+python3 scripts/hybrid_memory.py --contexts 512,1024,2048,4096,8192 --write fixtures/hybrid/memory.tsv
+```
+
+`--check` exits 1 and names the first line that differs. The contexts are those that
+the table of settings offers: the Rust test refuses a record written for others.
+
+| Line | Fields |
+|---|---|
+| `contexts` | the offered contexts, separated by commas |
+| `plan` | a model, a context, then the bytes of `weights`, `scales`, `logits`, `attention_cache`, `convolution`, `recurrent` and `working` |
+
+`weights` and `scales` are the payload of the tensors: a PTQ1_0 row is a whole number
+of blocks of 128 weights, 28 bytes a block, of which the last two are the scale.
+`logits` is one row of scores, four bytes per token. `attention_cache` counts the
+attention blocks only and follows the context; `convolution` and `recurrent` count the
+recurrent blocks and do not. `working` is the working row and the sums of a product
+through sums, four bytes a value. The tokenizer is left out: a record of configuration
+keeps the tokens as their count alone.
+
+## The records of the command line
+
+[settings_defaults.tsv](settings_defaults.tsv) is written by hand: one line per setting
+that the command line knew before the table of settings, with what stood when it was
+not given: `required`, `absent` or `off`. `bdd_n04_defaults` holds the table to it: a
+new setting may be added, an old one keeps its standing.
+
+[dense_commands.tsv](dense_commands.tsv) holds what the program of before gave for 39
+commands with the pinned 1.7B file. That program is built from the last commit before
+the hybrid files were admitted, named here by its subject, which a rebase keeps:
+`feat(hybrid): refuse a file whose vocabulary and tables count other tokens, with both
+counts`. One `gave` line per command: its name, its exit code, then
+its standard output and its diagnostic in hexadecimal digits (`-` for nothing). The
+commands are the list `CASES` of
+[dense_unchanged.rs](../../crates/tacosgpu-cli/tests/dense_unchanged.rs); its test
+`record_before` wrote the record and `bdd_l15_dense_unchanged` plays it again on the
+program under test. The head of that file lists the variables that both read, and the
+eight first lines of diagnostics that changed on purpose.
+
+```sh
+TACOSGPU_BONSAI_GGUF=/path/outside/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release -p tacosgpu-cli --test dense_unchanged -- --ignored bdd_l15
+```

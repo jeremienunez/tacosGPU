@@ -269,9 +269,53 @@ with a logically empty KV cache. Discard `Prepared` to release its arena.
 The allocator test counts setup and teardown for ten scalar requests per
 context with one already loaded model. Worker teardown is tested separately.
 
+## A hybrid file
+
+`HybridBytes::count(gguf, context)` counts what a [hybrid file](HYBRID.md) and one
+session fix, from the directory alone. No tensor payload is read.
+
+| Item | What it counts |
+|---|---|
+| `weights` | every tensor payload, less the scales |
+| `scales` | the scales of the PTQ1_0 blocks: 2 bytes of the 28 of a block |
+| `tokenizer` | the values stored under the keys `tokenizer.*` |
+| `logits` | one row of scores, four bytes per token |
+| `attention_cache` | keys and values of the attention blocks only; it follows the context |
+| `convolution`, `recurrent` | the memories of the recurrent blocks; they do not depend on the context |
+| `working` | the working row and the sums of a product through sums |
+
+`HybridBytes::plan` gives the [nine items](#the-nine-items-of-a-plan) of any plan:
+`kv_cache` is the attention cache and `recurrent_state` the two memories.
+`MemoryPlan::admit` then accepts the exact total and refuses one byte less
+(`InsufficientMemory`), before any weight is read.
+
+Bytes of the four pinned files, from [memory.tsv](../fixtures/hybrid/memory.tsv):
+
+| File | Weights and scales | Scores | Recurrent memories | Attention cache at 512 | at 8192 |
+|---|---:|---:|---:|---:|---:|
+| 2B | 418,184,448 | 993,280 | 20,201,472 | 12,582,912 | 201,326,592 |
+| 4B | 938,512,384 | 993,280 | 52,690,944 | 33,554,432 | 536,870,912 |
+| 9B | 1,986,447,360 | 993,280 | 52,690,944 | 33,554,432 | 536,870,912 |
+| 27B | 5,982,713,856 | 993,280 | 156,893,184 | 67,108,864 | 1,073,741,824 |
+
+A hybrid model keeps a cache for one block in four, so its cache grows four times
+slower with the context than that of a model of attention alone.
+[hybrid_memory.py](../scripts/hybrid_memory.py) computes the record from the
+[records of configuration](../fixtures/hybrid/README.md#a-record-of-configuration),
+without the engine; `bdd_m13_hybrid_ledger` holds the crate to it for every offered
+context. A 32-bit machine cannot address the 27B file: the reader of directories
+refuses it (`SizeOverflow`) and nothing is counted.
+
+The [command](CLI.md#hybrid-files) adds what it allocates itself: the rows of its
+helper threads, the tokenizer, the text buffers and the index of the reader. It counts
+the row of sums although its product does not use it: its total is a little over what
+it allocates, never under.
+
 ## Commands
 
 ```sh
+python3 scripts/hybrid_memory.py --contexts 512,1024,2048,4096,8192 --check fixtures/hybrid/memory.tsv
+cargo test --locked --offline -p tacosgpu-core --test hybrid_memory
 python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv
 python3 scripts/tests/test_model_memory.py
 cargo test --locked --offline -p tacosgpu-core --test memory_model

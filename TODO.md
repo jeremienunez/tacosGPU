@@ -676,6 +676,11 @@ The combined benchmark item below also requires the endurance run.
   [Ternary-Bonsai-2 2B](features/roadmap.feature) (H01). The larger
   [desktop importer experiment](research/scaling/README.md) uses
   BitGPU for computation and cannot close this item.
+  Local on `feature/tg-013-hybrid-engine`: the core reads and computes the
+  four pinned files on the processor, and `tacosgpu --model`
+  [generates with them](docs/CLI.md#hybrid-files). H01 is not counted as met;
+  the conversation mode and a GPU path for this graph are open
+  ([record](icm/runs/s7-hybrid-core/02-implementation.md)).
 - [ ] **S8 · TG-014** — check persistent model storage, resume, deletion and
   integrity. Run Android natively on two devices, including a 4–6 GB phone.
   Test backgrounding and cancellation, then compare heat, memory and

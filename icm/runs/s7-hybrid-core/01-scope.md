@@ -72,3 +72,13 @@ branch. It is not needed by this run and is read before the browser run.
 
 WebGPU, browser import, tokenizer and template of these files, vision, the
 extra blocks of multi-token prediction, Q8 caches, phones, speed claims.
+
+## Addendum of 30 December 2026
+
+The owner's plan of 30 December brings three things of the list above into this run:
+the tokenizer of these files, the settings of the engine in one table, and the command
+line that generates with the four pinned files on the processor. The
+[fifth part](02-implementation.md#fifth-part-text-settings-and-the-command-line) of the
+implementation records them. The chat template of these files, WebGPU, the browser
+import, vision and speed claims stay out. The validation uses a phone as a native
+ARM64 runner; it measures nothing there.
