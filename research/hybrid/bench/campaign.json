@@ -8,7 +8,7 @@
       "keep_apps": [],
       "memory_margin_bytes": 314572800,
       "guard_seconds": 30,
-      "command_seconds": 12,
+      "command_seconds": 12, "push_seconds": 1800,
       "remote_dir": "/data/local/tmp/tacosgpu-bench"
     },
     "pc": {
@@ -18,7 +18,7 @@
       "keep_apps": [],
       "memory_margin_bytes": 0,
       "guard_seconds": 30,
-      "command_seconds": 12,
+      "command_seconds": 12, "push_seconds": 1800,
       "remote_dir": ""
     }
   },
@@ -79,6 +79,7 @@
     "devices.*.memory_margin_bytes": {"type": "int", "min": 0, "max": 68719476736},
     "devices.*.guard_seconds": {"type": "number", "min": 1, "max": 3600},
     "devices.*.command_seconds": {"type": "number", "min": 1, "max": 600},
+    "devices.*.push_seconds": {"type": "number", "min": 1, "max": 86400},
     "devices.*.remote_dir": {"type": "text"},
     "points.*.input": {"type": "int", "min": 1, "max": 1048576},
     "points.*.output": {"type": "int", "min": 1, "max": 1048576},
@@ -125,6 +126,7 @@
     "engines.*.best": {"type": "text"},
     "engines.*.models": {"type": "list"},
     "engines.*.browser": {"type": "bool"},
-    "engines.*.options.*": {"type": "any"}
+    "engines.*.options.*": {"type": "any"},
+    "engines.*.options.*.*": {"type": "any"}
   }
 }

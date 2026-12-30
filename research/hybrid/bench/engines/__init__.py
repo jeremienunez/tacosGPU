@@ -31,6 +31,7 @@ class Session:
     def __init__(self, phone, clock, created, path):
         self.phone, self.clock, self.created, self.path = phone, clock, created, path
         self.pass_index, self.beat = 0, lambda: None
+        self.kept = {}  # what an engine module keeps from one pass to the next
 
 
 def job(item, values):

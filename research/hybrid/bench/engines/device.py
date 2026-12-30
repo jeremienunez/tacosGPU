@@ -10,6 +10,8 @@ import time
 from . import LinkLost
 
 PLACEHOLDER = "/data/local/tmp/tg008.XXXXXXXX"  # the lab reader insists on a directory
+OWN = "heartbeat"  # the only files the bench ever removes on the desk computer
+QUIET = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
 STATE = ("date +%s; dumpsys window policy | grep -E '^ *showing='; "
          "dumpsys battery | grep -c 'powered: true'; "
          "dumpsys activity activities | grep -m1 ResumedActivity")
@@ -50,6 +52,22 @@ class Adb:
     def shell(self, command):
         return self.call("shell", "-T", command)
 
+    def start(self, line):
+        """Run a shell line on the phone without waiting; the local process follows it."""
+        return subprocess.Popen(["adb", "-d", "shell", "-T", line], **QUIET)
+
+    def push(self, local, remote):
+        """Copy one file to the phone. A large file takes minutes: its own time limit."""
+        try:
+            subprocess.run(["adb", "-d", "push", str(local), remote], check=True, **QUIET,
+                           timeout=self.device["push_seconds"])
+        except FAILURES as error:
+            raise LinkLost(f"adb push did not finish ({type(error).__name__})") from error
+
+    def read(self, path):
+        """The text of a file of the phone; nothing when it is not there yet."""
+        return self.shell(f"cat '{path}' 2>/dev/null || true")
+
     def snapshot(self):
         try:
             state = self.monitor.snapshot(PLACEHOLDER)
@@ -83,8 +101,9 @@ class Adb:
 
     def remove(self, kind, value):
         """Undo one thing the bench created: a process, a tunnel or a file of its directory."""
-        if kind == "tunnel":
-            self.call("reverse", "--remove", value)
+        if kind == "tunnel":  # "tcp:N" is a reverse tunnel, "forward tcp:N" a forward one
+            way, _, port = str(value).rpartition(" ")
+            self.call(way or "reverse", "--remove", port)
         elif kind == "process":
             self.shell(f"kill {int(value)} 2>/dev/null; true")
         elif str(value).startswith(self.device["remote_dir"] + "/"):
@@ -119,8 +138,25 @@ class Still:
     def tunnels(self):
         return []
 
+    def shell(self, command):
+        try:
+            return subprocess.check_output(["sh", "-c", command], text=True, stderr=subprocess.DEVNULL,
+                                           timeout=self.device["command_seconds"]).strip()
+        except FAILURES as error:
+            raise LinkLost(f"the command did not answer ({type(error).__name__})") from error
+
+    def start(self, line):
+        return subprocess.Popen(["sh", "-c", line], start_new_session=True, **QUIET)
+
+    def read(self, path):
+        found = pathlib.Path(path)
+        return found.read_text(errors="replace") if found.is_file() else ""
+
     def remove(self, kind, value):
-        raise ValueError(f"nothing is created on this device: {kind} {value}")
+        """Only a heartbeat is ever removed here: its guard then stops what it watched."""
+        if kind != "file" or not pathlib.Path(value).name.startswith(OWN):
+            raise ValueError(f"nothing else is created on this device: {kind} {value}")
+        pathlib.Path(value).unlink(missing_ok=True)
 
 
 def guarded(command, heartbeat, guard_seconds):
