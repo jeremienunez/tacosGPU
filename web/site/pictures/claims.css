@@ -1,8 +1,18 @@
 /* The movements. Each one starts from the wrong state and ends on the claim. */
 .claim p { margin-top: var(--space-stack); max-width: var(--measure-read); color: var(--text-soft); font: var(--type-lead); }
 .proof { position: relative; cursor: pointer; }
-.scale { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); margin-top: var(--space-3); color: var(--text-soft); }
-.scale b { color: var(--text); font: var(--type-number); }
+.scale { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); margin-top: var(--space-5); color: var(--text-soft); }
+
+/* A figure is laid out at its full size and only scaled, from its baseline: what
+   stands around it does not move. */
+.figure { position: relative; }
+:is(.figure, .lane) :is(b, .part) {
+  display: block; width: fit-content; color: var(--text); font: var(--type-kpi); letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums; transform-origin: 0 84%;
+}
+.figure .part { position: absolute; top: 0; left: 0; opacity: 0; transform: scale(var(--size)); }
+.lane b { transform: scale(var(--size)); }
+.rest b { display: inline-block; color: var(--text); transform-origin: 100% 84%; }
 .block { width: 100%; }
 .col { transform-box: fill-box; transform-origin: center; }
 .gauge { position: relative; height: var(--space-5); margin-top: var(--space-5); }
@@ -11,8 +21,14 @@
 .now { background: var(--accent); transform: scaleX(.0352); }
 .play .col { animation: turn var(--duration-3) var(--ease-spring) calc(var(--i) * var(--demo-beat)) backwards; }
 .play .now { animation: shrink var(--demo-long) var(--ease-out) backwards; }
+
+/* The big number of F32 leaves its place to the small one that replaces it. */
+.pack.play .figure b { animation: rise var(--demo-long) var(--ease-spring) backwards; }
+.pack.play .rest b { animation: sink var(--demo-long) var(--ease-out) backwards; }
 .armed .col { transform: scaleY(0); }
 .armed .now { transform: none; }
+.pack.armed .figure b { transform: scale(calc(1 / var(--swap))); }
+.pack.armed .rest b { transform: scale(var(--swap)); }
 .paths li {
   display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4);
   height: var(--space-20); padding: var(--space-5) 0 0 var(--space-16);
@@ -47,17 +63,42 @@
 .play .file { animation: fill var(--demo-long) linear backwards; }
 .play .kv { animation: fill var(--duration-3) linear var(--demo-long) backwards; }
 .armed :is(.file, .kv) { opacity: 0; }
+
+/* As tall as the MiB already drawn: the tables, then the cache on top of them. */
+.plan.play .part { animation: grow var(--demo-long) linear; }
+.plan.play .figure b { animation: wait var(--demo-long) linear, add var(--duration-3) var(--ease-spring) var(--demo-long) backwards; }
+.plan.armed .figure b { opacity: 0; }
 .lane { padding: var(--space-4) 0; border-top: var(--line-hair) solid var(--border); }
 .lane p { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--space-3); color: var(--text-soft); }
-.lane b { color: var(--text); font: var(--type-title); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
 .ink svg { width: 100%; }
 .tok { fill: none; stroke: var(--text-soft); stroke-width: 3.4; }
 .l0 .tok { stroke: var(--accent); }
 .play .tok { animation: land var(--duration-1) linear var(--at) backwards; }
 .armed .tok { opacity: 0; }
+
+/* Token i lands at i / rate, so in one second this is the height of the tokens. */
+.play .lane b { animation: grow var(--duration-4) linear backwards; }
+.armed .lane b { transform: scale(0); }
 :root { --demo-beat: calc(var(--duration-1) / 2); --demo-long: calc(var(--duration-4) * 1.1); --demo-tour: calc(var(--duration-4) * 2.6); }
 @keyframes turn {
   from { transform: scaleY(0); }
+}
+@keyframes grow {
+  from { transform: scale(0); opacity: 1; }
+  99% { opacity: 1; }
+}
+@keyframes wait {
+  from { opacity: 0; }
+  99% { opacity: 0; }
+}
+@keyframes add {
+  from { transform: scale(var(--size)); }
+}
+@keyframes rise {
+  from { transform: scale(calc(1 / var(--swap))); }
+}
+@keyframes sink {
+  from { transform: scale(var(--swap)); }
 }
 @keyframes shrink {
   from { transform: none; }

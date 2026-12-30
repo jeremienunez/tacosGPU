@@ -111,6 +111,7 @@
   --measure-answer: 33em;
   --motion-hover: var(--duration-2) var(--ease-out);
   --motion-sign: var(--duration-3) var(--ease-spring);
+  --motion-size: var(--duration-3) var(--ease-spring);
   --motion-rise: calc(var(--duration-3) * 2) var(--ease-out);
   --motion-grow: var(--duration-3) var(--ease-out);
   --motion-wait: calc(var(--duration-4) * 1.6);

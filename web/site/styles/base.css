@@ -39,5 +39,6 @@ pre { overflow-x: auto; font: var(--type-code); }
   .mark svg { width: var(--space-10); }
 }
 @media (prefers-reduced-motion: reduce) {
+  :root { --least: 1; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

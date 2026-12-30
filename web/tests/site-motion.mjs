@@ -75,3 +75,28 @@ export async function motion(page) {
   await seek(page, 1);
   assert.ok(Math.abs(await top(page) - low) <= 1, "low again");
 }
+
+// W43 and W44: what the size of a figure says, measured on screen once it is at rest.
+export async function sizes(page) {
+  const [ours, theirs] = await page.evaluate(() => [...document.querySelectorAll(".lane b")].map((node) =>
+    [Number(node.textContent), node.getBoundingClientRect().height]));
+  assert.ok(Math.abs(theirs[1] / ours[1] - theirs[0] / ours[0]) < 0.01, `heights ${ours[1]} and ${theirs[1]} for ${ours[0]} and ${theirs[0]}`);
+  const plan = await page.evaluate(() => [".plan .part", ".plan .figure b"].map((query) => getComputedStyle(document.querySelector(query)).opacity));
+  assert.deepEqual(plan, ["0", "1"], "the step of the plan leaves with the movement");
+  await page.evaluate(() => (document.querySelector("#figures").hidden = false));
+  const seen = [];
+  for (const share of [0, 0.5, 1]) {
+    await page.evaluate((value) => document.querySelector("#speed").style.setProperty("--share", value), share);
+    await seek(page, 1);
+    seen.push(await page.evaluate(() => {
+      const speed = document.querySelector("#speed");
+      return [speed.getBoundingClientRect().height / speed.offsetHeight, document.querySelector("#first").getBoundingClientRect().left];
+    }));
+  }
+  const least = seen[0][0];
+  seen.forEach(([size, left], i) => {
+    assert.ok(Math.abs(size - (least + ((1 - least) * i) / 2)) < 0.01, `size ${size} at step ${i}`);
+    assert.equal(left, seen[0][1], "nothing moves beside the speed");
+  });
+  await page.evaluate(() => (document.querySelector("#figures").hidden = true));
+}

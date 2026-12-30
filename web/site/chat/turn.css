@@ -48,8 +48,15 @@
 .acts .tool { color: var(--turn-answer); font: var(--type-strong); text-decoration: none; }
 .acts .tool:hover { color: var(--turn-pen); }
 .after .note { margin: 0; }
-.figures { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); min-height: var(--control); }
+.figures { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--space-5); min-height: var(--control); }
 .figures b { font-weight: 700; color: var(--turn-answer); }
+
+/* The speed is as tall as its share of the ring. It keeps the room of the widest
+   one, so nothing beside it moves. */
+.live b {
+  display: block; min-width: 5ch; font: var(--type-live); letter-spacing: var(--tracking-display); transform-origin: 0 84%;
+  transform: scale(calc(var(--least) + (1 - var(--least)) * var(--share))); transition: transform var(--motion-size);
+}
 :is(.k1, .k2, .k3) {
   display: inline-block; width: var(--space-4); height: var(--space-2); margin-right: var(--space-2);
   border-radius: var(--round) var(--round) 0 0;
