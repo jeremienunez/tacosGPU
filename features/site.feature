@@ -297,3 +297,22 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand je touche une porte ou la réponse
     Alors j'arrive à une section qui existe, ou à la page en ligne
     Et le bloc plié s'ouvre sur place, sans script
+
+  @planned @bdd_w43_sized_claims
+  Scénario: Voir la taille d'un chiffre dire sa valeur
+    Étant donné les chiffres de la page, pris dans le dépôt
+    Quand une preuve joue
+    Alors chaque débit de la course grandit avec ses tokens, et sa taille finale suit sa valeur
+    Et le plan montre 232 MiB pendant que les tables se posent, puis 344 avec le cache
+    Et les 18 octets prennent la place que les 512 laissent
+    Et aucun chiffre intermédiaire n'est inventé, et rien ne bouge autour
+    Et avec un mouvement réduit chaque chiffre est tout de suite à sa taille finale
+
+  @planned @bdd_w44_sized_figures
+  Scénario: Suivre un débit et un téléchargement à leur taille
+    Étant donné un téléchargement ou une réponse en cours
+    Quand sa valeur change
+    Alors le nombre de MiB grandit avec la part reçue
+    Et le débit grandit avec sa valeur, au rythme de son anneau et pas à chaque token
+    Et il reste lisible quand il est lent, sans déplacer le reste de la ligne
+    Et le premier mot, la lecture, la mémoire et le contexte gardent leur taille

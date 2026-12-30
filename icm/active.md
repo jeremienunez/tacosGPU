@@ -1,6 +1,9 @@
 # Active work item
 
-run_id: s4-readme-banners
+run_id: s4-home-page-sizes
+
+- TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
+  on `feature/tg-010-figures` from `bc3056c`, local only.
 
 - TG-010 · [Banners of the README](runs/s4-readme-banners/03-validation.md)
   on `feature/tg-010-page-finish` from `f8136d5`, for
