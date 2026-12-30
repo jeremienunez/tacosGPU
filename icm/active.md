@@ -2,10 +2,14 @@
 
 run_id: s7-hybrid-core
 
+- TG-013 · [Correction of the review of #68](runs/s7-hybrid-core/04-delivery.md#correction-of-pull-request-68)
+  on `correction/tg-013-hybrid-engine/pr-68` from `1fd8c36`, for
+  [#68](https://github.com/jeremienunez/tacosGPU/pull/68).
+
 - TG-013 · [Ternary weights and hybrid graph](runs/s7-hybrid-core/04-delivery.md)
   on `feature/tg-013-hybrid-engine` from the closed lab branch, rebased on `main` at
   `bc3056c`. Scope first written on `feature/tg-013-hybrid-model` at `6d4ab4f`.
-  Local only.
+  Open as [#68](https://github.com/jeremienunez/tacosGPU/pull/68).
 
 - TG-013 · [Streaming hybrid import](runs/s7-hybrid-mobile/04-delivery.md)
   on `feature/tg-013-hybrid-mobile` from `67e9164`, rebased on `826ec83`.

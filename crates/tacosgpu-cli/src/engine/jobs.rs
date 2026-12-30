@@ -86,11 +86,19 @@ impl<M: Stripe> Port<M> {
         (port, worker)
     }
 
+    /// The most rows that the helper gives back for one job.
+    pub(super) fn capacity(&self) -> usize {
+        self.spare.as_ref().map_or(0, |rows| rows.y.len())
+    }
+
+    /// A job that the rows of the helper cannot hold is refused before they
+    /// leave the port: the helper stays ready for the next one.
     pub(super) fn send(&mut self, matrix: M, x: &[f32]) -> Product {
-        let mut rows = self.spare.take().ok_or(Error::InvalidCode)?;
-        if matrix.cols() > rows.x.len() || matrix.rows() > rows.y.len() {
+        let held = self.spare.as_ref().ok_or(Error::InvalidCode)?;
+        if matrix.cols() > held.x.len() || matrix.rows() > held.y.len() {
             return Err(Error::InvalidShape);
         }
+        let mut rows = self.spare.take().ok_or(Error::InvalidCode)?;
         rows.x[..matrix.cols()].copy_from_slice(x);
         self.requests.send(Job { matrix, rows }).map_err(|_| Error::InvalidCode)
     }

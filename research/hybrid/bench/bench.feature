@@ -108,6 +108,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Quand l'écran se verrouille, que la charge est débranchée ou que le navigateur n'est plus au premier plan
     Alors le passage est écarté avec sa cause, quel que soit son débit
     Et la série n'a de médiane que s'il reste le nombre demandé de passages valides
+    Et le premier plan du navigateur n'est exigé que d'un moteur qui passe par le navigateur ; l'écran et la charge le sont de tous
 
   # Panne : une série refusée faute de mémoire parce que les applications du propriétaire occupaient le téléphone, et un lancement perdu. Vue le 2026-12-30 sur la relance 9B ; règle donnée par Jerem : « on fait de l'espace à chaque fois ». Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e42_memory_freed
@@ -127,6 +128,8 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Quand le banc prévoit la suite de la série
     Alors il passe au nombre réduit de chauffes et de mesures et l'écrit sur la ligne
     Et si même la série réduite dépasse la durée maximale, elle n'est pas poursuivie et la raison est consignée
+    Et le temps déjà passé est déduit de la durée maximale avant chaque passage : des chauffes rapides ne cachent pas des mesures lentes
+    Et un passage qui atteint la durée maximale est arrêté là, et la série abandonnée avec la raison
 
   # Panne : une chauffe dans la médiane, une valeur gênante retirée en silence. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e14_series_statistics
@@ -144,7 +147,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Quand le banc lit leurs sorties
     Alors chaque débit de décodage vaut les tokens produits après le premier, divisés par le temps écoulé depuis le premier
     Et un moteur dont la sortie ne permet pas cette conversion porte la mention de sa propre définition
-    Et avec un seul token produit, le débit est absent
+    Et avec un seul token produit, le débit est absent, même si le moteur donne le sien
 
   # Panne : un moteur « rapide » parce qu'il a fait moins de travail. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e16_wrong_workload
@@ -158,6 +161,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
   @implemented @bdd_e17_unreadable_output
   Scénario: Reconnaître une sortie illisible ou partielle
     Étant donné une sortie vide, coupée au milieu d'une ligne, en erreur malgré un code de réussite, ou portant un débit nul, négatif ou non fini
+    Ou des instants de token qui ne sont pas un par token produit, pas des nombres, ou négatifs
     Quand le module du moteur la lit
     Alors la série est « non mesuré », avec la raison, et la sortie brute est gardée hors de Git
     Et les autres séries continuent
@@ -175,14 +179,14 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
   @implemented @bdd_e19_resume_changed
   Scénario: Ne pas réutiliser une série devenue autre
     Étant donné une série terminée
-    Quand je relance après avoir changé un de ses réglages, son modèle, son moteur ou la version du navigateur
+    Quand je relance après avoir changé un de ses réglages, son modèle, son moteur, la version du navigateur ou le contenu du texte public
     Alors elle est refaite et l'ancienne reste lisible, à part
 
   # Panne : deux bancs qui se disputent le téléphone et mesurent leur propre gêne. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e20_one_bench
   Scénario: Interdire deux bancs sur le même téléphone
     Étant donné un banc en cours
-    Quand j'en lance un second sur le même appareil
+    Quand j'en lance un second sur le même appareil, vers le même répertoire de sortie ou vers un autre
     Alors le second refuse de démarrer et le premier n'est pas perturbé
     Et un verrou laissé par un banc mort est reconnu et repris
 

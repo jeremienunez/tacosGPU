@@ -132,7 +132,10 @@ directory is read first, its weights are not.
 
 `--trace-settings` writes one line per setting on stderr, before any token:
 `setting <name> <given|default|absent> <value>`. A switch is `on` or `off`, an absent
-value is `-`, and `threads` shows the count that the engine uses.
+value is `-`, and `threads` shows the count that the request is settled on. On a hybrid
+file, when the machine starts fewer threads than that, a generation adds one line
+before any token, `setting threads started <count>`: the threads that compute, the
+caller included. Without that line every thread started.
 
 Eight diagnostics of the 1.7B file changed with the table, and only their first line:
 the name of the setting now comes first. `unknown, misplaced or repeated argument` is
@@ -148,23 +151,31 @@ hold them, byte for byte.
 
 The command takes the four pinned files of the [hybrid graph](HYBRID.md) with the same
 options. The [list](../crates/tacosgpu-cli/src/admitted.rs) holds each file once: its
-name, its length and its SHA-256.
+name, its length, the length of its directory and its SHA-256. The directory is every
+byte before the first tensor.
 
-| File | Bytes |
-|---|---:|
-| `Ternary-Bonsai-2-2B-PTQ1_0.gguf` | 429,183,456 |
-| `Ternary-Bonsai-2-4B-PTQ1_0.gguf` | 949,549,920 |
-| `Ternary-Bonsai-2-9B-PTQ1_0.gguf` | 1,997,486,976 |
-| `Ternary-Bonsai-2.5-27B-PTQ1_0.gguf` | 5,993,834,848 |
+| File | Bytes | Bytes of the directory |
+|---|---:|---:|
+| `Ternary-Bonsai-2-2B-PTQ1_0.gguf` | 429,183,456 | 10,999,008 |
+| `Ternary-Bonsai-2-4B-PTQ1_0.gguf` | 949,549,920 | 11,037,536 |
+| `Ternary-Bonsai-2-9B-PTQ1_0.gguf` | 1,997,486,976 | 11,039,616 |
+| `Ternary-Bonsai-2.5-27B-PTQ1_0.gguf` | 5,993,834,848 | 11,120,992 |
 
 1. A path whose file has the length of one of them takes the hybrid path. Any other
    path, a missing file included, takes the path of the 1.7B file, which is unchanged.
-2. The directory is read alone, with an index of the length that the reader asks for:
-   no file is refused for an index cut too short. The settings are resolved against
-   it.
-3. The [plan](MEMORY.md#a-hybrid-file) is counted from the directory and admitted
+2. A budget smaller than the file and its read sentinel (its length plus one byte) is
+   refused with that bound, `InsufficientMemory`, before the file is opened: the 1.7B
+   file is held the same way. A setting that the machine alone bounds, `--threads`
+   among them, is judged before that budget; a context or a group that only the model
+   bounds is judged after it, once the directory is read.
+3. The directory is read alone: one read of the length in the list, to the last byte of
+   the directory and no byte of a tensor. A directory that ends anywhere else is
+   refused, and nothing more is read. The index has the length that the reader asks
+   for: no file is refused for an index cut too short. The settings are resolved
+   against the directory.
+4. The [plan](MEMORY.md#a-hybrid-file) is counted from the directory and admitted
    against the budget. `--memory-plan` prints it and stops there.
-4. The whole file is read and held to its SHA-256. The tokenizer cuts the prompt, the
+5. The whole file is read and held to its SHA-256. The tokenizer cuts the prompt, the
    prompt goes through the model, and the tokens are chosen one at a time until the
    quota, an end-of-text token of the file, or a full context. A prompt and a quota
    that exceed the context together are accepted: generation ends on `stop ContextFull`.
@@ -176,10 +187,16 @@ name, its length and its SHA-256.
   counted as any other. The quota or the context then ends the generation.
 - `--activation` selects what a rotated table receives, `float` or `int8`, and
   `--activation-group` the group of `int8`: the [activation rules](HYBRID.md#activation-rules).
-  A group must divide the widths of the model, and is refused without `--activation int8`.
+  A group is refused without `--activation int8`. It must divide the four widths that a
+  table of the model reads: one that does not is refused with exit code 1 once the
+  directory is read, for a plan as for a generation. No plan is printed, and neither the
+  weights nor stdin are read.
 - `--threads T` cuts each product of a ternary table into stripes of rows, one per
   thread, the caller included. Every count gives the same bits as one thread. Without
-  it the engine takes the threads of the machine, four at most.
+  it the engine takes the threads of the machine, four at most. A thread that the
+  machine does not start is not waited for: each helper that started keeps the rows
+  planned for T threads, the caller computes the rows that are left, and the tokens are
+  the same.
 
 Limits:
 
@@ -191,8 +208,8 @@ Limits:
   [text.feature](../features/text.feature) stays planned. Plain text and `--prompt-ids`
   are available.
 - **The plan is counted before the SHA-256.** `--memory-plan` reads the directory of a
-  file of an admitted length, not the whole file. A changed directory gets its own plan
-  or a refusal. Only a generation proves the file.
+  file of an admitted length, not the whole file. A changed directory of the same
+  length gets its own plan or a refusal. Only a generation proves the file.
 - **`--ignore-end-of-text`, `--activation` and `--activation-group` need a hybrid
   file.** With the 1.7B file they are refused by their name.
 - **Nothing here is a speed.** The processor computes one token at a time; the GPU is

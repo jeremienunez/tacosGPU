@@ -1,4 +1,4 @@
-//! Scenarios l07 to l14 of features/cli.feature: the command on a hybrid file.
+//! Scenarios l07 to l14, l16 and l17 of features/cli.feature: the command on a hybrid file.
 //!
 //! The command runs in the process, by the function that the program calls, on the small
 //! hybrid models of fixtures/hybrid: `support/small.rs` writes them and admits them. The
@@ -13,7 +13,9 @@ use small::file::{self, END};
 use small::{gave, kept, readable, set, small, stated, text_of, tokens, traced, written, Gave};
 use small::{A_FLOAT, A_INT8, B_FLOAT, B_INT8, CONTEXT, DONE, FAILED, REFUSED};
 use std::fs;
-use tacosgpu_cli::{index_len, with_admitted, HybridPrepared, Mode, ADMITTED, USAGE};
+use std::io::{Read, Seek};
+use tacosgpu_cli::{index_len, read_directory, with_admitted, Admitted};
+use tacosgpu_cli::{HybridPrepared, Mode, ADMITTED, USAGE};
 use tacosgpu_core::{setting, Activation, GenerationStep, Gguf, GgufError, GgufLimits};
 use tacosgpu_core::{GreedyRequest, Limits, Standing, SETTINGS};
 
@@ -24,6 +26,8 @@ const TRAINED: &str = "qwen35.context_length";
 const TEMPLATE: &str = "tokenizer.chat_template";
 const NOT_SHA: &str = "tacosgpu: model does not match the SHA-256 of its admitted file";
 const NOT_DIRECTORY: &str = "tacosgpu: invalid GGUF directory";
+const ELSEWHERE: &str =
+    "tacosgpu: the directory of the model does not end where its admitted file says";
 const NOT_ADMITTED: &str =
     "tacosgpu: unexpected model size (expected one of the admitted files, see --help)";
 const CLOSED: &str = "--chat: the chat template of this file is not proven against the \
@@ -418,6 +422,106 @@ fn bdd_l14_chat_closed() {
     assert_eq!((plain.code, plain.reason()), (FAILED, NOT_SHA));
 }
 
+/// A text that lasts as long as the tests: an option written from a number.
+fn lasting(text: String) -> &'static str {
+    Box::leak(text.into_boxed_str())
+}
+
+/// A file that counts the bytes that are asked of it and given.
+struct Counted {
+    file: fs::File,
+    read: u64,
+}
+
+impl Read for Counted {
+    fn read(&mut self, bytes: &mut [u8]) -> std::io::Result<usize> {
+        let given = self.file.read(bytes)?;
+        self.read += given as u64;
+        Ok(given)
+    }
+}
+
+#[test]
+fn bdd_l16_plan_reads_directory() {
+    // Étant donné un fichier hybride admis, dont la liste donne la longueur du répertoire
+    let model = small("a");
+    let size = fs::read(&model.path).unwrap().len();
+    let plan = ["--context", CONTEXT, "--memory-plan"];
+    // Quand je demande le plan mémoire
+    let planned = gave(&model.path, &model.list, &plan, "");
+    assert_eq!((planned.code, planned.log.as_str()), (DONE, ""));
+    // Alors le programme lit le répertoire jusqu'à son dernier octet, et aucun octet
+    // d'un tenseur : la lecture que le plan fait, comptée sur le fichier.
+    let entry = model.list[0];
+    let mut counted = Counted { file: fs::File::open(&model.path).unwrap(), read: 0 };
+    let prefix = read_directory(&mut counted, &entry).unwrap();
+    let mut index = vec![0; index_len(&prefix).unwrap()];
+    let limits = GgufLimits::default();
+    let first_tensor = Gguf::parse_directory(&prefix, &limits, &mut index).unwrap().data_offset();
+    assert_eq!(counted.read, entry.directory);
+    assert_eq!(counted.file.stream_position().unwrap(), entry.directory);
+    assert_eq!((prefix.len(), first_tensor as u64), (first_tensor, entry.directory));
+    assert!(entry.directory < entry.size, "the file has tensors after its directory");
+    // The bytes read hold no tensor: the whole file is refused for its missing data.
+    assert_eq!(Gguf::parse(&prefix, &limits, &mut index).err(), Some(GgufError::DataOutOfBounds));
+
+    // Et un budget plus petit que le fichier et sa sentinelle est refusé avant toute
+    // lecture du fichier, avec cette borne. Un fichier de la bonne longueur, sans
+    // répertoire, le montre : il n'est refusé pour ses octets que si le budget le tient.
+    let blank = kept("blank", &vec![0; size]);
+    let budget = |options: &[&'static str], bytes: usize, input: &str| {
+        let asked = with(options, &["--memory-budget-bytes", lasting(bytes.to_string())]);
+        gave(&blank, &model.list, &asked, input)
+    };
+    let bound =
+        format!("tacosgpu: InsufficientMemory {{ required: {}, budget: {size} }}\n", size + 1);
+    let refused = Gave { code: FAILED, out: String::new(), log: bound };
+    assert_eq!(budget(&plan, size, ""), refused);
+    assert_eq!(budget(&FEW, size, &prompt(A_FLOAT)), refused);
+    let read = budget(&plan, size + 1, "");
+    assert_eq!((read.code, read.reason(), read.out.as_str()), (FAILED, NOT_DIRECTORY, ""));
+    fs::remove_file(&blank).unwrap();
+
+    // Et un répertoire qui ne finit pas où la liste le dit est refusé, sans autre lecture :
+    // une liste qui le coupe avant sa fin, ou qui le prolonge dans le premier tenseur.
+    for (directory, reason) in
+        [(entry.directory / 2, NOT_DIRECTORY), (entry.directory + 1, ELSEWHERE)]
+    {
+        let list = [Admitted { directory, ..entry }];
+        for options in [&plan[..], &FEW[..]] {
+            let found = gave(&model.path, &list, options, &prompt(A_FLOAT));
+            assert_eq!((found.code, found.reason(), found.out.as_str()), (FAILED, reason, ""));
+        }
+    }
+}
+
+#[test]
+fn bdd_l17_activation_group_fits() {
+    // Étant donné un fichier hybride et un groupe de la règle int8 qui ne divise pas
+    // ses largeurs
+    let model = small("a");
+    let odd = ["--activation", "int8", "--activation-group", "3"];
+    let reason = "tacosgpu: the activation group does not divide the model\n";
+    let failed = Gave { code: FAILED, out: String::new(), log: reason.to_owned() };
+    let plan = ["--context", CONTEXT, "--memory-plan"];
+    // Quand je demande le plan mémoire, ou une génération
+    // Alors la demande échoue avec la raison, dès les réglages résolus
+    assert_eq!(gave(&model.path, &model.list, &with(&plan, &odd), ""), failed);
+    assert_eq!(gave(&model.path, &model.list, &with(&FEW, &odd), &prompt(A_FLOAT)), failed);
+    // Et ni les poids ni l'entrée standard ne sont lus : un poids qui n'est pas celui
+    // du fichier admis et une entrée vide ne changent pas la raison.
+    let mut bytes = fs::read(&model.path).unwrap();
+    *bytes.last_mut().unwrap() ^= 1;
+    let altered = kept("altered", &bytes);
+    assert_eq!(gave(&altered, &model.list, &with(&FEW, &odd), &prompt(A_FLOAT)), failed);
+    fs::remove_file(&altered).unwrap();
+    assert_eq!(gave(&model.path, &model.list, &with(&FEW, &odd), ""), failed);
+    // Et un groupe qui divise chaque largeur est pris par le plan comme par la génération
+    let (_, even) = rule(A_INT8);
+    assert_eq!(gave(&model.path, &model.list, &with(&plan, &even), "").code, DONE);
+    assert_eq!(gave(&model.path, &model.list, &with(&FEW, &even), &prompt(A_INT8)).code, DONE);
+}
+
 #[test]
 fn settings_fit_the_file() {
     let model = small("a");
@@ -444,6 +548,16 @@ fn settings_fit_the_file() {
     ));
     assert_eq!(
         (many.code, many.reason()),
+        (REFUSED, format!("expected --threads 1..={threads}").as_str())
+    );
+    // What the machine bounds is judged before the budget of the file, as for the 1.7B
+    // file: an invalid command stays an invalid command when its budget is too small.
+    let short = run(&with(
+        &FEW,
+        &["--threads", lasting((threads + 1).to_string()), "--memory-budget-bytes", "1"],
+    ));
+    assert_eq!(
+        (short.code, short.reason()),
         (REFUSED, format!("expected --threads 1..={threads}").as_str())
     );
     // The settings of a hybrid file are refused on any other file, by their name.

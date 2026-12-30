@@ -683,6 +683,12 @@ The combined benchmark item below also requires the endurance run.
   [recorded values](docs/HYBRID.md#what-was-measured). H01 is not counted as met:
   that is the owner's decision. The conversation mode and a GPU path for this graph are open
   ([record](icm/runs/s7-hybrid-core/02-implementation.md)).
+  The review of [#68](https://github.com/jeremienunez/tacosGPU/pull/68) asked for
+  nine corrections before the merge. They are on
+  `correction/tg-013-hybrid-engine/pr-68`, to merge into the feature
+  ([record](icm/runs/s7-hybrid-core/04-delivery.md#correction-of-pull-request-68)).
+  The list of files of the front page still has to tell the four new files from the
+  1.7B file of the browser and from the lab.
 - [ ] **S8 · TG-014** — check persistent model storage, resume, deletion and
   integrity. Run Android natively on two devices, including a 4–6 GB phone.
   Test backgrounding and cancellation, then compare heat, memory and

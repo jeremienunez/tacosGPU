@@ -33,7 +33,7 @@ def prepare(text, length, encode):
             "tokens": len(identifiers), "gap": len(identifiers) - length}
 
 
-@functools.cache
+@functools.cache  # one reading for a campaign, which forgets it when it starts
 def public_text(name, encoding):
     if not name:
         raise engines.Unavailable("prompt.text is not set: name the public text to cut")
