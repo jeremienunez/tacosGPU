@@ -77,3 +77,17 @@ Fonctionnalité: Lecture bornée du répertoire GGUF v3
     Quand je le demande par son nom
     Alors ses 112 octets sont empruntés au fichier et vus comme une table ternaire
     Et une largeur qui n'est pas un multiple de 128 est refusée, et une vue Q1_0 de ce tenseur aussi
+
+  @planned @bdd_g12_ternary_last_byte
+  Scénario: Lire un tenseur ternaire qui finit avec le fichier
+    Étant donné un fichier dont le dernier tenseur est PTQ1_0
+    Quand je l'ouvre entier, puis coupé d'un octet
+    Alors entier, sa dernière ligne se lit sans copie
+    Et coupé, il est refusé avant toute lecture de poids
+
+  @planned @bdd_g13_sizes_beyond_address
+  Scénario: Refuser une taille que la machine ne peut pas adresser
+    Étant donné un répertoire dont les tailles ou les décalages PTQ1_0 dépassent l'entier de la machine, puis l'entier du format
+    Quand je lis le répertoire sur une machine 64 bits et sur une machine 32 bits
+    Alors chaque machine donne le décalage exact ou un refus typé
+    Et aucune ne donne un décalage réduit

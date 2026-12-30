@@ -82,3 +82,53 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Étant donné un texte et le petit modèle
     Quand je demande des tokens un par un
     Alors chaque choix est celui du relevé, et l'arrêt dit pourquoi : quota, fin de texte ou contexte plein
+
+  @planned @bdd_h12_rotation_overflow
+  Scénario: Signaler une rotation qui déborde en route
+    Étant donné une rangée finie dont une somme intermédiaire dépasse le plus grand nombre fini
+    Quand je la tourne
+    Alors le débordement est signalé et la session ne lit pas la rangée tournée
+    Et une rangée juste sous cette limite rend des valeurs finies, de même norme à la tolérance nommée
+
+  @planned @bdd_h13_rotated_names
+  Scénario: Vérifier la liste des poids tournés
+    Étant donné le répertoire d'un petit modèle hybride
+    Quand la liste des poids tournés oublie une table ternaire, en répète une, nomme un tenseur absent ou un tenseur flottant
+    Alors la configuration est refusée et nomme le tenseur
+    Et la table des tokens n'est acceptée que dans la liste des rotations inverses
+
+  @planned @bdd_h14_sign_rows
+  Scénario: Attribuer les signes par largeur
+    Étant donné un fichier où deux rôles ont la même largeur et un fichier où ils en ont deux
+    Quand je lis les rangées de signes
+    Alors chaque rôle reçoit la rangée de sa largeur, partagée ou non
+    Et une largeur répétée, ou un total de signes trop court ou trop long d'une valeur, est refusé
+
+  @planned @bdd_h15_configuration_overflow
+  Scénario: Refuser des dimensions dont le produit déborde
+    Étant donné un répertoire dont chaque dimension est permise seule
+    Quand le produit des blocs, des têtes, des largeurs et du contexte dépasse l'entier de la machine
+    Alors la longueur des rangées est refusée par une erreur typée
+    Et aucune longueur plus courte n'est proposée
+
+  @planned @bdd_h16_block_kinds
+  Scénario: Lire l'alternance des blocs dans le fichier
+    Étant donné des répertoires qui déclarent des intervalles d'attention différents
+    Quand je lis le type de chaque bloc
+    Alors il suit l'intervalle déclaré, dernier bloc compris même si l'intervalle ne tombe pas juste
+    Et un bloc dont les tenseurs sont ceux de l'autre type est refusé avec son numéro
+
+  @planned @bdd_h17_position_sections
+  Scénario: Lire les sections de position pour du texte seul
+    Étant donné un fichier qui découpe la rotation des positions en sections
+    Quand un texte avance
+    Alors la table des positions est celle du relevé pour du texte
+    Et des sections qui ne couvrent pas exactement la part tournante d'une tête sont refusées
+
+  # Du catalogue : prévu pour configuration.feature, hors du périmètre du nœud c2.
+  @planned @bdd_r06_dense_still_strict
+  Scénario: Garder la lecture stricte des modèles denses
+    Étant donné le petit modèle dense et le répertoire figé du 1.7B
+    Quand je lis leur configuration après l'ajout des hybrides
+    Alors chaque ligne est celle d'avant
+    Et une clé de rotation ou une clé hybride dans un fichier dense est refusée, comme avant

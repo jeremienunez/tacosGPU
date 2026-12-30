@@ -138,3 +138,25 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Alors sur des nombres entiers chaque mot est celui du produit de référence
     Et sur des nombres quelconques l'écart reste sous un millionième de la somme des valeurs absolues
     Et avec une échelle nulle et des activations extrêmes, le chemin de référence prend la suite et donne zéro
+
+  @planned @bdd_q21_ternary_scale_edges
+  Scénario: Garder les échelles binary16 finies aux limites
+    Étant donné des blocs PTQ1_0 dont l'échelle est un zéro signé, une sous-normale, la plus petite normale ou la plus grande finie, dans les deux signes
+    Quand je décode leurs poids
+    Alors chaque poids non nul a les bits de la conversion IEEE de l'échelle, au signe près
+    Et l'octet et l'échelle du fichier restent intacts
+
+  @planned @bdd_q22_ternary_same_verdict
+  Scénario: Rendre le même verdict par les deux produits ternaires
+    Étant donné des activations proches du plus grand nombre fini et des échelles non nulles
+    Quand le produit ordonné et le produit par sommes précalculées calculent la même ligne
+    Alors les deux rendent un résultat fini à la tolérance nommée, ou les deux signalent le même débordement
+    Et aucun ne rend un infini comme résultat
+
+  @planned @bdd_q23_int8_groups
+  Scénario: Ranger des activations en INT8 par groupes
+    Étant donné un groupe nul, un groupe d'une seule valeur non nulle, un groupe de sous-normales, un groupe aux deux extrêmes et des valeurs à mi-chemin entre deux entiers
+    Quand je les range en INT8
+    Alors chaque entier et chaque échelle sont ceux du relevé Python
+    Et une valeur à mi-chemin va vers l'entier pair, dans les deux signes
+    Et aucun groupe fini ne donne une échelle infinie
