@@ -184,6 +184,55 @@ Fonctionnalité: Le graphe hybride Qwen3.5 des modèles ternaires
     Alors une porte fermée rend zéro et une porte ouverte rend son entrée, à la tolérance nommée
     Et un résultat non fini est signalé, jamais rendu
 
+  @planned @bdd_h25_exact_context
+  Scénario: Remplir exactement une session hybride
+    Étant donné un prompt d'un seul token, un prompt de la longueur exacte du contexte et un prompt d'un token de plus
+    Quand je lance une génération avec chacun
+    Alors le prompt d'un token donne les choix du relevé
+    Et le prompt exact est lu en entier, puis la génération finit par « contexte plein » si le choix n'est pas la fin de texte
+    Et le prompt trop long est refusé avant que le premier état change
+
+  @planned @bdd_h26_stop_priority
+  Scénario: Ranger les causes d'arrêt
+    Étant donné une session où le quota, la fin de texte et le contexte plein peuvent arriver au même pas
+    Quand je demande le token suivant
+    Alors le quota prime sur la fin de texte, qui prime sur le contexte plein
+    Et chaque token d'arrêt retenu par la référence arrête la génération sans être émis
+    Et un token d'arrêt présent dans le prompt n'arrête rien
+
+  @planned @bdd_h27_cancel
+  Scénario: Annuler une session hybride et repartir
+    Étant donné une annulation avant le premier token, au milieu du prompt ou pendant le décodage
+    Quand je relance le même texte dans les mêmes rangées
+    Alors l'arrêt est « annulé », sans token de plus
+    Et la nouvelle génération donne les mêmes mots qu'une session neuve
+
+  @planned @bdd_h28_no_allocation
+  Scénario: Avancer un modèle hybride sans rien demander au système
+    Étant donné les rangées prêtées et un compteur qui détecte un vecteur
+    Quand un texte traverse chaque type de bloc, puis qu'un token est choisi et qu'un autre est refusé
+    Alors le compteur ne voit aucune demande de mémoire
+
+  @planned @bdd_h29_gap_located
+  Scénario: Localiser un écart sur un fichier réel
+    Étant donné des relevés par bloc et une suite d'états faussée à un seul endroit
+    Quand l'outil de comparaison les parcourt
+    Alors il nomme le premier bloc, l'opérateur et la position hors tolérance
+    Et une longueur différente ou une valeur non finie est un écart
+
+  @planned @bdd_h30_real_files
+  Scénario: Lire les quatre fichiers réels par le même code
+    Étant donné chaque fichier hybride figé présent sur la machine
+    Quand quelques tokens traversent tous ses blocs
+    Alors le premier choix est celui de la référence CUDA, ou l'écart est classé par sa marge
+    Et un fichier absent est compté « ignoré », et le jalon hybride reste planifié
+
+  @planned @bdd_h31_same_words_any_context
+  Scénario: Donner les mêmes mots à chaque contexte
+    Étant donné un texte qui tient dans le plus petit contexte proposé
+    Quand il avance dans une session de chaque contexte proposé
+    Alors les scores et les états utiles sont identiques au bit d'un contexte à l'autre
+
   @implemented @bdd_h32_recurrent_block
   Scénario: Le bloc récurrent entier, étape par étape, sous chaque règle d'activation
     Étant donné l'état d'entrée du premier bloc récurrent du petit modèle et le relevé de ses étapes, un par règle d'activation
