@@ -55,7 +55,7 @@ def one_series(record, campaign, session, module, job):
     watched = job["device"]["kind"] == "phone"
     if not watched:
         rules.update(required=[], stop={})
-    watch, log = thermal.Watch(rules, clock), record["sensors"].append
+    watch, log = thermal.Watch(rules, clock, job["browser"]), record["sensors"].append
     plan, judged, index = roles(series, record["identity"].get("fresh_install"), False), False, 0
     while index < len(plan):
         if watched:

@@ -14,6 +14,7 @@ COMPARE = {"at_least": lambda value, limit: value >= limit,
 # What must not change during a pass, and the value that discards it.
 DISTURBANCES = {"locked": (True, "screen locked"), "plugged": (False, "unplugged"),
                 "foreground": (False, "browser not in front")}
+BROWSER_ONLY = ("foreground",)  # asked only of an engine that runs in the browser
 
 
 def readable(value):
@@ -42,16 +43,19 @@ def stops(snapshot, conditions):
             if readable(snapshot.get(name)) and holds(snapshot[name], condition)]
 
 
-def disturbed(snapshot):
-    """Why a pass no longer runs in the stated conditions."""
-    return [cause for name, (bad, cause) in DISTURBANCES.items() if snapshot.get(name) is bad]
+def disturbed(snapshot, browser):
+    """Why a pass no longer runs in the stated conditions. An engine outside the browser
+    does not need the browser in front; the screen and the charge are asked of every engine."""
+    return [cause for name, (bad, cause) in DISTURBANCES.items()
+            if snapshot.get(name) is bad and (browser or name not in BROWSER_ONLY)]
 
 
 class Watch:
-    """Follow the sensors of one device: blind, frozen, and the peaks of a pass."""
+    """Follow the sensors of one device: blind, frozen, and the peaks of a pass.
+    `browser` says whether the engine of the series runs in the browser."""
 
-    def __init__(self, rules, clock):
-        self.rules, self.clock = rules, clock
+    def __init__(self, rules, clock, browser=True):
+        self.rules, self.clock, self.browser = rules, clock, browser
         self.stamp, self.since = None, clock.now()
         self.peaks = {}
 
@@ -142,7 +146,7 @@ def follow(handle, phone, watch, clock, log, beat):
         if cause:
             handle.stop()
             return "interrupted", cause
-        causes += [cause for cause in disturbed(snapshot) if cause not in causes]
+        causes += [cause for cause in disturbed(snapshot, watch.browser) if cause not in causes]
         clock.sleep(watch.rules["poll_seconds"])
     return ("discarded", ", ".join(causes)) if causes else (None, None)
 
