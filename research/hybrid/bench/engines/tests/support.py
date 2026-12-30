@@ -6,7 +6,7 @@ import tempfile
 
 import campaign
 import run
-from engines import factice
+from engines import factice, leftovers
 
 HERE = pathlib.Path(run.__file__).parent
 VALUES = campaign.load(run.REHEARSAL).values
@@ -16,6 +16,8 @@ ALL = SERIES["warmups"] + SERIES["measures"]
 ONE = {"point": SERIES["anchor_point"], "engine": "factice-a", "backend": "gpu"}
 POINT = VALUES["points"][ONE["point"]]
 A = "engines.factice-a."
+# The locks of these tests are theirs: no bench of this machine is held or disturbed.
+leftovers.SHARED = pathlib.Path(tempfile.mkdtemp())
 
 
 def go(*sets, out=None, **script):

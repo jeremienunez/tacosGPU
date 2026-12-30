@@ -13,7 +13,7 @@ import run
 import table
 from engines import leftovers
 
-from .support import A, ONE, SERIES, VALUES, go, raises, statuses
+from .support import A, ONE, POINT, SERIES, VALUES, go, raises, statuses
 
 
 # The points and the series decided for the comparison, as (input, output, context).
@@ -77,18 +77,27 @@ def bdd_e19_resume_changed():
     assert go(browser, out=out)[0] == []
     marks = {record["fingerprint"] for record in table.load(out / "sessions")}
     assert len(marks) == len(changes) + 1
+    text, seen = pathlib.Path(tempfile.mkdtemp()) / "public.txt", set()
+    for letter in "ab":  # the same path and the same length, another content
+        text.write_text(letter * POINT["input"])
+        made, _, _ = go(f"prompt.text={text}", out=out)
+        assert statuses(made) == ["complete"], letter
+        seen.add((made[0]["fingerprint"], made[0]["prompt"]["sha256"]))
+    assert len({mark for mark, _ in seen}) == len({prompt for _, prompt in seen}) == len("ab")
 
 
 def bdd_e20_one_bench():
-    out = pathlib.Path(tempfile.mkdtemp())
-    first = leftovers.Lock(out, "oneplus")
-    first.acquire()
-    assert "already runs" in str(raises(engines.Unavailable, go, out=out))
-    assert first.path.exists() and not (out / "sessions").exists()
+    one, other = (pathlib.Path(tempfile.mkdtemp()) for _ in range(2))
+    _, phone, _ = go(out=one)
+    with leftovers.held(one, "oneplus", phone):  # a bench in course on the device
+        for out in (one, other):  # towards its directory, then towards another
+            assert "already runs" in str(raises(engines.Unavailable, go, out=out))
+        first = leftovers.lock_of("oneplus", phone)
+        assert first.path.exists() and not (other / "sessions").exists()
     gone = subprocess.Popen(["true"])
     gone.wait()
     first.path.write_text(json.dumps({"pid": gone.pid, "started": "0"}))
-    assert statuses(go(out=out)[0]) == ["complete"] and not first.path.exists()
+    assert statuses(go(out=other)[0]) == ["complete"] and not first.path.exists()
 
 
 def bdd_e25_engine_module():

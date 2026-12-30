@@ -83,12 +83,17 @@ def bdd_e11_link_lost():
 
 
 def bdd_e12_phone_state():
+    browser = A + "browser=true"
     for name, (bad, cause) in thermal.DISTURBANCES.items():
-        made, _, _ = go("series.attempts=1", events=[during(ALL - 1, {name: bad})])
+        made, _, _ = go("series.attempts=1", browser, events=[during(ALL - 1, {name: bad})])
         entry = made[0]["passes"][-1]
         assert entry["verdict"] == "discarded" and entry["cause"] == cause and entry["decode_rate"]
         assert statuses(made) == ["incomplete"] and made[0]["median_rate"] is None
-        assert statuses(go(events=[during(0, {name: bad})])[0]) == ["complete"]  # a warm-up lost
+        assert statuses(go(browser, events=[during(0, {name: bad})])[0]) == ["complete"]  # a warm-up lost
+        # An engine outside the browser does not need it in front, and keeps the other guards.
+        made, _, _ = go("series.attempts=1", events=[during(ALL - 1, {name: bad})])
+        assert statuses(made) == ["complete" if name == "foreground" else "incomplete"], name
+    assert statuses(go(rest={"foreground": False})[0]) == ["complete"]
 
 
 def bdd_e42_memory_freed():

@@ -5,6 +5,7 @@ import pathlib
 import statistics
 import tempfile
 
+import engines
 import run
 import table
 from engines import factice
@@ -30,6 +31,18 @@ def bdd_e13_series_duration():
     assert done == ["warmup"] * max(SERIES["reduced_warmups"], 1) + ["measure"] * SERIES["reduced_measures"]
     made, _, _ = go(f"{A}options.pass_seconds={SERIES['max_seconds']}")
     assert statuses(made) == ["abandoned"] and "max_seconds" in made[0]["cause"] and len(made[0]["passes"]) == 1
+    # The time already spent is deducted: quick warm-ups do not hide slow measures.
+    long, quick = SERIES["slow_pass_seconds"], [PASS] * SERIES["warmups"]
+    budget = sum(quick) + long * (SERIES["reduced_measures"] - 1)  # one measure short of the reduced series
+    made, _, _ = go(f"series.max_seconds={budget}", f"{A}options.pass_seconds={json.dumps(quick + [long])}")
+    assert statuses(made) == ["abandoned"] and "max_seconds" in made[0]["cause"]
+    assert [entry["role"] for entry in made[0]["passes"]] == ["warmup"] * len(quick) + ["measure"]
+    # A pass that reaches the maximum is stopped there, and nothing is run again.
+    budget, endless = sum(quick) + long, quick + [SERIES["max_seconds"]]
+    made, _, _ = go(f"series.max_seconds={budget}", f"{A}options.pass_seconds={json.dumps(endless)}")
+    assert statuses(made) == ["abandoned"] and "max_seconds" in made[0]["cause"]
+    assert made[0]["passes"][-1]["verdict"] == "abandoned" and len(made[0]["passes"]) == len(endless)
+    assert sum(entry["seconds"] for entry in made[0]["passes"]) <= budget + POLL
 
 
 def bdd_e14_series_statistics():
@@ -55,7 +68,10 @@ def bdd_e15_rate_definition():
     own = go(A + "options.own_definition=" + OWN)[0][0]
     assert own["rate_definition"] == OWN == table.row(own)["rate_definition"]
     assert math.isclose(own["median_rate"], POINT["output"] / PASS)  # its own figure, under its name
-    assert table.rate({"token_ms": [first]}) == (None, table.BENCH_DEFINITION)
+    assert table.rate({"output_tokens": 1, "token_ms": [first]}) == (None, table.BENCH_DEFINITION)
+    alone = f"points.{ONE['point']}.output=1"  # one token: no interval, whatever the engine says
+    made, _, _ = go("series.attempts=1", alone, A + "options.own_definition=" + OWN)
+    assert made[0]["median_rate"] is None and not any(entry["decode_rate"] for entry in made[0]["passes"])
 
 
 def bdd_e16_wrong_workload():
@@ -73,6 +89,11 @@ def bdd_e17_unreadable_output():
         assert list((out / "sessions").glob(made[0]["session"] + ".pass*.txt")), fault
     made, _, _ = go(A + "options.context=1", only=both)  # the engine ran another context
     assert statuses(made) == ["unmeasured", "complete"] and "context 1" in made[0]["cause"]
+    told = {"input_tokens": POINT["input"], "output_tokens": POINT["output"], "context": POINT["context"]}
+    even = [float(index) for index in range(POINT["output"])]
+    assert table.measure(dict(told, token_ms=even), POINT)["valid"]
+    for times in (even[:2], even + even[-1:], ["soon"] * len(even), [-PASS] + even[1:], [True] * len(even)):
+        raises(engines.Unreadable, table.measure, dict(told, token_ms=times), POINT)  # not one time per token
 
 
 def bdd_e18_resume():
