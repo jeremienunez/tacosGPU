@@ -1,0 +1,36 @@
+library 1.2.0
+asked gpu read 16 produce 8 context 512 threads 0
+environment.cc:565] Selected adapter: NVIDIA GeForce RTX 5070 Ti Laptop GPU, arch=blackwell, vendor=nvidia, backend=Vulkan, adapterType=Discrete GPU
+INFO: [delegate_webgpu.cc:390] Created a WebGPU environment.
+loaded 2054.691
+pass 0
+piece 56.045
+piece 63.794
+piece 72.806
+piece 80.432
+piece 88.033
+piece 95.575
+piece 103.219
+piece 103.228
+finished 103.994
+read 16 tokens at 934.842036 per second
+produced 8 tokens at 96.843289 per second
+first_token_seconds 0.027441
+init_seconds 2.054680
+context 512
+pass 1
+piece 33.368
+piece 40.988
+piece 48.562
+piece 56.172
+piece 63.738
+piece 71.353
+piece 79.037
+piece 79.045
+finished 79.526
+read 16 tokens at 1021.945318 per second
+produced 8 tokens at 128.528625 per second
+first_token_seconds 0.023437
+init_seconds 2.054680
+context 512
+end

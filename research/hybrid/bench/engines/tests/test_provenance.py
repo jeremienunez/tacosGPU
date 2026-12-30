@@ -7,6 +7,7 @@ import campaign
 import table
 from engines import Unavailable, provenance, trial
 
+from . import test_native
 from .support import ONE, VALUES, go, raises, statuses
 
 ENGINE = ONE["engine"]
@@ -79,6 +80,8 @@ def bdd_e29_provenance():
     marked = version(record(**{model + "converted_by": SOMEONE}))
     assert marked.startswith("v1") and SOMEONE in marked and "third party" in marked
     assert model.split(".")[1] in refused(record(**{model + "converted_by": None}))
+    # The same proof follows the files onto the device.
+    test_native.installed_files()
 
 
 def tried(path, *sets):
@@ -122,3 +125,6 @@ def bdd_e30_real_backend():
     assert trial.UNCONFIRMED in version(silent)
     assert trial.UNCONFIRMED in version(record())  # never tried: nothing proves the backend
     assert trial.UNCONFIRMED not in version(path, OPTIONS + "proves=asked")
+    # The real engines: their own outputs prove their backend, and a stopped pass stops.
+    test_native.real_outputs()
+    test_native.stopped_at_once()

@@ -1,0 +1,5 @@
+device Device(gpu, 0)
+Running warmup..
+Timing with prompt_tokens=16, generation_tokens=8, batch_size=1.
+Trial 1:  prompt_tps=264.427, generation_tps=92.734, peak_memory=1.975, total_time=0.153
+Averages: prompt_tps=264.427, generation_tps=92.734, peak_memory=1.975

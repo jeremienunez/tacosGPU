@@ -1,0 +1,35 @@
+library 1.2.0
+asked cpu read 16 produce 8 context 512 threads 4
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+loaded 10474.227
+pass 0
+piece 943.930
+piece 1018.145
+piece 1094.384
+piece 1168.649
+piece 1242.916
+piece 1321.220
+piece 1397.502
+piece 1397.515
+finished 1398.069
+read 16 tokens at 20.612626 per second
+produced 8 tokens at 12.990653 per second
+first_token_seconds 0.853202
+init_seconds 10.474214
+context 512
+pass 1
+piece 654.021
+piece 729.832
+piece 804.678
+piece 884.077
+piece 966.074
+piece 1046.718
+piece 1127.128
+piece 1127.143
+finished 1127.744
+read 16 tokens at 32.362667 per second
+produced 8 tokens at 12.708990 per second
+first_token_seconds 0.573081
+init_seconds 10.474214
+context 512
+end

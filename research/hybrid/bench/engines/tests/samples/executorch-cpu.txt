@@ -1,0 +1,9 @@
+I executorch:main.cpp:158] Resetting threadpool with num threads = 4
+I executorch:threadpool.cpp:91] Resetting threadpool to 4 threads.
+I executorch:llm_runner_helper.cpp:144] Metadata: get_max_context_len = 2048
+I executorch:text_llm_runner.cpp:56] Metadata get_is_ring_only absent; inferring ring-only = 0 from max_seq_len < max_context_len for this runner load
+I executorch:text_llm_runner.cpp:209] Max new tokens resolved: 8, given pos_ 16, num_prompt_tokens 16, max_context_len 2048
+I executorch:text_llm_runner.cpp:209] Max new tokens resolved: 8, given pos_ 16, num_prompt_tokens 16, max_context_len 2048
+I executorch:stats.h:175] 	Prompt Tokens: 16    Generated Tokens: 7
+I executorch:stats.h:207] 		Generated 7 tokens:	0.147000 (seconds)		 Rate: 	47.619048 (tokens/second)
+PyTorchObserver {"prefill_token_per_sec":134.454,"decode_token_per_sec":47.619,"prompt_tokens":16,"generated_tokens":7,"model_load_start_ms":1798657631714,"model_load_end_ms":1798657632847,"inference_start_ms":1798657633222,"inference_end_ms":1798657633488,"model_execution_start_ms":1798657633466,"model_execution_end_ms":1798657633488,"prompt_eval_end_ms":1798657633341,"first_token_ms":1798657633341,"aggregate_sampling_time_ms":0,"aggregate_model_execution_time_ms":266,"SCALING_FACTOR_UNITS_PER_SECOND":1000}
