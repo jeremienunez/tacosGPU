@@ -224,6 +224,12 @@ fn bdd_q20_ternary_sums() {
         matrix.gemv_sums_f32(&x, &mut sums, &mut summed).unwrap();
         for (r, weights) in table.weights.chunks_exact(cols).enumerate() {
             let (exact, size) = written_out(weights, &x);
+            // The reference product is defined to the bit: each weight by its value in
+            // 32 bits, the products added in the order of the columns in 64 bits.
+            let products =
+                weights.iter().zip(&x).map(|(&weight, &value)| f64::from(weight * value));
+            let defined = products.sum::<f64>() as f32;
+            assert_eq!(ordered[r].to_bits(), defined.to_bits(), "{rows} rows, row {r}");
             for found in [ordered[r], summed[r]] {
                 worst = worst.max((f64::from(found) - exact).abs() / size);
                 assert!((f64::from(found) - exact).abs() <= limit * size, "{rows} rows, row {r}");
