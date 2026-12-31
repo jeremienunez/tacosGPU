@@ -5,6 +5,7 @@
 //! - command runs one command and gives its exit code.
 //! - hybrid opens an admitted hybrid file, plans its memory and runs it.
 //! - trace writes the settings of a request.
+//! - usage is the text of the help.
 //! - budget plans native buffers from the pinned directory before loading tensors.
 //! - engine selects the native projection path and owns per-request helpers.
 //! - input reads bounded text and encodes a prompt.
@@ -24,9 +25,9 @@ mod model;
 mod output;
 mod request;
 mod trace;
+mod usage;
 
 pub use admitted::{Admitted, ADMITTED};
-pub use arguments::USAGE;
 pub use budget::{NativePlan, PlanError};
 pub use command::command;
 pub use engine::{EngineStats, Ternary};
@@ -36,6 +37,7 @@ pub use input::{read_text, Mode};
 pub use model::{with_admitted, with_model, Model};
 pub use output::stream;
 pub use request::{Completion, Prepared};
+pub use usage::USAGE;
 
 /// Diagnostics use static messages so they cannot quote private input.
 pub type Result<T> = std::result::Result<T, &'static str>;

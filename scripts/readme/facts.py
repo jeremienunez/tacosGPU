@@ -35,7 +35,7 @@ def series(names):
 # Name, file, pattern whose groups are the figures, how the README prints them.
 QUOTED = (
     ("rust", "Cargo.toml", r'^rust-version = "([\d.]+)"$', str),
-    ("context", "crates/tacosgpu-cli/src/arguments.rs", r"output capacity[ (:]+1\.\.=(\d+)", lambda n: f"{int(n):,}"),
+    ("context", "fixtures/bonsai-1.7b/memory_plan.tsv", r"^kv\tF32\t(2048)\t\d+$", lambda n: f"{int(n):,}"),
     ("bench.rows", "crates/tacosgpu-bench/src/main.rs", r"let rows = parse\(args\.next\(\), \d+, (\d+)\)", lambda n: f"{int(n):,}"),
     ("bench.columns", "crates/tacosgpu-bench/src/main.rs", r"let cols = parse\(args\.next\(\), \d+, (\d+)\)", lambda n: f"{int(n):,}"),
     ("bench.iterations", "crates/tacosgpu-bench/src/main.rs", r"let iters = parse\(args\.next\(\), \d+, (\d+)\)", lambda n: f"{int(n):,}"),

@@ -5,8 +5,8 @@ Allowed: the integers 0 to 8, a constant named in capitals (at module level in P
 JavaScript), a settings file, a comment or a docstring, and digits that belong to a name.
 A string is read like code, so a shader or a template cannot hide a number; a constant
 may hold a one-line label, but its multi-line or template strings are still read.
-Directories are watched whole: a new file is checked without being listed. An exemption
-names one file and its reason, and fails once that file is gone.
+Directories are watched whole: a new file is checked without being listed. A file may be
+watched alone. An exemption names one file and its reason, and fails once that file is gone.
 """
 import io
 import pathlib
@@ -18,8 +18,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 # Each later node adds the directories it writes.
 WATCHED = ("research/hybrid/bench", "crates/tacosgpu-core/src/ptq1", "crates/tacosgpu-core/src/hybrid",
            "crates/tacosgpu-core/src/mixer", "crates/tacosgpu-core/src/settings",
-           "crates/tacosgpu-cli/src/hybrid")
-EXEMPT = {}  # "path from the repository root": "why its numbers may stay"
+           "crates/tacosgpu-cli/src/hybrid", "crates/tacosgpu-cli/src/arguments.rs",
+           "crates/tacosgpu-cli/src/budget.rs", "crates/tacosgpu-cli/src/command.rs",
+           "crates/tacosgpu-cli/src/model.rs", "crates/tacosgpu-cli/src/usage.rs")
+# "path from the repository root": "why its numbers may stay"
+EXEMPT = {"crates/tacosgpu-cli/src/usage.rs": "the help text names the admitted files and SHA-256, "
+                                             "and repeats a default of the table to its reader"}
 SMALL = range(9)
 LINE_COMMENT, SCRIPT, MARKUP = "//", "script", "markup"
 LANGUAGES = {".py": "python", ".rs": LINE_COMMENT, ".wgsl": LINE_COMMENT, ".mjs": SCRIPT,
@@ -128,8 +132,9 @@ def other_lines(source, language):
 
 
 def watched_files(root, watched):
-    for directory in watched:
-        for path in sorted((root / directory).rglob("*")):
+    for entry in watched:
+        place = root / entry
+        for path in [place] if place.is_file() else sorted(place.rglob("*")):
             if path.is_file() and path.suffix in LANGUAGES and not SKIPPED & set(path.parts):
                 yield path
 

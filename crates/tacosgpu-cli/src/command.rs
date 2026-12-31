@@ -2,8 +2,9 @@
 //! runs: a file that has the length of an admitted hybrid file goes to hybrid,
 //! any other to the loader of the 1.7B file, with the bounds, the messages and
 //! the exit codes that it always had.
-use crate::arguments::{parse, Asked, USAGE};
-use crate::{engine, hybrid, model, trace, Admitted, Mode, NativePlan};
+use crate::arguments::{parse, Asked};
+use crate::usage::USAGE;
+use crate::{budget, engine, hybrid, model, trace, Admitted, Mode, NativePlan};
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::Path;
@@ -86,7 +87,7 @@ pub fn command(
                 None => dense(&asked, input, &mut out, &mut log),
             }
         }
-        Err(refusal) => Err(refusal.into()),
+        Err(stop) => Err(stop),
     };
     match result {
         Ok(()) => SUCCESS,
@@ -137,14 +138,18 @@ pub(crate) fn write_plan(
     .map_err(|_| Stop::Quiet)
 }
 
-/// The 1.7B file, and any file that is no admitted hybrid one.
+/// The 1.7B file, and any file that is no admitted hybrid one. The bound of
+/// the context is the length that the directory of the file declares. A file
+/// that cannot say it leaves that bound open, and is refused where it always
+/// was: when the plan or the generation opens it.
 fn dense(
     asked: &Asked<'_>,
     input: impl Read,
     out: &mut impl Write,
     log: &mut impl Write,
 ) -> Result<(), Stop> {
-    let resolved = asked.request.resolve(&model::LIMITS)?;
+    let declared = asked.path(MODEL).and_then(|path| budget::limits(path).ok());
+    let resolved = asked.request.resolve(&declared.unwrap_or(model::OPEN))?;
     if let Some(name) = HYBRID_ONLY.iter().find(|name| resolved.given(name)) {
         return Err(Stop::Refused(format!("--{name}: needs a hybrid model file")));
     }
