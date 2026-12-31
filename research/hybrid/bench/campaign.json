@@ -45,7 +45,7 @@
   "thermal": {
     "rest_status": 0,
     "required": ["thermal", "skin_c", "gpu_c", "charge_pct", "available_bytes"],
-    "start": {"thermal": {"at_most": 0}, "skin_c": {"below": 34.0}, "gpu_c": {"below": 75.0}},
+    "start": {"thermal": {"at_most": 0}, "skin_c": {"below": 36.5}, "gpu_c": {"below": 75.0}},
     "pass": {"thermal": {"at_most": 0}, "skin_c": {"below": 36.5}, "gpu_c": {"below": 75.0}},
     "stop": {"thermal": {"at_least": 4}, "charge_pct": {"at_most": 2}},
     "wait_seconds": 3600,

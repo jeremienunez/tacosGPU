@@ -14,9 +14,11 @@ from .support import A, ALL, ONE, PHONE, POLL, RULES, SERIES, VALUES, during, ed
 
 GUARD, IDLE = 1, 8  # seconds: the guard of the stand-in engine, and how long it would run
 # The rule decided on 2026-12-30: the phone manages its temperature, the bench only waits.
+# Since 2026-12-31 a series starts under the thresholds of a pass: a phone that is plugged
+# in and idle does not come down to a colder one.
 DECIDED = {"thermal.stop.thermal.at_least": 4, "thermal.stop.charge_pct.at_most": 2,
            "thermal.start.thermal.at_most": 0, "thermal.start.gpu_c.below": 75.0,
-           "thermal.start.skin_c.below": 34.0, "thermal.pass.thermal.at_most": 0,
+           "thermal.start.skin_c.below": 36.5, "thermal.pass.thermal.at_most": 0,
            "thermal.pass.gpu_c.below": 75.0, "thermal.pass.skin_c.below": 36.5}
 
 
@@ -25,6 +27,7 @@ def bdd_e07_thresholds_kept():
     assert all(defaults.get(name) == value for name, value in DECIDED.items())
     assert not [name for name in RULES["stop"] if name.endswith("_c")]  # no stop on a temperature
     assert all(defaults.origins[name] == "default" for name in DECIDED)
+    assert RULES["start"] == RULES["pass"]  # a series starts as soon as a pass could
     hot = {name: condition["below"] * 2 for name, condition in RULES["pass"].items() if "below" in condition}
     hot["thermal"] = RULES["rest_status"] + 1
     made, _, _ = go(events=[during(ALL - 1, hot)])

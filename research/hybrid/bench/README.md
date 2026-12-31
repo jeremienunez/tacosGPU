@@ -15,7 +15,8 @@ and the modules of the other runtimes. The module of TacosGPU itself comes next.
   warm or throttled: it records the temperature and the Android thermal status of each
   pass, and marks a throttled pass. It stops only on the declared stops (`thermal.stop`).
   Before each pass it waits until the phone is ready (`thermal.start`, `thermal.pass`), and
-  gives up after `thermal.wait_seconds`. A sensor that cannot be read is never taken for a
+  gives up after `thermal.wait_seconds`. By default a series starts under the thresholds of
+  a pass: a phone that is plugged in and idle does not come down to a colder one. A sensor that cannot be read is never taken for a
   cold phone: nothing starts, and a running series stops.
 - **Stated conditions.** A pass during which the screen locks or the charge is unplugged
   is discarded, with the cause. The browser in front is asked only of an engine that runs
