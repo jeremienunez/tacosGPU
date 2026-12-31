@@ -16,25 +16,19 @@ class RecordsTest(unittest.TestCase):
         records.REPO = Path(directory)
         self.addCleanup(setattr, records, "REPO", old)
 
-    def test_seen_count_sets_status_and_units(self):
-        cases = ((0, "standing"), (1, "contested"), (2, "refuted"), (5, "refuted"))
-        for count, status in cases:
-            with self.subTest(count=count):
-                result = records.seen(count, "observed", "data.csv")
-                self.assertEqual(result.status, status)
-                self.assertEqual(result.units, count)
-                self.assertEqual(result.observed, "observed")
-                self.assertEqual(result.files, ("data.csv",))
-        with self.subTest(case="units given"):
-            result = records.seen(5, "observed", units=3)
-            self.assertEqual(result.status, "refuted")
-            self.assertEqual(result.units, 3)
+    def test_number_refuses_what_compares_with_nothing(self):
+        self.assertEqual(records.number({"rate": "1.5"}, "rate"), 1.5)
+        for cell in ("nan", "inf", "-inf", "", "fast"):
+            with self.subTest(cell=cell), self.assertRaises(ValueError):
+                records.number({"rate": cell}, "rate")
 
-    def test_verdict_refuses_a_status_outside_the_known_ones(self):
-        for status in ("", "done", "unknown"):
-            with self.subTest(status=status):
-                with self.assertRaises(ValueError):
-                    records.verdict(status, "observed", 1)
+    def test_page_and_exists_look_under_the_repository(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.point_repo_at(tmp)
+            Path(tmp, "page.md").write_text("alpha\n", encoding="utf-8")
+            self.assertEqual(records.page("page.md"), "alpha\n")
+            self.assertTrue(records.exists("page.md"))
+            self.assertFalse(records.exists("ghost.md"))
 
     def test_quoted_matches_text_across_whitespace_and_names_the_missing_path(self):
         with tempfile.TemporaryDirectory() as tmp:

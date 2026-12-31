@@ -2,7 +2,9 @@
 import datetime
 import math
 import pathlib
+import posixpath
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -101,7 +103,7 @@ class Adb:
 
     def remove(self, kind, value):
         """Undo one thing the bench created: a process, a tab of the browser, a tunnel or a
-        file of its directory."""
+        file of its directory. A folder is never deleted, whatever its name."""
         if kind == "tab":
             tabs.close(self, value)
         elif kind == "tunnel":  # "tcp:N" is a reverse tunnel, "forward tcp:N" a forward one
@@ -109,8 +111,8 @@ class Adb:
             self.call(way or "reverse", "--remove", port)
         elif kind == "process":
             self.shell(f"kill {int(value)} 2>/dev/null; true")
-        elif str(value).startswith(self.device["remote_dir"] + "/"):
-            self.shell(f"rm -rf '{value}'")
+        elif value.startswith(self.device["remote_dir"] + "/") and posixpath.normpath(value) == value:
+            self.shell(f"rm -f {shlex.quote(value)}")
         else:
             raise ValueError(f"{value} is outside the bench directory")
 

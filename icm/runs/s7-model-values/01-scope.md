@@ -81,3 +81,93 @@ context that it cannot hold is refused with its total.
 
 The settings table and the hybrid command line of `feature/tg-013-hybrid-engine`, which the
 baseline holds. The pinned files and the reference runtime are fetched outside the repository.
+
+## The web module
+
+The second slice of this run. Pull request 72 delivered the first one to `main` at `495a934`.
+
+### Requirements and baseline
+
+The same decision, for the browser. Until this slice `loadBonsai` took no context. The module
+held 512 tokens, added 128 at most, took 65,536 bytes for a request and 80 messages for a
+conversation, and its build capped its linear memory at 512 MiB. The file declares 32,768.
+
+On 2026-12-31, during the slice, the owner said it again: no restriction on the side of the
+context. The first version of the slice had removed the constants 512 and 128 and kept the
+three other bounds; the scope below holds his word in full.
+
+The same day, once pull request 73 was open, he refused the two defaults that the slice had
+named in the web crate, 512 tokens and a quota of 128: no value is written anywhere, and a
+default belongs to a configuration of the command line. The scope below holds that word too.
+The table of the settings already said it: `context` and `max-new-tokens` are required there.
+
+- Baseline: `495a934`, `main` after pull request 72.
+- Branch: `feature/tg-013-web-context`, pull request 73. Its correction:
+  `correction/tg-013-web-context/pr-73`, from `4826abd`.
+- Scenarios: W94 to W96 of the [worker](../../../features/worker.feature), new; W06, W09 and N08
+  reworded.
+- No measured target: the slice claims no speed.
+
+### Scope
+
+1. `loadBonsai(file, { context })` takes the context when the module is created: any length
+   from 1 to the one that the file declares. The page gives it; the module writes no default.
+2. A generation has the context for its only bound. The page gives `maxNewTokens` with each
+   request; the module writes no quota.
+3. Nothing of ours bounds the context: the build writes no ceiling on the memory of the
+   module, and a request has no count of bytes nor of messages. What a request may send
+   follows from the context, as on the command line.
+4. The WebGPU variant refuses any context but the one of its kernels, with its reason.
+5. The entry `tacosgpu-web` of the bench gives the context of the point to the module.
+6. The literals check watches the processor path of the web crate.
+
+### Expected behavior
+
+- Created at the first context that the table of the settings offers, the module gives the
+  outputs that it gave.
+- A larger context takes a prompt and a quota that the first refused, and gives the tokens
+  of the command line.
+- No default is written, in the engine or in the page. The site and the standalone page give
+  their own context and quota, as any caller.
+
+### Failure cases
+
+- No context at creation: `InvalidContext`, by the name of the setting, before a worker is
+  created or a file fetched. No quota in a request: `InvalidPrompt`, by the name
+  `maxNewTokens`, before the worker is asked.
+- A context outside the file: `InvalidContext`. A context whose rows the machine cannot hold:
+  `InsufficientMemory`. Both name the setting, and no smaller context is taken.
+- On WebGPU, another context than the one of the kernels: `UnsupportedContext`, by the name
+  of the setting. Neither the processor nor another context stands in. That refusal comes
+  before every reason to fall back: when the device cannot serve, without JSPI or without
+  its files, the processor takes its place at the context of the kernels only.
+- A request whose tokens and quota do not fit the context: `InvalidPrompt`, and the module
+  stays usable.
+
+### Out of scope
+
+- The plan of the WebGPU variant computed from the file: the GPU nodes that follow.
+- Rows in several pieces, a lighter cache or a 64-bit module, which would pass the 2 GiB of
+  one row in 32-bit WebAssembly.
+- What the standalone page and the site ask: each gives 512 tokens and a quota of 128, as
+  before, in its own settings.
+- A default configuration of the command line, where the owner wants the defaults to live:
+  `--context` and `--max-new-tokens` are required there today. A later slice.
+- A phone.
+
+### Acceptance
+
+- W94 to W96 each have one Rust test, seen failing on the baseline. The reworded W06 and W09
+  are seen failing on the code that still held the bounds.
+- The existing web tests give the same outputs at a context of 512 that they give, scalar
+  and SIMD. Without a context nothing is created, and without a quota nothing is computed.
+- In Chrome, on the pinned file: a larger context takes a prompt past 512 tokens and past
+  65,536 bytes with the tokens of the command line; contexts that the ceiling of before
+  refused are created; the length of the file is refused by the memory, by the name of the
+  setting; the WebGPU variant refuses another context and nothing stands in.
+- Asked by name without JSPI, then without the files of the device, the WebGPU variant
+  refuses another context and falls back at the one of its kernels: Node tests, seen
+  failing on the code of the first correction, and the same two cases in Chrome.
+- The short trial of the bench passes on the desk computer, WebGPU and WASM.
+- The checks of the hosted workflow pass locally, and on the hosted runners once the
+  branch is pushed.

@@ -47,7 +47,7 @@ const report=await withGpu(assets,async (page,info)=>{
     const backend=await page.evaluate(async ({name,precision})=>{
       const api=await import("./"+name+"/index.mjs");
       window.model=await api.loadBonsai(document.querySelector("input").files[0],
-        {backend:"webgpu",precision,gpuBudgetBytes:360846312});
+        {backend:"webgpu",precision,gpuBudgetBytes:360846312,context:512});
       return model.backend;
     },{name,precision});
     assert.equal(backend,"webgpu");

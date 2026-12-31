@@ -51,10 +51,47 @@ module on WebGPU at the long point, which its fixed context of 512 tokens refuse
 No record of that campaign is in the repository, and none of its figures is a result.
 The bench removed its files from the phone after the stop.
 
+## After the correction of 2026-12-31
+
+The [correction](02-implementation.md#correction-after-the-review-of-pull-request-72) at `ad68fdf`,
+merged into `feature/tg-013-web-context` as `4e94aa3`.
+
+| Command | Result |
+| :--- | :--- |
+| `python3 research/hybrid/bench/tests.py` | 33 scenarios pass here, 3 are proved by other suites, none is planned |
+| the six `scripts/check_*.py` | pass |
+| the LiteRT-LM launcher under ThreadSanitizer, with a stand-in library | the race shows on the former source and not on the corrected one |
+| the launcher built for the desk computer and for Android | pass; the Android one has not run |
+| the hosted checks of [pull request 78](https://github.com/jeremienunez/tacosGPU/pull/78) | 16 pass, ARM64 included; the publication is skipped |
+
+The short trials of the desk computer were made again, in 1 min 57 s: the 14 series that the
+campaign file gives to it, each `prepared`, each on the backend asked, 8 tokens each.
+
+| Engine on the desk computer | Backend | Series |
+| :--- | :--- | ---: |
+| llama.cpp | CUDA | 3 |
+| llama.cpp | CPU | 3 |
+| LiteRT-LM | GPU | 2 |
+| LiteRT-LM | CPU | 1 |
+| MLX | CUDA | 1 |
+| our command line | CPU | 1 |
+| our web module, built at `0e5a12f` | WebGPU, WASM | 2 |
+| the laboratory witness | WebGPU | 1 |
+
+Since this correction a trial names the files that it tried. The 21 others of the first 35, and
+the 18 choices of threads, name none and no longer count. Of these 21 trials, 19 are on the phone;
+two, MNN and ExecuTorch on the desk computer, are not in the campaign file.
+
+A first run was stopped by hand. The record of provenance had been named through a symbolic link:
+the shell reads the `..` of its paths from the folder of the link, the server of llama.cpp never
+started, and the bench tried again without giving the cause. Name the record by its real path.
+
 ## Not run
 
+- The corrected bench on the phone: its removal, after one `engines.install` that lists what is
+  there; its short trials; the corrected launcher of LiteRT-LM.
+- The choice of the number of threads, on both devices.
 - A campaign to its end, on either device. There is no table and no figure.
-- The hosted runners, before the pull request.
 - The public text of the real campaign: the trials used the `counted` vocabulary.
 
 ## Limits

@@ -7,8 +7,9 @@ import { LIMIT } from "./dialogue.mjs";
 export const GPU_BUDGET = 402653184;
 export const GPU_PLAN = 360846312;
 
-// What the engine does when it announces nothing. An engine that does more says
-// so in `can`: maxNewTokens, context, and think: { budget: [least, most] }.
+// What this page asks of the engine, which writes no default of its own: the context given
+// when it is created, and the quota given with each request. An engine that does more
+// says so in `can`: maxNewTokens, context, and think: { budget: [least, most] }.
 export const NOW = { context: 512, maxNewTokens: LIMIT };
 // The worker is still open after these: the request alone was refused.
 const REFUSED = ["InvalidPrompt", "Unsupported"];
@@ -23,7 +24,7 @@ export class Engine {
     const start = performance.now();
     const options = this.path === "webgpu" ? { backend: "webgpu", gpuBudgetBytes: GPU_BUDGET }
       : { backend: this.path === "scalar" ? "scalar" : "auto" };
-    this.model = await this.load(this.file, { ...options, signal });
+    this.model = await this.load(this.file, { ...options, context: NOW.context, signal });
     this.loadMs = performance.now() - start;
     // The engine may have fallen back: what follows describes the path it opened.
     this.backend = this.model.backend;

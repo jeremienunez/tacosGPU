@@ -16,7 +16,8 @@ sys.path.insert(0, str(HERE))
 import render  # noqa: E402
 import tree  # noqa: E402
 from checks import REGISTRY  # noqa: E402
-from records import digest, verdict  # noqa: E402
+from evidence import judge, verdict  # noqa: E402
+from records import digest  # noqa: E402
 
 OUTPUTS = {"verdicts.csv": None, "ARBRE.fr.md": None}
 NOTHING = "aucune donnée consignée ne peut encore la réfuter"
@@ -24,6 +25,16 @@ NOTHING = "aucune donnée consignée ne peut encore la réfuter"
 
 class Unreadable(RuntimeError):
     """The test of a leaf could not read the record: a file or a quoted sentence is gone."""
+
+
+def tested(node):
+    """The verdict of one leaf: what its check read, weighed by what the leaf declares."""
+    if not node.get("check"):
+        return verdict("untested", NOTHING, 0)
+    try:
+        return judge(node, REGISTRY[node["check"]]())
+    except (ArithmeticError, LookupError, OSError, ValueError) as error:
+        raise Unreadable(f"{node['id']}: its test cannot read the record: {error}") from error
 
 
 def verdicts(nodes):
@@ -35,20 +46,15 @@ def verdicts(nodes):
     if unknown or unused or twice:
         raise SystemExit(f"tests the tree names and nobody wrote: {unknown}; "
                          f"tests no conjecture uses: {unused}; tests used twice: {twice}")
-    found = {}
-    for node in nodes:
-        if node["kind"] != "leaf":
-            continue
-        try:
-            found[node["id"]] = REGISTRY[node["check"]]() if node.get("check") else verdict("untested", NOTHING, 0)
-        except (LookupError, OSError, ValueError) as error:
-            raise Unreadable(f"{node['id']}: its test cannot read the record: {error}") from error
-    return found
+    return {node["id"]: tested(node) for node in nodes if node["kind"] == "leaf"}
 
 
 def run(path=HERE / "tree.json"):
     nodes = tree.load(path)
     found = verdicts(nodes)
+    # Carry the actual findings through settlement, the gate and the review command.
+    # Never read them from the authored tree or the previous verdicts.csv.
+    nodes = [dict(node, observation=found.get(node["id"])) for node in nodes]
     status = tree.settle(nodes, {name: result.status for name, result in found.items()})
     digests = {name: digest(name) for result in found.values() for name in result.files}
     return nodes, status, {"verdicts.csv": render.table(nodes, status, found, digests),

@@ -1,4 +1,5 @@
 """Where the engine files come from, and what a short trial proves about a backend."""
+import csv
 import json
 import pathlib
 import tempfile
@@ -36,6 +37,17 @@ def record(**changes):
     path = root / "provenance.json"
     path.write_text(json.dumps(content))
     return path
+
+
+def replace(path, kind, file, text, version):
+    """Another file under the same name, admitted: its hash and its version are in the record."""
+    (path.parent / file).write_text(text)
+    content = json.loads(path.read_text())
+    for entry in content[kind].values():
+        entry["version"] = version
+        for item in entry["files"].values():
+            item["sha256"] = provenance.sha256(path.parent / file)
+    path.write_text(json.dumps(content))
 
 
 def refused(path, *sets):
@@ -93,6 +105,36 @@ def tried(path, *sets):
             if key.startswith(ENGINE + trial.SEPARATOR)}
 
 
+def each_pass(path):
+    """After a trial that proved the backend, each pass is still held to its own output."""
+    def series(*proofs):
+        made, _, out = go(f"provenance.record={path}", OPTIONS + "proves=" + json.dumps(proofs))
+        table.write(table.rows(table.load(out / "sessions")), out / "table.csv")
+        with open(out / "table.csv", newline="") as written:
+            line, = csv.DictReader(written)
+        return made[0], line
+
+    # Passes that prove nothing: measured, and never written under the backend asked.
+    made, line = series("")
+    assert made["status"] == "complete" and line["median_rate"]
+    assert line["backend"] == trial.UNCONFIRMED, line["backend"]
+    made, line = series(ASKED)  # one proof for every pass
+    assert made["status"] == "complete" and line["backend"] == line["asked_backend"] == ASKED
+    assert all(entry["backend"] == ASKED for entry in made["passes"])
+    # A pass that fell on another backend: refused, and its backend is kept.
+    made, line = series(ASKED, OTHER)
+    assert made["status"] == "unmeasured" and "fallback refused" in made["cause"] and not line["median_rate"]
+    assert [entry["backend"] for entry in made["passes"]] == [ASKED, OTHER]
+    assert OTHER in line["backend"] and line["asked_backend"] == ASKED
+    made, line = series(ASKED, "")  # the first pass proves it, the others do not
+    assert made["status"] == "complete" and trial.UNCONFIRMED in line["backend"] != ASKED
+    assert [entry["backend"] for entry in made["passes"]][:2] == [ASKED, trial.UNCONFIRMED]
+    # A record from before the backend of a pass was kept proves nothing either.
+    old = {**made, "passes": [{name: value for name, value in entry.items() if name != "backend"}
+                              for entry in made["passes"]]}
+    assert table.row(old)["backend"] == trial.UNCONFIRMED
+
+
 def bdd_e30_real_backend():
     wanted = VALUES["trial"]["output"]
     # The output proves the backend that was asked: prepared, and that backend is written.
@@ -125,6 +167,7 @@ def bdd_e30_real_backend():
     assert trial.UNCONFIRMED in version(silent)
     assert trial.UNCONFIRMED in version(record())  # never tried: nothing proves the backend
     assert trial.UNCONFIRMED not in version(path, OPTIONS + "proves=asked")
+    each_pass(path)
     # One engine tried alone: only its verdicts are written, those of the others stay.
     alone, other = record(), sorted(set(VALUES["engines"]) - {ENGINE})[0]
     everyone = dict(trial.attempt(None, [f"provenance.record={alone}"], "oneplus", tempfile.mkdtemp(), rehearse=True))
@@ -142,5 +185,6 @@ def bdd_e30_real_backend():
     test_tacosgpu.recorded_output()
     test_tacosgpu.one_pass()
     # An engine in the browser: the page proves its backend, and a stopped pass ends the browser.
+    test_browser.backends_told()
     test_browser.measured_on_the_desk()
     test_browser.stopped_on_the_desk()

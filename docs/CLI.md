@@ -136,9 +136,11 @@ A setting given twice, without its value, with a value of another kind or out of
 bounds is refused by its name, with exit code 2 and the usage. So are two settings
 that cannot go together (`memory-plan` with `chat`, `trace-ids`, `max-new-tokens`,
 `ignore-end-of-text` or `prompt-ids`; `prompt-ids` with `chat`) and `system-file`
-without `chat`. No value is corrected in silence. The 1.7B file has fixed bounds: its
-settings are judged before the file is opened. A hybrid file gives its own bounds: its
-directory is read first, its weights are not.
+without `chat`. No value is corrected in silence. The 1.7B file bounds the context
+alone: every other setting, then a budget smaller than the file and its probe byte, is
+judged before the file is opened. A context that is absent, zero or longer than the file
+declares is refused with that length, which takes one read of the directory. A hybrid
+file gives its own bounds: its directory is read first, its weights are not.
 
 `--trace-settings` writes one line per setting on stderr, before any token:
 `setting <name> <given|default|absent> <value>`. A switch is `on` or `off`, an absent

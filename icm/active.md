@@ -1,28 +1,56 @@
 # Active work item
 
-run_id: s7-model-values
+run_id: s7-conjecture-inputs
 
-- TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md)
-  on `feature/tg-013-model-values` from `eee60f7`, with `feature/tg-017-conjecture-tree` merged at
-  `0b1c788`. `feature/tg-013-competitor-baseline` is advanced to it and pushed, for one pull
-  request to `main`. The context bound of the 1.7B is the length that its file declares, and
-  `--set NAME=VALUE` gives any setting. Checked on the desk computer; its validation gate is
-  failed: the hosted runners and an ARM64 build have not run. Next: the web module takes its context
-  when it is created.
+- TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
+  Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.
+  [Local checks](runs/s7-conjecture-inputs/03-validation.md) passed for all five cases.
+  See [delivery](runs/s7-conjecture-inputs/04-delivery.md) for the correction and remaining review.
+
+- TG-013 · [The web module takes its context when it is created](runs/s7-model-values/03-validation.md#the-web-module)
+  on `feature/tg-013-web-context` from `495a934`, pull request 73: the second slice of the
+  run. The context is given at creation, up to the length that the file declares, and nothing
+  of ours bounds it. Its correction, `correction/tg-013-web-context/pr-73` from `4826abd`,
+  removes the two defaults that the owner refused: the module writes no value, and the caller
+  gives the context and the quota. Checked on the desk computer, in Chrome and on its NVIDIA
+  card; pull request 74 passed its hosted checks. A second correction,
+  `correction/tg-013-web-context/pr-73-02` from `8a4aad6`, answers a review: asked by name
+  where it cannot serve, the WebGPU variant refuses another context before the processor
+  stands in; pull request 75 passed its hosted checks. Both are merged into the feature on
+  the owner's word, as `5f64121` and `9a84033`, and pull request 73 passed its 17 hosted
+  checks again on the result. Its validation gate is passed. The rest of the review
+  is covered by #76, #77, #78 and #79 on the feature.
+  The follow-up on the tree is recorded above.
+
+- TG-013 · [The page takes no more of a request than its context can hold](runs/s7-request-capacity/03-validation.md)
+  on `correction/tg-013-web-context/pr-73-03` from `41a9091`, merged into the feature as `01cce46`
+  by pull request 76.
+
+- TG-013 · [The command line judges a budget before it opens the model](runs/s7-budget-before-opening/03-validation.md)
+  on `correction/tg-013-competitor-baseline/pr-72-02` from `495a934`, merged into the feature as
+  `4fbbe79` by pull request 77. Next: the default configuration of the command line.
+
+- TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md):
+  the first slice of the run, in `main` at `495a934` by pull request 72, whose 22 hosted
+  checks passed, ARM64 included. The context bound of the 1.7B is the length that its file
+  declares, and `--set NAME=VALUE` gives any setting. Open: L19, a generation past 2,048
+  positions compared with the reference, on a GPU path.
 
 - TG-013 · [The other engines in the bench](runs/s7-competitor-baseline/03-validation.md)
-  on `feature/tg-013-competitor-baseline` from `2397380`, in the same pull request. Five other
+  in `main` by pull request 72. Five other
   engines, our engine as it is today and the laboratory witness answer a short trial on the
   desk computer and on a OnePlus 15, each on the backend asked. Its validation gate is failed:
-  no campaign has run to its end, the owner stopped the first one. Next: set the points of
-  the campaign again, then run it.
+  no campaign has run to its end, the owner stopped the first one. The findings of the review
+  of 2026-12-31 are corrected on `correction/tg-013-competitor-baseline/pr-72`, merged into the
+  feature as `4e94aa3` by pull request 78. Next: check the removal on the real phone, make its
+  short trials again, then set the points of the campaign and run it.
 
 - TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/03-validation.md)
-  on `feature/tg-017-conjecture-tree` from `2397380`, local only. Implemented and checked on the
-  desk computer, Rust tests and release build included. Its validation gate is failed: no
-  hosted runner has run it, and the desk computer has no WASM target.
-  `feature/tg-013-model-values` merged it locally at `b77c1b3`: do not rebase it alone.
-  Next: push it with that branch, and read the workflow.
+  in `main` by pull request 72, which carried `feature/tg-017-conjecture-tree`; its 22 hosted
+  checks passed, and the gate of its record is passed.
+  [What a verdict may rest on](runs/s7-conjecture-evidence/03-validation.md) is corrected on
+  `correction/tg-013-competitor-baseline/pr-72-03`, pull request 79.
+  Next: the owner ranks the tests that the tree leaves open.
 
 - TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
   on `feature/tg-010-figures` from `bc3056c`, local only.

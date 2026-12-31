@@ -4,13 +4,11 @@
 //! JavaScript lends a conversation as records, one per message: a role byte
 //! (0 system, 1 user, 2 assistant), the byte length of the text on 32 bits,
 //! little-endian, then the text. The records fill the input exactly.
-use super::{check_request, row, Failure, CONTEXT};
+use super::{check_request, row, Failure};
 use tacosgpu_core::{ChatTemplate, Gguf, Markers, Message, Role, Tokenizer};
 
-/// A message takes at least six tokens of the template, so no conversation
-/// with more of them fits the 512 slots.
-pub const MESSAGES: usize = 80;
-const HEADER: usize = 5;
+/// Bytes of a record before its text: the role, then the length of the text.
+pub const HEADER: usize = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Input {
@@ -20,10 +18,12 @@ pub enum Input {
     Chat,
 }
 
-/// Read the records of a conversation. Every byte must belong to one.
+/// Read the records of a conversation. Every byte must belong to one. Their
+/// count has no bound of its own: the context refuses what it cannot hold.
 pub fn messages(mut bytes: &[u8]) -> Result<Vec<Message<'_>>, Failure> {
     let bad = Failure::InvalidPrompt;
     let mut found = Vec::new();
+    found.try_reserve_exact(bytes.len() / HEADER).map_err(|_| Failure::InsufficientMemory)?;
     while !bytes.is_empty() {
         let (head, rest) = bytes.split_at_checked(HEADER).ok_or(bad)?;
         let role = match head[0] {
@@ -36,9 +36,6 @@ pub fn messages(mut bytes: &[u8]) -> Result<Vec<Message<'_>>, Failure> {
         let size = usize::try_from(size).map_err(|_| bad)?;
         let (text, rest) = rest.split_at_checked(size).ok_or(bad)?;
         let text = std::str::from_utf8(text).map_err(|_| bad)?;
-        if found.len() == MESSAGES {
-            return Err(bad);
-        }
         found.push(Message { role, text });
         bytes = rest;
     }
@@ -48,13 +45,14 @@ pub fn messages(mut bytes: &[u8]) -> Result<Vec<Message<'_>>, Failure> {
     Ok(found)
 }
 
-/// Write the tokens of a request and give their count, with room for `limit`.
+/// Write the tokens of a request and give their count, with room for `limit`
+/// in the context that `ids` is the row of.
 pub(super) fn encode(
     gguf: &Gguf<'_, '_>,
     tokenizer: &Tokenizer<'_, '_>,
     (bytes, input): (&[u8], Input),
     limit: usize,
-    ids: &mut [u32; CONTEXT],
+    ids: &mut [u32],
 ) -> Result<usize, Failure> {
     use Failure::{InvalidModel, InvalidPrompt};
     super::check_input(bytes.len(), limit)?;
@@ -71,6 +69,6 @@ pub(super) fn encode(
             template.write(tokenizer, &messages, &mut work, ids).map_err(|_| InvalidPrompt)?
         }
     };
-    check_request(bytes.len(), count, limit)?;
+    check_request(bytes.len(), count, limit, ids.len())?;
     Ok(count)
 }

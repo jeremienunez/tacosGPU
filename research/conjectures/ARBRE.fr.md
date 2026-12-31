@@ -5,99 +5,119 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
 
 | Verdict des feuilles | Nombre |
 |---|---:|
-| ✗ réfutée | 20 |
-| ≈ contestée | 5 |
-| ✓ tient | 27 |
-| ? à éprouver | 13 |
+| ✗ réfutée | 19 |
+| ≈ contestée | 6 |
+| ✓ tient | 26 |
+| ? à éprouver | 14 |
 
-✗ réfutée : les données consignées contiennent ce que la conjecture interdit, au moins deux fois ou par un compte exact. ≈ contestée : une seule fois, ou par une comparaison non appariée. ✓ tient : le test pouvait la réfuter et ne l'a pas fait. ? à éprouver : aucune donnée ne peut encore la réfuter. « Écartée » : la branche ne pèse pas sur son parent.
+✗ réfutée : les données consignées contiennent ce que la conjecture interdit, aussi souvent que sa preuve le demande : une fois pour un compte exact, dans deux observations indépendantes pour une mesure, autant de fois que sa règle le dit pour un essai. ≈ contestée : elles le contiennent moins souvent, ou par les répétitions d'une seule session, ou par une comparaison non appariée. ✓ tient : les données couvrent ce que le test demande, pouvaient la réfuter et ne l'ont pas fait. ? à éprouver : aucune donnée, ou pas assez, ne peut encore la réfuter. « Écartée » : la branche ne pèse pas sur son parent, dont la phrase est relue quand elle est réfutée ou contestée. « Appui » dit ce qui porte le verdict : une seule observation, plusieurs, ou plusieurs appareils. Une observation est ce que le dossier compte pour une : un lancement du navigateur, une campagne sur le téléphone, une requête, un texte.
 
-- ≈ **T** · contestée · toutes ses branches — TacosGPU rend les tokens de ses références, plus vite que BitGPU et dans une mémoire bornée, sur petit ARM comme dans le navigateur.
+- ≈ **T** · contestée · toutes ses branches — TacosGPU rend les tokens de ses références, décode plus vite que BitGPU et tient dans une mémoire bornée, sur petit ARM comme dans le navigateur.
+  - Phrase relue après W, N, M, H, B : W ne promet que le décodage, avec le profil retenu pour chaque GPU : W5 montre des premiers tokens plus tardifs. La phrase dit donc « décode plus vite ». Les corrections de N, M, H et B précisent des formes, des textes et des plans de mesure que T ne nomme pas.
+  - Phrase d'avant : TacosGPU rend les tokens de ses références, plus vite que BitGPU et dans une mémoire bornée, sur petit ARM comme dans le navigateur.
   - ? **X** · à éprouver · toutes ses branches — Le moteur rend les mêmes tokens que ses références.
+    - Phrase relue après X2, X3 : Les deux phrases corrigées portaient trop loin sur un réglage écarté et sur le témoin du laboratoire, qui ne sont pas le moteur. La phrase parle du moteur ; X4c et X5 restent à éprouver.
     - ✓ **X1** · tient — Sur le OnePlus 15, les quatre chemins du 1.7B Q1_0 (natif ARM64, WASM, WebGPU TacosGPU et WebGPU BitGPU) rendent les mêmes 128 identifiants de sortie pour la même entrée de 15 tokens.
       - Interdit : Sur le OnePlus 15, deux séries de 128 tokens parmi les quatre chemins du 1.7B donnent des identifiants de sortie différents entre chemins, avec des empreintes SHA-256 différentes.
-      - Relevé : 54 sorties sur 6 séries, 1 empreinte (54 unités)
+      - Relevé : 54 sorties sur 6 séries, 1 empreinte
+      - Preuve : compte exact, 0 contre sur 54, appui : répliqué
       - Seuil : exact : même empreinte SHA-256 de la sortie
       - Données : [oneplus.csv](../../research/baseline/oneplus.csv)
       - Test suivant : Sur le OnePlus 15, refaire tourner les quatre chemins du 1.7B sur l'entrée de contrôle de 15 tokens, en trois sessions, en alternant l'ordre des chemins. Comparer les 128 identifiants et l'empreinte SHA-256 de chaque sortie ; le test échoue si une seule sortie diffère.
-    - ✓ **X2** · tient · toutes ses branches — Sur le 1.7B, les noyaux WebGPU gardent les identifiants du chemin natif.
+    - ✓ **X2** · tient · toutes ses branches — Sur le 1.7B, les deux réglages WebGPU retenus sur la RTX 5070 Ti Laptop, seize voies additionnées dans un ordre fixe ou quatre voies, gardent les identifiants du chemin natif, et le partage du cache KV ne change les identifiants sur aucun des trois GPU.
+      - Phrase relue après X2a : X2a : seize voies additionnées sans ordre fixe quittent les identifiants natifs. La phrase ne parle plus de tous les noyaux WebGPU, mais des réglages que X2b, X2c et X2d éprouvent.
+      - Phrase d'avant : Sur le 1.7B, les noyaux WebGPU gardent les identifiants du chemin natif.
       - ✗ **X2a** · réfutée · écartée, remplacée par X2b — Sur le 1.7B, quel que soit l'ordre d'addition des seize voies du noyau WebGPU, les identifiants de sortie restent ceux du chemin natif.
         - Interdit : Une sortie à seize voies libres dont les identifiants quittent ceux du chemin natif, dans au moins deux sessions.
-        - Relevé : 18 sorties sur seize voies libres quittent les identifiants natifs (fr), 3 sessions (3 unités)
+        - Relevé : 18 sorties sur seize voies libres quittent les identifiants natifs (fr), 3 sessions
+        - Preuve : observations indépendantes, 3 contre sur 15, appui : répliqué
         - Seuil : exact : identifiants égaux
-        - Données : [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv)
+        - Données : [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv), [RTX.fr.md](../../research/prefill/RTX.fr.md)
         - Leçon : On cesse de croire que l'ordre d'addition des seize voies est sans effet sur les identifiants du 1.7B. Sur le récit français, 18 sorties sur 3 sessions quittent les identifiants natifs ; il faut fixer l'ordre des additions.
       - ✓ **X2b** · tient — Avec les seize voies additionnées dans un ordre fixe, la RTX 5070 Ti Laptop rend les identifiants natifs du 1.7B sur chaque prompt et dans chaque session.
-        - Interdit : Deux sessions sur la RTX 5070 Ti Laptop montrent une sortie de 128 tokens à seize voies ordonnées qui diffère des identifiants natifs du 1.7B.
-        - Relevé : 90 sorties chronométrées égales aux identifiants natifs, 15 séries, 5 prompts (15 unités)
+        - Interdit : Une seule sortie de 128 tokens à seize voies ordonnées, sur la RTX 5070 Ti Laptop, qui diffère des identifiants natifs du 1.7B : le compte est exact, une seule suffit.
+        - Relevé : 90 sorties chronométrées sur 90 égales aux identifiants natifs, 15 séries, 5 prompts
+        - Preuve : compte exact, 0 contre sur 15, appui : répliqué
         - Seuil : exact : identifiants égaux
-        - Données : [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv)
+        - Données : [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv), [RTX.fr.md](../../research/prefill/RTX.fr.md)
         - Test suivant : Sur la RTX 5070 Ti Laptop, refaire les cinq entrées du 1.7B avec le noyau à seize voies ordonnées, en trois sessions et en alternant l'ordre des entrées dans le même worker. Comparer chaque sortie de 128 tokens aux identifiants natifs ; le test échoue si une seule sortie diffère.
       - ✓ **X2c** · tient — Sur la RTX 5070 Ti Laptop, le profil WebGPU à quatre voies du 1.7B rend les 128 identifiants natifs sur chaque série.
-        - Interdit : Deux séries de 128 tokens du profil à quatre voies sur la RTX 5070 Ti Laptop donnent des identifiants différents des identifiants natifs du 1.7B.
-        - Relevé : 15 séries sur 15 égales aux identifiants natifs (15 unités)
+        - Interdit : Une seule série de 128 tokens du profil à quatre voies, sur la RTX 5070 Ti Laptop, dont les identifiants diffèrent des identifiants natifs du 1.7B : le compte est exact, une seule suffit.
+        - Relevé : 15 séries sur 15 égales aux identifiants natifs
+        - Preuve : compte exact, 0 contre sur 15, appui : répliqué
         - Seuil : exact : identifiants égaux
         - Données : [architecture-rtx4.csv](../../research/prefill/profile/architecture-rtx4.csv)
         - Test suivant : Sur la RTX 5070 Ti Laptop, refaire les cinq entrées du 1.7B avec le profil à quatre voies, en trois sessions, en alternant l'ordre des entrées. Comparer les 128 identifiants de chaque sortie aux identifiants natifs ; le test échoue si une seule sortie diffère.
       - ✓ **X2d** · tient — Sur la RTX 5070 Ti Laptop, l'Adreno 840 et l'Intel Xe-LPG, le partage du cache KV rend les mêmes identifiants que le noyau sans partage, sur chaque prompt.
-        - Interdit : Sur l'un des trois GPU, une série avec partage dont les identifiants diffèrent de ceux de la même série sans partage, dans au moins deux sessions.
-        - Relevé : 35 séries sur 35 avec les mêmes identifiants avec et sans partage, 3 GPU (35 unités)
+        - Interdit : Sur l'un des trois GPU, une seule série avec partage dont les identifiants diffèrent de ceux de la même série sans partage : le compte est exact, une seule suffit.
+        - Relevé : 35 séries sur 35 avec les mêmes identifiants avec et sans partage, 3 GPU
+        - Preuve : compte exact, 0 contre sur 35, appui : appareils indépendants
         - Seuil : exact : identifiants égaux
         - Données : [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv)
         - Test suivant : Sur les trois GPU, refaire des paires de séries avec et sans partage sur les cinq prompts, en trois sessions, en alternant l'ordre des deux variantes dans un même worker. Le test échoue si une paire diffère d'un seul identifiant.
-    - ✓ **X3** · tient · toutes ses branches — Sur Ternary Bonsai 2 (4B et 9B), le témoin, qui est le prototype WebGPU du laboratoire, et le chemin processeur du moteur suivent le runtime CUDA, aux quasi-égalités près (marge sous 0,05).
+    - ✓ **X3** · tient · toutes ses branches — Sur Ternary Bonsai 2, le témoin, qui est le prototype WebGPU du laboratoire, suit le runtime CUDA sur le 9B aux quasi-égalités près (marge sous 0,05). Sur le 4B, il s'en écarte au-delà sur quatre lignes, où le chemin processeur du moteur, sous la règle float, prend le premier candidat du runtime CUDA.
+      - Phrase relue après X3a, X3d : X3a : sur le 4B, le témoin s'écarte du runtime CUDA sur quatre lignes, avec des marges de 0,0630 à 0,1062. X3c ne porte que sur le chemin processeur et sur ces quatre lignes. X3d ne contredit pas la phrase : l'écart du 9B est une quasi-égalité.
+      - Phrase d'avant : Sur Ternary Bonsai 2 (4B et 9B), le témoin, qui est le prototype WebGPU du laboratoire, et le chemin processeur du moteur suivent le runtime CUDA, aux quasi-égalités près (marge sous 0,05).
       - ✗ **X3a** · réfutée · écartée, remplacée par X3c — Sur la RTX 5070 Ti Laptop, le témoin du 4B rend les tokens du runtime CUDA sur les 56 lignes, sauf là où les deux premiers candidats sont à moins de 0,05.
         - Interdit : Un premier écart au runtime CUDA dont la marge atteint 0,05, ou dont un choix n'est pas l'un des deux premiers candidats, sur au moins deux des 56 lignes du 4B.
-        - Relevé : 4 écarts à expliquer sur 56 lignes, marges 0,0630 à 0,1062 pour une quasi-égalité sous 0,05 (4 unités)
+        - Relevé : 4 écarts à expliquer sur 56 lignes, marges 0,0630 à 0,1062 pour une quasi-égalité sous 0,05
+        - Preuve : observations indépendantes, 4 contre sur 56, appui : répliqué
         - Seuil : near_tie = 0,05 dans settings.json, écrit avant la mesure
         - Données : [EXACTITUDE.md](../../research/hybrid/engine/EXACTITUDE.md), [settings.json](../../research/hybrid/engine/settings.json)
         - Leçon : On cesse de croire que le témoin du 4B ne s'écarte du runtime CUDA que sur des quasi-égalités sous 0,05. Quatre écarts sur 56 lignes ont des marges de 0,0630 à 0,1062 ; le témoin n'est pas un arbitre d'exactitude pour le 4B.
       - ✓ **X3b** · tient — Sur la RTX 5070 Ti Laptop, le témoin du 9B rend les tokens du runtime CUDA sur les 56 lignes, sauf là où les deux premiers candidats sont à moins de 0,05.
         - Interdit : Un premier écart au runtime CUDA dont la marge atteint 0,05, ou dont un choix n'est pas l'un des deux premiers candidats, sur au moins deux des 56 lignes du 9B.
-        - Relevé : 1 écart sur 56 lignes, marge 0,0143 sous 0,05 (1 unités)
+        - Relevé : 1 écart sur 56 lignes, marge 0,0143 pour une limite de 0,05
+        - Preuve : observations indépendantes, 0 contre sur 56, appui : répliqué
         - Seuil : near_tie = 0,05 dans settings.json, écrit avant la mesure
         - Données : [EXACTITUDE.md](../../research/hybrid/engine/EXACTITUDE.md), [settings.json](../../research/hybrid/engine/settings.json)
         - Test suivant : Sur la RTX 5070 Ti Laptop, rejouer les 56 lignes du 9B dans un autre navigateur ou avec un autre pilote, en trois sessions et en alternant l'ordre des lignes. Comparer chaque ligne au runtime CUDA et mesurer la marge des deux premiers candidats à chaque écart ; le test échoue si une marge dépasse 0,05.
       - ✓ **X3c** · tient — Sur les quatre lignes du 4B où le témoin s'écarte du runtime CUDA avec une marge supérieure à 0,05, le chemin processeur du moteur, sous la règle float, prend le premier candidat du runtime CUDA.
-        - Interdit : Deux lignes distinctes du 4B donnent, sous règle float, un autre candidat que le premier du runtime CUDA.
-        - Relevé : 4 lignes sur 4 sous la règle float ; sous int8, 3 sur 3 là où le préfixe est suivi (4 unités)
+        - Interdit : Une seule des quatre lignes du 4B où la règle float donne un autre candidat que le premier du runtime CUDA : le compte est exact.
+        - Relevé : 4 lignes sur 4 sous la règle float ; sous int8, 3 sur 3 là où le préfixe est suivi
+        - Preuve : compte exact, 0 contre sur 4, appui : répliqué
         - Seuil : exact : premier candidat du runtime CUDA
-        - Données : [EXACTITUDE.md](../../research/hybrid/engine/EXACTITUDE.md)
+        - Données : [EXACTITUDE.md](../../research/hybrid/engine/EXACTITUDE.md), [settings.json](../../research/hybrid/engine/settings.json)
         - Test suivant : Sur le 4B, rejouer les quatre lignes sous la règle int8 avec le préfixe imposé jusqu'au point d'écart, en deux sessions, en alternant l'ordre des lignes. Comparer le candidat du chemin processeur au premier candidat du runtime CUDA ; le test échoue si un rejeu ne prend pas ce premier candidat.
       - ✗ **X3d** · réfutée · écartée, remplacée par X3b — L'écart du 9B face à BitGPU, que la stratégie place à la position 83, vient d'un défaut d'un noyau.
         - Interdit : Un écart qui est une quasi-égalité : marge sous 0,05 et témoin sur le premier candidat du runtime CUDA, retrouvés dans deux rejeux.
-        - Relevé : écart à la position 82, marge 0,0092 sous 0,05 : le témoin prend le premier candidat du runtime CUDA, deux rejeux (2 unités)
+        - Relevé : écart à la position 82, marge 0,0092 pour une limite de 0,05 : le témoin prend le premier candidat du runtime CUDA, deux rejeux
+        - Preuve : observations indépendantes, 2 contre sur 2, appui : répliqué
         - Seuil : near_tie = 0,05 dans settings.json
         - Données : [EXACTITUDE.md](../../research/hybrid/engine/EXACTITUDE.md), [settings.json](../../research/hybrid/engine/settings.json)
         - Leçon : On cesse de croire que l'écart du 9B face à BitGPU à la position 82 vient d'un défaut d'un noyau. La marge est 0,0092, sous 0,05, et le témoin prend le premier candidat du runtime CUDA sur deux rejeux.
     - ? **X4** · à éprouver · toutes ses branches — Sur le 1.7B, les noyaux processeur à table ne changent pas les tokens choisis.
       - ✓ **X4a** · tient — Sur le 1.7B, les quatre noyaux processeur rejoués en Rust donnent le même premier token sur chaque sonde.
-        - Interdit : Deux sondes du 1.7B montrent un des quatre noyaux processeur rejoués en Rust avec un premier token différent des autres.
-        - Relevé : 2 positions de sortie, même token pour les quatre noyaux, écart relatif au plus 1,75e-06 (2 unités)
+        - Interdit : Une seule sonde du 1.7B où l'un des quatre noyaux processeur rejoués en Rust donne un autre premier token que la référence de la sonde, même si les quatre se trompent ensemble : le compte est exact.
+        - Relevé : 2 positions de sortie, même token pour les quatre noyaux, écart relatif au plus 1,75e-06
+        - Preuve : compte exact, 0 contre sur 12, appui : répliqué
         - Seuil : exact : même token
         - Données : [probe512.json](../../research/edge/data/probe512.json), [refine.json](../../research/edge/data/refine.json), [holdout.json](../../research/edge/data/holdout.json)
         - Test suivant : Sur le 1.7B, rejouer les quatre noyaux processeur en Rust sur les deux positions de sortie, en trois sessions et en alternant l'ordre des noyaux. Comparer le premier token de chaque noyau ; le test échoue si une position donne deux premiers tokens différents.
       - ✓ **X4b** · tient — Sur la matrice Q1_0 synthétique de l'étude Magnitude, le noyau panel4 rend les valeurs du chemin scalaire avec un écart relatif nul, de 1 à 24 threads.
         - Interdit : Une série où l'écart relatif de panel4 au chemin scalaire n'est pas nul : le compte est exact, une seule suffit.
-        - Relevé : 8 séries sur 8 sans écart au chemin scalaire (8 unités)
+        - Relevé : 8 séries sur 8 sans écart au chemin scalaire
+        - Preuve : compte exact, 0 contre sur 8, appui : une seule observation
         - Seuil : exact : écart relatif nul
         - Données : [floors.csv](../../research/magnitude/floors.csv)
         - Test suivant : La deuxième session est faite sur le PC, avec une règle écrite avant la mesure : voir X4d, qui porte la suite.
       - ✓ **X4d** · tient — Dans une deuxième session sur le Core Ultra 9 275HX, panel4 rend encore exactement les valeurs du chemin scalaire sur ses huit séries.
         - Interdit : Une seule série où l'écart relatif au chemin scalaire n'est pas nul.
-        - Relevé : deuxième session : 8 séries sur 8 sans écart au chemin scalaire (8 unités)
+        - Relevé : deuxième session : 8 séries sur 8 sans écart au chemin scalaire
+        - Preuve : compte exact, 0 contre sur 8, appui : une seule observation
         - Seuil : trials/criteria.md, écrit avant la mesure
         - Règle écrite avant la mesure : essai `floors` de [criteria.md](trials/criteria.md), empreinte 48efdbace7a9
         - Données : [floors.csv](../../research/conjectures/trials/floors.csv)
         - Test suivant : La même matrice synthétique sur ARM. Le premier bloc du modèle y est déjà comparé au chemin scalaire, voir X4e.
       - ✓ **X4e** · tient — Sur le OnePlus 15, le noyau à quatre lignes rend au bit près les mots du chemin scalaire sur le premier bloc de Bonsai 1.7B, et les mêmes identifiants sur la génération entière.
         - Interdit : Un rejeu dont un mot d'état ou de cache KV diffère d'un bit, ou une génération dont un identifiant diffère : le compte est exact, un seul suffit.
-        - Relevé : 32 rejeux du premier bloc, à 32 et 512 tokens visibles, identiques au bit près à la production ; 16 générations retenues aux mêmes identifiants (comptes lus dans les pages) (32 unités)
+        - Relevé : 32 rejeux sur 32 du premier bloc, à 32 et 512 tokens visibles, identiques au bit près à la production ; 16 générations retenues sur 16 aux mêmes identifiants (comptes lus dans les pages)
+        - Preuve : compte exact, 0 contre sur 48, appui : répliqué
         - Seuil : exact : mots identiques au bit près ; le test lit le compte dans la page, pas les mots
         - Données : [03-validation.md](../../icm/runs/s3-arm-panels/03-validation.md), [03-validation.md](../../icm/runs/s3-arm-generation/03-validation.md)
         - Test suivant : Verser dans le dépôt les paquets JSON des 32 rejeux, pour que le test lise les mots et non une phrase. Puis refaire la comparaison sur la tête de sortie et sur les 28 blocs.
       - ? **X4c** · à éprouver — Sur le 1.7B, la table de 8 bits par blocs rend les mêmes 128 identifiants qu'une génération de référence, et pas seulement le premier token d'une sonde.
-        - Interdit : Sur deux sessions du 1.7B, une génération avec la table de 8 bits par blocs diffère de la référence sur au moins un des 128 identifiants.
+        - Interdit : Une seule génération du 1.7B avec la table de 8 bits par blocs qui diffère de la référence sur au moins un des 128 identifiants : le compte est exact, une seule suffit.
         - Relevé : aucune donnée consignée ne peut encore la réfuter
         - Seuil : exact : 128 identifiants égaux
         - Test suivant : Sur le 1.7B, faire une génération de 128 tokens avec la table de 8 bits par blocs et une autre avec le chemin scalaire sur la même entrée, en trois sessions, en alternant l'ordre des deux chemins. Comparer les 128 identifiants de chaque paire et l'empreinte SHA-256 ; le test échoue si un identifiant diffère.
@@ -106,37 +126,44 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Relevé : aucune donnée consignée ne peut encore la réfuter
       - Seuil : NFR-01 : tolérances absolues et relatives documentées par opérateur ; pas de NaN ni d'infini
       - Test suivant : Lancer les oracles du dépôt avec --check sur leurs jeux de référence : operator_oracle.py, position_oracle.py et attention_oracle.py, sous scripts/. La CI hébergée les lance déjà à chaque poussée : l'arbre ne lit pas leur résultat, faute d'un relevé consigné.
-  - ≈ **W** · contestée · toutes ses branches — Dans le navigateur, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.
+  - ≈ **W** · contestée · toutes ses branches — Dans le navigateur, avec le profil retenu pour chaque GPU, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.
+    - Phrase relue après W2, W4, W5 : W4 : avec seize voies, l'Adreno 840 décode moins vite que BitGPU ; la phrase suppose donc le profil retenu pour chaque GPU. W2 et W5 ne la contredisent pas : elle ne promet ni +20 % dans chaque session, ni un premier token plus tôt.
+    - Phrase d'avant : Dans le navigateur, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.
     - ✓ **W1** · tient — Sur l'Adreno 840, l'Intel Xe-LPG et la RTX 5070 Ti Laptop, avec le profil retenu pour chaque GPU et les mêmes tokens, Bonsai 1.7B Q1_0 décode à un débit supérieur à celui de BitGPU dans chaque session appariée.
       - Interdit : Deux sessions appariées sur l'un des trois GPU, où le débit de Bonsai 1.7B Q1_0 n'est pas supérieur à celui de BitGPU, réfutent l'énoncé.
-      - Relevé : 95 sessions appariées, minimum +9,87 % (oneplus, variantes, combined s1 15) (95 unités)
+      - Relevé : 95 séries appariées en 25 sessions, minimum +9,87 % (oneplus, variantes, session 1, combined 15)
+      - Preuve : observations indépendantes, 0 contre sur 95, appui : appareils indépendants
       - Seuil : signe du gain
       - Données : [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv), [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv), [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [calibration.csv](../../research/prefill/profile/calibration.csv), [decode.csv](../../research/prefill/decode.csv), [oneplus.csv](../../research/prefill/oneplus.csv)
       - Test suivant : Sur l'Adreno 840, l'Intel Xe-LPG et la RTX 5070 Ti Laptop, lancer trois sessions appariées par GPU en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer le débit de décodage en tokens par seconde. Deux sessions où le débit de TacosGPU n'est pas supérieur à celui de BitGPU réfutent l'énoncé.
     - ✗ **W2** · réfutée · écartée, remplacée par W3 — Sur l'Adreno 840, l'Intel Xe-LPG et la RTX 5070 Ti Laptop, le débit de décodage de Bonsai 1.7B Q1_0 dépasse d'au moins 20 % celui de BitGPU dans chaque session appariée.
       - Interdit : Avec le profil retenu, un gain de débit sous +20 % dans au moins deux sessions appariées du même GPU.
-      - Relevé : intel 0 sur 29 sous +20 %, minimum +27,83 % ; nvidia 14 sur 47 sous +20 %, minimum +11,46 % ; oneplus 3 sur 19 sous +20 %, minimum +9,87 % (95 unités)
+      - Relevé : intel 0 sur 29 sous +20 %, minimum +27,83 % ; nvidia 14 sur 47 sous +20 %, minimum +11,46 % ; oneplus 3 sur 19 sous +20 %, minimum +9,87 %
+      - Preuve : observations indépendantes, 17 contre sur 95, appui : appareils indépendants
       - Seuil : +20 % de débit de décodage face à BitGPU (exigence NFR-06 de docs/PO.md)
       - Données : [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv), [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv), [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [calibration.csv](../../research/prefill/profile/calibration.csv), [decode.csv](../../research/prefill/decode.csv), [oneplus.csv](../../research/prefill/oneplus.csv)
       - Leçon : On cesse de croire que le gain atteint +20 % dans chaque session : 14 sur 47 sur la RTX, 3 sur 19 sur l'Adreno 840 et 0 sur 29 sur l'Intel Xe-LPG sont sous +20 %, minimum +9,87 %. Le seuil se juge désormais sur la médiane par GPU.
     - ≈ **W3** · contestée · toutes ses branches — Le gain de débit de décodage atteint +20 % en médiane sur chaque GPU.
       - ✓ **W3a** · tient — Sur l'Adreno 840 du OnePlus, la médiane des sessions appariées du débit de décodage de Bonsai 1.7B Q1_0 atteint +20 % face à BitGPU dans chaque campagne.
         - Interdit : Deux campagnes sur l'Adreno 840 où la médiane des sessions appariées du débit de Bonsai 1.7B Q1_0 reste sous +20 % face à BitGPU réfutent l'énoncé.
-        - Relevé : médiane de toutes les sessions +23,2 % ; par campagne : architecture +21,8 %, calibrage +22,2 %, partage +27,9 %, quatre voies +30,2 %, variantes +24,3 % (19 unités)
+        - Relevé : médiane de toutes les séries +23,2 % ; par campagne : architecture +21,8 %, calibrage +22,2 %, partage +27,9 %, quatre voies +30,2 %, variantes +24,3 %
+        - Preuve : observations indépendantes, 0 contre sur 19, appui : répliqué
         - Seuil : Exigence NFR-06 de docs/PO.md : +20 % de débit de décodage face à BitGPU
         - Scénario : `bdd_w03`
         - Données : [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv), [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv), [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [calibration.csv](../../research/prefill/profile/calibration.csv), [decode.csv](../../research/prefill/decode.csv), [oneplus.csv](../../research/prefill/oneplus.csv)
         - Test suivant : Sur l'Adreno 840 du OnePlus, lancer deux campagnes de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage dans chaque campagne. Deux médianes sous +20 % réfutent l'énoncé.
       - ✓ **W3b** · tient — Sur l'Intel Xe-LPG, la médiane des sessions appariées du débit de décodage de Bonsai 1.7B Q1_0 atteint +20 % face à BitGPU dans chaque campagne.
         - Interdit : Deux campagnes sur l'Intel Xe-LPG où la médiane des sessions appariées du débit de Bonsai 1.7B Q1_0 reste sous +20 % face à BitGPU réfutent l'énoncé.
-        - Relevé : médiane de toutes les sessions +45,2 % ; par campagne : architecture +45,2 %, calibrage +35,5 %, variantes +50,0 % (29 unités)
+        - Relevé : médiane de toutes les séries +45,2 % ; par campagne : architecture +45,2 %, calibrage +35,5 %, variantes +50,0 %
+        - Preuve : observations indépendantes, 0 contre sur 29, appui : répliqué
         - Seuil : Exigence NFR-06 de docs/PO.md : +20 % de débit de décodage face à BitGPU
         - Scénario : `bdd_w03`
         - Données : [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv), [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv), [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [calibration.csv](../../research/prefill/profile/calibration.csv), [decode.csv](../../research/prefill/decode.csv), [oneplus.csv](../../research/prefill/oneplus.csv)
         - Test suivant : Sur l'Intel Xe-LPG, lancer deux campagnes de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage dans chaque campagne. Deux médianes sous +20 % réfutent l'énoncé.
       - ≈ **W3c** · contestée — Sur la RTX 5070 Ti Laptop, la médiane des sessions appariées du débit de décodage de Bonsai 1.7B Q1_0 atteint +20 % face à BitGPU dans chaque campagne.
         - Interdit : Deux campagnes sur la RTX 5070 Ti Laptop où la médiane des sessions appariées du débit de Bonsai 1.7B Q1_0 reste sous +20 % face à BitGPU réfutent l'énoncé.
-        - Relevé : médiane de toutes les sessions +22,8 % ; par campagne : architecture +24,2 %, calibrage +22,3 %, partage +29,8 %, seize voies ordonnées +21,1 %, variantes +19,7 % (47 unités)
+        - Relevé : médiane de toutes les séries +22,8 % ; par campagne : architecture +24,2 %, calibrage +22,3 %, partage +29,8 %, seize voies ordonnées +21,1 %, variantes +19,7 %
+        - Preuve : observations indépendantes, 8 contre sur 47, appui : une seule observation
         - Seuil : Exigence NFR-06 de docs/PO.md : +20 % de débit de décodage face à BitGPU
         - Scénario : `bdd_w03`
         - Données : [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv), [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv), [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [calibration.csv](../../research/prefill/profile/calibration.csv), [decode.csv](../../research/prefill/decode.csv), [oneplus.csv](../../research/prefill/oneplus.csv)
@@ -144,103 +171,123 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
         - Test suivant : Sur la RTX 5070 Ti Laptop, lancer une nouvelle campagne de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage et la comparer à la campagne variantes à +19,7 %. Une médiane sous +20 % porte à deux campagnes sous le seuil et réfute l'énoncé.
     - ✗ **W4** · réfutée · écartée, remplacée par W1 — Un même nombre de voies de projection donne à Bonsai 1.7B Q1_0 un gain de débit de décodage face à BitGPU sur l'Adreno 840 et l'Intel Xe-LPG, et au moins +20 % sur la RTX 5070 Ti Laptop.
       - Interdit : Avec un même nombre de voies, un débit sous celui de BitGPU sur un GPU, ou un gain sous +20 % sur la RTX 5070 Ti Laptop, dans au moins deux séries.
-      - Relevé : seize voies sur Adreno : -20,76 à -18,19 % face à BitGPU ; quatre voies sur RTX : +0,38 à 10,54 %, 15 séries sur 15 sous +20 % (17 unités)
+      - Relevé : seize voies sur Adreno : -20,76 à -18,19 % face à BitGPU ; quatre voies sur RTX : +0,38 à 10,54 %, 15 séries sur 15 sous +20 % ; il manque : device=intel
+      - Preuve : observations indépendantes, 17 contre sur 17, appui : appareils indépendants
       - Seuil : signe du gain sur l'Adreno 840, et +20 % sur la RTX 5070 Ti Laptop (exigence NFR-06 de docs/PO.md)
       - Données : [oneplus.csv](../../research/prefill/oneplus.csv), [architecture-rtx4.csv](../../research/prefill/profile/architecture-rtx4.csv)
       - Leçon : On cesse de croire qu'un seul nombre de voies convient aux trois GPU : seize voies sur l'Adreno 840 donnent -20,76 à -18,19 % face à BitGPU, et quatre voies sur la RTX restent sous +20 % dans 15 séries sur 15. Chaque GPU garde son propre nombre de voies : quatre sur l'Adreno 840, seize sur la RTX 5070 Ti Laptop.
     - ✗ **W5** · réfutée · écartée — Sur l'Adreno 840, l'Intel Xe-LPG et la RTX 5070 Ti Laptop, le premier token de Bonsai 1.7B Q1_0 n'arrive jamais plus de 5 % après celui de BitGPU.
       - Interdit : Un premier token plus de 5 % plus tardif que celui de BitGPU, pour un même GPU et un même prompt, dans au moins deux sessions.
-      - Relevé : nvidia, prompt json : premier token plus tardif de 7,70 à 15,14 % dans 5 sessions ; 2 couples GPU-prompt touchés (5 unités)
+      - Relevé : nvidia, prompt json : premier token plus tardif de 7,70 à 15,14 % dans 5 sessions ; 2 couples GPU-prompt touchés
+      - Preuve : observations indépendantes, 6 contre sur 50, appui : répliqué
       - Seuil : 5 %, posé ici, après les données
       - Données : [rtx-sessions.csv](../../research/prefill/profile/rtx-sessions.csv), [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv)
       - Leçon : On cesse de croire que le gain ne retarde jamais le premier token : sur la RTX 5070 Ti Laptop avec le prompt JSON, il arrive 7,70 à 15,14 % plus tard dans 5 sessions et 2 couples GPU-prompt sont touchés. Le premier token reste une mesure à contrôler séparément du débit de décodage.
     - ≈ **W6** · contestée · toutes ses branches — Sur les GPU qui partagent la mémoire du processeur, le débit de décodage suit les octets lus par token.
+      - Phrase relue après W6c : W6c porte sur la RTX 5070 Ti Laptop, qui a sa mémoire dédiée. La phrase ne parle que des GPU qui partagent la mémoire du processeur.
       - ✓ **W6a** · tient — Sur l'Intel Xe-LPG, avec Bonsai 1.7B Q1_0, le rapport du débit de décodage à 384 tokens d'entrée sur celui à 128 tokens d'entrée vaut 0,830, le rapport inverse des octets lus par token.
         - Interdit : Deux sessions indépendantes sur l'Intel Xe-LPG où le rapport du débit à 384 tokens d'entrée sur celui à 128 tokens d'entrée est inférieur à 0,800 ou supérieur à 0,860 réfutent l'énoncé.
-        - Relevé : débit à 384 sur débit à 128 : attendu 0,830, mesuré 0,826, 0,823, 0,814 (3 unités)
+        - Relevé : débit à 384 sur débit à 128 : attendu 0,830, mesuré 0,826, 0,823, 0,814
+        - Preuve : observations indépendantes, 0 contre sur 3, appui : répliqué
         - Seuil : tolérance de 0,03 sur le rapport, posée ici, après les données
         - Données : [calibration.csv](../../research/prefill/profile/calibration.csv)
         - Test suivant : Sur l'Intel Xe-LPG, lancer trois sessions indépendantes avec Bonsai 1.7B Q1_0, en alternant l'ordre de 128 et 384 tokens d'entrée. Calculer le rapport du débit à 384 sur celui à 128 et le comparer à 0,830 ± 0,03. Deux sessions hors de l'intervalle 0,800 à 0,860 réfutent l'énoncé.
       - ≈ **W6b** · contestée — Sur l'Adreno 840, avec Bonsai 1.7B Q1_0, le rapport du débit de décodage à 384 tokens d'entrée sur celui à 128 tokens d'entrée vaut 0,830, le rapport inverse des octets lus par token.
         - Interdit : Deux sessions indépendantes sur l'Adreno 840 où le rapport du débit à 384 tokens d'entrée sur celui à 128 tokens d'entrée est inférieur à 0,800 ou supérieur à 0,860 réfutent l'énoncé.
-        - Relevé : débit à 384 sur débit à 128 : attendu 0,830, mesuré 0,882 (1 unités)
+        - Relevé : débit à 384 sur débit à 128 : attendu 0,830, mesuré 0,882
+        - Preuve : observations indépendantes, 1 contre sur 1, appui : une seule observation
         - Seuil : tolérance de 0,03 sur le rapport, posée ici, après les données
         - Données : [calibration.csv](../../research/prefill/profile/calibration.csv)
         - Leçon : On cesse de tenir le rapport 0,830 pour acquis sur l'Adreno 840 : la seule mesure donne 0,882, au-dessus de 0,860. Une seconde mesure indépendante hors de l'intervalle 0,800 à 0,860 doit confirmer ou écarter l'énoncé.
         - Test suivant : Sur l'Adreno 840 du OnePlus, lancer trois sessions indépendantes avec Bonsai 1.7B Q1_0, en alternant l'ordre de 128 et 384 tokens d'entrée. Calculer le rapport du débit à 384 sur celui à 128 et le comparer à 0,830 ± 0,03. Deux sessions hors de l'intervalle 0,800 à 0,860 réfutent l'énoncé.
       - ✗ **W6c** · réfutée · écartée — Sur la RTX 5070 Ti Laptop à mémoire dédiée, avec Bonsai 1.7B Q1_0, le rapport du débit de décodage à 384 tokens d'entrée sur celui à 128 tokens d'entrée vaut 0,830, le rapport inverse des octets lus par token.
         - Interdit : Sur la RTX 5070 Ti Laptop, un rapport du débit à 384 tokens d'entrée sur le débit à 128 hors de l'intervalle 0,800 à 0,860, dans au moins deux sessions.
-        - Relevé : débit à 384 sur débit à 128 : attendu 0,830, mesuré 0,912, 0,923, 0,890 (3 unités)
+        - Relevé : débit à 384 sur débit à 128 : attendu 0,830, mesuré 0,912, 0,923, 0,890
+        - Preuve : observations indépendantes, 3 contre sur 3, appui : répliqué
         - Seuil : tolérance de 0,03 sur le rapport, posée ici, après les données
         - Données : [calibration.csv](../../research/prefill/profile/calibration.csv)
         - Leçon : On cesse de croire que le rapport 0,830 vaut sur la RTX 5070 Ti Laptop : les trois mesures donnent 0,912, 0,923 et 0,890, toutes au-dessus de 0,860. La mémoire dédiée de la RTX 5070 Ti Laptop ne suit donc pas les octets lus par token comme les GPU intégrés.
     - ≈ **W7** · contestée · toutes ses branches — Chaque levier testé garde un gain de débit ou de durée là où le dossier le retient.
+      - Phrase relue après W7a, W7c, W7e : Le dossier ne retient ni le partage sur la RTX, ni le calibrage, ni la fusion. La phrase ne vaut que là où le dossier retient un levier.
       - ✗ **W7a** · réfutée · écartée, remplacée par W7b — Le partage du cache KV donne à Bonsai 1.7B Q1_0 un débit de décodage supérieur à celui du noyau d'origine sur l'Adreno 840, l'Intel Xe-LPG et la RTX 5070 Ti Laptop.
         - Interdit : Sur l'un des trois GPU, un débit de décodage avec partage qui ne dépasse pas celui du noyau d'origine, dans au moins deux sessions.
-        - Relevé : RTX : débit de -1,82 à -0,58 % face au noyau d'origine, 6 séries sur 6 plus lentes, 3 sessions (3 unités)
+        - Relevé : RTX : débit de -1,82 à -0,58 % face au noyau d'origine, 6 séries sur 6 plus lentes, 3 sessions
+        - Preuve : observations indépendantes, 6 contre sur 23, appui : répliqué
         - Seuil : signe du gain
-        - Données : [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv)
+        - Données : [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv)
         - Leçon : On cesse de croire que le partage du cache KV accélère les trois GPU : sur la RTX 5070 Ti Laptop, 6 séries sur 6 sont plus lentes, avec un débit de -1,82 à -0,58 %, dans 3 sessions. Le partage reste réservé aux deux GPU intégrés, l'Intel Xe-LPG et l'Adreno 840.
       - ≈ **W7b** · contestée · toutes ses branches — Le partage du cache KV accélère le décodage sur les deux GPU intégrés, l'Intel Xe-LPG et l'Adreno 840.
         - ✓ **W7b1** · tient — Sur l'Intel Xe-LPG, le partage du cache KV donne à Bonsai 1.7B Q1_0 un débit de décodage supérieur à celui du noyau d'origine.
           - Interdit : Deux sessions appariées dans un même worker sur l'Intel Xe-LPG où le débit du partage du cache KV ne dépasse pas celui du noyau d'origine réfutent l'énoncé.
-          - Relevé : même worker : débit +1,07 à 7,74 % sur 15 séries, durée -5,27 à -3,73 % sur 6 sessions ; trois modèles résidents : 2 séries sur 6 plus lentes (21 unités)
+          - Relevé : même worker : débit +1,07 à 7,74 % sur 15 séries, durée -5,27 à -3,73 % sur 6 sessions ; trois modèles résidents : 2 séries sur 6 plus lentes
+          - Preuve : observations indépendantes, 0 contre sur 21, appui : répliqué
           - Seuil : signe du gain
           - Données : [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv), [one-worker.csv](../../research/prefill/profile/one-worker.csv), [impact-sessions.csv](../../research/prefill/profile/impact-sessions.csv), [selection.csv](../../research/prefill/profile/selection.csv)
           - Test suivant : Sur l'Intel Xe-LPG, lancer trois sessions appariées dans un même worker, avec les mêmes buffers et un seul modèle résident Bonsai 1.7B Q1_0, en alternant le partage du cache KV et le noyau d'origine. Mesurer le débit de décodage en tokens par seconde. Deux sessions où le débit du partage ne dépasse pas celui du noyau d'origine réfutent l'énoncé.
         - ≈ **W7b2** · contestée — Sur l'Adreno 840, le partage du cache KV donne à Bonsai 1.7B Q1_0 un débit de décodage supérieur à celui du noyau d'origine.
           - Interdit : Deux sessions appariées sur l'Adreno 840 où le débit du partage du cache KV ne dépasse pas celui du noyau d'origine réfutent l'énoncé.
-          - Relevé : workers distincts +0,61 à 1,56 % ; même worker -1,23 à -0,02 % sur 5 prompts : une session de chaque signe (2 unités)
+          - Relevé : workers distincts +0,61 à 1,56 % ; même worker -1,23 à -0,02 % sur 5 prompts : une session pour chaque plan
+          - Preuve : observations indépendantes, 5 contre sur 7, appui : une seule observation
           - Seuil : signe du gain
           - Données : [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv)
           - Leçon : On cesse de croire que le partage du cache KV accélère le décodage sur l'Adreno 840 : avec des workers distincts il gagne +0,61 à +1,56 %, mais dans un même worker il perd de -1,23 à -0,02 % sur 5 prompts. Le partage reste une option à confirmer sur l'Adreno 840, avec une session de chaque signe.
           - Test suivant : Sur l'Adreno 840 du OnePlus, lancer trois sessions appariées dans un même worker et trois sessions avec des workers distincts, en alternant le partage du cache KV et le noyau d'origine sur les mêmes prompts. Mesurer le débit de décodage par prompt. Deux sessions où le débit du partage ne dépasse pas celui du noyau d'origine réfutent l'énoncé.
       - ✗ **W7c** · réfutée · écartée, remplacée par W7b — Sur l'Intel Xe-LPG, un calibrage du partage fait au chargement donne à Bonsai 1.7B Q1_0 une durée de requête inférieure ou égale à celle du partage permanent du cache KV.
         - Interdit : Une requête plus longue avec le calibrage qu'avec le partage permanent, sans un tour gagné, dans au moins deux sessions.
-        - Relevé : calibrage plus lent que le partage permanent de 74,05 à 96,05 ms par requête, 0 tour gagné sur 8 dans 3 sessions sur 3 (3 unités)
+        - Relevé : calibrage plus lent que le partage permanent de 74,05 à 96,05 ms par requête, 0 tour gagné sur 8 dans 3 sessions sur 3
+        - Preuve : observations indépendantes, 3 contre sur 3, appui : répliqué
         - Seuil : signe de l'écart de durée
         - Données : [impact-pairs.csv](../../research/prefill/profile/impact-pairs.csv)
         - Leçon : On cesse de croire que le calibrage au chargement vaut le partage permanent : il est plus lent de 74,05 à 96,05 ms par requête et ne gagne aucun tour sur 8 dans 3 sessions sur 3. Le partage permanent reste la référence sur l'Intel Xe-LPG.
       - ✓ **W7d** · tient — Sur l'Intel Xe-LPG, un seuil fixe de 481 positions visibles, à partir duquel le cache KV est partagé, raccourcit la durée de la requête de Bonsai 1.7B Q1_0 face au noyau d'origine.
         - Interdit : Deux sessions dans un même worker sur l'Intel Xe-LPG où le seuil fixe de 481 positions ne raccourcit pas la durée de la requête face au noyau d'origine réfutent l'énoncé.
-        - Relevé : durée -0,91 à -0,71 % dans un worker (3 sessions), -5,77 à 4,28 % avec trois modèles résidents ; le partage permanent fait -4,37 à -3,73 % (3 unités)
+        - Relevé : durée -0,91 à -0,71 % dans un worker (3 sessions), -5,77 à 4,28 % avec trois modèles résidents ; le partage permanent fait -4,37 à -3,73 %
+        - Preuve : observations indépendantes, 0 contre sur 3, appui : répliqué
         - Seuil : signe de l'écart de durée
         - Données : [one-worker.csv](../../research/prefill/profile/one-worker.csv), [selection.csv](../../research/prefill/profile/selection.csv)
         - Test suivant : Sur l'Intel Xe-LPG, lancer trois sessions dans un même worker avec les mêmes buffers et un seul modèle résident Bonsai 1.7B Q1_0, en alternant le seuil fixe de 481 positions et le noyau d'origine. Mesurer la durée de la requête à 384 tokens d'entrée et 128 en sortie. Deux sessions où le seuil fixe ne raccourcit pas la durée réfutent l'énoncé.
       - ✗ **W7e** · réfutée · écartée — Sur l'Intel Xe-LPG et la RTX 5070 Ti Laptop, la fusion de la sortie de l'attention et de la quantification accélère le décodage de Bonsai 1.7B Q1_0.
         - Interdit : Un débit de décodage avec la fusion seule qui ne dépasse pas celui du témoin, en médiane d'une session, dans au moins deux sessions.
-        - Relevé : fusion seule face au témoin, par session : intel -10,70 à -2,58 % ; nvidia -1,32 à 5,59 % ; 4 sessions sur 6 sans gain (6 unités)
+        - Relevé : fusion seule face au témoin, par session : intel -10,70 à -2,58 % ; nvidia -1,32 à 5,59 % ; 4 sessions sur 6 sans gain
+        - Preuve : observations indépendantes, 4 contre sur 6, appui : appareils indépendants
         - Seuil : signe du gain
         - Données : [decode.csv](../../research/prefill/decode.csv)
         - Leçon : On cesse de croire que la fusion des opérations accélère le décodage : sur 6 sessions, 4 sont sans gain, avec -10,70 à -2,58 % sur l'Intel Xe-LPG et -1,32 à 5,59 % sur la RTX 5070 Ti Laptop. La fusion reste une option de recherche, pas un gain acquis.
-  - ? **N** · à éprouver · toutes ses branches — Sur processeur, une table LUT8 par bloc de 128 colonnes lit les poids Q1_0 plus vite que le scalaire et le noyau à voies, alors que panel4 reste loin du plancher mémoire.
+  - ? **N** · à éprouver · toutes ses branches — Sur processeur, pour une projection Q1_0 de 2 048 × 2 048, une table LUT8 par bloc de 128 colonnes bat le scalaire et le noyau à voies, alors que panel4 reste loin du plancher mémoire, au plus 15,8 % dans la session de l'étude Magnitude.
+    - Phrase relue après N2, N4b, N6 : N2 et N4b : la table par bloc n'est pas la meilleure sur chaque forme, et à 16 lignes le noyau à voies la devance dans six séries sur neuf. N6 : panel4 passe 10 % du plancher à 8 et 24 threads. La phrase nomme donc la forme mesurée et la part relevée.
+    - Phrase d'avant : Sur processeur, une table LUT8 par bloc de 128 colonnes lit les poids Q1_0 plus vite que le scalaire et le noyau à voies, alors que panel4 reste loin du plancher mémoire.
     - ✓ **N1** · tient — Sur une projection Q1_0 de 2 048 × 2 048, LUT8 par bloc de 128 colonnes bat le scalaire et le noyau à voies sur Neoverse-V3, Neoverse-N2, Xeon 6975P-C, EPYC 7763, Xeon 8370C et EPYC 9V74.
       - Interdit : Sur au moins deux appareils indépendants, LUT8 par bloc de 128 colonnes reste au niveau ou en dessous du noyau scalaire ou du noyau à voies sur la projection 2 048 × 2 048.
-      - Relevé : 9 séries sur trois plateformes : 9,2 à 19,3 fois le scalaire, 3,6 à 7,4 fois les voies (9 unités)
+      - Relevé : 9 séries sur trois plateformes : 9,2 à 19,3 fois le scalaire, 3,6 à 7,4 fois les voies
+      - Preuve : observations indépendantes, 0 contre sur 9, appui : appareils indépendants
       - Seuil : Signe de l'écart
-      - Données : [summary.csv](../../research/edge/data/summary.csv)
+      - Données : [summary.csv](../../research/edge/data/summary.csv), [README.md](../../research/edge/README.md)
       - Test suivant : Sur Neoverse-V3, Neoverse-N2 et les hôtes x86 de l'étude, faire 16 tours appariés par appareil en alternant l'ordre de LUT8, du scalaire et du noyau à voies. Comparer les médianes des rapports par tour sur la projection 2 048 × 2 048. La conjecture est réfutée si LUT8 ne dépasse pas les deux noyaux sur au moins deux appareils.
     - ✗ **N2** · réfutée · écartée, remplacée par N3 — Sur Neoverse-V3, Neoverse-N2, Xeon 6975P-C, EPYC 7763, Xeon 8370C et EPYC 9V74, LUT8 par bloc de 128 colonnes est le plus rapide des noyaux sur chaque forme, tête de sortie de 151 669 × 2 048 comprise.
       - Interdit : Sur la tête de sortie de 151 669 lignes, un autre noyau devance LUT8 par bloc dans au moins deux sessions indépendantes, sur ARM, Chrome ou x86.
-      - Relevé : tête de sortie : devancée dans 7 séries sur 9 (arm, chrome, x86), jusqu'à 2,08 fois le meilleur noyau (9 unités)
+      - Relevé : tête de sortie : devancée dans 7 séries sur 9 (arm, chrome, x86), jusqu'à 2,08 fois le meilleur noyau
+      - Preuve : observations indépendantes, 21 contre sur 54, appui : appareils indépendants
       - Seuil : Signe de l'écart
-      - Données : [summary.csv](../../research/edge/data/summary.csv)
+      - Données : [summary.csv](../../research/edge/data/summary.csv), [README.md](../../research/edge/README.md)
       - Leçon : On cesse de croire que LUT8 par bloc est le meilleur noyau sur chaque forme : la tête de sortie de 151 669 lignes le voit devancé dans 7 séries sur 9, jusqu'à 2,08 fois le meilleur noyau. La règle de choix sous 16 Kio prend sa place, avec LUT8 par panneaux de 1 024 lignes pour la sortie.
     - ✓ **N3** · tient — Avec 16 Kio de tables, une seule règle de choix reste à moins de 5 % du meilleur noyau de chaque forme sur les six hôtes des séries A et B : deux ARM Neoverse, deux Chrome sur x86 et deux Linux natifs sur x86.
       - Interdit : Sur au moins deux appareils indépendants, la règle à 16 Kio atteint ou dépasse 5 % de surcoût par rapport au meilleur noyau par forme.
-      - Relevé : 6 séries, 1 règle, surcoût au plus 3,98 % du meilleur noyau par forme (6 unités)
+      - Relevé : 6 séries, 1 règle, surcoût au plus 3,98 % du meilleur noyau par forme
+      - Preuve : observations indépendantes, 0 contre sur 6, appui : appareils indépendants
       - Seuil : 5 %, posé ici, après les données
-      - Données : [policies.csv](../../research/edge/data/policies.csv)
+      - Données : [policies.csv](../../research/edge/data/policies.csv), [README.md](../../research/edge/README.md)
       - Test suivant : Sur le OnePlus 15, non utilisé pour construire la règle, mesurer en 16 tours appariés chaque forme avec la règle à 16 Kio et le meilleur noyau par forme, en alternant l'ordre. Comparer le surcoût pondéré par les multiplicités (56, 56, 56, 28, 1) au meilleur noyau. La règle est réfutée si le surcoût atteint ou dépasse 5 % dans au moins deux sessions indépendantes.
     - ✓ **N4** · tient — Sur une projection de 2 048 colonnes, le croisement de LUT4 vers LUT8 par bloc se situe entre 16 et 1 024 lignes sur Neoverse-V3, Neoverse-N2, Xeon 6975P-C, EPYC 7763, Xeon 8370C et EPYC 9V74.
       - Interdit : À 16 lignes, LUT8 dépasse LUT4, ou à 1 024 lignes LUT4 dépasse LUT8, sur au moins deux appareils indépendants, pour la projection de 2 048 colonnes.
-      - Relevé : à 16 lignes la table de 4 bits gagne dans 9 séries, à 1 024 la table de 8 bits dans 9 ; aucune mesure entre les deux (18 unités)
+      - Relevé : à 16 lignes la table de 4 bits gagne dans 9 séries sur 9, à 1 024 la table de 8 bits dans 9 sur 9 ; aucune mesure entre les deux
+      - Preuve : observations indépendantes, 0 contre sur 18, appui : appareils indépendants
       - Seuil : Prédiction de l'étude : 450 lignes (seuil arithmétique)
-      - Données : [summary.csv](../../research/edge/data/summary.csv)
+      - Données : [summary.csv](../../research/edge/data/summary.csv), [README.md](../../research/edge/README.md)
       - Test suivant : L'essai crossover a mesuré sept nombres de lignes entre 112 et 900 sur le Core Ultra 9 275HX : voir N4b, puis N4c pour la suite. La même mesure reste à faire sur ARM.
     - ✗ **N4b** · réfutée · écartée, remplacée par N4c — Sur le Core Ultra 9 275HX, la table de 8 bits par blocs de 128 colonnes dépasse la table de 4 bits entre 225 et 900 lignes, à un facteur deux des 450 lignes que donne le compte des additions.
       - Interdit : Dans une série, la table de 8 bits par blocs déjà la plus rapide à 225 lignes, ou la table de 4 bits encore la plus rapide à 900 lignes ; deux séries sur trois réfutent, une seule conteste.
-      - Relevé : série 1 : 0,83 à 225 lignes, 0,72 à 900, croisement vers 131 lignes ; série 2 : 0,86 à 225 lignes, 0,72 à 900, croisement vers 127 lignes ; série 3 : 0,86 à 225 lignes, 0,72 à 900, croisement vers 131 lignes (3 unités)
+      - Relevé : série 1 : 0,83 à 225 lignes, 0,72 à 900, croisement vers 131 lignes ; série 2 : 0,86 à 225 lignes, 0,72 à 900, croisement vers 127 lignes ; série 3 : 0,86 à 225 lignes, 0,72 à 900, croisement vers 131 lignes
+      - Preuve : règle écrite avant la mesure, 3 contre sur 6, appui : une seule observation
       - Seuil : trials/criteria.md, écrit avant la mesure
       - Règle écrite avant la mesure : essai `crossover` de [criteria.md](trials/criteria.md), empreinte a894acf48eba
       - Données : [crossover.csv](../../research/conjectures/trials/crossover.csv)
@@ -252,23 +299,26 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Test suivant : Un nouvel essai, sous un nouveau nom, dont la règle entre dans trials/criteria.md avant la mesure : huit nombres de lignes de 80 à 225, trois séries, un jour différent. Puis la même mesure sur ARM et dans Chrome, où rien ne dit que les bornes sont les mêmes.
     - ✓ **N5** · tient — Sur le Core Ultra 9 275HX, LUT8 par panneaux de 1 024 lignes lit au moins 2 fois plus de poids par seconde que panel4, à froid comme à chaud, de 1 à 24 threads.
       - Interdit : Sur le Core Ultra 9 275HX, LUT8 par panneaux de 1 024 lignes lit moins de 2 fois plus de poids par seconde que panel4, à froid ou à chaud, dans au moins deux sessions indépendantes.
-      - Relevé : 8 séries, la table lit 2,39 à 5,58 fois plus de poids par seconde (8 unités)
+      - Relevé : 8 séries, la table lit 2,39 à 5,58 fois plus de poids par seconde
+      - Preuve : répétitions d'une seule session, 0 contre sur 8, appui : une seule observation
       - Seuil : Facteur 2, posé ici, après les données
       - Données : [floors.csv](../../research/magnitude/floors.csv)
       - Test suivant : La deuxième session est faite sur le Core Ultra 9 275HX, avec une règle écrite avant la mesure : voir N5b, qui porte la suite.
     - ✓ **N5b** · tient — Dans une deuxième session sur le Core Ultra 9 275HX, la table lit encore au moins deux fois plus de poids par seconde que panel4 dans chacun des huit couples de threads et de régime.
       - Interdit : Un couple de threads et de régime où le rapport passe sous 2 ; deux couples réfutent, un seul conteste.
-      - Relevé : deuxième session, 8 séries : la table lit 3,35 à 5,84 fois plus de poids par seconde (8 unités)
+      - Relevé : deuxième session, 8 séries : la table lit 3,35 à 5,84 fois plus de poids par seconde
+      - Preuve : règle écrite avant la mesure, 0 contre sur 8, appui : une seule observation
       - Seuil : trials/criteria.md, écrit avant la mesure
       - Règle écrite avant la mesure : essai `floors` de [criteria.md](trials/criteria.md), empreinte 48efdbace7a9
       - Données : [floors.csv](../../research/conjectures/trials/floors.csv)
       - Test suivant : La même mesure sur le OnePlus 15, de 1 à 8 threads, avec la même règle.
-    - ✗ **N6** · réfutée · écartée, remplacée par N7 — Sur le Core Ultra 9 275HX, panel4 reste sous 10 % du plancher mémoire de 1 à 24 threads, à froid comme à chaud.
+    - ≈ **N6** · contestée · écartée, remplacée par N7 — Sur le Core Ultra 9 275HX, panel4 reste sous 10 % du plancher mémoire de 1 à 24 threads, à froid comme à chaud.
       - Interdit : Sur le Core Ultra 9 275HX, panel4 atteint ou dépasse 10 % du plancher mémoire à 8 ou 24 threads, à froid ou à chaud, dans au moins deux sessions indépendantes.
-      - Relevé : un à quatre cœurs : 4,3 à 7,1 % du plancher ; à 8 et 24 threads : jusqu'à 15,8 % (8 unités)
+      - Relevé : un à quatre cœurs : 4,3 à 7,1 % du plancher ; à 8 et 24 threads : jusqu'à 15,8 %, dans une seule session
+      - Preuve : répétitions d'une seule session, 3 contre sur 8, appui : une seule observation
       - Seuil : 10 %, posé ici, après les données
       - Données : [floors.csv](../../research/magnitude/floors.csv)
-      - Leçon : On cesse de croire que panel4 reste sous 10 % du plancher sur le PC : à 8 et 24 threads il monte jusqu'à 15,8 %, contre 4,3 à 7,1 % sur un à quatre cœurs. La conjecture est révisée pour le seul OnePlus 15, de 1 à 8 threads, avec le seuil de 10 % à écrire avant la mesure.
+      - Leçon : On cesse de croire que panel4 reste sous 10 % du plancher sur le PC : à 8 et 24 threads il monte jusqu'à 15,8 %, contre 4,3 à 7,1 % sur un à quatre cœurs. La conjecture est révisée pour le seul OnePlus 15, de 1 à 8 threads, avec le seuil de 10 % à écrire avant la mesure. Ce relevé tient dans une seule session : il conteste, et ne réfute plus depuis que les répétitions d'une session comptent une fois. La seconde session, l'essai floors, monte à 16,8 % à 24 threads, mais sa règle écrite avant la mesure dit que cette part ne décide rien.
     - ? **N7** · à éprouver — Sur le OnePlus 15, panel4 reste sous 10 % du plancher mémoire de 1 à 8 threads.
       - Interdit : Sur le OnePlus 15, panel4 atteint ou dépasse 10 % du plancher mémoire à 1, 4 ou 8 threads, dans au moins deux sessions indépendantes.
       - Relevé : aucune donnée consignée ne peut encore la réfuter
@@ -281,53 +331,63 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Scénario : `bdd_a02`
       - Test suivant : Question A02 de docs/DEVICES.md : sur un même appareil ARM64, à 1, 2 et 4 threads, générer 128 tokens ou jusqu'à EOS avec le noyau scalaire, le noyau NEON et un llama.cpp compatible, en trois sessions appariées et alternées. Relever le débit soutenu, l'énergie par token, la qualité et le budget de mémoire. La conjecture est réfutée si le gain de débit reste sous +20 % et si l'énergie ne baisse pas de 20 %, ou si la qualité ou la mémoire se dégrade. Le gain face au noyau scalaire du moteur est déjà mesuré, voir N9 : il ne dit rien d'un autre moteur.
     - ✓ **N9** · tient — Sur le OnePlus 15, à quatre threads, le noyau à quatre lignes décode la génération entière de Bonsai 1.7B Q1_0 au moins deux fois plus vite que le noyau scalaire.
-      - Interdit : Une paire alternée où le rapport des débits de décodage passe sous 2 ; deux paires réfutent, une seule conteste.
-      - Relevé : 5 paires alternées, génération entière : le noyau à quatre lignes décode 2,31 à 2,62 fois plus vite que le scalaire ; premier bloc seul, un thread : 3,94 à 3,95 fois (5 unités)
+      - Interdit : Une paire alternée où le rapport des débits de décodage passe sous 2. Les paires d'une même campagne contestent seulement ; il faut deux sessions indépendantes pour réfuter.
+      - Relevé : 5 paires alternées, génération entière : le noyau à quatre lignes décode 2,31 à 2,62 fois plus vite que le scalaire ; premier bloc seul, un thread : 3,94 à 3,95 fois
+      - Preuve : répétitions d'une seule session, 0 contre sur 5, appui : une seule observation
       - Seuil : Facteur 2, posé ici, après les données
       - Données : [03-validation.md](../../icm/runs/s3-arm-generation/03-validation.md), [03-validation.md](../../icm/runs/s3-arm-panels/03-validation.md)
-      - Test suivant : Sur le OnePlus 15, refaire cinq paires alternées à quatre threads sur la génération de 128 tokens, un autre jour, sans fixer les fréquences, comme dans la mesure d'origine. Deux paires sous un rapport de 2 réfutent. Puis la même mesure sur un second appareil ARM.
+      - Test suivant : Sur le OnePlus 15, refaire cinq paires alternées à quatre threads sur la génération de 128 tokens, un autre jour, sans fixer les fréquences, comme dans la mesure d'origine. Un rapport sous 2 dans deux campagnes de jours différents réfute. Puis la même mesure sur un second appareil ARM.
     - ✓ **N10** · tient — Sur le OnePlus 15, à noyau égal, garder les threads d'aide pendant toute la génération décode plus vite que les recréer à chaque projection.
-      - Interdit : Une paire alternée où le débit avec threads gardés ne dépasse pas celui des threads recréés ; deux paires réfutent, une seule conteste.
-      - Relevé : 5 paires alternées : les threads gardés décodent 1,60 à 1,68 fois plus vite que les threads recréés, soit +59,6 % au moins (5 unités)
+      - Interdit : Une paire alternée où le débit avec threads gardés ne dépasse pas celui des threads recréés. Les paires d'une même campagne contestent seulement ; il faut deux sessions indépendantes pour réfuter.
+      - Relevé : 5 paires alternées : les threads gardés décodent 1,60 à 1,68 fois plus vite que les threads recréés, soit +59,6 % au moins
+      - Preuve : répétitions d'une seule session, 0 contre sur 5, appui : une seule observation
       - Seuil : Signe du gain
       - Données : [03-validation.md](../../icm/runs/s3-thread-reuse/03-validation.md)
-      - Test suivant : Refaire cinq paires alternées sur le OnePlus 15 un autre jour, puis sur un second appareil ARM. Deux paires sans gain réfutent.
-  - ? **M** · à éprouver · toutes ses branches — Sur Bonsai 1.7B, le cache KV en 8 bits par groupes de 16 valeurs tient les seuils de qualité du PO et sa taille suit la formule à l'octet près.
+      - Test suivant : Refaire cinq paires alternées sur le OnePlus 15 un autre jour, puis sur un second appareil ARM. Une paire sans gain dans deux campagnes de jours différents réfute.
+  - ? **M** · à éprouver · toutes ses branches — Sur Bonsai 1.7B, le cache KV en 8 bits par groupes de 16 valeurs tient les seuils de qualité du PO sur les positions réunies de chaque paire de textes, et sa taille suit la formule à l'octet près.
+    - Phrase relue après M2, M3, M4, M6 : M2 : pris seuls, deux textes sur quatre passent sous le seuil. La phrase dit donc que les seuils se jugent sur les positions réunies. M3, M4 et M6 portent sur d'autres réglages du cache.
+    - Phrase d'avant : Sur Bonsai 1.7B, le cache KV en 8 bits par groupes de 16 valeurs tient les seuils de qualité du PO et sa taille suit la formule à l'octet près.
     - ✓ **M1** · tient — Sur Bonsai 1.7B, le cache KV Q8 à échelle FP16 par 16 valeurs atteint au moins 98,5 % d'accord et garde une KL moyenne de 0,002 au plus sur chaque paire de textes, sélection et contrôle.
       - Interdit : Sur Bonsai 1.7B, le cache KV Q8 par groupes de 16 obtient moins de 98,5 % d'accord ou plus de 0,002 de KL moyenne sur au moins deux paires de textes indépendantes.
-      - Relevé : 1010 accords pour 1009 exigés, KL 0,000887 puis 1009 accords pour 1009 exigés, KL 0,000676 : marge de 0 position sur le contrôle (2 unités)
+      - Relevé : 1010 accords pour 1009 exigés, KL 0,000887 puis 1009 accords pour 1009 exigés, KL 0,000676 : marge de 0 position sur le contrôle
+      - Preuve : observations indépendantes, 0 contre sur 4, appui : répliqué
       - Seuil : NFR-02 : top-1 au moins 98,5 % et KL moyenne au plus 0,002
       - Scénario : `bdd_k01`
       - Données : [refine.json](../../research/edge/data/refine.json), [holdout.json](../../research/edge/data/holdout.json)
       - Test suivant : Sur Bonsai 1.7B, rejouer la sonde à 512 positions sur deux nouvelles paires de textes imposés, en lisant tout le cache arrondi, contre les mêmes poids avec activations et cache F32. Relever l'accord top-1 et la KL moyenne par paire. La conjecture est réfutée si les deux paires donnent moins de 98,5 % d'accord ou plus de 0,002 de KL moyenne, seuils NFR-02.
     - ✗ **M2** · réfutée · écartée, remplacée par M1 — Sur Bonsai 1.7B, le cache KV Q8 à échelle FP16 par 16 valeurs atteint au moins 98,5 % d'accord et garde une KL moyenne de 0,002 au plus sur chacun des quatre textes.
       - Interdit : Sur Bonsai 1.7B, le cache KV Q8 par groupes de 16 obtient moins de 98,5 % d'accord ou plus de 0,002 de KL sur au moins deux textes indépendants pris seuls.
-      - Relevé : accords par texte : 503, 507, 504, 505 pour 505 exigés (4 unités)
+      - Relevé : accords par texte : 503, 507, 504, 505 pour 505 exigés
+      - Preuve : observations indépendantes, 2 contre sur 4, appui : répliqué
       - Seuil : NFR-02, appliquée texte par texte : top-1 au moins 98,5 % et KL moyenne au plus 0,002
       - Données : [refine.json](../../research/edge/data/refine.json), [holdout.json](../../research/edge/data/holdout.json)
       - Leçon : On cesse de croire que Q8 par groupes de 16 tient les seuils sur chaque texte seul : les accords valent 503, 507, 504 et 505 pour 505 exigés. La conjecture est révisée en exigence sur les positions réunies par paire, portée par M1.
     - ✗ **M3** · réfutée · écartée, remplacée par M1 — Sur Bonsai 1.7B, le cache KV en 8 bits avec une échelle FP16 pour 32 valeurs atteint au moins 98,5 % d'accord et garde une KL moyenne de 0,002 au plus sur les positions réunies.
       - Interdit : Sur Bonsai 1.7B, le cache KV Q8 avec une échelle pour 32 valeurs obtient moins de 98,5 % d'accord ou plus de 0,002 de KL moyenne sur au moins deux paires de textes indépendantes.
-      - Relevé : 1005 accords pour 1009 exigés puis 1006 accords pour 1009 exigés (2 unités)
+      - Relevé : 1005 accords pour 1009 exigés puis 1006 accords pour 1009 exigés
+      - Preuve : observations indépendantes, 4 contre sur 4, appui : répliqué
       - Seuil : NFR-02 : top-1 au moins 98,5 % et KL moyenne au plus 0,002
       - Données : [refine.json](../../research/edge/data/refine.json), [holdout.json](../../research/edge/data/holdout.json)
       - Leçon : On cesse de croire qu'une échelle pour 32 valeurs suffit : sur les deux paires réunies, Q8/32 obtient 1 005 puis 1 006 accords pour 1 009 exigés. Q8 par groupes de 16, porté par M1, prend sa place.
     - ≈ **M4** · contestée · écartée — Sur Bonsai 1.7B, garder les premières positions du cache KV en FP16 augmente l'accord top-1 avec le cache F32 par rapport à un cache Q8 sans protection.
       - Interdit : Sur Bonsai 1.7B, la protection des premières positions en FP16 donne un accord inférieur ou égal au cache Q8 sans protection sur au moins deux paires de textes indépendantes.
-      - Relevé : 1005 accords sans protection, 1002 et 1002 avec ; par texte [501, 504] puis [498, 504] et [497, 505] (1 unités)
+      - Relevé : 1005 accords sans protection, 1002 et 1002 avec ; par texte [501, 504] puis [498, 504] et [497, 505]
+      - Preuve : observations indépendantes, 4 contre sur 4, appui : une seule observation
       - Seuil : Signe de l'écart d'accords
       - Données : [probe512.json](../../research/edge/data/probe512.json)
       - Leçon : On cesse de croire que garder les premières positions en FP16 améliore l'accord : on lit 1 005 accords sans protection contre 1 002 et 1 002 avec. Aucune règle ne prend sa place, car le relevé ne porte que sur un couple de textes.
       - Test suivant : Sur Bonsai 1.7B, à 512 positions, comparer le cache Q8 avec et sans protection FP16 des premières positions sur les quatre textes, en trois sessions appariées où l'ordre alterne. Relever l'accord top-1 et la KL moyenne par texte et par paire. La conjecture est réfutée si la protection ne gagne pas sur au moins deux paires de textes indépendantes.
     - ✓ **M5** · tient — Sur Bonsai 1.7B, à taille égale, garder les clés en FP16 et les valeurs en Q8/32 donne plus d'accords et une KL plus basse que garder les clés en Q8/32 et les valeurs en FP16.
       - Interdit : Sur Bonsai 1.7B, le cache à clés FP16 et valeurs Q8/32 ne donne pas plus d'accords, ou une KL plus haute ou égale, que la configuration inverse sur au moins deux paires de textes indépendantes.
-      - Relevé : clés protégées contre valeurs protégées : 1021 contre 1005 accords, KL 61 fois plus faible ; 1020 contre 1002 accords, KL 53 fois plus faible (2 unités)
+      - Relevé : clés protégées contre valeurs protégées : 1021 contre 1005 accords, KL 61 fois plus faible ; 1020 contre 1002 accords, KL 53 fois plus faible
+      - Preuve : observations indépendantes, 0 contre sur 4, appui : répliqué
       - Seuil : Signe des deux écarts, accords et KL
       - Données : [refine.json](../../research/edge/data/refine.json), [holdout.json](../../research/edge/data/holdout.json)
       - Test suivant : Sur Bonsai 1.7B, à 512 positions, comparer clés FP16 avec valeurs Q8/32 contre clés Q8/32 avec valeurs FP16 sur quatre textes, en trois sessions appariées avec ordre alterné. Relever l'accord top-1 et la KL moyenne par paire de textes. La conjecture est réfutée si la première configuration ne gagne pas sur les deux écarts dans au moins deux paires.
     - ✗ **M6** · réfutée · écartée, remplacée par M7 — Sur Bonsai 1.7B, un cache KV en 4 bits par valeur, sans rotation ni centrage, atteint au moins 98,5 % d'accord et garde une KL moyenne de 0,002 au plus sur les positions réunies.
       - Interdit : Sur Bonsai 1.7B, le cache KV en 4 bits sans rotation ni centrage obtient moins de 98,5 % d'accord ou plus de 0,002 de KL sur au moins deux textes indépendants.
-      - Relevé : 4 bits simples : 385 et 404 accords par texte pour 505 exigés ; clés 8 bits et valeurs 4 bits : 966 sur 1 024 (2 unités)
+      - Relevé : 4 bits simples : 385 et 404 accords par texte pour 505 exigés ; clés 8 bits et valeurs 4 bits : 966 sur 1 024
+      - Preuve : observations indépendantes, 2 contre sur 2, appui : répliqué
       - Seuil : NFR-02 : top-1 au moins 98,5 % et KL moyenne au plus 0,002
       - Données : [probe512.json](../../research/edge/data/probe512.json)
       - Leçon : On cesse de croire que 4 bits simples tiennent l'exigence : les accords par texte valent 385 et 404 pour 505 exigés. Même avec clés 8 bits et valeurs 4 bits, le relevé donne 966 accords sur 1 024 ; la piste tournée et centrée de M7 prend sa place.
@@ -338,13 +398,15 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Test suivant : Sur Bonsai 1.7B, à 512 positions, lire tout le cache arrondi et le prompt, sur PO.md, FORMAT.md, BDD.md et q1.rs, contre les mêmes poids avec activations et cache 32 bits. Vérifier d'abord les contrôles de criteria.md : kv8_g16 rend 1 010 accords et KL 0,000887, kv4 rend 789 accords ; écarter le passage si l'écart dépasse une position ou 2 % sur la KL. La conjecture est réfutée si le cache 4 bits tourné ou centré manque 98,5 % d'accord ou 0,002 de KL sur les positions réunies.
     - ? **M8** · à éprouver — Sur Bonsai 1.7B, une échelle par canal et par page pour le cache KV Q8 fait au moins aussi bien qu'une échelle pour 16 valeurs sur l'accord top-1 et la KL moyenne.
       - Interdit : Sur Bonsai 1.7B, l'échelle par canal et par page donne moins d'accords top-1 ou une KL moyenne plus haute que l'échelle pour 16 valeurs sur au moins deux paires de textes indépendantes.
-      - Relevé : valeurs synthétiques seulement : mieux dans 2 familles sur 5, moins bien dans 0 ; la sonde sur les vrais poids n'a pas tourné (5 unités)
+      - Relevé : valeurs synthétiques seulement : mieux dans 2 familles sur 5, moins bien dans 0 ; il manque : weights=Bonsai 1.7B
+      - Preuve : observations indépendantes, 0 contre sur 5
       - Seuil : criteria.md de l'étude HorizonKV, écrit avant la mesure : NFR-02 et KL moyenne au plus celle de Q8 par 16 valeurs
       - Données : [rounding.csv](../../research/horizonkv/rounding.csv)
       - Test suivant : Sur Bonsai 1.7B, à 512 positions, comparer l'échelle par canal et par page à l'échelle pour 16 valeurs sur les quatre textes, en trois sessions appariées avec ordre alterné. Relever l'accord top-1 et la KL moyenne contre les mêmes poids avec activations et cache F32. La conjecture est réfutée si l'échelle par canal et par page donne moins d'accords ou une KL plus haute que l'échelle pour 16 valeurs dans au moins deux paires de textes.
-    - ✓ **M9** · tient — Sur Bonsai 1.7B, la taille du cache KV vaut exactement 57 344 × S × (b/8 + 2/G) octets pour S positions, b bits par valeur et une échelle FP16 pour G valeurs divisant 128.
+    - ? **M9** · à éprouver — Sur Bonsai 1.7B, la taille du cache KV vaut exactement 57 344 × S × (b/8 + 2/G) octets pour S positions, b bits par valeur et une échelle FP16 pour G valeurs divisant 128.
       - Interdit : Sur Bonsai 1.7B, un seul couple (S, b, G) donne une taille différente de 57 344 × S × (b/8 + 2/G) octets.
-      - Relevé : 49 tailles sur 49 égales à 57 344 × S × (b/8 + 2/G) (49 unités)
+      - Relevé : 49 tailles sur 49 égales à 57 344 × S × (b/8 + 2/G), toutes calculées par la même formule et aucune relevée ; il manque : source=allocation du moteur
+      - Preuve : compte exact, 0 contre sur 49
       - Seuil : Exact : égalité à l'octet
       - Données : [memory.csv](../../research/edge/data/memory.csv)
       - Test suivant : Dans le moteur, allouer le cache KV pour plusieurs longueurs, largeurs de bits et tailles de groupe, et relever ses octets hors en-tête. Une seule taille qui diffère de la formule d'un octet réfute la conjecture.
@@ -359,29 +421,35 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Seuil : NFR-03 : sur Bonsai 1.7B à 512 positions, surcoût de travail au plus 25 % des octets de tenseurs, échelles incluses, cache KV compté à part
       - Scénario : `bdd_k01`
       - Test suivant : Sur ARM64 Linux réel et Bonsai 1.7B à 512 positions, mesurer la mémoire de travail en trois sessions, en alternant cache KV FP16 et Q8/16. Relever les pics par poste, hors poids et cache KV, et le budget total avec le KV inclus. La conjecture est réfutée si la mémoire de travail dépasse 57,78 Mio, soit 25 % des octets de tenseurs, dans au moins deux sessions (NFR-03).
-  - ≈ **H** · contestée · toutes ses branches — Les modèles Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC avec des débits que les mesures expliquent.
+  - ≈ **H** · contestée · toutes ses branches — Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC. Leur débit change d'une session à l'autre sans que la cause soit établie, et leurs sorties WebGPU ne sont pas toutes celles du runtime CUDA.
+    - Phrase relue après H2, H4 : H2 : le débit du téléphone change de plus de 24 % entre deux états de charge, et sa leçon dit que la cause n'est pas établie ; les mesures n'expliquent donc pas les débits. H4 : les sorties diffèrent du runtime CUDA sur 4, 3 et 2 des 56 requêtes.
+    - Phrase d'avant : Les modèles Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC avec des débits que les mesures expliquent.
     - ✓ **H1** · tient — Sur le OnePlus 15, le premier token prend plus de la moitié de la durée d'une requête pour Bonsai 2 4B et Bonsai 2 9B.
       - Interdit : Une part du premier token inférieure ou égale à 50 % pour Bonsai 2 4B ou Bonsai 2 9B, dans au moins deux sessions indépendantes sur le OnePlus 15, réfute cette conjecture.
-      - Relevé : part du premier token dans la requête : 4B à 4 % de batterie 66,7 %, 4B à 91 % de batterie 66,7 %, 9B à 84 % de batterie 62,4 % (3 unités)
+      - Relevé : part du premier token dans la requête : 4B à 4 % de batterie 66,7 %, 4B à 91 % de batterie 66,7 %, 9B à 84 % de batterie 62,4 %
+      - Preuve : observations indépendantes, 0 contre sur 3, appui : répliqué
       - Seuil : 50 %, posé ici, après les données
       - Données : [oneplus.csv](../../research/hybrid/oneplus.csv)
       - Test suivant : Dans Chrome 159.0.8154.112 sur le OnePlus 15, lancer au moins trois sessions appariées avec Bonsai 2 4B et Bonsai 2 9B, à 128 entrées et 128 sorties, en alternant l'ordre des modèles. Mesurer la part du premier token dans la durée de la requête. Une part inférieure ou égale à 50 % dans au moins deux sessions indépendantes réfute la conjecture.
     - ✗ **H2** · réfutée · écartée — Sur le OnePlus 15, le débit de décodage de Bonsai 2 4B et Bonsai 2 9B à 4 % de batterie vaut celui mesuré avec le téléphone chargé.
       - Interdit : Un débit de décodage mesuré à 4 % de batterie inférieur de plus de 5 % à celui du téléphone chargé, pour Bonsai 2 4B et Bonsai 2 9B, dans au moins deux sessions indépendantes, réfute cette conjecture.
-      - Relevé : 4B 30,69 tok/s à 4 % de batterie, 39,10 à 91 % (+27,4 %) ; 9B 14,20 tok/s à 4 % de batterie, 17,66 à 84 % (+24,4 %) (2 unités)
+      - Relevé : 4B 30,69 tok/s à 4 % de batterie, 39,10 à 91 % (+27,4 %) ; 9B 14,20 tok/s à 4 % de batterie, 17,66 à 84 % (+24,4 %)
+      - Preuve : observations indépendantes, 3 contre sur 3, appui : répliqué
       - Seuil : 5 %, posé ici, après les données
       - Données : [oneplus.csv](../../research/hybrid/oneplus.csv)
       - Leçon : On cesse de croire que le débit à batterie presque vide vaut celui du téléphone chargé ; la cause n'est pas établie. Sur le OnePlus 15, le 4B passe de 30,69 à 39,10 tok/s (+27,4 %) de 4 % à 91 % de batterie, et le 9B de 14,20 à 17,66 tok/s (+24,4 %) de 4 % à 84 %.
     - ≈ **H3** · contestée — Sur le PC, l'importeur TacosGPU laisse le débit de décodage de BitGPU à moins de 5 % de celui de BitGPU d'origine pour Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B.
       - Interdit : Un écart de débit supérieur à 5 %, dans un sens ou dans l'autre, entre l'importeur TacosGPU et BitGPU d'origine sur un même modèle, dans au moins deux sessions appariées, réfute cette conjecture.
-      - Relevé : 4B +14,3 %, 9B -9,4 %, 27B +5,0 % ; sessions distinctes, non appariées (3 unités)
+      - Relevé : 4B +14,3 %, 9B -9,4 %, 27B +5,0 % ; sessions distinctes, non appariées
+      - Preuve : comparaison non appariée, 3 contre sur 3, appui : une seule observation
       - Seuil : 5 %, posé ici, après les données
       - Données : [timings.csv](../../research/scaling/timings.csv), [README.md](../../research/scaling/README.md)
       - Leçon : On cesse de croire que l'importeur TacosGPU laisse le débit de BitGPU inchangé à 5 % près. Les écarts non appariés sont +14,3 % (4B), -9,4 % (9B) et +5,0 % (27B) ; une comparaison appariée prend sa place.
       - Test suivant : Sur le PC de contrôle sous Linux x86-64 avec NVIDIA Blackwell et Chrome 159.0.8154.112, lancer au moins trois sessions appariées qui alternent l'ordre de l'importeur TacosGPU et de BitGPU d'origine. Mesurer le débit de décodage de Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B avec 128 entrées et 128 sorties, trois échauffements et cinq mesures. Un écart de débit supérieur à 5 % dans un sens ou dans l'autre dans au moins deux sessions appariées réfute la conjecture.
     - ✗ **H4** · réfutée · écartée, remplacée par X3 — Sur le PC, les sorties WebGPU de Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B égalent celles de la référence Prism CUDA sur chacune des 56 requêtes.
       - Interdit : Une différence de sortie avec la référence Prism CUDA sur au moins une des 56 requêtes, pour au moins un des trois modèles, réfute cette conjecture.
-      - Relevé : sorties WebGPU différentes de CUDA sur 4, 3 et 2 des 56 requêtes (4B, 9B, 27B) (3 unités)
+      - Relevé : sorties WebGPU différentes de CUDA sur 4, 3 et 2 des 56 requêtes (4B, 9B, 27B)
+      - Preuve : compte exact, 3 contre sur 3, appui : une seule observation
       - Seuil : exact : sorties égales
       - Données : [README.md](../../research/scaling/README.md)
       - Leçon : On cesse de croire que les sorties WebGPU égalent exactement celles de la référence Prism CUDA sur les 56 requêtes. La divergence mesurée prend sa place : les sorties diffèrent sur 4, 3 et 2 des 56 requêtes pour le 4B, le 9B et le 27B.
@@ -403,16 +471,20 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Seuil : NFR-07 : 30 min de génération continue sur un appareil ARM et un navigateur réel ; pas de crash/OOM à budget respecté ; logs et courbes thermiques si disponibles.
       - Scénario : `bdd_w03`
       - Test suivant : Dans Chrome 159.0.8154.112 sur le OnePlus 15, lancer au moins trois sessions appariées de 30 minutes avec Bonsai 1.7B Q1_0, en alternant l'ordre entre TacosGPU et BitGPU. Mesurer le débit de décodage de chaque moteur et le gain de TacosGPU session par session. Un gain qui s'annule ou s'inverse avant 30 minutes dans au moins deux sessions appariées réfute la conjecture.
-  - ? **B** · à éprouver · toutes ses branches — Les mesures du dossier permettent de comparer deux moteurs ou deux réglages.
+  - ? **B** · à éprouver · toutes ses branches — Les mesures du dossier permettent de comparer deux moteurs ou deux réglages dans un même plan apparié, pour un écart d'au moins 2 %.
+    - Phrase relue après B1, B2 : B1 : le débit de BitGPU change de 16,7 % d'une campagne à l'autre. B2 : un écart de moins de 2 % change de signe d'un plan à l'autre. La phrase se limite au plan apparié et à l'écart que B3 éprouve.
+    - Phrase d'avant : Les mesures du dossier permettent de comparer deux moteurs ou deux réglages.
     - ✗ **B1** · réfutée · écartée, remplacée par B3 — Sur l'Adreno 840 du OnePlus 15, BitGPU garde son débit sur la même entrée de 128 tokens à 5 % près d'une campagne à l'autre.
       - Interdit : Un écart supérieur à 5 %, dans un sens ou dans l'autre, entre au moins deux campagnes indépendantes sur le même appareil et la même entrée, réfute cette conjecture.
-      - Relevé : BitGPU sur Adreno 840 à 128 tokens d'entrée : de 92,00 tok/s (préremplissage, campagne 3) à 107,35 (variantes, combined), soit 16,7 % d'écart sur 9 campagnes (9 unités)
+      - Relevé : BitGPU sur Adreno 840 à 128 tokens d'entrée : de 92,00 tok/s (préremplissage, campagne 3) à 107,35 (variantes, combined), soit 16,7 % d'écart sur 9 séries de 5 campagnes
+      - Preuve : observations indépendantes, 4 contre sur 9, appui : répliqué
       - Seuil : 5 %, posé ici, après les données
       - Données : [oneplus.csv](../../research/prefill/oneplus.csv), [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [calibration.csv](../../research/prefill/profile/calibration.csv), [decode.csv](../../research/prefill/decode.csv)
       - Leçon : On cesse de croire que BitGPU garde son débit à 5 % près d'une campagne à l'autre sur la même entrée. Sur l'Adreno 840 à 128 tokens d'entrée, il varie de 92,00 tok/s (préremplissage, campagne 3) à 107,35 tok/s (variantes, combined), soit 16,7 % sur 9 campagnes, et la comparaison appariée de B3 prend sa place.
     - ✗ **B2** · réfutée · écartée, remplacée par B3 — Sur Adreno et Xe-LPG, un écart de moins de 2 % entre deux réglages garde son signe d'un plan de mesure à l'autre.
       - Interdit : Un écart inférieur à 2 % dont le signe change entre deux plans de mesure, sur au moins deux workers ou sessions indépendants, réfute cette conjecture.
-      - Relevé : partage sur Adreno : +0,61 à +1,56 % avec des workers distincts, -1,23 à -0,02 % dans un worker ; partage sur Xe-LPG : durée -3,73 % au pire dans un worker, +0,46 % dans une session à trois modèles résidents ; seuil fixe sur Xe-LPG : durée -0,71 % au pire dans un worker, +4,28 % dans une session à trois modèles résidents (3 unités)
+      - Relevé : partage sur Adreno : +0,61 à +1,56 % avec des workers distincts, -1,23 à -0,02 % dans un worker ; partage sur Xe-LPG : durée -3,73 % au pire dans un worker, +0,46 % dans une session à trois modèles résidents ; seuil fixe sur Xe-LPG : durée -0,71 % au pire dans un worker, +4,28 % dans une session à trois modèles résidents
+      - Preuve : observations indépendantes, 3 contre sur 3, appui : appareils indépendants
       - Seuil : signe de l'écart
       - Données : [sharing-sessions.csv](../../research/prefill/profile/sharing-sessions.csv), [architecture-sessions.csv](../../research/prefill/profile/architecture-sessions.csv), [one-worker.csv](../../research/prefill/profile/one-worker.csv), [selection.csv](../../research/prefill/profile/selection.csv)
       - Leçon : On cesse de croire qu'un écart de moins de 2 % garde son signe d'un plan de mesure à l'autre ; la comparaison appariée de B3 prend sa place. Sur Adreno, le partage donne +0,61 à +1,56 % (workers distincts) contre -1,23 à -0,02 % (un worker) ; sur Xe-LPG, la durée donne -3,73 à +0,46 % (partage) et -0,71 à +4,28 % (seuil fixe).

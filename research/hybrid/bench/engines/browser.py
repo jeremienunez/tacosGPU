@@ -11,13 +11,15 @@ Settings of the entry (options): adapter (the module of the engine for the page)
 (the other files it imports), files of engines/ served under their own name; ready_seconds
 and pass_seconds (how long the page may stay silent); arguments (of the desk browser);
 devtools (the debugging socket of the phone browser); proofs ({backend: pattern}, read in
-what the page says when it is ready); available_bytes (told to the page when the device
+what the page says when it is ready; a page that says fallback=... did not hold the backend
+asked, whatever it names); available_bytes (told to the page when the device
 has no reading of its own). The adapter reads the others.
 """
 import atexit
 import json
 import pathlib
 import queue
+import re
 import shlex
 import shutil
 import tempfile
@@ -30,6 +32,7 @@ PAGE, ADAPTER = ("page.html", "page.mjs"), "adapter.mjs"
 PROFILE, LOG = "tacosgpu-bench-browser-", "browser.log"
 FIRST = ["--no-first-run", "--no-default-browser-check"]
 FAILED = (Unavailable, LinkLost, OSError, ValueError, KeyError)
+FELL = re.compile(r"\bfallback=\w*")
 STOPPED = {"event": "failed", "reason": "stopped by the bench"}
 PAGES = []  # the pages still served by this process: one series at a time
 
@@ -169,9 +172,12 @@ def parse(raw, job):
     data = json.loads(raw)
     if data.get("error") or not data.get("result"):
         raise Unreadable(data.get("error") or "the page gave no result")
-    result = data["result"]
+    result, backend = data["result"], native.proved_backend(job, json.dumps(data["ready"]))
+    fell = FELL.search(data["ready"]["version"])
+    if fell:
+        raise Unreadable(trial.TOLD.format(asked=job["backend"], said=fell[0]))
     return {"input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"],
             "context": native.window(job, result["context"]), "reused": result["reused"],
             "token_ms": result["token_ms"],
             "answer": f"{result['answer_sha256']} {result['answer_length']}",
-            "backend": native.proved_backend(job, json.dumps(data["ready"]))}
+            "backend": backend}

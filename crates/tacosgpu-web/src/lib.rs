@@ -1,4 +1,5 @@
 //! Single-threaded backend for one dedicated worker.
+//! - context counts and takes the rows of the context chosen at creation.
 //! - generation runs the existing tokenizer, greedy session and text decoder.
 //! - prompt reads a text or a conversation and writes its tokens.
 //! - resident plans device buffers for the optional WebGPU variant.
@@ -6,6 +7,8 @@
 //! - worker owns the memory exposed only to the companion JavaScript module.
 #![deny(unsafe_code)]
 
+#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
+mod context;
 #[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
 mod device;
 #[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
@@ -15,12 +18,13 @@ pub mod resident;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod worker;
 
+#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
+pub use context::Rows;
 use tacosgpu_core::sha256;
 
 pub const MODEL_BYTES: usize = 248_302_272;
-pub const PROMPT_BYTES: usize = 65_536;
-pub const CONTEXT: usize = 512;
-pub const MAX_NEW: usize = 128;
+/// Places lent to the reader of the directory of the file.
+const PLACES: usize = 512;
 
 const DIGEST: [u8; 32] = [
     0x3d, 0x7c, 0x6c, 0x90, 0xdd, 0x98, 0x71, 0x7a, 0x20, 0x3a, 0xdb, 0x22, 0xd5, 0xea, 0xcd, 0x25,
@@ -34,6 +38,10 @@ pub enum Failure {
     InvalidPrompt,
     InsufficientMemory,
     GenerationFailed,
+    /// The context is not from 1 to the length that the file declares.
+    InvalidContext,
+    /// The backend holds another context, and only that one.
+    UnsupportedContext,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,22 +59,30 @@ fn row<T: Default + Copy>(count: usize) -> Result<Vec<T>, Failure> {
 }
 
 fn check_input(bytes: usize, limit: usize) -> Result<(), Failure> {
-    if !(1..=PROMPT_BYTES).contains(&bytes) || !(1..=MAX_NEW).contains(&limit) {
+    if bytes == 0 || limit == 0 {
         return Err(Failure::InvalidPrompt);
     }
     Ok(())
 }
 
 /// Inspect both encoded and raw lengths. Never add two unchecked sizes.
-pub fn check_request(bytes: usize, tokens: usize, limit: usize) -> Result<(), Failure> {
+/// The prompt and the quota are positive and fit `context` together: the
+/// context is the only bound of a generation.
+pub fn check_request(
+    bytes: usize,
+    tokens: usize,
+    limit: usize,
+    context: usize,
+) -> Result<(), Failure> {
     check_input(bytes, limit)?;
-    if !(1..=CONTEXT - limit).contains(&tokens) {
-        return Err(Failure::InvalidPrompt);
+    match tokens.checked_add(limit) {
+        Some(end) if tokens != 0 && end <= context => Ok(()),
+        _ => Err(Failure::InvalidPrompt),
     }
-    Ok(())
 }
 
-/// The model is immutable after admission. Each request owns fresh state.
+/// The model is immutable after admission. A request borrows the rows of the
+/// context of its module, and reads nothing that an earlier one left there.
 pub struct Bonsai(Vec<u8>);
 
 impl Bonsai {

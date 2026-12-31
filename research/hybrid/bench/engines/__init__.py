@@ -2,7 +2,8 @@
 
 prepare(job, session) -> {"version": text, "fresh_install": bool}; cheap when nothing changed
 run(job, session)     -> handle with done(), stop() and output()
-parse(raw, job)       -> {"input_tokens", "output_tokens", "context", "reused", and either
+parse(raw, job)       -> {"input_tokens", "output_tokens", "context", "reused", "backend" (the one
+                          that this output proves, or None), and either
                           "token_ms" (one time per token) or "own_rate" + "rate_definition"}
 
 A vocabulary is also a module of this directory: encode(text) -> list of token identifiers.
