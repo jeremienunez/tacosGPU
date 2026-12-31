@@ -1,6 +1,7 @@
 // Our engine for the bench page, through its public module and nothing else. Every value
-// comes with the job: the options of the engine entry and the point. The prompt is one word
-// repeated: the module takes text, and the engine itself counts the tokens it read.
+// comes with the job: the options of the engine entry and the point. The module is created
+// with the context of the point, and says the one it took. The prompt is one word repeated:
+// the module takes text, and the engine itself counts the tokens it read.
 import {loadBonsai} from "./index.mjs";
 
 let engine = null;
@@ -16,11 +17,17 @@ export async function prepare(job) {
   const options = job.options;
   const answer = await fetch("weights", {cache: "no-store"});
   if (!answer.ok) throw Error("weights unavailable");
-  engine = await loadBonsai(await answer.blob(), {backend: options.asked[job.backend],
-    gpuBudgetBytes: options.gpu_budget_bytes, precision: options.precision});
+  const context = job.point.context;
+  try {
+    engine = await loadBonsai(await answer.blob(), {backend: options.asked[job.backend], context,
+      gpuBudgetBytes: options.gpu_budget_bytes, precision: options.precision});
+  } catch (error) {
+    // A refusal of the module names the setting it is about: the line of the series keeps it.
+    throw error.setting ? Error(`${error.code}: ${error.setting} ${context}`) : error;
+  }
   const fallback = engine.fallback ? ` fallback=${engine.fallback}` : "";
   const gpu = engine.backend === "webgpu" ? ` gpu=${await graphics()}` : "";
-  return {version: `backend=${engine.backend}${fallback}${gpu}`, context: options.fixed_context};
+  return {version: `backend=${engine.backend}${fallback}${gpu}`, context: engine.context};
 }
 
 export async function generate(job, onToken) {
