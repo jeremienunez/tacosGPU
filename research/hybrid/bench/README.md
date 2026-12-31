@@ -87,6 +87,7 @@ P=/path/outside/git/provenance.json
 python3 -m engines.install --campaign engines/concurrents.json --set provenance.record=$P \
   --only mnn-android --model bonsai-2-4b-mnn-tokforge            # add --remove to free the space
 # The short trial of every engine of a device: prepared or not, and on which backend.
+# With --only ENGINE that engine alone is tried, and the verdicts of the others stay.
 python3 -m engines.trial --campaign engines/concurrents.json --set provenance.record=$P \
   --device pc --out /path/outside/git/trials
 # The threads of each series, by a trial of each number proposed. A longer trial than
@@ -136,6 +137,10 @@ device it stands for.
 | `engines/llama_cpp.py` | llama.cpp through its server: token identifiers in, each token timed. |
 | `engines/litert_lm.py`, `litert_lm.cpp` | LiteRT-LM through the small launcher linked to its library. |
 | `engines/mnn.py`, `executorch.py`, `mlx_lm.py` | MNN, ExecuTorch and MLX through their own bench tools. |
+| `engines/tacosgpu.py` | Our engine through its command line: identifiers in, each token stamped on the device. |
+| `engines/browser.py` | An engine in the browser: serves the page, opens it on the device, one order per pass. |
+| `engines/tabs.py` | The tabs opened in the browser of the phone, and how the bench closes them. |
+| `engines/tacosgpu_web.mjs` | The adapter of our engine for the page, through its public web module. |
 | `engines/concurrents.json` | The campaign of the other engines: entries, models, ranks, proofs. |
 | `engines/counted.py` | A vocabulary for tools that fill the prompt themselves: one position, one token. |
 | `tests.py`, `engines/tests/` | One test per scenario. |
@@ -163,7 +168,7 @@ generation is not an attempt.
 
 | Entry | Device and backends | How it is driven | What it cannot hold |
 | --- | --- | --- | --- |
-| `llama-cpp-*` | PC: CUDA, CPU. Phone: CPU, Vulkan | `llama-server`, one per series; prompt as token identifiers, cache off, each token timed on arrival | nothing |
+| `llama-cpp-*` | PC: CUDA, CPU. Phone: CPU, Vulkan | `llama-server`, one per series; prompt as token identifiers, cache off, each token timed on arrival | when the server holds tokens back until their text is whole, its own count and its own rate are kept, under the name of its definition |
 | `litert-lm-*` | PC: GPU (WebGPU on Vulkan), CPU. Phone: GPU (OpenCL), CPU | `litert_lm.cpp`, linked to the published library; its benchmark mode reads and produces exactly the counts asked | prompt content is the library's; rate is the library's own, first token included; on the phone's GPU the 9B file keeps one small graph of ten nodes on the processor |
 | `mnn-android` | Phone: OpenCL, CPU | `llm_bench -pg read,produced` | prompt is one repeated token; no context window to set; first token computed from the read rate |
 | `executorch-android*` | Phone: CPU | `llama_main`, one warm-up and one generation per process | context fixed by the model file; prompt is one repeated word |
@@ -171,6 +176,16 @@ generation is not an attempt.
 
 Each limit is written on the line of the series (its `version` column), never left
 unsaid. MLX Swift is not measured here: it runs on Apple hardware only.
+
+## Our engine, as it is today
+
+| Entry | Device and backends | How it is driven | What it cannot hold |
+| --- | --- | --- | --- |
+| `tacosgpu-pc`, `tacosgpu-android` | PC and phone: CPU | the `tacosgpu` command, one process per pass; prompt as token identifiers, each token stamped by the shell of the device as the command reports it | the first token counts the load of the model; the 1.7B takes one to four threads and 2048 tokens of context at most |
+| `tacosgpu-web` | PC and phone, in the browser: WebGPU, WASM | the public web module behind `tacosgpu_web.mjs`; the page keeps the model for the series and times each token | the module takes text: the prompt is one word repeated, counted by the engine; context fixed at 512, 128 tokens produced at most; on WebGPU the tokens arrive by groups |
+
+The lines of our engine follow the same rules as the others. They describe the engine
+before the work of this branch, and nothing here is a gain.
 
 **Provenance.** A series starts only when its engine and its model are in the record
 named by `provenance.record`, with a version, a source and the SHA-256 of every file, and
@@ -190,6 +205,14 @@ graph of the decoding be delegated whole, and llama.cpp's that every layer be of
 **On the device.** Every native program runs under a guard that ends it when the bench
 stops refreshing its heartbeat, so a lost cable or a thermal stop leaves nothing
 computing. Its output file, its tunnel and its heartbeat are declared and removed.
+
+**In the browser.** Nothing is installed: the page, the adapter, the files of the engine
+and the model are served from this machine, on the loopback interface, under a secret
+path. On the phone they come through an adb tunnel and the page opens in a tab of the
+installed browser; the tab is recorded like a tunnel, and closed by the bench through the
+debugging port of the browser, by its address. On the desk the browser is launched with a
+profile of its own under the guard, and removed with it. A pass that must stop closes the
+tab, or ends the browser, at once.
 
 **Building the launcher.** `litert_lm.cpp` needs the C library of a LiteRT-LM release
 (`engine.h` and `liblitert-lm.so`): `g++ -std=c++17 -O2 -I<include> litert_lm.cpp -o
@@ -227,7 +250,9 @@ bash research/hybrid/check.sh              # the lab, the page and the bench tog
 
 ## Not done yet
 
-- No module for TacosGPU itself yet: its adapter and the lab loader's are the next steps.
+- Our engine passed its short trial on the desk computer: the command line, and the web
+  module on WebGPU and on WASM. Its trials on the phone, and the adapter of the laboratory
+  witness, are the next steps.
 - The other engines passed their short trial on the desk computer and on the phone (a
   OnePlus 15, 2026-12-31): fifteen series there, each on the backend asked. A trial is one
   short pass, never a measure: the campaign itself has not run on either device.
