@@ -11,6 +11,11 @@ behavior, memory bounds, reproducible tests, dependencies and non-goals.
 Separate synthetic checks from device/model acceptance. Resolve ambiguity
 that would change the design; do not make unsupported performance promises.
 
+A slice that states a measurable gain, share, duration or equality of outputs names
+the leaf of the [tree of conjectures](../../research/conjectures/README.md) that it tests, or adds it there with
+what it forbids and its threshold. Written in the scope, the threshold is written
+before the measure.
+
 ## Outputs
 `runs/<run-id>/01-scope.md` using [template](../_templates/work-item.md).
 

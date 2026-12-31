@@ -8,6 +8,109 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-017 · The tree of conjectures as a check of the repository
+
+- The owner asked how to bring the tree into development, and approved the [scope](icm/runs/s7-conjecture-tree/01-scope.md)
+  and its five decisions. Branch `feature/tg-017-conjecture-tree` from `2397380`, in a checkout
+  of its own; local commits only, to rebase before the pull request.
+- The Magnitude and HorizonKV studies and the tree entered Git, one commit each.
+- `python3 scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that
+  names a missing scenario, a measured scenario given as passed too early, or a trial rule
+  changed after its measure. A contested or untested claim fails nothing. Six scenarios,
+  [CJ01 to CJ06](features/conjectures.feature), state it; 18 tests hold them.
+- Scenarios W03, A02, T01 and K01 name the leaves that decide them. W03 and NFR-06 now judge
+  the 20 % GPU by GPU, on the median of the paired sessions of a campaign: the record
+  refutes "in every session". T01 counts only a device of 4 to 6 GB.
+- The hosted checks, the scope and validation contracts, the template and the development
+  page use the check.
+- Checked on the desk computer under Python 3.10, 3.11 and 3.14; 19 planted faults caught.
+  [Not run](icm/runs/s7-conjecture-tree/03-validation.md#not-run): both hosted runners, Python 3.12, the Rust baseline. The validation
+  gate is failed for that reason.
+- Next action: rebase the branch, push it, and read its workflow. Then remove the untracked
+  copies of the three study folders from the other checkouts before they take `main`.
+
+## 2026-12-31 — R&D · A tree of conjectures, refuted on the record, then tested
+
+- The owner asked for a deterministic tree of conjectures over all the R&D data: first
+  try to refute each one on what is recorded, then test the ones that remain.
+  [Findings](research/conjectures/RESULTS.fr.md), [computed tree](research/conjectures/ARBRE.fr.md),
+  [how to run it](research/conjectures/README.md). A side study like Magnitude and
+  HorizonKV: new files only, no change to the engine, no Pulse run. It entered Git with TG-017.
+- 65 conjectures in seven branches (exactness, browser, native, memory, hybrid models,
+  endurance, method). `falsify.py` reads only recorded files and writes the same bytes at
+  each run: 20 refuted, 5 contested, 27 standing, 13 untested; the root is contested.
+  A refuted conjecture is set aside with its lesson and the conjecture that replaces it.
+- Second pass, two trials on the desk computer, [rules](research/conjectures/trials/criteria.md)
+  written before any run. `crossover` refutes its prediction: the 8-bit block table
+  overtakes the 4-bit one near 130 rows, not within a factor of two of the 450 rows of
+  the addition count. `floors` leaves standing "the table reads twice the weights of
+  `panel4`" (3.35 to 5.84 times) and the exact equality of `panel4` with the scalar path.
+  A first session of `floors` was discarded by its rule; its file is kept.
+- A passage search (Voyage contextual embeddings, 3,580 passages, vectors outside Git)
+  links each conjecture to the pages that speak of it. It decides nothing. It found
+  measurements the tree lacked: the panel kernel and the kept helper threads on the
+  OnePlus, now four conjectures more.
+- Checks: `for test in research/conjectures/tests/test_*.py; do python3 "$test"; done`
+  (six files, all pass), `python3 research/conjectures/falsify.py --check`. Ten faults
+  planted one at a time in the code each made a test fail.
+- Limits: thresholds marked "posé ici, après les données" were set after seeing the
+  data; the trials ran on one desk computer; nothing was measured on the phone, on ARM
+  or in a browser for this study. Drafts of the tree, of the passage search and of the
+  pages were written by DeepSeek and checked line by line against the data.
+- Next action: the owner ranks the open tests of the
+  [programme](research/conjectures/RESULTS.fr.md#programme-de-tests); the cheapest is the
+  revised crossover (conjecture N4c), a new trial under a new name on the desk computer.
+
+## 2026-12-31 — R&D · What to take from HorizonKV for the KV cache
+
+- The owner asked for the same study on HorizonKV. Read: [ashhart/HKV](https://github.com/ashhart/HKV)
+  at commit `9e08461`; nothing of it was built or run. Other repositories bear the
+  name; the owner has not confirmed this one.
+  [Findings](research/horizonkv/RESULTS.fr.md), [their lines](research/horizonkv/SOURCES.md).
+- It keeps 516 positions on the GPU and pages the rest from disk: at our 512 positions
+  its paging does nothing. Taken: pages of 16 positions, a prompt prefilled on exact
+  values, a kernel that reads the bytes, an atomic session. Left: disk in the decode
+  loop, dropped positions, its 4-bit codes.
+- Calculated on synthetic values ([rows](research/horizonkv/rounding.csv)): no 4-bit
+  code loses less than 6.25%, ours on 8 bits loses 0.47%, their 8-bit record 0.65%.
+  One scale per channel and per page holds 0.47% where channels are unequal.
+  [Bytes](research/horizonkv/budget.csv): from 32 bits to Q8 a decode step reads up
+  to 31% less at 512 positions; 4 bits beyond add 5%.
+- Written, checked without a model (20 tests), **not run**: a [probe](research/horizonkv/tiers.py)
+  of fourteen caches on the real weights, with its [rule and predictions](research/horizonkv/criteria.md)
+  recorded first. The comparative bench held the computer; the owner then attached
+  the run to the work on long contexts and compaction, model by model.
+- Limits: reading only, part of it delegated to agents and marked so; their figures
+  rest on 32 tokens and one machine. No engine code changed. A side study: no ICM
+  run records, files left uncommitted on the branch of the bench.
+- Filed at the owner's request, as raw material for the conjecture tree another agent
+  builds: the three delegated readings, as written and marked as reported
+  ([code](research/horizonkv/readings/mechanisms.md), [receipts](research/horizonkv/readings/evidence.md),
+  [third parties](research/horizonkv/readings/replications.md)). One of their counts was
+  redone from their receipts ([rows](research/horizonkv/digit_recall.csv)): of 36
+  seven-digit numbers, the full cache misses 1, their 8-bit cold tier 5, their 4-bit one 9,
+  on one model; no gap on a second. A far tier needs a recall test on long numbers.
+- Next, when long contexts are pushed: run the probe at 512 positions to find its two
+  controls again, then extend it to 2,048 positions and to the other models.
+
+## 2026-12-31 — R&D · What to take from Magnitude
+
+- The owner asked for an empirical study of [Magnitude](https://github.com/magnitudedev/magnitude)
+  and of how to do better. Read at commit `1691bf5`; nothing of it was built or run.
+  [Findings](research/magnitude/RESULTS.fr.md), [their lines](research/magnitude/SOURCES.md).
+- By their own table, one-bit weights run at 15 to 42% of what their machines allow:
+  each bit becomes a byte, then a product. Their admission rule lets 19.6% of error
+  pass on a one-bit projection ([arithmetic](research/magnitude/admission.py)).
+- Measured with their method on the desk CPU ([rows](research/magnitude/floors.csv)):
+  the four-row path reads weights at 4 to 7% of the memory line on one to four fast
+  cores, the LUT8 table of the edge study at 17 to 26%, 3.6 to 5 times faster.
+- Limits: one x86 computer, synthetic weights, thermal throttling, not repeated. The
+  phone was held by the comparative bench. The WebGPU part is a calculation on
+  recorded series. No engine code changed. A side study: no ICM run records, files
+  left uncommitted on the branch of the bench until the owner says where they go.
+- Next: build the [lab](research/magnitude/README.md) for the phone's ARM64 and
+  measure its memory line on one, two, four and eight threads.
+
 ## 2026-12-30 — TG-010 · Sizes of the figures
 
 - [#67](https://github.com/jeremienunez/tacosGPU/pull/67) is merged and the chat is

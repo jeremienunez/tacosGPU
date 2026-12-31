@@ -34,8 +34,8 @@ Fonctionnalité: Validation end-to-end Edge-first
   @planned @stretch @bdd_w03
   Scénario: Comparaison BitGPU à modèle identique
     Étant donné le même GGUF, prompt, contexte, sampling, cache et appareil
-    Quand les moteurs exécutent cinq runs mesurés
-    Alors la cible est -25 % mémoire de travail ou +20 % débit soutenu
+    Quand les moteurs alternent dans des sessions appariées de cinq runs mesurés
+    Alors la cible est, sur chaque GPU, -25 % de mémoire de travail ou +20 % de débit soutenu en médiane des sessions appariées d'une campagne
     Et la qualité et les divergences sont rapportées
 
   @planned @bdd_w04

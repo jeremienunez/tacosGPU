@@ -76,7 +76,7 @@ Les chiffres ci-dessous sont **des cibles de conception à contractualiser aprè
 | NFR-03 | Mémoire | Sur Bonsai 1.7B à 512 positions, surcoût de travail cible ≤ 25 % des octets de tenseurs, échelles incluses dans la base. Comptabiliser le cache KV à part. Exclure les poids, le KV et le runtime navigateur incompressible du surcoût. Inclure le KV dans le budget total et le contrôle avant allocation. Rapporter les postes et les pics séparément. |
 | NFR-04 | Taille web | Cible ≤ 500 Kio compressés (gzip : JS + WASM chargés pour un chemin donné, shaders inclus ; poids/tokenizer exclus). Mesurer brut/gzip/brotli. Pas une promesse si wgpu complet est requis |
 | NFR-05 | Comparaison ARM | Objectif stretch : +20 % de tok/s soutenus OU -20 % énergie/token face à la meilleure baseline compatible, sans dégrader la qualité ni le budget RAM |
-| NFR-06 | Comparaison web | Objectif stretch : -25 % pic mémoire de travail OU +20 % débit soutenu face à BitGPU à modèle, prompt, contexte, hardware, sampling et qualité comparables |
+| NFR-06 | Comparaison web | Objectif stretch : -25 % pic mémoire de travail OU +20 % débit soutenu face à BitGPU à modèle, prompt, contexte, hardware, sampling et qualité comparables ; le débit se juge GPU par GPU, sur la médiane des sessions appariées d'une campagne |
 | NFR-07 | Stabilité | 30 min de génération continue sur un appareil ARM et un navigateur réel ; pas de crash/OOM à budget respecté ; logs et courbes thermiques si disponibles |
 | NFR-08 | Offline | Aucune requête pendant l'inférence après chargement complet ; test réseau coupé ; pas de télémétrie par défaut |
 | NFR-09 | Responsivité | Streaming des tokens ; annulation au prochain point sûr (cible p95 < 500 ms sur appareil de référence) ; UI non bloquée |
