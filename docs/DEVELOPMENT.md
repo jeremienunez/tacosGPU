@@ -51,6 +51,7 @@ python3 scripts/tests/test_native_generation.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
 python3 scripts/check_layout.py
+python3 scripts/check_conjectures.py
 python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv
 python3 scripts/tests/test_operator_oracle.py
 python3 scripts/position_oracle.py --check fixtures/positions/rotary_positions.tsv
