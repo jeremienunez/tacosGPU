@@ -276,8 +276,8 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et le backend écrit est celui que sa sortie prouve
     Et un repli sur un autre backend est refusé, un backend sans preuve est marqué « non confirmé »
 
-  # Panne : deux moteurs comparés alors qu'ils n'ont pas reçu le même travail. Sert D12, OP-9. Preuve : banc.
-  @planned @bdd_e31_same_conditions
+  # Panne : un tableau qui compare des conditions différentes sans le dire. Sert D12, OP-9. Preuve : banc.
+  @implemented @bdd_e31_same_conditions
   Scénario: Écrire tout écart de condition sur sa ligne
     Étant donné les relevés de plusieurs moteurs au même point
     Quand un relevé diffère par l'empreinte du prompt, le contexte, le nombre de tokens ou l'état thermique de départ
@@ -285,7 +285,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et une ligne sans écart déclaré a exactement les conditions du point
 
   # Panne : un concurrent mal réglé, donc battu injustement. Sert D12, OP-9. Preuve : banc.
-  @planned @bdd_e32_thread_trial
+  @implemented @bdd_e32_thread_trial
   Scénario: Choisir les threads par un essai consigné
     Étant donné chaque nombre de threads proposé pour un moteur
     Quand l'essai court est fait
@@ -294,7 +294,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et une valeur que le moteur refuse est consignée sans arrêter l'essai
 
   # Panne : un chiffre anormal d'un concurrent publié tel quel. Sert D12, OP-9. Preuve : banc.
-  @planned @bdd_e33_doubtful_setup
+  @implemented @bdd_e33_doubtful_setup
   Scénario: Signaler un réglage douteux
     Étant donné le chiffre publié par un moteur et la tolérance de contrôle
     Quand la mesure au point long sort de cette tolérance

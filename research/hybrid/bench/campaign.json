@@ -66,7 +66,13 @@
   },
   "trial": {
     "input": 16,
-    "output": 8
+    "output": 8,
+    "threads": [2, 4, 6, 8]
+  },
+  "control": {
+    "point": "long",
+    "tolerance": 0.5,
+    "published": {}
   },
   "models": {},
   "engines": {},
@@ -112,6 +118,14 @@
     "provenance.record": {"type": "text"},
     "trial.input": {"type": "int", "min": 1, "max": 1048576},
     "trial.output": {"type": "int", "min": 2, "max": 1048576},
+    "trial.threads": {"type": "list"},
+    "control.point": {"type": "text"},
+    "control.tolerance": {"type": "number", "min": 0, "max": 100},
+    "control.published.*.*.model": {"type": "text"},
+    "control.published.*.*.backend": {"type": "text"},
+    "control.published.*.*.chip": {"type": "text"},
+    "control.published.*.*.source": {"type": "text"},
+    "control.published.*.*.rate": {"type": "number", "min": 0.001, "max": 1000000},
     "models.*.version": {"type": "text"},
     "models.*.source": {"type": "text"},
     "models.*.file": {"type": "text"},

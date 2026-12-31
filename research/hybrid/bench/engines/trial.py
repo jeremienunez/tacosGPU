@@ -76,25 +76,32 @@ def verdict(record, values, sessions):
                 cause="" if backend else "the output proves no backend")
 
 
+def tried(overlay, launch, device, out, only=None, rehearse=False):
+    """Run the short trial of the series of `device` that `only` names. Returns the
+    sessions made and the values of the campaign of the trial."""
+    import campaign as campaigns
+    import run
+    overlay = overlay or run.REHEARSAL
+    launch = [*launch, *sets(campaigns.load(overlay, launch).values)]
+    only = {**(only or {}), "point": POINT}
+    campaign = campaigns.load(overlay, launch)
+    if rehearse:
+        return run.rehearse(out, overlay, launch, device, only=only)[0], campaign.values
+    from . import device as devices
+    import thermal
+    clock = devices.Clock()
+    phone = devices.connect(campaign.values["devices"][device], clock, thermal)
+    return run.run(campaign, device, phone, clock, out, only), campaign.values
+
+
 def attempt(overlay, launch, device, out, rehearse=False):
     """Try every engine of `device` once and store the verdicts. Returns them by key."""
     import campaign as campaigns
     import run
-    base = campaigns.load(overlay or run.REHEARSAL, launch)
-    record = base.values["provenance"]["record"]
+    record = campaigns.load(overlay or run.REHEARSAL, launch).values["provenance"]["record"]
     if not record:
         raise Unavailable("provenance.record is not set: a trial is kept beside that record")
-    launch = [*launch, *sets(base.values)]
-    only = {"point": POINT}
-    if rehearse:
-        made, _ = run.rehearse(out, overlay or run.REHEARSAL, launch, device, only=only)
-        values = campaigns.load(overlay or run.REHEARSAL, launch).values
-    else:
-        from . import device as devices
-        import thermal
-        campaign, clock = campaigns.load(overlay, launch), devices.Clock()
-        phone = devices.connect(campaign.values["devices"][device], clock, thermal)
-        made, values = run.run(campaign, device, phone, clock, out, only), campaign.values
+    made, values = tried(overlay, launch, device, out, rehearse=rehearse)
     found = {key(entry["series"]): verdict(entry, values, pathlib.Path(out) / "sessions")
              for entry in made}
     path = pathlib.Path(record).with_name(FILE)

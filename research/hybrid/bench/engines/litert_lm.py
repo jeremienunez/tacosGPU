@@ -8,7 +8,7 @@ process; the last one is the measure), proofs ({backend: pattern}).
 """
 import re
 
-from . import Unreadable, native
+from . import Unreadable, native, threads
 
 PROGRAM, MS = "litert_lm", 1000.0
 END = re.compile(r"^end$", re.M)  # the library still logs after the last line of the program
@@ -29,7 +29,7 @@ def run(job, session):
     directory, program = native.beside(engine["files"][PROGRAM])
     point = job["point"]
     arguments = [model["files"]["weights"], job["backend"], point["input"], point["output"],
-                 point["context"], native.option(job, "threads"), native.option(job, "passes")]
+                 point["context"], threads.chosen(job), native.option(job, "passes")]
     return native.Pass(job, session, native.command(directory, program, arguments, job))
 
 

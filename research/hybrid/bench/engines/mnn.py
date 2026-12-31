@@ -7,7 +7,7 @@ dynamic_option, repeats, proofs ({backend: pattern}).
 """
 import re
 
-from . import Unreadable, native
+from . import Unreadable, native, threads
 
 PROGRAM, MS = "llm_bench", 1000.0
 DEFINITION = "MNN llm_bench: decode wall speed, sampling included, mean of its repetitions"
@@ -24,7 +24,7 @@ def run(job, session):
     directory, program = native.beside(engine["files"][PROGRAM])
     point = job["point"]
     arguments = ["-m", model["files"]["config"], "-a", native.option(job, "backends")[job["backend"]],
-                 "-t", native.option(job, "threads"), "-c", native.option(job, "precision"),
+                 "-t", threads.chosen(job), "-c", native.option(job, "precision"),
                  "-dyo", native.option(job, "dynamic_option"), "-p", 0, "-n", 0,
                  "-pg", f"{point['input']},{point['output']}", "-rep", native.option(job, "repeats")]
     return native.Pass(job, session, native.command(directory, program, arguments, job))
@@ -40,5 +40,5 @@ def parse(raw, job):
     return {"input_tokens": int(row.group(1)), "output_tokens": int(row.group(2)),
             "context": native.window(job, None), "reused": [],
             "own_rate": float(wall.group(1)), "rate_definition": DEFINITION,
-            "first_token_ms": int(row.group(1)) / read_rate * MS,
+            "first_token_ms": int(row.group(1)) / read_rate * MS, "first_token_computed": True,
             "backend": native.proved_backend(job, raw)}

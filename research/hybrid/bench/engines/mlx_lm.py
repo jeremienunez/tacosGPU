@@ -46,4 +46,5 @@ def parse(raw, job):
     return {"input_tokens": int(asked.group(1)), "output_tokens": int(asked.group(2)),
             "context": native.window(job, None), "reused": [], "own_rate": rate,
             "rate_definition": DEFINITION, "first_token_ms": int(asked.group(1)) / read_rate * MS,
+            "first_token_computed": True,
             "backend": native.proved_backend(job, raw)}

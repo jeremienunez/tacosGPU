@@ -5,7 +5,7 @@ lasts, when tokens appear, and which fault to show. The tests use nothing else.
 """
 import math
 
-from . import LinkLost, Unreadable, provenance, trial
+from . import LinkLost, Unreadable, provenance, threads, trial
 
 END = "end"
 MS = 1000.0
@@ -47,7 +47,7 @@ def prepare(job, context):
     version = option(job, "version")
     if job["provenance"].get("record"):  # rehearse the provenance and the trial rules too
         version = provenance.label(*provenance.admitted(job), trial.note(job))
-    return {"version": version, "fresh_install": option(job, "fresh_install")}
+    return {"version": version, "fresh_install": option(job, "fresh_install"), **threads.told(job)}
 
 
 class Handle:

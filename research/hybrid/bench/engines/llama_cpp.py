@@ -11,7 +11,7 @@ import re
 import threading
 import urllib.request
 
-from . import LinkLost, Unavailable, Unreadable, native
+from . import LinkLost, Unavailable, Unreadable, native, threads
 
 HOST, PROGRAM, LOG, LISTENING = "127.0.0.1", "llama-server", "llama-server.log", "listening on"
 EVENT, MS, TAIL = b"data: ", 1000.0, -3
@@ -34,7 +34,7 @@ def server(job, session, stopped):
     log = f"{native.work(job, session)}/{session.path.stem}-{LOG}"
     arguments = ["-m", model["files"]["weights"], "-c", job["point"]["context"],
                  "-ngl", native.option(job, "layers")[job["backend"]],
-                 "-t", native.option(job, "threads"), "--host", HOST, "--port", port,
+                 "-t", threads.chosen(job), "--host", HOST, "--port", port,
                  *native.option(job, "arguments")]
     line = native.command(directory, PROGRAM, arguments, job)
     native.keep_alive(job, session)

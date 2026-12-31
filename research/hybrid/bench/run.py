@@ -25,12 +25,13 @@ BROKEN_OUTPUT = (engines.Unreadable, KeyError, ValueError, IndexError)
 def one_pass(module, job, session, watch, role, index, log, left):
     """Run one pass, for `left` seconds at most: the time that the series still has."""
     clock = session.clock
-    session.pass_index, watch.peaks = index, {}
+    session.pass_index, watch.peaks, watch.first = index, {}, None
     began = clock.now()
     handle = module.run(job, session)
     verdict, cause = thermal.follow(handle, session.phone, watch, clock, log, session.beat, began + left)
     entry = {"role": role, "began": began, "ended": clock.now(), "seconds": clock.now() - began,
              "peaks": dict(watch.peaks), "throttled": watch.throttled(), "valid": False,
+             "start": watch.first, "end": watch.last,
              "verdict": verdict, "cause": cause}
     if verdict in STOPPED:
         return entry

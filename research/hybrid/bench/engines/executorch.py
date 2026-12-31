@@ -8,7 +8,7 @@ once per token asked; otherwise the public text of the point), arguments, proofs
 import json
 import re
 
-from . import Unreadable, native
+from . import Unreadable, native, threads
 
 PROGRAM, MARK, MS = "llama_main", "PyTorchObserver ", 1000.0
 DEFINITION = "tokens after the first / time since the first, on the tool's clock"
@@ -27,7 +27,7 @@ def run(job, session):
     arguments = [f"--model_path={model['files']['weights']}",
                  f"--tokenizer_path={model['files']['tokenizer']}", f"--prompt={prompt}",
                  "--temperature=0", f"--max_new_tokens={point['output']}", "--ignore_eos", "--warmup",
-                 f"--cpu_threads={native.option(job, 'threads')}", *native.option(job, "arguments")]
+                 f"--cpu_threads={threads.chosen(job)}", *native.option(job, "arguments")]
     return native.Pass(job, session, native.command(directory, program, arguments, job))
 
 

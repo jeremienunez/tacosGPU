@@ -6,7 +6,7 @@ import shlex
 import threading
 import time
 
-from . import LinkLost, Unavailable, Unreadable, provenance, trial
+from . import LinkLost, Unavailable, Unreadable, provenance, threads, trial
 from . import device as devices
 
 HEARTBEAT, MARK, RAN = devices.OWN, ".proved", "ran-"
@@ -86,7 +86,7 @@ def identity(job, session):
              DYNAMIC if job["options"].get("dynamic_context") else "",
              *job["options"].get("notes", []), trial.note(job)]
     version = provenance.label(engine, model, provenance.SEPARATOR.join(filter(None, notes)))
-    return {"version": version, "fresh_install": not seen}
+    return {"version": version, "fresh_install": not seen, **threads.told(job)}
 
 
 def window(job, applied):
