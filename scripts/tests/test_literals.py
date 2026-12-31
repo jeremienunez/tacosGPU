@@ -49,9 +49,9 @@ ACCEPTED = {
 }
 
 
-# The files of the command line that serve the 1.7B file and read its values in the file. Each
-# constant of theirs that holds a number, and what the number is: none is a value that the
-# file of the model declares.
+# The files of the command line and of the web module that serve the 1.7B file and read its
+# values in the file. Each constant of theirs that holds a number, and what the number is:
+# none is a value that the file of the model declares.
 JOINED = {
     "crates/tacosgpu-cli/src/arguments.rs": {},
     "crates/tacosgpu-cli/src/command.rs": {},
@@ -66,6 +66,22 @@ JOINED = {
         "PLACES": "capacity of the index lent to the reader of the format",
         "NOT_PINNED": "a diagnostic that names SHA-256",
     },
+    "crates/tacosgpu-web/src/lib.rs": {
+        "MODEL_BYTES": "length of the admitted file: its identity",
+        "DIGEST": "SHA-256 of the admitted file: its identity",
+        "PROMPT_BYTES": "bytes of one request, a bound of what the page sends",
+        "DEFAULT_CONTEXT": "context of a module created without one: a default of the setting",
+        "DEFAULT_NEW_TOKENS": "quota of a request that gives none: a default of the setting",
+        "PLACES": "capacity of the index lent to the reader of the format",
+    },
+    "crates/tacosgpu-web/src/context.rs": {},
+    "crates/tacosgpu-web/src/generation.rs": {
+        "PIECE": "bytes lent to the longest token of the vocabulary",
+    },
+    "crates/tacosgpu-web/src/prompt.rs": {
+        "MESSAGES": "messages of one request, a bound of what the page sends",
+    },
+    "crates/tacosgpu-web/src/worker.rs": {},
 }
 PLANTED = "\nfn planted() -> usize {\n    2048\n}\n"
 PLANTED_LINE, OLD_BOUND = 3, "2048"
@@ -147,4 +163,4 @@ if __name__ == "__main__":
         if name.startswith("bdd_"):
             test()
     print("Literals check: every way to write a number is seen, new files are watched, and the "
-          "1.7B command holds no value of its model.")
+          "1.7B command and web module hold no value of its model.")
