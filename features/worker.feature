@@ -8,6 +8,7 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors le prompt et le quota positifs sont admis tant que leur somme tient dans la fenêtre
     Et une entrée vide, un quota nul ou un dépassement de la fenêtre sont refusés sans débordement
     Et la taille d'une entrée n'a pas de borne écrite : aucun texte qui tient dans la fenêtre n'est refusé pour ses octets
+    Et une demande dont les octets dépassent ce que la fenêtre peut tenir est refusée par la page, sans être copiée ni transmise au worker
     Et un fichier de taille incorrecte est refusé avant toute lecture GGUF
 
   @implemented @bdd_w09_messages

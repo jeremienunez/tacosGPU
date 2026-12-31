@@ -135,7 +135,7 @@ test("automatic fallback and bounded sequential copies using a stand-in module",
   await import(pathToFileURL(dir + "/worker.mjs"));
   await self.onmessage({ data: { type: "load", file, backend: "auto", context: 512 } });
   assert.deepEqual(fetched, ["scalar.wasm"]);
-  assert.deepEqual(posted, [{ type: "ready", backend: "scalar", context: 512 }]);
+  assert.deepEqual(posted, [{ type: "ready", backend: "scalar", context: 512, room: 512 }]);
   assert.deepEqual(asked, [512]);
   assert.deepEqual(reads, [block, block, 17]);
   assert.deepEqual(new Uint8Array(memory.buffer, 1, bytes.length), bytes);
@@ -176,7 +176,7 @@ test("a conversation reaches the worker as records, and a bad one never does", a
   globalThis.Worker = class {
     postMessage(message) {
       sent.push(message);
-      const reply = message.type === "load" ? { type: "ready", backend: "simd", context: message.context }
+      const reply = message.type === "load" ? { type: "ready", backend: "simd", context: message.context, room: 1089536 }
         : { type: "done", stop: "eos", tail: "" };
       queueMicrotask(() => this.onmessage({ data: reply }));
     }
@@ -204,3 +204,5 @@ test("a conversation reaches the worker as records, and a bad one never does", a
 
 // The context of the module: chosen at creation, refused by its name.
 await import("./context.mjs");
+// The bytes of a request: bounded by the page before it copies or sends them.
+await import("./request.mjs");
