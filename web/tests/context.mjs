@@ -74,10 +74,12 @@ async function worker(t, exports) {
 function engine(file, refusal = 0) {
   const seen = { contexts: [], quotas: [] };
   const exports = {
-    memory: { buffer: new ArrayBuffer(file.size + 64) }, simd: () => 0,
+    memory: { buffer: new ArrayBuffer(file.size + 4096) }, simd: () => 0,
     model_bytes: () => file.size, reserve_file: () => 1, seal: () => 0,
     default_context: () => 512, default_new_tokens: () => 128,
     choose_context: context => (seen.contexts.push(context), refusal),
+    // What one request may send is counted by the engine from its context.
+    request_bytes: () => seen.contexts.at(-1) * 3,
     prompt_buffer: () => 1,
     generate: (bytes, quota) => (seen.quotas.push(quota), 0),
   };
@@ -97,8 +99,15 @@ test("the worker takes the context asked, and bounds a quota by it alone", async
   assert.deepEqual(posted.splice(0).map(message => message.type), Array(4).fill("done"));
   // A quota that leaves no place to a prompt never reaches the engine.
   for (const limit of [1024, 1025, 2 ** 31]) await send({ type: "generate", input: input(), limit });
-  assert.deepEqual(posted, Array(3).fill({ type: "error", code: "InvalidPrompt" }));
+  assert.deepEqual(posted.splice(0), Array(3).fill({ type: "error", code: "InvalidPrompt" }));
   assert.equal(seen.quotas.length, 4);
+  // The bytes of a request are bounded by what the engine counted for this context, and
+  // by nothing written here: past 65,536 bytes a request is taken, past the count it is not.
+  await send({ type: "generate", input: new Uint8Array(1024 * 3), limit: 1 });
+  assert.deepEqual(posted.splice(0).map(message => message.type), ["done"]);
+  await send({ type: "generate", input: new Uint8Array(1024 * 3 + 1), limit: 1 });
+  assert.deepEqual(posted, [{ type: "error", code: "InvalidPrompt" }]);
+  assert.equal(seen.quotas.length, 5);
 });
 
 for (const [status, code] of [[4, "InsufficientMemory"], [6, "InvalidContext"]]) {

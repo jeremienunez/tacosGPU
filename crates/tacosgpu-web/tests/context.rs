@@ -1,8 +1,8 @@
 //! The context of the web module on the pinned file: chosen when the module is
 //! created, bounded by the length that the file declares, refused when the
 //! memory granted does not hold its rows.
-use tacosgpu_core::setting;
-use tacosgpu_web::prompt::Input;
+use tacosgpu_core::{setting, Gguf, GgufLimits, Tokenizer};
+use tacosgpu_web::prompt::{Input, HEADER};
 use tacosgpu_web::{Bonsai, Failure, Rows, Stop, DEFAULT_CONTEXT, DEFAULT_NEW_TOKENS};
 
 const NEEDS: &str = "path to the pinned file";
@@ -13,9 +13,24 @@ const ANSWER: (u32, &str) = (10331, "Blue");
 /// The public one-token case of the same record.
 const CONTINUED: (&str, u32, &str) = ("Hello", 25, ":");
 
+fn file() -> Vec<u8> {
+    std::fs::read(std::env::var_os("TACOSGPU_BONSAI_GGUF").expect(NEEDS)).unwrap()
+}
+
 fn pinned() -> Bonsai {
-    let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect(NEEDS);
-    Bonsai::load(std::fs::read(path).unwrap()).unwrap()
+    Bonsai::load(file()).unwrap()
+}
+
+/// Bytes of the longest token of the pinned vocabulary, read in the file.
+fn longest_token() -> usize {
+    let file = file();
+    let mut places = [0; 512];
+    let gguf = Gguf::parse(&file, &GgufLimits::default(), &mut places).unwrap();
+    let sizes = Tokenizer::rows(&gguf).unwrap();
+    let (mut index, mut building) = (vec![0; sizes.index], vec![0; sizes.building]);
+    let tokenizer = Tokenizer::read(&gguf, &mut index, &mut building).unwrap();
+    let count = u32::try_from(tokenizer.token_count()).unwrap();
+    (0..count).map(|id| tokenizer.token_bytes(id, &mut []).unwrap()).max().unwrap()
 }
 
 /// The contexts that the table of the settings offers, in its order.
@@ -70,6 +85,10 @@ fn bdd_w94_web_context_chosen() {
     let unseen = |_: Option<u32>, _: &str| panic!("no fragment expected");
     let refused = model.run(&mut rows, &records(&ASKED), Input::Chat, DEFAULT_CONTEXT, unseen);
     assert_eq!(refused, Err(Failure::InvalidPrompt));
+    // What one request may send follows the context and the file: for each token, the
+    // longest one of the vocabulary and the header of a record. No count of bytes is written.
+    let each = longest_token() + HEADER;
+    assert_eq!(rows.request_bytes(), DEFAULT_CONTEXT * each);
 
     // The larger context takes that request, and is the only bound of its own.
     let mut rows = model.rows(larger, None).unwrap();
@@ -77,6 +96,10 @@ fn bdd_w94_web_context_chosen() {
     assert_eq!(answer(&model, &mut rows, DEFAULT_CONTEXT), given);
     let refused = model.generate(&mut rows, CONTINUED.0, larger, unseen);
     assert_eq!(refused, Err(Failure::InvalidPrompt));
+    // Its requests grow with it. One byte more than its tokens could ever write is refused.
+    assert_eq!(rows.request_bytes(), larger * each);
+    let over = " ".repeat(larger * each + 1);
+    assert_eq!(model.generate(&mut rows, &over, 1, unseen), Err(Failure::InvalidPrompt));
 }
 
 #[ignore = "requires TACOSGPU_BONSAI_GGUF"]

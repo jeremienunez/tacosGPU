@@ -6,7 +6,8 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Étant donné la fenêtre du contexte choisi à la création du module
     Quand je présente les nombres de tokens et d'octets UTF-8 d'une requête
     Alors le prompt et le quota positifs sont admis tant que leur somme tient dans la fenêtre
-    Et une entrée de plus de 65 536 octets ou un dépassement sont refusés sans débordement
+    Et une entrée vide, un quota nul ou un dépassement de la fenêtre sont refusés sans débordement
+    Et la taille d'une entrée n'a pas de borne écrite : aucun texte qui tient dans la fenêtre n'est refusé pour ses octets
     Et un fichier de taille incorrecte est refusé avant toute lecture GGUF
 
   @implemented @bdd_w09_messages
@@ -15,7 +16,7 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand le worker lit la conversation
     Alors chaque message garde son rôle et tous les octets de son texte
     Et une conversation vide, un rôle inconnu, une longueur fausse ou un texte non UTF-8 sont refusés
-    Et une conversation de plus de 80 messages est refusée
+    Et le nombre de messages n'a pas de borne écrite : seule la fenêtre du contexte le limite
 
   @implemented @bdd_w94_web_context_chosen
   Scénario: Choisir le contexte à la création du module web
@@ -30,6 +31,7 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand je crée le module
     Alors la création est refusée avec la raison et le nom du réglage
     Et aucun contexte plus petit n'est pris à la place
+    Et le module construit sans réglage n'écrit aucun plafond de mémoire : seule la machine refuse
 
   @implemented @bdd_w96_webgpu_waits
   Scénario: Dire que le WebGPU du 1.7B attend son plan calculé

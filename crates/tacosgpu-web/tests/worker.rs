@@ -1,5 +1,5 @@
 use tacosgpu_core::{Message, Role};
-use tacosgpu_web::prompt::{messages, Input, MESSAGES};
+use tacosgpu_web::prompt::{messages, Input};
 use tacosgpu_web::{check_request, Bonsai, Failure, Stop, DEFAULT_CONTEXT};
 
 fn records(given: &[(u8, &[u8])]) -> Vec<u8> {
@@ -36,9 +36,11 @@ fn bdd_w09_messages() {
     assert_eq!(messages(&records(&[(3, b"tool")])), bad);
     assert_eq!(messages(&records(&[(1, b"\xff")])), bad);
     assert_eq!(messages(&[1, 255, 255, 255, 255, b'a']), bad);
+    // No count of messages is written: the bound of before, one more, and many more are read.
     let turn: (u8, &[u8]) = (1, b"a");
-    assert_eq!(messages(&records(&vec![turn; MESSAGES])).unwrap().len(), MESSAGES);
-    assert_eq!(messages(&records(&vec![turn; MESSAGES + 1])), bad);
+    for count in [80, 81, 10_000] {
+        assert_eq!(messages(&records(&vec![turn; count])).unwrap().len(), count);
+    }
 }
 
 #[test]
@@ -58,16 +60,19 @@ fn bdd_w06_worker_limits() {
         (0, 1, 1),
         (1, 0, 1),
         (1, 1, 0),
-        (65_537, window - 128, 128),
         (2_000, window - 127, 128),
         (2_000, window, 1),
         (1, 1, window),
-        (usize::MAX, 1, 1),
         (1, usize::MAX, 1),
         (1, 1, usize::MAX),
         (1, usize::MAX, usize::MAX),
     ] {
         assert_eq!(check_request(bytes, tokens, limit, window), refused, "{tokens} {limit}");
+    }
+    // The bytes of an entry have no bound of their own: the window decides, by the tokens.
+    for bytes in [65_536, 65_537, usize::MAX] {
+        assert_eq!(check_request(bytes, window - 128, 128, window), Ok(()), "{bytes}");
+        assert_eq!(check_request(bytes, window - 127, 128, window), refused, "{bytes}");
     }
     // The window is the context given, whatever it is: no other bound stands.
     for window in [1, 2, 2 * DEFAULT_CONTEXT, usize::MAX] {
