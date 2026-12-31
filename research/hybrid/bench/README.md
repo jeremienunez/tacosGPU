@@ -38,6 +38,22 @@ and the modules of the other runtimes. The module of TacosGPU itself comes next.
 - **Nothing is embellished.** Warm-ups and the first run after an install never count.
   The median covers every measure; an outlier stays in it and is named. With fewer valid
   measures than asked there is no median.
+- **Every gap is on its line.** What a series did not hold of its point is written in the
+  `gaps` column, each time as `what: asked X, obtained Y`: a prompt that the tool fills
+  itself, a text that could not be cut to the length, a context fixed by the model file or
+  that cannot be set, other counts of tokens, a phone outside the start rule, and a prompt
+  other than the one the other series of the point received. A line without a gap held
+  the point. Each line also gives the state of the sensors when its first pass started
+  and when its last one ended, and whether its first token is `timed` or `computed`.
+- **Threads are chosen by a trial.** `engines.threads` tries each number of
+  `trial.threads` on every engine that takes one, keeps the fastest and, on a tie, the
+  smallest, and records each trial, a refused number too. The line of a series gives its
+  number and where it comes from: that `trial`, or the `entry` of the engine.
+- **A setup is held against what its publisher says.** `control.published` gives, by
+  engine and device, the figure a publisher gives on a close chip. When the measure at
+  `control.point` is further than `control.tolerance` from it, in either direction, every
+  line of that engine on that device says `doubtful setup`; without a comparable figure
+  it says `unverified`.
 
 ## Commands
 
@@ -73,6 +89,12 @@ python3 -m engines.install --campaign engines/concurrents.json --set provenance.
 # The short trial of every engine of a device: prepared or not, and on which backend.
 python3 -m engines.trial --campaign engines/concurrents.json --set provenance.record=$P \
   --device pc --out /path/outside/git/trials
+# The threads of each series, by a trial of each number proposed. A longer trial than
+# the default one gives a steadier rate.
+python3 -m engines.threads --campaign engines/concurrents.json --set provenance.record=$P \
+  --set trial.input=128 --set trial.output=64 --device pc --out /path/outside/git/threads
+# The table, with each setup judged against the published figures of the campaign.
+python3 table.py /path/outside/git/sessions table.csv --campaign engines/concurrents.json
 ```
 
 Relaunching the same command resumes the campaign: a series that already has a complete
@@ -106,6 +128,9 @@ device it stands for.
 | `engines/factice.*` | The scripted engine, phone and rehearsal campaign. |
 | `engines/provenance.py` | Refuses a file that is not the one of the provenance record. |
 | `engines/trial.py` | The short trial: `prepared` or not, and the backend the output proves. |
+| `engines/threads.py` | The trial of each number of threads, and the number kept for a series. |
+| `engines/conditions.py` | The gaps between a series and its point, read from its record. |
+| `engines/control.py` | A setup judged against the figure its publisher gives. |
 | `engines/install.py` | Sends proved files to the phone, checks them there, removes them. |
 | `engines/native.py` | What native engines share: files on the device, guarded process, proof. |
 | `engines/llama_cpp.py` | llama.cpp through its server: token identifiers in, each token timed. |
@@ -176,12 +201,17 @@ litert_lm -L<lib> -llitert-lm`, or the same with the NDK's `aarch64-linux-androi
 Write `engines/<name>.py` with three functions, then declare it in a campaign file. No
 other file of the bench changes.
 
-- `prepare(job, session)` returns `{"version": ..., "fresh_install": ...}`. It must be
-  cheap when nothing changed, and raise `engines.Unavailable` when a file is missing.
+- `prepare(job, session)` returns `{"version": ..., "fresh_install": ...}`, with
+  `**threads.told(job)` when the engine takes a number of threads. It must be cheap when
+  nothing changed, and raise `engines.Unavailable` when a file is missing.
 - `run(job, session)` returns a handle with `done()`, `stop()` and `output()`.
 - `parse(raw, job)` returns the tokens read and produced, the context applied, what was
   reused, and either the time of each token, one for each token produced, or the engine's
-  own rate with its definition.
+  own rate with its definition. A first token that the tool computes instead of timing
+  is returned with `first_token_computed`.
+
+An entry declares what its engine cannot hold (`options.own_prompt`, `fixed_context`,
+`dynamic_context`), and its program reads its threads with `threads.chosen(job)`.
 
 An engine that starts something on the phone declares it with `session.created.add`, so
 the bench removes it, and only it, when the campaign ends. A native engine is launched
