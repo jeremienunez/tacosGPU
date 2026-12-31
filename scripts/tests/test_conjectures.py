@@ -189,6 +189,13 @@ class ConjecturesTests(unittest.TestCase):
         self.assertEqual((done.returncode, done.stderr), (0, ""), done.stdout)
         self.assertIn("leaves follow the record", done.stdout)
 
+    def test_cj06_the_digest_to_record_is_the_one_the_tree_holds(self):
+        kept = {node["rule"]["trial"]: node["rule"]["sha256"] for node in tree.load() if node.get("rule")}
+        self.assertEqual(sorted(kept), ["crossover", "floors"])
+        for trial, digest in kept.items():
+            done = subprocess.run([sys.executable, "-B", str(STUDY / "gate.py"), trial], capture_output=True, text=True)
+            self.assertEqual(done.stdout.strip(), digest)
+
 
 if __name__ == "__main__":
     unittest.main()

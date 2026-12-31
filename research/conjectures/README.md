@@ -6,7 +6,7 @@ This folder holds a tree of conjectures about the engine. Each conjecture is a s
 
 ## Run it
 
-Every command runs from the repository root, with Python 3 and numpy; `embed.py` also needs requests.
+Every command runs from the repository root, with Python 3. The verdicts and the check use the standard library only; the passage search needs numpy, and `embed.py` also needs requests.
 
 ```
 python3 research/conjectures/falsify.py
@@ -17,6 +17,11 @@ Writes verdicts.csv and ARBRE.fr.md.
 python3 research/conjectures/falsify.py --check
 ```
 Fails when either file is out of date.
+
+```
+python3 scripts/check_conjectures.py
+```
+The check of the repository, run by the hosted checks and by the validation stage. It fails, with one line that names the leaf, the file or the scenario, when a file that the tree reads changed and the verdicts were not computed again, when the root is refuted, when a leaf names a scenario that `features/` does not hold, when [the matrix](../../docs/BDD.md) gives as passed a scenario while a leaf that weighs on it does not stand, or when the rule of a trial changed after it was recorded. A contested or untested leaf fails nothing. Its behavior is stated by [six scenarios](../../features/conjectures.feature).
 
 ```
 for test in research/conjectures/tests/test_*.py; do python3 "$test"; done
@@ -67,6 +72,8 @@ Only embed.py calls the network.
 | lesson | for a conjecture that was refuted or set aside: what is no longer believed and what takes its place; shown under the node in ARBRE.fr.md. |
 | bears | default true; false means shown and tested but weighing nothing on the parent; a parent needs at least one bearing child. |
 | revised_by | id of the conjecture that took its place; tree.py checks that it exists. |
+| scenario | optional, on a leaf: the scenarios whose measured target it decides, as whole tags such as `bdd_w03`. A leaf `W3` and a scenario `W03` look alike, so the short name is refused. |
+| rule | on a trial leaf: the name of the trial and the SHA-256 of its section of trials/criteria.md, which `python3 research/conjectures/gate.py <trial>` prints. |
 
 ## How a verdict is reached
 
@@ -83,7 +90,8 @@ A parent takes its status from its children with bears true. For all, tree.carry
 
 1. Write the node in tree.json and say what it forbids.
 2. Write its test in the file of its branch under checks/, with the @check decorator. Read data only through records.py.
-3. Run falsify.py.
+3. If it decides a scenario that states a measured target, name the scenario in `scenario` and cite the leaf in the row of the matrix.
+4. Run falsify.py.
 
 tree.py rejects a leaf with no forbids, and a leaf with neither check nor next_test. falsify.py fails if a leaf names a test nobody wrote, if a test is named by no node, or if a test is used twice.
 
@@ -92,6 +100,7 @@ tree.py rejects a leaf with no forbids, and a leaf with neither check nor next_t
 1. Write the rule in trials/criteria.md before any run: what is measured, what contradicts the conjecture, what discards a session.
 2. Write the program under trials/.
 3. Write its test in checks/trials.py. It answers untested as long as the samples are absent.
+4. Record the rule in the leaf, before any run: `python3 research/conjectures/gate.py <trial>` prints its digest.
 
 Never change the rule after a run. A rule that turns out badly chosen is replaced by a new trial under a new name, and the page keeps both. A refuted conjecture is set aside (`bears: false`) with its lesson, and `revised_by` names the conjecture that takes its place, which starts untested.
 
@@ -106,7 +115,9 @@ Never change the rule after a run. A rule that turns out badly chosen is replace
 | [falsify.py](falsify.py) | tries to refute each conjecture on recorded data and writes the two files. |
 | [verdicts.csv](verdicts.csv) | one row per node in tree order, with status, units, observed, threshold, check and files. |
 | [ARBRE.fr.md](ARBRE.fr.md) | computed tree with verdicts; each leaf shows what it forbids and what was read. |
-| RESULTS.fr.md | French page of results. |
+| [RESULTS.fr.md](RESULTS.fr.md) | French page of results, as of 31 December 2026: it is written by hand and does not follow later verdicts. |
+| [gate.py](gate.py) | every reason for which the check of the repository fails; prints the digest of a trial rule. |
+| [check_conjectures.py](../../scripts/check_conjectures.py) | the entry of the check, with [its tests](../../scripts/tests/test_conjectures.py). |
 | [checks/__init__.py](checks/__init__.py) | test registry and the @check decorator; imports the branch files. |
 | [checks/exactness.py](checks/exactness.py) | tests that tokens match the references. |
 | [checks/browser_speed.py](checks/browser_speed.py) | tests WebGPU against BitGPU. |

@@ -176,3 +176,8 @@ def review():
     linked = {tag for node in leaves for tag in node.get("scenario", ())}
     return failures, (f"Conjectures: {len(leaves)} leaves follow the record, root {status[root['id']]}, "
                       f"{len(linked)} scenarios linked, {sum(1 for node in leaves if node.get('rule'))} trial rules kept.")
+
+
+if __name__ == "__main__":  # python3 research/conjectures/gate.py <trial>: the digest a new trial leaf records
+    import sys
+    print(rule((HERE / "trials" / "criteria.md").read_text(encoding="utf-8"), sys.argv[1]))
