@@ -71,6 +71,13 @@ satisfying its final acceptance criteria.
   each needs (phone, ARM machine, several GPUs, a model on the desk computer, the desk
   computer alone). Write each rule in [criteria.md](research/conjectures/trials/criteria.md)
   before the measurement, then run `falsify.py` again.
+- [ ] TG-017 — [the tree as a check of the repository](icm/runs/s7-conjecture-tree/01-scope.md):
+  `scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that names a
+  missing scenario, a measured scenario given as passed too early, or a trial rule changed
+  after its measure. It is in the hosted checks and in the scope and validation stages;
+  scenarios W03, A02, T01 and K01 name the leaves that decide them. Local on
+  `feature/tg-017-conjecture-tree`, checked on the desk computer only. Open: rebase, push,
+  both hosted runners, the Rust baseline, then delivery.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.

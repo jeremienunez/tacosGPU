@@ -8,13 +8,34 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-017 · The tree of conjectures as a check of the repository
+
+- The owner asked how to bring the tree into development, and approved the [scope](icm/runs/s7-conjecture-tree/01-scope.md)
+  and its five decisions. Branch `feature/tg-017-conjecture-tree` from `2397380`, in a checkout
+  of its own; local commits only, to rebase before the pull request.
+- The Magnitude and HorizonKV studies and the tree entered Git, one commit each.
+- `python3 scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that
+  names a missing scenario, a measured scenario given as passed too early, or a trial rule
+  changed after its measure. A contested or untested claim fails nothing. Six scenarios,
+  [CJ01 to CJ06](features/conjectures.feature), state it; 18 tests hold them.
+- Scenarios W03, A02, T01 and K01 name the leaves that decide them. W03 and NFR-06 now judge
+  the 20 % GPU by GPU, on the median of the paired sessions of a campaign: the record
+  refutes "in every session". T01 counts only a device of 4 to 6 GB.
+- The hosted checks, the scope and validation contracts, the template and the development
+  page use the check.
+- Checked on the desk computer under Python 3.10, 3.11 and 3.14; 19 planted faults caught.
+  [Not run](icm/runs/s7-conjecture-tree/03-validation.md#not-run): both hosted runners, Python 3.12, the Rust baseline. The validation
+  gate is failed for that reason.
+- Next action: rebase the branch, push it, and read its workflow. Then remove the untracked
+  copies of the three study folders from the other checkouts before they take `main`.
+
 ## 2026-12-31 — R&D · A tree of conjectures, refuted on the record, then tested
 
 - The owner asked for a deterministic tree of conjectures over all the R&D data: first
   try to refute each one on what is recorded, then test the ones that remain.
   [Findings](research/conjectures/RESULTS.fr.md), [computed tree](research/conjectures/ARBRE.fr.md),
   [how to run it](research/conjectures/README.md). A side study like Magnitude and
-  HorizonKV: new files only, no change to the engine, no Pulse run, not committed.
+  HorizonKV: new files only, no change to the engine, no Pulse run. It entered Git with TG-017.
 - 65 conjectures in seven branches (exactness, browser, native, memory, hybrid models,
   endurance, method). `falsify.py` reads only recorded files and writes the same bytes at
   each run: 20 refuted, 5 contested, 27 standing, 13 untested; the root is contested.

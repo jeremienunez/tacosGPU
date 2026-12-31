@@ -2,9 +2,10 @@
 
 run_id: s7-conjecture-tree
 
-- TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/01-scope.md)
-  on `feature/tg-017-conjecture-tree` from `2397380`, local only. Scope approved by the owner on
-  2026-12-31.
+- TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/03-validation.md)
+  on `feature/tg-017-conjecture-tree` from `2397380`, local only. Implemented and checked on the
+  desk computer. Its validation gate is failed: no hosted runner and no Rust command has run.
+  Next: rebase, push, and read the workflow.
 
 - TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
   on `feature/tg-010-figures` from `bc3056c`, local only.
