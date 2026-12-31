@@ -3,7 +3,7 @@
 //! advertised ranges, and never writes into the file after calling seal.
 #![allow(unsafe_code)] // Export names and the synchronous host imports only.
 
-use super::{row, Bonsai, Failure, DEFAULT_CONTEXT, DEFAULT_NEW_TOKENS, MODEL_BYTES};
+use super::{row, Bonsai, Failure, MODEL_BYTES};
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -45,18 +45,6 @@ pub extern "C" fn simd() -> bool {
 #[no_mangle]
 pub extern "C" fn model_bytes() -> usize {
     MODEL_BYTES
-}
-
-/// The context of a module created without one.
-#[no_mangle]
-pub extern "C" fn default_context() -> usize {
-    DEFAULT_CONTEXT
-}
-
-/// The quota of a request that gives none.
-#[no_mangle]
-pub extern "C" fn default_new_tokens() -> usize {
-    DEFAULT_NEW_TOKENS
 }
 
 /// Take the rows of the context of this module, once, after the file is

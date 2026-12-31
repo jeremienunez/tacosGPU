@@ -110,7 +110,7 @@ test("W13 · figures come from the times of the tokens", async () => {
 });
 
 test("W14 · the engine opens on the picked path and again after a stop", async () => {
-  const { Engine, GPU_BUDGET, GPU_PLAN } = await load("chat/engine.mjs");
+  const { Engine, GPU_BUDGET, GPU_PLAN, NOW } = await load("chat/engine.mjs");
   const opened = [];
   let stop = true;
   let backend = "webgpu";
@@ -131,8 +131,9 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
   stop = false;
   await engine.generate([], {});
   await engine.generate([], {});
-  assert.deepEqual(opened.map(({ backend, gpuBudgetBytes }) => [backend, gpuBudgetBytes]),
-    [["webgpu", GPU_BUDGET], ["webgpu", GPU_BUDGET]]);
+  // The engine writes no default: the page gives its context at each opening.
+  assert.deepEqual(opened.map(({ backend, gpuBudgetBytes, context }) => [backend, gpuBudgetBytes, context]),
+    [["webgpu", GPU_BUDGET, NOW.context], ["webgpu", GPU_BUDGET, NOW.context]]);
   assert.deepEqual(engine.memory(), { bytes: 360000000, budget: GPU_BUDGET });
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";

@@ -41,12 +41,12 @@ function records(messages) {
   return bytes;
 }
 
-// `context` is chosen here, once: the default of the engine when it is not given, else any
-// length from 1 to the one that the file declares. The engine holds the bound, not this page.
+// `context` is given here, once: any length from 1 to the one that the file declares. The
+// module writes no default, and the engine holds the bound, not this page.
 export async function loadBonsai(file, { backend = "auto", context, gpuBudgetBytes, precision = "int8", signal } = {}) {
   checkSignal(signal);
   if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
-  if (context !== undefined && (!Number.isInteger(context) || context < 1 || context > 0xffffffff)) {
+  if (!Number.isInteger(context) || context < 1 || context > 0xffffffff) {
     throw new BonsaiError("InvalidContext", "context");
   }
   if (backend === "webgpu") {
@@ -136,17 +136,17 @@ export async function loadBonsai(file, { backend = "auto", context, gpuBudgetByt
     backend: selected.backend,
     context: selected.context,
     ...(selected.fallback && { fallback: selected.fallback }),
-    // Without `maxNewTokens` the engine applies its default quota. The context is the only bound:
-    // a quota that leaves no place to a prompt is refused here, the exact sum by the engine.
+    // `maxNewTokens` is given with each request: the module writes no default quota. The
+    // context is its only bound: a quota that leaves no place to a prompt is refused here by
+    // the name of the setting, the exact sum by the engine.
     async generate(prompt, { maxNewTokens, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
       const chat = Array.isArray(prompt);
-      if (!chat && (typeof prompt !== "string" || !prompt.length) ||
-          maxNewTokens !== undefined &&
-          (!Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens >= selected.context)) {
-        throw new BonsaiError("InvalidPrompt");
+      if (!chat && (typeof prompt !== "string" || !prompt.length)) throw new BonsaiError("InvalidPrompt");
+      if (!Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens >= selected.context) {
+        throw new BonsaiError("InvalidPrompt", "maxNewTokens");
       }
       const input = chat ? records(prompt) : new TextEncoder().encode(prompt);
       return send({ type: "generate", input, chat, limit: maxNewTokens }, signal, onToken, onPrefill);

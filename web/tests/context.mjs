@@ -120,17 +120,18 @@ test("the worker takes the context asked, and bounds a quota by it alone", async
   assert.equal(seen.quotas.length, 5);
 });
 
-test("without a context the worker creates nothing, and names the setting", async t => {
-  const file = new Blob([new Uint8Array(17)]);
-  for (const context of [undefined, 0, 1.5, "512"]) {
+// One test for each case: the worker of a test keeps the state of its one creation.
+for (const context of [undefined, 0, 1.5, "512"]) {
+  test(`without a context (${context}) the worker creates nothing, and names the setting`, async t => {
+    const file = new Blob([new Uint8Array(17)]);
     const { seen, exports } = engine(file);
     const { posted, fetched, send } = await worker(t, exports);
     await send({ type: "load", file, backend: "auto", context });
     assert.deepEqual(posted, [{ type: "error", code: "InvalidContext", setting: CONTEXT }]);
     // No module is fetched, and the engine is asked for nothing.
     assert.deepEqual([fetched, seen.contexts], [[], []]);
-  }
-});
+  });
+}
 
 for (const [status, code] of [[4, "InsufficientMemory"], [6, "InvalidContext"]]) {
   test(code + " at creation names the setting, and no other context is tried", async t => {
