@@ -1,8 +1,9 @@
 // The context of the web module, without a model: what the page checks, what the worker
 // asks of the engine, and what each refusal says. Run by module.mjs, on the same build.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 
@@ -161,4 +162,46 @@ test("the WebGPU variant refuses another context before any device, and nothing 
   assert.deepEqual(posted, [{ type: "error", code: "UnsupportedContext", setting: CONTEXT }]);
   // Neither module of the processor was asked for.
   assert.deepEqual(fetched, ["webgpu.wasm"]);
+});
+
+// Found by the short trial of the bench on a real device: the worker asked the module for a
+// value at each request, while the device held the module suspended, and every WebGPU
+// generation failed. Here the worker of the build runs beside a stand-in device.
+test("once the device serves, the worker never enters its module again", async t => {
+  const stage = await mkdtemp(join(tmpdir(), "tacosgpu-worker-"));
+  t.after(() => rm(stage, { recursive: true }));
+  await mkdir(join(stage, "gpu"));
+  await copyFile(dir + "/worker.mjs", join(stage, "worker.mjs"));
+  await writeFile(join(stage, "gpu", "generation.mjs"),
+    "export const prepare = (...given) => globalThis.standIn(...given);\n");
+  const file = new Blob([new Uint8Array(17)]);
+  let serving = false;
+  const asked = [];
+  const entered = value => () => {
+    assert.equal(serving, false, "the module was entered during a suspension");
+    return value;
+  };
+  globalThis.standIn = (env, budget, precision, context) => ({
+    wasm: {
+      memory: { buffer: new ArrayBuffer(file.size + 64) }, model_bytes: entered(file.size),
+      reserve_file: entered(1), seal: entered(0), default_context: entered(512),
+      default_new_tokens: entered(128), request_bytes: entered(3), choose_context: entered(0),
+    },
+    async start() { serving = true; },
+    async generate(input, quota) { asked.push([input.length, quota]); return { status: 0 }; },
+    dispose() {},
+  });
+  const posted = [];
+  globalThis.self = { postMessage: message => posted.push(message) };
+  t.after(() => { delete globalThis.self; delete globalThis.standIn; });
+  await import(pathToFileURL(join(stage, "worker.mjs")));
+  await self.onmessage({ data: { type: "load", file, backend: "webgpu", gpuBudgetBytes: 1 } });
+  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "webgpu", context: 512 }]);
+  // Without a quota the default of the engine is given; three bytes are what a request may send.
+  await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97) } });
+  await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97, 97, 97), limit: 8 } });
+  await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97, 97, 97, 97), limit: 8 } });
+  assert.deepEqual(posted.map(message => [message.type, message.code]),
+    [["done", undefined], ["done", undefined], ["error", "InvalidPrompt"]]);
+  assert.deepEqual(asked, [[1, 128], [3, 8]]);
 });
