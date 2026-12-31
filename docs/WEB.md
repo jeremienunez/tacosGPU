@@ -260,7 +260,10 @@ graphics card would move it. None is built.
 The WebGPU variant holds the context of its kernels, 512 tokens, until its
 plan is computed from the file. It refuses any other with `UnsupportedContext`,
 by the name of the setting, and neither the processor nor another context
-stands in.
+stands in. That refusal comes before every reason to fall back. When the device
+cannot serve, without JSPI or without its files, the processor takes its place
+at the context of the kernels only. Before it stands in, the worker asks its
+module what the device holds; the three binaries of a build give one answer.
 
 ## Lifecycle
 

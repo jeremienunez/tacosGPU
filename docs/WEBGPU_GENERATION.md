@@ -48,6 +48,8 @@ try {
 - WebGPU and WebAssembly JSPI must be available in the worker. Before
   generation, missing support, a device limit or insufficient budget
   selects a CPU backend with a fallback reason. Check `model.backend`.
+  That fallback exists at the context of the kernels only: another one
+  is refused first, whatever kept the device away.
   A WebGPU implementation can be software. The desktop validation also
   checks the adapter vendor and fallback flag.
 - Invalid input leaves the model usable. The worker accepts one request
