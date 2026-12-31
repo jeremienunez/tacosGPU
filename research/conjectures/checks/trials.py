@@ -2,18 +2,22 @@
 import math
 from collections import defaultdict
 
-from records import REPO, french, median, rows, seen, verdict
+from evidence import found, reading
+from records import exists, french, median, number, rows
 
 from . import check
+from .exactness import same_bits
+from .native import table_over_panels
 
 CROSSOVER = "research/conjectures/trials/crossover.csv"
 FLOORS = "research/conjectures/trials/floors.csv"
 BLOCK_TABLE = "lut8_k128"
 FOUR_BIT = "lut4"
+ROUNDS = 16      # timed rounds of a shape, in the rule of the trial
 
 
-def _absent(path):
-    return not (REPO / path).exists()
+def _not_run():
+    return found([], lambda: "essai pas encore conduit")
 
 
 def _crossing(shapes):
@@ -38,61 +42,50 @@ def _crossover_medians(table):
     for row in table:
         if row["method"] in (FOUR_BIT, BLOCK_TABLE):
             key = (row["run"], int(row["rows"]))
-            per_round[key][int(row["round"])][row["method"]] = float(row["microseconds"])
+            per_round[key][int(row["round"])][row["method"]] = number(row, "microseconds")
     medians = defaultdict(dict)
     for (run, rows_count), rounds in per_round.items():
-        ratios = [pair[BLOCK_TABLE] / pair[FOUR_BIT] for pair in rounds.values()]
-        medians[run][rows_count] = median(ratios)
+        ratios = [pair[BLOCK_TABLE] / pair[FOUR_BIT] for pair in rounds.values() if len(pair) == 2]
+        if len(ratios) == ROUNDS:
+            medians[run][rows_count] = median(ratios)
     return {run: dict(sorted(shapes.items())) for run, shapes in medians.items()}
 
 
 @check("trial.change_within_a_factor_of_two")
 def change_within_a_factor_of_two():
-    if _absent(CROSSOVER):
-        return verdict("untested", "essai pas encore conduit", 0)
+    if not exists(CROSSOVER):
+        return _not_run()
     table = rows(CROSSOVER)
-    if any(float(row["check_error"]) > 1e-4 for row in table):
+    if any(number(row, "check_error") > 1e-4 for row in table):
         raise ValueError("discard the run: a kernel left its reference")
     medians = _crossover_medians(table)
-    contradictions = 0
-    parts = []
-    for run in sorted(medians, key=int):
-        shapes = medians[run]
-        at_225, at_900 = shapes[225], shapes[900]
-        if at_225 < 1.0 or at_900 > 1.0:
-            contradictions += 1
-        cross = _crossing(shapes)
-        where = "aucun croisement" if cross is None else f"croisement vers {cross} lignes"
-        parts.append(f"série {int(run)} : {french(at_225)} à 225 lignes, "
-                     f"{french(at_900)} à 900, {where}")
-    return seen(contradictions, " ; ".join(parts), CROSSOVER, units=len(medians))
+    # The three runs follow each other within a minute; the rule, written before, lets two of them refute.
+    readings = [reading(shapes[count] < 1.0 if count == 225 else shapes[count] > 1.0, device="desk", session="crossover",
+                        run=run, rows=count) for run, shapes in medians.items() for count in (225, 900) if count in shapes]
 
-
-def _floor_rows(method):
-    return {(int(row["threads"]), row["regime"]): row
-            for row in rows(FLOORS, method=method)}
+    def text():
+        parts = []
+        for run in sorted(medians, key=int):
+            cross = _crossing(medians[run])
+            parts.append(f"série {run} : {french(medians[run][225])} à 225 lignes, {french(medians[run][900])} à 900, "
+                         + ("aucun croisement" if cross is None else f"croisement vers {cross} lignes"))
+        return " ; ".join(parts)
+    return found(readings, text, CROSSOVER)
 
 
 @check("trial.table_doubles_panels_again")
 def table_doubles_panels_again():
-    if _absent(FLOORS):
-        return verdict("untested", "essai pas encore conduit", 0)
-    table, panels = _floor_rows("lut8-panel1024"), _floor_rows("panel4")
-    ratios = {key: float(table[key]["gb_per_s"]) / float(panels[key]["gb_per_s"])
-              for key in sorted(table)}
-    under = [key for key, ratio in ratios.items() if ratio < 2.0]
-    observed = (f"deuxième session, {len(ratios)} séries : la table lit "
-                f"{french(min(ratios.values()))} à {french(max(ratios.values()))} "
-                "fois plus de poids par seconde")
-    return seen(len(under), observed, FLOORS, units=len(ratios))
+    if not exists(FLOORS):
+        return _not_run()
+    ratios, readings = table_over_panels(FLOORS, "floors")
+    return found(readings, lambda: f"deuxième session, {len(ratios)} séries : la table lit "
+                 f"{french(min(ratios.values()))} à {french(max(ratios.values()))} fois plus de poids par seconde", FLOORS)
 
 
 @check("trial.panels_same_bits_again")
 def panels_same_bits_again():
-    if _absent(FLOORS):
-        return verdict("untested", "essai pas encore conduit", 0)
-    table = rows(FLOORS, method="panel4")
-    wrong = [row for row in table if float(row["rel_rms_vs_scalar"]) != 0.0]
-    observed = (f"deuxième session : {len(table) - len(wrong)} séries sur {len(table)} "
-                "sans écart au chemin scalaire")
-    return seen(2 * len(wrong), observed, FLOORS, units=len(table))
+    if not exists(FLOORS):
+        return _not_run()
+    readings = same_bits(FLOORS, "floors")
+    return found(readings, lambda: f"deuxième session : {sum(not entry.against for entry in readings)} séries sur "
+                 f"{len(readings)} sans écart au chemin scalaire", FLOORS)

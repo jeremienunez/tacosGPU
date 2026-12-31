@@ -1,6 +1,10 @@
 """The tests that try to refute a conjecture on the recorded data, one file per branch.
 
+A test returns what it read, as evidence.found: every reading with its labels and whether it holds
+what the conjecture forbids. It never returns a verdict: evidence.judge weighs the readings.
+
     exactness       same tokens as the references
+    witness         the WebGPU witness of the 4B and the 9B, read in the tables of its page
     browser_speed   WebGPU against BitGPU
     browser_levers  KV sharing, calibration, fused passes
     native          processor kernels
@@ -23,4 +27,4 @@ def check(name):
 
 
 from . import (browser_levers, browser_speed, exactness, hybrid, memory,  # noqa: E402,F401
-               method, native, phone, trials)
+               method, native, phone, trials, witness)

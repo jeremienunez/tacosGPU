@@ -13,8 +13,17 @@ run_id: s7-model-values
   where it cannot serve, the WebGPU variant refuses another context before the processor
   stands in; pull request 75 passed its hosted checks. Both are merged into the feature on
   the owner's word, as `5f64121` and `9a84033`, and pull request 73 passed its 17 hosted
-  checks again on the result. Its validation gate is passed. Next: the owner decides the
-  merge of pull request 73 into `main`.
+  checks again on the result. Its validation gate is passed. The rest of the review
+  is corrected by four pull requests merged into the same branch: 76, 77, 78 and 79.
+  Next: the owner merges pull request 73 into `main`.
+
+- TG-013 · [The page takes no more of a request than its context can hold](runs/s7-request-capacity/03-validation.md)
+  on `correction/tg-013-web-context/pr-73-03` from `41a9091`, merged into the feature as `01cce46`
+  by pull request 76.
+
+- TG-013 · [The command line judges a budget before it opens the model](runs/s7-budget-before-opening/03-validation.md)
+  on `correction/tg-013-competitor-baseline/pr-72-02` from `495a934`, merged into the feature as
+  `4fbbe79` by pull request 77. Next: the default configuration of the command line.
 
 - TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md):
   the first slice of the run, in `main` at `495a934` by pull request 72, whose 22 hosted
@@ -26,13 +35,17 @@ run_id: s7-model-values
   in `main` by pull request 72. Five other
   engines, our engine as it is today and the laboratory witness answer a short trial on the
   desk computer and on a OnePlus 15, each on the backend asked. Its validation gate is failed:
-  no campaign has run to its end, the owner stopped the first one. Next: set the points of
-  the campaign again, then run it.
+  no campaign has run to its end, the owner stopped the first one. The findings of the review
+  of 2026-12-31 are corrected on `correction/tg-013-competitor-baseline/pr-72`, merged into the
+  feature as `4e94aa3` by pull request 78. Next: check the removal on the real phone, make its
+  short trials again, then set the points of the campaign and run it.
 
 - TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/03-validation.md)
   in `main` by pull request 72, which carried `feature/tg-017-conjecture-tree`; its 22 hosted
-  checks passed. The gate of its record still says that no hosted runner ran it.
-  Next: state that result in its record, then its delivery.
+  checks passed, and the gate of its record is passed.
+  [What a verdict may rest on](runs/s7-conjecture-evidence/03-validation.md) is corrected on
+  `correction/tg-013-competitor-baseline/pr-72-03`, pull request 79.
+  Next: the owner ranks the tests that the tree leaves open.
 
 - TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
   on `feature/tg-010-figures` from `bc3056c`, local only.

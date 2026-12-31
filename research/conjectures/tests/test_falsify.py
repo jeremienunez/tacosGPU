@@ -9,6 +9,7 @@ import io
 import re
 from collections import Counter
 
+import evidence
 import falsify
 import records
 import tree
@@ -62,7 +63,7 @@ class FalsifyTest(unittest.TestCase):
         self.assertTrue(table)
         for row in table:
             with self.subTest(node=row["id"], field="status"):
-                self.assertIn(row["status"], records.STATUSES)
+                self.assertIn(row["status"], evidence.STATUSES)
             if not row["files"]:
                 continue
             for entry in row["files"].split("; "):
@@ -73,6 +74,31 @@ class FalsifyTest(unittest.TestCase):
                     target = records.REPO / path
                     self.assertTrue(target.exists(), f"{path} does not exist")
                     self.assertEqual(records.digest(path), expected)
+
+    def test_a_verdict_row_says_what_its_evidence_is_and_what_carries_it(self):
+        for row in csv.DictReader(io.StringIO(self.outputs["verdicts.csv"], newline="")):
+            with self.subTest(node=row["id"]):
+                self.assertEqual(row["evidence"] in evidence.KINDS, row["kind"] == "leaf")
+                if row["kind"] == "leaf" and row["status"] != "untested":
+                    self.assertIn(row["support"], evidence.SUPPORT)
+                    self.assertEqual(int(row["against"]) > 0, row["status"] in ("refuted", "contested"))
+                    self.assertGreaterEqual(int(row["units"]), int(row["against"]))
+                else:
+                    self.assertEqual(row["support"], "")
+                if row["evidence"] in ("repeats", "unpaired"):
+                    self.assertNotEqual(row["status"], "refuted")
+
+    def test_the_page_shows_the_kind_the_support_and_the_former_sentence(self):
+        page = self.outputs["ARBRE.fr.md"]
+        for kind in ("compte exact, 0 contre sur 15, appui : répliqué", "répétitions d'une seule session, "):
+            self.assertIn(f"  - Preuve : {kind}", page)
+        parents = [node for node in self.nodes if node.get("reviewed")]
+        self.assertTrue(parents)
+        for node in parents:
+            with self.subTest(node=node["id"]):
+                self.assertIn(f"Phrase relue après {', '.join(node['reviewed']['against'])} : ", page)
+                self.assertIn(node["reviewed"].get("before", ""), page)
+        self.assertEqual(page.count("  - Preuve : "), sum(1 for node in self.nodes if node.get("check")))
 
     def test_outputs_hold_no_date_and_no_machine_folder(self):
         patterns = (

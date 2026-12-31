@@ -4,6 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import review
 import tree
 
 ALL_STATUSES = ("refuted", "contested", "standing", "untested")
@@ -23,7 +24,8 @@ def make_node(node_id, parent, kind, **extra):
 
 
 def make_leaf(node_id, parent, **extra):
-    fields = {"forbids": "a forbidden thing", "check": f"check_{node_id}"}
+    fields = {"forbids": "a forbidden thing", "check": f"check_{node_id}", "evidence": {"kind": "exact"},
+              "needs": [{"session": ["one"]}]}
     fields.update(extra)
     return make_node(node_id, parent, "leaf", **fields)
 
@@ -46,6 +48,7 @@ class TreeTest(unittest.TestCase):
         refuted = make_leaf("refuted_leaf", "root", bears=False)
         nodes = [root, standing, refuted]
         leaves = {"standing_leaf": "standing", "refuted_leaf": "refuted"}
+        root["reviewed"] = {"against": ["refuted_leaf"], "sha256": review.digest(root, [refuted], leaves)}
         self.assertEqual(tree.settle(nodes, leaves)["root"], "standing")
         refuted["bears"] = True
         self.assertEqual(tree.settle(nodes, leaves)["root"], "refuted")
@@ -58,6 +61,7 @@ class TreeTest(unittest.TestCase):
             make_leaf("standing_leaf", "branch"),
         ]
         leaves = {"refuted_leaf": "refuted", "standing_leaf": "standing"}
+        nodes[1]["reviewed"] = {"against": ["refuted_leaf"], "sha256": review.digest(nodes[1], [nodes[2]], leaves)}
         status = tree.settle(nodes, leaves)
         self.assertEqual(status["branch"], "standing")
         self.assertEqual(status["root"], "standing")
@@ -82,6 +86,8 @@ class TreeTest(unittest.TestCase):
             ],
             "leaf without forbids": [make_leaf("a", None, forbids=None)],
             "leaf without check or next test": [make_leaf("a", None, check=None)],
+            "leaf without its kind of evidence": [make_leaf("a", None, evidence=None)],
+            "leaf with a check and nothing it needs": [make_leaf("a", None, needs=None)],
             "revised_by missing": [make_leaf("a", None, revised_by="ghost")],
             "all children set aside": [
                 make_node("root", None, "all"),

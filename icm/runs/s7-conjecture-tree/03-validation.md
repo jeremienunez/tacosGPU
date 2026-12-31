@@ -46,6 +46,17 @@ corrected here: the line is outside the scope.
 - The other steps of the workflow: the minimum Rust version, the kernel runs of
   `tacosgpu-bench`, and the second lint command, the one with the character table.
 
+## Hosted checks, after the merge
+
+Pull request 72 carried this branch into `main` at `495a934`. Its
+[seven hosted jobs](https://github.com/jeremienunez/tacosGPU/actions/runs/53000076855) passed: the
+check, its tests and the four test files of the study on x86-64 and ARM64, the WASM32 check, the
+WASI tests, the minimum Rust version and the lint. This answers the three points of the list
+above, and the lint of the section before it.
+
+The review of 2026-12-31 found three weaknesses in what a verdict may rest on. They are outside
+CJ01 to CJ06, and corrected in [their own run](../s7-conjecture-evidence/03-validation.md).
+
 ## Limits
 
 - The trials on the real files were made by hand and undone; the tests hold the same cases

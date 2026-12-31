@@ -64,8 +64,8 @@ satisfying its final acceptance criteria.
   test on long numbers placed far: next-token agreement does not judge a far memory.
 - [x] [Tree of conjectures](research/conjectures/RESULTS.fr.md) over the whole R&D record:
   65 conjectures, each with what it forbids and a test on the recorded data. The
-  [computed tree](research/conjectures/ARBRE.fr.md) gives 20 refuted, 5 contested, 27
-  standing and 13 untested. Two trials on the desk computer, rules written first.
+  [computed tree](research/conjectures/ARBRE.fr.md) gives 19 refuted, 6 contested, 26
+  standing and 14 untested. Two trials on the desk computer, rules written first.
 - [ ] Run the tests that the tree leaves open, in the order the owner chooses: its
   [programme](research/conjectures/RESULTS.fr.md#programme-de-tests) groups them by what
   each needs (phone, ARM machine, several GPUs, a model on the desk computer, the desk
@@ -82,12 +82,11 @@ satisfying its final acceptance criteria.
   `correction/tg-013-web-context/pr-73-02`, answers a review: asked by name where it cannot
   serve, the WebGPU variant refuses another context before the processor stands in. Both
   are merged into the feature, as `5f64121` and `9a84033`, and pull request 73 passed its
-  17 hosted checks on the result. Open: the merge of pull request 73 into `main`, which is
-  the owner's; from the same review, the page that encodes a whole request before its
-  size is checked, three faults of the bench that can delete foreign files on the phone,
-  resume the measurements of another model or count a processor pass for the graphics card,
-  two smaller ones, and the command line that opens the model before it checks the smallest
-  budget; a default configuration of the command line, the only place where the
+  17 hosted checks on the result. The rest of that review is corrected and merged there
+  too: [the page](icm/runs/s7-request-capacity/03-validation.md) by pull request 76,
+  [the command line](icm/runs/s7-budget-before-opening/03-validation.md) by 77, the bench by 78
+  and the tree of conjectures by 79. Open: the merge of pull request 73 into `main`,
+  which is the owner's; a default configuration of the command line, the only place where the
   owner wants defaults; the capacities `PLACES` and `PIECE`, which can be counted in the
   file; a generation past 2,048 positions compared with the reference,
   on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from
@@ -95,16 +94,22 @@ satisfying its final acceptance criteria.
   at 9,359 tokens.
 - [ ] TG-013 — [the other engines in the bench](icm/runs/s7-competitor-baseline/01-scope.md):
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
-  witness each answer a short trial on the desk computer and on the phone. Open: the points
+  witness each answer a short trial on the desk computer and on the phone. The findings of the
+  review of 2026-12-31 are corrected by pull request 78. Open: the removal checked on the real
+  phone; the short trials of the phone and the choices of threads, made again; the points
   of the campaign, set again with larger loads for the GPU engines; the campaign itself on
   both devices; its table.
-- [ ] TG-017 — [the tree as a check of the repository](icm/runs/s7-conjecture-tree/01-scope.md):
+- [x] TG-017 — [the tree as a check of the repository](icm/runs/s7-conjecture-tree/01-scope.md):
   `scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that names a
   missing scenario, a measured scenario given as passed too early, or a trial rule changed
   after its measure. It is in the hosted checks and in the scope and validation stages;
-  scenarios W03, A02, T01 and K01 name the leaves that decide them. Local on
-  `feature/tg-017-conjecture-tree`, checked on the desk computer only, Rust tests included.
-  Open: push, both hosted runners, the WASM part of the baseline, then delivery.
+  scenarios W03, A02, T01 and K01 name the leaves that decide them. In `main` by pull request
+  72, hosted checks passed, ARM64 and WASM included.
+- [ ] TG-017 — [what a verdict of the tree may rest on](icm/runs/s7-conjecture-evidence/01-scope.md):
+  missing data leave a leaf untested, the repeats of one session contest without refuting, and a
+  parent is read again when a child set aside is contradicted. Corrected by pull request 79.
+  Open: the owner reads the eight corrected sentences; the order of the tests that the tree
+  leaves open.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
