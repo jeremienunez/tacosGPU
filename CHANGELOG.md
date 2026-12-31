@@ -48,10 +48,14 @@ Workspace version: `0.1.0` (development; no release asserted).
   refutes "in every session". T01 counts only a device of 4 to 6 GB.
 - The hosted checks, the scope and validation contracts, the template and the development
   page use the check.
-- Checked on the desk computer under Python 3.10, 3.11 and 3.14; 19 planted faults caught.
-  [Not run](icm/runs/s7-conjecture-tree/03-validation.md#not-run): both hosted runners, Python 3.12, the Rust baseline. The validation
-  gate is failed for that reason.
-- Next action: rebase the branch, push it, and read its workflow. Then remove the untracked
+- Checked on the desk computer under Python 3.10, 3.11 and 3.14; 19 planted faults caught;
+  the 199 Rust tests and the release build pass.
+  [Not run](icm/runs/s7-conjecture-tree/03-validation.md#not-run): both hosted runners, Python 3.12, the WASM32 check and the WASI tests.
+  The validation gate is failed for that reason.
+- The lint fails on the desk computer under clippy 0.1.93, on a line of `main` that the branch
+  does not touch; the hosted lint passes on `main` under clippy 0.1.100.
+- `feature/tg-013-model-values` merged the branch locally at `b77c1b3`: do not rebase it alone.
+- Next action: push the branch with that one, and read its workflow. Then remove the untracked
   copies of the three study folders from the other checkouts before they take `main`.
 
 ## 2026-12-31 — R&D · A tree of conjectures, refuted on the record, then tested

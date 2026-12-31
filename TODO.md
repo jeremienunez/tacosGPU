@@ -81,8 +81,8 @@ satisfying its final acceptance criteria.
   missing scenario, a measured scenario given as passed too early, or a trial rule changed
   after its measure. It is in the hosted checks and in the scope and validation stages;
   scenarios W03, A02, T01 and K01 name the leaves that decide them. Local on
-  `feature/tg-017-conjecture-tree`, checked on the desk computer only. Open: rebase, push,
-  both hosted runners, the Rust baseline, then delivery.
+  `feature/tg-017-conjecture-tree`, checked on the desk computer only, Rust tests included.
+  Open: push, both hosted runners, the WASM part of the baseline, then delivery.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
