@@ -11,8 +11,8 @@
 //! same tokens are asked of the program.
 //!
 //! `TACOSGPU_BONSAI_GGUF` gives the pinned 1.7B file. The prompt is given as token
-//! numbers, those of the reference. Its prefill takes minutes on a processor that has
-//! only the scalar path.
+//! numbers, those of the reference. On a processor that has only the scalar path the
+//! prefill computes for more than 26 minutes on one thread.
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
@@ -81,7 +81,7 @@ fn counted(plan: &Output, field: &str) -> u64 {
     after.split([',', '}']).next().unwrap().parse().expect("a count")
 }
 
-#[ignore = "needs TACOSGPU_BONSAI_GGUF, and minutes of prefill"]
+#[ignore = "needs TACOSGPU_BONSAI_GGUF, and more than 26 minutes of one thread"]
 #[test]
 fn bdd_l19_dense_long_context() {
     // Étant donné un prompt plus long que l'ancienne borne du contexte
