@@ -23,11 +23,6 @@ pub use context::Rows;
 use tacosgpu_core::sha256;
 
 pub const MODEL_BYTES: usize = 248_302_272;
-/// The context of a module created without one. Any other is given when the
-/// module is created, from 1 to the length that the file declares.
-pub const DEFAULT_CONTEXT: usize = 512;
-/// The quota of new tokens of a request that gives none.
-pub const DEFAULT_NEW_TOKENS: usize = 128;
 /// Places lent to the reader of the directory of the file.
 const PLACES: usize = 512;
 

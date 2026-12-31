@@ -3,11 +3,14 @@
 run_id: s7-model-values
 
 - TG-013 · [The web module takes its context when it is created](runs/s7-model-values/03-validation.md#the-web-module)
-  on `feature/tg-013-web-context` from `495a934`, local only: the second slice of the run. The
-  context is chosen at creation, up to the length that the file declares, and nothing of ours
-  bounds it. Checked on the desk computer, in Chrome and on its NVIDIA card. Its validation
-  gate is failed: the hosted runners have not run this branch. Next: the owner reads the plan
-  of the GPU slices; the WebGPU variant then takes its plan from the file.
+  on `feature/tg-013-web-context` from `495a934`, pull request 73: the second slice of the
+  run. The context is given at creation, up to the length that the file declares, and nothing
+  of ours bounds it. Its correction, `correction/tg-013-web-context/pr-73` from `4826abd`,
+  removes the two defaults that the owner refused: the module writes no value, and the caller
+  gives the context and the quota. Checked on the desk computer, in Chrome and on its NVIDIA
+  card; pull request 74 passed its hosted checks. Its validation gate is failed until the
+  correction is merged. Next: the owner reviews pull request 74; merged into the feature,
+  the validations of pull request 73 run again.
 
 - TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md):
   the first slice of the run, in `main` at `495a934` by pull request 72, whose 22 hosted

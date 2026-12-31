@@ -8,6 +8,29 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-013 · The web module writes no default
+
+- Correction of pull request 73, on `correction/tg-013-web-context/pr-73` from `4826abd`. The
+  slice had named two defaults in the web crate, 512 tokens and a quota of 128. The owner
+  refused them: no value is written anywhere, and a default belongs to a configuration of
+  the command line.
+- `loadBonsai(file, { context })` and `generate(prompt, { maxNewTokens })` now require both,
+  on every backend, as the table of the settings does. A missing one is refused by its name
+  (`error.setting`) before a worker exists; the worker refuses a missing context before it
+  fetches anything. W94 keeps its ID and is reworded; its tests were seen failing on the
+  code of the pull request.
+- The site and the standalone page give their own context and quota, 512 and 128 as before.
+  Five scripts of `research/prefill`, outside the files of the slice, gain one argument.
+- Still written, and where: the identity of the admitted file (its length and SHA-256), the
+  capacities `PLACES` and `PIECE` of the reader, the header of a record, and the constants
+  of the WebGPU kernels, which the GPU slices replace by a plan computed from the file.
+- Checked on the desk computer, in Chrome and on its NVIDIA card, and by the short trial of
+  the bench with the corrected build. Pull request 73 passed its hosted checks at `4826abd`,
+  and pull request 74, the correction, at `d86efb3`. The validation gate of the slice stays
+  failed until the correction is merged and the validations of pull request 73 run again.
+- Next: the owner reviews the correction; merged into the feature, the validations of pull
+  request 73 run again. The command line has no default configuration yet: a slice to plan.
+
 ## 2026-12-31 — TG-013 · The web module takes its context when it is created
 
 - `loadBonsai(file, { context })` chooses the context once: 512 when none is given, else any

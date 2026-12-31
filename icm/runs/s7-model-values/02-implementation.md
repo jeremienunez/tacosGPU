@@ -94,6 +94,10 @@ their tests), `2e20941` (the context at creation), `5ab207e` (literals), `f3790a
 `48372c2` and `f4036af` (a fault of this slice on WebGPU, its test then its correction),
 `cedc397` (Chrome: a generation of 136 tokens compared with the command line).
 
+Commits on `correction/tg-013-web-context/pr-73` from `4826abd`, after the owner refused the
+two defaults: `45ee1a4` (W94 reworded and its tests), `be6f0a8` (the module writes no
+default), `71b1066` (the tests and scripts run by hand give the context and the quota).
+
 ### What changed
 
 - `crates/tacosgpu-web/src/context.rs`, new: `Rows` holds the tokens of a request and the row
@@ -102,18 +106,25 @@ their tests), `2e20941` (the context at creation), `5ab207e` (literals), `f3790a
   and `context_bytes` give the bound and the count. `request_bytes` is what one request may
   send: for each token of the context, the longest token of the vocabulary and the header of a
   record.
-- `lib.rs`: `CONTEXT`, `MAX_NEW` and `PROMPT_BYTES` are gone. `DEFAULT_CONTEXT` and
-  `DEFAULT_NEW_TOKENS` name the two defaults. `check_request` takes the context. `Failure`
-  gains `InvalidContext` and `UnsupportedContext`.
+- `lib.rs`: `CONTEXT`, `MAX_NEW` and `PROMPT_BYTES` are gone. `check_request` takes the
+  context. `Failure` gains `InvalidContext` and `UnsupportedContext`. The slice first named
+  two defaults there, `DEFAULT_CONTEXT` and `DEFAULT_NEW_TOKENS`; the correction removes them.
 - `generation.rs`, `prompt.rs`: a request borrows the rows of the module. The count of 80
   messages is gone.
 - `worker.rs`: `choose_context` takes the rows and the request row once, after the file is
-  sealed. `default_context`, `default_new_tokens` and `request_bytes` answer the page.
+  sealed. `request_bytes` answers the page. The correction removes `default_context` and
+  `default_new_tokens`: the worker has no value to hand out.
 - `resident.rs`, `device.rs`: the context and the request row of the kernels live with the
   device. `admit` refuses any other context.
 - `web/index.mjs`, `web/worker.mjs`, `web/gpu/generation.mjs`, `web/index.d.mts`: the option
   `context`, `context` on the module returned, `setting` on a refusal. The page counts neither
   tokens, bytes nor messages. The worker reads the values of the engine once, at creation.
+  With the correction `context` is required at creation and `maxNewTokens` with each
+  request, on every backend: the page refuses a missing one by its name before a worker
+  exists, and the worker refuses a missing context before it fetches anything.
+- `web/site/chat/engine.mjs`, `web/standalone/page.mjs`, `web/standalone/measurements.mjs`,
+  with the correction: the site gives the context of its own settings, the standalone page
+  names its own, and its report says the context that the module took.
 - `scripts/build_web.sh`: no `--max-memory` unless `TACOSGPU_WEB_MEMORY_BYTES` is given.
 - `research/hybrid/bench/engines/tacosgpu_web.mjs` and `concurrents.json`: the module is
   created with the context of the point and reports the one it took; `fixed_context` is gone.
@@ -143,6 +154,7 @@ and refused long prompts at any larger context.
 | the worker | `web/tests/context.mjs` | fails: a request past what its context holds is served |
 | the device | `web/tests/context.mjs` | fails with `GenerationFailed`: the fault below |
 | N08 | `scripts/tests/test_literals.py` | fails: the files of the web crate are not watched |
+| W94, no default (`45ee1a4`) | `context.rs`, `web/tests/module.mjs`, `web/tests/context.mjs`, `web/tests/api.mts`, `test_literals.py` | on the code of `4826abd`: 12 Node tests fail (the three binaries export the two defaults, the worker asks for them, a missing context is taken), N08 names the two constants, `tsc` refuses the declarations |
 
 ### Deviations
 
@@ -159,6 +171,14 @@ and refused long prompts at any larger context.
   `91efe4b`. `48372c2` reproduces it without a device, `f4036af` corrects it. Nothing was
   pushed in between.
 - The line of W95 about the build is held by a Node test, the count by the Rust test.
+- Pull request 73 was opened with two defaults named in the web crate, 512 tokens and a quota
+  of 128. The owner refused them: no value is written anywhere. W94 is reworded with the same
+  ID, and `be6f0a8` removes both. The public API changes again: `context` and `maxNewTokens`
+  are required.
+- A test of the correction replaced `fetch` and `WebAssembly.instantiate` several times in
+  one test and left a stand-in to the next one. It is one test for each case in `be6f0a8`.
+- Five scripts of `research/prefill`, outside the files of the slice, created the module
+  without a context: `71b1066` gives them 512, one argument each, so that they still run.
 
 ### Known limits
 
@@ -169,7 +189,10 @@ and refused long prompts at any larger context.
 - Without JSPI the WebGPU variant cannot be asked, and the module falls back to the processor
   as before, with the context asked.
 - The tokenizer is rebuilt at each request, as before.
-- `PIECE` and `PLACES` stay constants of the output and of the reader of the format.
+- `PIECE` and `PLACES` stay constants of the output and of the reader of the format, as
+  `PLACES` does in the command line. Both can be counted in the file; no slice does it yet.
+- The site and the standalone page write what they ask, 512 tokens and a quota of 128, in
+  their own settings. The command line has no default configuration yet.
 
 ### Validation commands
 

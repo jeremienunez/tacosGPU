@@ -1,15 +1,17 @@
-//! The context of the web module on the pinned file: chosen when the module is
+//! The context of the web module on the pinned file: given when the module is
 //! created, bounded by the length that the file declares, refused when the
-//! memory granted does not hold its rows.
-use tacosgpu_core::{setting, Gguf, GgufLimits, Tokenizer};
+//! memory granted does not hold its rows. The module writes no default.
+use tacosgpu_core::{setting, Gguf, GgufLimits, Standing, Tokenizer};
 use tacosgpu_web::prompt::{Input, HEADER};
-use tacosgpu_web::{Bonsai, Failure, Rows, Stop, DEFAULT_CONTEXT, DEFAULT_NEW_TOKENS};
+use tacosgpu_web::{Bonsai, Failure, Rows, Stop};
 
 const NEEDS: &str = "path to the pinned file";
 /// The public chat-with-system case of fixtures/bonsai-1.7b: one token, then the end.
 const ASKED: [(u8, &[u8]); 2] =
     [(0, b"You answer in one word."), (1, b"What colour is the sky on a clear day?")];
 const ANSWER: (u32, &str) = (10331, "Blue");
+/// A quota of this test, larger than the recorded answer: the module has none of its own.
+const QUOTA: usize = 128;
 /// The public one-token case of the same record.
 const CONTINUED: (&str, u32, &str) = ("Hello", 25, ":");
 
@@ -66,34 +68,44 @@ fn answer(
 #[test]
 fn bdd_w94_web_context_chosen() {
     let model = pinned();
-    let larger = offered().into_iter().find(|&context| context > DEFAULT_CONTEXT).unwrap();
     let given = (Ok(Stop::Eos), vec![ANSWER.0], ANSWER.1.to_string());
+    let unseen = |_: Option<u32>, _: &str| panic!("no fragment expected");
+    // The table of the settings gives neither setting a default, and the module adds none:
+    // the caller gives a context and a quota. Here a missing one is a zero, and is refused.
+    for name in ["context", "max-new-tokens"] {
+        assert_eq!(setting(name).unwrap().standing, Standing::Required, "{name}");
+    }
+    assert_eq!(model.rows(0, None).err(), Some(Failure::InvalidContext));
+    let contexts = offered();
+    let (first, larger) = (contexts[0], contexts[1]);
+    assert!(first < larger);
 
-    // Without a context the module takes the default, and gives what it gave.
-    let mut rows = model.rows(DEFAULT_CONTEXT, None).unwrap();
-    assert_eq!(rows.context(), DEFAULT_CONTEXT);
-    assert_eq!(answer(&model, &mut rows, DEFAULT_NEW_TOKENS), given);
+    // With the first context that the table offers, the module gives the recorded answer.
+    let mut rows = model.rows(first, None).unwrap();
+    assert_eq!(rows.context(), first);
+    let none = model.run(&mut rows, &records(&ASKED), Input::Chat, 0, unseen);
+    assert_eq!(none, Err(Failure::InvalidPrompt));
+    assert_eq!(answer(&model, &mut rows, QUOTA), given);
     // The same rows serve the next request: nothing of the one before is read.
     let mut ids = Vec::new();
     let stop =
         model.generate(&mut rows, CONTINUED.0, 1, |id, piece| ids.push((id, piece.to_string())));
     let (id, text) = (CONTINUED.1, CONTINUED.2.to_string());
     assert_eq!((stop, ids), (Ok(Stop::Limit), vec![(Some(id), text), (None, String::new())]));
-    // A quota past the one of before is taken: the context alone bounds it.
-    assert_eq!(answer(&model, &mut rows, DEFAULT_NEW_TOKENS + 1), given);
-    // A quota that the default context cannot hold is refused before any token.
-    let unseen = |_: Option<u32>, _: &str| panic!("no fragment expected");
-    let refused = model.run(&mut rows, &records(&ASKED), Input::Chat, DEFAULT_CONTEXT, unseen);
+    // Any quota is taken while it fits: the context alone bounds it.
+    assert_eq!(answer(&model, &mut rows, QUOTA + 1), given);
+    // A quota that this context cannot hold is refused before any token.
+    let refused = model.run(&mut rows, &records(&ASKED), Input::Chat, first, unseen);
     assert_eq!(refused, Err(Failure::InvalidPrompt));
     // What one request may send follows the context and the file: for each token, the
     // longest one of the vocabulary and the header of a record. No count of bytes is written.
     let each = longest_token() + HEADER;
-    assert_eq!(rows.request_bytes(), DEFAULT_CONTEXT * each);
+    assert_eq!(rows.request_bytes(), first * each);
 
     // The larger context takes that request, and is the only bound of its own.
     let mut rows = model.rows(larger, None).unwrap();
     assert_eq!(rows.context(), larger);
-    assert_eq!(answer(&model, &mut rows, DEFAULT_CONTEXT), given);
+    assert_eq!(answer(&model, &mut rows, first), given);
     let refused = model.generate(&mut rows, CONTINUED.0, larger, unseen);
     assert_eq!(refused, Err(Failure::InvalidPrompt));
     // Its requests grow with it. One byte more than its tokens could ever write is refused.
@@ -110,7 +122,7 @@ fn bdd_w95_web_memory_refusal() {
     let within = |context: &usize| *context <= declared;
     let mut contexts: Vec<usize> = offered().into_iter().filter(within).collect();
     contexts.push(declared);
-    assert!(contexts.iter().any(|&context| context > DEFAULT_CONTEXT));
+    assert!(contexts.len() > 1);
 
     // The file bounds the setting: past its length the refusal is not one of memory.
     for outside in [0, declared + 1, usize::MAX] {

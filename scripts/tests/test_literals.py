@@ -69,8 +69,6 @@ JOINED = {
     "crates/tacosgpu-web/src/lib.rs": {
         "MODEL_BYTES": "length of the admitted file: its identity",
         "DIGEST": "SHA-256 of the admitted file: its identity",
-        "DEFAULT_CONTEXT": "context of a module created without one: a default of the setting",
-        "DEFAULT_NEW_TOKENS": "quota of a request that gives none: a default of the setting",
         "PLACES": "capacity of the index lent to the reader of the format",
     },
     "crates/tacosgpu-web/src/context.rs": {},

@@ -1,6 +1,9 @@
 use tacosgpu_core::{Message, Role};
 use tacosgpu_web::prompt::{messages, Input};
-use tacosgpu_web::{check_request, Bonsai, Failure, Stop, DEFAULT_CONTEXT};
+use tacosgpu_web::{check_request, Bonsai, Failure, Stop};
+
+/// A context of these tests. The module has none of its own: the caller gives it.
+const WINDOW: usize = 512;
 
 fn records(given: &[(u8, &[u8])]) -> Vec<u8> {
     let mut bytes = Vec::new();
@@ -45,7 +48,7 @@ fn bdd_w09_messages() {
 
 #[test]
 fn bdd_w06_worker_limits() {
-    let window = DEFAULT_CONTEXT;
+    let window = WINDOW;
     let refused = Err(Failure::InvalidPrompt);
     // A positive prompt and a positive quota are taken while their sum fits the window:
     // each of these fills it exactly, so a window one token shorter refuses it.
@@ -75,7 +78,7 @@ fn bdd_w06_worker_limits() {
         assert_eq!(check_request(bytes, window - 127, 128, window), refused, "{bytes}");
     }
     // The window is the context given, whatever it is: no other bound stands.
-    for window in [1, 2, 2 * DEFAULT_CONTEXT, usize::MAX] {
+    for window in [1, 2, 2 * WINDOW, usize::MAX] {
         assert_eq!(check_request(1, 1, 1, window), if window == 1 { refused } else { Ok(()) });
         assert_eq!(
             check_request(1, window - 1, 1, window),
@@ -92,7 +95,7 @@ fn pinned_plain_prompt() {
     let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("path to the pinned file");
     let file = std::fs::read(path).unwrap();
     let model = Bonsai::load(file).unwrap();
-    let mut rows = model.rows(DEFAULT_CONTEXT, None).unwrap();
+    let mut rows = model.rows(WINDOW, None).unwrap();
     let mut ids = Vec::new();
     let mut text = String::new();
     // Public one-token case in fixtures/bonsai-1.7b/reference_outputs.tsv.
@@ -114,7 +117,7 @@ fn pinned_plain_prompt() {
 fn pinned_conversation() {
     let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("path to the pinned file");
     let model = Bonsai::load(std::fs::read(path).unwrap()).unwrap();
-    let mut rows = model.rows(DEFAULT_CONTEXT, None).unwrap();
+    let mut rows = model.rows(WINDOW, None).unwrap();
     // The public chat-with-system case of fixtures/bonsai-1.7b, as for L04.
     let first: [(u8, &[u8]); 2] =
         [(0, b"You answer in one word."), (1, b"What colour is the sky on a clear day?")];

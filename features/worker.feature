@@ -19,11 +19,12 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Et le nombre de messages n'a pas de borne écrite : seule la fenêtre du contexte le limite
 
   @implemented @bdd_w94_web_context_chosen
-  Scénario: Choisir le contexte à la création du module web
+  Scénario: Donner le contexte à la création du module web
     Étant donné le module web et le fichier 1.7B
-    Quand je le crée sans contexte, puis avec un contexte proposé plus grand
-    Alors le premier prend le défaut et rend les sorties d'aujourd'hui
-    Et le second accepte un prompt et une génération que le défaut refusait, bornés par ce contexte seul
+    Quand je le crée sans contexte, puis avec deux contextes que la table des réglages propose
+    Alors sans contexte la création est refusée par le nom du réglage, et une requête sans quota par le sien : le module n'écrit aucun défaut
+    Et avec le premier contexte il rend les sorties relevées
+    Et avec le second il accepte un prompt et une génération que le premier refusait, bornés par ce contexte seul
 
   @implemented @bdd_w95_web_memory_refusal
   Scénario: Refuser un contexte que la mémoire ne tient pas

@@ -74,7 +74,7 @@ try {
     for (const name of names) {
       const {loadBonsai} = await import("./" + name + "/index.mjs");
       const start = performance.now();
-      models[name] = await loadBonsai(file,{backend:"webgpu",precision:"int8",gpuBudgetBytes:360846312});
+      models[name] = await loadBonsai(file,{backend:"webgpu",precision:"int8",gpuBudgetBytes:360846312,context:512});
       times[name] = performance.now()-start;
     }
     return {backends:Object.values(models).map(model=>model.backend),times};

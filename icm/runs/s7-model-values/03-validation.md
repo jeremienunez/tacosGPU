@@ -85,6 +85,10 @@ Run on the desk computer on 2026-12-31: Linux x86-64 (kernel 7.0.0-48), Rust 1.1
 file is the admitted one (SHA-256 `3d7c6c90…f7e3`). The code is that of `f4036af`; the Chrome
 test of the context is the one of `cedc397`. No campaign of the bench ran on the machine.
 
+The owner then refused the two defaults of that code. What follows first is the record of
+`f4036af`, kept as it was run; [the correction](#the-correction-of-pull-request-73) has its
+own results, on the code of `71b1066`, and they are the ones that hold.
+
 ### Seen failing first
 
 | Tests | On | Result |
@@ -170,7 +174,8 @@ steps that install a tool are skipped; the tools were there.
 
 ### Not run
 
-- The hosted runners: the branch is local.
+- The hosted runners at the time of these runs: the branch was local. Pushed since, pull
+  request 73 passed its 17 hosted checks at `4826abd`, the publication skipped.
 - A phone. The verdicts of the short trial on the OnePlus date from the module of before and
   are to be redone before any series there.
 - A generation in a context past 1,024 tokens, and one of more than 136 tokens. The larger
@@ -183,3 +188,60 @@ steps that install a tool are skipped; the tools were there.
 
 One machine, one run of each command. The count of 9,359 tokens is the one of this file and
 of this build.
+
+### The correction of pull request 73
+
+Run on the same machine on 2026-12-31, on `correction/tg-013-web-context/pr-73` at `71b1066`.
+No campaign of the bench ran on the machine. The module that the bench holds is this build.
+
+Seen failing first, the tests of `45ee1a4` on the code of `4826abd`:
+
+| Tests | Result |
+| :--- | :--- |
+| `node web/tests/module.mjs`, `web/tests/context.mjs` | 12 tests fail: the three binaries export `default_context` and `default_new_tokens`, the worker asks its module for them, and the page and the worker take a missing context |
+| N08, `python3 scripts/tests/test_literals.py` | fails, and names `DEFAULT_CONTEXT` and `DEFAULT_NEW_TOKENS` in `lib.rs` |
+| `tsc --strict` on `web/tests/api.mts` | fails: a call without a context or a quota is accepted, and `"maxNewTokens"` is no name of a setting |
+
+Results on the corrected code:
+
+| Command | Result |
+| :--- | :--- |
+| `cargo test --release --locked --offline -p tacosgpu-web -- --include-ignored --test-threads=1`, pinned file | W94, W95, W96, W06, W08, W09 and the two pinned generations pass; the two tests of the context take 63 s |
+| `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` | pass |
+| `scripts/build_web.sh`, `node web/tests/module.mjs` | 19 tests pass: no binary exports a default, and without a context the worker creates nothing |
+| `web/tests/limits.sh` | pass |
+| `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts` | pass: `context` and `maxNewTokens` are required by the declarations |
+| the standalone page, the site | 8 and 46 tests pass: each gives its own context and quota |
+| `python3 scripts/tests/test_literals.py`, `scripts/check_literals.py` | pass: `lib.rs` holds `MODEL_BYTES`, `DIGEST` and `PLACES`, and no default |
+| `python3 research/hybrid/bench/tests.py` | 32 scenarios pass |
+
+In Chrome, on the pinned file:
+
+| What ran | Result |
+| :--- | :--- |
+| `node web/tests/browser.mjs artifacts/web` | pass in 24 s: a module without a context is refused, and at 512 the recorded tokens come out in SIMD and in scalar |
+| `node web/tests/context-browser.mjs artifacts/web` | pass in 5 min 51 s |
+| · no default | a module without a context and a request without a quota are refused by the name of their setting; at 512 a quota of 300 is taken and a prompt of 513 tokens refused |
+| · the file | 32,769 is refused with `InvalidContext`, 32,768 with `InsufficientMemory`, both by the name `context` |
+| · past the ceiling of before | 2,048, 4,096 and 8,192 are created |
+| · a module of 1,024 | 65,664 bytes and 513 tokens give the four tokens of the command line, in 170 s; a quota of 136 gives its 136 tokens; a quota that fills the context exactly is taken |
+| · the WebGPU variant, asked for 1,024 | refused, and nothing stands in |
+| `HEADED=1 REQUIRE_HARDWARE=1 node web/gpu/tests/generation.mjs artifacts/web` | pass on the NVIDIA card: offline generation, device loss, budget fallback and abort |
+
+The bench: `python3 -m engines.trial --device pc --only tacosgpu-web`, with the build of
+`71b1066` in the record of provenance. WebGPU and WASM are both `prepared`, 8 tokens produced
+each, on the backend asked.
+
+Replay of the hosted workflow at `210fc9a`, with the pages of this record in the tree: every
+`run` step of `ci.yml`, job by job, with the environment of the workflow and without the
+pinned file. 89 steps pass in 9 min 29 s: `test` 59, `lint` 4, `minimum-rust` 4 with cargo
+1.81.0, `gpu-plan` 3, `wasm-check` 12, `wasm-test` 7. The five steps that install a tool are
+skipped; the tools were there. The three binaries that the replay built are byte for byte the
+ones that Chrome and the bench ran.
+
+The hosted runners: pull request 74, from the correction branch to
+`feature/tg-013-web-context`, passed its 17 checks at `d86efb3`, the publication skipped.
+
+Not run for the correction: a phone; Firefox and Safari; a generation in a context past
+1,024 tokens. The scripts of `research/prefill`
+that gained an argument were not run: they need the model and a long session in a browser.

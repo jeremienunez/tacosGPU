@@ -9,7 +9,7 @@ export function decodeRate(offsets, count = offsets.length) {
 
 // Only counts, timings and known runtime metadata cross the export boundary.
 export function measurements({
-  modelSha, runtimeSha, gitSha, backend, fallback, gpu, maxNewTokens, loadMs,
+  modelSha, runtimeSha, gitSha, backend, fallback, gpu, context, maxNewTokens, loadMs,
   input, prefillStart, offsets, stop, totalMs,
 }) {
   const prefill = offsets[0] - prefillStart;
@@ -22,7 +22,7 @@ export function measurements({
     activation_dtype: gpu?.precision ?? "f32",
     kv_dtype: "f32",
     sampling: "greedy",
-    context: 512,
+    context,
     context_used: input + offsets.length,
     prompt_tokens: input,
     max_new_tokens: maxNewTokens,

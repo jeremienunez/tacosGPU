@@ -1,4 +1,4 @@
-fail: the hosted runners have not run the web module slice
+fail: the correction of the web module slice is not merged into its feature branch
 
 First slice, the command line. Every check that could run on the desk computer passed, and each
 is in the [record](03-validation.md): the Rust tests, the linter, the 49 Python steps of the
@@ -18,5 +18,10 @@ passed, in Chrome and on its graphics card included, and each is in the
 [record](03-validation.md#the-web-module). Its scenarios were seen failing first. A fault of
 the slice on WebGPU was found by a trial of the bench, reproduced by a test, then corrected.
 
-The branch `feature/tg-013-web-context` is local by the owner's word: its hosted runners have
-not run. This gate stays failed until the branch is pushed and its workflow passes.
+The branch `feature/tg-013-web-context` was pushed on the owner's word, and pull request 73
+passed its 17 hosted checks at `4826abd`. The owner then refused the two defaults of that
+code. [The correction](03-validation.md#the-correction-of-pull-request-73) passed every check
+that could run on the desk computer, in Chrome and on its graphics card included, and pull
+request 74 passed its 17 hosted checks at `d86efb3`. This gate stays failed until the owner
+has merged the correction into `feature/tg-013-web-context` and the validations of pull
+request 73 have run again on the result.

@@ -181,13 +181,14 @@ try {
 
   // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves.
   const answer = await page.evaluate(async () => {
-    const [{ loadBonsai }, { saved }] = await Promise.all([import("/engine/index.mjs"), import("/chat/model.mjs")]);
-    const model = await loadBonsai(await saved());
+    const [{ loadBonsai }, { saved }, { NOW }] = await Promise.all(
+      [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/chat/engine.mjs")]);
+    const model = await loadBonsai(await saved(), { context: NOW.context });
     const ids = [];
     const done = await model.generate([
       { role: "system", text: "You answer in one word." },
       { role: "user", text: "What colour is the sky on a clear day?" },
-    ], { onToken: ({ id }) => ids.push(id) });
+    ], { maxNewTokens: NOW.maxNewTokens, onToken: ({ id }) => ids.push(id) });
     model.dispose();
     return { ids, text: done.text, stop: done.stop };
   });

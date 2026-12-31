@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 const dir = resolve(process.argv[2] ?? "artifacts/web");
 const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
 const CONTEXT = "context";
+const QUOTA = "maxNewTokens";
 class SizedBlob extends Blob {
   get size() { return 248302272; }
 }
@@ -17,10 +18,15 @@ class SizedBlob extends Blob {
 test("refuse a context that is not a positive integer before creating a worker", async t => {
   globalThis.Worker = class { constructor() { assert.fail("a worker was created"); } };
   t.after(() => { delete globalThis.Worker; });
+  const named = e => e instanceof BonsaiError && e.code === "InvalidContext" && e.setting === CONTEXT;
   for (const context of [0, -1, 1.5, NaN, Infinity, 2 ** 32, "512", null, {}]) {
-    await assert.rejects(loadBonsai(new SizedBlob(), { context }), e =>
-      e instanceof BonsaiError && e.code === "InvalidContext" && e.setting === CONTEXT);
+    await assert.rejects(loadBonsai(new SizedBlob(), { context }), named);
   }
+  // The module writes no default: without a context nothing is created, on any backend.
+  await assert.rejects(loadBonsai(new SizedBlob()), named);
+  await assert.rejects(loadBonsai(new SizedBlob(), {}), named);
+  await assert.rejects(loadBonsai(new SizedBlob(), { backend: "scalar" }), named);
+  await assert.rejects(loadBonsai(new SizedBlob(), { backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1 }), named);
 });
 
 test("the context goes to the worker once, and the quota has no bound of the page", async t => {
@@ -29,28 +35,31 @@ test("the context goes to the worker once, and the quota has no bound of the pag
     postMessage(message) {
       sent.push(message);
       const reply = message.type === "load"
-        ? { type: "ready", backend: "simd", context: message.context ?? 512 }
+        ? { type: "ready", backend: "simd", context: message.context }
         : { type: "done", stop: "limit", tail: "" };
       queueMicrotask(() => this.onmessage({ data: reply }));
     }
     terminate() {}
   };
   t.after(() => { delete globalThis.Worker; });
-  const standing = await loadBonsai(new SizedBlob());
+  const small = await loadBonsai(new SizedBlob(), { context: 512 });
   const chosen = await loadBonsai(new SizedBlob(), { context: 8192 });
-  assert.deepEqual([standing.context, chosen.context], [512, 8192]);
-  assert.deepEqual(sent.map(message => message.context), [undefined, 8192]);
-  // No quota: the engine applies its default. A quota past the one of before is sent as it is.
-  await chosen.generate("a");
+  assert.deepEqual([small.context, chosen.context], [512, 8192]);
+  assert.deepEqual(sent.map(message => message.context), [512, 8192]);
+  // The module writes no default quota: a request without one is refused by the name of the
+  // setting, and nothing is sent. Any quota that the context can hold is sent as it is.
+  const named = e => e instanceof BonsaiError && e.code === "InvalidPrompt" && e.setting === QUOTA;
+  await assert.rejects(chosen.generate("a"), named);
+  await assert.rejects(chosen.generate("a", {}), named);
   for (const maxNewTokens of [1, 128, 129, 600, 8191]) await chosen.generate("a", { maxNewTokens });
-  assert.deepEqual(sent.slice(2).map(message => message.limit), [undefined, 1, 128, 129, 600, 8191]);
+  assert.deepEqual(sent.slice(2).map(message => message.limit), [1, 128, 129, 600, 8191]);
   for (const maxNewTokens of [0, -1, 1.5, NaN, Infinity, "8", null, 8192, 2 ** 40]) {
-    await assert.rejects(chosen.generate("a", { maxNewTokens }), { code: "InvalidPrompt" });
+    await assert.rejects(chosen.generate("a", { maxNewTokens }), named);
   }
-  assert.equal(sent.length, 8);
-  // Under the default context the same quota is refused: the context alone decides.
-  await assert.rejects(standing.generate("a", { maxNewTokens: 600 }), { code: "InvalidPrompt" });
-  await standing.generate("a", { maxNewTokens: 511 });
+  assert.equal(sent.length, 7);
+  // Under a smaller context the same quota is refused: the context alone decides.
+  await assert.rejects(small.generate("a", { maxNewTokens: 600 }), named);
+  await small.generate("a", { maxNewTokens: 511 });
   assert.equal(sent.at(-1).limit, 511);
 });
 
@@ -77,7 +86,6 @@ function engine(file, refusal = 0) {
   const exports = {
     memory: { buffer: new ArrayBuffer(file.size + 4096) }, simd: () => 0,
     model_bytes: () => file.size, reserve_file: () => 1, seal: () => 0,
-    default_context: () => 512, default_new_tokens: () => 128,
     choose_context: context => (seen.contexts.push(context), refusal),
     // What one request may send is counted by the engine from its context.
     request_bytes: () => seen.contexts.at(-1) * 3,
@@ -95,12 +103,13 @@ test("the worker takes the context asked, and bounds a quota by it alone", async
   assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "scalar", context: 1024 }]);
   assert.deepEqual(seen.contexts, [1024]);
   const input = () => Uint8Array.of(97);
-  for (const limit of [undefined, 129, 600, 1023]) await send({ type: "generate", input: input(), limit });
-  assert.deepEqual(seen.quotas, [128, 129, 600, 1023]);
+  for (const limit of [1, 129, 600, 1023]) await send({ type: "generate", input: input(), limit });
+  assert.deepEqual(seen.quotas, [1, 129, 600, 1023]);
   assert.deepEqual(posted.splice(0).map(message => message.type), Array(4).fill("done"));
-  // A quota that leaves no place to a prompt never reaches the engine.
-  for (const limit of [1024, 1025, 2 ** 31]) await send({ type: "generate", input: input(), limit });
-  assert.deepEqual(posted.splice(0), Array(3).fill({ type: "error", code: "InvalidPrompt" }));
+  // A request without a quota, or with one that leaves no place to a prompt, never reaches
+  // the engine: the worker has no quota of its own to give.
+  for (const limit of [undefined, 0, 1024, 1025, 2 ** 31]) await send({ type: "generate", input: input(), limit });
+  assert.deepEqual(posted.splice(0), Array(5).fill({ type: "error", code: "InvalidPrompt" }));
   assert.equal(seen.quotas.length, 4);
   // The bytes of a request are bounded by what the engine counted for this context, and
   // by nothing written here: past 65,536 bytes a request is taken, past the count it is not.
@@ -110,6 +119,19 @@ test("the worker takes the context asked, and bounds a quota by it alone", async
   assert.deepEqual(posted, [{ type: "error", code: "InvalidPrompt" }]);
   assert.equal(seen.quotas.length, 5);
 });
+
+// One test for each case: the worker of a test keeps the state of its one creation.
+for (const context of [undefined, 0, 1.5, "512"]) {
+  test(`without a context (${context}) the worker creates nothing, and names the setting`, async t => {
+    const file = new Blob([new Uint8Array(17)]);
+    const { seen, exports } = engine(file);
+    const { posted, fetched, send } = await worker(t, exports);
+    await send({ type: "load", file, backend: "auto", context });
+    assert.deepEqual(posted, [{ type: "error", code: "InvalidContext", setting: CONTEXT }]);
+    // No module is fetched, and the engine is asked for nothing.
+    assert.deepEqual([fetched, seen.contexts], [[], []]);
+  });
+}
 
 for (const [status, code] of [[4, "InsufficientMemory"], [6, "InvalidContext"]]) {
   test(code + " at creation names the setting, and no other context is tried", async t => {
@@ -148,13 +170,11 @@ test("the WebGPU variant refuses another context before any device, and nothing 
   t.after(() => { delete globalThis.self; });
   const { prepare } = await import(pathToFileURL(dir + "/gpu/generation.mjs"));
   const env = { fragment() {}, prefill() {} };
-  for (const context of [1, 511, 513, 1024, 32768]) {
+  for (const context of [undefined, 1, 511, 513, 1024, 32768]) {
     await assert.rejects(prepare(env, 2 ** 32 - 1, "int8", context), { message: "UnsupportedContext" });
   }
   // Its own context passes that check: the next refusal is the one of the budget.
-  for (const context of [undefined, 512]) {
-    await assert.rejects(prepare(env, 1, "int8", context), { message: "InsufficientMemory" });
-  }
+  await assert.rejects(prepare(env, 1, "int8", 512), { message: "InsufficientMemory" });
   await import(pathToFileURL(dir + "/worker.mjs").href + "?case=" + cases++);
   fetched.length = 0;
   const file = new Blob([new Uint8Array(17)]);
@@ -184,8 +204,8 @@ test("once the device serves, the worker never enters its module again", async t
   globalThis.standIn = (env, budget, precision, context) => ({
     wasm: {
       memory: { buffer: new ArrayBuffer(file.size + 64) }, model_bytes: entered(file.size),
-      reserve_file: entered(1), seal: entered(0), default_context: entered(512),
-      default_new_tokens: entered(128), request_bytes: entered(3), choose_context: entered(0),
+      reserve_file: entered(1), seal: entered(0), request_bytes: entered(3),
+      choose_context: entered(0),
     },
     async start() { serving = true; },
     async generate(input, quota) { asked.push([input.length, quota]); return { status: 0 }; },
@@ -195,13 +215,14 @@ test("once the device serves, the worker never enters its module again", async t
   globalThis.self = { postMessage: message => posted.push(message) };
   t.after(() => { delete globalThis.self; delete globalThis.standIn; });
   await import(pathToFileURL(join(stage, "worker.mjs")));
-  await self.onmessage({ data: { type: "load", file, backend: "webgpu", gpuBudgetBytes: 1 } });
+  await self.onmessage({ data: { type: "load", file, backend: "webgpu", gpuBudgetBytes: 1, context: 512 } });
   assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "webgpu", context: 512 }]);
-  // Without a quota the default of the engine is given; three bytes are what a request may send.
-  await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97) } });
+  // Three bytes are what a request may send. Without a quota nothing reaches the device.
+  await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97), limit: 1 } });
   await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97, 97, 97), limit: 8 } });
   await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97, 97, 97, 97), limit: 8 } });
+  await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97) } });
   assert.deepEqual(posted.map(message => [message.type, message.code]),
-    [["done", undefined], ["done", undefined], ["error", "InvalidPrompt"]]);
-  assert.deepEqual(asked, [[1, 128], [3, 8]]);
+    [["done", undefined], ["done", undefined], ["error", "InvalidPrompt"], ["error", "InvalidPrompt"]]);
+  assert.deepEqual(asked, [[1, 1], [3, 8]]);
 });

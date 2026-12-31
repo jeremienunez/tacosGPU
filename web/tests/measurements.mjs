@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { measurements, samples, csv } from "../standalone/measurements.mjs";
 
 const options = {
-  backend: "webgpu", maxNewTokens: 128, loadMs: 200, prefillStart: 10, input: 15,
+  backend: "webgpu", context: 512, maxNewTokens: 128, loadMs: 200, prefillStart: 10, input: 15,
   gpu: { gpuBytes: 360846312, precision: "int8", batch: 8 },
   offsets: [40, ...Array(8).fill(80), 100], stop: "eos", totalMs: 150,
   modelSha: "a".repeat(64), runtimeSha: "b".repeat(64), gitSha: "c".repeat(40),
@@ -11,6 +11,9 @@ const options = {
 
 test("page latency excludes load, prefill starts after setup, decode spans N-1 intervals", () => {
   const r = measurements(options);
+  // The context reported is the one that the module took, never a number of the report.
+  assert.equal(r.context, 512);
+  assert.equal(measurements({ ...options, context: 1024 }).context, 1024);
   assert.equal(r.model_load_ms, 200);
   assert.equal(r.ttft_ms, 40);
   assert.equal(r.prefill_ms, 30);
