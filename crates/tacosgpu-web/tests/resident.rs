@@ -1,6 +1,9 @@
+use tacosgpu_core::setting;
 use tacosgpu_web::resident::{
-    fits, ARENA_BYTES, BATCH, GAINS, GPU_BYTES, HEAD_BYTES, KV_BYTES, TURNS, WEIGHT_BYTES,
+    admit, fits, ARENA_BYTES, BATCH, CONTEXT, GAINS, GPU_BYTES, HEAD_BYTES, KV_BYTES, TURNS,
+    WEIGHT_BYTES,
 };
+use tacosgpu_web::Failure;
 
 #[test]
 fn bdd_w08_resident_bonsai() {
@@ -31,4 +34,21 @@ fn bdd_w08_resident_bonsai() {
     assert!(!fits(HEAD_BYTES - 1, 512, GPU_BYTES));
     assert!(!fits(HEAD_BYTES, 511, GPU_BYTES));
     assert!(!fits(HEAD_BYTES, 512, GPU_BYTES - 1));
+}
+
+#[test]
+fn bdd_w96_webgpu_waits() {
+    // The kernels and the tables of the device hold one context: it is admitted.
+    assert_eq!(admit(CONTEXT), Ok(()));
+    assert_eq!(KV_BYTES as usize % CONTEXT, 0);
+    // Every other one is refused with its own reason, the offered ones included:
+    // the answer is never another context, nor a backend that would take it.
+    let offered = setting("context").unwrap().offered.iter().map(|&count| count as usize);
+    let others = [0, 1, CONTEXT - 1, CONTEXT + 1, usize::MAX].into_iter().chain(offered);
+    let mut refused = 0;
+    for context in others.filter(|&context| context != CONTEXT) {
+        assert_eq!(admit(context), Err(Failure::UnsupportedContext), "{context}");
+        refused += 1;
+    }
+    assert!(refused > 5, "an offered context other than the one of the kernels is tried");
 }

@@ -1,6 +1,6 @@
 use tacosgpu_core::{Message, Role};
 use tacosgpu_web::prompt::{messages, Input, MESSAGES};
-use tacosgpu_web::{check_request, Bonsai, Failure, Stop};
+use tacosgpu_web::{check_request, Bonsai, Failure, Stop, DEFAULT_CONTEXT};
 
 fn records(given: &[(u8, &[u8])]) -> Vec<u8> {
     let mut bytes = Vec::new();
@@ -43,22 +43,35 @@ fn bdd_w09_messages() {
 
 #[test]
 fn bdd_w06_worker_limits() {
-    for (bytes, tokens, limit) in [(1, 1, 1), (65_536, 384, 128), (2_000, 511, 1)] {
-        assert_eq!(check_request(bytes, tokens, limit), Ok(()));
+    let window = DEFAULT_CONTEXT;
+    let refused = Err(Failure::InvalidPrompt);
+    // A positive prompt and a positive quota are taken while their sum fits the window.
+    for (bytes, tokens, limit) in
+        [(1, 1, 1), (65_536, window - 128, 128), (2_000, window - 1, 1), (1, 1, window - 1)]
+    {
+        assert_eq!(check_request(bytes, tokens, limit, window), Ok(()), "{tokens} {limit}");
+        assert_eq!(check_request(bytes, tokens, limit, window - 1), refused, "{tokens} {limit}");
     }
     for (bytes, tokens, limit) in [
         (0, 1, 1),
         (1, 0, 1),
         (1, 1, 0),
-        (65_537, 384, 128),
-        (1, 1, 129),
-        (2_000, 385, 128),
-        (2_000, 512, 1),
+        (65_537, window - 128, 128),
+        (2_000, window - 127, 128),
+        (2_000, window, 1),
+        (1, 1, window),
         (usize::MAX, 1, 1),
         (1, usize::MAX, 1),
         (1, 1, usize::MAX),
+        (1, usize::MAX, usize::MAX),
     ] {
-        assert_eq!(check_request(bytes, tokens, limit), Err(Failure::InvalidPrompt));
+        assert_eq!(check_request(bytes, tokens, limit, window), refused, "{tokens} {limit}");
+    }
+    // The window is the context given, whatever it is: no other bound stands.
+    for window in [1, 2, 2 * DEFAULT_CONTEXT, usize::MAX] {
+        assert_eq!(check_request(1, 1, 1, window), if window == 1 { refused } else { Ok(()) });
+        assert_eq!(check_request(1, window - 1, 1, window), if window == 1 { refused } else { Ok(()) });
+        assert_eq!(check_request(1, window, 1, window), refused);
     }
     assert!(matches!(Bonsai::load(b"GGUF".to_vec()), Err(Failure::InvalidModel)));
 }
@@ -69,10 +82,11 @@ fn pinned_plain_prompt() {
     let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("path to the pinned file");
     let file = std::fs::read(path).unwrap();
     let model = Bonsai::load(file).unwrap();
+    let mut rows = model.rows(DEFAULT_CONTEXT, None).unwrap();
     let mut ids = Vec::new();
     let mut text = String::new();
     // Public one-token case in fixtures/bonsai-1.7b/reference_outputs.tsv.
-    let stop = model.generate("Hello", 1, |id, piece| {
+    let stop = model.generate(&mut rows, "Hello", 1, |id, piece| {
         ids.push(id);
         text.push_str(piece);
     });
@@ -80,7 +94,7 @@ fn pinned_plain_prompt() {
     assert_eq!(ids, [Some(25), None]);
     assert_eq!(text, ":");
     assert_eq!(
-        model.generate(&"1 ".repeat(512), 1, |_, _| panic!("unexpected fragment")),
+        model.generate(&mut rows, &"1 ".repeat(512), 1, |_, _| panic!("unexpected fragment")),
         Err(Failure::InvalidPrompt)
     );
 }
@@ -90,18 +104,20 @@ fn pinned_plain_prompt() {
 fn pinned_conversation() {
     let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("path to the pinned file");
     let model = Bonsai::load(std::fs::read(path).unwrap()).unwrap();
+    let mut rows = model.rows(DEFAULT_CONTEXT, None).unwrap();
     // The public chat-with-system case of fixtures/bonsai-1.7b, as for L04.
     let first: [(u8, &[u8]); 2] =
         [(0, b"You answer in one word."), (1, b"What colour is the sky on a clear day?")];
     let mut ids = Vec::new();
     let mut text = String::new();
-    let stop = model.run(&records(&first), Input::Chat, 128, |id, piece| {
+    let stop = model.run(&mut rows, &records(&first), Input::Chat, 128, |id, piece| {
         ids.extend(id);
         text.push_str(piece);
     });
     assert_eq!((stop, &ids[..], &text[..]), (Ok(Stop::Eos), &[10331][..], "Blue"));
     // An answer in the last place has no opening to write.
     let last = [first[0], first[1], (2, b"Blue")];
-    let refused = model.run(&records(&last), Input::Chat, 1, |_, _| panic!("no answer expected"));
+    let unseen = |_: Option<u32>, _: &str| panic!("no answer expected");
+    let refused = model.run(&mut rows, &records(&last), Input::Chat, 1, unseen);
     assert_eq!(refused, Err(Failure::InvalidPrompt));
 }
