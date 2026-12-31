@@ -35,6 +35,8 @@ A scenario that states a measured target, such as a speed, a share of memory or 
 | M10 | Interrupt prefill and decode, preserve a terminal cancellation and restart on the same storage | Passed on Linux, Android ARM64 and WASI |
 | M11 | Pinned directory plan at 512 and 2,048, exact admission and a one-byte shortfall, payload integrity after admission | [Passed on Linux](../crates/tacosgpu-cli/tests/pinned.rs), four-thread CLI cases also verified on Android |
 | M12 | One allocation and free for each of ten scalar sessions per context, separate helper cleanup and restart | [Passed on Linux and Android ARM64](../crates/tacosgpu-cli/tests/allocation.rs) |
+| M14 | A budget under the 1.7B file and its probe byte is refused with that minimum; the file, a pipe that would block, is never opened | [Passed on Linux x86-64](../crates/tacosgpu-cli/tests/dense_reads.rs) |
+| M15 | One read of the pinned directory serves the bound of the context and the plan, counted by the system for the thread | [Passed on Linux x86-64](../crates/tacosgpu-cli/tests/dense_reads.rs). Ignored by default; fails without the file. |
 | G02 | hostile GGUF: every truncated prefix, excessive counts, lengths and dimensions, overflow, 712 directory bytes × 3 alterations | Passed (x86-64 / ARM64) |
 | G03 | Q1_0 tensor by name: 72 bytes borrowed at offset 736, projection [-192, -96] | Passed (x86-64 / ARM64) |
 | G04 | F32 and F16 ranges of 12 bytes at 832 and 864; TypeMismatch; alignment 32, 64 and default | Passed (x86-64 / ARM64) |
