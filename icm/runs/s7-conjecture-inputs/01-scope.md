@@ -1,7 +1,7 @@
 # TG-017 · Check the evidence before aggregation and review
 
 Correction of [#79](https://github.com/jeremienunez/tacosGPU/pull/79) at `e1c01a2` on
-`correction/tg-013-competitor-baseline/pr-79`. #79 carries the tree from #72 to the feature
+`correction/tg-013-web-context/pr-73-04`. #79 carried the tree from #72 to the feature
 of [#73](https://github.com/jeremienunez/tacosGPU/pull/73). The requirement is to keep
 [comparisons](../../../docs/PO.md) reproducible under NFR-06 and G4. No new performance claim.
 
@@ -23,8 +23,14 @@ of [#73](https://github.com/jeremienunez/tacosGPU/pull/73). The requirement is t
    data in `research/edge/data/probe512.json`. A 9B table with all 56 rows equal in
    `EXACTITUDE.md` must let X3b stand with zero gaps. Test both before changing the checks.
 6. Check the real tree, the mutation suite, the ICM validation baseline and GitHub checks.
-   Review the correction before merging it into #79, then check #79 again before merging
-   into `feature/tg-013-web-context`. Leave #73 open for the owner.
+   After review, merge the correction into `feature/tg-013-web-context` only if green.
+   Read the rerun of #73. Leave #73 open for the owner.
+
+## Base change during review
+
+The initial plan targeted #79. It was merged separately while the regression tests were being
+prepared. The content of its head `e1c01a2` and the feature merge `047d0a6` is identical
+(`git diff --exit-code e1c01a2 047d0a6`). The correction now starts at that feature merge.
 
 ## Limits
 
