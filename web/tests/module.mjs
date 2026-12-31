@@ -120,6 +120,7 @@ test("automatic fallback and bounded sequential copies using a stand-in module",
     memory, reserve_file: () => 1, simd: () => 0,
     model_bytes: () => file.size, seal: () => 0,
     default_context: () => 512, choose_context: context => (asked.push(context), 0),
+    default_new_tokens: () => 128, request_bytes: () => 512,
   };
   const fetched = [];
   t.mock.method(globalThis, "fetch", async url => {

@@ -7,8 +7,12 @@ const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 let wasm;
 let device;
 let tail;
-// The context that the module was created with.
+// What the engine said when the module was created: its context, the quota of a request
+// that gives none, and the bytes that one request may send. They are read once, then: while
+// the device serves, its module is suspended and must not be entered again.
 let taken;
+let quota;
+let room;
 
 // A function returning v128 with i32.const 0 followed by i8x16.splat.
 function supportsSimd() {
@@ -79,7 +83,9 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
   }
   const status = wasm.seal();
   if (status !== 0) return fail(errors[status] ?? "InvalidModel");
+  quota = wasm.default_new_tokens();
   if (device) {
+    room = wasm.request_bytes() >>> 0;
     try {
       await device.start();
     } catch (e) {
@@ -95,17 +101,18 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
     // outside the file or past the memory of the module is refused by its name.
     const refused = wasm.choose_context(chosen);
     if (refused !== 0) return fail(errors[refused] ?? "InvalidModel", CONTEXT);
+    room = wasm.request_bytes() >>> 0;
   }
   taken = ready.context = chosen;
   state = "ready";
   self.postMessage(ready);
 }
 
-async function generate({ input, limit = wasm.default_new_tokens(), chat }) {
+async function generate({ input, limit = quota, chat }) {
   // A quota that leaves no place to the prompt cannot fit the context: the engine
   // checks the exact sum once it has counted the tokens. The bytes of a request are
   // bounded by what the engine counted for its context, and by nothing written here.
-  if (!(input instanceof Uint8Array) || input.length === 0 || input.length > wasm.request_bytes() >>> 0 ||
+  if (!(input instanceof Uint8Array) || input.length === 0 || input.length > room ||
       !Number.isInteger(limit) || limit < 1 || limit >= taken) return fail("InvalidPrompt");
   if (!device) {
     const offset = wasm.prompt_buffer(input.length) >>> 0;
