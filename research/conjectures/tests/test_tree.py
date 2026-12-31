@@ -23,7 +23,8 @@ def make_node(node_id, parent, kind, **extra):
 
 
 def make_leaf(node_id, parent, **extra):
-    fields = {"forbids": "a forbidden thing", "check": f"check_{node_id}"}
+    fields = {"forbids": "a forbidden thing", "check": f"check_{node_id}", "evidence": {"kind": "exact"},
+              "needs": [{"session": ["one"]}]}
     fields.update(extra)
     return make_node(node_id, parent, "leaf", **fields)
 
@@ -82,6 +83,8 @@ class TreeTest(unittest.TestCase):
             ],
             "leaf without forbids": [make_leaf("a", None, forbids=None)],
             "leaf without check or next test": [make_leaf("a", None, check=None)],
+            "leaf without its kind of evidence": [make_leaf("a", None, evidence=None)],
+            "leaf with a check and nothing it needs": [make_leaf("a", None, needs=None)],
             "revised_by missing": [make_leaf("a", None, revised_by="ghost")],
             "all children set aside": [
                 make_node("root", None, "all"),

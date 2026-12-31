@@ -41,3 +41,23 @@ Fonctionnalité: Un arbre de conjectures qui suit les mesures du dépôt
     Étant donné un essai dont la règle a été écrite avant la mesure et son empreinte consignée
     Quand le texte de cette règle change
     Alors le contrôle échoue et nomme l'essai
+
+  @planned @bdd_cj08_missing_data
+  Scénario: Les données qu'une feuille demande manquent
+    Étant donné une feuille qui déclare les chemins, les sessions, les appareils ou les textes que son test doit lire
+    Quand un seul d'entre eux manque et que rien ne la contredit
+    Alors la feuille est « à éprouver », jamais « tient », et son relevé nomme ce qui manque
+
+  @planned @bdd_cj09_kind_of_evidence
+  Scénario: Des répétitions dans une seule session contredisent une feuille
+    Étant donné une feuille qui déclare la nature de sa preuve
+    Quand toutes les observations contraires viennent d'une même session
+    Alors la feuille est contestée et non réfutée, sauf si un compte exact ou une règle écrite avant la mesure suffit
+    Et le verdict dit s'il repose sur une observation, sur plusieurs ou sur plusieurs appareils
+
+  @planned @bdd_cj10_checks_turn_red
+  Scénario: Un test qui ne peut pas échouer
+    Étant donné une copie modifiée des mesures de chaque feuille testée
+    Quand la copie contredit une feuille qui tient, ou ôte la contradiction d'une feuille réfutée
+    Alors le verdict change, sans quoi la suite de tests échoue et nomme la feuille
+    Et une feuille laissée hors de cette suite est nommée avec sa raison

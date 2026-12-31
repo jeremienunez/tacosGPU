@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+import evidence
+
 HERE = Path(__file__).resolve().parent
 KINDS = ("all", "any", "leaf")
 WORST_FIRST = ("refuted", "contested", "untested", "standing")
@@ -53,6 +55,7 @@ def validate(nodes):
                 raise ValueError(f"{node['id']}: a conjecture must say what it forbids")
             if not node.get("check") and not node.get("next_test"):
                 raise ValueError(f"{node['id']}: no test on the record and no test to run")
+            evidence.declared(node)
         elif not any(child.get("bears", True) for child in children(nodes, node["id"])):
             raise ValueError(f"{node['id']}: no child bears on it")
         seen, cursor = set(), node

@@ -30,7 +30,8 @@ KNOWN = {"bdd_w03", "bdd_t01", "bdd_q15", "bdd_rd01_figures_follow"}
 def node(name, kind="leaf", parent="T", **more):
     base = {"id": name, "parent": parent, "kind": kind, "statement": "a claim"}
     if kind == "leaf":
-        base.update(forbids="what it forbids", next_test="a test to run")
+        base.update(forbids="what it forbids", next_test="a test to run", evidence={"kind": "exact"},
+                    needs=[{"session": ["one"]}])
     return {**base, **more}
 
 
