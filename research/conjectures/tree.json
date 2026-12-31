@@ -186,7 +186,11 @@
       "statement": "Dans une deuxième session sur le Core Ultra 9 275HX, panel4 rend encore exactement les valeurs du chemin scalaire sur ses huit séries.",
       "forbids": "Une seule série où l'écart relatif au chemin scalaire n'est pas nul.",
       "threshold": "trials/criteria.md, écrit avant la mesure",
-      "next_test": "La même matrice synthétique sur ARM. Le premier bloc du modèle y est déjà comparé au chemin scalaire, voir X4e."
+      "next_test": "La même matrice synthétique sur ARM. Le premier bloc du modèle y est déjà comparé au chemin scalaire, voir X4e.",
+      "rule": {
+        "trial": "floors",
+        "sha256": "48efdbace7a93d9355b28c141e858f98b2983ded87d2aa16fe18309298c04e80"
+      }
     },
     {
       "id": "X4e",
@@ -530,7 +534,11 @@
       "statement": "Sur le Core Ultra 9 275HX, la table de 8 bits par blocs de 128 colonnes dépasse la table de 4 bits entre 225 et 900 lignes, à un facteur deux des 450 lignes que donne le compte des additions.",
       "forbids": "Dans une série, la table de 8 bits par blocs déjà la plus rapide à 225 lignes, ou la table de 4 bits encore la plus rapide à 900 lignes ; deux séries sur trois réfutent, une seule conteste.",
       "threshold": "trials/criteria.md, écrit avant la mesure",
-      "lesson": "On cesse de croire que le compte des additions, à coûts unitaires égaux, situe le changement à un facteur deux près. Sur le PC, la table de 8 bits par blocs gagne déjà à 225 lignes dans les 48 tours des trois séries, et le croisement se lit vers 127 à 131 lignes, soit 3,4 fois moins que 450. L'étude edge ne donnait pas ce compte pour un seuil matériel : l'essai le confirme. Les cinq formes de Bonsai 1.7B ont 1 024 lignes ou plus, le choix des noyaux n'en dépend donc pas."
+      "lesson": "On cesse de croire que le compte des additions, à coûts unitaires égaux, situe le changement à un facteur deux près. Sur le PC, la table de 8 bits par blocs gagne déjà à 225 lignes dans les 48 tours des trois séries, et le croisement se lit vers 127 à 131 lignes, soit 3,4 fois moins que 450. L'étude edge ne donnait pas ce compte pour un seuil matériel : l'essai le confirme. Les cinq formes de Bonsai 1.7B ont 1 024 lignes ou plus, le choix des noyaux n'en dépend donc pas.",
+      "rule": {
+        "trial": "crossover",
+        "sha256": "a894acf48ebadc905d80194a1af91300a81d68cc7283feb0af222e760cf33695"
+      }
     },
     {
       "id": "N4c",
@@ -566,7 +574,11 @@
       "statement": "Dans une deuxième session sur le Core Ultra 9 275HX, la table lit encore au moins deux fois plus de poids par seconde que panel4 dans chacun des huit couples de threads et de régime.",
       "forbids": "Un couple de threads et de régime où le rapport passe sous 2 ; deux couples réfutent, un seul conteste.",
       "threshold": "trials/criteria.md, écrit avant la mesure",
-      "next_test": "La même mesure sur le OnePlus 15, de 1 à 8 threads, avec la même règle."
+      "next_test": "La même mesure sur le OnePlus 15, de 1 à 8 threads, avec la même règle.",
+      "rule": {
+        "trial": "floors",
+        "sha256": "48efdbace7a93d9355b28c141e858f98b2983ded87d2aa16fe18309298c04e80"
+      }
     },
     {
       "id": "N6",

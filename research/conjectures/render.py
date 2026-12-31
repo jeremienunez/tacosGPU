@@ -53,6 +53,11 @@ def page(nodes, status, verdicts):
             lines.append(f"{pad}  - Relevé : {found.observed}{units}")
         if node.get("threshold"):
             lines.append(f"{pad}  - Seuil : {node['threshold']}")
+        if node.get("rule"):
+            lines.append(f"{pad}  - Règle écrite avant la mesure : essai `{node['rule']['trial']}` de "
+                         f"[criteria.md](trials/criteria.md), empreinte {node['rule']['sha256'][:12]}")
+        if node.get("scenario"):
+            lines.append(f"{pad}  - Scénario : " + ", ".join(f"`{tag}`" for tag in node["scenario"]))
         if found.files:
             lines.append(f"{pad}  - Données : " + ", ".join(f"[{path.split('/')[-1]}](../../{path})"
                                                             for path in found.files))

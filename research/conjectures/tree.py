@@ -6,12 +6,15 @@ nothing on its parent: it is an alternative that was set aside, kept so that nob
 tries it again, with the conjecture that took its place in `revised_by`.
 """
 import json
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KINDS = ("all", "any", "leaf")
 WORST_FIRST = ("refuted", "contested", "untested", "standing")
 BEST_FIRST = ("standing", "untested", "contested", "refuted")
+SCENARIO = re.compile(r"bdd_[a-z0-9_]+")
+SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 def load(path=HERE / "tree.json"):
@@ -34,6 +37,7 @@ def validate(nodes):
             raise ValueError(f"two conjectures are named {node['id']}")
         if node["kind"] not in KINDS:
             raise ValueError(f"{node['id']}: unknown kind {node['kind']}")
+        links(node)
         by_id[node["id"]] = node
     roots = [node["id"] for node in nodes if node["parent"] is None]
     if len(roots) != 1:
@@ -58,6 +62,17 @@ def validate(nodes):
             seen.add(cursor["id"])
             cursor = by_id[cursor["parent"]]
     return by_id
+
+
+def links(node):
+    """A leaf may name the scenarios it tests, by whole tag, and the rule of its trial."""
+    tags, rule = node.get("scenario"), node.get("rule")
+    if tags is not None and (node["kind"] != "leaf" or not isinstance(tags, list) or not tags
+                             or not all(isinstance(tag, str) and SCENARIO.fullmatch(tag) for tag in tags)):
+        raise ValueError(f"{node['id']}: scenario is a list of whole tags such as bdd_w03, on a leaf")
+    if rule is not None and (node["kind"] != "leaf" or not isinstance(rule, dict) or set(rule) != {"trial", "sha256"}
+                             or not isinstance(rule["trial"], str) or not SHA256.fullmatch(str(rule["sha256"]))):
+        raise ValueError(f"{node['id']}: rule names a trial and the SHA-256 of its text, on a leaf")
 
 
 def carry(kind, statuses):

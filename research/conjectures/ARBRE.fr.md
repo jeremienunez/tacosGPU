@@ -87,6 +87,7 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
         - Interdit : Une seule série où l'écart relatif au chemin scalaire n'est pas nul.
         - Relevé : deuxième session : 8 séries sur 8 sans écart au chemin scalaire (8 unités)
         - Seuil : trials/criteria.md, écrit avant la mesure
+        - Règle écrite avant la mesure : essai `floors` de [criteria.md](trials/criteria.md), empreinte 48efdbace7a9
         - Données : [floors.csv](../../research/conjectures/trials/floors.csv)
         - Test suivant : La même matrice synthétique sur ARM. Le premier bloc du modèle y est déjà comparé au chemin scalaire, voir X4e.
       - ✓ **X4e** · tient — Sur le OnePlus 15, le noyau à quatre lignes rend au bit près les mots du chemin scalaire sur le premier bloc de Bonsai 1.7B, et les mêmes identifiants sur la génération entière.
@@ -238,6 +239,7 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Interdit : Dans une série, la table de 8 bits par blocs déjà la plus rapide à 225 lignes, ou la table de 4 bits encore la plus rapide à 900 lignes ; deux séries sur trois réfutent, une seule conteste.
       - Relevé : série 1 : 0,83 à 225 lignes, 0,72 à 900, croisement vers 131 lignes ; série 2 : 0,86 à 225 lignes, 0,72 à 900, croisement vers 127 lignes ; série 3 : 0,86 à 225 lignes, 0,72 à 900, croisement vers 131 lignes (3 unités)
       - Seuil : trials/criteria.md, écrit avant la mesure
+      - Règle écrite avant la mesure : essai `crossover` de [criteria.md](trials/criteria.md), empreinte a894acf48eba
       - Données : [crossover.csv](../../research/conjectures/trials/crossover.csv)
       - Leçon : On cesse de croire que le compte des additions, à coûts unitaires égaux, situe le changement à un facteur deux près. Sur le PC, la table de 8 bits par blocs gagne déjà à 225 lignes dans les 48 tours des trois séries, et le croisement se lit vers 127 à 131 lignes, soit 3,4 fois moins que 450. L'étude edge ne donnait pas ce compte pour un seuil matériel : l'essai le confirme. Les cinq formes de Bonsai 1.7B ont 1 024 lignes ou plus, le choix des noyaux n'en dépend donc pas.
     - ? **N4c** · à éprouver — Sur le Core Ultra 9 275HX, la table de 8 bits par blocs de 128 colonnes dépasse la table de 4 bits entre 112 et 160 lignes, pour 2 048 colonnes.
@@ -255,6 +257,7 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Interdit : Un couple de threads et de régime où le rapport passe sous 2 ; deux couples réfutent, un seul conteste.
       - Relevé : deuxième session, 8 séries : la table lit 3,35 à 5,84 fois plus de poids par seconde (8 unités)
       - Seuil : trials/criteria.md, écrit avant la mesure
+      - Règle écrite avant la mesure : essai `floors` de [criteria.md](trials/criteria.md), empreinte 48efdbace7a9
       - Données : [floors.csv](../../research/conjectures/trials/floors.csv)
       - Test suivant : La même mesure sur le OnePlus 15, de 1 à 8 threads, avec la même règle.
     - ✗ **N6** · réfutée · écartée, remplacée par N7 — Sur le Core Ultra 9 275HX, panel4 reste sous 10 % du plancher mémoire de 1 à 24 threads, à froid comme à chaud.

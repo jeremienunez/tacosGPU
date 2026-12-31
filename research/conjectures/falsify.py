@@ -22,6 +22,10 @@ OUTPUTS = {"verdicts.csv": None, "ARBRE.fr.md": None}
 NOTHING = "aucune donnée consignée ne peut encore la réfuter"
 
 
+class Unreadable(RuntimeError):
+    """The test of a leaf could not read the record: a file or a quoted sentence is gone."""
+
+
 def verdicts(nodes):
     """Run the test of each leaf; a leaf without a test on the record is untested."""
     named = Counter(node["check"] for node in nodes if node.get("check"))
@@ -33,8 +37,12 @@ def verdicts(nodes):
                          f"tests no conjecture uses: {unused}; tests used twice: {twice}")
     found = {}
     for node in nodes:
-        if node["kind"] == "leaf":
+        if node["kind"] != "leaf":
+            continue
+        try:
             found[node["id"]] = REGISTRY[node["check"]]() if node.get("check") else verdict("untested", NOTHING, 0)
+        except (LookupError, OSError, ValueError) as error:
+            raise Unreadable(f"{node['id']}: its test cannot read the record: {error}") from error
     return found
 
 

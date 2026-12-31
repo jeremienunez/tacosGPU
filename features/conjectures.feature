@@ -1,0 +1,43 @@
+# language: fr
+Fonctionnalité: Un arbre de conjectures qui suit les mesures du dépôt
+  Chaque affirmation mesurable du projet est écrite avec ce qu'elle interdit. Un programme
+  la confronte aux mesures consignées : les mêmes fichiers donnent les mêmes verdicts.
+  Le contrôle ne mesure rien, ne lit aucun modèle et n'ouvre pas le réseau.
+
+  @planned @bdd_cj01_verdicts_follow
+  Scénario: Une mesure consignée change
+    Étant donné un arbre dont chaque verdict cite l'empreinte des fichiers qu'il a lus
+    Quand un de ces fichiers change et que je lance python3 scripts/check_conjectures.py
+    Alors le contrôle échoue et nomme le fichier et les feuilles qui le lisent
+    Et après python3 research/conjectures/falsify.py, il passe et le diff montre les verdicts qui ont bougé
+
+  @planned @bdd_cj02_kept_claim_refuted
+  Scénario: Une affirmation gardée est réfutée
+    Étant donné un arbre dont la racine devient réfutée
+    Quand je lance le contrôle
+    Alors il échoue et nomme les feuilles réfutées qui pèsent
+    Et il passe quand elles sont écartées avec leur leçon et la conjecture qui les remplace
+
+  @planned @bdd_cj03_open_claims_do_not_block
+  Scénario: Une affirmation contestée ou sans mesure ne bloque pas
+    Étant donné des feuilles contestées ou à éprouver, et une racine qui n'est pas réfutée
+    Quand je lance le contrôle
+    Alors il passe et l'arbre calculé les montre telles quelles
+
+  @planned @bdd_cj04_unknown_scenario
+  Scénario: Une feuille nomme un scénario qui n'existe pas
+    Étant donné une feuille dont le champ scenario cite un identifiant absent de features/
+    Quand je lance le contrôle
+    Alors il échoue et nomme la feuille et l'identifiant
+
+  @planned @bdd_cj05_passed_too_early
+  Scénario: La matrice annonce trop tôt un scénario mesuré
+    Étant donné un scénario nommé par une feuille qui pèse et qui ne tient pas
+    Quand sa ligne de docs/BDD.md commence par « Passed »
+    Alors le contrôle échoue et nomme le scénario et la feuille
+
+  @planned @bdd_cj06_rule_changed_afterwards
+  Scénario: La règle d'un essai change après la mesure
+    Étant donné un essai dont la règle a été écrite avant la mesure et son empreinte consignée
+    Quand le texte de cette règle change
+    Alors le contrôle échoue et nomme l'essai
