@@ -86,6 +86,15 @@ pub extern "C" fn choose_context(context: usize) -> u32 {
     super::resident::admit(context).map_or_else(|error| error as u32, |()| 0)
 }
 
+/// What the device answers for `context`, from the same rule: 0 when its kernels
+/// hold it. The host asks before this module stands in for a device that was
+/// asked by name and could not serve, whatever kept it away.
+#[cfg(not(feature = "webgpu"))]
+#[no_mangle]
+pub extern "C" fn device_admits(context: usize) -> u32 {
+    super::resident::admit(context).map_or_else(|error| error as u32, |()| 0)
+}
+
 #[no_mangle]
 pub extern "C" fn reserve_file() -> usize {
     WORKER.with(|w| {
