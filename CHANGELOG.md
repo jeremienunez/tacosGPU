@@ -24,7 +24,7 @@ Workspace version: `0.1.0` (development; no release asserted).
   each seen failing on the baseline first. L19, a prompt of 2,593 tokens against llama.cpp,
   has no result on the new code: its run on a processor alone was stopped on the owner's word. [Deviations](icm/runs/s7-model-values/02-implementation.md#deviations):
   L09 reworded, two sentences of the README corrected, the bound and `--set` in one commit.
-- `feature/tg-017-conjecture-tree` is merged into the branch at `0380976`, without conflict; its
+- `feature/tg-017-conjecture-tree` is merged into the branch at `0b1c788`, without conflict; its
   check passes here.
 - Checked on the desk computer, Linux x86-64: the Rust tests, the linter, the 49 Python checks
   of the hosted workflow, the web modules, and the tests on the real files.

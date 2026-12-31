@@ -4,7 +4,7 @@ run_id: s7-model-values
 
 - TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md)
   on `feature/tg-013-model-values` from `eee60f7`, with `feature/tg-017-conjecture-tree` merged at
-  `0380976`. Local only. The context bound of the 1.7B is the length that its file declares, and
+  `0b1c788`. Local only. The context bound of the 1.7B is the length that its file declares, and
   `--set NAME=VALUE` gives any setting. Checked on the desk computer; its validation gate is
   failed: scenario L19, the hosted runners and an ARM64 build have not run. Next: the web module takes its context
   when it is created.
