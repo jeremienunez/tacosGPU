@@ -29,6 +29,7 @@ COMPUTED = ("mnn", "mlx_lm")  # tools that give no time of a first token: it is 
 FELL_BACK = {"llama_cpp-cpu.json": ("llama-cpp-pc", "cuda"), "litert_lm-cpu.txt": ("litert-lm-pc-gpu", "gpu")}
 MNN_FELL = "Can't Find type=3 backend, use 0 instead\n"  # what MNN prints when OpenCL is not there
 STAND, TOOL, PATIENCE, STEP = "oneplus", "litert-lm-android-cpu", 20, 0.05
+HELD = 2  # the server sends one event out of two when a character is cut across two tokens
 ASLEEP = "#!/bin/sh\nexec sleep 600\n"  # a program that would outlive the test
 
 
@@ -75,6 +76,18 @@ def real_outputs():
     silent = json.loads((SAMPLES / "llama_cpp-cuda.json").read_text())
     silent["log"] = "\n".join(line for line in silent["log"].splitlines() if "n_ctx" in line)
     assert module.parse(json.dumps(silent), job)["backend"] is None
+    # A character cut across tokens: the server holds them back and sends fewer events than
+    # tokens. Its own count and its own rate are kept, under the name of its own definition.
+    held = json.loads((SAMPLES / "llama_cpp-cuda.json").read_text())
+    held["events"], timings = held["events"][::HELD], held["final"]["timings"]
+    found = module.parse(json.dumps(held), job)
+    assert found["output_tokens"] == timings["predicted_n"] == point["output"] and "token_ms" not in found
+    assert found["own_rate"] == timings["predicted_per_second"] and "llama.cpp" in found["rate_definition"]
+    assert found["first_token_ms"] == held["events"][0]["ms"] and not found.get("first_token_computed")
+    assert tables.measure(found, point)["valid"], tables.measure(found, point)["cause"]
+    # More tokens sent than the server counts: neither count can be trusted.
+    held["events"] = json.loads((SAMPLES / "llama_cpp-cuda.json").read_text())["events"] * HELD
+    assert "the server counts" in str(raises(Unreadable, module.parse, json.dumps(held), job))
     # A cut output, or one that reused earlier work, is not a measure.
     job, module = job_of(loaded, "litert-lm-pc-cpu", "cpu")
     whole = (SAMPLES / "litert_lm-cpu.txt").read_text()

@@ -2,6 +2,10 @@
 produced token is timed when it reaches the bench; the server's own counts are checked.
 One server per series, started at the first pass: the model is loaded once.
 
+The server sends a token only once its text is whole: when a character is cut across
+tokens, fewer events arrive than tokens were produced. The count is then the server's,
+and so is the rate, under its own name; the first token keeps the time of the first event.
+
 Settings of the entry (options): threads, layers ({backend: -ngl value}), port, arguments
 (more server arguments), ready_seconds, poll_seconds, request_seconds, proofs
 ({backend: pattern}).
@@ -16,6 +20,7 @@ from . import LinkLost, Unavailable, Unreadable, native, threads
 HOST, PROGRAM, LOG, LISTENING = "127.0.0.1", "llama-server", "llama-server.log", "listening on"
 EVENT, MS, TAIL = b"data: ", 1000.0, -3
 CONTEXT = re.compile(r"llama_context: n_ctx\s+= (\d+)")
+OWN = "llama.cpp server: tokens produced / its own time from the end of the prompt"
 FAILED = (Unavailable, LinkLost, OSError, ValueError, KeyError)
 
 
@@ -114,7 +119,15 @@ def parse(raw, job):
     identifiers = [token for event in data["events"] for token in event["tokens"]]
     times = [event["ms"] for event in data["events"] for _ in event["tokens"]]
     reused = [f"{name} is {timings[name]}" for name in ("cache_n", "draft_n") if timings.get(name)]
-    return {"input_tokens": timings["prompt_n"], "output_tokens": len(identifiers),
+    produced = timings["predicted_n"]
+    if len(times) > produced:
+        raise Unreadable(f"{len(times)} tokens were sent, the server counts {produced}")
+    if len(times) == produced:
+        timed = {"token_ms": times}
+    else:  # tokens held back until their text was whole
+        timed = {"own_rate": timings["predicted_per_second"], "rate_definition": OWN,
+                 "first_token_ms": times[0] if times else None}
+    return {"input_tokens": timings["prompt_n"], "output_tokens": produced, **timed,
             "context": native.window(job, int(context.group(1)) if context else None),
-            "reused": reused, "token_ms": times, "answer": " ".join(map(str, identifiers)),
+            "reused": reused, "answer": " ".join(map(str, identifiers)),
             "backend": native.proved_backend(job, data["log"])}
