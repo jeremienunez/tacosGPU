@@ -192,7 +192,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("--corrections", type=pathlib.Path)
     parser.add_argument("--campaign", type=pathlib.Path, help="its control judges each setup")
+    parser.add_argument("--set", action="append", default=[], metavar="name=value", help="as at the launch")
     options = parser.parse_args()
     fixes = json.loads(options.corrections.read_text()) if options.corrections else ()
-    judge = options.campaign and campaigns.load(options.campaign).values["control"]
+    judge = options.campaign and campaigns.load(options.campaign, options.set).values["control"]
     write(rows(load(options.sessions), fixes, judge), options.output)

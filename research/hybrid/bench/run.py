@@ -190,7 +190,8 @@ def main(argv=None):
     for record in made:
         print(record["status"], json.dumps(record["series"]), record.get("median_rate"),
               "backend", trial.observed(record), record["cause"])
-    table.write(table.rows(table.load(options.out / "sessions")), options.out / "table.csv")
+    lines = table.rows(table.load(options.out / "sessions"), control=campaign.values["control"])
+    table.write(lines, options.out / "table.csv")
     return 0
 
 

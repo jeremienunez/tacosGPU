@@ -60,7 +60,8 @@ the modules of the other runtimes and those of our engine as it is today.
   engine and device, the figure a publisher gives on a close chip. When the measure at
   `control.point` is further than `control.tolerance` from it, in either direction, every
   line of that engine on that device says `doubtful setup`; without a comparable figure
-  it says `unverified`.
+  it says `unverified`. The table that a launch writes and the one rebuilt from its sessions
+  with the same `--campaign` and `--set` are the same file, byte for byte.
 
 ## Commands
 
@@ -101,7 +102,8 @@ python3 -m engines.trial --campaign engines/concurrents.json --set provenance.re
 # the default one gives a steadier rate.
 python3 -m engines.threads --campaign engines/concurrents.json --set provenance.record=$P \
   --set trial.input=128 --set trial.output=64 --device pc --out /path/outside/git/threads
-# The table, with each setup judged against the published figures of the campaign.
+# The table again, with each setup judged against the published figures of the campaign, as
+# the launch wrote it. A figure given to the launch with --set is given here too.
 python3 table.py /path/outside/git/sessions table.csv --campaign engines/concurrents.json
 ```
 
