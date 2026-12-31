@@ -11,6 +11,8 @@ const dir = resolve(process.argv[2] ?? "artifacts/web");
 const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
 const CONTEXT = "context";
 const QUOTA = "maxNewTokens";
+// The context that the stand-in engine gives to the kernels of its device.
+const KERNELS = 512;
 class SizedBlob extends Blob {
   get size() { return 248302272; }
 }
@@ -65,7 +67,7 @@ test("the context goes to the worker once, and the quota has no bound of the pag
 
 let cases = 0;
 // One worker for one case: the module holds the state of a single worker.
-async function worker(t, exports) {
+async function worker(t, exports, from = dir) {
   const posted = [];
   const fetched = [];
   t.mock.method(globalThis, "fetch", async url => {
@@ -76,7 +78,7 @@ async function worker(t, exports) {
   t.mock.method(WebAssembly, "instantiate", async () => ({ instance: { exports } }));
   globalThis.self = { postMessage: message => posted.push(message) };
   t.after(() => { delete globalThis.self; });
-  await import(pathToFileURL(dir + "/worker.mjs").href + "?case=" + cases++);
+  await import(pathToFileURL(from + "/worker.mjs").href + "?case=" + cases++);
   return { posted, fetched, send: data => self.onmessage({ data }) };
 }
 
@@ -91,6 +93,8 @@ function engine(file, refusal = 0) {
     request_bytes: () => seen.contexts.at(-1) * 3,
     prompt_buffer: () => 1,
     generate: (bytes, quota) => (seen.quotas.push(quota), 0),
+    // What the kernels of the device hold, as every binary of the build says it.
+    device_admits: context => (context === KERNELS ? 0 : 7),
   };
   return { seen, exports };
 }
@@ -182,6 +186,78 @@ test("the WebGPU variant refuses another context before any device, and nothing 
   assert.deepEqual(posted, [{ type: "error", code: "UnsupportedContext", setting: CONTEXT }]);
   // Neither module of the processor was asked for.
   assert.deepEqual(fetched, ["webgpu.wasm"]);
+});
+// Found by the review of 2026-12-31: asked by name in a runtime without JSPI, the device could
+// not serve, and the processor stood in at a context that its kernels do not hold. The refusal
+// of the context comes before every reason to fall back; at the context of the kernels the
+// fallback stays. One test for each case: a worker keeps the state of its one creation.
+const away = [
+  // Without JSPI the build declines the device before it downloads its module.
+  ["without JSPI", "NoJSPI", async () => dir],
+  // Without the files of the device, nothing of it can answer at all.
+  ["without the files of the device", "BackendUnavailable", async t => {
+    const stage = await mkdtemp(join(tmpdir(), "tacosgpu-no-device-"));
+    t.after(() => rm(stage, { recursive: true }));
+    await copyFile(dir + "/worker.mjs", join(stage, "worker.mjs"));
+    return stage;
+  }],
+];
+function withoutJSPI(t) {
+  const before = Object.getOwnPropertyDescriptor(WebAssembly, "Suspending");
+  Object.defineProperty(WebAssembly, "Suspending", { value: undefined, configurable: true });
+  t.after(() => {
+    if (before) Object.defineProperty(WebAssembly, "Suspending", before);
+    else delete WebAssembly.Suspending;
+  });
+}
+for (const [how, reason, served] of away) {
+  test(`WebGPU asked by name ${how}, another context: refused, and the processor does not stand in`, async t => {
+    withoutJSPI(t);
+    class Unread extends Blob {
+      slice() { assert.fail("the file was read"); }
+    }
+    const file = new Unread([new Uint8Array(17)]);
+    const { seen, exports } = engine(file);
+    const { posted, send } = await worker(t, exports, await served(t));
+    await send({ type: "load", file, backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1, context: 1024 });
+    assert.deepEqual(posted.splice(0), [{ type: "error", code: "UnsupportedContext", setting: CONTEXT }]);
+    // The engine of the processor took no context, and the module serves nothing.
+    assert.deepEqual(seen.contexts, []);
+    await send({ type: "generate", input: Uint8Array.of(97), limit: 1 });
+    assert.deepEqual([posted, seen.quotas], [[{ type: "error", code: "Busy" }], []]);
+  });
+
+  test(`WebGPU asked by name ${how}, the context of its kernels: the processor stands in, with the reason`, async t => {
+    withoutJSPI(t);
+    const file = new Blob([new Uint8Array(17)]);
+    const { seen, exports } = engine(file);
+    const { posted, send } = await worker(t, exports, await served(t));
+    await send({ type: "load", file, backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1, context: KERNELS });
+    assert.deepEqual(posted.splice(0),
+      [{ type: "ready", fallback: reason, backend: "scalar", context: KERNELS }]);
+    assert.deepEqual(seen.contexts, [KERNELS]);
+    await send({ type: "generate", input: Uint8Array.of(97), limit: 1 });
+    assert.deepEqual(posted.map(message => message.type), ["done"]);
+  });
+}
+
+test("the three binaries of the build say the same thing of what the device holds", async () => {
+  const unexpected = () => assert.fail("output without a model");
+  const answers = {};
+  for (const name of ["scalar", "simd", "webgpu"]) {
+    const env = { fragment: unexpected, prefill: unexpected, next: unexpected, request: unexpected };
+    const { instance } = await WebAssembly.instantiate(await readFile(`${dir}/${name}.wasm`), { env });
+    // The device answers for itself when it is created; a module of the processor gives the
+    // same answer before it stands in for it.
+    const ask = name === "webgpu" ? instance.exports.choose_context : instance.exports.device_admits;
+    assert.equal(typeof ask, "function", name);
+    answers[name] = [0, 1, 511, 512, 513, 1024, 8192, 32768, 2 ** 32 - 1].map(context => ask(context));
+  }
+  assert.deepEqual(answers.scalar, answers.webgpu);
+  assert.deepEqual(answers.simd, answers.webgpu);
+  // One context is held, and every other is refused as unsupported.
+  assert.deepEqual(answers.webgpu.filter(answer => answer === 0).length, 1);
+  assert.deepEqual([...new Set(answers.webgpu)].sort(), [0, 7]);
 });
 
 // Found by the short trial of the bench on a real device: the worker asked the module for a
