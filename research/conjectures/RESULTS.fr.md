@@ -4,6 +4,8 @@ Sur 65 conjectures, les mesures consignées en réfutent 20, en contestent 5 et 
 
 Deux essais ont suivi, chacun avec une règle écrite avant la mesure. Le premier réfute la prédiction du compte des additions sur le seuil entre les tables de 4 et de 8 bits ; le second laisse debout l'avantage de la table sur les panneaux.
 
+> **Note du 31 décembre 2026.** Les règles de verdict ont été durcies après la rédaction de cette page, dont le texte n'a pas été repris. Le compte est maintenant de 19 réfutées, 6 contestées, 26 debout et 14 à éprouver ; T reste contestée. N6 passe de réfutée à contestée : ses relevés contraires viennent d'une seule session. M9 passe de « tient » à « à éprouver » : les 49 tailles ont été calculées par la même formule, aucune n'a été relevée. Les phrases de T, X2, X3, W, N, M, H et B ont été corrigées après relecture ; l'[arbre calculé](ARBRE.fr.md) garde les anciennes.
+
 ## Ce que contient ce dossier
 
 Ce dossier contient un arbre de conjectures sur le moteur TacosGPU. Un programme tente de réfuter chaque conjecture sur les mesures déjà enregistrées. Les mêmes données donnent les mêmes verdicts. Le [guide](README.md) dit comment tout relancer ; l'[arbre calculé](ARBRE.fr.md) donne chaque feuille avec ce qu'elle interdit, son relevé et ses données.
