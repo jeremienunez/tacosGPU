@@ -34,6 +34,13 @@ jobs:
       - run: python3 scripts/tests/test_layout.py
       - run: python3 scripts/check_literals.py
       - run: python3 scripts/tests/test_literals.py
+      # The tree of conjectures against the recorded measurements: no model, no network, no package.
+      - run: python3 scripts/check_conjectures.py
+      - run: python3 scripts/tests/test_conjectures.py
+      - run: python3 research/conjectures/tests/test_tree.py
+      - run: python3 research/conjectures/tests/test_records.py
+      - run: python3 research/conjectures/tests/test_falsify.py
+      - run: python3 research/conjectures/tests/test_corpus.py
       - run: python3 scripts/tests/test_fetch_pinned_model.py
       - run: python3 scripts/tests/test_fetch_reference_reader.py
       - run: python3 scripts/tests/test_fetch_reference_runtime.py
