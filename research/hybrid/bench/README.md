@@ -52,7 +52,9 @@ the modules of the other runtimes and those of our engine as it is today.
   and when its last one ended, and whether its first token is `timed` or `computed`.
 - **Threads are chosen by a trial.** `engines.threads` tries each number of
   `trial.threads` on every engine that takes one, keeps the fastest and, on a tie, the
-  smallest, and records each trial, a refused number too. The line of a series gives its
+  smallest, and records each trial, a refused number too. Launched again in the same
+  directory with other numbers, it ranks them with those already timed there under the same
+  configuration: same files, same settings, same device. The line of a series gives its
   number and where it comes from: that `trial`, or the `entry` of the engine.
 - **A setup is held against what its publisher says.** `control.published` gives, by
   engine and device, the figure a publisher gives on a close chip. When the measure at
