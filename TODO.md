@@ -50,6 +50,9 @@ satisfying its final acceptance criteria.
   hosted CPU/Chrome microbenchmarks, numerical stress tests and real-weight probes.
 - [x] [LaTeX edition](research/edge/paper/) and [verified PDF build](https://github.com/jeremienunez/tacosGPU/actions/runs/51401967662)
   with data-derived figures, BibTeX and a reproducible compilation guide.
+- [x] [Magnitude study](research/magnitude/RESULTS.fr.md) for TG-008/011/012/015: what
+  to take from that engine, its [lines](research/magnitude/SOURCES.md), and our Q1_0
+  projections against the memory line of the desk computer. Eight ranked experiments.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
@@ -564,6 +567,9 @@ The combined benchmark item below also requires the endurance run.
   include checked first-block and full generation results. Five measured
   four-thread pairs gave 2.32× median decode on one short input. Next
   compare longer inputs and a compatible llama.cpp baseline. A02 remains open.
+  On the desk computer the [floors lab](research/magnitude/README.md) puts the
+  four-row path at 4 to 7% of the memory line on one to four fast cores, and the
+  LUT8 candidate at 17 to 26%. The same measure on the phone comes first.
   [Worker reuse](icm/runs/s3-thread-reuse/03-validation.md) increased
   median decode from 1.629 to 2.641 tok/s on the same short input.
   [#40](https://github.com/jeremienunez/tacosGPU/pull/40) delivered the lab.

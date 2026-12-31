@@ -8,6 +8,24 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — R&D · What to take from Magnitude
+
+- The owner asked for an empirical study of [Magnitude](https://github.com/magnitudedev/magnitude)
+  and of how to do better. Read at commit `1691bf5`; nothing of it was built or run.
+  [Findings](research/magnitude/RESULTS.fr.md), [their lines](research/magnitude/SOURCES.md).
+- By their own table, one-bit weights run at 15 to 42% of what their machines allow:
+  each bit becomes a byte, then a product. Their admission rule lets 19.6% of error
+  pass on a one-bit projection ([arithmetic](research/magnitude/admission.py)).
+- Measured with their method on the desk CPU ([rows](research/magnitude/floors.csv)):
+  the four-row path reads weights at 4 to 7% of the memory line on one to four fast
+  cores, the LUT8 table of the edge study at 17 to 26%, 3.6 to 5 times faster.
+- Limits: one x86 computer, synthetic weights, thermal throttling, not repeated. The
+  phone was held by the comparative bench. The WebGPU part is a calculation on
+  recorded series. No engine code changed. A side study: no ICM run records, files
+  left uncommitted on the branch of the bench until the owner says where they go.
+- Next: build the [lab](research/magnitude/README.md) for the phone's ARM64 and
+  measure its memory line on one, two, four and eight threads.
+
 ## 2026-12-30 — TG-010 · Sizes of the figures
 
 - [#67](https://github.com/jeremienunez/tacosGPU/pull/67) is merged and the chat is
