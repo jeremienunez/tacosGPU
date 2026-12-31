@@ -299,7 +299,10 @@ request follow from it, as on the [command line](CLI.md#memory-and-reproducibili
 for each token of the context, the longest token of the vocabulary, 128 bytes
 in the pinned file, and the 5 bytes of a message header. That is 68,096 bytes
 at 512 tokens and 1,089,536 at 8,192. No text that fits the context is longer;
-a longer one is refused with `InvalidPrompt` before it is read.
+a longer one is refused with `InvalidPrompt` before it is read. The worker gives
+that count to the page when the module is ready. The page refuses a request that
+cannot fit before it copies or sends anything, and encodes the others in one
+buffer that never passes the count.
 
 The worker copies the 248,302,272-byte local file in sequential slices
 of at most 1 MiB into one Rust-owned buffer. A File can be backed by
@@ -328,6 +331,8 @@ report `BackendUnavailable`.
 
 ## Reproduce the checks
 
+- [Request tests](../web/tests/request.mjs), run with the ABI tests, hold what
+  the page allocates and sends for a request that its context cannot hold.
 - [ABI and chunk tests](../web/tests/module.mjs) use Node's built-in
   test runner. Real modules exercise unopened state and the memory that
   the binary declares. A tiny stand-in tests automatic fallback and copy

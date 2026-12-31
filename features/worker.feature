@@ -41,3 +41,17 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors la création est refusée avec la raison
     Et rien ne bascule vers le CPU ni vers un autre contexte
     Et ce refus passe avant toute raison de repli : quand le WebGPU ne peut pas servir, le CPU ne prend sa place qu'au contexte de ses noyaux
+
+  @planned @bdd_w99_page_encodes_within_capacity
+  Scénario: Ne pas encoder au-delà de ce que le moteur prend
+    Étant donné un module créé, et ce que le moteur dit qu'une requête peut envoyer pour son contexte
+    Quand je demande un texte plus grand que cette capacité
+    Alors la page le refuse sans rien envoyer au worker
+    Et elle n'a pas pris plus de mémoire que cette capacité
+    Et aucun nombre n'est écrit dans la page
+
+  @planned @bdd_w100_request_after_refusal
+  Scénario: Servir une requête valide après un refus
+    Étant donné un module dont une requête vient d'être refusée pour sa taille
+    Quand je demande ensuite un texte que son contexte tient, plus long que l'ancienne borne d'octets
+    Alors il est servi avec les tokens de la ligne de commande

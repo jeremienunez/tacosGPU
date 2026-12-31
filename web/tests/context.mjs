@@ -37,7 +37,7 @@ test("the context goes to the worker once, and the quota has no bound of the pag
     postMessage(message) {
       sent.push(message);
       const reply = message.type === "load"
-        ? { type: "ready", backend: "simd", context: message.context }
+        ? { type: "ready", backend: "simd", context: message.context, room: message.context }
         : { type: "done", stop: "limit", tail: "" };
       queueMicrotask(() => this.onmessage({ data: reply }));
     }
@@ -104,7 +104,7 @@ test("the worker takes the context asked, and bounds a quota by it alone", async
   const { seen, exports } = engine(file);
   const { posted, send } = await worker(t, exports);
   await send({ type: "load", file, backend: "auto", context: 1024 });
-  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "scalar", context: 1024 }]);
+  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "scalar", context: 1024, room: 1024 * 3 }]);
   assert.deepEqual(seen.contexts, [1024]);
   const input = () => Uint8Array.of(97);
   for (const limit of [1, 129, 600, 1023]) await send({ type: "generate", input: input(), limit });
@@ -234,7 +234,7 @@ for (const [how, reason, served] of away) {
     const { posted, send } = await worker(t, exports, await served(t));
     await send({ type: "load", file, backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1, context: KERNELS });
     assert.deepEqual(posted.splice(0),
-      [{ type: "ready", fallback: reason, backend: "scalar", context: KERNELS }]);
+      [{ type: "ready", fallback: reason, backend: "scalar", context: KERNELS, room: KERNELS * 3 }]);
     assert.deepEqual(seen.contexts, [KERNELS]);
     await send({ type: "generate", input: Uint8Array.of(97), limit: 1 });
     assert.deepEqual(posted.map(message => message.type), ["done"]);
@@ -292,7 +292,7 @@ test("once the device serves, the worker never enters its module again", async t
   t.after(() => { delete globalThis.self; delete globalThis.standIn; });
   await import(pathToFileURL(join(stage, "worker.mjs")));
   await self.onmessage({ data: { type: "load", file, backend: "webgpu", gpuBudgetBytes: 1, context: 512 } });
-  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "webgpu", context: 512 }]);
+  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "webgpu", context: 512, room: 3 }]);
   // Three bytes are what a request may send. Without a quota nothing reaches the device.
   await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97), limit: 1 } });
   await self.onmessage({ data: { type: "generate", input: Uint8Array.of(97, 97, 97), limit: 8 } });
