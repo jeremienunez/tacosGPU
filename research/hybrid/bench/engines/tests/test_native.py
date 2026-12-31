@@ -117,8 +117,8 @@ class Stand(devices.Still):
             pathlib.Path(remote).write_text("another file")
 
     def remove(self, kind, value):
-        assert kind == "file" and str(value).startswith(self.device["remote_dir"] + "/"), value
-        shutil.rmtree(value) if pathlib.Path(value).is_dir() else pathlib.Path(value).unlink(missing_ok=True)
+        assert kind == "file", value
+        devices.Adb.remove(self, kind, value)  # the shell line of the phone, in this directory
 
 
 def stand(script):

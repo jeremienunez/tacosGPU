@@ -1,8 +1,13 @@
 """The baseline measure: every gap of condition on its line, the threads chosen by a
 recorded trial, and the setup of an engine held against the figure it publishes."""
+import contextlib
 import copy
+import csv
+import io
 import json
 import pathlib
+import subprocess
+import sys
 import tempfile
 
 import campaign
@@ -126,6 +131,7 @@ def bdd_e32_thread_trial():
         assert statuses(made) == ["complete"]
         line, = table.rows(table.load(place / SESSIONS))
         assert (line["threads"], line["threads_from"]) == (kept, threads.TRIAL)
+        resumed()
     finally:
         factice.option, factice.prepare = plain
     # Without a trial the entry's own number is used, and said so; no number, nothing to say.
@@ -135,6 +141,49 @@ def bdd_e32_thread_trial():
     assert table.rows(table.load(go()[2] / SESSIONS))[0]["threads"] == ""
     assert threads.choose([]) is None
     assert "provenance.record" in str(raises(Unavailable, threads.attempt, None, [], DEVICE, out, rehearse=True))
+
+
+def resumed():
+    """A trial launched again in its directory ranks every number that it recorded there under
+    the same configuration. Here each number gives the same rate: the smallest must win."""
+    path, out = test_provenance.record(), tempfile.mkdtemp()
+    one, two, four, eight, refused = 1, 2, 4, 8, VALUES["trial"]["threads"][2]
+    factice.option = lambda job, name, index=0: job["options"].get(name, factice.DEFAULTS[name])
+
+    def tried(*counts, extra=(), kept=one):
+        launch = [f"provenance.record={path}", f"{A}options.threads={two}",
+                  f"trial.threads={json.dumps(counts)}", *extra]
+        found = threads.attempt(None, launch, DEVICE, out, rehearse=True)
+        assert found and json.loads(path.with_name(threads.FILE).read_text()) == found
+        shown = {tuple(one["threads"] for one in entry["trials"]) for entry in found.values()}
+        assert {entry["kept"] for entry in found.values()} == {kept}, found
+        return shown.pop() if len(shown) == 1 else shown
+
+    def sessions():
+        return len(list((pathlib.Path(out) / SESSIONS).glob("*.json")))
+
+    assert tried(one, two, four) == (one, two, four)
+    ran = sessions()
+    assert tried(one, two, four, eight) == (one, two, four, eight)
+    assert sessions() * len((one, two, four)) == ran * len((one, two, four, eight))  # only the new number ran
+    ran = sessions()
+    path.with_name(threads.FILE).unlink()  # the choices are lost, their sessions are not
+    assert tried(one, two, four, eight) == (one, two, four, eight) and sessions() == ran
+    assert tried(eight) == (one, two, four, eight) and sessions() == ran  # another list of numbers
+    # A launch whose every number is refused takes nothing away from the trials of before.
+    assert tried(refused) == (one, two, four, eight, refused)
+    # Another configuration, then other files: their numbers are ranked apart.
+    assert tried(eight, extra=[f"trial.output={VALUES['trial']['output'] + 1}"], kept=eight) == (eight,)
+    test_provenance.replace(path, "models", "model.bin", "other weights", "r2")
+    assert tried(two, four, kept=two) == (two, four)
+    # A session that did not end is no candidate.
+    record = pathlib.Path(out) / SESSIONS / sorted(place.name for place in (pathlib.Path(out) / SESSIONS).glob("*.json"))[-1]
+    cut = json.loads(record.read_text())
+    record.write_text(json.dumps(dict(cut, status="interrupted")))
+    assert cut["identity"]["threads"] == four
+    trials = threads.attempt(None, [f"provenance.record={path}", f"{A}options.threads={two}", "trial.threads=[2]"],
+                             DEVICE, out, rehearse=True)[trial.key(cut["series"])]["trials"]
+    assert [one["threads"] for one in trials] == [two]
 
 
 def bdd_e33_doubtful_setup():
@@ -178,3 +227,28 @@ def bdd_e33_doubtful_setup():
     assert all(line["control"] == "" for line in table.rows(records))  # no control asked, nothing written
     refusal = raises(campaign.Refused, campaign.load, run.REHEARSAL, [f"control.published.{ENGINE}.{DEVICE}.rate=0"])
     assert "control.published" in str(refusal)
+    launched_and_rebuilt(measured)
+
+
+def launched_and_rebuilt(measured):
+    """The table that a launch writes is the one rebuilt from its sessions, control included,
+    whether the published figure is absent, in the campaign file or given at launch."""
+    figure = {"model": MODEL, "backend": ONE["backend"], "chip": "a close chip", "source": "s", "rate": measured}
+    plain = json.loads(run.REHEARSAL.read_text())
+    published = {**plain, "control": {"published": {ENGINE: {DEVICE: figure}}}}
+    at_launch = [word for name, value in figure.items()
+                 for word in ("--set", f"control.published.{ENGINE}.{DEVICE}.{name}={json.dumps(value)}")]
+    for tree, sets, label in ((plain, [], control.UNVERIFIED), (published, [], control.HELD),
+                              (plain, at_launch, control.HELD)):
+        out = pathlib.Path(tempfile.mkdtemp())
+        (out / "campaign.json").write_text(json.dumps(tree))
+        asked = ["--campaign", str(out / "campaign.json"), *sets]
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert run.main([*asked, "--rehearse", "--out", str(out)]) == 0
+        with open(out / "table.csv", newline="") as written:
+            lines = list(csv.DictReader(written))
+        assert lines and all(line["control"].startswith(label) for line in lines if line["engine"] == ENGINE), \
+            {line["control"] for line in lines}
+        assert all(line["control"].startswith(control.UNVERIFIED) for line in lines if line["engine"] == OTHER)
+        subprocess.run([sys.executable, table.__file__, str(out / SESSIONS), str(out / "rebuilt.csv"), *asked], check=True)
+        assert (out / "rebuilt.csv").read_bytes() == (out / "table.csv").read_bytes()
