@@ -17,6 +17,11 @@ const fixture = new URL("../../fixtures/bonsai-1.7b/", import.meta.url);
 const { conversations } = JSON.parse(await readFile(new URL("conversations.json", fixture), "utf8"));
 const asked = conversations.find(c => c.name === "chat-with-system").messages;
 const configuration = await readFile(new URL("configuration.tsv", fixture), "utf8");
+const { prompts } = JSON.parse(await readFile(new URL("prompts.json", fixture), "utf8"));
+// The public list of even numbers goes on for long, and 136 tokens pass the 128 that the
+// module added at most before.
+const listed = prompts.find(p => p.name === "even-numbers").text;
+const many = 136;
 const declared = Number(configuration.split("\n")
   .find(row => row.startsWith("key\tqwen3.context_length\t")).split("\t")[3]);
 // The longest token of the pinned vocabulary is a run of 128 spaces. 513 of them pass at
@@ -28,10 +33,10 @@ const added = 4;
 const beyond = [2048, 4096, 8192];
 const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z]+\.(mjs|wgsl))$/;
 
-function commandLine(context) {
-  const args = ["--model", model, "--context", String(context), "--max-new-tokens", String(added),
+function commandLine(context, text, quota) {
+  const args = ["--model", model, "--context", String(context), "--max-new-tokens", String(quota),
     "--threads", "4", "--trace-ids"];
-  const run = spawnSync(cli, args, { input: long, encoding: "utf8" });
+  const run = spawnSync(cli, args, { input: text, encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   return [...run.stderr.matchAll(/^token (\d+)$/gm)].map(found => Number(found[1]));
 }
@@ -122,7 +127,7 @@ try {
 
   // A larger context takes the prompt and the quota that the default refused, and gives the
   // tokens of the command line. Its own length is then its only bound.
-  const expected = commandLine(1024);
+  const expected = commandLine(1024, long, added);
   assert.equal(expected.length, added);
   const larger = await page.evaluate(async ([asked, long, added]) => {
     window.engine = await api.loadBonsai(file, { context: 1024 });
@@ -143,6 +148,17 @@ try {
     answer: { text: "Blue", tokens: 1, stop: "eos" } });
   console.log("context 1024:", long.length, "bytes,", larger.promptTokens, "tokens read,", added,
     "added as the command line,", larger.seconds.toFixed(1), "s");
+
+  // A generation past the 128 tokens of before gives the tokens of the command line too.
+  const numbers = commandLine(1024, listed, many);
+  assert.equal(numbers.length, many);
+  const longer = await page.evaluate(async ([listed, many]) => {
+    const ids = [];
+    const made = await engine.generate(listed, { maxNewTokens: many, onToken: token => ids.push(token.id) });
+    return { ids, tokens: made.tokens, stop: made.stop };
+  }, [listed, many]);
+  assert.deepEqual(longer, { ids: numbers, tokens: many, stop: "limit" });
+  console.log("context 1024:", many, "tokens added to the list of numbers, as the command line");
 
   // The quota that fills the context exactly is taken: the prefill starts, then is stopped.
   const closed = page.workers()[0].waitForEvent("close", { timeout: 60000 });
