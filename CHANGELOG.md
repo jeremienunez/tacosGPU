@@ -25,8 +25,9 @@ Workspace version: `0.1.0` (development; no release asserted).
   capacities `PLACES` and `PIECE` of the reader, the header of a record, and the constants
   of the WebGPU kernels, which the GPU slices replace by a plan computed from the file.
 - Checked on the desk computer, in Chrome and on its NVIDIA card, and by the short trial of
-  the bench with the corrected build. Pull request 73 passed its hosted checks at `4826abd`;
-  the validation gate of the slice stays failed until the runners pass on the correction.
+  the bench with the corrected build. Pull request 73 passed its hosted checks at `4826abd`,
+  and pull request 74, the correction, at `d86efb3`. The validation gate of the slice stays
+  failed until the correction is merged and the validations of pull request 73 run again.
 - Next: the owner reviews the correction; merged into the feature, the validations of pull
   request 73 run again. The command line has no default configuration yet: a slice to plan.
 

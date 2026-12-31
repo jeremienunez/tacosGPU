@@ -239,6 +239,9 @@ pinned file. 89 steps pass in 9 min 29 s: `test` 59, `lint` 4, `minimum-rust` 4 
 skipped; the tools were there. The three binaries that the replay built are byte for byte the
 ones that Chrome and the bench ran.
 
-Not run for the correction: the hosted runners, until the branch is pushed; a phone; Firefox
-and Safari; a generation in a context past 1,024 tokens. The scripts of `research/prefill`
+The hosted runners: pull request 74, from the correction branch to
+`feature/tg-013-web-context`, passed its 17 checks at `d86efb3`, the publication skipped.
+
+Not run for the correction: a phone; Firefox and Safari; a generation in a context past
+1,024 tokens. The scripts of `research/prefill`
 that gained an argument were not run: they need the model and a long session in a browser.
