@@ -75,9 +75,13 @@ satisfying its final acceptance criteria.
   the context of the 1.7B goes up to the 32,768 tokens that its file declares, and
   `--set NAME=VALUE` gives any setting. In `main` by pull request 72, hosted checks passed,
   ARM64 included. [The web module](icm/runs/s7-model-values/03-validation.md#the-web-module)
-  takes its context when it is created, and nothing of ours bounds it: local on
-  `feature/tg-013-web-context`, checked on the desk computer and in Chrome. Open: the hosted
-  runners for the web module; a generation past 2,048 positions compared with the reference,
+  takes its context when it is created, and nothing of ours bounds it: pull request 73 from
+  `feature/tg-013-web-context`, checked on the desk computer and in Chrome. Its correction
+  on `correction/tg-013-web-context/pr-73` removes the two defaults that the slice had named:
+  the caller gives the context and the quota. Open: the review of that correction and its
+  hosted runners; a default configuration of the command line, the only place where the
+  owner wants defaults; the capacities `PLACES` and `PIECE`, which can be counted in the
+  file; a generation past 2,048 positions compared with the reference,
   on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from
   the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the context
   at 9,359 tokens.

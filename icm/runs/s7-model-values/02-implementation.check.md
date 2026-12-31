@@ -21,3 +21,11 @@ three binaries. The admitted file, its size and its SHA-256 are untouched. The t
 committed before the code and seen failing, in three rounds; the second round exists because
 the owner refused the first delivery, and the third because a trial found a fault of the
 slice. Both are in the [deviations](02-implementation.md#deviations-1).
+
+Correction of pull request 73, 2026-12-31, at `71b1066`. The two defaults that the slice had
+named are gone from the web crate, and the worker exports none:
+`python3 scripts/tests/test_literals.py` names what `lib.rs` still holds, the identity of the
+admitted file and `PLACES`. The page and the worker refuse a missing context, and the page a
+missing quota, each by the name of its setting. The tests were committed before the code and
+seen failing on the code of the pull request. The reason of this fourth round is in the
+[deviations](02-implementation.md#deviations-1): the owner refused the defaults.

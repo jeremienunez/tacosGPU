@@ -18,3 +18,10 @@ lists every bound of ours that limited it in the module, direct or not, and remo
 stays is named as a limit of the machine or as work of the GPU nodes. Checked on the baseline
 `495a934` before any code: the tests of the web crate pass on the pinned file, and the module
 refuses a context of 2,048 through its ceiling of 512 MiB.
+
+Correction of pull request 73, 2026-12-31. The owner refused the two defaults that the slice
+had named in the web crate. The scope now says that the module writes no value: the page
+gives the context at creation and the quota with each request, and each is refused by its
+name when it is missing. The table of the settings required both already. What the site and
+the standalone page ask, and a default configuration of the command line, are named out of
+scope.
