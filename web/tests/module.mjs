@@ -57,10 +57,11 @@ for (const name of ["simd", "scalar", "webgpu"]) {
       assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes() - 1), 0);
     }
     assert.equal(wasm.model_bytes(), 248302272);
-    // The defaults live in the engine: the page writes neither. Without a model the
-    // processor has no file to bound a context; the device answers from its kernels.
-    assert.deepEqual([wasm.default_context(), wasm.default_new_tokens()], [512, 128]);
-    const standing = wasm.choose_context(wasm.default_context());
+    // The module writes no default: it exports none, and the caller gives the context.
+    // Without a model the processor has no file to bound a context; the device answers
+    // from its kernels, which hold 512 tokens.
+    assert.deepEqual(Object.keys(wasm).filter(key => key.startsWith("default")), []);
+    const standing = wasm.choose_context(512);
     assert.equal(standing, name === "webgpu" ? 0 : 2);
     if (name === "webgpu") {
       for (const other of [0, 1, 511, 513, 1024, 8192, 32768, 2 ** 32 - 1]) {
@@ -119,8 +120,7 @@ test("automatic fallback and bounded sequential copies using a stand-in module",
   const exports = {
     memory, reserve_file: () => 1, simd: () => 0,
     model_bytes: () => file.size, seal: () => 0,
-    default_context: () => 512, choose_context: context => (asked.push(context), 0),
-    default_new_tokens: () => 128, request_bytes: () => 512,
+    choose_context: context => (asked.push(context), 0), request_bytes: () => 512,
   };
   const fetched = [];
   t.mock.method(globalThis, "fetch", async url => {
@@ -133,7 +133,7 @@ test("automatic fallback and bounded sequential copies using a stand-in module",
   globalThis.self = { postMessage: m => posted.push(m) };
   t.after(() => { delete globalThis.self; });
   await import(pathToFileURL(dir + "/worker.mjs"));
-  await self.onmessage({ data: { type: "load", file, backend: "auto" } });
+  await self.onmessage({ data: { type: "load", file, backend: "auto", context: 512 } });
   assert.deepEqual(fetched, ["scalar.wasm"]);
   assert.deepEqual(posted, [{ type: "ready", backend: "scalar", context: 512 }]);
   assert.deepEqual(asked, [512]);
@@ -148,10 +148,10 @@ test("reject a missing or invalid device budget before starting a worker", async
     get size() { return 248302272; }
   }
   await assert.rejects(loadBonsai(new SizedBlob(), {
-    backend: "webgpu", gpuBudgetBytes: 400000000, precision: "unknown",
+    backend: "webgpu", gpuBudgetBytes: 400000000, precision: "unknown", context: 512,
   }), {code: "InvalidPrecision"});
   for (const gpuBudgetBytes of [undefined, 0, -1, 1.5, 2 ** 32, NaN, Infinity]) {
-    const load = loadBonsai(new SizedBlob(), { backend: "webgpu", gpuBudgetBytes });
+    const load = loadBonsai(new SizedBlob(), { backend: "webgpu", gpuBudgetBytes, context: 512 });
     await assert.rejects(load, { code: "InvalidBudget" });
   }
 });
@@ -176,26 +176,29 @@ test("a conversation reaches the worker as records, and a bad one never does", a
   globalThis.Worker = class {
     postMessage(message) {
       sent.push(message);
-      const reply = message.type === "load" ? { type: "ready", backend: "simd" }
+      const reply = message.type === "load" ? { type: "ready", backend: "simd", context: message.context }
         : { type: "done", stop: "eos", tail: "" };
       queueMicrotask(() => this.onmessage({ data: reply }));
     }
     terminate() {}
   };
   t.after(() => { delete globalThis.Worker; });
-  const model = await loadBonsai(new SizedBlob());
-  await model.generate([{ role: "system", text: "Hé" }, { role: "user", text: "a" }]);
-  await model.generate("a");
+  const model = await loadBonsai(new SizedBlob(), { context: 8192 });
+  const quota = { maxNewTokens: 1 };
+  await model.generate([{ role: "system", text: "Hé" }, { role: "user", text: "a" }], quota);
+  await model.generate("a", quota);
   const [, chat, text] = sent;
   assert.deepEqual([...chat.input], [0, 3, 0, 0, 0, 72, 0xc3, 0xa9, 1, 1, 0, 0, 0, 97]);
   assert.deepEqual([chat.chat, text.chat, [...text.input]], [true, false, [97]]);
   const bad = [[], [{ role: "tool", text: "a" }], [{ role: "user" }], [null]];
-  for (const turns of bad) await assert.rejects(model.generate(turns), { code: "InvalidPrompt" });
+  for (const turns of bad) {
+    await assert.rejects(model.generate(turns, quota), e => e.code === "InvalidPrompt" && !e.setting);
+  }
   assert.equal(sent.length, 3);
   // The page writes no count of bytes nor of messages: the engine knows what its context holds.
-  await model.generate([{ role: "user", text: "é".repeat(32768) }]);
-  await model.generate(Array(81).fill({ role: "user", text: "a" }));
-  await model.generate("a".repeat(65537));
+  await model.generate([{ role: "user", text: "é".repeat(32768) }], quota);
+  await model.generate(Array(81).fill({ role: "user", text: "a" }), quota);
+  await model.generate("a".repeat(65537), quota);
   assert.deepEqual(sent.slice(3).map(message => message.input.length), [5 + 65536, 81 * 6, 65537]);
 });
 
