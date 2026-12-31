@@ -11,9 +11,10 @@ run_id: s7-model-values
   card; pull request 74 passed its hosted checks. A second correction,
   `correction/tg-013-web-context/pr-73-02` from `8a4aad6`, answers a review: asked by name
   where it cannot serve, the WebGPU variant refuses another context before the processor
-  stands in. Its validation gate is failed until both corrections are merged into the
-  feature and the validations of pull request 73 have run again there. Next: merge the two
-  corrections into the feature on the owner's word, then read the checks of pull request 73.
+  stands in; pull request 75 passed its hosted checks. Both are merged into the feature on
+  the owner's word, as `5f64121` and `9a84033`, and pull request 73 passed its 17 hosted
+  checks again on the result. Its validation gate is passed. Next: the owner decides the
+  merge of pull request 73 into `main`.
 
 - TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md):
   the first slice of the run, in `main` at `495a934` by pull request 72, whose 22 hosted

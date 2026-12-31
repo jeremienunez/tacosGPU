@@ -8,6 +8,21 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-013 · The two corrections of the web module are in its feature branch
+
+- On the owner's word, pull request 74 is merged into `feature/tg-013-web-context` as
+  `5f64121` and pull request 75 as `9a84033`. Pull request 75 had passed its 17 hosted
+  checks at `0276a07`.
+- The merged tree is the tree of `0276a07`, file for file: the checks of the desk computer
+  hold for it. The validations of pull request 73 ran again on the result: 17 hosted checks
+  passed at `9a84033`, ARM64 included, the publication skipped.
+- The validation gate of `s7-model-values` is passed for its two slices. Still outside it:
+  a phone, Firefox and Safari, a browser that ships without JSPI, a generation in a context
+  past 1,024 tokens.
+- The seven other findings of the review of 2026-12-31 are open. Do not run the removal of
+  the bench on the phone before its correction.
+- Next: the owner decides the merge of pull request 73 into `main`.
+
 ## 2026-12-31 — TG-013 · The WebGPU variant refuses another context before any fallback
 
 - Second correction of pull request 73, on `correction/tg-013-web-context/pr-73-02` from

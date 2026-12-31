@@ -295,7 +295,13 @@ pinned file. 89 steps pass in 9 min 21 s: `test` 59, `lint` 4, `minimum-rust` 4,
 were there. The three binaries that the replay built are byte for byte the ones that Chrome
 and the bench ran.
 
-The hosted runners had not run when this record was written: the branch was local.
+The hosted runners: pull request 75, from the correction branch to
+`feature/tg-013-web-context`, passed its 17 checks at `0276a07`, the publication skipped.
+
+After the two merges into the feature, on the owner's word: pull request 74 as `5f64121`,
+pull request 75 as `9a84033`. `git diff 0276a07 9a84033` is empty, so the merged tree is
+the one that the checks above ran on. The validations of pull request 73 ran again there:
+its 17 hosted checks passed at `9a84033`, on x86-64 and on ARM64, the publication skipped.
 
 Not run for this correction: a phone; Firefox and Safari; a browser that ships without JSPI.
 The case without JSPI is a Chrome worker whose two entries are removed by one line served in

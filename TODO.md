@@ -80,9 +80,10 @@ satisfying its final acceptance criteria.
   on `correction/tg-013-web-context/pr-73` removes the two defaults that the slice had named:
   the caller gives the context and the quota. A second one, on
   `correction/tg-013-web-context/pr-73-02`, answers a review: asked by name where it cannot
-  serve, the WebGPU variant refuses another context before the processor stands in. Open:
-  the merge of the two corrections into the feature and the validations of pull request 73
-  on the result; from the same review, the page that encodes a whole request before its
+  serve, the WebGPU variant refuses another context before the processor stands in. Both
+  are merged into the feature, as `5f64121` and `9a84033`, and pull request 73 passed its
+  17 hosted checks on the result. Open: the merge of pull request 73 into `main`, which is
+  the owner's; from the same review, the page that encodes a whole request before its
   size is checked, three faults of the bench that can delete foreign files on the phone,
   resume the measurements of another model or count a processor pass for the graphics card,
   two smaller ones, and the command line that opens the model before it checks the smallest

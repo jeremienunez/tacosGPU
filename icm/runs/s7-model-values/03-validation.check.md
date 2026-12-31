@@ -1,4 +1,4 @@
-fail: the two corrections of the web module slice are not merged into its feature branch
+pass
 
 First slice, the command line. Every check that could run on the desk computer passed, and each
 is in the [record](03-validation.md): the Rust tests, the linter, the 49 Python steps of the
@@ -30,6 +30,14 @@ W96. [The second correction](03-validation.md#the-second-correction-of-pull-requ
 reproduces it under Node and in Chrome, corrects it, and passed every check that could run
 on the desk computer, in Chrome and on its graphics card included.
 
-This gate stays failed until the two corrections are merged into
-`feature/tg-013-web-context` and the validations of pull request 73 have run again on the
-result.
+Pull request 75 passed its 17 hosted checks at `0276a07`. On the owner's word, the two
+corrections were merged into `feature/tg-013-web-context` on 2026-12-31: pull request 74 as
+`5f64121`, pull request 75 as `9a84033`. The tree of `9a84033` is the tree of `0276a07`,
+file for file, so the checks of the desk computer hold for it. The validations of pull
+request 73 ran again on the result: its 17 hosted checks passed at `9a84033`,
+`test (ubuntu-24.04-arm)` among them, the publication skipped. The second slice is
+validated.
+
+Outside this gate, as the [record](03-validation.md#the-second-correction-of-pull-request-73)
+says: no phone, no Firefox or Safari, no browser that ships without JSPI, and no generation
+in a context past 1,024 tokens. The merge into `main` is the owner's.
