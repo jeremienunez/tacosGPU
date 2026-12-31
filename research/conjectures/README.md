@@ -105,7 +105,13 @@ An error shared by both sides of a comparison would hide in an equality between 
 
 A parent takes its status from its children with bears true. For all, tree.carry takes the first status in refuted, contested, untested, standing. For any, it takes the first in standing, untested, contested, refuted. A child with bears false is shown and tested but weighs nothing on its parent.
 
-When a child that weighs nothing is refuted or contested, its parent cannot stand until its own sentence is read again: tree.settle holds it at contested, and the check fails. The digest covers the parent's sentence, the children's sentences and their verdicts, so any later change asks for a new reading. A corrected sentence asks the same of the parent above.
+When a child that weighs nothing is refuted or contested, its parent cannot stand until its own sentence is read again: tree.settle holds it at contested, and the check fails. The digest covers the parent's sentence, the reviewed children's sentences and verdicts, and the reported observation, counts and support of each reviewed leaf. A fifth gap on the 4B therefore calls for a new reading of X3 even if X3a stays refuted. Run `python3 research/conjectures/review.py X3` to see the figures before deciding whether the wording still holds. A corrected sentence asks the same of the parent above.
+
+### Before a comparison
+
+- X1 counts a run only with a 64-digit hexadecimal output digest. A blank leaves a hole in the coverage. A malformed digest stops the check.
+- The paired series of `research/prefill/decode.csv` and `research/prefill/oneplus.csv` require measured rounds 5 through 9 exactly once on each side. Missing rounds exclude that series. For W3, its campaign cannot supply a median. A duplicate, unexpected round or nonpositive rate stops the check. A new measurement protocol must specify its own rounds.
+- M4 compares each protection with the unprotected KV baseline on the same texts. X3b also accepts a complete record with zero CUDA gaps.
 
 ## Add a conjecture
 
