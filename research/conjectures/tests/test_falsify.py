@@ -88,10 +88,16 @@ class FalsifyTest(unittest.TestCase):
                 if row["evidence"] in ("repeats", "unpaired"):
                     self.assertNotEqual(row["status"], "refuted")
 
-    def test_the_page_shows_the_kind_and_the_support(self):
+    def test_the_page_shows_the_kind_the_support_and_the_former_sentence(self):
         page = self.outputs["ARBRE.fr.md"]
         for kind in ("compte exact, 0 contre sur 15, appui : répliqué", "répétitions d'une seule session, "):
             self.assertIn(f"  - Preuve : {kind}", page)
+        parents = [node for node in self.nodes if node.get("reviewed")]
+        self.assertTrue(parents)
+        for node in parents:
+            with self.subTest(node=node["id"]):
+                self.assertIn(f"Phrase relue après {', '.join(node['reviewed']['against'])} : ", page)
+                self.assertIn(node["reviewed"].get("before", ""), page)
         self.assertEqual(page.count("  - Preuve : "), sum(1 for node in self.nodes if node.get("check")))
 
     def test_outputs_hold_no_date_and_no_machine_folder(self):

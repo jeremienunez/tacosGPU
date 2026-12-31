@@ -1,4 +1,4 @@
-"""CJ01 to CJ06: the tree of conjectures as a check, on small trees and on a copy of the repository."""
+"""CJ01 to CJ07: the tree of conjectures as a check, on small trees and on a copy of the repository."""
 from pathlib import Path
 import csv
 import shutil
@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 STUDY = ROOT / "research" / "conjectures"
 sys.path.insert(0, str(STUDY))
 import gate  # noqa: E402
+import review  # noqa: E402
 import tree  # noqa: E402
 
 TABLE = ("id,parent,kind,bears,status,units,observed,threshold,check,files\n"
@@ -35,9 +36,17 @@ def node(name, kind="leaf", parent="T", **more):
     return {**base, **more}
 
 
-def judged(leaves, statuses, matrix=None, rules=RULES, top="all"):
-    """Every reason to fail for a small tree: its root, these leaves and their verdicts."""
-    nodes = [node("T", kind=top, parent=None)] + leaves
+def judged(leaves, statuses, matrix=None, rules=RULES, top="all", read=True):
+    """Every reason to fail for a small tree: its root, these leaves and their verdicts.
+
+    `read`: the sentence of the root was read again after each leaf that was contradicted without weighing.
+    """
+    root = node("T", kind=top, parent=None)
+    nodes = [root] + leaves
+    against = review.due(root, leaves, statuses)
+    if read and against:
+        root["reviewed"] = {"against": [leaf["id"] for leaf in against], "why": "it does not say what they said",
+                            "sha256": review.digest(root, against, statuses)}
     tree.validate(nodes)
     status = tree.settle(nodes, statuses)
     return gate.judge(nodes, status, KNOWN, matrix or MATRIX.format(w03="Planned.", t01="Planned."), rules)
@@ -128,6 +137,14 @@ class ConjecturesTests(unittest.TestCase):
         leaves = [node("A"), node("B")]
         self.assertEqual(judged(leaves, {"A": "refuted", "B": "standing"}, top="any"), [])
         self.one(judged(leaves, {"A": "refuted", "B": "refuted"}, top="any"), "A, B")
+
+    def test_cj07_a_parent_is_read_again_before_it_stands(self):
+        leaves = [node("A", bears=False, revised_by="B", lesson="no longer believed"), node("B")]
+        for status in ("refuted", "contested"):
+            with self.subTest(status=status):
+                found = {"A": status, "B": "standing"}
+                self.one(judged(leaves, found, read=False), "sentence of T", "after A", "review.py T")
+                self.assertEqual(judged(leaves, found), [])
 
     def test_cj03_open_claims_do_not_block(self):
         leaves = [node("A", scenario=["bdd_w03"]), node("B"), node("C")]

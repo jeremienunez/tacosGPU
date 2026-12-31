@@ -20,7 +20,7 @@ une fois pour un compte exact, dans deux observations indépendantes pour une me
 pour un essai. ≈ contestée : elles le contiennent moins souvent, ou par les répétitions d'une seule session, ou par une
 comparaison non appariée. ✓ tient : les données couvrent ce que le test demande, pouvaient la réfuter et ne l'ont pas
 fait. ? à éprouver : aucune donnée, ou pas assez, ne peut encore la réfuter. « Écartée » : la branche ne pèse pas sur son
-parent. « Appui » dit ce qui porte le verdict : une seule
+parent, dont la phrase est relue quand elle est réfutée ou contestée. « Appui » dit ce qui porte le verdict : une seule
 observation, plusieurs, ou plusieurs appareils. Une observation est ce que le dossier compte pour une : un lancement du
 navigateur, une campagne sur le téléphone, une requête, un texte.
 """
@@ -39,6 +39,15 @@ def table(nodes, status, verdicts, digests):
                          found.against if found else "", found.support if found else "",
                          found.observed if found else "", node.get("threshold", ""), node.get("check") or "", files))
     return out.getvalue()
+
+
+def reading_again(node):
+    """What the review of a parent concluded, and the sentence it replaced."""
+    kept = node.get("reviewed")
+    if not kept:
+        return []
+    lines = [f"Phrase relue après {', '.join(kept['against'])} : {kept['why']}"]
+    return lines + ([f"Phrase d'avant : {kept['before']}"] if "before" in kept else [])
 
 
 def proof(node, found):
@@ -64,6 +73,7 @@ def page(nodes, status, verdicts):
             aside += f", remplacée par {node['revised_by']}"
         need = {"all": " · toutes ses branches", "any": " · une branche suffit", "leaf": ""}[node["kind"]]
         lines.append(f"{pad}- {MARK[name]} **{node['id']}** · {FRENCH[name]}{aside}{need} — {node['statement']}")
+        lines += [f"{pad}  - {line}" for line in reading_again(node)]
         if node["kind"] != "leaf":
             continue
         found = verdicts[node["id"]]

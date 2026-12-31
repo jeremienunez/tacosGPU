@@ -1,9 +1,10 @@
 """What makes the tree a check of the repository: every reason to fail, as one line each.
 
 A contested or untested conjecture is a result and fails nothing. The check fails when the
-tree no longer follows the record, when a claim the project keeps is refuted, when a leaf
-names a scenario that does not exist, when the matrix announces a measured scenario too
-early, or when the rule of a trial changed after its measure.
+tree no longer follows the record, when a claim the project keeps is refuted, when a parent was
+not read again after a child it set aside was contradicted, when a leaf names a scenario that
+does not exist, when the matrix announces a measured scenario too early, or when the rule of a
+trial changed after its measure.
 """
 import csv
 import hashlib
@@ -12,6 +13,7 @@ import re
 from pathlib import Path
 
 import tree
+from review import due, fresh
 
 HERE = Path(__file__).resolve().parent
 AGAIN = "run python3 research/conjectures/falsify.py again"
@@ -60,6 +62,18 @@ def refuted(nodes, status):
 
     return [f"the root {root['id']} is refuted by {', '.join(below(root))}: set each aside with its lesson "
             f"and the conjecture that replaces it"]
+
+
+def unread(nodes, status):
+    """CJ07. Parents whose sentence was not read again since a child that weighs nothing was contradicted."""
+    failures = []
+    for node in nodes:
+        below = tree.children(nodes, node["id"])
+        if status[node["id"]] != "refuted" and not fresh(node, below, status):
+            names = ", ".join(child["id"] for child in due(node, below, status))
+            failures.append(f"the sentence of {node['id']} was not read again after {names}: correct it, or say why it "
+                            f"holds, then record the digest that python3 research/conjectures/review.py {node['id']} prints")
+    return failures
 
 
 def tags(features):
@@ -150,7 +164,7 @@ def rules(nodes, text):
 
 def judge(nodes, status, known, matrix, text):
     """Every reason to fail that the tree, its verdicts and three pages give."""
-    return (refuted(nodes, status) + unknown(nodes, known)
+    return (refuted(nodes, status) + unread(nodes, status) + unknown(nodes, known)
             + too_early(nodes, status, matrix, known) + rules(nodes, text))
 
 

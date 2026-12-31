@@ -3,13 +3,15 @@
 A node of kind `all` needs each of its children; `any` needs one of them; a `leaf` is
 tested on the record. A child with `"bears": false` is shown and tested, and weighs
 nothing on its parent: it is an alternative that was set aside, kept so that nobody
-tries it again, with the conjecture that took its place in `revised_by`.
+tries it again, with the conjecture that took its place in `revised_by`. Its parent cannot
+stand until its own sentence was read again: see review.py.
 """
 import json
 import re
 from pathlib import Path
 
 import evidence
+import review
 
 HERE = Path(__file__).resolve().parent
 KINDS = ("all", "any", "leaf")
@@ -58,6 +60,7 @@ def validate(nodes):
             evidence.declared(node)
         elif not any(child.get("bears", True) for child in children(nodes, node["id"])):
             raise ValueError(f"{node['id']}: no child bears on it")
+        review.declared(node, children(nodes, node["id"]))
         seen, cursor = set(), node
         while cursor["parent"] is not None:
             if cursor["id"] in seen:
@@ -97,7 +100,9 @@ def settle(nodes, leaves):
                 for child in below:
                     of(child)
                 bearing = [status[child["id"]] for child in below if child.get("bears", True)]
-                status[node["id"]] = carry(node["kind"], bearing)
+                carried = carry(node["kind"], bearing)
+                status[node["id"]] = (carried if review.fresh(node, below, status)
+                                      else carry("all", (carried, "contested")))
         return status[node["id"]]
 
     for node in nodes:

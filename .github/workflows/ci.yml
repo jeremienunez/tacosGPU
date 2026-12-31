@@ -43,6 +43,7 @@ jobs:
       - run: python3 research/conjectures/tests/test_tree.py
       - run: python3 research/conjectures/tests/test_records.py
       - run: python3 research/conjectures/tests/test_evidence.py
+      - run: python3 research/conjectures/tests/test_review.py
       - run: python3 research/conjectures/tests/test_mutations.py
       - run: python3 research/conjectures/tests/test_falsify.py
       - run: python3 research/conjectures/tests/test_corpus.py

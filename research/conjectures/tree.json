@@ -6,7 +6,19 @@
       "kind": "all",
       "bears": true,
       "revised_by": null,
-      "statement": "TacosGPU rend les tokens de ses références, plus vite que BitGPU et dans une mémoire bornée, sur petit ARM comme dans le navigateur."
+      "statement": "TacosGPU rend les tokens de ses références, décode plus vite que BitGPU et tient dans une mémoire bornée, sur petit ARM comme dans le navigateur.",
+      "reviewed": {
+        "against": [
+          "W",
+          "N",
+          "M",
+          "H",
+          "B"
+        ],
+        "why": "W ne promet que le décodage, avec le profil retenu pour chaque GPU : W5 montre des premiers tokens plus tardifs. La phrase dit donc « décode plus vite ». Les corrections de N, M, H et B précisent des formes, des textes et des plans de mesure que T ne nomme pas.",
+        "before": "TacosGPU rend les tokens de ses références, plus vite que BitGPU et dans une mémoire bornée, sur petit ARM comme dans le navigateur.",
+        "sha256": "e0dddd629918220ff7ed6ad88e2b015498f9066f61ce99452dc4fbe52e803fef"
+      }
     },
     {
       "id": "X",
@@ -15,7 +27,15 @@
       "check": null,
       "bears": true,
       "revised_by": null,
-      "statement": "Le moteur rend les mêmes tokens que ses références."
+      "statement": "Le moteur rend les mêmes tokens que ses références.",
+      "reviewed": {
+        "against": [
+          "X2",
+          "X3"
+        ],
+        "why": "Les deux phrases corrigées portaient trop loin sur un réglage écarté et sur le témoin du laboratoire, qui ne sont pas le moteur. La phrase parle du moteur ; X4c et X5 restent à éprouver.",
+        "sha256": "17a79bb1ecb9f5269d8776a7049633c8285090144d2c7dff90d298db870e127f"
+      }
     },
     {
       "id": "X1",
@@ -55,7 +75,15 @@
       "check": null,
       "bears": true,
       "revised_by": null,
-      "statement": "Sur le 1.7B, les noyaux WebGPU gardent les identifiants du chemin natif."
+      "statement": "Sur le 1.7B, les deux réglages WebGPU retenus sur la RTX 5070 Ti Laptop, seize voies additionnées dans un ordre fixe ou quatre voies, gardent les identifiants du chemin natif, et le partage du cache KV ne change les identifiants sur aucun des trois GPU.",
+      "reviewed": {
+        "against": [
+          "X2a"
+        ],
+        "why": "X2a : seize voies additionnées sans ordre fixe quittent les identifiants natifs. La phrase ne parle plus de tous les noyaux WebGPU, mais des réglages que X2b, X2c et X2d éprouvent.",
+        "before": "Sur le 1.7B, les noyaux WebGPU gardent les identifiants du chemin natif.",
+        "sha256": "8450ebe7ce6c6a84cba4c1d5df935b1202566a1e079e71b3efc6006f0d189e6b"
+      }
     },
     {
       "id": "X2a",
@@ -210,7 +238,16 @@
       "check": null,
       "bears": true,
       "revised_by": null,
-      "statement": "Sur Ternary Bonsai 2 (4B et 9B), le témoin, qui est le prototype WebGPU du laboratoire, et le chemin processeur du moteur suivent le runtime CUDA, aux quasi-égalités près (marge sous 0,05)."
+      "statement": "Sur Ternary Bonsai 2, le témoin, qui est le prototype WebGPU du laboratoire, suit le runtime CUDA sur le 9B aux quasi-égalités près (marge sous 0,05). Sur le 4B, il s'en écarte au-delà sur quatre lignes, où le chemin processeur du moteur, sous la règle float, prend le premier candidat du runtime CUDA.",
+      "reviewed": {
+        "against": [
+          "X3a",
+          "X3d"
+        ],
+        "why": "X3a : sur le 4B, le témoin s'écarte du runtime CUDA sur quatre lignes, avec des marges de 0,0630 à 0,1062. X3c ne porte que sur le chemin processeur et sur ces quatre lignes. X3d ne contredit pas la phrase : l'écart du 9B est une quasi-égalité.",
+        "before": "Sur Ternary Bonsai 2 (4B et 9B), le témoin, qui est le prototype WebGPU du laboratoire, et le chemin processeur du moteur suivent le runtime CUDA, aux quasi-égalités près (marge sous 0,05).",
+        "sha256": "1e5bfe48a4f87c164505a983994b6656c453be2a5de0a459113d107f3ce7af49"
+      }
     },
     {
       "id": "X3a",
@@ -470,7 +507,17 @@
       "check": null,
       "bears": true,
       "revised_by": null,
-      "statement": "Dans le navigateur, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens."
+      "statement": "Dans le navigateur, avec le profil retenu pour chaque GPU, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.",
+      "reviewed": {
+        "against": [
+          "W2",
+          "W4",
+          "W5"
+        ],
+        "why": "W4 : avec seize voies, l'Adreno 840 décode moins vite que BitGPU ; la phrase suppose donc le profil retenu pour chaque GPU. W2 et W5 ne la contredisent pas : elle ne promet ni +20 % dans chaque session, ni un premier token plus tôt.",
+        "before": "Dans le navigateur, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.",
+        "sha256": "1dbc289b652b6e9a70ec9ec788d0afda93b8ef9d73396aa7f097812e4a05e7b7"
+      }
     },
     {
       "id": "W1",
@@ -857,7 +904,14 @@
       "check": null,
       "bears": true,
       "revised_by": null,
-      "statement": "Sur les GPU qui partagent la mémoire du processeur, le débit de décodage suit les octets lus par token."
+      "statement": "Sur les GPU qui partagent la mémoire du processeur, le débit de décodage suit les octets lus par token.",
+      "reviewed": {
+        "against": [
+          "W6c"
+        ],
+        "why": "W6c porte sur la RTX 5070 Ti Laptop, qui a sa mémoire dédiée. La phrase ne parle que des GPU qui partagent la mémoire du processeur.",
+        "sha256": "8b5ed7c2d4f0c608a8b0acabadcc35d427e5a4dd5ac4fd7b4adf045b5e998b93"
+      }
     },
     {
       "id": "W6a",
@@ -946,7 +1000,16 @@
       "check": null,
       "bears": true,
       "revised_by": null,
-      "statement": "Chaque levier testé garde un gain de débit ou de durée là où le dossier le retient."
+      "statement": "Chaque levier testé garde un gain de débit ou de durée là où le dossier le retient.",
+      "reviewed": {
+        "against": [
+          "W7a",
+          "W7c",
+          "W7e"
+        ],
+        "why": "Le dossier ne retient ni le partage sur la RTX, ni le calibrage, ni la fusion. La phrase ne vaut que là où le dossier retient un levier.",
+        "sha256": "1a697a6469dece26d6db237ee987344a0254d1bf4a9ac0ed1d32f85129484b27"
+      }
     },
     {
       "id": "W7a",
@@ -1183,7 +1246,17 @@
       "id": "N",
       "parent": "T",
       "kind": "all",
-      "statement": "Sur processeur, une table LUT8 par bloc de 128 colonnes lit les poids Q1_0 plus vite que le scalaire et le noyau à voies, alors que panel4 reste loin du plancher mémoire.",
+      "statement": "Sur processeur, pour une projection Q1_0 de 2 048 × 2 048, une table LUT8 par bloc de 128 colonnes bat le scalaire et le noyau à voies, alors que panel4 reste loin du plancher mémoire, au plus 15,8 % dans la session de l'étude Magnitude.",
+      "reviewed": {
+        "against": [
+          "N2",
+          "N4b",
+          "N6"
+        ],
+        "why": "N2 et N4b : la table par bloc n'est pas la meilleure sur chaque forme, et à 16 lignes le noyau à voies la devance dans six séries sur neuf. N6 : panel4 passe 10 % du plancher à 8 et 24 threads. La phrase nomme donc la forme mesurée et la part relevée.",
+        "before": "Sur processeur, une table LUT8 par bloc de 128 colonnes lit les poids Q1_0 plus vite que le scalaire et le noyau à voies, alors que panel4 reste loin du plancher mémoire.",
+        "sha256": "eecf2dc68cf667a522d1e3a1cfc88d4a1e931f5fc086ae76c5c8078f51534f37"
+      },
       "bears": true,
       "revised_by": null
     },
@@ -1546,7 +1619,18 @@
       "id": "M",
       "parent": "T",
       "kind": "all",
-      "statement": "Sur Bonsai 1.7B, le cache KV en 8 bits par groupes de 16 valeurs tient les seuils de qualité du PO et sa taille suit la formule à l'octet près.",
+      "statement": "Sur Bonsai 1.7B, le cache KV en 8 bits par groupes de 16 valeurs tient les seuils de qualité du PO sur les positions réunies de chaque paire de textes, et sa taille suit la formule à l'octet près.",
+      "reviewed": {
+        "against": [
+          "M2",
+          "M3",
+          "M4",
+          "M6"
+        ],
+        "why": "M2 : pris seuls, deux textes sur quatre passent sous le seuil. La phrase dit donc que les seuils se jugent sur les positions réunies. M3, M4 et M6 portent sur d'autres réglages du cache.",
+        "before": "Sur Bonsai 1.7B, le cache KV en 8 bits par groupes de 16 valeurs tient les seuils de qualité du PO et sa taille suit la formule à l'octet près.",
+        "sha256": "23914f125c1b50193f0c5c1608a7378e00029b6c2e6042cbc1e600ea1ea041f2"
+      },
       "bears": true,
       "revised_by": null
     },
@@ -1830,7 +1914,16 @@
       "id": "H",
       "parent": "T",
       "kind": "all",
-      "statement": "Les modèles Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC avec des débits que les mesures expliquent.",
+      "statement": "Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC. Leur débit change d'une session à l'autre sans que la cause soit établie, et leurs sorties WebGPU ne sont pas toutes celles du runtime CUDA.",
+      "reviewed": {
+        "against": [
+          "H2",
+          "H4"
+        ],
+        "why": "H2 : le débit du téléphone change de plus de 24 % entre deux états de charge, et sa leçon dit que la cause n'est pas établie ; les mesures n'expliquent donc pas les débits. H4 : les sorties diffèrent du runtime CUDA sur 4, 3 et 2 des 56 requêtes.",
+        "before": "Les modèles Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC avec des débits que les mesures expliquent.",
+        "sha256": "6652f45cb949927f070dc231111200d4d42a97b29515e266ef0f8faf6b5c6c58"
+      },
       "bears": true,
       "revised_by": null
     },
@@ -2014,7 +2107,16 @@
       "id": "B",
       "parent": "T",
       "kind": "all",
-      "statement": "Les mesures du dossier permettent de comparer deux moteurs ou deux réglages.",
+      "statement": "Les mesures du dossier permettent de comparer deux moteurs ou deux réglages dans un même plan apparié, pour un écart d'au moins 2 %.",
+      "reviewed": {
+        "against": [
+          "B1",
+          "B2"
+        ],
+        "why": "B1 : le débit de BitGPU change de 16,7 % d'une campagne à l'autre. B2 : un écart de moins de 2 % change de signe d'un plan à l'autre. La phrase se limite au plan apparié et à l'écart que B3 éprouve.",
+        "before": "Les mesures du dossier permettent de comparer deux moteurs ou deux réglages.",
+        "sha256": "d5f68a471c5b6328f809f671779575df754d570dfbeaf61703c7335cc2711191"
+      },
       "bears": true,
       "revised_by": null
     },

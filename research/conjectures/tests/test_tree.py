@@ -4,6 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import review
 import tree
 
 ALL_STATUSES = ("refuted", "contested", "standing", "untested")
@@ -47,6 +48,7 @@ class TreeTest(unittest.TestCase):
         refuted = make_leaf("refuted_leaf", "root", bears=False)
         nodes = [root, standing, refuted]
         leaves = {"standing_leaf": "standing", "refuted_leaf": "refuted"}
+        root["reviewed"] = {"against": ["refuted_leaf"], "sha256": review.digest(root, [refuted], leaves)}
         self.assertEqual(tree.settle(nodes, leaves)["root"], "standing")
         refuted["bears"] = True
         self.assertEqual(tree.settle(nodes, leaves)["root"], "refuted")
@@ -59,6 +61,7 @@ class TreeTest(unittest.TestCase):
             make_leaf("standing_leaf", "branch"),
         ]
         leaves = {"refuted_leaf": "refuted", "standing_leaf": "standing"}
+        nodes[1]["reviewed"] = {"against": ["refuted_leaf"], "sha256": review.digest(nodes[1], [nodes[2]], leaves)}
         status = tree.settle(nodes, leaves)
         self.assertEqual(status["branch"], "standing")
         self.assertEqual(status["root"], "standing")

@@ -16,7 +16,7 @@ Fonctionnalité: Un arbre de conjectures qui suit les mesures du dépôt
     Étant donné un arbre dont la racine devient réfutée
     Quand je lance le contrôle
     Alors il échoue et nomme les feuilles réfutées qui pèsent
-    Et il passe quand elles sont écartées avec leur leçon et la conjecture qui les remplace
+    Et il passe quand elles sont écartées avec leur leçon et la conjecture qui les remplace, et que la phrase de leur parent est relue
 
   @planned @bdd_cj03_open_claims_do_not_block
   Scénario: Une affirmation contestée ou sans mesure ne bloque pas
@@ -41,6 +41,15 @@ Fonctionnalité: Un arbre de conjectures qui suit les mesures du dépôt
     Étant donné un essai dont la règle a été écrite avant la mesure et son empreinte consignée
     Quand le texte de cette règle change
     Alors le contrôle échoue et nomme l'essai
+
+  @planned @bdd_cj07_parent_read_again
+  Scénario: La phrase d'un parent dit encore ce qu'une de ses feuilles a perdu
+    Étant donné une feuille écartée que les mesures réfutent ou contestent
+    Et un parent dont la phrase n'a pas été relue depuis
+    Quand je lance le contrôle
+    Alors le parent ne peut pas tenir, et le contrôle échoue en nommant le parent et la feuille
+    Et il passe quand la phrase est corrigée ou justifiée et que l'empreinte de la relecture est consignée
+    Et une phrase corrigée fait relire la phrase du parent au-dessus
 
   @planned @bdd_cj08_missing_data
   Scénario: Les données qu'une feuille demande manquent
