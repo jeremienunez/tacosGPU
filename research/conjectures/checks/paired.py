@@ -57,8 +57,8 @@ def four_on_rtx():
 def gaps():
     """The series run with the profile kept for their GPU.
 
-    A rate with other tokens compares nothing: such a series is left out, and a session that
-    loses all of its series is missing from the coverage of the leaf.
+    A rate with other tokens compares nothing: such a series is left out. Today it is the prompt
+    fr of the RTX under free lanes; one more would be missing from what the leaf needs.
     """
     kept = [Gap(row["device"], "architecture", row["session"], row["scenario"], number(row, "decode_tps_vs_BitGPU_pct"))
             for row in rows(ARCHITECTURE) if row["policy_exact"] == "True"]

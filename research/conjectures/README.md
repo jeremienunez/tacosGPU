@@ -111,7 +111,7 @@ When a child that weighs nothing is refuted or contested, its parent cannot stan
 
 1. Write the node in tree.json and say what it forbids.
 2. Write its test in the file of its branch under checks/, with the @check decorator. Read data only through records.py, return `found(readings, text, *files)` and name every file that the test reads.
-3. Declare its `evidence` and its `needs`.
+3. Declare its `evidence` and its `needs`. Each reading of the check must fill a cell of `needs`, so that none disappears unseen; a test holds this.
 4. Add its entry in [tests/mutated_records.py](tests/mutated_records.py): a changed copy of the data that must turn it red, or must heal it when the record already contradicts it.
 5. If it decides a scenario that states a measured target, name the scenario in `scenario` and cite the leaf in the row of the matrix.
 6. Run falsify.py.

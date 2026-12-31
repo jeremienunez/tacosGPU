@@ -538,11 +538,68 @@
             "oneplus"
           ],
           "session": [
-            "architecture 1",
-            "calibrage 1",
-            "partage 1",
-            "quatre voies 3",
+            "architecture 1"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "calibrage 1"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "partage 1"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "quatre voies 3"
+          ],
+          "input": [
+            "15",
+            "128"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         },
         {
@@ -552,11 +609,46 @@
           "session": [
             "architecture 1",
             "architecture 2",
-            "architecture 3",
+            "architecture 3"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "intel"
+          ],
+          "session": [
             "calibrage 1",
             "calibrage 2",
-            "calibrage 3",
+            "calibrage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "intel"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         },
         {
@@ -566,17 +658,76 @@
           "session": [
             "architecture 1",
             "architecture 2",
-            "architecture 3",
+            "architecture 3"
+          ],
+          "input": [
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "calibrage 1",
             "calibrage 2",
-            "calibrage 3",
+            "calibrage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "partage 1",
             "partage 2",
-            "partage 3",
+            "partage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "seize voies ordonnées 1",
             "seize voies ordonnées 2",
-            "seize voies ordonnées 3",
+            "seize voies ordonnées 3"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         }
       ],
@@ -604,11 +755,68 @@
             "oneplus"
           ],
           "session": [
-            "architecture 1",
-            "calibrage 1",
-            "partage 1",
-            "quatre voies 3",
+            "architecture 1"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "calibrage 1"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "partage 1"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "quatre voies 3"
+          ],
+          "input": [
+            "15",
+            "128"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         },
         {
@@ -618,11 +826,46 @@
           "session": [
             "architecture 1",
             "architecture 2",
-            "architecture 3",
+            "architecture 3"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "intel"
+          ],
+          "session": [
             "calibrage 1",
             "calibrage 2",
-            "calibrage 3",
+            "calibrage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "intel"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         },
         {
@@ -632,17 +875,76 @@
           "session": [
             "architecture 1",
             "architecture 2",
-            "architecture 3",
+            "architecture 3"
+          ],
+          "input": [
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "calibrage 1",
             "calibrage 2",
-            "calibrage 3",
+            "calibrage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "partage 1",
             "partage 2",
-            "partage 3",
+            "partage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "seize voies ordonnées 1",
             "seize voies ordonnées 2",
-            "seize voies ordonnées 3",
+            "seize voies ordonnées 3"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         }
       ],
@@ -679,11 +981,68 @@
             "oneplus"
           ],
           "session": [
-            "architecture 1",
-            "calibrage 1",
-            "partage 1",
-            "quatre voies 3",
+            "architecture 1"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "calibrage 1"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "partage 1"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
+            "quatre voies 3"
+          ],
+          "input": [
+            "15",
+            "128"
+          ]
+        },
+        {
+          "device": [
+            "oneplus"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         }
       ],
@@ -716,11 +1075,46 @@
           "session": [
             "architecture 1",
             "architecture 2",
-            "architecture 3",
+            "architecture 3"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "intel"
+          ],
+          "session": [
             "calibrage 1",
             "calibrage 2",
-            "calibrage 3",
+            "calibrage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "intel"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         }
       ],
@@ -753,17 +1147,76 @@
           "session": [
             "architecture 1",
             "architecture 2",
-            "architecture 3",
+            "architecture 3"
+          ],
+          "input": [
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "calibrage 1",
             "calibrage 2",
-            "calibrage 3",
+            "calibrage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "partage 1",
             "partage 2",
-            "partage 3",
+            "partage 3"
+          ],
+          "input": [
+            "128",
+            "384"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "seize voies ordonnées 1",
             "seize voies ordonnées 2",
-            "seize voies ordonnées 3",
+            "seize voies ordonnées 3"
+          ],
+          "input": [
+            "fr",
+            "python",
+            "json",
+            "en",
+            "numbers"
+          ]
+        },
+        {
+          "device": [
+            "nvidia"
+          ],
+          "session": [
             "variantes 1"
+          ],
+          "input": [
+            "control 15",
+            "control 128",
+            "fusion 15",
+            "fusion 128",
+            "shared 15",
+            "shared 128",
+            "combined 15",
+            "combined 128"
           ]
         }
       ],
@@ -1278,13 +1731,51 @@
       },
       "needs": [
         {
+          "session": [
+            "projections.csv"
+          ],
+          "device": [
+            "Neoverse-N2",
+            "EPYC 9V74",
+            "EPYC 9V45"
+          ],
+          "rows": [
+            "2048"
+          ],
+          "columns": [
+            "2048"
+          ]
+        },
+        {
+          "session": [
+            "panels.csv"
+          ],
           "device": [
             "Neoverse-V3",
-            "Neoverse-N2",
-            "Xeon 6975P-C",
-            "EPYC 7763",
             "Xeon 8370C",
-            "EPYC 9V74"
+            "Xeon 6975P-C"
+          ],
+          "rows": [
+            "2048"
+          ],
+          "columns": [
+            "2048"
+          ]
+        },
+        {
+          "session": [
+            "repeat.csv"
+          ],
+          "device": [
+            "Neoverse-N2",
+            "EPYC 9V74",
+            "EPYC 7763"
+          ],
+          "rows": [
+            "2048"
+          ],
+          "columns": [
+            "2048"
           ]
         }
       ],
@@ -1305,13 +1796,13 @@
       },
       "needs": [
         {
+          "session": [
+            "projections.csv"
+          ],
           "device": [
-            "Neoverse-V3",
             "Neoverse-N2",
-            "Xeon 6975P-C",
-            "EPYC 7763",
-            "Xeon 8370C",
-            "EPYC 9V74"
+            "EPYC 9V74",
+            "EPYC 9V45"
           ],
           "rows": [
             "16",
@@ -1319,6 +1810,97 @@
             "2048",
             "6144",
             "151669"
+          ],
+          "columns": [
+            "2048"
+          ]
+        },
+        {
+          "session": [
+            "projections.csv"
+          ],
+          "device": [
+            "Neoverse-N2",
+            "EPYC 9V74",
+            "EPYC 9V45"
+          ],
+          "rows": [
+            "2048"
+          ],
+          "columns": [
+            "6144"
+          ]
+        },
+        {
+          "session": [
+            "panels.csv"
+          ],
+          "device": [
+            "Neoverse-V3",
+            "Xeon 8370C",
+            "Xeon 6975P-C"
+          ],
+          "rows": [
+            "16",
+            "1024",
+            "2048",
+            "6144",
+            "151669"
+          ],
+          "columns": [
+            "2048"
+          ]
+        },
+        {
+          "session": [
+            "panels.csv"
+          ],
+          "device": [
+            "Neoverse-V3",
+            "Xeon 8370C",
+            "Xeon 6975P-C"
+          ],
+          "rows": [
+            "2048"
+          ],
+          "columns": [
+            "6144"
+          ]
+        },
+        {
+          "session": [
+            "repeat.csv"
+          ],
+          "device": [
+            "Neoverse-N2",
+            "EPYC 9V74",
+            "EPYC 7763"
+          ],
+          "rows": [
+            "16",
+            "1024",
+            "2048",
+            "6144",
+            "151669"
+          ],
+          "columns": [
+            "2048"
+          ]
+        },
+        {
+          "session": [
+            "repeat.csv"
+          ],
+          "device": [
+            "Neoverse-N2",
+            "EPYC 9V74",
+            "EPYC 7763"
+          ],
+          "rows": [
+            "2048"
+          ],
+          "columns": [
+            "6144"
           ]
         }
       ],
@@ -1372,17 +1954,54 @@
       },
       "needs": [
         {
+          "session": [
+            "projections.csv"
+          ],
           "device": [
-            "Neoverse-V3",
             "Neoverse-N2",
-            "Xeon 6975P-C",
-            "EPYC 7763",
-            "Xeon 8370C",
-            "EPYC 9V74"
+            "EPYC 9V74",
+            "EPYC 9V45"
           ],
           "rows": [
             "16",
             "1024"
+          ],
+          "columns": [
+            "2048"
+          ]
+        },
+        {
+          "session": [
+            "panels.csv"
+          ],
+          "device": [
+            "Neoverse-V3",
+            "Xeon 8370C",
+            "Xeon 6975P-C"
+          ],
+          "rows": [
+            "16",
+            "1024"
+          ],
+          "columns": [
+            "2048"
+          ]
+        },
+        {
+          "session": [
+            "repeat.csv"
+          ],
+          "device": [
+            "Neoverse-N2",
+            "EPYC 9V74",
+            "EPYC 7763"
+          ],
+          "rows": [
+            "16",
+            "1024"
+          ],
+          "columns": [
+            "2048"
           ]
         }
       ],
@@ -2138,9 +2757,27 @@
           "session": [
             "préremplissage campagne 1",
             "préremplissage campagne 3",
-            "partage KV",
-            "calibrage",
+            "partage KV"
+          ]
+        },
+        {
+          "session": [
+            "calibrage"
+          ],
+          "series": [
+            "pilot",
+            "final"
+          ]
+        },
+        {
+          "session": [
             "variantes"
+          ],
+          "series": [
+            "control",
+            "fusion",
+            "shared",
+            "combined"
           ]
         }
       ],
