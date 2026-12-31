@@ -20,7 +20,10 @@ WATCHED = ("research/hybrid/bench", "crates/tacosgpu-core/src/ptq1", "crates/tac
            "crates/tacosgpu-core/src/mixer", "crates/tacosgpu-core/src/settings",
            "crates/tacosgpu-cli/src/hybrid", "crates/tacosgpu-cli/src/arguments.rs",
            "crates/tacosgpu-cli/src/budget.rs", "crates/tacosgpu-cli/src/command.rs",
-           "crates/tacosgpu-cli/src/model.rs", "crates/tacosgpu-cli/src/usage.rs")
+           "crates/tacosgpu-cli/src/model.rs", "crates/tacosgpu-cli/src/usage.rs",
+           "crates/tacosgpu-web/src/lib.rs", "crates/tacosgpu-web/src/context.rs",
+           "crates/tacosgpu-web/src/generation.rs", "crates/tacosgpu-web/src/prompt.rs",
+           "crates/tacosgpu-web/src/worker.rs")
 # "path from the repository root": "why its numbers may stay"
 EXEMPT = {"crates/tacosgpu-cli/src/usage.rs": "the help text names the admitted files and SHA-256, "
                                              "and repeats a default of the table to its reader"}

@@ -3,12 +3,14 @@
 //! any other to the loader of the 1.7B file, with the bounds, the messages and
 //! the exit codes that it always had.
 use crate::arguments::{parse, Asked};
+use crate::budget::{hold_file, Directory};
 use crate::usage::USAGE;
-use crate::{budget, engine, hybrid, model, trace, Admitted, Mode, NativePlan};
+use crate::{engine, hybrid, model, trace, Admitted, Mode, NativePlan, PlanError};
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::path::Path;
-use tacosgpu_core::{Resolved, SettingRefusal};
+use tacosgpu_core::Resolved;
+use tacosgpu_core::SettingRefusal::{self, Missing, OutOfBounds};
 
 const SUCCESS: u8 = 0;
 const FAILURE: u8 = 1;
@@ -31,6 +33,12 @@ pub(crate) enum Stop {
 impl From<&'static str> for Stop {
     fn from(reason: &'static str) -> Self {
         Self::Failed(reason.into())
+    }
+}
+
+impl From<PlanError> for Stop {
+    fn from(error: PlanError) -> Self {
+        Self::Failed(error.to_string())
     }
 }
 
@@ -138,46 +146,55 @@ pub(crate) fn write_plan(
     .map_err(|_| Stop::Quiet)
 }
 
-/// The 1.7B file, and any file that is no admitted hybrid one. The bound of
-/// the context is the length that the directory of the file declares. A file
-/// that cannot say it leaves that bound open, and is refused where it always
-/// was: when the plan or the generation opens it.
+/// The 1.7B file, and any file that is no admitted hybrid one. The settings, then a
+/// budget that cannot hold the file, are judged before it is opened. Its directory is
+/// then read once, for the length of context that it declares and for the plan. A file
+/// that cannot say that length is refused by the plan or by the generation.
 fn dense(
     asked: &Asked<'_>,
     input: impl Read,
     out: &mut impl Write,
     log: &mut impl Write,
 ) -> Result<(), Stop> {
-    let declared = asked.path(MODEL).and_then(|path| budget::limits(path).ok());
-    let resolved = asked.request.resolve(&declared.unwrap_or(model::OPEN))?;
+    let path = asked.path(MODEL).ok_or("missing --model");
+    let read = || path.and_then(Directory::open);
+    let resolved = match asked.request.resolve(&model::OPEN) {
+        // This refusal quotes the bound of the file: it is read to say it.
+        Err(Missing { name: "context" } | OutOfBounds { name: "context", .. }) => {
+            asked.request.resolve(&Directory::limits(&read()))?
+        }
+        resolved => resolved?,
+    };
     if let Some(name) = HYBRID_ONLY.iter().find(|name| resolved.given(name)) {
         return Err(Stop::Refused(format!("--{name}: needs a hybrid model file")));
     }
     let options = Options::of(&resolved);
-    let path = asked.path(MODEL).ok_or("missing --model")?;
+    let threads = engine::threads(options.threads)?;
+    let directory = hold_file(options.budget).map(|()| read());
+    if let Ok(directory) = &directory {
+        asked.request.resolve(&Directory::limits(directory))?;
+    }
+    if options.settings {
+        trace::write(log, &resolved, asked, threads)?;
+    }
+    // The directory ends with the plan: the loader takes the whole file.
+    if let (true, directory) = (options.plan || options.budget.is_some(), directory?) {
+        let plan = NativePlan::of(&directory?, options.context, threads, options.budget)?;
+        if options.plan {
+            return write_plan(out, options.context, &plan);
+        }
+    }
     let mode = match resolved.switch("chat") {
         true => Mode::Chat(asked.path("system-file").map(Path::to_path_buf)),
         false => Mode::Plain,
     };
-    let mut threads = options.threads;
-    if options.settings {
-        trace::write(log, &resolved, asked, engine::threads(threads)?)?;
-    }
-    if options.plan || options.budget.is_some() {
-        let plan = NativePlan::read(path, options.context, threads, options.budget)
-            .map_err(|error| Stop::Failed(error.to_string()))?;
-        if options.plan {
-            return write_plan(out, options.context, &plan);
-        }
-        // Keep the admitted thread count even if the CPU set changes.
-        threads = Some(plan.threads);
-    }
-    model::with_dense(path, options.context, |model| {
+    model::with_dense(path?, options.context, |model| {
         let prompt = match options.ids {
             true => model.prompt_ids(input)?,
             false => model.prompt(input, mode)?,
         };
-        model.generate_with_threads(&prompt, options.limit, options.trace, out, log, threads)
+        // The admitted count of threads is kept even if the CPU set changes.
+        model.generate_with_threads(&prompt, options.limit, options.trace, out, log, Some(threads))
     })?;
     Ok(())
 }

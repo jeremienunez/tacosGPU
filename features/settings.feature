@@ -58,7 +58,7 @@ Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l
   # Tenu par scripts/tests/test_literals.py : le registre ne compte que les tests Rust.
   @planned @bdd_n08_no_model_value
   Scénario: Ne porter aucune valeur de modèle dans le moteur
-    Étant donné les fichiers de la ligne de commande qui servent le 1.7B et lisent ses valeurs dans son fichier
+    Étant donné les fichiers de la ligne de commande et du module web qui servent le 1.7B et lisent ses valeurs dans son fichier
     Quand le contrôle « rien en dur » les lit
     Alors aucune longueur de contexte, aucun nombre de blocs et aucune largeur n'y est écrit hors d'une constante de format
     Et un nombre planté dans l'un d'eux fait échouer le contrôle, qui le nomme

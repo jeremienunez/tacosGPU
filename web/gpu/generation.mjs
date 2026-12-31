@@ -10,7 +10,7 @@ async function resource(name) {
   return response;
 }
 
-export async function prepare(env, budget, precision = "int8") {
+export async function prepare(env, budget, precision = "int8", context) {
   if (!WebAssembly.Suspending || !WebAssembly.promising) throw new GPUFailure("NoJSPI");
   let runtime, resume, complete, fail, address;
   const next = new WebAssembly.Suspending((...args) => runtime.next(...args));
@@ -25,6 +25,8 @@ export async function prepare(env, budget, precision = "int8") {
   const module = await (await resource("../webgpu.wasm")).arrayBuffer();
   const { instance } = await WebAssembly.instantiate(module, { env: { ...env, next, request } });
   const wasm = instance.exports;
+  // The kernels hold one context. Any other is refused here, before the device is asked for.
+  if (wasm.choose_context(context) !== 0) throw new GPUFailure("UnsupportedContext");
   if (budget < wasm.gpu_bytes()) throw new GPUFailure("InsufficientMemory");
   const serve = WebAssembly.promising(wasm.serve);
   const wait = () =>

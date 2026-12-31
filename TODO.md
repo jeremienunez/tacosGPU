@@ -73,9 +73,26 @@ satisfying its final acceptance criteria.
   before the measurement, then run `falsify.py` again.
 - [ ] TG-013 — [the command line reads the values of the model in its file](icm/runs/s7-model-values/01-scope.md):
   the context of the 1.7B goes up to the 32,768 tokens that its file declares, and
-  `--set NAME=VALUE` gives any setting. In the pull request of `feature/tg-013-competitor-baseline`,
-  checked on the desk computer only. Open: the web module, still fixed at 512 tokens; a generation past 2,048
-  positions compared with the reference, on a GPU path; the hosted runners; an ARM64 build.
+  `--set NAME=VALUE` gives any setting. In `main` by pull request 72, hosted checks passed,
+  ARM64 included. [The web module](icm/runs/s7-model-values/03-validation.md#the-web-module)
+  takes its context when it is created, and nothing of ours bounds it: pull request 73 from
+  `feature/tg-013-web-context`, checked on the desk computer and in Chrome. Its correction
+  on `correction/tg-013-web-context/pr-73` removes the two defaults that the slice had named:
+  the caller gives the context and the quota. A second one, on
+  `correction/tg-013-web-context/pr-73-02`, answers a review: asked by name where it cannot
+  serve, the WebGPU variant refuses another context before the processor stands in. Both
+  are merged into the feature, as `5f64121` and `9a84033`, and pull request 73 passed its
+  17 hosted checks on the result. Open: the merge of pull request 73 into `main`, which is
+  the owner's; from the same review, the page that encodes a whole request before its
+  size is checked, three faults of the bench that can delete foreign files on the phone,
+  resume the measurements of another model or count a processor pass for the graphics card,
+  two smaller ones, and the command line that opens the model before it checks the smallest
+  budget; a default configuration of the command line, the only place where the
+  owner wants defaults; the capacities `PLACES` and `PIECE`, which can be counted in the
+  file; a generation past 2,048 positions compared with the reference,
+  on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from
+  the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the context
+  at 9,359 tokens.
 - [ ] TG-013 — [the other engines in the bench](icm/runs/s7-competitor-baseline/01-scope.md):
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
   witness each answer a short trial on the desk computer and on the phone. Open: the points

@@ -1,7 +1,7 @@
 //! One suspension per batch. Only completed IDs cross back to Rust.
 #![allow(unsafe_code)]
 use super::prompt::{encode, Input};
-use super::{resident::*, row, Failure, Stop, CONTEXT};
+use super::{resident::*, row, Failure, Stop, PLACES};
 use tacosgpu_core::{Gguf, GgufLimits, ModelWeights, Q1Matrix, TextOut, Tokenizer};
 
 #[no_mangle]
@@ -43,7 +43,7 @@ pub(super) fn serve(
     mut emit: impl FnMut(Option<u32>, &str),
 ) -> Result<(), Failure> {
     let bad = Failure::InvalidModel;
-    let mut places = [0; 512];
+    let mut places = [0; PLACES];
     let gguf = Gguf::parse(&file.0, &GgufLimits::default(), &mut places).map_err(|_| bad)?;
     let rows = Tokenizer::rows(&gguf).map_err(|_| bad)?;
     let mut index = row(rows.index)?;

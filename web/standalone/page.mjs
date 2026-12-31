@@ -3,6 +3,9 @@ import { decodeRate, measurements } from "./measurements.mjs";
 import { clearReport, showReport } from "./report.mjs";
 import { addBoundaryPreset, reportAttention } from "./attention.mjs";
 
+// The context that this page asks of the engine, which writes no default of its own. The
+// WebGPU variant holds the context of its kernels and refuses any other.
+const CONTEXT = 512;
 const get = (id) => document.getElementById(id);
 const show = (id, text) => {
   get(id).textContent = text;
@@ -127,6 +130,7 @@ get("run").onclick = async () => {
       const loading = performance.now();
       engine = await loadBonsai(file, {
         backend: "webgpu",
+        context: CONTEXT,
         gpuBudgetBytes: +get("budget").value,
         precision: get("precision").value,
         signal,
@@ -169,6 +173,7 @@ get("run").onclick = async () => {
     show("total", sec(totalMs));
     showReport((ADAPTIVE_DEMO ? reportAttention : measurements)({
       ...BUILD_INFO, backend: engine.backend, fallback: engine.fallback, gpu: result.gpu,
+      context: engine.context,
       maxNewTokens, loadMs, input, prefillStart, offsets, stop: result.stop, totalMs,
     }));
     if (result.gpu) {

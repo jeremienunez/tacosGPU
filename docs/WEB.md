@@ -176,7 +176,7 @@ The file does not belong in the served directory.
 import { loadBonsai } from "./index.mjs";
 
 async function answer(file, prompt, output, signal) {
-  const model = await loadBonsai(file, { signal });
+  const model = await loadBonsai(file, { context: 1024, signal });
   try {
     console.log(model.backend);
     const result = await model.generate(prompt, {
@@ -202,12 +202,13 @@ typed in a message stay ordinary text.
 await model.generate([
   { role: "system", text: "You answer in one word." },
   { role: "user", text: "What colour is the sky on a clear day?" },
-]);
+], { maxNewTokens: 32 });
 ```
 
 The last message must not come from the assistant. The engine keeps no
 state between calls, so send the earlier turns again each time. They share
-the 512 slots with the answer, and `InvalidPrompt` says that they don't fit.
+the [context](#context) of the module with the answer, and `InvalidPrompt` says
+that they don't fit.
 
 The [declarations](../web/index.d.mts) describe the public API.
 Use `backend: "scalar"` for a controlled fallback. In automatic
@@ -218,6 +219,52 @@ share an input. Every column contributes an F32 product per row
 to a pair of F64 vectors, in order. A scalar tail handles uneven
 row counts.
 
+## Context
+
+The context is the number of tokens that a module holds: a prompt and what is
+added to it share it. The caller gives it once, when the module is created.
+
+```js
+const model = await loadBonsai(file, { context: 4096 });
+console.log(model.context); // 4096
+```
+
+Any length from 1 to the one that the model file declares is taken: 32,768
+for the pinned file. Nothing of ours bounds it: no constant in the module, no
+ceiling on its memory, no count of bytes or of messages in a request.
+
+The module writes no value of its own, as the [table of the
+settings](CLI.md#settings) says: `context` and `max-new-tokens` are required
+there, with no default. A page gives the context when it creates the module,
+and `maxNewTokens` with each request; the context is the only bound of that
+quota. Without one or the other nothing is created or computed.
+
+The refusals name their setting in `error.setting`, and no smaller context is
+taken instead.
+
+| `error.code` | `error.setting` | When |
+| --- | --- | --- |
+| `InvalidContext` | `context` | no context is given, or it is outside 1 to the length that the file declares |
+| `InsufficientMemory` | `context` | the machine cannot hold the rows of that context |
+| `InvalidPrompt` | `maxNewTokens` | no quota is given, or it leaves no place to a prompt in the context |
+
+The rows of a context are F32: 229,376 bytes for each token with the pinned
+file. The processor path runs in 32-bit WebAssembly, where one row holds less
+than 2 GiB. Measured on the pinned file on 2026-12-31, without any generation:
+a module is created up to 9,359 tokens, with 2,403,598,336 bytes of linear
+memory, and 9,360 is refused. The 32,768 tokens of the file would take 7.5 GB.
+That limit is the one of the address space, not a number written here. Rows in
+several pieces, a lighter cache, a 64-bit module or a cache held by the
+graphics card would move it. None is built.
+
+The WebGPU variant holds the context of its kernels, 512 tokens, until its
+plan is computed from the file. It refuses any other with `UnsupportedContext`,
+by the name of the setting, and neither the processor nor another context
+stands in. That refusal comes before every reason to fall back. When the device
+cannot serve, without JSPI or without its files, the processor takes its place
+at the context of the kernels only. Before it stands in, the worker asks its
+module what the device holds; the three binaries of a build give one answer.
+
 ## Lifecycle
 
 - `loadBonsai` reads a Blob or File. Worker JavaScript and one WASM
@@ -225,9 +272,10 @@ row counts.
   model allocation and Rust verifies SHA-256 before parsing.
 - Generation uses the loaded bytes without network access. Rust
   rebuilds its borrowed GGUF views and tokenizer for each call and
-  releases all request buffers on return. The worker keeps the
-  verified model, a bounded prompt buffer and its WASM high-water
-  memory until disposal. Reuse an idle model for independent requests.
+  releases the buffers of its tokenizer on return. The worker keeps the
+  verified model, the rows of its context, the row of a request and its
+  WASM high-water memory until disposal. Reuse an idle model for
+  independent requests.
 - `onPrefill` receives the prompt count after validation and allocation,
   just before evaluation. `onToken` receives each generated ID and
   newly complete characters. The final string includes a replacement
@@ -245,35 +293,53 @@ row counts.
 
 ## Budgets
 
-This initial Bonsai profile admits one prompt of 1–65,536 UTF-8 bytes
-and 1–128 new tokens. The encoded prompt plus quota must fit 512 slots.
+A request is bounded by the [context](#context) of its module and by nothing
+else. The encoded prompt plus the quota must fit the context. The bytes of a
+request follow from it, as on the [command line](CLI.md#memory-and-reproducibility):
+for each token of the context, the longest token of the vocabulary, 128 bytes
+in the pinned file, and the 5 bytes of a message header. That is 68,096 bytes
+at 512 tokens and 1,089,536 at 8,192. No text that fits the context is longer;
+a longer one is refused with `InvalidPrompt` before it is read. The worker gives
+that count to the page when the module is ready. The page refuses a request that
+cannot fit before it copies or sends anything, and encodes the others in one
+buffer that never passes the count.
+
 The worker copies the 248,302,272-byte local file in sequential slices
 of at most 1 MiB into one Rust-owned buffer. A File can be backed by
 disk. Browser internals, garbage collection and the storage backing a
-user-created Blob are outside this bound. The input is transferred once
-to the worker and copied into the Rust prompt row. The largest raw
-activation allocation is the 112 MiB F32 KV cache at 512 slots.
+user-created Blob are outside this count. The input is transferred once
+to the worker and copied into the Rust request row. The rows of the context
+are taken once, when the module is created. The F32 KV cache is the largest:
+112 MiB at 512 tokens.
 
-Linear memory defaults to a maximum of 512 MiB for this profile. Choose
-a positive decimal byte count aligned to a 65,536-byte page up to the
-wasm32 address space. The linker also checks its minimum image size.
+The build writes no ceiling on linear memory: a module grows to what its
+context asks. To cap a build, give `TACOSGPU_WEB_MEMORY_BYTES` a positive
+decimal byte count aligned to a 65,536-byte page, up to the wasm32 address
+space. The linker also checks its minimum image size. A context whose rows
+pass the cap is then refused with `InsufficientMemory`.
 
 ```sh
 TACOSGPU_WEB_MEMORY_BYTES=402653184 scripts/build_web.sh artifacts/web-384
 web/tests/limits.sh
 ```
 
-This bound applies to each instance separately. It does not reserve
+A cap applies to each instance separately. It does not reserve
 the maximum up front, constrain total browser RSS or promise that
-a given host can allocate it. A model or work row allocation failure
+a given host can allocate it. A model or row allocation failure
 reports `InsufficientMemory`. Instantiation or startup failures can
 report `BackendUnavailable`.
 
 ## Reproduce the checks
 
+- [Request tests](../web/tests/request.mjs), run with the ABI tests, hold what
+  the page allocates and sends for a request that its context cannot hold.
 - [ABI and chunk tests](../web/tests/module.mjs) use Node's built-in
-  test runner. Real modules exercise unopened state and memory limits.
-  A tiny stand-in tests automatic fallback and copy scheduling.
+  test runner. Real modules exercise unopened state and the memory that
+  the binary declares. A tiny stand-in tests automatic fallback and copy
+  scheduling. They run the [context tests](../web/tests/context.mjs) too:
+  what the page checks, what the worker asks of the engine, what each
+  refusal says, and a worker that never enters the module of the device
+  while it serves.
 - [Browser test](../web/tests/browser.mjs) uses local Playwright and
   Chromium, optional development tools only. Set
   `TACOSGPU_BONSAI_GGUF` to an absolute path and optionally `CHROME`
@@ -282,6 +348,23 @@ report `BackendUnavailable`.
   resolvable by Node. The temporary server binds only to loopback.
   The test maps `worker.test` to that server for an origin where the
   browser does not expose WebGPU. It checks both the page and worker.
+- [Context in Chrome](../web/tests/context-browser.mjs) runs by hand on
+  the pinned file, never in a hosted workflow. Add `TACOSGPU_CLI`, the
+  command line built from the same tree, and run
+  `node web/tests/context-browser.mjs artifacts/web`. It asks for a module
+  without a context and for a request without a quota, creates the module
+  at 512, 2,048, 4,096 and 8,192 tokens, at the length of the
+  file and past it, and asks the WebGPU variant for another context. It
+  sends a request of 65,664 bytes and 513 tokens to a module of 1,024, then
+  asks it for 136 tokens, and compares the tokens of both with the command
+  line. About six minutes on the processor.
+- [WebGPU by name without JSPI](../web/tests/without-jspi-browser.mjs) runs
+  by hand on the pinned file too:
+  `node web/tests/without-jspi-browser.mjs artifacts/web`. No switch of
+  Chrome 159 takes JSPI away, so the test serves the worker of the build with
+  one line in front, which removes the two entries of JSPI from the runtime
+  of that worker. At 1,024 tokens the creation is refused by the name of the
+  setting; at 512 the processor stands in and gives the recorded answer.
 - Use `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts`
   to check the declaration example. The SDK needs no JS package at runtime.
 

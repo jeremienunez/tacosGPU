@@ -99,3 +99,17 @@ Fonctionnalité: Admission mémoire avant chargement
     Et le cache d'attention ne compte que les blocs d'attention et suit le contexte
     Et la mémoire de convolution et la mémoire récurrente ne dépendent pas du contexte
     Et le total exact est admis, un octet de moins est refusé avant la lecture des poids
+
+  # Revue de la PR #72 : le 1.7B était ouvert et son répertoire lu avant de regarder le budget, puis relu pour le plan.
+  @implemented @bdd_m14_budget_before_opening
+  Scénario: Refuser un budget trop petit sans ouvrir le fichier
+    Étant donné un fichier admis et un budget plus petit que ce fichier et son octet de sonde
+    Quand je demande le plan mémoire
+    Alors la demande est refusée avec le minimum exigé
+    Et le fichier n'a jamais été ouvert
+
+  @implemented @bdd_m15_directory_read_once
+  Scénario: Lire le répertoire du fichier une seule fois
+    Étant donné un fichier admis et un budget qui tient son plan
+    Quand je demande le plan mémoire
+    Alors le répertoire du fichier est lu une seule fois
