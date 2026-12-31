@@ -36,6 +36,10 @@ the modules of the other runtimes and those of our engine as it is today.
   produced, a reused prompt cache, speculative tokens: the pass is invalid, with the
   reason. Unreadable output, or a context other than the one asked: the series is
   `unmeasured`, and its raw output is kept.
+- **The backend is the one that each pass proves.** A series is asked on `asked_backend`;
+  the `backend` column holds what the output of its passes proves, pass by pass. A pass
+  without that proof is `unconfirmed`, and the backend asked is never written in its place.
+  A pass that fell on another backend ends the series: `unmeasured`, with both names.
 - **Nothing is embellished.** Warm-ups and the first run after an install never count.
   The median covers every measure; an outlier stays in it and is named. With fewer valid
   measures than asked there is no median.
@@ -209,7 +213,9 @@ A model converted by someone who is neither its publisher nor the engine's carri
 An engine is `prepared` only if it produced the count asked. The backend written is the
 one its output proves, by the patterns of `engines.<name>.options.proofs`; the output of
 another backend is a fallback and is refused; without proof the line says
-`backend unconfirmed`. A campaign refuses a series whose trial failed. A verdict, like a
+`backend unconfirmed`. A trial proves its own pass, never the measures that follow: each of
+them is held to its own output. In the browser, a page that says `fallback=...` is refused
+whatever backend it names, and the scalar engine is the processor, like the SIMD one. A campaign refuses a series whose trial failed. A verdict, like a
 number of threads, is kept with the version and the hashes of the files that it tried: for
 other files, or without them as in the records of an earlier version, it is not used, and
 the trial is to be made again. A trial launched again in its directory reads its complete

@@ -9,10 +9,8 @@ import prompts
 import table
 import thermal
 from engines import device as devices
-from engines import factice
-from engines import leftovers
 from engines import plan as plans
-from engines import provenance
+from engines import factice, leftovers, provenance, trial
 
 RETRIED = ("incomplete", "interrupted")  # run again, up to series.attempts in one launch
 STOPPED = ("interrupted", "abandoned")  # the engine was stopped: it left no output to read
@@ -41,7 +39,8 @@ def one_pass(module, job, session, watch, role, index, log, left):
     try:
         entry.update(table.measure(module.parse(raw, job), job["point"]))
     except BROKEN_OUTPUT as why:
-        return dict(entry, verdict="unmeasured", cause=f"output not understood: {why}")
+        return dict(entry, verdict="unmeasured", backend=trial.fell_on(str(why)) or trial.UNCONFIRMED,
+                    cause=f"output not understood: {why}")
     if verdict == "discarded":
         entry.update(valid=False, verdict=verdict, cause=cause)
     return entry
@@ -189,7 +188,8 @@ def main(argv=None):
         print(f"not started: {why}")
         return 1
     for record in made:
-        print(record["status"], json.dumps(record["series"]), record.get("median_rate"), record["cause"])
+        print(record["status"], json.dumps(record["series"]), record.get("median_rate"),
+              "backend", trial.observed(record), record["cause"])
     table.write(table.rows(table.load(options.out / "sessions")), options.out / "table.csv")
     return 0
 

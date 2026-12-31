@@ -13,7 +13,7 @@ import json
 import pathlib
 import re
 
-from . import Unavailable, Unreadable, job as job_of, load, provenance
+from . import Unavailable, Unreadable, job as job_of, provenance
 
 PREPARED, NOT_PREPARED, UNCONFIRMED = "prepared", "not prepared", "unconfirmed"
 FILE, POINT, SEPARATOR = "trials.json", "trial", "|"
@@ -21,6 +21,7 @@ ONCE = ("series.warmups=0", "series.measures=1", "series.reduced_warmups=0",
         "series.reduced_measures=1", "series.attempts=1",
         "series.discard_first_after_install=false", "series.anchor_point=" + POINT)
 FALLBACK = "asked {asked}, the output proves {backend}: fallback refused"
+TOLD = "asked {asked}, the output says {said}: fallback refused"  # without the backend it fell on
 FELL_ON = re.compile(FALLBACK.format(asked=r"\S+", backend=r"(\S+)"))
 
 
@@ -29,6 +30,19 @@ def proven(job, backend):
     if backend not in (None, job["backend"]):
         raise Unreadable(FALLBACK.format(asked=job["backend"], backend=backend))
     return backend
+
+
+def fell_on(cause):
+    """The backend that a refused output proved instead of the one asked, or None."""
+    found = FELL_ON.search(cause)
+    return found and found.group(1)
+
+
+def observed(record):
+    """The backend that the passes of a session prove, as the table writes it. The backend
+    asked never stands for it: a pass that proves none, or does not say, is `unconfirmed`."""
+    read = [entry for entry in record.get("passes", []) if "output_tokens" in entry or entry.get("backend")]
+    return " | ".join(sorted({entry.get("backend") or UNCONFIRMED for entry in read})) or UNCONFIRMED
 
 
 def key(item):
@@ -73,25 +87,19 @@ def sets(values):
     return [f"points.{POINT}.{name}={value}" for name, value in point.items()] + list(ONCE)
 
 
-def verdict(record, values, sessions):
+def verdict(record, values):
     """One line of the trials: status, backend written, cause, tokens produced, files tried."""
-    item, entry = record["series"], {"status": NOT_PREPARED, "backend": None, "tokens": None,
-                                     "cause": record.get("cause", ""), "when": record.get("began"),
-                                     "files": files_of(record, values)}
+    entry = {"status": NOT_PREPARED, "backend": None, "tokens": None, "cause": record.get("cause", ""),
+             "when": record.get("began"), "files": files_of(record, values)}
     passes = record.get("passes", [])
     if passes:
         entry["tokens"] = passes[-1].get("output_tokens")
         entry["cause"] = entry["cause"] or passes[-1].get("cause", "")
-    fell = FELL_ON.search(entry["cause"])
-    if fell:
-        entry["backend"] = fell.group(1)  # the backend that the output proved instead
     if record["status"] != "complete":
-        return entry
-    module = load(values["engines"][item["engine"]]["module"])
-    raw = (sessions / f"{record['session']}.pass{len(passes) - 1}.txt").read_text()
-    backend = module.parse(raw, job_of(item, values)).get("backend")
-    return dict(entry, status=PREPARED, backend=backend or UNCONFIRMED,
-                cause="" if backend else "the output proves no backend")
+        return dict(entry, backend=fell_on(entry["cause"]))
+    backend = observed(record)
+    return dict(entry, status=PREPARED, backend=backend,
+                cause="the output proves no backend" if backend == UNCONFIRMED else "")
 
 
 def tried(overlay, launch, device, out, only=None, rehearse=False):
@@ -121,8 +129,7 @@ def attempt(overlay, launch, device, out, rehearse=False, only=None):
     if not record:
         raise Unavailable("provenance.record is not set: a trial is kept beside that record")
     made, values = tried(overlay, launch, device, out, {"engine": only} if only else None, rehearse)
-    found = {key(entry["series"]): verdict(entry, values, pathlib.Path(out) / "sessions")
-             for entry in made}
+    found = {key(entry["series"]): verdict(entry, values) for entry in made}
     path = pathlib.Path(record).with_name(FILE)
     path.write_text(json.dumps({**stored(record), **found}, indent=1, sort_keys=True))
     return found

@@ -8,7 +8,7 @@ import pathlib
 import statistics
 
 import campaign as campaigns
-from engines import Unreadable, conditions, control as controls, provenance
+from engines import Unreadable, conditions, control as controls, provenance, trial
 
 MS = 1000.0
 BENCH_DEFINITION = "tokens after the first / time since the first"
@@ -16,7 +16,7 @@ IDENTITY = ("device_model", "browser", "version", "threads", "threads_from")
 TIMED, COMPUTED = "timed", "computed"  # how the first token of a pass is known
 SUMMARY = ("measures", "valid_measures", "median_rate", "min_rate", "max_rate", "spread",
            "outliers", "rate_definition", "median_first_token_ms", "throttled_passes")
-COLUMNS = ("session", "status", "cause", "device", "engine", "backend", "model", "point",
+COLUMNS = ("session", "status", "cause", "device", "engine", "backend", "asked_backend", "model", "point",
            *IDENTITY, "model_version", "files_sha256", "prompt_sha256", "prompt_tokens", "prompt_gap",
            "reduced", *SUMMARY, "first_token", "answers", "start", "end", "peaks", "memory_before", "memory_after",
            "gaps", "control", "changed", "fingerprint")
@@ -73,6 +73,7 @@ def measure(result, point):
             "first_token_ms": times[0] if times else result.get("first_token_ms"),
             "first_token": COMPUTED if result.get("first_token_computed") else TIMED,
             "input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"],
+            "backend": result.get("backend") or trial.UNCONFIRMED,
             "answer": public(result.get("answer", ""))}
 
 
@@ -131,6 +132,7 @@ def row(record):
     answers = sorted({entry["answer"] for entry in record["passes"] if entry.get("answer")})
     line = {"session": record["session"], "status": record["status"],
             "cause": record.get("cause", ""), **record["series"],
+            "backend": trial.observed(record), "asked_backend": record["series"]["backend"],
             **{name: record["identity"].get(name, "") for name in IDENTITY},
             **provenance.told(record["identity"].get("files", {})),
             **{"prompt_" + name: value for name, value in record["prompt"].items()},
