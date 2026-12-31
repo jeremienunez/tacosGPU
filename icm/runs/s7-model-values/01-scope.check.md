@@ -25,3 +25,9 @@ gives the context at creation and the quota with each request, and each is refus
 name when it is missing. The table of the settings required both already. What the site and
 the standalone page ask, and a default configuration of the command line, are named out of
 scope.
+
+Second correction of pull request 73, 2026-12-31. A review of pull requests 72 to 74 found that
+the WebGPU variant, asked by name where JSPI is missing, let the processor stand in at a
+context that its kernels do not hold. W96 already forbade it; the scenario gains one clause
+that says so for every reason to fall back, with the same ID, and the scope names the two
+cases that the tests hold. The fallback at the context of the kernels stays.

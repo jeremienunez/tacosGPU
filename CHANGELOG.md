@@ -8,6 +8,31 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-013 · The WebGPU variant refuses another context before any fallback
+
+- Second correction of pull request 73, on `correction/tg-013-web-context/pr-73-02` from
+  `8a4aad6`. A review of pull requests 72 to 74 found a fault of the slice that the first
+  correction kept: asked for WebGPU by name where JSPI is missing, the worker let the
+  processor stand in at the context asked, 1,024 for example. W96 forbids any stand-in; the
+  record had listed that behaviour among its known limits.
+- W96 keeps its ID and gains one clause: the refusal comes before every reason to fall back.
+  The two binaries of the processor export `device_admits`, which answers from the rule of
+  the device, and the worker asks it before the processor stands in. Another context is
+  refused with `UnsupportedContext` and the name of the setting, before the file is read;
+  at the context of the kernels the fallback stays, with its reason.
+- Tests first, seen failing on the code of the first correction: without JSPI, then without
+  the files of the device. In Chrome, with a worker whose runtime has no JSPI: the build of
+  before gives `ready`, `simd`, `NoJSPI` at 1,024, the corrected one refuses it and still
+  falls back at 512.
+- Kept as a limit: to refuse without JSPI, the worker fetches one binary of the processor,
+  145 kB, and asks it. The file of the model is not read and nothing is created.
+- The other findings of that review are not in this correction: the page still encodes a
+  whole request before its size is checked, and the bench and the command line have five
+  faults to plan before the next campaign. Do not run the removal of the bench on the phone
+  before its correction: it can delete files that the bench did not install.
+- Next: merged into the feature with the first correction, the validations of pull request
+  73 run again; the owner then decides its merge into `main`.
+
 ## 2026-12-31 — TG-013 · The web module writes no default
 
 - Correction of pull request 73, on `correction/tg-013-web-context/pr-73` from `4826abd`. The

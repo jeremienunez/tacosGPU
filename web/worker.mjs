@@ -66,7 +66,16 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
       ready.fallback = reasons.includes(e.message) ? e.message : "BackendUnavailable";
     }
   }
-  if (!device) ready.backend = await cpu(backend !== "scalar" && supportsSimd());
+  if (!device) {
+    ready.backend = await cpu(backend !== "scalar" && supportsSimd());
+    // Asked by name, the device is stood in for only at a context that its kernels hold.
+    // The module that would stand in gives their answer, whatever kept the device away:
+    // that refusal comes before every reason to fall back, and before the file is read.
+    if (backend === "webgpu" && wasm.device_admits(context) !== 0) {
+      wasm = undefined;
+      return fail("UnsupportedContext", CONTEXT);
+    }
+  }
   if (!(file instanceof Blob) || file.size !== wasm.model_bytes()) return fail("InvalidModel");
   const offset = wasm.reserve_file() >>> 0;
   if (!offset) return fail("InsufficientMemory");

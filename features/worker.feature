@@ -40,3 +40,4 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand je demande un autre contexte que celui de ses noyaux
     Alors la création est refusée avec la raison
     Et rien ne bascule vers le CPU ni vers un autre contexte
+    Et ce refus passe avant toute raison de repli : quand le WebGPU ne peut pas servir, le CPU ne prend sa place qu'au contexte de ses noyaux

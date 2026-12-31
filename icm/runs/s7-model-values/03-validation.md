@@ -245,3 +245,62 @@ The hosted runners: pull request 74, from the correction branch to
 Not run for the correction: a phone; Firefox and Safari; a generation in a context past
 1,024 tokens. The scripts of `research/prefill`
 that gained an argument were not run: they need the model and a long session in a browser.
+
+### The second correction of pull request 73
+
+Run on the same machine on 2026-12-31, on `correction/tg-013-web-context/pr-73-02` at
+`694a17a`. No campaign of the bench ran on the machine. The module that the bench holds is
+this build.
+
+Seen failing first, on the code of the first correction:
+
+| Tests | Result |
+| :--- | :--- |
+| `node --test web/tests/context.mjs`, the tests of `ded2605` on the code of `8a4aad6` | 3 of 16 fail. Asked for WebGPU by name without JSPI, then without the files of the device, a context of 1,024 reaches the processor: the worker answers `InvalidModel` for the stand-in file, not `UnsupportedContext`. No binary of the processor exports `device_admits` |
+| `node web/tests/without-jspi-browser.mjs` of `6cb2708`, on the build of `71b1066` that the bench held | fails: in Chrome, at 1,024 tokens, the module is created on `simd` with `fallback: "NoJSPI"`, as the review reported |
+
+The Chrome test was written after the correction and run against the older build, which the
+bench had kept; its worker is the one of `8a4aad6`, byte for byte.
+
+Results on the corrected code:
+
+| Command | Result |
+| :--- | :--- |
+| `cargo test --release --locked --offline -p tacosgpu-web -- --include-ignored --test-threads=1`, pinned file | W94, W95, W96, W06, W08, W09 and the two pinned generations pass, 1 min 26 s |
+| `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked --offline -- -D warnings`, the same linter on the web crate for `wasm32-unknown-unknown` | pass |
+| `scripts/build_web.sh`, `node web/tests/module.mjs` | 24 tests pass, the 16 of the context among them: the two refusals, the two fallbacks kept, and one answer of the three binaries about the device. Without JSPI the module of the device is still not downloaded |
+| `web/tests/limits.sh`, `node web/gpu/tests/module.mjs` | pass |
+| `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts` | pass |
+| the standalone page, the site | 8 and 46 tests pass |
+| `python3 scripts/tests/test_literals.py`, `scripts/check_literals.py`, `scripts/check_layout.py`, `scripts/check_bdd.py`, `scripts/check_icm.py` | pass |
+| `python3 research/hybrid/bench/tests.py` | 32 scenarios pass |
+
+In Chrome 159, on the pinned file:
+
+| What ran | Result |
+| :--- | :--- |
+| `node web/tests/without-jspi-browser.mjs artifacts/web` | pass in 12 s. A worker without JSPI, asked for WebGPU by name: at 1,024 tokens the creation is refused with `UnsupportedContext` by the name `context`, `webgpu.wasm` is not downloaded and no worker stays; at 512 the module is created on `simd` with `fallback: "NoJSPI"` and gives the recorded answer |
+| `node web/tests/browser.mjs artifacts/web` | pass in 24 s |
+| `node web/tests/context-browser.mjs artifacts/web` | pass in 6 min 0 s, with the results of the first correction: the refusals by name, 2,048, 4,096 and 8,192 created, the tokens of the command line at 1,024 (65,664 bytes and 513 tokens in 174 s, then 136 tokens), and with JSPI the WebGPU variant refused at 1,024 with `webgpu.wasm` alone downloaded |
+| `HEADED=1 REQUIRE_HARDWARE=1 node web/gpu/tests/generation.mjs artifacts/web` | pass on the NVIDIA card: offline generation, device loss, budget fallback and abort |
+
+The bench: `python3 -m engines.trial --device pc --only tacosgpu-web`, with the build of
+`694a17a` in the record of provenance. WebGPU and WASM are both `prepared`, 8 tokens produced
+each, on the backend asked.
+
+Replay of the hosted workflow at `6cb2708`, with the pages of this record in the tree: every
+`run` step of `ci.yml`, job by job, with the environment of the workflow and without the
+pinned file. 89 steps pass in 9 min 21 s: `test` 59, `lint` 4, `minimum-rust` 4, `gpu-plan` 3,
+`wasm-check` 12, `wasm-test` 7. The five steps that install a tool are skipped; the tools
+were there. The three binaries that the replay built are byte for byte the ones that Chrome
+and the bench ran.
+
+The hosted runners had not run when this record was written: the branch was local.
+
+Not run for this correction: a phone; Firefox and Safari; a browser that ships without JSPI.
+The case without JSPI is a Chrome worker whose two entries are removed by one line served in
+front of the worker, and Node 24, which has none. The six switches of Chrome that were tried
+leave JSPI in place. No generation ran in a context past 1,024 tokens.
+
+The review found seven other faults, in the page, the bench and the command line. None is
+corrected here; each was confirmed by reading the code it cites, not replayed.

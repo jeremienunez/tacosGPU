@@ -78,8 +78,15 @@ satisfying its final acceptance criteria.
   takes its context when it is created, and nothing of ours bounds it: pull request 73 from
   `feature/tg-013-web-context`, checked on the desk computer and in Chrome. Its correction
   on `correction/tg-013-web-context/pr-73` removes the two defaults that the slice had named:
-  the caller gives the context and the quota. Open: the review of that correction and its
-  hosted runners; a default configuration of the command line, the only place where the
+  the caller gives the context and the quota. A second one, on
+  `correction/tg-013-web-context/pr-73-02`, answers a review: asked by name where it cannot
+  serve, the WebGPU variant refuses another context before the processor stands in. Open:
+  the merge of the two corrections into the feature and the validations of pull request 73
+  on the result; from the same review, the page that encodes a whole request before its
+  size is checked, three faults of the bench that can delete foreign files on the phone,
+  resume the measurements of another model or count a processor pass for the graphics card,
+  two smaller ones, and the command line that opens the model before it checks the smallest
+  budget; a default configuration of the command line, the only place where the
   owner wants defaults; the capacities `PLACES` and `PIECE`, which can be counted in the
   file; a generation past 2,048 positions compared with the reference,
   on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from

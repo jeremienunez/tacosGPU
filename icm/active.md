@@ -8,9 +8,12 @@ run_id: s7-model-values
   of ours bounds it. Its correction, `correction/tg-013-web-context/pr-73` from `4826abd`,
   removes the two defaults that the owner refused: the module writes no value, and the caller
   gives the context and the quota. Checked on the desk computer, in Chrome and on its NVIDIA
-  card; pull request 74 passed its hosted checks. Its validation gate is failed until the
-  correction is merged. Next: the owner reviews pull request 74; merged into the feature,
-  the validations of pull request 73 run again.
+  card; pull request 74 passed its hosted checks. A second correction,
+  `correction/tg-013-web-context/pr-73-02` from `8a4aad6`, answers a review: asked by name
+  where it cannot serve, the WebGPU variant refuses another context before the processor
+  stands in. Its validation gate is failed until both corrections are merged into the
+  feature and the validations of pull request 73 have run again there. Next: merge the two
+  corrections into the feature on the owner's word, then read the checks of pull request 73.
 
 - TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md):
   the first slice of the run, in `main` at `495a934` by pull request 72, whose 22 hosted
