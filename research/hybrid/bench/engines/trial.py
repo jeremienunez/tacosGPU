@@ -4,6 +4,8 @@ its output proves, a fallback is refused, and a backend without proof is `unconf
 The verdicts are kept beside the provenance record; a campaign reads them before a series.
 
     python3 -m engines.trial --campaign FILE --device NAME --out DIRECTORY    (from bench/)
+
+With --only ENGINE, that engine alone is tried: the verdicts of the others stay as they are.
 """
 import argparse
 import json
@@ -94,14 +96,15 @@ def tried(overlay, launch, device, out, only=None, rehearse=False):
     return run.run(campaign, device, phone, clock, out, only), campaign.values
 
 
-def attempt(overlay, launch, device, out, rehearse=False):
-    """Try every engine of `device` once and store the verdicts. Returns them by key."""
+def attempt(overlay, launch, device, out, rehearse=False, only=None):
+    """Try every engine of `device` once, or the engine `only`, and store the verdicts.
+    Returns them by key."""
     import campaign as campaigns
     import run
     record = campaigns.load(overlay or run.REHEARSAL, launch).values["provenance"]["record"]
     if not record:
         raise Unavailable("provenance.record is not set: a trial is kept beside that record")
-    made, values = tried(overlay, launch, device, out, rehearse=rehearse)
+    made, values = tried(overlay, launch, device, out, {"engine": only} if only else None, rehearse)
     found = {key(entry["series"]): verdict(entry, values, pathlib.Path(out) / "sessions")
              for entry in made}
     path = pathlib.Path(record).with_name(FILE)
@@ -115,8 +118,10 @@ def main(argv=None):
     parser.add_argument("--set", action="append", default=[], metavar="name=value")
     parser.add_argument("--device", default="oneplus")
     parser.add_argument("--out", type=pathlib.Path, required=True, help="sessions, outside Git")
+    parser.add_argument("--only", help="try this engine alone")
     options = parser.parse_args(argv)
-    for name, entry in attempt(options.campaign, options.set, options.device, options.out).items():
+    found = attempt(options.campaign, options.set, options.device, options.out, only=options.only)
+    for name, entry in found.items():
         print(name, entry["status"], entry["backend"], entry["tokens"], entry["cause"])
 
 

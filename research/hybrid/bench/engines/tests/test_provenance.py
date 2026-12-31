@@ -125,6 +125,16 @@ def bdd_e30_real_backend():
     assert trial.UNCONFIRMED in version(silent)
     assert trial.UNCONFIRMED in version(record())  # never tried: nothing proves the backend
     assert trial.UNCONFIRMED not in version(path, OPTIONS + "proves=asked")
+    # One engine tried alone: only its verdicts are written, those of the others stay.
+    alone, other = record(), sorted(set(VALUES["engines"]) - {ENGINE})[0]
+    everyone = dict(trial.attempt(None, [f"provenance.record={alone}"], "oneplus", tempfile.mkdtemp(), rehearse=True))
+    again = trial.attempt(None, [f"provenance.record={alone}", OPTIONS + "proves=asked"], "oneplus",
+                          tempfile.mkdtemp(), rehearse=True, only=ENGINE)
+    assert again and all(key.startswith(ENGINE + trial.SEPARATOR) for key in again)
+    kept = json.loads(alone.with_name(trial.FILE).read_text())
+    assert {key: kept[key] for key in everyone if key.startswith(other)} == {
+        key: entry for key, entry in everyone.items() if key.startswith(other)} != {}
+    assert all(kept[key]["backend"] != trial.UNCONFIRMED for key in again)
     # The real engines: their own outputs prove their backend, and a stopped pass stops.
     test_native.real_outputs()
     test_native.stopped_at_once()
