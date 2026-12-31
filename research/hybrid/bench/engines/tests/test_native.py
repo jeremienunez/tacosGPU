@@ -2,6 +2,7 @@
 The samples are outputs of the engines themselves, cut to the lines that are read."""
 import json
 import pathlib
+import re
 import shutil
 import stat
 import tempfile
@@ -19,7 +20,10 @@ NOWHERE = "absent.json"
 REAL = {"llama_cpp-cuda.json": ("llama-cpp-pc", "cuda"), "llama_cpp-cpu.json": ("llama-cpp-pc", "cpu"),
         "litert_lm-gpu.txt": ("litert-lm-pc-gpu", "gpu"), "litert_lm-cpu.txt": ("litert-lm-pc-cpu", "cpu"),
         "mnn-cpu.txt": ("mnn-android", "cpu"), "executorch-cpu.txt": ("executorch-android-check", "cpu"),
-        "mlx_lm-cuda.txt": ("mlx-lm-pc", "cuda")}
+        "mlx_lm-cuda.txt": ("mlx-lm-pc", "cuda"),
+        # read on the phone itself: OpenCL for LiteRT-LM and for MNN, Vulkan for llama.cpp
+        "litert_lm-opencl.txt": ("litert-lm-android-gpu", "gpu"), "mnn-opencl.txt": ("mnn-android", "opencl"),
+        "llama_cpp-vulkan.json": ("llama-cpp-android-vulkan", "vulkan")}
 FELL_BACK = {"llama_cpp-cpu.json": ("llama-cpp-pc", "cuda"), "litert_lm-cpu.txt": ("litert-lm-pc-gpu", "gpu")}
 MNN_FELL = "Can't Find type=3 backend, use 0 instead\n"  # what MNN prints when OpenCL is not there
 STAND, TOOL, PATIENCE, STEP = "oneplus", "litert-lm-android-cpu", 20, 0.05
@@ -52,6 +56,11 @@ def real_outputs():
     for name, (engine, backend) in FELL_BACK.items():
         job, module = job_of(loaded, engine, backend)
         assert "fallback refused" in str(raises(Unreadable, module.parse, (SAMPLES / name).read_text(), job))
+    # On the phone the graphics device may open while the graph of the decoding stays on the
+    # processor: only a graph delegated whole proves the graphics processor.
+    job, module = job_of(loaded, "litert-lm-android-gpu", "gpu")
+    partly = re.sub(r"Replacing \d+ out of", "Replacing 0 out of", (SAMPLES / "litert_lm-opencl.txt").read_text())
+    assert "fallback refused" in str(raises(Unreadable, module.parse, partly, job))
     job, module = job_of(loaded, "mnn-android", "opencl")
     table = (SAMPLES / "mnn-cpu.txt").read_text().replace("| CPU   ", "| OPENCL")
     assert module.parse(table, job)["backend"] == "opencl"

@@ -1,0 +1,38 @@
+library 1.2.0
+asked gpu read 16 produce 8 context 512 threads 0
+INFO: [gpu_environment.cc:297] Created OpenCL device from provided device id and platform id.
+VERBOSE: Replacing 2354 out of 2354 node(s) with delegate (LITERT_CL) node, yielding 1 partitions for subgraph 6 (decode).
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+VERBOSE: Replacing 7 out of 10 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 2 partitions for subgraph 0 (main).
+loaded 17689.328
+pass 0
+piece 589.048
+piece 673.854
+piece 804.443
+piece 925.350
+piece 1026.736
+piece 1155.759
+piece 1290.875
+piece 1290.911
+finished 1291.615
+read 16 tokens at 104.899511 per second
+produced 8 tokens at 7.476233 per second
+first_token_seconds 0.286284
+init_seconds 17.689274
+context 512
+pass 1
+piece 481.654
+piece 619.040
+piece 724.534
+piece 824.424
+piece 927.920
+piece 1076.388
+piece 1215.028
+piece 1215.063
+finished 1216.007
+read 16 tokens at 108.847780 per second
+produced 8 tokens at 7.950092 per second
+first_token_seconds 0.272779
+init_seconds 17.689274
+context 512
+end

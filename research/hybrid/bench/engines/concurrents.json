@@ -203,7 +203,7 @@
       "options": {
         "passes": 2,
         "proofs": {
-          "gpu": "Created a WebGPU environment|Created OpenCL",
+          "gpu": "(?s)(?=.*Created OpenCL device)(?=.*Replacing (\\d+) out of \\1 node\\(s\\) with delegate \\(LITERT_CL\\) node, yielding 1 partitions for subgraph \\d+ \\(decode\\))",
           "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
         },
         "provenance": "litert-lm-android",
