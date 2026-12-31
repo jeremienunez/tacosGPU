@@ -101,8 +101,7 @@ def replaced_files():
     def series():
         """What a relaunch in the same directory measures, and what its line says."""
         made, _, _ = go(*launch, out=out)
-        lines = table.rows([record for record in table.load(out / "sessions")])
-        return statuses(made), lines
+        return statuses(made), table.rows(table.load(out / "sessions"))
 
     tried()
     done, lines = series()
@@ -131,8 +130,9 @@ def replaced_files():
     ran = len(list((tries / "sessions").glob("*.json")))
     for kind, file, version in (("models", "model.bin", "r1"), ("engines", "engine.bin", "v1")):
         test_provenance.replace(path, kind, file, file, version)
-    assert series()[0] == [] and table.row(go(*launch)[0][0])["threads_from"] == threads.ENTRY
+    assert table.row(go(*launch)[0][0])["threads_from"] == threads.ENTRY
     tried()
+    assert series()[0] == []  # the first session is the one of these files and of these trials
     assert len(list((tries / "sessions").glob("*.json"))) == ran
     line = table.row(go(*launch)[0][0])
     assert line["threads_from"] == threads.TRIAL and trial.UNCONFIRMED not in line["version"]

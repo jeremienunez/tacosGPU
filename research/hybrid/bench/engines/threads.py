@@ -1,8 +1,8 @@
 """The number of threads of a series, chosen by a short trial of each number proposed
 (trial.threads). The fastest is kept for the whole series, the smallest on a tie. Each
 trial is recorded, a number that the engine refuses too. The choices are kept beside the
-provenance record, like the trials; a campaign reads them, and each line says whether its
-number comes from that trial or from the entry of the engine.
+provenance record, like the trials, with the files that were tried; a campaign reads them,
+and each line says whether its number comes from that trial or from the entry of the engine.
 
     python3 -m engines.threads --campaign FILE --device NAME --out DIRECTORY    (from bench/)
 """
@@ -10,7 +10,7 @@ import argparse
 import json
 import pathlib
 
-from . import Unavailable, trial
+from . import Unavailable, provenance, trial
 
 FILE, OPTION = "threads.json", "engines.{engine}.options.threads="
 TRIAL, ENTRY = "trial", "entry"  # where the number of a line comes from
@@ -22,14 +22,15 @@ def stored(record):
 
 
 def told(job):
-    """What the line of a series says of its threads: the number its trial kept, else the
-    number of the engine entry. A trial is held to the number it is trying."""
+    """What the line of a series says of its threads: the number its trial kept for the same
+    files, else the number of the engine entry. A trial is held to the number it is trying."""
     own, record = job["options"].get("threads"), job["provenance"].get("record")
     if own is None:
         return {}
     kept = None
     if record and job["series"]["point"] != trial.POINT:
-        kept = stored(record).get(trial.key(job["series"]), {}).get("kept")
+        choice = stored(record).get(trial.key(job["series"]), {})
+        kept = choice.get("kept") if choice.get("files") == provenance.identity(job) else None
     return {"threads": own if kept is None else kept, "threads_from": ENTRY if kept is None else TRIAL}
 
 
@@ -56,7 +57,7 @@ def attempt(overlay, launch, device, out, rehearse=False):
     record = base.values["provenance"]["record"]
     if not record:
         raise Unavailable("provenance.record is not set: the choices are kept beside that record")
-    found = {}
+    found, files = {}, {}
     for name, entry in sorted(base.values["engines"].items()):
         if device not in entry["devices"] or not entry.get("options", {}).get("threads"):
             continue
@@ -64,17 +65,20 @@ def attempt(overlay, launch, device, out, rehearse=False):
         others = [text for text in launch if not text.startswith(prefix)]
         for count in base.values["trial"]["threads"]:
             try:
-                made, _ = trial.tried(overlay, [*others, f"{prefix}{count}"], device, out,
-                                      {"engine": name}, rehearse)
+                made, values = trial.tried(overlay, [*others, f"{prefix}{count}"], device, out,
+                                           {"engine": name}, rehearse)
             except campaigns.Refused as refusal:  # a number outside the bounds of the campaign
+                values = base.values
                 made = [{"series": item, "status": "refused", "cause": str(refusal)}
                         for item in campaigns.series(base) if (item["engine"], item["device"],
                         item["point"]) == (name, device, base.values["series"]["anchor_point"])]
             for one in made:
+                files[trial.key(one["series"])] = trial.files_of(one, values)
                 found.setdefault(trial.key(one["series"]), []).append({
                     "threads": count, "status": one["status"], "cause": one.get("cause", ""),
                     "rate": one.get("median_rate"), "session": one.get("session")})
-    choices = {key: {"kept": choose(trials), "trials": trials} for key, trials in found.items()}
+    choices = {key: {"kept": choose(trials), "trials": trials, "files": files[key]}
+               for key, trials in found.items()}
     path = pathlib.Path(record).with_name(FILE)
     path.write_text(json.dumps({**stored(record), **choices}, indent=1, sort_keys=True))
     return choices

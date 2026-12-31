@@ -19,6 +19,7 @@ from . import Unavailable
 
 PINNED = ("version", "source")  # the record gives them; a campaign may ask for a value
 OF_A_MODEL = ("publisher", "converted_by")
+KINDS = ("engine", "model")
 PIECE_BYTES = 1048576
 SEPARATOR = " · "
 THIRD_PARTY = "model converted by a third party ({who})"
@@ -86,6 +87,24 @@ def admitted(job):
     model = checked(record, "models", job["series"]["model"], root, job["model"],
                     PINNED + OF_A_MODEL)
     return engine, model
+
+
+def identity(job):
+    """The files a job runs, by the version and the hash of each: other files under the same
+    names are another series. Empty when the campaign names no record."""
+    if not job["provenance"].get("record"):
+        return {}
+    return {kind: {"version": entry["version"],
+                   "files": {name: sha256(path) for name, path in entry["files"].items()}}
+            for kind, entry in zip(KINDS, admitted(job))}
+
+
+def told(files):
+    """What a line of the table says of these files: the version of the model, whose name does
+    not hold it, and one fingerprint for all their hashes."""
+    hashes = json.dumps([files[kind]["files"] for kind in KINDS if kind in files], sort_keys=True)
+    return {"model_version": files.get("model", {}).get("version", ""),
+            "files_sha256": hashlib.sha256(hashes.encode()).hexdigest() if files else ""}
 
 
 def third_party(engine, model):

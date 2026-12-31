@@ -1,7 +1,8 @@
 """The short trial of an engine on a device: does it produce the tokens asked, and on
 which backend. An engine is `prepared` only on that proof; the backend written is the one
 its output proves, a fallback is refused, and a backend without proof is `unconfirmed`.
-The verdicts are kept beside the provenance record; a campaign reads them before a series.
+The verdicts are kept beside the provenance record, each with the files that it tried; a
+campaign reads them before a series, and does not use the verdict of other files.
 
     python3 -m engines.trial --campaign FILE --device NAME --out DIRECTORY    (from bench/)
 
@@ -12,7 +13,7 @@ import json
 import pathlib
 import re
 
-from . import Unavailable, Unreadable, job as job_of, load
+from . import Unavailable, Unreadable, job as job_of, load, provenance
 
 PREPARED, NOT_PREPARED, UNCONFIRMED = "prepared", "not prepared", "unconfirmed"
 FILE, POINT, SEPARATOR = "trials.json", "trial", "|"
@@ -39,12 +40,26 @@ def stored(record):
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
+def files_of(record, values):
+    """The files that a trial ran, as its session holds them; those of the provenance record
+    when it was refused before its session. None when they are not the ones of the record."""
+    if "identity" in record:
+        return record["identity"]["files"]
+    try:
+        return provenance.identity(job_of(record["series"], values))
+    except Unavailable:
+        return None
+
+
 def note(job):
     """What a campaign writes about the backend of a series, from its trial. A series
-    whose trial failed is refused; the trial itself is not held to an earlier verdict."""
+    whose trial failed is refused; the trial itself is not held to an earlier verdict, and
+    the verdict of other files, or that names none, says nothing of this series."""
     if job["series"]["point"] == POINT:
         return ""
     entry = stored(job["provenance"]["record"]).get(key(job["series"]))
+    if entry and entry.get("files") != provenance.identity(job):
+        entry = None
     if entry and entry["status"] != PREPARED:
         raise Unavailable(f"{NOT_PREPARED}: {entry['cause']}")
     confirmed = entry and entry["backend"] == job["backend"]
@@ -59,9 +74,10 @@ def sets(values):
 
 
 def verdict(record, values, sessions):
-    """One line of the trials: status, backend written, cause, tokens produced."""
+    """One line of the trials: status, backend written, cause, tokens produced, files tried."""
     item, entry = record["series"], {"status": NOT_PREPARED, "backend": None, "tokens": None,
-                                     "cause": record.get("cause", ""), "when": record.get("began")}
+                                     "cause": record.get("cause", ""), "when": record.get("began"),
+                                     "files": files_of(record, values)}
     passes = record.get("passes", [])
     if passes:
         entry["tokens"] = passes[-1].get("output_tokens")
@@ -79,8 +95,8 @@ def verdict(record, values, sessions):
 
 
 def tried(overlay, launch, device, out, only=None, rehearse=False):
-    """Run the short trial of the series of `device` that `only` names. Returns the
-    sessions made and the values of the campaign of the trial."""
+    """Run the short trial of the series of `device` that `only` names. Returns their
+    sessions, those already complete in `out` too, and the values of the campaign of the trial."""
     import campaign as campaigns
     import run
     overlay = overlay or run.REHEARSAL
@@ -88,12 +104,12 @@ def tried(overlay, launch, device, out, only=None, rehearse=False):
     only = {**(only or {}), "point": POINT}
     campaign = campaigns.load(overlay, launch)
     if rehearse:
-        return run.rehearse(out, overlay, launch, device, only=only)[0], campaign.values
+        return run.rehearse(out, overlay, launch, device, only=only, known=True)[0], campaign.values
     from . import device as devices
     import thermal
     clock = devices.Clock()
     phone = devices.connect(campaign.values["devices"][device], clock, thermal)
-    return run.run(campaign, device, phone, clock, out, only), campaign.values
+    return run.run(campaign, device, phone, clock, out, only, known=True), campaign.values
 
 
 def attempt(overlay, launch, device, out, rehearse=False, only=None):

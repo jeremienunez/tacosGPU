@@ -100,14 +100,15 @@ python3 table.py /path/outside/git/sessions table.csv --campaign engines/concurr
 ```
 
 Relaunching the same command resumes the campaign: a series that already has a complete
-session is not run again. A series is recognised by the fingerprint of its settings, its
-model, its engine version, its browser version and the identifiers of its prompt, so a
-changed series is run again and the old sessions stay readable. The first run after an
+session is not run again. A series is recognised by the fingerprint of its settings, the
+version and the SHA-256 of each file of its engine and of its model, its browser version and
+the identifiers of its prompt, so a changed series is run again and the old sessions stay
+readable; `model_version` and `files_sha256` tell their lines apart in the table. The first run after an
 install is a state of the device, not another series: it is discarded where the campaign
 asks, and the series it completed is not run again. The public text is read
 again by each campaign: another text at the same path makes other series. A session
-recorded before the identifiers were part of the fingerprint is not recognised: its
-series is measured again.
+recorded before the identifiers, or the hashes of the files, were part of the fingerprint is
+not recognised: its series is measured again.
 
 One bench holds a device at a time, whatever the output directories. The lock is a file
 of the temporary directory of the machine, `tacosgpu-bench/lock-<device>.json`; a lock
@@ -208,7 +209,11 @@ A model converted by someone who is neither its publisher nor the engine's carri
 An engine is `prepared` only if it produced the count asked. The backend written is the
 one its output proves, by the patterns of `engines.<name>.options.proofs`; the output of
 another backend is a fallback and is refused; without proof the line says
-`backend unconfirmed`. A campaign refuses a series whose trial failed. A graphics device
+`backend unconfirmed`. A campaign refuses a series whose trial failed. A verdict, like a
+number of threads, is kept with the version and the hashes of the files that it tried: for
+other files, or without them as in the records of an earlier version, it is not used, and
+the trial is to be made again. A trial launched again in its directory reads its complete
+sessions back instead of running them. A graphics device
 that opens proves nothing by itself: on the phone, LiteRT-LM's proof also asks that the
 graph of the decoding be delegated whole, and llama.cpp's that every layer be offloaded.
 

@@ -8,7 +8,7 @@ import pathlib
 import statistics
 
 import campaign as campaigns
-from engines import Unreadable, conditions, control as controls
+from engines import Unreadable, conditions, control as controls, provenance
 
 MS = 1000.0
 BENCH_DEFINITION = "tokens after the first / time since the first"
@@ -17,8 +17,8 @@ TIMED, COMPUTED = "timed", "computed"  # how the first token of a pass is known
 SUMMARY = ("measures", "valid_measures", "median_rate", "min_rate", "max_rate", "spread",
            "outliers", "rate_definition", "median_first_token_ms", "throttled_passes")
 COLUMNS = ("session", "status", "cause", "device", "engine", "backend", "model", "point",
-           *IDENTITY, "prompt_sha256", "prompt_tokens", "prompt_gap", "reduced", *SUMMARY,
-           "first_token", "answers", "start", "end", "peaks", "memory_before", "memory_after",
+           *IDENTITY, "model_version", "files_sha256", "prompt_sha256", "prompt_tokens", "prompt_gap",
+           "reduced", *SUMMARY, "first_token", "answers", "start", "end", "peaks", "memory_before", "memory_after",
            "gaps", "control", "changed", "fingerprint")
 
 
@@ -132,6 +132,7 @@ def row(record):
     line = {"session": record["session"], "status": record["status"],
             "cause": record.get("cause", ""), **record["series"],
             **{name: record["identity"].get(name, "") for name in IDENTITY},
+            **provenance.told(record["identity"].get("files", {})),
             **{"prompt_" + name: value for name, value in record["prompt"].items()},
             "reduced": record["reduced"], **{name: record.get(name) for name in SUMMARY},
             "peaks": json.dumps(peaks, sort_keys=True), "answers": " | ".join(answers),
