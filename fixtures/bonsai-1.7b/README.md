@@ -9,6 +9,8 @@ llama.cpp, BitGPU and a scalar F32 oracle. The weights stay outside Git.
 | `reference_directory.tsv` | the directory of the GGUF file: names, shapes, positions, checksums | the reader of llama.cpp |
 | `prompts.json` | the fixed prompts given to the reference runtime | hand |
 | `reference_outputs.tsv` | the token ids and the logits that llama.cpp computes on these prompts | the runtime of llama.cpp |
+| `long_prompts.json` | one prompt of 2,593 tokens, written by a rule, for a context past 2,048 | hand |
+| `long_reference.tsv` | what llama.cpp adds to that prompt: the token ids, and the logits of the generated steps only | the runtime of llama.cpp, by the two commands of the [reference page](../../docs/REFERENCE.md#a-prompt-past-2048-tokens) |
 | `scalar_logits.tsv` | five F32 scores per position of the two S12 sequences | [independent oracle](../../docs/LOGITS.md) |
 | `token_texts.json` | 102 more texts, each with what it is there for | hand; 51 are texts of the owner's study of 2026-12-26 |
 | `token_ids.tsv` | the token ids of the 20 prompts and of these 102 texts, each read two ways | the program `llama-tokenize` of llama.cpp |

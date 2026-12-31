@@ -174,22 +174,22 @@ with llama.cpp. `reference_chat` is the third: it writes the
 ### A prompt past 2,048 tokens
 
 The command line took at most 2,048 tokens of context for the 1.7B file before it read
-the bound in the file. [One prompt](../crates/tacosgpu-cli/tests/long_context/prompts.json)
-is longer, 2,593 tokens, and [its record](../crates/tacosgpu-cli/tests/long_context/reference.tsv)
-holds what the runtime adds to it. The full record is 1.2 MB, a row for each position; the
-repository keeps its lines but the rows before the last token of the prompt, which is all
-that [the test](../crates/tacosgpu-cli/tests/dense_long_context.rs) reads. The `digest`
-line still fingerprints every row of the run. On an x86-64 processor the test computes for more
-than 26 minutes on one thread.
+the bound in the file. [One prompt](../fixtures/bonsai-1.7b/long_prompts.json) is longer,
+2,593 tokens, and [its record](../fixtures/bonsai-1.7b/long_reference.tsv) holds what the
+runtime adds to it: four tokens, each ahead of the next candidate by more than 8. The full
+record is 1.2 MB, a row for each position; the repository keeps its lines but the rows before
+the last token of the prompt. The `digest` line still fingerprints every row of the run.
+
+No test reads the record yet. Scenario L19 of the [command line](../features/cli.feature) asks
+the engine for the same tokens and waits for a GPU path: on one thread of an x86-64 processor
+that prompt computes for more than 26 minutes.
 
 ```bash
 python3 scripts/reference_outputs.py /path/outside/build/reference_run \
   /path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
-  --prompts crates/tacosgpu-cli/tests/long_context/prompts.json --write /path/outside/long.tsv
+  --prompts fixtures/bonsai-1.7b/long_prompts.json --write /path/outside/long.tsv
 awk -F'\t' '$1 == "tokens" { last = $4 - 1 } $1 != "row" || $3 >= last' /path/outside/long.tsv \
-  > crates/tacosgpu-cli/tests/long_context/reference.tsv
-TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
-  cargo test --release --locked --offline -p tacosgpu-cli --test dense_long_context -- --ignored
+  > fixtures/bonsai-1.7b/long_reference.tsv
 ```
 
 ## How a fresh run is compared
