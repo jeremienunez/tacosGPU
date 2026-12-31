@@ -76,7 +76,8 @@ const main = async () => {
       const api = await import("./index.mjs");
       const file = document.querySelector("input").files[0];
       const start = performance.now();
-      window.model = await api.loadBonsai(file, { backend: "webgpu", precision, gpuBudgetBytes: 360846312 });
+      window.model = await api.loadBonsai(file,
+        { backend: "webgpu", precision, gpuBudgetBytes: 360846312, context: 512 });
       const loaded = performance.now() - start;
       window.w = new Worker("/bit-worker.mjs", { type: "module" });
       window.send = (message, offsets = [], ids = []) =>

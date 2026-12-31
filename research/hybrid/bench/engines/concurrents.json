@@ -476,16 +476,15 @@
         },
         "gpu_budget_bytes": 402653184,
         "precision": "int8",
-        "fixed_context": 512,
         "word": " the",
         "added_tokens": 0,
         "proofs": {
           "webgpu": "backend=webgpu gpu=\\S+ hardware=true",
-          "wasm": "backend=simd"
+          "wasm": "backend=(simd|scalar)"
         },
         "notes": [
           "the page keeps the model from one pass to the next: the first token does not count its load",
-          "context fixed at 512 by the web module"
+          "on WebGPU the module holds the context of its kernels, 512: a point of another context is refused"
         ],
         "own_prompt": "one word repeated by the adapter, counted by the engine"
       }

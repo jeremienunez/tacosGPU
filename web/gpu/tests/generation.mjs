@@ -51,7 +51,9 @@ try {
     window.api = await import("./index.mjs");
     window.file = document.querySelector("input").files[0];
     window.openModel = async gpuBudgetBytes => {
-      window.engine = await api.loadBonsai(file, { backend: "webgpu", gpuBudgetBytes, precision: window.precision });
+      // The context of the kernels: the module writes no default, and this variant holds no other.
+      window.engine = await api.loadBonsai(file,
+        { backend: "webgpu", gpuBudgetBytes, precision: window.precision, context: 512 });
       return { backend: engine.backend, fallback: engine.fallback };
     };
     return openModel(360846312);

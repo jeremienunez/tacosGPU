@@ -19,7 +19,7 @@ import table as tables
 from engines import Unavailable, Unreadable, browser, device as devices, leftovers, provenance, tabs
 
 from .support import raises
-from .test_native import PATIENCE, STEP, trial_campaign, waited
+from .test_native import PATIENCE, STEP, job_of, trial_campaign, waited
 from .test_tacosgpu import alive
 
 ENTRY, ASKED, OTHER, DESK, PHONE = "tacosgpu-web", "webgpu", "wasm", "pc", "oneplus"
@@ -205,6 +205,30 @@ def page_faults():
     program, phone, session, job, module = stand("sound", DESK, ASKED, f"{OPTIONS}adapter=absent.mjs")
     assert "absent.mjs" in str(raises(Unavailable, module.prepare, job, session))
     assert not pathlib.Path(str(program) + ".runs").exists() and not session.created.items
+
+
+def backends_told():
+    """What the page says of its backend, word for word: a fallback is refused, whatever the
+    backend it fell on, and a page that names no backend proves none."""
+    loaded = trial_campaign()
+
+    def read(said, backend=ASKED):
+        job, module = job_of(loaded, ENTRY, backend)
+        point = job["point"]
+        ready = {"event": "ready", "version": said, "context": point["context"]}
+        result = {"context": point["context"], "input_tokens": point["input"], "output_tokens": point["output"],
+                  "token_ms": list(range(1, point["output"] + 1)), "reused": [], "answer_sha256": "", "answer_length": 0}
+        return tables.measure(module.parse(json.dumps({"ready": ready, "result": result}), job), point)
+
+    sound = "backend=webgpu gpu=maker/chip hardware=true"
+    for said in ("backend=scalar fallback=NoJSPI", "backend=scalar", "backend=simd fallback=DeviceLost",
+                 "backend=simd", "backend=another fallback=GPUError", "fallback=GPUError " + sound):
+        assert "fallback refused" in str(raises(Unreadable, read, said)), said
+    assert read(sound)["backend"] == ASKED
+    for said in ("backend=simd", "backend=scalar"):  # both are the processor, through WASM
+        assert read(said, OTHER)["backend"] == OTHER
+    for said in ("backend=webgpu gpu=none", "backend=another"):  # nothing is proved, and it is said
+        assert read(said)["valid"] and read(said)["backend"] == engines.trial.UNCONFIRMED
 
 
 def given_back_by_the_phone():

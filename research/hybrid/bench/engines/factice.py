@@ -78,7 +78,7 @@ class Handle:
                  f"answer {option(job, 'answer')}"]
         if fault in ("prompt_cache", "speculative"):
             lines.append(f"reused {fault}")
-        shown = option(job, "proves")
+        shown = option(job, "proves", index)
         if shown:
             lines.append("backend " + (job["backend"] if shown == "asked" else shown))
         if fault == "error":

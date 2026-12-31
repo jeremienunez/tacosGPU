@@ -8,6 +8,98 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-013 · The two corrections of the web module are in its feature branch
+
+- On the owner's word, pull request 74 is merged into `feature/tg-013-web-context` as
+  `5f64121` and pull request 75 as `9a84033`. Pull request 75 had passed its 17 hosted
+  checks at `0276a07`.
+- The merged tree is the tree of `0276a07`, file for file: the checks of the desk computer
+  hold for it. The validations of pull request 73 ran again on the result: 17 hosted checks
+  passed at `9a84033`, ARM64 included, the publication skipped.
+- The validation gate of `s7-model-values` is passed for its two slices. Still outside it:
+  a phone, Firefox and Safari, a browser that ships without JSPI, a generation in a context
+  past 1,024 tokens.
+- The seven other findings of the review of 2026-12-31 are open. Do not run the removal of
+  the bench on the phone before its correction.
+- Next: the owner decides the merge of pull request 73 into `main`.
+
+## 2026-12-31 — TG-013 · The WebGPU variant refuses another context before any fallback
+
+- Second correction of pull request 73, on `correction/tg-013-web-context/pr-73-02` from
+  `8a4aad6`. A review of pull requests 72 to 74 found a fault of the slice that the first
+  correction kept: asked for WebGPU by name where JSPI is missing, the worker let the
+  processor stand in at the context asked, 1,024 for example. W96 forbids any stand-in; the
+  record had listed that behaviour among its known limits.
+- W96 keeps its ID and gains one clause: the refusal comes before every reason to fall back.
+  The two binaries of the processor export `device_admits`, which answers from the rule of
+  the device, and the worker asks it before the processor stands in. Another context is
+  refused with `UnsupportedContext` and the name of the setting, before the file is read;
+  at the context of the kernels the fallback stays, with its reason.
+- Tests first, seen failing on the code of the first correction: without JSPI, then without
+  the files of the device. In Chrome, with a worker whose runtime has no JSPI: the build of
+  before gives `ready`, `simd`, `NoJSPI` at 1,024, the corrected one refuses it and still
+  falls back at 512.
+- Kept as a limit: to refuse without JSPI, the worker fetches one binary of the processor,
+  145 kB, and asks it. The file of the model is not read and nothing is created.
+- The other findings of that review are not in this correction: the page still encodes a
+  whole request before its size is checked, and the bench and the command line have five
+  faults to plan before the next campaign. Do not run the removal of the bench on the phone
+  before its correction: it can delete files that the bench did not install.
+- Next: merged into the feature with the first correction, the validations of pull request
+  73 run again; the owner then decides its merge into `main`.
+
+## 2026-12-31 — TG-013 · The web module writes no default
+
+- Correction of pull request 73, on `correction/tg-013-web-context/pr-73` from `4826abd`. The
+  slice had named two defaults in the web crate, 512 tokens and a quota of 128. The owner
+  refused them: no value is written anywhere, and a default belongs to a configuration of
+  the command line.
+- `loadBonsai(file, { context })` and `generate(prompt, { maxNewTokens })` now require both,
+  on every backend, as the table of the settings does. A missing one is refused by its name
+  (`error.setting`) before a worker exists; the worker refuses a missing context before it
+  fetches anything. W94 keeps its ID and is reworded; its tests were seen failing on the
+  code of the pull request.
+- The site and the standalone page give their own context and quota, 512 and 128 as before.
+  Five scripts of `research/prefill`, outside the files of the slice, gain one argument.
+- Still written, and where: the identity of the admitted file (its length and SHA-256), the
+  capacities `PLACES` and `PIECE` of the reader, the header of a record, and the constants
+  of the WebGPU kernels, which the GPU slices replace by a plan computed from the file.
+- Checked on the desk computer, in Chrome and on its NVIDIA card, and by the short trial of
+  the bench with the corrected build. Pull request 73 passed its hosted checks at `4826abd`,
+  and pull request 74, the correction, at `d86efb3`. The validation gate of the slice stays
+  failed until the correction is merged and the validations of pull request 73 run again.
+- Next: the owner reviews the correction; merged into the feature, the validations of pull
+  request 73 run again. The command line has no default configuration yet: a slice to plan.
+
+## 2026-12-31 — TG-013 · The web module takes its context when it is created
+
+- `loadBonsai(file, { context })` chooses the context once: 512 when none is given, else any
+  length from 1 to the one that the file declares. The module returned says the context that
+  it took. [Scope](icm/runs/s7-model-values/01-scope.md#the-web-module),
+  [implementation](icm/runs/s7-model-values/02-implementation.md#the-web-module) and
+  [validation](icm/runs/s7-model-values/03-validation.md#the-web-module) are the second slice
+  of the run of the command line.
+- The owner refused a first version that kept three bounds of ours: the ceiling of 512 MiB on
+  the memory of the module, the 65,536 bytes of a request, the 80 messages of a conversation.
+  None is written now. A request is bounded by what its context can hold, counted from the
+  file as the command line counts it.
+- What is left is the machine. In 32-bit WebAssembly one row holds less than 2 GiB: on the
+  pinned file a module is created up to 9,359 tokens, and the 32,768 of the file are refused
+  by the memory, by the name of the setting. The WebGPU variant holds the 512 tokens of its
+  kernels and refuses any other context: its plan computed from the file is the work of the
+  GPU slices.
+- A fault of this slice was found by the short trial of the bench and by no test of the
+  repository: the worker entered the module of the device while it was suspended, and every
+  WebGPU generation failed. A test without a device now holds it. Nothing was pushed with
+  the fault.
+- The entry `tacosgpu-web` of the bench gives the context of the point to the module.
+- Checked on the desk computer, in Chrome and on its NVIDIA card. Pull request 72 passed its
+  22 hosted checks, ARM64 included, and is merged: the pages that said otherwise are
+  corrected. `feature/tg-013-web-context` is local, so its hosted runners have not run and
+  the validation gate of the slice stays failed.
+- Next: the owner reads the revision of the plan, native GPU and load points; this branch is
+  pushed on his word.
+
 ## 2026-12-31 — TG-013 · The other engines in the bench, and one pull request for the branch
 
 - The owner asked for a pull request once the tests and the workflow were up to date.

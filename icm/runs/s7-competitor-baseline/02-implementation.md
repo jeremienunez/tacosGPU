@@ -52,6 +52,31 @@ that are read, with no path and no identifier.
 - The web module of our engine fixes its context at 512 tokens and produces 128 at most:
   a point that asks for more is refused there.
 
+## Correction after the review of pull request 72
+
+On `correction/tg-013-competitor-baseline/pr-72` from `495a934`. The review of 2026-12-31 found
+three faults that could spoil a campaign or a phone, and two smaller ones; a comment on the pull
+request found one more. `f7fd2b6` reproduces them, each seen failing; the corrections follow.
+
+- `6e136c0`, E44: the installer lists in the record of provenance each path that it puts on the
+  phone, with its mark. `--remove` deletes the listed files that the phone still shows as the
+  bench left them, one by one, then the folders left empty. Before, it deleted a whole folder and
+  the marks of longer names. An engine without a list is refused and nothing is deleted.
+- `c7d67ab`, E19: the versions and the SHA-256 of the files of the engine and of the model are
+  part of a series. The short trials and the choices of threads name the files that they tried.
+- `034efce`, E30: each pass keeps the backend that it proves. The scalar module counts as the
+  processor, a declared fallback is refused, and a pass without proof reads `unconfirmed`. The
+  backend asked has a column of its own.
+- `5aba5d3`, E32: a thread trial launched again ranks the numbers already timed under the same
+  configuration.
+- `1140e52`, E33: the table that a launch writes carries the control, and is the rebuilt one byte
+  for byte.
+- `3d05a41`: the end of a LiteRT-LM answer passes between two threads through an atomic.
+
+Kept as limits: a page that reports a software WebGPU adapter reads `unconfirmed`, and is not
+refused; LiteRT-LM on the graphics card of the desk computer proves its backend by one line of
+its log; the marks left by the runs of another campaign file stay on the phone.
+
 ## Commands
 
 ```sh

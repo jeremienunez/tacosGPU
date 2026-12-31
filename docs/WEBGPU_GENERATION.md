@@ -22,7 +22,7 @@ the [pinned Bonsai 1.7B Q1_0](MODEL.md). No weights are served by the site.
 import { loadBonsai } from "./index.mjs";
 
 const model = await loadBonsai(file, {
-  backend: "webgpu", gpuBudgetBytes: 384 * 1024 * 1024, precision: "int8",
+  backend: "webgpu", gpuBudgetBytes: 384 * 1024 * 1024, precision: "int8", context: 512,
 });
 try {
   console.log(model.backend, model.fallback);
@@ -38,12 +38,18 @@ try {
 }
 ```
 
+- The [context](WEB.md#context) is given, as on every backend: the module
+  writes no default. This variant holds the 512 tokens of its kernels and
+  refuses any other with `UnsupportedContext`, until its plan is computed
+  from the model file.
 - A positive integer budget in bytes is mandatory for GPU selection.
   `precision` defaults to `int8` when WebGPU is explicitly selected.
   Choose `f32` to avoid activation quantization. Both retain F32 KV.
 - WebGPU and WebAssembly JSPI must be available in the worker. Before
   generation, missing support, a device limit or insufficient budget
   selects a CPU backend with a fallback reason. Check `model.backend`.
+  That fallback exists at the context of the kernels only: another one
+  is refused first, whatever kept the device away.
   A WebGPU implementation can be software. The desktop validation also
   checks the adapter vendor and fallback flag.
 - Invalid input leaves the model usable. The worker accepts one request

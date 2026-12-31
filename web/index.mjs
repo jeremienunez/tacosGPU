@@ -1,10 +1,12 @@
 // Public API and worker ownership. index.d.mts describes the module.
 // worker.mjs owns the local file import, WASM instance and streaming ABI.
+// `setting` names the setting that a refusal is about, when it is about one.
 export class BonsaiError extends Error {
-  constructor(code) {
+  constructor(code, setting) {
     super(code);
     this.name = "BonsaiError";
     this.code = code;
+    if (setting) this.setting = setting;
   }
 }
 
@@ -13,36 +15,61 @@ function checkSignal(signal) {
   if (signal?.aborted) throw new BonsaiError("Cancelled");
 }
 
-// One record per message: role byte, byte length on 32 bits, UTF-8 text.
-const roles = ["system", "user", "assistant"];
-function records(messages) {
-  const encoder = new TextEncoder();
-  const parts = messages.map((message) => {
-    const role = roles.indexOf(message?.role);
-    if (role < 0 || typeof message.text !== "string" || message.text.length > 65536) {
-      throw new BonsaiError("InvalidPrompt");
-    }
-    const text = encoder.encode(message.text);
-    const part = new Uint8Array(5 + text.length);
-    part[0] = role;
-    new DataView(part.buffer).setUint32(1, text.length, true);
-    part.set(text, 5);
-    return part;
-  });
-  const size = parts.reduce((sum, part) => sum + part.length, 0);
-  if (!size || size > 65536) throw new BonsaiError("InvalidPrompt");
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
+const invalid = () => new BonsaiError("InvalidPrompt");
+
+// The bytes of a request, in one buffer of at most `room` bytes: what the engine counted for
+// its context. A text has at least one byte and at most three for each unit of its length: a
+// request that cannot fit is refused before anything is allocated, encoded or sent.
+function encoded(texts, header, room) {
+  let least = 0, most = 0;
+  for (const text of texts) {
+    least += header + text.length;
+    most += header + 3 * text.length;
+    if (least > room) throw invalid();
   }
+  if (!least) throw invalid();
+  const bytes = new Uint8Array(Math.min(most, room));
+  const encoder = new TextEncoder();
+  let end = 0;
+  const starts = texts.map((text) => {
+    const start = end;
+    end += header;
+    if (end > bytes.length) throw invalid();
+    const { read, written } = encoder.encodeInto(text, bytes.subarray(end));
+    if (read < text.length) throw invalid();
+    end += written;
+    return start;
+  });
+  return { bytes: bytes.subarray(0, end), starts };
+}
+
+// One record per message: role byte, byte length on 32 bits, UTF-8 text. No bound of the
+// bytes nor of the messages is written here: the engine knows what its context can hold.
+const HEADER = 5;
+const roles = ["system", "user", "assistant"];
+function records(messages, room) {
+  const kinds = messages.map((message) => {
+    const role = roles.indexOf(message?.role);
+    if (role < 0 || typeof message.text !== "string") throw invalid();
+    return role;
+  });
+  const { bytes, starts } = encoded(messages.map((message) => message.text), HEADER, room);
+  const view = new DataView(bytes.buffer);
+  starts.forEach((start, index) => {
+    bytes[start] = kinds[index];
+    view.setUint32(start + 1, (starts[index + 1] ?? bytes.length) - start - HEADER, true);
+  });
   return bytes;
 }
 
-export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, precision = "int8", signal } = {}) {
+// `context` is given here, once: any length from 1 to the one that the file declares. The
+// module writes no default, and the engine holds the bound, not this page.
+export async function loadBonsai(file, { backend = "auto", context, gpuBudgetBytes, precision = "int8", signal } = {}) {
   checkSignal(signal);
   if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
+  if (!Number.isInteger(context) || context < 1 || context > 0xffffffff) {
+    throw new BonsaiError("InvalidContext", "context");
+  }
   if (backend === "webgpu") {
     if (!["int8","f32"].includes(precision)) throw new BonsaiError("InvalidPrecision");
     if (!Number.isInteger(gpuBudgetBytes) || gpuBudgetBytes < 1 || gpuBudgetBytes > 0xffffffff) {
@@ -58,20 +85,20 @@ export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, preci
   let pending;
   let closed = false;
 
-  function finish(value, error) {
+  function finish(value, error, setting) {
     const current = pending;
     if (!current) return;
     pending = undefined;
     current.signal?.removeEventListener("abort", cancel);
-    if (error) current.reject(new BonsaiError(error));
+    if (error) current.reject(new BonsaiError(error, setting));
     else current.resolve(value);
   }
 
-  function close(error) {
+  function close(error, setting) {
     if (closed) return;
     closed = true;
     worker.terminate();
-    finish(null, error);
+    finish(null, error, setting);
   }
   function cancel() {
     close("Cancelled");
@@ -106,7 +133,7 @@ export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, preci
         break;
       case "error":
         if (data.code === "InvalidPrompt") finish(null, data.code);
-        else close(data.code);
+        else close(data.code, data.setting);
         break;
       default:
         close("GenerationFailed");
@@ -125,21 +152,24 @@ export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, preci
     });
   }
 
-  const selected = await send({ type: "load", file, backend, gpuBudgetBytes, precision }, signal);
+  const selected = await send({ type: "load", file, backend, context, gpuBudgetBytes, precision }, signal);
   return {
     backend: selected.backend,
+    context: selected.context,
     ...(selected.fallback && { fallback: selected.fallback }),
-    async generate(prompt, { maxNewTokens = 128, signal, onToken, onPrefill } = {}) {
+    // `maxNewTokens` is given with each request: the module writes no default quota. The
+    // context is its only bound: a quota that leaves no place to a prompt is refused here by
+    // the name of the setting, the exact sum by the engine.
+    async generate(prompt, { maxNewTokens, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
       const chat = Array.isArray(prompt);
-      if (!chat && (typeof prompt !== "string" || !prompt.length || prompt.length > 65536) ||
-          !Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens > 128) {
-        throw new BonsaiError("InvalidPrompt");
+      if (!chat && (typeof prompt !== "string" || !prompt.length)) throw new BonsaiError("InvalidPrompt");
+      if (!Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens >= selected.context) {
+        throw new BonsaiError("InvalidPrompt", "maxNewTokens");
       }
-      const input = chat ? records(prompt) : new TextEncoder().encode(prompt);
-      if (input.length > 65536) throw new BonsaiError("InvalidPrompt");
+      const input = chat ? records(prompt, selected.room) : encoded([prompt], 0, selected.room).bytes;
       return send({ type: "generate", input, chat, limit: maxNewTokens }, signal, onToken, onPrefill);
     },
     dispose() {

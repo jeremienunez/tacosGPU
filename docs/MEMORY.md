@@ -225,11 +225,12 @@ nothing more.
 ## Native buffer budget
 
 The [CLI](CLI.md#check-a-budget) reads exactly the pinned 5,945,120-byte
-directory and verifies its SHA-256 before using its dimensions. The
+directory and verifies its SHA-256 before using its dimensions. One read
+serves the bound of the context and the plan. The
 [planner](../crates/tacosgpu-cli/src/budget.rs) drops that prefix and the
 temporary tokenizer before the full-file loader runs. A budget below the
 file plus its probe byte fails without opening the file, with 248,302,273
-as a lower bound. Otherwise `InsufficientMemory` reports the computed total
+as a lower bound: the length that admits the file, plus one. Otherwise `InsufficientMemory` reports the computed total
 and the supplied budget. The generation path still verifies all file bytes.
 
 | Context | KV F32 | Session arena | Scalar budget | Four-thread budget |

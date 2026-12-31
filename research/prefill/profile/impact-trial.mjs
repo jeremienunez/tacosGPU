@@ -46,7 +46,7 @@ const report=await withGpu(assets,async(page,info)=>{
     const api=await import("./index.mjs");
     const start=performance.now();
     window.model=await api.loadBonsai(document.querySelector("input").files[0],
-      {backend:"webgpu",precision:"int8",gpuBudgetBytes:360846312});
+      {backend:"webgpu",precision:"int8",gpuBudgetBytes:360846312,context:512});
     if (model.backend!=="webgpu") throw Error("WebGPU required");
     return performance.now()-start;
   });

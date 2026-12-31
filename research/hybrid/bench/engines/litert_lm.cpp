@@ -7,6 +7,7 @@
 // engine loaded once. For each pass this program prints what the library measured and, in
 // milliseconds since the request, when each piece of the answer reached the caller.
 // Built outside Git against the library of the release; nothing of it is copied here.
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -23,10 +24,12 @@ const char kPrompt[] = "Hello";
 
 using Clock = std::chrono::steady_clock;
 
+// The library answers from a thread of its own while this one waits. `done` is written last
+// and releases what the callback did before it; the wait acquires it.
 struct Stream {
   Clock::time_point sent;
-  bool done = false;
-  bool failed = false;
+  std::atomic<bool> done{false};
+  std::atomic<bool> failed{false};
 };
 
 double since(Clock::time_point start) {
@@ -47,9 +50,10 @@ void on_chunk(void* data, const LiteRtLmStreamChunk* chunk) {
   litert_lm_stream_chunk_get_status_code(chunk, &status);
   litert_lm_stream_chunk_get_text(chunk, &text);
   litert_lm_stream_chunk_is_final(chunk, &final);
-  if (status != kLiteRtLmStatusOk) stream->failed = true;
+  const bool failed = status != kLiteRtLmStatusOk;
+  if (failed) stream->failed.store(true, std::memory_order_relaxed);
   if (text != nullptr && text[0] != '\0') std::printf("piece %.3f\n", since(stream->sent));
-  if (final || stream->failed) stream->done = true;
+  if (final || failed) stream->done.store(true, std::memory_order_release);
 }
 
 void report(LiteRtLmSession* session) {
@@ -93,9 +97,9 @@ void one_pass(LiteRtLmEngine* engine, int produce, int index) {
   std::printf("pass %d\n", index);
   stream.sent = Clock::now();
   must(litert_lm_session_generate_content_stream(session, inputs, 1, on_chunk, &stream), "generate");
-  while (!stream.done) std::this_thread::sleep_for(kWait);
+  while (!stream.done.load(std::memory_order_acquire)) std::this_thread::sleep_for(kWait);
   std::printf("finished %.3f\n", since(stream.sent));
-  if (stream.failed) {
+  if (stream.failed.load(std::memory_order_relaxed)) {
     std::printf("error the stream reported a failure\n");
     std::exit(EXIT_FAILURE);
   }

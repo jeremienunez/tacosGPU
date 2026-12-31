@@ -9,9 +9,8 @@ import prompts
 import table
 import thermal
 from engines import device as devices
-from engines import factice
-from engines import leftovers
 from engines import plan as plans
+from engines import factice, leftovers, provenance, trial
 
 RETRIED = ("incomplete", "interrupted")  # run again, up to series.attempts in one launch
 STOPPED = ("interrupted", "abandoned")  # the engine was stopped: it left no output to read
@@ -40,7 +39,8 @@ def one_pass(module, job, session, watch, role, index, log, left):
     try:
         entry.update(table.measure(module.parse(raw, job), job["point"]))
     except BROKEN_OUTPUT as why:
-        return dict(entry, verdict="unmeasured", cause=f"output not understood: {why}")
+        return dict(entry, verdict="unmeasured", backend=trial.fell_on(str(why)) or trial.UNCONFIRMED,
+                    cause=f"output not understood: {why}")
     if verdict == "discarded":
         entry.update(valid=False, verdict=verdict, cause=cause)
     return entry
@@ -103,7 +103,8 @@ def ready(item, campaign, module, session):
     values, phone = campaign.values, session.phone
     job = engines.job(item, values)
     job["prompt"] = prompts.for_point(values["prompt"], job["model"], job["point"])
-    identity = dict(module.prepare(job, session), device_model=phone.model(), prompt=job["prompt"]["sha256"])
+    identity = dict(module.prepare(job, session), device_model=phone.model(),
+                    prompt=job["prompt"]["sha256"], files=provenance.identity(job))
     if job["browser"]:
         identity["browser"] = phone.browser_version()
         if identity["browser"] == thermal.UNKNOWN:
@@ -111,8 +112,9 @@ def ready(item, campaign, module, session):
     return job, identity
 
 
-def run(campaign, name, phone, clock, out, only=None):
-    """Run every series of device `name` that has no complete session. Returns what was done."""
+def run(campaign, name, phone, clock, out, only=None, known=False):
+    """Run every series of device `name` that has no complete session. Returns what was done,
+    and with `known` the complete session of each series that was already done."""
     values, sessions = campaign.values, pathlib.Path(out) / "sessions"
     todo = [item for item in campaigns.series(campaign) if item["device"] == name
             and all(item[key] == value for key, value in (only or {}).items())]
@@ -133,8 +135,10 @@ def run(campaign, name, phone, clock, out, only=None):
                     break
                 mark = campaigns.fingerprint(item, campaign, {field: value for field, value
                                                               in identity.items() if field not in ONCE})
-                past = [old for old in table.load(sessions) if old["fingerprint"] == mark]
-                if any(old["status"] == "complete" for old in past):
+                past = [old for old in table.load(sessions)
+                        if (old["fingerprint"], old["status"]) == (mark, "complete")]
+                if past:
+                    made += past[-1:] if known else []
                     break
                 number = len(list(sessions.glob("*.json"))) + 1
                 session.path = sessions / f"{number:04d}-{mark[:MARK_LENGTH]}.json"
@@ -146,12 +150,12 @@ def run(campaign, name, phone, clock, out, only=None):
 
 
 def rehearse(out, overlay=REHEARSAL, sets=(), name="oneplus", clock=None, rest=None, only=None,
-             **script):
+             known=False, **script):
     """A whole campaign on the scripted phone with simulated time. Returns (sessions, phone)."""
     campaign = campaigns.load(overlay, sets)
     clock = clock or factice.Clock()
     phone = factice.Scripted(clock, {**factice.at_rest(campaign, name), **(rest or {})}, **script)
-    return run(campaign, name, phone, clock, out, only), phone
+    return run(campaign, name, phone, clock, out, only, known), phone
 
 
 def main(argv=None):
@@ -184,8 +188,10 @@ def main(argv=None):
         print(f"not started: {why}")
         return 1
     for record in made:
-        print(record["status"], json.dumps(record["series"]), record.get("median_rate"), record["cause"])
-    table.write(table.rows(table.load(options.out / "sessions")), options.out / "table.csv")
+        print(record["status"], json.dumps(record["series"]), record.get("median_rate"),
+              "backend", trial.observed(record), record["cause"])
+    lines = table.rows(table.load(options.out / "sessions"), control=campaign.values["control"])
+    table.write(lines, options.out / "table.csv")
     return 0
 
 

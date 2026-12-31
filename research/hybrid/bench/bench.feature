@@ -189,6 +189,8 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Étant donné une série terminée
     Quand je relance après avoir changé un de ses réglages, son modèle, son moteur, la version du navigateur ou le contenu du texte public
     Alors elle est refaite et l'ancienne reste lisible, à part
+    Et un fichier du moteur ou du modèle remplacé sous le même nom, ou une autre version dans la fiche, en fait aussi une autre série
+    Et l'essai court et le choix des threads faits avec les anciens fichiers ne servent plus
 
   # Panne : deux bancs qui se disputent le téléphone et mesurent leur propre gêne. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e20_one_bench
@@ -223,6 +225,15 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Alors les fichiers, processus et tunnels qu'il a créés ont disparu
     Et ce qu'il n'a pas créé est intact
     Et si le nettoyage échoue, il le dit et la campagne suivante refuse de démarrer avant qu'il soit fait
+
+  # Panne : un dossier entier effacé parce que son nom est celui d'un moteur, et le repère d'un voisin au nom plus long. Sert D6, D12, OP-9. Preuve : banc.
+  @implemented @bdd_e44_remove_only_installed
+  Scénario: Ne retirer que ce que le banc a installé
+    Étant donné un moteur installé par le banc, un fichier témoin à côté, un dossier au nom voisin et un modèle que le banc n'a pas posé
+    Quand je retire ce moteur
+    Alors seuls les chemins que l'installation a enregistrés sont effacés, puis les dossiers devenus vides
+    Et le témoin, le dossier voisin et le modèle sont intacts
+    Et un moteur sans liste d'installation n'est pas retiré : le banc le dit
 
   # Panne : un service de mesure ouvert au réseau, ou un fichier téléchargé en douce. Sert D6, N-5. Preuve : banc.
   @implemented @bdd_e24_local_only
@@ -283,6 +294,8 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Alors le moteur n'est « préparé » que s'il a produit le nombre demandé de tokens
     Et le backend écrit est celui que sa sortie prouve
     Et un repli sur un autre backend est refusé, un backend sans preuve est marqué « non confirmé »
+    Et chaque passage garde le backend que sa sortie prouve : un repli annoncé ou scalaire arrête la série
+    Et un passage sans preuve est écrit « non confirmé » jusque dans le tableau, jamais le backend demandé
 
   # Panne : un tableau qui compare des conditions différentes sans le dire. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e31_same_conditions
@@ -300,6 +313,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Alors le plus rapide est gardé pour toute la série et chaque essai est consigné
     Et à égalité, le plus petit nombre est gardé
     Et une valeur que le moteur refuse est consignée sans arrêter l'essai
+    Et un essai repris avec d'autres nombres classe aussi les essais déjà consignés dans la même configuration
 
   # Panne : un chiffre anormal d'un concurrent publié tel quel. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e33_doubtful_setup
@@ -308,3 +322,4 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Quand la mesure au point long sort de cette tolérance
     Alors toutes les lignes de ce moteur sur cet appareil portent « réglage douteux »
     Et sans chiffre publié comparable, elles portent « non vérifié »
+    Et le tableau écrit par un lancement et celui que l'on reconstruit de ses relevés sont identiques, contrôle compris

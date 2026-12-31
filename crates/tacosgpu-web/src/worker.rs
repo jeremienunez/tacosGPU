@@ -3,13 +3,15 @@
 //! advertised ranges, and never writes into the file after calling seal.
 #![allow(unsafe_code)] // Export names and the synchronous host imports only.
 
-use super::{row, Bonsai, Failure, MODEL_BYTES, PROMPT_BYTES};
+use super::{row, Bonsai, Failure, MODEL_BYTES};
 use std::cell::RefCell;
 
 #[derive(Default)]
 struct Worker {
     file: Vec<u8>,
     model: Option<Bonsai>,
+    #[cfg(not(feature = "webgpu"))]
+    rows: Option<super::Rows>,
     input: Vec<u8>,
 }
 
@@ -45,6 +47,54 @@ pub extern "C" fn model_bytes() -> usize {
     MODEL_BYTES
 }
 
+/// Take the rows of the context of this module, once, after the file is
+/// sealed. 0, or why the context is refused: nothing smaller is taken.
+#[cfg(not(feature = "webgpu"))]
+#[no_mangle]
+pub extern "C" fn choose_context(context: usize) -> u32 {
+    WORKER.with(|w| {
+        let mut w = w.borrow_mut();
+        let Worker { model: Some(model), rows: rows @ None, input, .. } = &mut *w else {
+            return Failure::InvalidModel as u32;
+        };
+        // The row of a request is counted from the context too: it is taken with it.
+        let taken = model.rows(context, None).and_then(|taken| {
+            let request = row(taken.request_bytes())?;
+            Ok((taken, request))
+        });
+        match taken {
+            Ok((taken, request)) => {
+                (*rows, *input) = (Some(taken), request);
+                0
+            }
+            Err(error) => error as u32,
+        }
+    })
+}
+
+/// Bytes that one request may send: none before the context is chosen.
+#[no_mangle]
+pub extern "C" fn request_bytes() -> usize {
+    WORKER.with(|w| w.borrow().input.len())
+}
+
+/// The device serves the context of its kernels: 0 for that one, or why any
+/// other is refused. Asked before the device is prepared.
+#[cfg(feature = "webgpu")]
+#[no_mangle]
+pub extern "C" fn choose_context(context: usize) -> u32 {
+    super::resident::admit(context).map_or_else(|error| error as u32, |()| 0)
+}
+
+/// What the device answers for `context`, from the same rule: 0 when its kernels
+/// hold it. The host asks before this module stands in for a device that was
+/// asked by name and could not serve, whatever kept it away.
+#[cfg(not(feature = "webgpu"))]
+#[no_mangle]
+pub extern "C" fn device_admits(context: usize) -> u32 {
+    super::resident::admit(context).map_or_else(|error| error as u32, |()| 0)
+}
+
 #[no_mangle]
 pub extern "C" fn reserve_file() -> usize {
     WORKER.with(|w| {
@@ -65,8 +115,13 @@ pub extern "C" fn seal() -> u32 {
         let Ok(model) = Bonsai::load(std::mem::take(&mut w.file)) else {
             return Failure::InvalidModel as u32;
         };
-        let Ok(input) = row(PROMPT_BYTES) else { return Failure::InsufficientMemory as u32 };
-        w.input = input;
+        // The device holds the request row of its kernels. The processor takes
+        // its own with the context, when one is chosen.
+        #[cfg(feature = "webgpu")]
+        match row(super::resident::REQUEST_BYTES) {
+            Ok(input) => w.input = input,
+            Err(error) => return error as u32,
+        }
         w.model = Some(model);
         0
     })
@@ -101,10 +156,12 @@ pub extern "C" fn prompt_buffer(bytes: usize) -> usize {
 #[cfg(not(feature = "webgpu"))]
 fn run(bytes: usize, input: super::prompt::Input, limit: usize) -> u32 {
     WORKER.with(|w| {
-        let w = w.borrow();
-        let Some(model) = &w.model else { return Failure::InvalidModel as u32 };
-        let Some(request) = w.input.get(..bytes) else { return Failure::InvalidPrompt as u32 };
-        match model.run(request, input, limit, emit) {
+        let mut w = w.borrow_mut();
+        let Worker { model: Some(model), rows: Some(rows), input: request, .. } = &mut *w else {
+            return Failure::InvalidModel as u32;
+        };
+        let Some(request) = request.get(..bytes) else { return Failure::InvalidPrompt as u32 };
+        match model.run(rows, request, input, limit, emit) {
             Ok(stop) => stop as u32,
             Err(error) => error as u32,
         }
