@@ -43,6 +43,7 @@ Read this map before loading the entire repository. Navigate by task.
 | Microbenchmarks | [tacosgpu-bench](crates/tacosgpu-bench/src/main.rs), [the cut of a text](crates/tacosgpu-bench/src/bin/pieces.rs), [PO](docs/PO.md) |
 | Q1_0 and KV experiments, model sensitivity, source pins | [LaTeX](research/edge/paper/), [Markdown](research/edge/RESULTS.fr.md), [reproduction](research/edge/README.md), [papers](research/edge/SOURCES.md) |
 | What to take from Magnitude: decode floors, one-bit admission, ranked experiments | [Findings](research/magnitude/RESULTS.fr.md), [reproduction](research/magnitude/README.md), [their code, line by line](research/magnitude/SOURCES.md), [measured rows](research/magnitude/floors.csv) |
+| What to take from HorizonKV for the KV cache: pages of 16 positions, exact prefill, session, and a probe on the real weights | [Findings](research/horizonkv/RESULTS.fr.md), [reproduction](research/horizonkv/README.md), [their code, line by line](research/horizonkv/SOURCES.md), [decision rule](research/horizonkv/criteria.md) |
 | Verification | [CI](.github/workflows/ci.yml), [scripts/](scripts/), [development](docs/DEVELOPMENT.md) |
 | TG-013 hybrid research | [Import and evaluation](research/hybrid/README.md), [external terms](docs/LICENSING.md#optional-hybrid-lab), [scope](icm/runs/s7-hybrid-mobile/01-scope.md) |
 | TG-012 ordered RTX projections | [Guide](research/prefill/RTX.fr.md), [shader](research/prefill/fma.wgsl), [results](icm/runs/s6-rtx-projections/03-validation.md) |

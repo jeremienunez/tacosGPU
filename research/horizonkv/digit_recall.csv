@@ -1,0 +1,10 @@
+model,arm,archived,cold_code,residual,prefill,numbers,missed,missed_almost_right
+mlx-community/Qwen2.5-7B-Instruct-1M-4bit,stock_full_kv,,,,,36,1,0
+mlx-community/Qwen2.5-7B-Instruct-1M-4bit,streaming_llm,0.0,int8,False,streaming,36,14,7
+mlx-community/Qwen2.5-7B-Instruct-1M-4bit,hkv_drop_int8,1.0,int8,False,layerwise,36,5,3
+mlx-community/Qwen2.5-7B-Instruct-1M-4bit,hkv_v08_res_wht4,1.0,wht4,True,layerwise,36,9,8
+mlx-community/DeepSeek-Coder-V2-Lite-Instruct-4bit-mlx,stock_full_kv,,,,,18,1,0
+mlx-community/DeepSeek-Coder-V2-Lite-Instruct-4bit-mlx,hkv_drop_int8,1.0,int8,False,layerwise,18,2,1
+mlx-community/DeepSeek-Coder-V2-Lite-Instruct-4bit-mlx,hkv_v08_res_wht4,1.0,wht4,True,layerwise,18,2,1
+mlx-community/Qwen4-35B-A3B-4bit-text,stock_full_kv,,,,,36,1,0
+mlx-community/Qwen4-35B-A3B-4bit-text,hkv_qwen4_l4,1.0,int8,False,layerwise,36,2,0

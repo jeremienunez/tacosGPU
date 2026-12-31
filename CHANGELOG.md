@@ -8,6 +8,38 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — R&D · What to take from HorizonKV for the KV cache
+
+- The owner asked for the same study on HorizonKV. Read: [ashhart/HKV](https://github.com/ashhart/HKV)
+  at commit `9e08461`; nothing of it was built or run. Other repositories bear the
+  name; the owner has not confirmed this one.
+  [Findings](research/horizonkv/RESULTS.fr.md), [their lines](research/horizonkv/SOURCES.md).
+- It keeps 516 positions on the GPU and pages the rest from disk: at our 512 positions
+  its paging does nothing. Taken: pages of 16 positions, a prompt prefilled on exact
+  values, a kernel that reads the bytes, an atomic session. Left: disk in the decode
+  loop, dropped positions, its 4-bit codes.
+- Calculated on synthetic values ([rows](research/horizonkv/rounding.csv)): no 4-bit
+  code loses less than 6.25%, ours on 8 bits loses 0.47%, their 8-bit record 0.65%.
+  One scale per channel and per page holds 0.47% where channels are unequal.
+  [Bytes](research/horizonkv/budget.csv): from 32 bits to Q8 a decode step reads up
+  to 31% less at 512 positions; 4 bits beyond add 5%.
+- Written, checked without a model (20 tests), **not run**: a [probe](research/horizonkv/tiers.py)
+  of fourteen caches on the real weights, with its [rule and predictions](research/horizonkv/criteria.md)
+  recorded first. The comparative bench held the computer; the owner then attached
+  the run to the work on long contexts and compaction, model by model.
+- Limits: reading only, part of it delegated to agents and marked so; their figures
+  rest on 32 tokens and one machine. No engine code changed. A side study: no ICM
+  run records, files left uncommitted on the branch of the bench.
+- Filed at the owner's request, as raw material for the conjecture tree another agent
+  builds: the three delegated readings, as written and marked as reported
+  ([code](research/horizonkv/readings/mechanisms.md), [receipts](research/horizonkv/readings/evidence.md),
+  [third parties](research/horizonkv/readings/replications.md)). One of their counts was
+  redone from their receipts ([rows](research/horizonkv/digit_recall.csv)): of 36
+  seven-digit numbers, the full cache misses 1, their 8-bit cold tier 5, their 4-bit one 9,
+  on one model; no gap on a second. A far tier needs a recall test on long numbers.
+- Next, when long contexts are pushed: run the probe at 512 positions to find its two
+  controls again, then extend it to 2,048 positions and to the other models.
+
 ## 2026-12-31 — R&D · What to take from Magnitude
 
 - The owner asked for an empirical study of [Magnitude](https://github.com/magnitudedev/magnitude)

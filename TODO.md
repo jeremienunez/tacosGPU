@@ -53,6 +53,15 @@ satisfying its final acceptance criteria.
 - [x] [Magnitude study](research/magnitude/RESULTS.fr.md) for TG-008/011/012/015: what
   to take from that engine, its [lines](research/magnitude/SOURCES.md), and our Q1_0
   projections against the memory line of the desk computer. Eight ranked experiments.
+- [x] [HorizonKV study](research/horizonkv/RESULTS.fr.md) for TG-014/015: what to take
+  from that KV cache, its [lines](research/horizonkv/SOURCES.md), what each rounding
+  loses and what each cache weighs. Six ranked experiments.
+- [ ] With the long contexts and the compaction, model by model (owner's decision of
+  31 December 2026): run the [KV tiers probe](research/horizonkv/README.md), first at
+  512 positions to find its two controls again, then at 2,048 and more, and judge it
+  with its [rule](research/horizonkv/criteria.md), written before any run. Compare
+  there the three ways to shorten a context (part 8 of the findings), and add a recall
+  test on long numbers placed far: next-token agreement does not judge a far memory.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
@@ -703,6 +712,9 @@ The combined benchmark item below also requires the endurance run.
   contiguous storage (K01). Compare Q8 groups of 16 and 8 against FP16 on
   independent prompts. Measure page overhead, dequantization, outlier errors
   and sustained throughput before the beta decision.
+  The [HorizonKV study](research/horizonkv/RESULTS.fr.md) proposes the page of 16
+  positions as the unit of rounding, of saving and of upload, one scale per channel
+  and per page, and a prompt prefilled on exact values; its probe tests the scale.
 - [ ] **S10+ · TG-016** — evaluate iOS, Vulkan, Metal, NPU and INT4 separately
   on supported hardware. Before exposing concurrent sessions, test shared
   weights, admission limits and isolation of prompts and caches (US-18).
