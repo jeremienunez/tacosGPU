@@ -171,6 +171,26 @@ writes the [records of the tokenizer](TOKENIZER.md#where-the-expected-values-com
 with llama.cpp. `reference_chat` is the third: it writes the
 [records of the conversations](TEXT.md#where-the-expected-values-come-from).
 
+### A prompt past 2,048 tokens
+
+The command line took at most 2,048 tokens of context for the 1.7B file before it read
+the bound in the file. [One prompt](../crates/tacosgpu-cli/tests/long_context/prompts.json)
+is longer, 2,593 tokens, and [its record](../crates/tacosgpu-cli/tests/long_context/reference.tsv)
+holds what the runtime adds to it. The full record is 1.2 MB, a row for each position; the
+repository keeps its lines but the rows before the last token of the prompt, which is all
+that [the test](../crates/tacosgpu-cli/tests/dense_long_context.rs) reads. The `digest`
+line still fingerprints every row of the run.
+
+```bash
+python3 scripts/reference_outputs.py /path/outside/build/reference_run \
+  /path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  --prompts crates/tacosgpu-cli/tests/long_context/prompts.json --write /path/outside/long.tsv
+awk -F'\t' '$1 == "tokens" { last = $4 - 1 } $1 != "row" || $3 >= last' /path/outside/long.tsv \
+  > crates/tacosgpu-cli/tests/long_context/reference.tsv
+TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf \
+  cargo test --release --locked --offline -p tacosgpu-cli --test dense_long_context -- --ignored
+```
+
 ## How a fresh run is compared
 
 `reference_outputs.py --check` compares in one of two ways.
