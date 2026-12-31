@@ -8,6 +8,43 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-013, TG-017 · The review of pull requests 72 to 74 is corrected
+
+- The owner asked for every finding of the review of 2026-12-31 to be corrected, and for the
+  corrections to be merged into `feature/tg-013-web-context`, the branch of pull request 73. Each
+  one has its tests first, seen failing, but for the LiteRT-LM launcher: it has no test in the
+  repository, and ThreadSanitizer shows its race before the correction and none after.
+- **Page**, pull request 76, [record](icm/runs/s7-request-capacity/03-validation.md): the worker
+  gives the page the bytes that the engine counted for the context. A request that cannot fit is
+  refused before it is copied or sent (W99, W100).
+- **Command line**, pull request 77, [record](icm/runs/s7-budget-before-opening/03-validation.md):
+  a budget smaller than the 1.7B file and its probe byte is refused and the file is never opened;
+  one read of its directory serves the bound of the context and the plan (M14, M15).
+- **Bench**, pull request 78, [record](icm/runs/s7-competitor-baseline/02-implementation.md#correction-after-the-review-of-pull-request-72):
+  the removal deletes only what the installer listed (E44); a series is tied to the versions and
+  the SHA-256 of its files (E19); each pass keeps the backend that it proves (E30); a thread trial
+  launched again loses nothing (E32); the table of a launch carries its control (E33); the
+  LiteRT-LM launcher no longer reads across threads without synchronization.
+- **Conjectures**, pull request 79, [record](icm/runs/s7-conjecture-evidence/03-validation.md):
+  a check says only what it read; each leaf declares what it must cover and the kind of its
+  evidence. Missing data leave it untested, and the repeats of one session contest without refuting
+  (CJ08, CJ09). A parent is read again after a child set aside was contradicted: eight sentences
+  are corrected, the one of the root among them (CJ07). Every check is run on changed data (CJ10).
+  N6 goes from refuted to contested and M9 from standing to untested: 19 refuted, 6 contested, 26
+  standing, 14 untested. The root stays contested.
+- The short trials of the desk computer are made again with the corrected bench:
+  the 14 series that the campaign file gives to it, each on the backend asked. Name the record of
+  provenance by its real path: through a symbolic link, the server of llama.cpp does not start.
+  The trials of the phone and the choices of threads made before no longer count.
+- The gate of the tree of conjectures is passed: the hosted runners and the WASM jobs that it
+  waited for ran after the merge of pull request 72. The gate of the bench stays failed: no
+  campaign has run to its end.
+- Open: the removal of the bench checked on the real phone, after one `engines.install` that lists
+  what is there; the short trials of the phone; the choices of threads; the owner's reading of the
+  eight sentences of the tree that were corrected, the one of the root among them.
+- Next: the owner merges pull request 73 into `main`. Then the default configuration of the command
+  line, the only place where he wants defaults.
+
 ## 2026-12-31 — TG-013 · The two corrections of the web module are in its feature branch
 
 - On the owner's word, pull request 74 is merged into `feature/tg-013-web-context` as
