@@ -254,7 +254,8 @@ other file of the bench changes.
   nothing changed, and raise `engines.Unavailable` when a file is missing.
 - `run(job, session)` returns a handle with `done()`, `stop()` and `output()`.
 - `parse(raw, job)` returns the tokens read and produced, the context applied, what was
-  reused, and either the time of each token, one for each token produced, or the engine's
+  reused, the `backend` that this output proves (`native.proved_backend`; nothing makes the
+  pass `unconfirmed`), and either the time of each token, one for each token produced, or the engine's
   own rate with its definition. A first token that the tool computes instead of timing
   is returned with `first_token_computed`.
 
@@ -286,6 +287,9 @@ bash research/hybrid/check.sh              # the lab, the page and the bench tog
   end: the context of our engine was written in its code, and he wants the GPU engines
   measured under a larger load. None of its records is in the repository, and nothing
   here is a result. The points of the campaign are to be set again first.
+- Those trials, and the numbers of threads chosen with them, were kept without the hashes of
+  the files: the bench does not use them any more, and they are to be made again. The files
+  already on the phone have no list: launch `engines.install` once before any `--remove`.
 - A trial launched while a model is not on the phone writes `not prepared` over an earlier
   `prepared` verdict of that series: keep every model installed, or try it again.
 - The public text of the real campaign is not chosen. The other engines use the `counted`
