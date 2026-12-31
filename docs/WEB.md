@@ -353,6 +353,13 @@ report `BackendUnavailable`.
   sends a request of 65,664 bytes and 513 tokens to a module of 1,024, then
   asks it for 136 tokens, and compares the tokens of both with the command
   line. About six minutes on the processor.
+- [WebGPU by name without JSPI](../web/tests/without-jspi-browser.mjs) runs
+  by hand on the pinned file too:
+  `node web/tests/without-jspi-browser.mjs artifacts/web`. No switch of
+  Chrome 159 takes JSPI away, so the test serves the worker of the build with
+  one line in front, which removes the two entries of JSPI from the runtime
+  of that worker. At 1,024 tokens the creation is refused by the name of the
+  setting; at 512 the processor stands in and gives the recorded answer.
 - Use `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts`
   to check the declaration example. The SDK needs no JS package at runtime.
 
