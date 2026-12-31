@@ -242,7 +242,8 @@ tab, or ends the browser, at once.
 **Building the launcher.** `litert_lm.cpp` needs the C library of a LiteRT-LM release
 (`engine.h` and `liblitert-lm.so`): `g++ -std=c++17 -O2 -I<include> litert_lm.cpp -o
 litert_lm -L<lib> -llitert-lm`, or the same with the NDK's `aarch64-linux-android31-clang++
--static-libstdc++` for the phone. The binary stays outside Git and goes in the record.
+-static-libstdc++` for the phone. On the desk computer add `-Wl,-rpath,'$ORIGIN'`: the
+library is found beside the launcher. The binary stays outside Git and goes in the record.
 
 ## Adding an engine
 
