@@ -176,7 +176,7 @@ The file does not belong in the served directory.
 import { loadBonsai } from "./index.mjs";
 
 async function answer(file, prompt, output, signal) {
-  const model = await loadBonsai(file, { signal });
+  const model = await loadBonsai(file, { context: 1024, signal });
   try {
     console.log(model.backend);
     const result = await model.generate(prompt, {
@@ -202,7 +202,7 @@ typed in a message stay ordinary text.
 await model.generate([
   { role: "system", text: "You answer in one word." },
   { role: "user", text: "What colour is the sky on a clear day?" },
-]);
+], { maxNewTokens: 32 });
 ```
 
 The last message must not come from the assistant. The engine keeps no
@@ -222,26 +222,31 @@ row counts.
 ## Context
 
 The context is the number of tokens that a module holds: a prompt and what is
-added to it share it. It is chosen once, when the module is created.
+added to it share it. The caller gives it once, when the module is created.
 
 ```js
 const model = await loadBonsai(file, { context: 4096 });
 console.log(model.context); // 4096
 ```
 
-Without `context` the module takes the default of the engine, 512 tokens. Any
-length from 1 to the one that the model file declares is taken: 32,768 for the
-pinned file. Nothing of ours bounds it: no constant in the module, no ceiling
-on its memory, no count of bytes or of messages in a request. `maxNewTokens`
-is 128 when it is not given, and the context is its only bound.
+Any length from 1 to the one that the model file declares is taken: 32,768
+for the pinned file. Nothing of ours bounds it: no constant in the module, no
+ceiling on its memory, no count of bytes or of messages in a request.
 
-Two refusals are left. Both name the setting (`error.setting` is `"context"`),
-and no smaller context is taken instead.
+The module writes no value of its own, as the [table of the
+settings](CLI.md#settings) says: `context` and `max-new-tokens` are required
+there, with no default. A page gives the context when it creates the module,
+and `maxNewTokens` with each request; the context is the only bound of that
+quota. Without one or the other nothing is created or computed.
 
-| `error.code` | When |
-| --- | --- |
-| `InvalidContext` | the context is outside 1 to the length that the file declares |
-| `InsufficientMemory` | the machine cannot hold the rows of that context |
+The refusals name their setting in `error.setting`, and no smaller context is
+taken instead.
+
+| `error.code` | `error.setting` | When |
+| --- | --- | --- |
+| `InvalidContext` | `context` | no context is given, or it is outside 1 to the length that the file declares |
+| `InsufficientMemory` | `context` | the machine cannot hold the rows of that context |
+| `InvalidPrompt` | `maxNewTokens` | no quota is given, or it leaves no place to a prompt in the context |
 
 The rows of a context are F32: 229,376 bytes for each token with the pinned
 file. The processor path runs in 32-bit WebAssembly, where one row holds less
@@ -338,8 +343,9 @@ report `BackendUnavailable`.
 - [Context in Chrome](../web/tests/context-browser.mjs) runs by hand on
   the pinned file, never in a hosted workflow. Add `TACOSGPU_CLI`, the
   command line built from the same tree, and run
-  `node web/tests/context-browser.mjs artifacts/web`. It creates the module
-  at its default, at 2,048, 4,096 and 8,192 tokens, at the length of the
+  `node web/tests/context-browser.mjs artifacts/web`. It asks for a module
+  without a context and for a request without a quota, creates the module
+  at 512, 2,048, 4,096 and 8,192 tokens, at the length of the
   file and past it, and asks the WebGPU variant for another context. It
   sends a request of 65,664 bytes and 513 tokens to a module of 1,024, then
   asks it for 136 tokens, and compares the tokens of both with the command

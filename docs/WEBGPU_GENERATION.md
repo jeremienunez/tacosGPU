@@ -22,7 +22,7 @@ the [pinned Bonsai 1.7B Q1_0](MODEL.md). No weights are served by the site.
 import { loadBonsai } from "./index.mjs";
 
 const model = await loadBonsai(file, {
-  backend: "webgpu", gpuBudgetBytes: 384 * 1024 * 1024, precision: "int8",
+  backend: "webgpu", gpuBudgetBytes: 384 * 1024 * 1024, precision: "int8", context: 512,
 });
 try {
   console.log(model.backend, model.fallback);
@@ -38,6 +38,10 @@ try {
 }
 ```
 
+- The [context](WEB.md#context) is given, as on every backend: the module
+  writes no default. This variant holds the 512 tokens of its kernels and
+  refuses any other with `UnsupportedContext`, until its plan is computed
+  from the model file.
 - A positive integer budget in bytes is mandatory for GPU selection.
   `precision` defaults to `int8` when WebGPU is explicitly selected.
   Choose `f32` to avoid activation quantization. Both retain F32 KV.
