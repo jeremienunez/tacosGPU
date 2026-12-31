@@ -47,7 +47,8 @@ context that it cannot hold is refused with its total.
   holds it is the answer of the memory plan, before any allocation.
 - One more than the declared length is refused by the name of the setting, with that length.
 - Every other command of the 1.7B gives the bytes and the exit code that it gave before.
-- A prompt longer than 2,048 tokens gives the tokens that llama.cpp gives on the same file.
+- A prompt longer than 2,048 tokens gives the tokens that llama.cpp gives on the same file
+  (L19, to be proven on a GPU path: see the acceptance).
 - A setting given by `--set` has the effect and the trace of its option.
 
 ## Failure cases
@@ -67,7 +68,10 @@ context that it cannot hold is refused with its total.
 
 ## Acceptance
 
-- Each of the six scenarios has one test, seen failing on the code of the baseline.
+- N05 to N08 and L18 each have one test, seen failing on the code of the baseline.
+- L19 is stated and stays `@planned`. By the owner's word of 2026-12-31 a context that long is
+  not computed on a processor alone: its proof waits for a GPU path. This slice records the
+  reference that the proof will be held to.
 - The recorded commands of the 1.7B replay byte for byte on the pinned file.
 - `python3 scripts/check_literals.py` passes with the new files watched.
 - The checks of the hosted workflow pass locally; the hosted runners and an ARM64 build

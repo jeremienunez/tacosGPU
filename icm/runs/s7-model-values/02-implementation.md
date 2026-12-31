@@ -41,7 +41,7 @@ of the crate. A switch takes `on` or `off`. A path that is not UTF-8 goes by its
 | N06, N07 | `crates/tacosgpu-cli/tests/set_syntax.rs` | fail: `--set` is an unknown argument |
 | N08 | `scripts/tests/test_literals.py` | fails: the files of the 1.7B are not watched |
 | L18 | `crates/tacosgpu-cli/tests/dense_unchanged.rs`, real file | fails: the refusal cites 2,048 |
-| L19 | `crates/tacosgpu-cli/tests/dense_long_context.rs`, real file | fails: a context of 2,598 is refused |
+| L19 | none: the scenario stays `@planned` | a test of the command line failed there, then ran 26 minutes on one processor thread without a result on the new code; the owner had it stopped and it is removed |
 
 L15 now skips the three recorded commands that the bound of before refused; L18 holds them.
 
@@ -58,8 +58,9 @@ L15 now skips the three recorded commands that the bound of before refused; L18 
   bound of 2,048; they are corrected in a commit of their own, `ba8aa2e`.
 - The bound and `--set` are one commit of code: both pass through the one entry of the
   command and the one help text.
-- The record of the long prompt keeps the rows of the generated steps only, 12 kB instead of
-  1.2 MB. [The reference page](../../../docs/REFERENCE.md#a-prompt-past-2048-tokens) gives the two
+- L19 has no test in this slice. Its prompt and the record of what llama.cpp adds to it are in
+  `fixtures/bonsai-1.7b`, for the GPU path that will prove it. The record keeps the rows of the
+  generated steps only, 12 kB instead of 1.2 MB. [The reference page](../../../docs/REFERENCE.md#a-prompt-past-2048-tokens) gives the two
   commands that write it.
 
 ## Known limits
@@ -84,6 +85,3 @@ TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf TACOSGPU_HYBRID_
   cargo test --release --locked --offline -p tacosgpu-cli --test file_bound --test dense_unchanged \
   --test pinned --test allocation -- --ignored --test-threads=1 bdd_
 ```
-
-`--test dense_long_context` holds L19. It is left out of the command: it computes for more than
-26 minutes on one thread of an x86-64 processor, and has not been run to its end.

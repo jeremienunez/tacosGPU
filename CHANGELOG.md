@@ -8,6 +8,33 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-013 · The other engines in the bench, and one pull request for the branch
+
+- The owner asked for a pull request once the tests and the workflow were up to date.
+  `feature/tg-013-competitor-baseline` is advanced to `feature/tg-013-model-values`, which
+  holds the bench, the bound read in the file and the tree of conjectures, and is pushed
+  for one pull request to `main`.
+- The bench had no record here. [Scope](icm/runs/s7-competitor-baseline/01-scope.md),
+  [implementation](icm/runs/s7-competitor-baseline/02-implementation.md) and
+  [validation](icm/runs/s7-competitor-baseline/03-validation.md) are written from the evidence
+  of its 25 commits: modules for llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine
+  as it is today, the laboratory witness, a record of provenance, a backend proved by the
+  output. 35 short trials on the desk computer and on a OnePlus 15, each on the backend asked.
+- **Nothing is measured.** The campaign started on 2026-12-31 and the owner stopped it
+  before its end: the context of our engine was written in its code, and he wants the GPU
+  engines measured under a larger load. No record of it is in the repository. The
+  validation gate of the bench is failed for that reason.
+- L19 is `@planned` again and its test is removed: the owner does not want a context past
+  2,048 tokens computed on a processor alone. Its prompt and the record of llama.cpp are in
+  [`fixtures/bonsai-1.7b`](fixtures/bonsai-1.7b/README.md), for a GPU path.
+- The workflow of the real model, started by hand, runs N05 and L18. The guide of the bench
+  no longer announces what is done.
+- Checked on the desk computer: every `run` step of `ci.yml` replayed job by job, with
+  Rust 1.100.1 and with cargo 1.81.0 for the minimum: 90 steps pass, the 4 that install a
+  tool skipped. Not run before the pull request: the hosted runners, an ARM64 build.
+- Next action: read the hosted checks of the pull request; then set the points of the
+  campaign again, and take the context of the web module at its creation.
+
 ## 2026-12-31 — TG-013 · The command line reads the context bound of the 1.7B in its file
 
 - The owner decided that the engine writes no value of a model: a context is chosen up to the
@@ -21,14 +48,15 @@ Workspace version: `0.1.0` (development; no release asserted).
 - `--set` has the effect and the trace of the option it stands for. No option is removed or
   renamed. The literals check watches the files of the command of the 1.7B.
 - Six scenarios, [N05 to N08](features/settings.feature) and [L18, L19](features/cli.feature),
-  each seen failing on the baseline first. L19, a prompt of 2,593 tokens against llama.cpp,
-  has no result on the new code: its run on a processor alone was stopped on the owner's word. [Deviations](icm/runs/s7-model-values/02-implementation.md#deviations):
+  the first five each with a test seen failing on the baseline first. L19, a prompt of 2,593
+  tokens against llama.cpp, stays `@planned`: by the owner's word a context that long is not
+  computed on a processor alone. Its reference is recorded for a GPU path. [Deviations](icm/runs/s7-model-values/02-implementation.md#deviations):
   L09 reworded, two sentences of the README corrected, the bound and `--set` in one commit.
 - `feature/tg-017-conjecture-tree` is merged into the branch at `0b1c788`, without conflict; its
   check passes here.
 - Checked on the desk computer, Linux x86-64: the Rust tests, the linter, the 49 Python checks
   of the hosted workflow, the web modules, and the tests on the real files.
-  [Not run](icm/runs/s7-model-values/03-validation.md#not-run): L19, the hosted runners, ARM64, a phone. The validation gate is
+  [Not run](icm/runs/s7-model-values/03-validation.md#not-run): the hosted runners, ARM64, a phone. The validation gate is
   failed for that reason.
 - Next action: the web module takes its context when it is created, 512 by default, up to the
   length of the file; then a revision of the plan for the GPU paths.

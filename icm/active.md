@@ -4,10 +4,18 @@ run_id: s7-model-values
 
 - TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md)
   on `feature/tg-013-model-values` from `eee60f7`, with `feature/tg-017-conjecture-tree` merged at
-  `0b1c788`. Local only. The context bound of the 1.7B is the length that its file declares, and
+  `0b1c788`. `feature/tg-013-competitor-baseline` is advanced to it and pushed, for one pull
+  request to `main`. The context bound of the 1.7B is the length that its file declares, and
   `--set NAME=VALUE` gives any setting. Checked on the desk computer; its validation gate is
-  failed: scenario L19, the hosted runners and an ARM64 build have not run. Next: the web module takes its context
+  failed: the hosted runners and an ARM64 build have not run. Next: the web module takes its context
   when it is created.
+
+- TG-013 · [The other engines in the bench](runs/s7-competitor-baseline/03-validation.md)
+  on `feature/tg-013-competitor-baseline` from `2397380`, in the same pull request. Five other
+  engines, our engine as it is today and the laboratory witness answer a short trial on the
+  desk computer and on a OnePlus 15, each on the backend asked. Its validation gate is failed:
+  no campaign has run to its end, the owner stopped the first one. Next: set the points of
+  the campaign again, then run it.
 
 - TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/03-validation.md)
   on `feature/tg-017-conjecture-tree` from `2397380`, local only. Implemented and checked on the

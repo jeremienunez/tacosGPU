@@ -15,7 +15,7 @@ On the tree of `fb05cfe`, the scenarios and their tests over the code of the bas
 | L01, L09 (changed expectation) | fail: the refusal cites `1..=2048` before the file is opened |
 | N05 (`file_bound`, real 1.7B file) | fails: the plan at 32,768 is refused by `1..=2048` |
 | L18 (`dense_unchanged`, real file) | fails: the refusal cites `1..=2048` |
-| L19 (`dense_long_context`, real file) | fails: a context of 2,598 is refused |
+| L19 (a test of the command line on the real file, since removed) | fails: a context of 2,598 is refused |
 | N08 (`test_literals.py`) | fails: the files of the 1.7B command are not watched |
 
 ## Results
@@ -41,26 +41,37 @@ On the real files, in release, one test at a time:
 | L15 | every recorded command of the 1.7B but the three refusals of the bound of before | pass, byte for byte |
 | L18 | these three: two refusals that now cite 32,768, and a context of 2,049 that gives what an empty input gave | pass |
 | L03, L04, L05, M11, M12 | the pinned tests of the 1.7B that the branch already had | pass |
-| L19 | a prompt of 2,593 tokens in a context of 2,598 | no result: stopped after 26 minutes of one processor thread, on the owner's word |
 
-For L19 the reference is llama.cpp at the pinned revision, built for the processor only, on the
+L19 is not part of these results. Its reference is llama.cpp at the pinned revision, built for the processor only, on the
 same file. It adds four tokens, 220, 17, 15 and 16, and each leads the next candidate by 8.2 to
 13.0, against a margin of 1.0 for a close choice. What the engine adds to that prompt is not
-known: its run was stopped before it ended.
+known: a run on one processor thread was stopped after 26 minutes, on the owner's word.
 
 By hand on the real file: the plan at 32,768 asks for 7,897,910,456 bytes; 32,769 is refused
 with `expected --context 1..=32768`; `--set context=4096 --set memory-plan=on` prints the plan
 of 4,096; `--set contxt=4096` is refused with `--set: unknown setting`.
 
+## Replay of the hosted workflow
+
+Before the pull request, at `b69c134`: every `run` step of `ci.yml`, job by job, with the
+environment of the workflow. The steps that install a tool are skipped; the tools were there.
+
+| Job | Result |
+| :--- | :--- |
+| `test` | 59 steps pass; `cargo test --workspace`: 201 passed, 33 ignored (L19 has no test any more) |
+| `lint` | pass, with the clippy of Rust 1.100.1 |
+| `minimum-rust` | pass with cargo 1.81.0, both feature sets |
+| `gpu-plan`, `wasm-check` | pass, the build and the tests of the standalone page included |
+| `wasm-test` | pass: 162 tests of the core under `wasm32-wasip1` with each feature set, the web worker and the resident session |
+
 ## Not run
 
-- L19 on the new code. A generation past 2,048 positions is therefore not proven on the 1.7B
-  file. The owner does not want that proof computed on a processor alone: it is owed on a GPU
-  path. The test stays in the repository, ignored unless asked for, and fails on the baseline.
-- The hosted runners: the branch is local by the owner's word.
+- L19. A generation past 2,048 positions is not proven on the 1.7B file. The owner does not
+  want that proof computed on a processor alone: the scenario stays `@planned` and is owed on
+  a GPU path.
+- The hosted runners, before the pull request.
 - An ARM64 build and a phone. The change is in the arguments and in one more read of the
   directory; the kernels are untouched.
-- The minimum Rust version of the workspace, which the hosted lint step installs.
 - A generation at the declared length of 32,768 tokens: its plan asks for 7.9 GB.
 
 ## Limits
