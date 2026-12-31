@@ -81,17 +81,24 @@ try {
     window.refusal = promise => promise.then(() => "created", e => [e.code, e.setting]);
   });
 
-  // Created without a context: the default, the answers of before, and a quota past 128.
+  // The module writes no default: without a context nothing is created, and a request
+  // without a quota is refused; each refusal names its setting. At 512 tokens the module
+  // gives the recorded answer, takes a quota of 300, and refuses the long prompt.
+  const missing = await page.evaluate(() => refusal(api.loadBonsai(file)));
+  assert.deepEqual(missing, ["InvalidContext", "context"]);
+  await noWorker(page);
   const standing = await page.evaluate(async ([asked, long, added]) => {
-    const engine = await api.loadBonsai(file);
+    const engine = await api.loadBonsai(file, { context: 512 });
+    const unasked = await refusal(engine.generate(asked));
     const answer = await engine.generate(asked, { maxNewTokens: 300 });
     const refused = await engine.generate(long, { maxNewTokens: added }).catch(e => e.code);
     engine.dispose();
-    return { context: engine.context, backend: engine.backend, answer, refused };
+    return { context: engine.context, backend: engine.backend, unasked, answer, refused };
   }, [asked, long, added]);
   assert.deepEqual(standing, { context: 512, backend: "simd", refused: "InvalidPrompt",
-    answer: { text: "Blue", tokens: 1, stop: "eos" } });
-  console.log("default context", standing.context, "a quota of 300 taken, the long prompt refused");
+    unasked: ["InvalidPrompt", "maxNewTokens"], answer: { text: "Blue", tokens: 1, stop: "eos" } });
+  console.log("no default: a module without a context and a request without a quota are refused",
+    "by name; at 512 a quota of 300 is taken, the long prompt refused");
 
   // Past the file: the setting. At the length of the file, the F32 rows of this model pass
   // the address space of 32-bit WebAssembly: the memory, a limit of the machine and not a

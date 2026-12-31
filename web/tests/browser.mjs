@@ -47,14 +47,18 @@ try {
   const stoppedLoad = await page.evaluate(async () => {
     window.api = await import("./index.mjs");
     window.file = document.querySelector("input").files[0];
+    // The context of the recorded outputs: the module has none of its own.
+    window.given = { context: 512 };
     const controller = new AbortController();
-    const loading = api.loadBonsai(file, { signal: controller.signal });
+    const loading = api.loadBonsai(file, { ...given, signal: controller.signal });
     controller.abort();
     return loading.catch(e => e.code);
   });
   assert.equal(stoppedLoad, "Cancelled");
   const backend = await page.evaluate(async () => {
-    window.engine = await api.loadBonsai(file);
+    const missing = await api.loadBonsai(file).catch(e => [e.code, e.setting]);
+    if (String(missing) !== "InvalidContext,context") throw Error("created without a context");
+    window.engine = await api.loadBonsai(file, given);
     return engine.backend;
   });
   assert.equal(backend, "simd");
@@ -69,14 +73,15 @@ try {
     // A quota is bounded by the context alone: one that fills it leaves no place to a prompt.
     const limits = [0, -1, 0.1, engine.context, Number.NaN, Number.MAX_SAFE_INTEGER];
     const denied = limits.map(maxNewTokens => engine.generate("x", { maxNewTokens }));
-    denied.push(engine.generate(""), engine.generate("é".repeat(32769)));
+    denied.push(engine.generate("", { maxNewTokens: 1 }), engine.generate("x"),
+      engine.generate("é".repeat(32769), { maxNewTokens: 1 }));
     return Promise.all(denied.map(p => p.catch(e => e.code)));
   });
-  assert.deepEqual(failures, Array(8).fill("InvalidPrompt"));
+  assert.deepEqual(failures, Array(9).fill("InvalidPrompt"));
   const result = await page.evaluate(async text => {
     let ticks = 0;
     const interval = setInterval(() => ticks++, 30);
-    const invalid = await engine.generate("1 ".repeat(512)).catch(e => e.code);
+    const invalid = await engine.generate("1 ".repeat(512), { maxNewTokens: 1 }).catch(e => e.code);
     const tokens = [];
     let promptTokens;
     const sequence = engine.generate(text, {
@@ -103,7 +108,7 @@ try {
     const controller = new AbortController();
     const seen = [];
     const stopped = await engine.generate(text, {
-      signal: controller.signal,
+      maxNewTokens: 8, signal: controller.signal,
       onToken: t => { seen.push(t.id); controller.abort(); },
     }).catch(e => e.code);
     return { stopped, seen, closed: await engine.generate(text).catch(e => e.code) };
@@ -115,7 +120,7 @@ try {
 
   await page.context().setOffline(false);
   const restart = await page.evaluate(async text => {
-    window.next = await api.loadBonsai(file, { backend: "scalar" });
+    window.next = await api.loadBonsai(file, { ...given, backend: "scalar" });
     const seen = [];
     const result = await next.generate(text, { maxNewTokens: 1, onToken: t => seen.push(t.id) });
     return { backend: next.backend, seen, result };
@@ -147,7 +152,7 @@ try {
 
   const refusal = await page.evaluate(async () => {
     const altered = new Blob([new Uint8Array([0]), file.slice(1)]);
-    return api.loadBonsai(altered).catch(e => e.code);
+    return api.loadBonsai(altered, given).catch(e => e.code);
   });
   assert.equal(refusal, "InvalidModel");
   console.log("equal-size damaged file refused");
