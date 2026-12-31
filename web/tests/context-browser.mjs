@@ -140,6 +140,8 @@ try {
     window.engine = await api.loadBonsai(file, { context: 1024 });
     const ids = [];
     let promptTokens;
+    // W100: a request far past what the context holds is refused, and the next one is served.
+    const past = await engine.generate("a".repeat(2 ** 24), { maxNewTokens: 1 }).catch(e => e.code);
     const started = performance.now();
     const text = await engine.generate(long, { maxNewTokens: added,
       onPrefill: count => { promptTokens = count; }, onToken: token => ids.push(token.id) });
@@ -148,10 +150,10 @@ try {
     const over = await engine.generate(long, { maxNewTokens: engine.context - promptTokens + 1 })
       .catch(e => e.code);
     return { context: engine.context, backend: engine.backend, promptTokens, ids,
-      stop: text.stop, seconds, answer, over };
+      stop: text.stop, seconds, answer, over, past };
   }, [asked, long, added]);
   assert.deepEqual({ ...larger, seconds: 0 }, { context: 1024, backend: "simd", promptTokens: tokens,
-    ids: expected, stop: "limit", seconds: 0, over: "InvalidPrompt",
+    ids: expected, stop: "limit", seconds: 0, over: "InvalidPrompt", past: "InvalidPrompt",
     answer: { text: "Blue", tokens: 1, stop: "eos" } });
   console.log("context 1024:", long.length, "bytes,", larger.promptTokens, "tokens read,", added,
     "added as the command line,", larger.seconds.toFixed(1), "s");
