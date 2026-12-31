@@ -69,7 +69,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Quand je le demande pour un fichier hybride
     Alors il est accepté si le budget le permet, le plus grand compris
     Et un contexte nul ou plus long que la borne est refusé avant tout calcul
-    Et le 1.7B garde ses bornes, ses messages et ses codes de sortie
+    Et le 1.7B garde ses messages et ses codes de sortie, et prend sa borne dans son fichier
 
   @implemented @bdd_l10_threads_same_words
   Scénario: Garder les mêmes mots à chaque nombre de threads
@@ -129,3 +129,17 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Alors la demande échoue avec la raison, dès les réglages résolus
     Et ni les poids ni l'entrée standard ne sont lus
     Et un groupe qui divise chaque largeur est pris par le plan comme par la génération
+
+  @implemented @bdd_l18_dense_same_output
+  Scénario: Rendre les mêmes sorties du 1.7B à réglages égaux
+    Étant donné les commandes du 1.7B relevées avant ce nœud
+    Quand je les rejoue
+    Alors les sorties et les codes sont les mêmes, octet pour octet
+    Et seul le refus de la borne du contexte change : il cite la valeur du fichier
+
+  @implemented @bdd_l19_dense_long_context
+  Scénario: Générer avec le 1.7B au-delà de l'ancienne borne
+    Étant donné un prompt plus long que l'ancienne borne du contexte
+    Quand je génère avec un contexte qui le contient
+    Alors les tokens sont ceux de llama.cpp sur le même fichier, ou l'écart est classé par sa marge
+    Et le relevé mémoire compte ce contexte avant toute allocation

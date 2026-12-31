@@ -158,15 +158,18 @@ fn bdd_l09_context_choice() {
         assert_eq!(found.reason(), format!("expected --context 1..={largest}"));
         assert!(found.log.ends_with(&format!("{USAGE}\n")));
     }
-    // Et le 1.7B garde ses bornes, ses messages et ses codes de sortie
+    // Et le 1.7B garde ses messages et ses codes de sortie, et prend sa borne dans son fichier
     let dense = kept("absent", b"");
     fs::remove_file(&dense).unwrap();
-    for context in ["0", "2049"] {
+    // A file that is not there declares no bound: zero is under the low one,
+    let found = gave(&dense, &model.list, &["--context", "0", "--max-new-tokens", "1"], "");
+    assert_eq!((found.code, found.reason()), (REFUSED, "expected --context 1 or more"));
+    // and any other context fails when the file is opened. tests/file_bound.rs holds the
+    // bound of the file itself.
+    for context in ["2048", "2049"] {
         let found = gave(&dense, &model.list, &["--context", context, "--max-new-tokens", "1"], "");
-        assert_eq!((found.code, found.reason()), (REFUSED, "expected --context 1..=2048"));
+        assert_eq!((found.code, found.reason()), (FAILED, "tacosgpu: cannot open model"));
     }
-    let found = gave(&dense, &model.list, &["--context", "2048", "--max-new-tokens", "1"], "");
-    assert_eq!((found.code, found.reason()), (FAILED, "tacosgpu: cannot open model"));
 }
 
 /// The rule that a record states: `float`, or `int8/<group>`.

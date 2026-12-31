@@ -49,6 +49,38 @@ ACCEPTED = {
 }
 
 
+# The files of the command line that serve the 1.7B file and read its values in the file. Each
+# constant of theirs that holds a number, and what the number is: none is a value that the
+# file of the model declares.
+JOINED = {
+    "crates/tacosgpu-cli/src/arguments.rs": {},
+    "crates/tacosgpu-cli/src/command.rs": {},
+    "crates/tacosgpu-cli/src/budget.rs": {
+        "DIRECTORY": "length of the directory of the admitted file: its identity",
+        "PREFIX_SHA": "SHA-256 of that directory: its identity",
+        "PENDING": "bytes of the output format: three replacement characters",
+    },
+    "crates/tacosgpu-cli/src/model.rs": {
+        "SIZE": "length of the admitted file: its identity",
+        "DIGEST": "SHA-256 of the admitted file: its identity",
+        "PLACES": "capacity of the index lent to the reader of the format",
+        "NOT_PINNED": "a diagnostic that names SHA-256",
+    },
+}
+PLANTED = "\nfn planted() -> usize {\n    2048\n}\n"
+PLANTED_LINE, OLD_BOUND = 3, "2048"
+
+
+def constants(source):
+    """Each named constant of a Rust file: its name and its whole declaration."""
+    for declared in literals.DECLARED[literals.LINE_COMMENT].finditer(source):
+        end, level = declared.end(), 0
+        while level or source[end] != ";":
+            level += (source[end] in literals.OPEN) - (source[end] in literals.CLOSE)
+            end += 1
+        yield declared[0].split()[-1], source[declared.start():end]
+
+
 def tree(files):
     root = pathlib.Path(tempfile.mkdtemp())
     for name, source in files.items():
@@ -67,6 +99,9 @@ def bdd_e27_literals_seen():
     shutil.copytree(SCRIPT.parent, root / "scripts", ignore=shutil.ignore_patterns("tests", "__pycache__"))
     bench = root / literals.WATCHED[0]
     bench.mkdir(parents=True)
+    for name in literals.EXEMPT:  # an exempted file is expected where it is named
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text("")
     (bench / "new.py").write_text("LIMIT = 512\n")
     run = [sys.executable, str(root / "scripts" / SCRIPT.name)]
     assert subprocess.run(run, capture_output=True, text=True).returncode == 0
@@ -88,12 +123,28 @@ def bdd_e28_literals_coverage():
     (root / "watched" / "deep" / "er" / "new.rs").unlink()
     assert "not watched any more" in literals.check(root, WATCHED, named)[1][0]
     count, faults = literals.check()  # the repository itself, as configured
-    assert faults == [] and count and all((literals.ROOT / path).is_dir() for path in literals.WATCHED)
+    assert faults == [] and count and all((literals.ROOT / path).exists() for path in literals.WATCHED)
     assert all(str(reason).strip() for reason in literals.EXEMPT.values())
+
+
+def bdd_n08_no_model_value():
+    assert set(JOINED) <= set(literals.WATCHED) and not set(JOINED) & set(literals.EXEMPT)
+    assert literals.check()[1] == []  # no number outside a named constant
+    for name, allowed in JOINED.items():
+        source = (literals.ROOT / name).read_text(encoding="utf-8")
+        holding = {name for name, written in constants(source) if literals.forbidden(written)}
+        assert holding == set(allowed) and all(allowed.values()), (name, holding)
+        assert OLD_BOUND not in source, name  # the bound of before is written nowhere
+        root = pathlib.Path(tempfile.mkdtemp())  # a number planted there fails the check, which names it
+        (root / name).parent.mkdir(parents=True)
+        (root / name).write_text(source + PLANTED, encoding="utf-8")
+        line = source.count("\n") + PLANTED_LINE
+        assert literals.check(root, (name,), {}) == (1, [f"{name}:{line}: {OLD_BOUND}"]), name
 
 
 if __name__ == "__main__":
     for name, test in sorted(globals().items()):
         if name.startswith("bdd_"):
             test()
-    print("Literals check: every way to write a number is seen, and new files are watched.")
+    print("Literals check: every way to write a number is seen, new files are watched, and the "
+          "1.7B command holds no value of its model.")
