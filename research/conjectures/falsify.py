@@ -52,6 +52,9 @@ def verdicts(nodes):
 def run(path=HERE / "tree.json"):
     nodes = tree.load(path)
     found = verdicts(nodes)
+    # Carry the actual findings through settlement, the gate and the review command.
+    # Never read them from the authored tree or the previous verdicts.csv.
+    nodes = [dict(node, observation=found.get(node["id"])) for node in nodes]
     status = tree.settle(nodes, {name: result.status for name, result in found.items()})
     digests = {name: digest(name) for result in found.values() for name in result.files}
     return nodes, status, {"verdicts.csv": render.table(nodes, status, found, digests),

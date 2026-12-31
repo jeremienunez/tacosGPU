@@ -6,11 +6,12 @@ A child with `"bears": false` weighs nothing on its parent, nor does one way tha
 is enough (`any`): the parent could stay green while its own sentence still says what the child was
 refuted for. The parent therefore records a review: `against`, the children it was read against;
 `why`, what the reading concluded; `before`, the former sentence when it was corrected; `sha256`,
-the digest of its sentence, of theirs and of their verdicts. Any later change of one of these, or
+the digest of its sentence, of theirs, their verdicts and the observed figures. Any later change of one of these, or
 one more contradicted child, makes the review out of date, and tree.settle does not let the parent
 stand. A corrected sentence sends the review one level up.
 """
 import hashlib
+import json
 import re
 
 CONTRADICTED = ("refuted", "contested")
@@ -23,10 +24,15 @@ def _failed(node, child, status):
 
 
 def digest(node, against, status):
-    """Of the parent's sentence and of what it was read against, with the verdict that each child had."""
-    lines = [node["statement"]] + [
-        f"{child['id']} {status[child['id']] if _failed(node, child, status) else 'corrected'} {child['statement']}"
-        for child in against]
+    """Bind the reviewed statements to the verdicts and observations they cite."""
+    lines = [node["statement"]]
+    for child in against:
+        result = status[child["id"]] if _failed(node, child, status) else "corrected"
+        lines.append(f"{child['id']} {result} {child['statement']}")
+        observation = child.get("observation")
+        if observation is not None:
+            facts = (observation.observed, observation.units, observation.against, observation.support)
+            lines.append(json.dumps(facts, ensure_ascii=False))
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
@@ -67,4 +73,6 @@ if __name__ == "__main__":
     print(f"{node['id']}: {node['statement']}")
     for child in against:
         print(f"  {child['id']}, {status[child['id']]}: {child['statement']}")
+        if child.get("observation") is not None:
+            print(f"    {child['observation'].observed}")
     print(digest(node, against, status) if against else "nothing to read again")
