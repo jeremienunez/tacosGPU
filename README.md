@@ -177,8 +177,8 @@ Three helpers at most serve the entire response. Use `--threads 1` for the
 scalar reference or `--threads 4` to request four threads explicitly.
 
 The context holds the formatted prompt **and** the generated tokens.
-The CLI accepts 1–2,048 tokens of capacity and rejects an oversized prompt
-without truncating it. See the [CLI guide](docs/CLI.md) for system messages,
+The CLI accepts a capacity from 1 token to the context length that the file
+declares, and rejects an oversized prompt without truncating it. See the [CLI guide](docs/CLI.md) for system messages,
 token tracing, exit codes and exact test commands.
 
 </details>
@@ -323,7 +323,7 @@ The dependency-free [Rust core](crates/tacosgpu-core/) runs with `no_std`.
 The CLI accepts the pinned dense Qwen3 Bonsai 1.7B Q1_0 file. Its
 [configuration](docs/CONFIGURATION.md) specifies <!--facts hidden heads kv_heads vocabulary-->2,048 hidden units,
 16 query heads, 8 KV heads and 151,669<!--/facts--> vocabulary entries. The
-model's <!--facts trained-->32,768<!--/facts-->-token training context exceeds the CLI's current limit.
+model's <!--facts trained-->32,768<!--/facts-->-token training context is the CLI's limit, read in the file.
 
 This standalone kernel example uses the core's [synthetic binary format](docs/FORMAT.md).
 The GGUF code uses a separate [Q1Matrix](crates/tacosgpu-core/src/q1.rs) view.
