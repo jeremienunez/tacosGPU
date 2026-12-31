@@ -4,7 +4,8 @@ run_id: s7-conjecture-inputs
 
 - TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
   Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.
-  Next step is to validate the correction against all five cases.
+  [Local checks](runs/s7-conjecture-inputs/03-validation.md) passed for all five cases.
+  See [delivery](runs/s7-conjecture-inputs/04-delivery.md) for the correction and remaining review.
 
 - TG-013 · [The web module takes its context when it is created](runs/s7-model-values/03-validation.md#the-web-module)
   on `feature/tg-013-web-context` from `495a934`, pull request 73: the second slice of the

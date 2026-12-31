@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-017 · Check the observations behind conjectures
+
+- Follow-up to [#79](https://github.com/jeremienunez/tacosGPU/pull/79) for the feature of
+  [#73](https://github.com/jeremienunez/tacosGPU/pull/73), on `correction/tg-013-web-context/pr-73-04`
+  from `047d0a6`. Tests `0d5a0e2`, corrections `8184352`, `eff58c3`, `94537e9`.
+- X1 requires output digests, W3 requires both engines in every measured round, and the review
+  of X3 expires when the number of discrepancies changes. M4 needs its baseline. X3b accepts
+  complete agreement. [Local checks](icm/runs/s7-conjecture-inputs/03-validation.md) passed.
+- The 65 verdicts and the measurements are unchanged. The next scientific decision is the
+  owner's reading of the eight revised statements in the [tree](research/conjectures/ARBRE.fr.md).
+
 ## 2026-12-31 — TG-013, TG-017 · The review of pull requests 72 to 74 is corrected
 
 - The owner asked for every finding of the review of 2026-12-31 to be corrected, and for the

@@ -111,6 +111,10 @@ satisfying its final acceptance criteria.
   Open: the owner reads the eight corrected sentences; the order of the tests that the tree
   leaves open.
 
+- [x] TG-017 — [integrity of the tree inputs](icm/runs/s7-conjecture-inputs/03-validation.md).
+  The X1, W3, X3, M4 and X3b regression cases pass locally on the correction of #79 for #73.
+  This changes no model result. The scientific review of the statements remains open.
+
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
 
