@@ -52,6 +52,10 @@ impl Bonsai {
     ) -> Result<Stop, Failure> {
         use Failure::*;
         super::check_input(bytes.len(), limit)?;
+        // More bytes than the tokens of the context could ever write cannot fit.
+        if bytes.len() > rows.request {
+            return Err(InvalidPrompt);
+        }
         let mut places = [0; PLACES];
         let gguf =
             Gguf::parse(&self.0, &GgufLimits::default(), &mut places).map_err(|_| InvalidModel)?;
@@ -59,7 +63,7 @@ impl Bonsai {
         let mut index = row(sizes.index)?;
         let tokenizer = Tokenizer::read(&gguf, &mut index, &mut row(sizes.building)?)
             .map_err(|_| InvalidModel)?;
-        let Rows { ids, arena, layout } = rows;
+        let Rows { ids, arena, layout, .. } = rows;
         let prompt = encode(&gguf, &tokenizer, (bytes, input), limit, ids)?;
 
         let weights = ModelWeights::read(&gguf).map_err(|_| InvalidModel)?;

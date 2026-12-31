@@ -7,10 +7,8 @@
 use super::{check_request, row, Failure};
 use tacosgpu_core::{ChatTemplate, Gguf, Markers, Message, Role, Tokenizer};
 
-/// The most messages that the records of one request carry. Like the bytes of
-/// a request, it bounds what is sent, and does not follow the context.
-pub const MESSAGES: usize = 80;
-const HEADER: usize = 5;
+/// Bytes of a record before its text: the role, then the length of the text.
+pub const HEADER: usize = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Input {
@@ -20,10 +18,12 @@ pub enum Input {
     Chat,
 }
 
-/// Read the records of a conversation. Every byte must belong to one.
+/// Read the records of a conversation. Every byte must belong to one. Their
+/// count has no bound of its own: the context refuses what it cannot hold.
 pub fn messages(mut bytes: &[u8]) -> Result<Vec<Message<'_>>, Failure> {
     let bad = Failure::InvalidPrompt;
     let mut found = Vec::new();
+    found.try_reserve_exact(bytes.len() / HEADER).map_err(|_| Failure::InsufficientMemory)?;
     while !bytes.is_empty() {
         let (head, rest) = bytes.split_at_checked(HEADER).ok_or(bad)?;
         let role = match head[0] {
@@ -36,9 +36,6 @@ pub fn messages(mut bytes: &[u8]) -> Result<Vec<Message<'_>>, Failure> {
         let size = usize::try_from(size).map_err(|_| bad)?;
         let (text, rest) = rest.split_at_checked(size).ok_or(bad)?;
         let text = std::str::from_utf8(text).map_err(|_| bad)?;
-        if found.len() == MESSAGES {
-            return Err(bad);
-        }
         found.push(Message { role, text });
         bytes = rest;
     }

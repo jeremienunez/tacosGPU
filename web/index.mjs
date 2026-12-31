@@ -15,15 +15,14 @@ function checkSignal(signal) {
   if (signal?.aborted) throw new BonsaiError("Cancelled");
 }
 
-// One record per message: role byte, byte length on 32 bits, UTF-8 text.
+// One record per message: role byte, byte length on 32 bits, UTF-8 text. Neither the
+// bytes nor the messages are counted here: the engine knows what its context can hold.
 const roles = ["system", "user", "assistant"];
 function records(messages) {
   const encoder = new TextEncoder();
   const parts = messages.map((message) => {
     const role = roles.indexOf(message?.role);
-    if (role < 0 || typeof message.text !== "string" || message.text.length > 65536) {
-      throw new BonsaiError("InvalidPrompt");
-    }
+    if (role < 0 || typeof message.text !== "string") throw new BonsaiError("InvalidPrompt");
     const text = encoder.encode(message.text);
     const part = new Uint8Array(5 + text.length);
     part[0] = role;
@@ -32,7 +31,7 @@ function records(messages) {
     return part;
   });
   const size = parts.reduce((sum, part) => sum + part.length, 0);
-  if (!size || size > 65536) throw new BonsaiError("InvalidPrompt");
+  if (!size) throw new BonsaiError("InvalidPrompt");
   const bytes = new Uint8Array(size);
   let offset = 0;
   for (const part of parts) {
@@ -144,13 +143,12 @@ export async function loadBonsai(file, { backend = "auto", context, gpuBudgetByt
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
       const chat = Array.isArray(prompt);
-      if (!chat && (typeof prompt !== "string" || !prompt.length || prompt.length > 65536) ||
+      if (!chat && (typeof prompt !== "string" || !prompt.length) ||
           maxNewTokens !== undefined &&
           (!Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens >= selected.context)) {
         throw new BonsaiError("InvalidPrompt");
       }
       const input = chat ? records(prompt) : new TextEncoder().encode(prompt);
-      if (input.length > 65536) throw new BonsaiError("InvalidPrompt");
       return send({ type: "generate", input, chat, limit: maxNewTokens }, signal, onToken, onPrefill);
     },
     dispose() {

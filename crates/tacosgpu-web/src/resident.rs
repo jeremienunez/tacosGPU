@@ -3,6 +3,10 @@ use super::Failure;
 /// The context of the kernels and of the tables of the device. Until the plan
 /// of the device is computed from the file, they hold this one and no other.
 pub const CONTEXT: usize = 512;
+/// The row that the host writes one request in, for that context: no text of
+/// its tokens is longer in this vocabulary. It follows the context once the
+/// plan of the device is computed from the file, as the processor path does.
+pub const REQUEST_BYTES: usize = 65_536;
 pub const LAYERS: usize = 28;
 pub const VOCAB: usize = 151_669;
 pub const BATCH: usize = 8;

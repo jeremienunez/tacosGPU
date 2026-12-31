@@ -23,7 +23,6 @@ pub use context::Rows;
 use tacosgpu_core::sha256;
 
 pub const MODEL_BYTES: usize = 248_302_272;
-pub const PROMPT_BYTES: usize = 65_536;
 /// The context of a module created without one. Any other is given when the
 /// module is created, from 1 to the length that the file declares.
 pub const DEFAULT_CONTEXT: usize = 512;
@@ -65,7 +64,7 @@ fn row<T: Default + Copy>(count: usize) -> Result<Vec<T>, Failure> {
 }
 
 fn check_input(bytes: usize, limit: usize) -> Result<(), Failure> {
-    if !(1..=PROMPT_BYTES).contains(&bytes) || limit == 0 {
+    if bytes == 0 || limit == 0 {
         return Err(Failure::InvalidPrompt);
     }
     Ok(())

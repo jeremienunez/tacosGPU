@@ -33,7 +33,7 @@ const dir = resolve(process.argv[2] ?? "artifacts/web");
 const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
 
 for (const name of ["simd", "scalar", "webgpu"]) {
-  test(name + " module, memory cap and unopened state", async () => {
+  test(name + " module, memory without a ceiling of ours and unopened state", async () => {
     const bytes = await readFile(dir + "/" + name + ".wasm");
     const unexpected = () => assert.fail("output without a model");
     const callbacks = ["fragment", "prefill"];

@@ -103,12 +103,13 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
 
 async function generate({ input, limit = wasm.default_new_tokens(), chat }) {
   // A quota that leaves no place to the prompt cannot fit the context: the engine
-  // checks the exact sum once it has counted the tokens.
-  if (!(input instanceof Uint8Array) || input.length === 0 || input.length > 65536 ||
+  // checks the exact sum once it has counted the tokens. The bytes of a request are
+  // bounded by what the engine counted for its context, and by nothing written here.
+  if (!(input instanceof Uint8Array) || input.length === 0 || input.length > wasm.request_bytes() >>> 0 ||
       !Number.isInteger(limit) || limit < 1 || limit >= taken) return fail("InvalidPrompt");
   if (!device) {
     const offset = wasm.prompt_buffer(input.length) >>> 0;
-    if (!offset) return fail("InvalidModel");
+    if (!offset) return fail("InvalidPrompt");
     new Uint8Array(wasm.memory.buffer, offset, input.length).set(input);
   }
   tail = "";

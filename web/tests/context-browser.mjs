@@ -19,9 +19,13 @@ const asked = conversations.find(c => c.name === "chat-with-system").messages;
 const configuration = await readFile(new URL("configuration.tsv", fixture), "utf8");
 const declared = Number(configuration.split("\n")
   .find(row => row.startsWith("key\tqwen3.context_length\t")).split("\t")[3]);
-// Two tokens a repetition: past the 512 positions that the module had before.
-const long = "1 ".repeat(258);
+// The longest token of the pinned vocabulary is a run of 128 spaces. 513 of them pass at
+// once the 512 positions and the 65,536 bytes that bounded a request before.
+const long = " ".repeat(128).repeat(513);
+const tokens = 513;
 const added = 4;
+// Contexts that the ceiling of 512 MiB of the build refused before: each is created now.
+const beyond = [2048, 4096, 8192];
 const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z]+\.(mjs|wgsl))$/;
 
 function commandLine(context) {
@@ -84,19 +88,37 @@ try {
     answer: { text: "Blue", tokens: 1, stop: "eos" } });
   console.log("default context", standing.context, "a quota of 300 taken, the long prompt refused");
 
-  // Past the file: the setting. Within the file, past the memory of the module: the memory.
-  // Each refusal names the setting, and leaves no module behind.
+  // Past the file: the setting. At the length of the file, the F32 rows of this model pass
+  // the address space of 32-bit WebAssembly: the memory, a limit of the machine and not a
+  // number of ours. Each refusal names the setting, and leaves no module behind.
   const refusals = await page.evaluate(async declared => {
     const given = {};
-    for (const context of [declared + 1, declared, 2048]) {
+    for (const context of [declared + 1, declared]) {
       given[context] = await refusal(api.loadBonsai(file, { context }));
     }
     return given;
   }, declared);
   assert.deepEqual(refusals, { [declared + 1]: ["InvalidContext", "context"],
-    [declared]: ["InsufficientMemory", "context"], 2048: ["InsufficientMemory", "context"] });
+    [declared]: ["InsufficientMemory", "context"] });
   await noWorker(page);
   console.log("refused by name:", JSON.stringify(refusals));
+
+  // No ceiling is written on the memory of the module: each of these contexts is created,
+  // and the largest one serves a request.
+  const created = await page.evaluate(async beyond => {
+    const given = [];
+    for (const context of beyond) {
+      const engine = await api.loadBonsai(file, { context });
+      const served = context === beyond.at(-1) && await engine.generate("Hello", { maxNewTokens: 1 });
+      given.push([engine.context, engine.backend, served && served.text]);
+      engine.dispose();
+    }
+    return given;
+  }, beyond);
+  assert.deepEqual(created, beyond.map((context, at) =>
+    [context, "simd", at === beyond.length - 1 && ":"]));
+  await noWorker(page);
+  console.log("created past the ceiling of before:", beyond.join(", "));
 
   // A larger context takes the prompt and the quota that the default refused, and gives the
   // tokens of the command line. Its own length is then its only bound.
@@ -116,11 +138,11 @@ try {
     return { context: engine.context, backend: engine.backend, promptTokens, ids,
       stop: text.stop, seconds, answer, over };
   }, [asked, long, added]);
-  assert.deepEqual({ ...larger, seconds: 0 }, { context: 1024, backend: "simd", promptTokens: 516,
+  assert.deepEqual({ ...larger, seconds: 0 }, { context: 1024, backend: "simd", promptTokens: tokens,
     ids: expected, stop: "limit", seconds: 0, over: "InvalidPrompt",
     answer: { text: "Blue", tokens: 1, stop: "eos" } });
-  console.log("context 1024:", larger.promptTokens, "tokens read,", added, "added as the command line,",
-    larger.seconds.toFixed(1), "s");
+  console.log("context 1024:", long.length, "bytes,", larger.promptTokens, "tokens read,", added,
+    "added as the command line,", larger.seconds.toFixed(1), "s");
 
   // The quota that fills the context exactly is taken: the prefill starts, then is stopped.
   const closed = page.workers()[0].waitForEvent("close", { timeout: 60000 });
@@ -131,7 +153,7 @@ try {
       onPrefill(count) { admitted = count; controller.abort(); } }).catch(e => e.code);
     return { admitted, stopped };
   }, [long, 1024 - larger.promptTokens]);
-  assert.deepEqual(exact, { admitted: 516, stopped: "Cancelled" });
+  assert.deepEqual(exact, { admitted: tokens, stopped: "Cancelled" });
   await closed;
   console.log("a prompt and a quota that fill the context exactly are taken");
 

@@ -69,7 +69,6 @@ JOINED = {
     "crates/tacosgpu-web/src/lib.rs": {
         "MODEL_BYTES": "length of the admitted file: its identity",
         "DIGEST": "SHA-256 of the admitted file: its identity",
-        "PROMPT_BYTES": "bytes of one request, a bound of what the page sends",
         "DEFAULT_CONTEXT": "context of a module created without one: a default of the setting",
         "DEFAULT_NEW_TOKENS": "quota of a request that gives none: a default of the setting",
         "PLACES": "capacity of the index lent to the reader of the format",
@@ -78,9 +77,7 @@ JOINED = {
     "crates/tacosgpu-web/src/generation.rs": {
         "PIECE": "bytes lent to the longest token of the vocabulary",
     },
-    "crates/tacosgpu-web/src/prompt.rs": {
-        "MESSAGES": "messages of one request, a bound of what the page sends",
-    },
+    "crates/tacosgpu-web/src/prompt.rs": {},
     "crates/tacosgpu-web/src/worker.rs": {},
 }
 PLANTED = "\nfn planted() -> usize {\n    2048\n}\n"
