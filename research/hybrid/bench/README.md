@@ -78,7 +78,9 @@ python3 -m engines.trial --campaign engines/concurrents.json --set provenance.re
 Relaunching the same command resumes the campaign: a series that already has a complete
 session is not run again. A series is recognised by the fingerprint of its settings, its
 model, its engine version, its browser version and the identifiers of its prompt, so a
-changed series is run again and the old sessions stay readable. The public text is read
+changed series is run again and the old sessions stay readable. The first run after an
+install is a state of the device, not another series: it is discarded where the campaign
+asks, and the series it completed is not run again. The public text is read
 again by each campaign: another text at the same path makes other series. A session
 recorded before the identifiers were part of the fingerprint is not recognised: its
 series is measured again.
@@ -136,8 +138,8 @@ generation is not an attempt.
 
 | Entry | Device and backends | How it is driven | What it cannot hold |
 | --- | --- | --- | --- |
-| `llama-cpp-*` | PC: CUDA, CPU. Phone: CPU | `llama-server`, one per series; prompt as token identifiers, cache off, each token timed on arrival | nothing |
-| `litert-lm-*` | PC and phone: GPU, CPU | `litert_lm.cpp`, linked to the published library; its benchmark mode reads and produces exactly the counts asked | prompt content is the library's; rate is the library's own, first token included |
+| `llama-cpp-*` | PC: CUDA, CPU. Phone: CPU, Vulkan | `llama-server`, one per series; prompt as token identifiers, cache off, each token timed on arrival | nothing |
+| `litert-lm-*` | PC: GPU (WebGPU on Vulkan), CPU. Phone: GPU (OpenCL), CPU | `litert_lm.cpp`, linked to the published library; its benchmark mode reads and produces exactly the counts asked | prompt content is the library's; rate is the library's own, first token included; on the phone's GPU the 9B file keeps one small graph of ten nodes on the processor |
 | `mnn-android` | Phone: OpenCL, CPU | `llm_bench -pg read,produced` | prompt is one repeated token; no context window to set; first token computed from the read rate |
 | `executorch-android*` | Phone: CPU | `llama_main`, one warm-up and one generation per process | context fixed by the model file; prompt is one repeated word |
 | `mlx-lm-pc` | PC: CUDA | `mlx_lm.benchmark` | prompt is random tokens; no context window to set; first token computed |
@@ -156,7 +158,9 @@ name. A model converted by someone who is neither its publisher nor the engine's
 An engine is `prepared` only if it produced the count asked. The backend written is the
 one its output proves, by the patterns of `engines.<name>.options.proofs`; the output of
 another backend is a fallback and is refused; without proof the line says
-`backend unconfirmed`. A campaign refuses a series whose trial failed.
+`backend unconfirmed`. A campaign refuses a series whose trial failed. A graphics device
+that opens proves nothing by itself: on the phone, LiteRT-LM's proof also asks that the
+graph of the decoding be delegated whole, and llama.cpp's that every layer be offloaded.
 
 **On the device.** Every native program runs under a guard that ends it when the bench
 stops refreshing its heartbeat, so a lost cable or a thermal stop leaves nothing
@@ -194,9 +198,11 @@ bash research/hybrid/check.sh              # the lab, the page and the bench tog
 ## Not done yet
 
 - No module for TacosGPU itself yet: its adapter and the lab loader's are the next steps.
-- The other engines passed their short trial on the desk computer only. On the phone their
-  modules, the installer and the `adb` commands of `engines/device.py` have not run yet;
-  the proof patterns of the phone backends (OpenCL, the phone's GPU) are to confirm there.
+- The other engines passed their short trial on the desk computer and on the phone (a
+  OnePlus 15, 2026-12-31): fifteen series there, each on the backend asked. A trial is one
+  short pass, never a measure: the campaign itself has not run on either device.
+- A trial launched while a model is not on the phone writes `not prepared` over an earlier
+  `prepared` verdict of that series: keep every model installed, or try it again.
 - The public text of the real campaign is not chosen. The other engines use the `counted`
   vocabulary, where only the length of the text matters; a comparison on the same model
   file should give both engines the same token identifiers, with a real vocabulary.
