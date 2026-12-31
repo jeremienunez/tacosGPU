@@ -11,8 +11,9 @@ import campaign
 import engines
 import run
 import table
-from engines import leftovers
+from engines import leftovers, threads, trial
 
+from . import test_provenance
 from .support import A, ONE, POINT, SERIES, VALUES, go, raises, statuses
 
 
@@ -84,6 +85,57 @@ def bdd_e19_resume_changed():
         assert statuses(made) == ["complete"], letter
         seen.add((made[0]["fingerprint"], made[0]["prompt"]["sha256"]))
     assert len({mark for mark, _ in seen}) == len({prompt for _, prompt in seen}) == len("ab")
+    replaced_files()
+
+
+def replaced_files():
+    """The files of the engine and of the model are part of a series, by their hash and by the
+    version of their record; what the short trials said of other files is not used."""
+    path, out, tries = test_provenance.record(), *(pathlib.Path(tempfile.mkdtemp()) for _ in range(2))
+    launch = [f"provenance.record={path}", A + "options.proves=asked", A + "options.threads=1", "trial.threads=[2]"]
+
+    def tried():
+        trial.attempt(None, launch, "oneplus", tries, rehearse=True)
+        threads.attempt(None, launch, "oneplus", tries, rehearse=True)
+
+    def series():
+        """What a relaunch in the same directory measures, and what its line says."""
+        made, _, _ = go(*launch, out=out)
+        return statuses(made), table.rows(table.load(out / "sessions"))
+
+    tried()
+    done, lines = series()
+    assert done == ["complete"] and lines[-1]["threads_from"] == threads.TRIAL
+    assert trial.UNCONFIRMED not in lines[-1]["version"]
+    first = {place.name: place.read_bytes() for place in (out / "sessions").iterdir()}
+    changes = (("models", "model.bin", "other weights", "r1"), ("engines", "engine.bin", "other program", "v1"),
+               ("models", "model.bin", "other weights", "r2"), ("engines", "engine.bin", "other program", "v2"))
+    for count, (kind, file, text, version) in enumerate(changes, start=2):
+        assert series()[0] == [], "a series whose files did not change was measured again"
+        test_provenance.replace(path, kind, file, text, version)
+        done, lines = series()
+        assert done == ["complete"], (kind, version, "the series of other files was taken for this one")
+        assert len(lines) == len({line["fingerprint"] for line in lines}) == count
+        # The verdict and the number of threads of the files of before are not those of these.
+        assert trial.UNCONFIRMED in lines[-1]["version"] and lines[-1]["threads_from"] == threads.ENTRY
+        assert len({(line["version"], line["model_version"], line["files_sha256"]) for line in lines}) == count
+    now = {place.name: place.read_bytes() for place in (out / "sessions").iterdir()}
+    assert first.items() <= now.items()  # the first session is still there, as it was written
+    # The trials are made again for the new files, in the same directory too.
+    tried()
+    made, _, _ = go(*launch)
+    line = table.row(made[0])
+    assert line["threads_from"] == threads.TRIAL and trial.UNCONFIRMED not in line["version"]
+    # The files of the first series again: its trials are in their sessions, nothing is run.
+    ran = len(list((tries / "sessions").glob("*.json")))
+    for kind, file, version in (("models", "model.bin", "r1"), ("engines", "engine.bin", "v1")):
+        test_provenance.replace(path, kind, file, file, version)
+    assert table.row(go(*launch)[0][0])["threads_from"] == threads.ENTRY
+    tried()
+    assert series()[0] == []  # the first session is the one of these files and of these trials
+    assert len(list((tries / "sessions").glob("*.json"))) == ran
+    line = table.row(go(*launch)[0][0])
+    assert line["threads_from"] == threads.TRIAL and trial.UNCONFIRMED not in line["version"]
 
 
 def bdd_e20_one_bench():

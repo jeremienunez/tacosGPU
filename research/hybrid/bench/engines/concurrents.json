@@ -480,7 +480,7 @@
         "added_tokens": 0,
         "proofs": {
           "webgpu": "backend=webgpu gpu=\\S+ hardware=true",
-          "wasm": "backend=simd"
+          "wasm": "backend=(simd|scalar)"
         },
         "notes": [
           "the page keeps the model from one pass to the next: the first token does not count its load",

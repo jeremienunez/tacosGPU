@@ -36,6 +36,10 @@ the modules of the other runtimes and those of our engine as it is today.
   produced, a reused prompt cache, speculative tokens: the pass is invalid, with the
   reason. Unreadable output, or a context other than the one asked: the series is
   `unmeasured`, and its raw output is kept.
+- **The backend is the one that each pass proves.** A series is asked on `asked_backend`;
+  the `backend` column holds what the output of its passes proves, pass by pass. A pass
+  without that proof is `unconfirmed`, and the backend asked is never written in its place.
+  A pass that fell on another backend ends the series: `unmeasured`, with both names.
 - **Nothing is embellished.** Warm-ups and the first run after an install never count.
   The median covers every measure; an outlier stays in it and is named. With fewer valid
   measures than asked there is no median.
@@ -48,13 +52,16 @@ the modules of the other runtimes and those of our engine as it is today.
   and when its last one ended, and whether its first token is `timed` or `computed`.
 - **Threads are chosen by a trial.** `engines.threads` tries each number of
   `trial.threads` on every engine that takes one, keeps the fastest and, on a tie, the
-  smallest, and records each trial, a refused number too. The line of a series gives its
+  smallest, and records each trial, a refused number too. Launched again in the same
+  directory with other numbers, it ranks them with those already timed there under the same
+  configuration: same files, same settings, same device. The line of a series gives its
   number and where it comes from: that `trial`, or the `entry` of the engine.
 - **A setup is held against what its publisher says.** `control.published` gives, by
   engine and device, the figure a publisher gives on a close chip. When the measure at
   `control.point` is further than `control.tolerance` from it, in either direction, every
   line of that engine on that device says `doubtful setup`; without a comparable figure
-  it says `unverified`.
+  it says `unverified`. The table that a launch writes and the one rebuilt from its sessions
+  with the same `--campaign` and `--set` are the same file, byte for byte.
 
 ## Commands
 
@@ -95,19 +102,21 @@ python3 -m engines.trial --campaign engines/concurrents.json --set provenance.re
 # the default one gives a steadier rate.
 python3 -m engines.threads --campaign engines/concurrents.json --set provenance.record=$P \
   --set trial.input=128 --set trial.output=64 --device pc --out /path/outside/git/threads
-# The table, with each setup judged against the published figures of the campaign.
+# The table again, with each setup judged against the published figures of the campaign, as
+# the launch wrote it. A figure given to the launch with --set is given here too.
 python3 table.py /path/outside/git/sessions table.csv --campaign engines/concurrents.json
 ```
 
 Relaunching the same command resumes the campaign: a series that already has a complete
-session is not run again. A series is recognised by the fingerprint of its settings, its
-model, its engine version, its browser version and the identifiers of its prompt, so a
-changed series is run again and the old sessions stay readable. The first run after an
+session is not run again. A series is recognised by the fingerprint of its settings, the
+version and the SHA-256 of each file of its engine and of its model, its browser version and
+the identifiers of its prompt, so a changed series is run again and the old sessions stay
+readable; `model_version` and `files_sha256` tell their lines apart in the table. The first run after an
 install is a state of the device, not another series: it is discarded where the campaign
 asks, and the series it completed is not run again. The public text is read
 again by each campaign: another text at the same path makes other series. A session
-recorded before the identifiers were part of the fingerprint is not recognised: its
-series is measured again.
+recorded before the identifiers, or the hashes of the files, were part of the fingerprint is
+not recognised: its series is measured again.
 
 One bench holds a device at a time, whatever the output directories. The lock is a file
 of the temporary directory of the machine, `tacosgpu-bench/lock-<device>.json`; a lock
@@ -133,7 +142,8 @@ device it stands for.
 | `engines/threads.py` | The trial of each number of threads, and the number kept for a series. |
 | `engines/conditions.py` | The gaps between a series and its point, read from its record. |
 | `engines/control.py` | A setup judged against the figure its publisher gives. |
-| `engines/install.py` | Sends proved files to the phone, checks them there, removes them. |
+| `engines/install.py` | Sends proved files to the phone, checks them there, takes them away. |
+| `engines/installed.py` | The list of what was installed, in the provenance record: the only things ever taken away. |
 | `engines/native.py` | What native engines share: files on the device, guarded process, proof. |
 | `engines/llama_cpp.py` | llama.cpp through its server: token identifiers in, each token timed. |
 | `engines/litert_lm.py`, `litert_lm.cpp` | LiteRT-LM through the small launcher linked to its library. |
@@ -195,14 +205,25 @@ before the work of this branch, and nothing here is a gain.
 named by `provenance.record`, with a version, a source and the SHA-256 of every file, and
 when each file on disk has that hash. On the phone, `engines.install` hashes each file
 again after the copy and writes a mark beside it; a file changed since is refused with its
-name. A model converted by someone who is neither its publisher nor the engine's carries
+name. It also lists each path with its mark in the record, under `installed`. `--remove`
+deletes only what that list names and what the phone still shows as the bench left it, then
+the folders left empty; it says what stays. An engine or a model without a list, installed
+by an earlier version or by hand, is not removed: launch `engines.install` again without
+`--remove`, which checks the files that are there and lists them, sending nothing twice.
+A model converted by someone who is neither its publisher nor the engine's carries
 `model converted by a third party (who)` up to the table.
 
 **Trial.** `engines.trial` runs each series once at `trial.input` + `trial.output` tokens.
 An engine is `prepared` only if it produced the count asked. The backend written is the
 one its output proves, by the patterns of `engines.<name>.options.proofs`; the output of
 another backend is a fallback and is refused; without proof the line says
-`backend unconfirmed`. A campaign refuses a series whose trial failed. A graphics device
+`backend unconfirmed`. A trial proves its own pass, never the measures that follow: each of
+them is held to its own output. In the browser, a page that says `fallback=...` is refused
+whatever backend it names, and the scalar engine is the processor, like the SIMD one. A campaign refuses a series whose trial failed. A verdict, like a
+number of threads, is kept with the version and the hashes of the files that it tried: for
+other files, or without them as in the records of an earlier version, it is not used, and
+the trial is to be made again. A trial launched again in its directory reads its complete
+sessions back instead of running them. A graphics device
 that opens proves nothing by itself: on the phone, LiteRT-LM's proof also asks that the
 graph of the decoding be delegated whole, and llama.cpp's that every layer be offloaded.
 
@@ -221,7 +242,8 @@ tab, or ends the browser, at once.
 **Building the launcher.** `litert_lm.cpp` needs the C library of a LiteRT-LM release
 (`engine.h` and `liblitert-lm.so`): `g++ -std=c++17 -O2 -I<include> litert_lm.cpp -o
 litert_lm -L<lib> -llitert-lm`, or the same with the NDK's `aarch64-linux-android31-clang++
--static-libstdc++` for the phone. The binary stays outside Git and goes in the record.
+-static-libstdc++` for the phone. On the desk computer add `-Wl,-rpath,'$ORIGIN'`: the
+library is found beside the launcher. The binary stays outside Git and goes in the record.
 
 ## Adding an engine
 
@@ -233,7 +255,8 @@ other file of the bench changes.
   nothing changed, and raise `engines.Unavailable` when a file is missing.
 - `run(job, session)` returns a handle with `done()`, `stop()` and `output()`.
 - `parse(raw, job)` returns the tokens read and produced, the context applied, what was
-  reused, and either the time of each token, one for each token produced, or the engine's
+  reused, the `backend` that this output proves (`native.proved_backend`; nothing makes the
+  pass `unconfirmed`), and either the time of each token, one for each token produced, or the engine's
   own rate with its definition. A first token that the tool computes instead of timing
   is returned with `first_token_computed`.
 
@@ -265,6 +288,9 @@ bash research/hybrid/check.sh              # the lab, the page and the bench tog
   end: the context of our engine was written in its code, and he wants the GPU engines
   measured under a larger load. None of its records is in the repository, and nothing
   here is a result. The points of the campaign are to be set again first.
+- Those trials, and the numbers of threads chosen with them, were kept without the hashes of
+  the files: the bench does not use them any more, and they are to be made again. The files
+  already on the phone have no list: launch `engines.install` once before any `--remove`.
 - A trial launched while a model is not on the phone writes `not prepared` over an earlier
   `prepared` verdict of that series: keep every model installed, or try it again.
 - The public text of the real campaign is not chosen. The other engines use the `counted`
