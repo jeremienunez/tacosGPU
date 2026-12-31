@@ -170,11 +170,13 @@ def own(job, session, path):
 
 
 def start(job, session, line, output):
-    """Launch `line` on the device under the guard, its output kept in a file there."""
+    """Launch `line` on the device under the guard, its output kept in a file there.
+    The heartbeat is refreshed first: the wait before a pass may outlast the guard."""
     session.phone.shell(f"touch {shlex.quote(ran(job, session))}")
     line = f"{line} > {shlex.quote(own(job, session, output))} 2>&1"
-    return session.phone.start(devices.guarded(line, shlex.quote(guard(job, session)),
-                                               job["device"]["guard_seconds"]))
+    heartbeat = shlex.quote(guard(job, session))
+    session.beat()
+    return session.phone.start(devices.guarded(line, heartbeat, job["device"]["guard_seconds"]))
 
 
 class Pass:

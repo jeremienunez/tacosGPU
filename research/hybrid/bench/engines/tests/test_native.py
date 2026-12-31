@@ -1,6 +1,7 @@
 """The real engines: their recorded outputs read back, and their files on a device.
 The samples are outputs of the engines themselves, cut to the lines that are read."""
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -31,6 +32,7 @@ MNN_FELL = "Can't Find type=3 backend, use 0 instead\n"  # what MNN prints when 
 STAND, TOOL, PATIENCE, STEP = "oneplus", "litert-lm-android-cpu", 20, 0.05
 HELD = 2  # the server sends one event out of two when a character is cut across two tokens
 ASLEEP = "#!/bin/sh\nexec sleep 600\n"  # a program that would outlive the test
+LOOKED, OUTLASTED = 2, 2  # seconds a stand-in pass lasts; how many guards a long wait lasted
 
 
 def trial_campaign(*sets, record=NOWHERE):
@@ -183,6 +185,29 @@ def installed_files():
     name, entry = list(entries.items())[0]
     assert "not the file of the provenance record" in str(raises(Unavailable, install.install, phone, device, name, entry))
     assert not list(pathlib.Path(device["remote_dir"]).rglob("litert_lm"))
+
+
+def bdd_e43_guard_after_wait():
+    sample = (SAMPLES / "litert_lm-cpu.txt").read_text()
+    # Long enough for the guard to look at it once, as a real pass is.
+    loaded, phone, session, job, module = stand(f"#!/bin/sh\nsleep {LOOKED}\ncat <<'END'\n{sample}END\n")
+    for name, entry in install.wanted(loaded, STAND, TOOL).items():
+        install.install(phone, phone.device, name, entry)
+    module.prepare(job, session)
+    assert waited(module.run(job, session))
+    beat = pathlib.Path(native.guard(job, session))
+    late = time.time() - OUTLASTED * phone.device["guard_seconds"]
+    os.utime(beat, (late, late))  # the wait before the next pass outlasted the guard
+    handle = module.run(job, session)
+    assert waited(handle) and module.parse(handle.output(), job)["backend"] == "cpu"
+    # The guard still ends a program whose bench gives no sign: its heartbeat grows old again.
+    loaded, phone, session, job, module = stand(ASLEEP)
+    for name, entry in install.wanted(loaded, STAND, TOOL).items():
+        install.install(phone, phone.device, name, entry)
+    handle = module.run(job, session)
+    os.utime(native.guard(job, session), (late, late))
+    assert waited(handle)
+    session.created.clear(phone)
 
 
 def stopped_at_once():

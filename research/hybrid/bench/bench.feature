@@ -101,6 +101,14 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et la série est marquée interrompue
     Et au retour de la liaison, le banc vérifie qu'aucun processus ni tunnel ne reste avant toute autre série
 
+  # Panne : un passage arrêté dès son départ parce que l'attente avant lui a duré plus que le délai de garde ; vu le 2026-12-31 sur trois séries du téléphone. Sert D11, D12, OP-9. Preuve : banc.
+  @implemented @bdd_e43_guard_after_wait
+  Scénario: Lancer un passage après une longue attente
+    Étant donné un moteur lancé à chaque passage, sous le garde-fou de l'appareil
+    Quand l'attente avant un passage dure plus longtemps que le délai de garde
+    Alors le passage va à son terme et sa sortie est lue
+    Et un moteur dont le banc ne donne plus signe est toujours arrêté par le garde-fou
+
   # Panne : un passage lent parce que l'écran s'est éteint, compté comme une mesure. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e12_phone_state
   Scénario: Écarter un passage dont les conditions ont changé
