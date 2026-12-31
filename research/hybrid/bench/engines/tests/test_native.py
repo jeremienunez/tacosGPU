@@ -177,8 +177,9 @@ def installed_files():
     # A file changed on the device after its install is refused, with its name.
     program.write_text("changed")
     assert "litert_lm: not installed on the device, or changed" in str(raises(Unavailable, module.prepare, job, session))
-    for name in entries:
-        install.remove(phone, device, name)
+    for name, entry in entries.items():  # sent again, it can be taken away with the others
+        install.install(phone, device, name, entry)
+        install.remove(phone, device, name, entry)
     assert not [path for path in pathlib.Path(device["remote_dir"]).iterdir() if path.name != "session.json"]
     # A copy that is not the file of the record does not stay on the device.
     phone.spoil = True

@@ -133,7 +133,8 @@ device it stands for.
 | `engines/threads.py` | The trial of each number of threads, and the number kept for a series. |
 | `engines/conditions.py` | The gaps between a series and its point, read from its record. |
 | `engines/control.py` | A setup judged against the figure its publisher gives. |
-| `engines/install.py` | Sends proved files to the phone, checks them there, removes them. |
+| `engines/install.py` | Sends proved files to the phone, checks them there, takes them away. |
+| `engines/installed.py` | The list of what was installed, in the provenance record: the only things ever taken away. |
 | `engines/native.py` | What native engines share: files on the device, guarded process, proof. |
 | `engines/llama_cpp.py` | llama.cpp through its server: token identifiers in, each token timed. |
 | `engines/litert_lm.py`, `litert_lm.cpp` | LiteRT-LM through the small launcher linked to its library. |
@@ -195,7 +196,12 @@ before the work of this branch, and nothing here is a gain.
 named by `provenance.record`, with a version, a source and the SHA-256 of every file, and
 when each file on disk has that hash. On the phone, `engines.install` hashes each file
 again after the copy and writes a mark beside it; a file changed since is refused with its
-name. A model converted by someone who is neither its publisher nor the engine's carries
+name. It also lists each path with its mark in the record, under `installed`. `--remove`
+deletes only what that list names and what the phone still shows as the bench left it, then
+the folders left empty; it says what stays. An engine or a model without a list, installed
+by an earlier version or by hand, is not removed: launch `engines.install` again without
+`--remove`, which checks the files that are there and lists them, sending nothing twice.
+A model converted by someone who is neither its publisher nor the engine's carries
 `model converted by a third party (who)` up to the table.
 
 **Trial.** `engines.trial` runs each series once at `trial.input` + `trial.output` tokens.

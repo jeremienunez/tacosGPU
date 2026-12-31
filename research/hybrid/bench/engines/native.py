@@ -8,8 +8,9 @@ import time
 
 from . import LinkLost, Unavailable, Unreadable, provenance, threads, trial
 from . import device as devices
+from .installed import MARK, run_mark
 
-HEARTBEAT, MARK, RAN = devices.OWN, ".proved", "ran-"
+HEARTBEAT = devices.OWN
 BEATS_PER_GUARD = 3
 FIXED = "context fixed at {size} by the model file"
 DYNAMIC = "no context window to set"
@@ -71,8 +72,7 @@ def placed(job, session, proved=None):
 
 
 def ran(job, session):
-    item = job["series"]
-    return f"{work(job, session)}/{RAN}{item['engine']}-{item['backend']}-{item['model']}"
+    return f"{work(job, session)}/{run_mark(job['series'])}"
 
 
 def identity(job, session):

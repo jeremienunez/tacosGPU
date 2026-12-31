@@ -7,7 +7,8 @@ the record is refused before anything is launched, and the refusal names the fil
      "models":  {name: {"version", "source", "publisher", "converted_by", "files": {...}}}}
 
 A path is relative to the record. The campaign may state a version or a source too: the
-record must then hold the same. The trials of the engines are kept beside it (trial.py).
+record must then hold the same. The trials of the engines are kept beside it (trial.py);
+what was put on a device is listed in the record itself, under "installed" (installed.py).
 """
 import functools
 import hashlib
