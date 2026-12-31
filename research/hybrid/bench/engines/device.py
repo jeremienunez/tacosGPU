@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from . import LinkLost
+from . import LinkLost, tabs
 
 PLACEHOLDER = "/data/local/tmp/tg008.XXXXXXXX"  # the lab reader insists on a directory
 OWN = "heartbeat"  # the only files the bench ever removes on the desk computer
@@ -100,8 +100,11 @@ class Adb:
         return [line for line in self.call("reverse", "--list").splitlines() if line.strip()]
 
     def remove(self, kind, value):
-        """Undo one thing the bench created: a process, a tunnel or a file of its directory."""
-        if kind == "tunnel":  # "tcp:N" is a reverse tunnel, "forward tcp:N" a forward one
+        """Undo one thing the bench created: a process, a tab of the browser, a tunnel or a
+        file of its directory."""
+        if kind == "tab":
+            tabs.close(self, value)
+        elif kind == "tunnel":  # "tcp:N" is a reverse tunnel, "forward tcp:N" a forward one
             way, _, port = str(value).rpartition(" ")
             self.call(way or "reverse", "--remove", port)
         elif kind == "process":

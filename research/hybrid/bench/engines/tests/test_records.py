@@ -13,6 +13,7 @@ import table
 import thermal
 from engines import device, factice, local
 
+from . import test_browser
 from .support import A, HERE, ONE, PASS, PHONE, POINT, VALUES, Cut, go, raises, statuses
 
 ELSEWHERE, EVERYWHERE = "192.168.1.1", "0.0.0.0"  # another machine, and every interface
@@ -83,6 +84,9 @@ def bdd_e23_cleanup():
     outside = device.Adb.__new__(device.Adb)
     outside.device = PHONE
     raises(ValueError, outside.remove, "file", "/sdcard/DCIM/photo.jpg")
+    # A page shown in the browser of the phone: its tab and its tunnel go with the series.
+    test_browser.given_back_by_the_phone()
+    test_browser.tabs_closed_by_their_address()
 
 
 def bdd_e24_local_only():

@@ -7,7 +7,7 @@ import tempfile
 
 from . import Unavailable
 
-KINDS = ("process", "tunnel", "file")  # removed in this order
+KINDS = ("process", "tab", "tunnel", "file")  # removed in this order: a tab before its tunnel
 START_FIELD = 19  # the start time, counted after the process name in /proc/<pid>/stat
 # Where every bench of this machine puts its locks, whatever its output directory.
 SHARED = pathlib.Path(tempfile.gettempdir()) / "tacosgpu-bench"

@@ -7,7 +7,7 @@ import campaign
 import table
 from engines import Unavailable, provenance, trial
 
-from . import test_native, test_tacosgpu
+from . import test_browser, test_native, test_tacosgpu
 from .support import ONE, VALUES, go, raises, statuses
 
 ENGINE = ONE["engine"]
@@ -141,3 +141,6 @@ def bdd_e30_real_backend():
     # Our engine enters by a module and its entries, as any other.
     test_tacosgpu.recorded_output()
     test_tacosgpu.one_pass()
+    # An engine in the browser: the page proves its backend, and a stopped pass ends the browser.
+    test_browser.measured_on_the_desk()
+    test_browser.stopped_on_the_desk()

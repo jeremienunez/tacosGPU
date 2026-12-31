@@ -10,6 +10,7 @@ import run
 import table
 from engines import factice, plan
 
+from . import test_browser
 from .support import A, ALL, ONE, PASS, POINT, POLL, RULES, SERIES, Cut, during, edge, go, raises, statuses
 
 OWN = "every token / the whole time"
@@ -94,6 +95,7 @@ def bdd_e17_unreadable_output():
     assert table.measure(dict(told, token_ms=even), POINT)["valid"]
     for times in (even[:2], even + even[-1:], ["soon"] * len(even), [-PASS] + even[1:], [True] * len(even)):
         raises(engines.Unreadable, table.measure, dict(told, token_ms=times), POINT)  # not one time per token
+    test_browser.page_faults()  # a page that fails, stays mute, or fell on another backend
 
 
 def bdd_e18_resume():
