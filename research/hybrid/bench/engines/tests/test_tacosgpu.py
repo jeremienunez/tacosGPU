@@ -32,7 +32,7 @@ echo "stop Limit" >&2
 echo "text that nobody reads"
 """
 ASLEEP = "#!/bin/sh\nexec sleep 600\n"  # a command that would outlive the test
-SETTINGS, CLOSE = 3, 0.001  # the lines before the first token; two times that are the same, in ms
+SETTINGS, CLOSE = 4, 0.001  # the lines before the first token; two times that are the same, in ms
 FEWER = "{stamp} setting threads started {count}\n"
 
 
@@ -40,8 +40,7 @@ def recorded_output():
     """The output of the command itself gives the counts, the context and each token's time."""
     loaded = trial_campaign()
     point = loaded.values["points"][engines.trial.POINT]
-    job, module = job_of(loaded, ENTRY, BACKEND)
-    job["prompt"] = {"identifiers": list(range(point["input"]))}
+    job, module = job_of(loaded, ENTRY, BACKEND)  # read back without the prompt, as a trial does
     raw = (SAMPLES / SAMPLE).read_text()
     found = module.parse(raw, job)
     assert (found["input_tokens"], found["output_tokens"]) == (point["input"], point["output"])
@@ -60,6 +59,9 @@ def recorded_output():
     assert "without its stop line" in str(raises(Unreadable, module.parse, "".join(lines[:-1]), job))
     failed = "".join(lines[:SETTINGS]) + f"{first} tacosgpu: prompt exceeds context\n"
     assert "prompt exceeds context" in str(raises(Unreadable, module.parse, failed, job))
+    # The count of identifiers is the one of the file that the command read, taken on the device.
+    unsaid = "".join(line for line in lines if " sent " not in line)
+    assert "identifiers" in str(raises(Unreadable, module.parse, unsaid, job))
     # Fewer threads at work than the series states: the pass is not the series.
     count = engines.threads.chosen(job) - 1
     fewer = "".join(lines[:-1]) + FEWER.format(stamp=first, count=count) + lines[-1]
@@ -104,6 +106,7 @@ def one_pass():
     found = module.parse(handle.output(), job)
     assert found["answer"] == " ".join(map(str, job["prompt"]["identifiers"][:point["output"]]))
     assert found["context"] == point["context"] and found["token_ms"] == sorted(found["token_ms"])
+    assert found["input_tokens"] == len(job["prompt"]["identifiers"]) == point["input"]
     assert f"setting threads given {engines.threads.chosen(job)}" in handle.output()
     assert tables.measure(found, point)["valid"]
     assert not session.created.clear(phone) and not list(device.glob("*.pipe"))
