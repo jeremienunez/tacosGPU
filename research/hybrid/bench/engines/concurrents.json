@@ -1,5 +1,5 @@
 {
-  "about": "The other engines, under the same rules as ours: lengths, context, greedy decoding, nothing reused. Nothing here is a measurement. Binaries, models and their provenance record live outside Git: name the record with --set provenance.record=<file>.",
+  "about": "The other engines and ours as it is today, under the same rules: lengths, context, greedy decoding, nothing reused. Nothing here is a measurement. Binaries, models and their provenance record live outside Git: name the record with --set provenance.record=<file>.",
   "prompt": {
     "text": "README.md"
   },
@@ -393,6 +393,54 @@
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
         },
         "provenance": "llama-cpp-android-vulkan",
+        "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    },
+    "tacosgpu-pc": {
+      "module": "tacosgpu",
+      "devices": [
+        "pc"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "bonsai-1_7b-q1"
+      ],
+      "options": {
+        "threads": 4,
+        "arguments": [],
+        "proofs": {
+          "cpu": "setting threads \\w+ \\d+"
+        },
+        "notes": [
+          "one process for each pass: the first token counts the load of the model"
+        ],
+        "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    },
+    "tacosgpu-android": {
+      "module": "tacosgpu",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "bonsai-1_7b-q1"
+      ],
+      "options": {
+        "threads": 4,
+        "arguments": [],
+        "proofs": {
+          "cpu": "setting threads \\w+ \\d+"
+        },
+        "notes": [
+          "one process for each pass: the first token counts the load of the model"
+        ],
         "own_prompt": "token identifiers counted from zero, sent as they are"
       }
     }
