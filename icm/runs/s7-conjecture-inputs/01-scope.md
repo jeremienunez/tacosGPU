@@ -19,7 +19,10 @@ of [#73](https://github.com/jeremienunez/tacosGPU/pull/73). The requirement is t
 4. X3, `research/hybrid/engine/EXACTITUDE.md`. Bind the review of a contradicted child to
    the evidence behind it. A fifth 4B gap must require a new reading even if the child
    remains refuted. Retain the former sentences and reasons. Verify the reviews again.
-5. Check the real tree, the mutation suite, the ICM validation baseline and GitHub checks.
+5. Include the two related findings on #79. M4 needs matching baseline and protection
+   data in `research/edge/data/probe512.json`. A 9B table with all 56 rows equal in
+   `EXACTITUDE.md` must let X3b stand with zero gaps. Test both before changing the checks.
+6. Check the real tree, the mutation suite, the ICM validation baseline and GitHub checks.
    Review the correction before merging it into #79, then check #79 again before merging
    into `feature/tg-013-web-context`. Leave #73 open for the owner.
 
