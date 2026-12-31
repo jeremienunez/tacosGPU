@@ -100,7 +100,8 @@
         "proofs": {
           "cuda": "(?s)(?=.*using device CUDA\\d)(?=.*load_tensors: offloaded (\\d+)/\\1 layers to GPU)",
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
-        }
+        },
+        "own_prompt": "token identifiers counted from zero, sent as they are"
       }
     },
     "llama-cpp-android": {
@@ -139,7 +140,8 @@
         },
         "proofs": {
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
-        }
+        },
+        "own_prompt": "token identifiers counted from zero, sent as they are"
       }
     },
     "litert-lm-pc-gpu": {
@@ -162,7 +164,8 @@
           "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
         },
         "provenance": "litert-lm-pc",
-        "threads": 0
+        "threads": 0,
+        "own_prompt": "filled by the benchmark mode of the library"
       }
     },
     "litert-lm-pc-cpu": {
@@ -184,7 +187,8 @@
           "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
         },
         "provenance": "litert-lm-pc",
-        "threads": 4
+        "threads": 4,
+        "own_prompt": "filled by the benchmark mode of the library"
       }
     },
     "litert-lm-android-gpu": {
@@ -207,7 +211,8 @@
           "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
         },
         "provenance": "litert-lm-android",
-        "threads": 0
+        "threads": 0,
+        "own_prompt": "filled by the benchmark mode of the library"
       }
     },
     "litert-lm-android-cpu": {
@@ -229,7 +234,8 @@
           "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
         },
         "provenance": "litert-lm-android",
-        "threads": 4
+        "threads": 4,
+        "own_prompt": "filled by the benchmark mode of the library"
       }
     },
     "mnn-android": {
@@ -259,7 +265,8 @@
           "opencl": "(?s)^(?!.*use \\d+ instead).*\\| OPENCL\\s*\\|",
           "cpu": "\\| CPU\\s*\\||use 0 instead"
         },
-        "dynamic_context": true
+        "dynamic_context": true,
+        "own_prompt": "one token repeated by the tool"
       }
     },
     "mlx-lm-pc": {
@@ -279,7 +286,8 @@
         "proofs": {
           "cuda": "(?m)^device Device\\(gpu, \\d+\\)"
         },
-        "dynamic_context": true
+        "dynamic_context": true,
+        "own_prompt": "random tokens drawn by the tool"
       }
     },
     "executorch-android": {
@@ -302,7 +310,8 @@
           "cpu": "Resetting threadpool with num threads = \\d+"
         },
         "fixed_context": 2048,
-        "provenance": "executorch-android"
+        "provenance": "executorch-android",
+        "own_prompt": "one word repeated by the tool"
       }
     },
     "executorch-android-check": {
@@ -328,7 +337,8 @@
           "cpu": "Resetting threadpool with num threads = \\d+"
         },
         "fixed_context": 2048,
-        "provenance": "executorch-android"
+        "provenance": "executorch-android",
+        "own_prompt": "one word repeated by the tool"
       }
     },
     "llama-cpp-android-vulkan": {
@@ -369,7 +379,8 @@
           "vulkan": "(?s)(?=.*using device Vulkan\\d)(?=.*load_tensors: offloaded (\\d+)/\\1 layers to GPU)",
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
         },
-        "provenance": "llama-cpp-android-vulkan"
+        "provenance": "llama-cpp-android-vulkan",
+        "own_prompt": "token identifiers counted from zero, sent as they are"
       }
     }
   }
