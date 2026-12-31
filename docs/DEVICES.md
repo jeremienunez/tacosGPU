@@ -33,8 +33,8 @@ skipped 58 in the list. Exact replay alone cannot establish answer quality.
 | [Native ARM64](../icm/runs/s3-arm-default/03-validation.md) | 4,040.42 ms | 2.656 tok/s | Five timed processes, NEON panel projections, four threads on cores 4–7 |
 | [Chrome WASM SIMD](../icm/runs/s4-mobile-generation/03-validation.md) | 7,422.70 ms | 1.317 tok/s | Five timed calls in one loaded worker, browser scheduling |
 
-The native peak RSS median was 375,832,576 bytes. The browser's 512 MiB
-linear memory bound is a different quantity. Startup, thread count and
+The native peak RSS median was 375,832,576 bytes. The linear memory of the
+browser module, capped at 512 MiB in that build, is a different quantity. Startup, thread count and
 worker messaging differ. These figures cannot isolate the cost of WASM.
 [Buffer admission](../icm/runs/s3-session-memory/03-validation.md)
 also covered 512 and 2,048 slots, cancellation and repeated sessions.
