@@ -15,6 +15,9 @@ DECODE = "research/prefill/decode.csv"
 PHONE = "research/prefill/oneplus.csv"
 SOURCES = (ARCHITECTURE, RTX, SHARING, CALIBRATION, DECODE, PHONE)
 GPU = {"rtx": "nvidia"}
+ENGINES = ("TacosGPU", "BitGPU")
+# Both recorded protocols exclude the first launch and the three warm-ups.
+MEASURED = ("5", "6", "7", "8", "9")
 
 
 class Gap(NamedTuple):
@@ -22,19 +25,33 @@ class Gap(NamedTuple):
     campaign: str
     session: str
     input: str
-    gain: float      # percent
+    gain: float | None      # percent, absent if any round lacks its pair
 
 
 def _by_round(table, keys, run):
     """Median over paired runs of our rate against BitGPU's, one value per group."""
-    groups = defaultdict(lambda: defaultdict(dict))
+    groups = defaultdict(lambda: {engine: {} for engine in ENGINES})
     for row in table:
-        groups[tuple(row[key] for key in keys)][row["engine"]][row[run]] = number(row, "decode_tps")
+        engine = row["engine"]
+        if engine not in ENGINES:
+            raise ValueError(f"unexpected engine: {engine!r}")
+        round_key = row[run]
+        if round_key not in MEASURED:
+            raise ValueError(f"unexpected round: {round_key!r}")
+        rate = number(row, "decode_tps")
+        if rate <= 0:
+            raise ValueError(f"decode_tps must be positive: {rate}")
+        group = tuple(row[key] for key in keys)
+        slots = groups[group][engine]
+        if round_key in slots:
+            raise ValueError(f"duplicate round {round_key!r} for {engine} in {group}")
+        slots[round_key] = rate
     for group, engines in sorted(groups.items()):
-        ours, theirs = engines.get("TacosGPU", {}), engines.get("BitGPU", {})
-        shared = sorted(set(ours) & set(theirs))
-        if shared:
-            yield group, median([gain(ours[key], theirs[key]) for key in shared])
+        if any(len(side) != len(MEASURED) for side in engines.values()):
+            yield group, None
+            continue
+        ours, theirs = engines["TacosGPU"], engines["BitGPU"]
+        yield group, median([gain(ours[key], theirs[key]) for key in MEASURED])
 
 
 def _on_phone(campaign, name):
@@ -45,7 +62,7 @@ def _on_phone(campaign, name):
 
 def sixteen_on_adreno():
     """A profile set aside: the sixteen lanes of the RTX, on the phone."""
-    return _on_phone("1", "seize voies sur Adreno")
+    return [gap for gap in _on_phone("1", "seize voies sur Adreno") if gap.gain is not None]
 
 
 def four_on_rtx():
@@ -54,7 +71,7 @@ def four_on_rtx():
             for row in rows(RTX_FOUR)]
 
 
-def gaps():
+def gaps(include_incomplete=False):
     """The series run with the profile kept for their GPU.
 
     A rate with other tokens compares nothing: such a series is left out. Today it is the prompt
@@ -72,4 +89,5 @@ def gaps():
     kept += [Gap(device, "variantes", series, f"{variant} {size}", value)
              for (device, size, variant, series), value in
              _by_round(rows(DECODE, campaign="paired"), ("device", "input", "variant", "series"), "run")]
-    return kept + _on_phone("3", "quatre voies")
+    kept += _on_phone("3", "quatre voies")
+    return kept if include_incomplete else [gap for gap in kept if gap.gain is not None]

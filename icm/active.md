@@ -1,6 +1,11 @@
 # Active work item
 
-run_id: s7-model-values
+run_id: s7-conjecture-inputs
+
+- TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
+  Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.
+  [Local checks](runs/s7-conjecture-inputs/03-validation.md) passed for all five cases.
+  See [delivery](runs/s7-conjecture-inputs/04-delivery.md) for the correction and remaining review.
 
 - TG-013 · [The web module takes its context when it is created](runs/s7-model-values/03-validation.md#the-web-module)
   on `feature/tg-013-web-context` from `495a934`, pull request 73: the second slice of the
@@ -14,8 +19,8 @@ run_id: s7-model-values
   stands in; pull request 75 passed its hosted checks. Both are merged into the feature on
   the owner's word, as `5f64121` and `9a84033`, and pull request 73 passed its 17 hosted
   checks again on the result. Its validation gate is passed. The rest of the review
-  is corrected by four pull requests merged into the same branch: 76, 77, 78 and 79.
-  Next: the owner merges pull request 73 into `main`.
+  is covered by #76, #77, #78 and #79 on the feature.
+  The follow-up on the tree is recorded above.
 
 - TG-013 · [The page takes no more of a request than its context can hold](runs/s7-request-capacity/03-validation.md)
   on `correction/tg-013-web-context/pr-73-03` from `41a9091`, merged into the feature as `01cce46`

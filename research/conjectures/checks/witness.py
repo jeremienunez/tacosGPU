@@ -69,9 +69,13 @@ def witness_4b():
 @check("exactness.witness_9b")
 def witness_9b():
     limit, gaps, total, readings = _against_cuda("9B")
-    return found(readings, lambda: f"{len(gaps)} écart sur {total} lignes, marge "
-                 f"{french(max(float(gap['margin']) for gap in gaps.values()), 4)} pour une limite de {french(limit)}",
-                 WITNESS, SETTINGS)
+
+    def text():
+        if not gaps:
+            return f"0 écart sur {total} lignes"
+        return (f"{len(gaps)} écart sur {total} lignes, marge "
+                f"{french(max(float(gap['margin']) for gap in gaps.values()), 4)} pour une limite de {french(limit)}")
+    return found(readings, text, WITNESS, SETTINGS)
 
 
 @check("exactness.gap_9b_is_a_defect")

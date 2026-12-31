@@ -2,25 +2,53 @@
 
 Each edit is made on a copy of the files that the verdict names, and the record is never written.
 """
+import json
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import evidence
 import falsify
+import gate
 import records
 import tree
 from checks import REGISTRY
-from mutated_records import CANNOT_TURN_RED, HEALED, PROTOCOL, RED, empty, first_row
+from mutated_records import (BASELINE, CANNOT_TURN_RED, DECODE, FIRST, HEALED, PROTOCOL, RED, WITNESS,
+                             cells, empty, first_row, page, table, write)
 
 NODES = {node["id"]: node for node in tree.load() if node.get("check")}
 CONTRADICTED = ("refuted", "contested")
 REPOSITORY = records.REPO
+
+
+def change_round(engines, duplicate=False):
+    """Change the round that would move the RTX median across the target."""
+    match = {"campaign": "paired", "device": "nvidia", "input": "128", "variant": "shared", "run": "6"}
+
+    def edit(root):
+        fields, rows = table(root / DECODE)
+        chosen = [row for row in rows if row["engine"] in engines and
+                  all(row[key] == value for key, value in match.items())]
+        assert len(chosen) == len(engines)
+        write(root / DECODE, fields, rows + chosen if duplicate else [row for row in rows if row not in chosen])
+    return edit
+
+
+def add_fifth_discrepancy(root):
+    path = root / WITNESS
+    text = path.read_text(encoding="utf-8")
+    old = ("| 11 | CUDA | 105 | 25 | two tokens | 0.0393 | the witness | near tie | "
+           "as the witness | left the shared prefix earlier, at 23 |")
+    new = ("| 11 | CUDA | 105 | 25 | two tokens | 0.0731 | the reference | **to explain** | "
+           "as the reference | left the shared prefix earlier, at 23 |")
+    assert old in text, old
+    path.write_text(text.replace(old, new), encoding="utf-8")
 
 
 class MutationTest(unittest.TestCase):
@@ -41,6 +69,63 @@ class MutationTest(unittest.TestCase):
                 return falsify.tested(NODES[name])
             finally:
                 records.REPO = REPOSITORY
+
+    def test_x1_blank_and_invalid_output_digests_cannot_prove_equality(self):
+        for where in ({}, {"path": "wasm", "run": "5"}):
+            with self.subTest(rows=where):
+                result = self.on("X1", cells(BASELINE, where, output_sha256=""))
+                self.assertEqual(result.status, "untested")
+                self.assertIn("il manque", result.observed)
+        for malformed in ("g" * 64, "a" * 63, "a" * 65):
+            with self.subTest(value=malformed), self.assertRaisesRegex(falsify.Unreadable, "X1.*output_sha256"):
+                self.on("X1", cells(BASELINE, {}, output_sha256=malformed))
+
+    def test_w3c_requires_each_round_on_both_sides(self):
+        for engines in (["BitGPU"], ["TacosGPU"], ["BitGPU", "TacosGPU"]):
+            with self.subTest(missing=engines):
+                result = self.on("W3c", change_round(engines))
+                self.assertEqual(result.status, "untested")
+                self.assertIn("input=shared 128", result.observed)
+        with self.assertRaisesRegex(falsify.Unreadable, "W3c.*6"):
+            self.on("W3c", change_round(["BitGPU"], duplicate=True))
+
+    def test_m4_requires_the_baseline_on_the_same_texts(self):
+        for present in (0, 1):
+            def shorten(root):
+                path = root / FIRST
+                data = json.loads(path.read_text(encoding="utf-8"))
+                baseline = next(row for row in data["quality"] if row["mode"] == "kv8")
+                if present:
+                    baseline["matches"] = baseline["matches"][:present]
+                else:
+                    data["quality"].remove(baseline)
+                path.write_text(json.dumps(data), encoding="utf-8")
+            with self.subTest(present=present):
+                result = self.on("M4", shorten)
+                self.assertEqual(result.status, "untested")
+                self.assertNotIn("0 accords sans protection", result.observed)
+
+    def test_x3b_complete_agreement_has_no_margin(self):
+        def agree(root):
+            text = (root / WITNESS).read_text(encoding="utf-8")
+            line = next(line for line in text.splitlines() if "| CUDA |" in line and "0.0143" in line)
+            page(WITNESS, ("51 of 56 | 55 of 56", "51 of 56 | 56 of 56"), (line, ""))(root)
+        result = self.on("X3b", agree)
+        self.assertEqual((result.status, result.units), ("standing", 56))
+        self.assertIn("0 écart", result.observed)
+
+    def test_x3_needs_a_new_review_after_a_fifth_gap_with_the_same_verdict(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for path in {path for result in self.recorded.values() for path in result.files}:
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(REPOSITORY / path, root / path)
+            add_fifth_discrepancy(root)
+            with patch.object(records, "REPO", root):
+                nodes, status, _ = falsify.run()
+        self.assertEqual((status["X3a"], status["X3c"]), ("refuted", "standing"))
+        self.assertEqual(status["X3"], "contested")
+        self.assertTrue(any("after X3a" in message for message in gate.unread(nodes, status)))
 
     def test_cj10_every_leaf_is_mutated_once_or_left_out_with_its_reason(self):
         self.assertEqual(sorted([*RED, *HEALED, *CANNOT_TURN_RED]), sorted(NODES))

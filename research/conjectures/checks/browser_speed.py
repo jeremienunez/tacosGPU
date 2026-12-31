@@ -49,14 +49,19 @@ def bar_in_every_session():
 
 def _bar_in_median(gpu):
     """The median of the paired series of one GPU against the bar, campaign by campaign."""
-    series = [gap for gap in gaps() if gap.device == gpu]
+    series = [gap for gap in gaps(include_incomplete=True) if gap.device == gpu]
+    incomplete = {gap.campaign for gap in series if gap.gain is None}
     campaigns = defaultdict(list)
     for gap in series:
-        campaigns[gap.campaign].append(gap.gain)
+        if gap.campaign not in incomplete:
+            campaigns[gap.campaign].append(gap.gain)
     medians = {name: median(values) for name, values in sorted(campaigns.items())}
-    # A series speaks with its campaign: under the bar, every session of the campaign is against.
-    readings = [_against(gap, not medians[gap.campaign] >= BAR) for gap in series]
-    return found(readings, lambda: f"médiane de toutes les séries +{french(median([gap.gain for gap in series]), 1)} % ; "
+    # Keep the covered cells for diagnostics. A partial campaign supplies no median
+    # and casts no vote. A contradiction in another complete campaign still counts.
+    readings = [_against(gap, gap.campaign in medians and medians[gap.campaign] < BAR)
+                for gap in series if gap.gain is not None]
+    rates = [value for values in campaigns.values() for value in values]
+    return found(readings, lambda: f"médiane de toutes les séries +{french(median(rates), 1)} % ; "
                  "par campagne : " + ", ".join(f"{name} +{french(value, 1)} %" for name, value in medians.items()), *SOURCES)
 
 

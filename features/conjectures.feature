@@ -50,12 +50,17 @@ Fonctionnalité: Un arbre de conjectures qui suit les mesures du dépôt
     Alors le parent ne peut pas tenir, et le contrôle échoue en nommant le parent et la feuille
     Et il passe quand la phrase est corrigée ou justifiée et que l'empreinte de la relecture est consignée
     Et une phrase corrigée fait relire la phrase du parent au-dessus
+    Et si le relevé de la feuille écartée change, le même verdict ne dispense pas de relire le parent
 
   @planned @bdd_cj08_missing_data
   Scénario: Les données qu'une feuille demande manquent
     Étant donné une feuille qui déclare les chemins, les sessions, les appareils ou les textes que son test doit lire
     Quand un seul d'entre eux manque et que rien ne la contredit
     Alors la feuille est « à éprouver », jamais « tient », et son relevé nomme ce qui manque
+    Et une empreinte vide ne prouve aucune égalité et une empreinte mal formée est signalée
+    Et chaque médiane exige tous les tours appariés, sans doublon
+    Et une protection du cache exige les mêmes textes dans la référence et dans l'essai
+    Et si toutes les lignes du 9B concordent, le relevé dit zéro écart et la feuille tient
 
   @planned @bdd_cj09_kind_of_evidence
   Scénario: Des répétitions dans une seule session contredisent une feuille

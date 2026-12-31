@@ -80,10 +80,18 @@ def q8_by_32_pooled():
 def early_positions_in_fp16():
     modes = ("kv8_first1", "kv8_first8")
     texts = {mode: _texts(FIRST, mode) for mode in ("kv8", *modes)}
-    agreed = {mode: sum(count for _, count, _ in table) for mode, table in texts.items()}
+    # A missing baseline is not a score of zero. Compare only complete, matching texts.
+    expected = [name.split("/")[-1] for name in document(FIRST)["corpora"]]
+    complete = {mode for mode, table in texts.items()
+                if [name for name, _, _ in table] == expected and all(count is not None for _, count, _ in table)}
+    if "kv8" not in complete or not expected:
+        return found([], lambda: "référence kv8 incomplète", FIRST)
+    agreed = {mode: sum(count for _, count, _ in texts[mode]) for mode in complete}
     # Both protections were tried on one pair of texts: one observation.
     readings = [reading(agreed[mode] <= agreed["kv8"], device="simulation", session="probe512", mode=mode, text=name)
-                for mode in modes for name, _, _ in texts[mode]]
+                for mode in modes if mode in complete for name, _, _ in texts[mode]]
+    if not all(mode in complete for mode in modes):
+        return found(readings, lambda: "relevé de protection incomplet", FIRST)
     alone = {mode: [count for _, count, _ in table] for mode, table in texts.items()}
     return found(readings, lambda: f"{agreed['kv8']} accords sans protection, {agreed[modes[0]]} et {agreed[modes[1]]} "
                  f"avec ; par texte {alone['kv8']} puis {alone[modes[0]]} et {alone[modes[1]]}", FIRST)

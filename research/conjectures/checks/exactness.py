@@ -1,4 +1,6 @@
 """Does the engine give the tokens of its references?"""
+import re
+
 from evidence import found, reading
 from records import document, number, quoted, rows
 
@@ -17,7 +19,14 @@ ROUNDS = 6      # timed outputs of a series; RTX counts the exact ones and its p
 
 @check("exactness.four_paths_one_answer")
 def four_paths_one_answer():
-    table = rows(BASELINE)
+    table = []
+    for row in rows(BASELINE):
+        digest = row["output_sha256"]
+        if not digest or not digest.strip():
+            continue  # The missing path and run will be named by the coverage check.
+        if not re.fullmatch(r"[a-fA-F0-9]{64}", digest):
+            raise ValueError(f"{BASELINE}: malformed output_sha256 for {row['path']} run {row['run']}")
+        table.append(dict(row, output_sha256=digest.lower()))
     native = [row["output_sha256"] for row in table if row["path"] == "native"]
     answer = (native or [row["output_sha256"] for row in table] or [None])[0]
     readings = [reading(row["output_sha256"] != answer or row["stop"] != "limit" or row["output_tokens"] != "128",
