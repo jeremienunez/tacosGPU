@@ -15,29 +15,50 @@ function checkSignal(signal) {
   if (signal?.aborted) throw new BonsaiError("Cancelled");
 }
 
-// One record per message: role byte, byte length on 32 bits, UTF-8 text. Neither the
-// bytes nor the messages are counted here: the engine knows what its context can hold.
-const roles = ["system", "user", "assistant"];
-function records(messages) {
-  const encoder = new TextEncoder();
-  const parts = messages.map((message) => {
-    const role = roles.indexOf(message?.role);
-    if (role < 0 || typeof message.text !== "string") throw new BonsaiError("InvalidPrompt");
-    const text = encoder.encode(message.text);
-    const part = new Uint8Array(5 + text.length);
-    part[0] = role;
-    new DataView(part.buffer).setUint32(1, text.length, true);
-    part.set(text, 5);
-    return part;
-  });
-  const size = parts.reduce((sum, part) => sum + part.length, 0);
-  if (!size) throw new BonsaiError("InvalidPrompt");
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
+const invalid = () => new BonsaiError("InvalidPrompt");
+
+// The bytes of a request, in one buffer of at most `room` bytes: what the engine counted for
+// its context. A text has at least one byte and at most three for each unit of its length: a
+// request that cannot fit is refused before anything is allocated, encoded or sent.
+function encoded(texts, header, room) {
+  let least = 0, most = 0;
+  for (const text of texts) {
+    least += header + text.length;
+    most += header + 3 * text.length;
+    if (least > room) throw invalid();
   }
+  if (!least) throw invalid();
+  const bytes = new Uint8Array(Math.min(most, room));
+  const encoder = new TextEncoder();
+  let end = 0;
+  const starts = texts.map((text) => {
+    const start = end;
+    end += header;
+    if (end > bytes.length) throw invalid();
+    const { read, written } = encoder.encodeInto(text, bytes.subarray(end));
+    if (read < text.length) throw invalid();
+    end += written;
+    return start;
+  });
+  return { bytes: bytes.subarray(0, end), starts };
+}
+
+// One record per message: role byte, byte length on 32 bits, UTF-8 text. No bound of the
+// bytes nor of the messages is written here: the engine knows what its context can hold.
+const HEADER = 5;
+const roles = ["system", "user", "assistant"];
+function records(messages, room) {
+  const kinds = messages.map((message) => {
+    const role = roles.indexOf(message?.role);
+    if (role < 0 || typeof message.text !== "string") throw invalid();
+    return role;
+  });
+  const { bytes, starts } = encoded(messages.map((message) => message.text), HEADER, room);
+  const view = new DataView(bytes.buffer);
+  starts.forEach((start, index) => {
+    bytes[start] = kinds[index];
+    view.setUint32(start + 1, (starts[index + 1] ?? bytes.length) - start - HEADER, true);
+  });
   return bytes;
 }
 
@@ -148,7 +169,7 @@ export async function loadBonsai(file, { backend = "auto", context, gpuBudgetByt
       if (!Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens >= selected.context) {
         throw new BonsaiError("InvalidPrompt", "maxNewTokens");
       }
-      const input = chat ? records(prompt) : new TextEncoder().encode(prompt);
+      const input = chat ? records(prompt, selected.room) : encoded([prompt], 0, selected.room).bytes;
       return send({ type: "generate", input, chat, limit: maxNewTokens }, signal, onToken, onPrefill);
     },
     dispose() {

@@ -111,7 +111,9 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
     if (refused !== 0) return fail(errors[refused] ?? "InvalidModel", CONTEXT);
     room = wasm.request_bytes() >>> 0;
   }
+  // The page keeps the bytes that a request may send, and refuses a longer one itself.
   taken = ready.context = context;
+  ready.room = room;
   state = "ready";
   self.postMessage(ready);
 }
@@ -119,7 +121,8 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
 async function generate({ input, limit, chat }) {
   // The caller gives the quota. One that leaves no place to the prompt cannot fit the
   // context: the engine checks the exact sum once it has counted the tokens. The bytes of a
-  // request are bounded by what the engine counted for its context, and by nothing written here.
+  // request are bounded by what the engine counted for its context, and by nothing written
+  // here. The page has checked them; the module is not entered on its word alone.
   if (!(input instanceof Uint8Array) || input.length === 0 || input.length > room ||
       !Number.isInteger(limit) || limit < 1 || limit >= taken) return fail("InvalidPrompt");
   if (!device) {
