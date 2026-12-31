@@ -45,33 +45,58 @@ pub struct NativePlan {
     pub required_bytes: usize,
 }
 
-/// Give `run` the pinned directory, read from the start of `file` and held to
-/// its SHA-256: no byte of a tensor is read with it.
-fn with_directory<T>(
-    mut file: impl Read,
-    run: impl FnOnce(Gguf<'_, '_>) -> Result<T>,
-) -> Result<T> {
-    let mut bytes = row(DIRECTORY)?;
-    file.read_exact(&mut bytes).map_err(|_| "incomplete GGUF directory")?;
-    if sha256(&bytes) != PREFIX_SHA {
-        return Err("unrecognized Bonsai directory");
+/// The pinned directory, read once from the start of a file and held to its
+/// SHA-256: no byte of a tensor is read with it. The bound of the context, then
+/// the plan, are counted from these bytes.
+pub(crate) struct Directory(Vec<u8>);
+
+impl Directory {
+    pub(crate) fn open(path: &Path) -> Result<Self> {
+        let mut file = model::open(path)?;
+        let mut bytes = row(DIRECTORY)?;
+        file.read_exact(&mut bytes).map_err(|_| "incomplete GGUF directory")?;
+        if sha256(&bytes) != PREFIX_SHA {
+            return Err("unrecognized Bonsai directory");
+        }
+        Ok(Self(bytes))
     }
-    let mut places = [0; model::PLACES];
-    let gguf = Gguf::parse_directory(&bytes, &GgufLimits::default(), &mut places)
-        .map_err(|_| "invalid GGUF directory")?;
-    if gguf.data_offset() != DIRECTORY {
-        return Err("unexpected first tensor offset");
+
+    fn parsed<T>(&self, run: impl FnOnce(Gguf<'_, '_>) -> Result<T>) -> Result<T> {
+        let mut places = [0; model::PLACES];
+        let gguf = Gguf::parse_directory(&self.0, &GgufLimits::default(), &mut places)
+            .map_err(|_| "invalid GGUF directory")?;
+        if gguf.data_offset() != DIRECTORY {
+            return Err("unexpected first tensor offset");
+        }
+        run(gguf)
     }
-    run(gguf)
+
+    /// The bounds that the pinned file gives to the settings: the context is the
+    /// length that its directory declares, the rest is what stands before it is
+    /// read. A file that was not read, or does not say it, leaves the context open.
+    pub(crate) fn limits(read: &Result<Self>) -> Limits {
+        let configuration = |gguf: Gguf<'_, '_>| {
+            ModelConfiguration::read(&gguf)
+                .map(|read| read.shape().trained_context as u64)
+                .map_err(|_| "invalid configuration")
+        };
+        match read.as_ref().map(|directory| directory.parsed(configuration)) {
+            Ok(Ok(context)) => Limits { context, ..model::OPEN },
+            _ => model::OPEN,
+        }
+    }
 }
 
-/// The bounds that the pinned file gives to the settings: the context is the
-/// length that its directory declares, the rest is what stands before it is read.
-pub(crate) fn limits(path: &Path) -> Result<Limits> {
-    with_directory(model::open(path)?, |gguf| {
-        let read = ModelConfiguration::read(&gguf).map_err(|_| "invalid configuration")?;
-        Ok(Limits { context: read.shape().trained_context as u64, ..model::OPEN })
-    })
+/// Refuse a budget that cannot hold the file and its probe byte, with this
+/// lower bound. The length is the one that admits the file: nothing is opened.
+pub(crate) fn hold_file(budget: Option<usize>) -> std::result::Result<(), PlanError> {
+    let required = model::SIZE + 1;
+    match budget {
+        Some(budget) if budget < required => {
+            Err(PlanError::Memory(Error::InsufficientMemory { required, budget }))
+        }
+        _ => Ok(()),
+    }
 }
 
 fn sum(values: &[usize]) -> Result<usize> {
@@ -92,23 +117,25 @@ impl NativePlan {
         budget: Option<usize>,
     ) -> std::result::Result<Self, PlanError> {
         let threads = engine::threads(requested).map_err(PlanError::Model)?;
-        let budget = budget.unwrap_or(usize::MAX);
-        if budget < model::SIZE + 1 {
-            return Err(PlanError::Memory(Error::InsufficientMemory {
-                required: model::SIZE + 1,
-                budget,
-            }));
-        }
-        let file = model::open(path).map_err(PlanError::Model)?;
-        let plan = Self::directory(file, context, threads).map_err(PlanError::Model)?;
-        plan.ledger.admit(budget).map_err(PlanError::Memory)?;
-        Ok(plan)
+        hold_file(budget)?;
+        let directory = Directory::open(path).map_err(PlanError::Model)?;
+        Self::of(&directory, context, threads, budget)
     }
 
-    fn directory(file: impl Read, context: usize, threads: usize) -> Result<Self> {
-        with_directory(file, |gguf| {
-            model::with_tokenizer(gguf, context, |model| Self::count(model, threads))
-        })
+    /// The plan of a directory that is already read, held to the budget.
+    pub(crate) fn of(
+        directory: &Directory,
+        context: usize,
+        threads: usize,
+        budget: Option<usize>,
+    ) -> std::result::Result<Self, PlanError> {
+        let plan = directory
+            .parsed(|gguf| {
+                model::with_tokenizer(gguf, context, |model| Self::count(model, threads))
+            })
+            .map_err(PlanError::Model)?;
+        plan.ledger.admit(budget.unwrap_or(usize::MAX)).map_err(PlanError::Memory)?;
+        Ok(plan)
     }
 
     fn count(model: &Model<'_, '_>, threads: usize) -> Result<Self> {
