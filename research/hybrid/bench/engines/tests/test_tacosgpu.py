@@ -1,8 +1,10 @@
 """Our engine through its command line: its recorded output read back, and one pass run
 on a stand-in device by a program that answers as the command does."""
 import json
+import os
 import pathlib
 import tempfile
+import time
 
 import engines
 import table as tables
@@ -10,7 +12,7 @@ from engines import Unreadable, install, leftovers, native, provenance
 from engines import device as devices
 
 from .support import raises
-from .test_native import SAMPLES, STAND, Stand, job_of, trial_campaign, waited
+from .test_native import PATIENCE, SAMPLES, STAND, STEP, Stand, job_of, trial_campaign, waited
 
 ENTRY, BACKEND, SAMPLE = "tacosgpu-android", "cpu", "tacosgpu-cpu.txt"
 # Stands for the command: it says the settings it was given, then one token for each of
@@ -31,7 +33,8 @@ done
 echo "stop Limit" >&2
 echo "text that nobody reads"
 """
-ASLEEP = "#!/bin/sh\nexec sleep 600\n"  # a command that would outlive the test
+# A command that would outlive the test. It leaves its process number beside itself.
+ASLEEP = '#!/bin/sh\necho $$ > "$0.pid"\nexec sleep 600\n'
 SETTINGS, CLOSE = 4, 0.001  # the lines before the first token; two times that are the same, in ms
 FEWER = "{stamp} setting threads started {count}\n"
 
@@ -66,6 +69,15 @@ def recorded_output():
     count = engines.threads.chosen(job) - 1
     fewer = "".join(lines[:-1]) + FEWER.format(stamp=first, count=count) + lines[-1]
     assert f"{count} threads started" in str(raises(Unreadable, module.parse, fewer, job))
+
+
+def alive(process):
+    """Whether a process still runs. One that ended and waits for its parent does not."""
+    try:
+        os.kill(process, 0)
+        return pathlib.Path(f"/proc/{process}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except (ProcessLookupError, FileNotFoundError):
+        return False
 
 
 def stand(script):
@@ -109,11 +121,19 @@ def one_pass():
     assert found["input_tokens"] == len(job["prompt"]["identifiers"]) == point["input"]
     assert f"setting threads given {engines.threads.chosen(job)}" in handle.output()
     assert tables.measure(found, point)["valid"]
-    assert not session.created.clear(phone) and not list(device.glob("*.pipe"))
+    assert not session.created.clear(phone)
     assert not list(device.glob(native.HEARTBEAT + "*")) and not list(device.glob("*-prompt.txt"))
     # Stopping a pass ends the command itself, not only the loop that stamps its lines.
     phone, session, job, module = stand(ASLEEP)
     handle = module.run(job, session)
-    assert not handle.done()
+    mark = pathlib.Path(native.placed(job, session)[0]["files"]["tacosgpu"] + ".pid")
+    deadline = time.monotonic() + PATIENCE
+    while not mark.is_file() and time.monotonic() < deadline:
+        time.sleep(STEP)
+    command = int(mark.read_text())
+    assert not handle.done() and alive(command)
     handle.stop()
     assert waited(handle) and not session.created.clear(phone)
+    while alive(command) and time.monotonic() < deadline:
+        time.sleep(STEP)
+    assert not alive(command), "the command outlived its pass"

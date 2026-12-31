@@ -14,11 +14,11 @@ from . import Unreadable, native, threads
 
 PROGRAM, MS, START, SENT, FAILED = "tacosgpu", 1000.0, "start", "sent", "tacosgpu:"
 NOW = '"${EPOCHREALTIME:-$(date +%s.%N)}"'  # the clock of the shell, else the program date
-# The command becomes the process that the guard watches; the loop ends with its last line.
-SCRIPT = ("rm -f {pipe}; mkfifo {pipe} || exit 1; echo {now} {start}; "
-          "echo {now} {sent} $(wc -w < {prompt}); "
-          '{{ while IFS= read -r line; do echo {now} "$line"; done < {pipe}; rm -f {pipe}; }} & '
-          "exec {words} < {prompt} > /dev/null 2> {pipe}")
+# The guard watches this shell: told to end, it ends the command and the loop, its children.
+# (A phone lets the shell create no named pipe: the command and the loop share a plain one.)
+SCRIPT = ("trap 'pkill -P $$; exit' TERM; echo {now} {start}; echo {now} {sent} $(wc -w < {prompt}); "
+          '{words} < {prompt} 2>&1 > /dev/null | while IFS= read -r line; do echo {now} "$line"; done & '
+          "wait")
 LINE = re.compile(r"^(\d+(?:\.\d+)?) (.*)$", re.MULTILINE)
 TOKEN, STOP = re.compile(r"token (\d+)"), re.compile(r"stop (\w+)")
 CONTEXT = re.compile(r"setting context \w+ (\d+)")
@@ -50,9 +50,7 @@ def run(job, session):
     words = [*job["options"].get("prefix", []), "./" + program, "--model", model["files"]["weights"],
              "--context", point["context"], "--max-new-tokens", point["output"], "--prompt-ids",
              "--trace-ids", "--trace-settings", *count, *native.option(job, "arguments")]
-    pipe = native.own(job, session, f"{native.work(job, session)}/{session.path.stem}-trace.pipe")
-    script = SCRIPT.format(pipe=shlex.quote(pipe), now=NOW, start=START, sent=SENT,
-                           prompt=shlex.quote(prompt),
+    script = SCRIPT.format(now=NOW, start=START, sent=SENT, prompt=shlex.quote(prompt),
                            words=" ".join(shlex.quote(str(word)) for word in words))
     return native.Pass(job, session, f"cd {shlex.quote(directory)} && exec sh -c {shlex.quote(script)}")
 
