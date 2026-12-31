@@ -1,4 +1,4 @@
-fail: the correction of the web module slice is not merged into its feature branch
+fail: the two corrections of the web module slice are not merged into its feature branch
 
 First slice, the command line. Every check that could run on the desk computer passed, and each
 is in the [record](03-validation.md): the Rust tests, the linter, the 49 Python steps of the
@@ -22,6 +22,14 @@ The branch `feature/tg-013-web-context` was pushed on the owner's word, and pull
 passed its 17 hosted checks at `4826abd`. The owner then refused the two defaults of that
 code. [The correction](03-validation.md#the-correction-of-pull-request-73) passed every check
 that could run on the desk computer, in Chrome and on its graphics card included, and pull
-request 74 passed its 17 hosted checks at `d86efb3`. This gate stays failed until the owner
-has merged the correction into `feature/tg-013-web-context` and the validations of pull
-request 73 have run again on the result.
+request 74 passed its 17 hosted checks at `d86efb3`.
+
+A review of 2026-12-31 then found a fault that both had kept: asked for WebGPU by name where
+JSPI is missing, the processor stood in at a context that the kernels do not hold, against
+W96. [The second correction](03-validation.md#the-second-correction-of-pull-request-73)
+reproduces it under Node and in Chrome, corrects it, and passed every check that could run
+on the desk computer, in Chrome and on its graphics card included.
+
+This gate stays failed until the two corrections are merged into
+`feature/tg-013-web-context` and the validations of pull request 73 have run again on the
+result.

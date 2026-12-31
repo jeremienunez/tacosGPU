@@ -138,7 +138,9 @@ The table of the settings already said it: `context` and `max-new-tokens` are re
 - A context outside the file: `InvalidContext`. A context whose rows the machine cannot hold:
   `InsufficientMemory`. Both name the setting, and no smaller context is taken.
 - On WebGPU, another context than the one of the kernels: `UnsupportedContext`, by the name
-  of the setting. Neither the processor nor another context stands in.
+  of the setting. Neither the processor nor another context stands in. That refusal comes
+  before every reason to fall back: when the device cannot serve, without JSPI or without
+  its files, the processor takes its place at the context of the kernels only.
 - A request whose tokens and quota do not fit the context: `InvalidPrompt`, and the module
   stays usable.
 
@@ -163,6 +165,9 @@ The table of the settings already said it: `context` and `max-new-tokens` are re
   65,536 bytes with the tokens of the command line; contexts that the ceiling of before
   refused are created; the length of the file is refused by the memory, by the name of the
   setting; the WebGPU variant refuses another context and nothing stands in.
+- Asked by name without JSPI, then without the files of the device, the WebGPU variant
+  refuses another context and falls back at the one of its kernels: Node tests, seen
+  failing on the code of the first correction, and the same two cases in Chrome.
 - The short trial of the bench passes on the desk computer, WebGPU and WASM.
 - The checks of the hosted workflow pass locally, and on the hosted runners once the
   branch is pushed.

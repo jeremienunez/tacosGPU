@@ -29,3 +29,10 @@ admitted file and `PLACES`. The page and the worker refuse a missing context, an
 missing quota, each by the name of its setting. The tests were committed before the code and
 seen failing on the code of the pull request. The reason of this fourth round is in the
 [deviations](02-implementation.md#deviations-1): the owner refused the defaults.
+
+Second correction of pull request 73, 2026-12-31, at `694a17a`. The processor stands in for a
+WebGPU variant asked by name only at a context that its kernels hold: `web/worker.mjs` asks
+the module that would stand in, and the three binaries answer from `admit` alone, which a
+test compares on the built files. No number is written in the worker. The tests were
+committed before the code and seen failing on the code of the first correction. The fault
+and what hid it are in the [deviations](02-implementation.md#deviations-1).

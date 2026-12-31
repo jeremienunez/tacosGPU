@@ -98,6 +98,10 @@ Commits on `correction/tg-013-web-context/pr-73` from `4826abd`, after the owner
 two defaults: `45ee1a4` (W94 reworded and its tests), `be6f0a8` (the module writes no
 default), `71b1066` (the tests and scripts run by hand give the context and the quota).
 
+Commits on `correction/tg-013-web-context/pr-73-02` from `8a4aad6`, after the review of
+2026-12-31: `ded2605` (the clause of W96 and its tests), `694a17a` (the refusal before the
+processor stands in), `6cb2708` (the same in a Chrome worker without JSPI, run by hand).
+
 ### What changed
 
 - `crates/tacosgpu-web/src/context.rs`, new: `Rows` holds the tokens of a request and the row
@@ -116,6 +120,11 @@ default), `71b1066` (the tests and scripts run by hand give the context and the 
   `default_new_tokens`: the worker has no value to hand out.
 - `resident.rs`, `device.rs`: the context and the request row of the kernels live with the
   device. `admit` refuses any other context.
+- `worker.rs`, `web/worker.mjs`, with the second correction: the two binaries of the
+  processor export `device_admits`, which answers from `admit` as `choose_context` does in
+  the binary of the device. Asked for WebGPU by name, the worker asks the module that would
+  stand in before it reads the file, and refuses with `UnsupportedContext` and the name of
+  the setting when the kernels do not hold the context.
 - `web/index.mjs`, `web/worker.mjs`, `web/gpu/generation.mjs`, `web/index.d.mts`: the option
   `context`, `context` on the module returned, `setting` on a refusal. The page counts neither
   tokens, bytes nor messages. The worker reads the values of the engine once, at creation.
@@ -142,6 +151,14 @@ A count written here bound the context without saying so: with the pinned vocabu
 of more than 65,536 bytes has fewer than 513 tokens, so that bound was silent at 512 tokens
 and refused long prompts at any larger context.
 
+The refusal of the second correction sits at the one place where the processor takes the
+place of a device asked by name, not in front of each reason to fall back: no JSPI, a
+missing file of the device and a failed import all pass there, and a reason added later
+will too. The answer comes from `admit`, the one rule of the crate, so no number is written
+in the worker. Checking the context before JSPI in `prepare` was not kept: without JSPI the
+build must not download the module of the device, which a test holds, and that order would
+still let the processor stand in when the files of the device are missing.
+
 ### Tests
 
 | Scenario | Test | Before the code |
@@ -154,6 +171,7 @@ and refused long prompts at any larger context.
 | the worker | `web/tests/context.mjs` | fails: a request past what its context holds is served |
 | the device | `web/tests/context.mjs` | fails with `GenerationFailed`: the fault below |
 | N08 | `scripts/tests/test_literals.py` | fails: the files of the web crate are not watched |
+| W96, before every fallback (`ded2605`) | `web/tests/context.mjs` | on the code of `8a4aad6`: 3 tests fail. Without JSPI, and without the files of the device, a context of 1,024 reaches the processor, which answers `InvalidModel` for the stand-in file instead of `UnsupportedContext`; no binary of the processor exports `device_admits` |
 | W94, no default (`45ee1a4`) | `context.rs`, `web/tests/module.mjs`, `web/tests/context.mjs`, `web/tests/api.mts`, `test_literals.py` | on the code of `4826abd`: 12 Node tests fail (the three binaries export the two defaults, the worker asks for them, a missing context is taken), N08 names the two constants, `tsc` refuses the declarations |
 
 ### Deviations
@@ -179,6 +197,12 @@ and refused long prompts at any larger context.
   one test and left a stand-in to the next one. It is one test for each case in `be6f0a8`.
 - Five scripts of `research/prefill`, outside the files of the slice, created the module
   without a context: `71b1066` gives them 512, one argument each, so that they still run.
+- A fault of this slice, kept by the first correction and found by the review of 2026-12-31,
+  by no test of the repository: asked for WebGPU by name where JSPI is missing, the worker
+  let the processor stand in at the context asked, 1,024 for example. This record listed
+  that among its known limits, though W96 forbids any stand-in, and the Node test of W96
+  defined JSPI itself, so it never reached that order. `ded2605` reproduces it without a
+  device, `694a17a` corrects it. Pull requests 73 and 74 were open with the fault.
 
 ### Known limits
 
@@ -186,8 +210,10 @@ and refused long prompts at any larger context.
   9,359 tokens; the 32,768 of the file are refused by the memory.
 - The WebGPU variant holds 512 tokens and a request row of 65,536 bytes, until its plan is
   computed from the file.
-- Without JSPI the WebGPU variant cannot be asked, and the module falls back to the processor
-  as before, with the context asked.
+- Without JSPI, or without the files of the device, the processor stands in for the WebGPU
+  variant at the context of the kernels only. To refuse another one, the worker fetches a
+  binary of the processor, 145 kB, and asks it what the device holds: the file of the model
+  is not read and nothing is created, but that one download happens before the refusal.
 - The tokenizer is rebuilt at each request, as before.
 - `PIECE` and `PLACES` stay constants of the output and of the reader of the format, as
   `PLACES` does in the command line. Both can be counted in the file; no slice does it yet.
@@ -201,5 +227,6 @@ cargo test --release --locked --offline -p tacosgpu-web -- --include-ignored --t
 scripts/build_web.sh && node web/tests/module.mjs && web/tests/limits.sh
 node web/tests/browser.mjs artifacts/web
 TACOSGPU_CLI=target/release/tacosgpu node web/tests/context-browser.mjs artifacts/web
+node web/tests/without-jspi-browser.mjs artifacts/web
 HEADED=1 REQUIRE_HARDWARE=1 node web/gpu/tests/generation.mjs artifacts/web
 ```
