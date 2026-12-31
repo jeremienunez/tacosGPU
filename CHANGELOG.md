@@ -8,6 +8,35 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-013 · The web module takes its context when it is created
+
+- `loadBonsai(file, { context })` chooses the context once: 512 when none is given, else any
+  length from 1 to the one that the file declares. The module returned says the context that
+  it took. [Scope](icm/runs/s7-model-values/01-scope.md#the-web-module),
+  [implementation](icm/runs/s7-model-values/02-implementation.md#the-web-module) and
+  [validation](icm/runs/s7-model-values/03-validation.md#the-web-module) are the second slice
+  of the run of the command line.
+- The owner refused a first version that kept three bounds of ours: the ceiling of 512 MiB on
+  the memory of the module, the 65,536 bytes of a request, the 80 messages of a conversation.
+  None is written now. A request is bounded by what its context can hold, counted from the
+  file as the command line counts it.
+- What is left is the machine. In 32-bit WebAssembly one row holds less than 2 GiB: on the
+  pinned file a module is created up to 9,359 tokens, and the 32,768 of the file are refused
+  by the memory, by the name of the setting. The WebGPU variant holds the 512 tokens of its
+  kernels and refuses any other context: its plan computed from the file is the work of the
+  GPU slices.
+- A fault of this slice was found by the short trial of the bench and by no test of the
+  repository: the worker entered the module of the device while it was suspended, and every
+  WebGPU generation failed. A test without a device now holds it. Nothing was pushed with
+  the fault.
+- The entry `tacosgpu-web` of the bench gives the context of the point to the module.
+- Checked on the desk computer, in Chrome and on its NVIDIA card. Pull request 72 passed its
+  22 hosted checks, ARM64 included, and is merged: the pages that said otherwise are
+  corrected. `feature/tg-013-web-context` is local, so its hosted runners have not run and
+  the validation gate of the slice stays failed.
+- Next: the owner reads the revision of the plan, native GPU and load points; this branch is
+  pushed on his word.
+
 ## 2026-12-31 — TG-013 · The other engines in the bench, and one pull request for the branch
 
 - The owner asked for a pull request once the tests and the workflow were up to date.

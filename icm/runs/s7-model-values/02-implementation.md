@@ -85,3 +85,98 @@ TACOSGPU_BONSAI_GGUF=/path/outside/bonsai/Bonsai-1.7B-Q1_0.gguf TACOSGPU_HYBRID_
   cargo test --release --locked --offline -p tacosgpu-cli --test file_bound --test dense_unchanged \
   --test pinned --test allocation -- --ignored --test-threads=1 bdd_
 ```
+
+## The web module
+
+Commits on `feature/tg-013-web-context` from `495a934`: `1561b6a` (scenarios W94 to W96 and
+their tests), `2e20941` (the context at creation), `5ab207e` (literals), `f3790a1` (Chrome),
+`07a495c` (tests of the three bounds left), `fa4782b` (their removal), `91efe4b` (bench),
+`48372c2` and `f4036af` (a fault of this slice on WebGPU, its test then its correction),
+`cedc397` (Chrome: a generation of 136 tokens compared with the command line).
+
+### What changed
+
+- `crates/tacosgpu-web/src/context.rs`, new: `Rows` holds the tokens of a request and the row
+  of the session for one context. `Bonsai::rows(context, budget)` counts them from the file,
+  refuses a context outside the file or past the budget, then takes them. `declared_context`
+  and `context_bytes` give the bound and the count. `request_bytes` is what one request may
+  send: for each token of the context, the longest token of the vocabulary and the header of a
+  record.
+- `lib.rs`: `CONTEXT`, `MAX_NEW` and `PROMPT_BYTES` are gone. `DEFAULT_CONTEXT` and
+  `DEFAULT_NEW_TOKENS` name the two defaults. `check_request` takes the context. `Failure`
+  gains `InvalidContext` and `UnsupportedContext`.
+- `generation.rs`, `prompt.rs`: a request borrows the rows of the module. The count of 80
+  messages is gone.
+- `worker.rs`: `choose_context` takes the rows and the request row once, after the file is
+  sealed. `default_context`, `default_new_tokens` and `request_bytes` answer the page.
+- `resident.rs`, `device.rs`: the context and the request row of the kernels live with the
+  device. `admit` refuses any other context.
+- `web/index.mjs`, `web/worker.mjs`, `web/gpu/generation.mjs`, `web/index.d.mts`: the option
+  `context`, `context` on the module returned, `setting` on a refusal. The page counts neither
+  tokens, bytes nor messages. The worker reads the values of the engine once, at creation.
+- `scripts/build_web.sh`: no `--max-memory` unless `TACOSGPU_WEB_MEMORY_BYTES` is given.
+- `research/hybrid/bench/engines/tacosgpu_web.mjs` and `concurrents.json`: the module is
+  created with the context of the point and reports the one it took; `fixed_context` is gone.
+- `scripts/check_literals.py`: five files of the web crate are watched.
+
+### Why this way
+
+The three refusals are decided in Rust, where the file is read, so the page and the bench say
+the same thing as the tests. The rows are taken once at creation: a context that the machine
+cannot hold is refused before the first request, by the name of the setting, and a request
+never allocates what the context asks.
+
+The bytes of a request follow the rule of the command line, context times the longest token.
+A count written here bound the context without saying so: with the pinned vocabulary no text
+of more than 65,536 bytes has fewer than 513 tokens, so that bound was silent at 512 tokens
+and refused long prompts at any larger context.
+
+### Tests
+
+| Scenario | Test | Before the code |
+| :--- | :--- | :--- |
+| W94, W95 | `crates/tacosgpu-web/tests/context.rs`, pinned file | do not build: no `Rows`, no `rows`, no default named |
+| W96 | `crates/tacosgpu-web/tests/resident.rs` | does not build: no `admit`, no `UnsupportedContext` |
+| W06, W09 | `crates/tacosgpu-web/tests/worker.rs` | W06 does not build (`check_request` takes three values); reworded, W06 fails at 65,537 bytes and W09 at 81 messages |
+| W95, the build | `web/tests/module.mjs` | fails: the three binaries declare 8,192 pages at most |
+| the page | `web/tests/module.mjs` | fails: a message of 65,536 bytes is refused before the worker |
+| the worker | `web/tests/context.mjs` | fails: a request past what its context holds is served |
+| the device | `web/tests/context.mjs` | fails with `GenerationFailed`: the fault below |
+| N08 | `scripts/tests/test_literals.py` | fails: the files of the web crate are not watched |
+
+### Deviations
+
+- W06 and W09 are reworded, and W95 gains a line: none of the three bounds is written.
+- The Rust API of the web crate changes: `generate` and `run` take the rows of a module, and
+  `check_request` takes the context. No other crate used them.
+- The first test of W06 gave a window one token shorter to a request that does not fill it.
+  It was wrong, not the code: corrected in `2e20941`, after the commit of the tests.
+- The slice was first delivered with the ceiling of 512 MiB, the 65,536 bytes and the 80
+  messages in place. The owner refused it. `07a495c` and `fa4782b` remove them.
+- A fault of this slice, found by the short trial of the bench and by no test of the
+  repository: the worker asked the module for two values at each request, and on WebGPU the
+  module is suspended between two requests. Every WebGPU generation failed from `2e20941` to
+  `91efe4b`. `48372c2` reproduces it without a device, `f4036af` corrects it. Nothing was
+  pushed in between.
+- The line of W95 about the build is held by a Node test, the count by the Rust test.
+
+### Known limits
+
+- In 32-bit WebAssembly one row holds less than 2 GiB. The session row of this model stops at
+  9,359 tokens; the 32,768 of the file are refused by the memory.
+- The WebGPU variant holds 512 tokens and a request row of 65,536 bytes, until its plan is
+  computed from the file.
+- Without JSPI the WebGPU variant cannot be asked, and the module falls back to the processor
+  as before, with the context asked.
+- The tokenizer is rebuilt at each request, as before.
+- `PIECE` and `PLACES` stay constants of the output and of the reader of the format.
+
+### Validation commands
+
+```sh
+cargo test --release --locked --offline -p tacosgpu-web -- --include-ignored --test-threads=1
+scripts/build_web.sh && node web/tests/module.mjs && web/tests/limits.sh
+node web/tests/browser.mjs artifacts/web
+TACOSGPU_CLI=target/release/tacosgpu node web/tests/context-browser.mjs artifacts/web
+HEADED=1 REQUIRE_HARDWARE=1 node web/gpu/tests/generation.mjs artifacts/web
+```

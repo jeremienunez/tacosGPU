@@ -73,9 +73,14 @@ satisfying its final acceptance criteria.
   before the measurement, then run `falsify.py` again.
 - [ ] TG-013 — [the command line reads the values of the model in its file](icm/runs/s7-model-values/01-scope.md):
   the context of the 1.7B goes up to the 32,768 tokens that its file declares, and
-  `--set NAME=VALUE` gives any setting. In the pull request of `feature/tg-013-competitor-baseline`,
-  checked on the desk computer only. Open: the web module, still fixed at 512 tokens; a generation past 2,048
-  positions compared with the reference, on a GPU path; the hosted runners; an ARM64 build.
+  `--set NAME=VALUE` gives any setting. In `main` by pull request 72, hosted checks passed,
+  ARM64 included. [The web module](icm/runs/s7-model-values/03-validation.md#the-web-module)
+  takes its context when it is created, and nothing of ours bounds it: local on
+  `feature/tg-013-web-context`, checked on the desk computer and in Chrome. Open: the hosted
+  runners for the web module; a generation past 2,048 positions compared with the reference,
+  on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from
+  the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the context
+  at 9,359 tokens.
 - [ ] TG-013 — [the other engines in the bench](icm/runs/s7-competitor-baseline/01-scope.md):
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
   witness each answer a short trial on the desk computer and on the phone. Open: the points

@@ -77,3 +77,109 @@ environment of the workflow. The steps that install a tool are skipped; the tool
 ## Limits
 
 One machine, one run of each command.
+
+## The web module
+
+Run on the desk computer on 2026-12-31: Linux x86-64 (kernel 7.0.0-48), Rust 1.100.1, Node
+24.15.0, Google Chrome 159.0.8154.112, an NVIDIA GeForce RTX 5070 Ti Laptop card. The pinned
+file is the admitted one (SHA-256 `3d7c6c90…f7e3`). The code is that of `f4036af`; the Chrome
+test of the context is the one of `cedc397`. No campaign of the bench ran on the machine.
+
+### Seen failing first
+
+| Tests | On | Result |
+| :--- | :--- | :--- |
+| W94, W95, W96 and the changed W06 (`1561b6a`) | the code of `495a934` | do not build: no `Rows`, no `rows`, no `admit`, no default named, `check_request` takes three values |
+| W06 reworded | the tree of `07a495c`, built apart | fails: 65,537 bytes are refused with `InvalidPrompt` |
+| W09 reworded | the same tree | fails: 81 messages are refused |
+| the three binaries | the same tree and its build | fail: each declares 8,192 pages at most, where none is expected |
+| the page | the same build | fails: a message of 65,536 bytes is refused before the worker |
+| the worker | the same build | fails: a request past what its context holds is served |
+| the device (`48372c2`) | the build of `91efe4b` | fails with `GenerationFailed` |
+| N08 | the literals check of `495a934` | fails: the files of the web crate are not watched |
+
+The tests of `495a934` passed on the pinned file before anything changed: W06, W08, W09 and
+the two pinned generations of the web crate.
+
+### Results
+
+| Command | Result |
+| :--- | :--- |
+| `cargo test --release --locked --offline -p tacosgpu-web -- --include-ignored --test-threads=1`, pinned file | W94, W95, W96, W06, W08, W09 and the two pinned generations pass, 1 min 28 s |
+| `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --locked --offline -- -D warnings` | pass |
+| `cargo check --locked --offline -p tacosgpu-web --all-targets` with Rust 1.81.0 | pass |
+| `scripts/build_web.sh`, `node web/tests/module.mjs` | 15 tests pass: the three binaries declare no maximum |
+| `web/tests/limits.sh` | pass: a cap given to the build is declared and held |
+| `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts` | pass |
+| `python3 research/hybrid/bench/tests.py` | 32 scenarios pass |
+
+### In Chrome, on the pinned file
+
+| What ran | Result |
+| :--- | :--- |
+| `node web/tests/browser.mjs artifacts/web` | pass in 24 s: created without a context the module has 512, gives the recorded tokens in SIMD and in scalar, and refuses a quota that fills its context |
+| `node web/tests/context-browser.mjs artifacts/web` | pass in 5 min 54 s |
+| · the default | a quota of 300 is taken, the answer is the recorded one; a prompt of 513 tokens is refused |
+| · the file | 32,769 is refused with `InvalidContext`, 32,768 with `InsufficientMemory`; both name `context` and leave no worker |
+| · past the ceiling of before | 2,048, 4,096 and 8,192 are created; the last one serves a request |
+| · a module of 1,024 | a request of 65,664 bytes and 513 tokens gives the four tokens of the command line; a quota of 136 gives its 136 tokens; a quota that fills the context exactly is taken, one more is refused |
+| · the WebGPU variant, asked for 1,024 | refused with `UnsupportedContext`, by the name of the setting; no module of the processor is fetched |
+| `HEADED=1 REQUIRE_HARDWARE=1 node web/gpu/tests/generation.mjs artifacts/web` | pass on the NVIDIA card: the WebGPU variant generates at its own context, after the correction of `f4036af` |
+
+### How far the context goes
+
+One process for each question, on the pinned file, without any generation: the file is
+sealed, then one context is asked of the SIMD binary.
+
+| Context asked | Answer | Linear memory |
+| ---: | :--- | ---: |
+| 512 | created | 374,276,096 |
+| 2,048 | created | 726,597,632 |
+| 4,096 | created | 1,196,425,216 |
+| 8,192 | created | 2,135,949,312 |
+| 9,359 | created, the largest | 2,403,598,336 |
+| 9,360 | `InsufficientMemory` | — |
+| 16,384 and 32,768 | `InsufficientMemory` | — |
+| 32,769 | `InvalidContext` | — |
+
+Each question took between one and two seconds. 9,360 is where the session row of this model
+passes the 2 GiB that one row holds in 32-bit WebAssembly.
+
+### The bench
+
+`python3 -m engines.trial --device pc --only tacosgpu-web`, with the build of `f4036af` in the
+record of provenance: WebGPU and WASM are both `prepared`, 16 tokens read and 8 produced,
+each on the backend asked, and the module says the context of the point, 512. The first trial,
+with the build of `91efe4b`, gave `GenerationFailed` on WebGPU: the fault that `f4036af`
+corrects.
+
+### Replay of the hosted workflow
+
+At `f4036af`, with the pages of this record in the tree: every `run` step of `ci.yml`, job by
+job, with the environment of the workflow and without the pinned file. 89 steps pass. The five
+steps that install a tool are skipped; the tools were there.
+
+| Job | Result |
+| :--- | :--- |
+| `test` | 59 steps pass, `cargo test --workspace` and the release build among them |
+| `lint` | pass, with the clippy of Rust 1.100.1 |
+| `minimum-rust` | pass with cargo 1.81.0, both feature sets |
+| `gpu-plan` | pass |
+| `wasm-check` | pass: the build without a ceiling, `web/tests/module.mjs`, the size check, `web/tests/limits.sh`, the build and the tests of the standalone page |
+| `wasm-test` | pass under `wasm32-wasip1`: the core with each feature set, the web worker and the resident session |
+
+### Not run
+
+- The hosted runners: the branch is local.
+- A phone. The verdicts of the short trial on the OnePlus date from the module of before and
+  are to be redone before any series there.
+- A generation in a context past 1,024 tokens, and one of more than 136 tokens. The larger
+  contexts are created, and the one of 8,192 serves one short request; by the owner's word a
+  long context is not computed on a processor alone.
+- The WebGPU variant in another context than 512: it refuses it.
+- Firefox and Safari.
+
+### Limits
+
+One machine, one run of each command. The count of 9,359 tokens is the one of this file and
+of this build.

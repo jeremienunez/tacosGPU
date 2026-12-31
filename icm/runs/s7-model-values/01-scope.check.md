@@ -11,3 +11,10 @@ the commands recorded in `fixtures/hybrid/dense_commands.tsv` hold three refusal
 2,048.
 
 This gate says that the scope is coherent and can be acted on. It implies no code.
+
+Second slice, the web module, 2026-12-31. The owner chose to go on with the run that day, and
+during the slice said again that he wants no restriction on the side of the context: the scope
+lists every bound of ours that limited it in the module, direct or not, and removes each. What
+stays is named as a limit of the machine or as work of the GPU nodes. Checked on the baseline
+`495a934` before any code: the tests of the web crate pass on the pinned file, and the module
+refuses a context of 2,048 through its ceiling of 512 MiB.

@@ -81,3 +81,73 @@ context that it cannot hold is refused with its total.
 
 The settings table and the hybrid command line of `feature/tg-013-hybrid-engine`, which the
 baseline holds. The pinned files and the reference runtime are fetched outside the repository.
+
+## The web module
+
+The second slice of this run. Pull request 72 delivered the first one to `main` at `495a934`.
+
+### Requirements and baseline
+
+The same decision, for the browser. Until this slice `loadBonsai` took no context. The module
+held 512 tokens, added 128 at most, took 65,536 bytes for a request and 80 messages for a
+conversation, and its build capped its linear memory at 512 MiB. The file declares 32,768.
+
+On 2026-12-31, during the slice, the owner said it again: no restriction on the side of the
+context. The first version of the slice had removed the constants 512 and 128 and kept the
+three other bounds; the scope below holds his word in full.
+
+- Baseline: `495a934`, `main` after pull request 72.
+- Branch: `feature/tg-013-web-context`, in the checkout of the engine, local only.
+- Scenarios: W94 to W96 of the [worker](../../../features/worker.feature), new; W06, W09 and N08
+  reworded.
+- No measured target: the slice claims no speed.
+
+### Scope
+
+1. `loadBonsai(file, { context })` takes the context when the module is created: 512 when
+   none is given, else any length from 1 to the one that the file declares.
+2. A generation has the context for its only bound. 128 stays the quota of a request that
+   gives none.
+3. Nothing of ours bounds the context: the build writes no ceiling on the memory of the
+   module, and a request has no count of bytes nor of messages. What a request may send
+   follows from the context, as on the command line.
+4. The WebGPU variant refuses any context but the one of its kernels, with its reason.
+5. The entry `tacosgpu-web` of the bench gives the context of the point to the module.
+6. The literals check watches the processor path of the web crate.
+
+### Expected behavior
+
+- Created without a context, the module gives the outputs that it gave.
+- A larger context takes a prompt and a quota that the default refused, and gives the tokens
+  of the command line.
+- The defaults are named once, in the engine. The page writes neither.
+
+### Failure cases
+
+- A context outside the file: `InvalidContext`. A context whose rows the machine cannot hold:
+  `InsufficientMemory`. Both name the setting, and no smaller context is taken.
+- On WebGPU, another context than the one of the kernels: `UnsupportedContext`, by the name
+  of the setting. Neither the processor nor another context stands in.
+- A request whose tokens and quota do not fit the context: `InvalidPrompt`, and the module
+  stays usable.
+
+### Out of scope
+
+- The plan of the WebGPU variant computed from the file: the GPU nodes that follow.
+- Rows in several pieces, a lighter cache or a 64-bit module, which would pass the 2 GiB of
+  one row in 32-bit WebAssembly.
+- The standalone page and the site, which create the module at its default.
+- A phone.
+
+### Acceptance
+
+- W94 to W96 each have one Rust test, seen failing on the baseline. The reworded W06 and W09
+  are seen failing on the code that still held the bounds.
+- The existing web tests give the same outputs at the default context, scalar and SIMD.
+- In Chrome, on the pinned file: a larger context takes a prompt past 512 tokens and past
+  65,536 bytes with the tokens of the command line; contexts that the ceiling of before
+  refused are created; the length of the file is refused by the memory, by the name of the
+  setting; the WebGPU variant refuses another context and nothing stands in.
+- The short trial of the bench passes on the desk computer, WebGPU and WASM.
+- The checks of the hosted workflow pass locally. The hosted runners stay open while the
+  branch is local.
