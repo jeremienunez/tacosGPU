@@ -8,6 +8,38 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — R&D · A tree of conjectures, refuted on the record, then tested
+
+- The owner asked for a deterministic tree of conjectures over all the R&D data: first
+  try to refute each one on what is recorded, then test the ones that remain.
+  [Findings](research/conjectures/RESULTS.fr.md), [computed tree](research/conjectures/ARBRE.fr.md),
+  [how to run it](research/conjectures/README.md). A side study like Magnitude and
+  HorizonKV: new files only, no change to the engine, no Pulse run, not committed.
+- 65 conjectures in seven branches (exactness, browser, native, memory, hybrid models,
+  endurance, method). `falsify.py` reads only recorded files and writes the same bytes at
+  each run: 20 refuted, 5 contested, 27 standing, 13 untested; the root is contested.
+  A refuted conjecture is set aside with its lesson and the conjecture that replaces it.
+- Second pass, two trials on the desk computer, [rules](research/conjectures/trials/criteria.md)
+  written before any run. `crossover` refutes its prediction: the 8-bit block table
+  overtakes the 4-bit one near 130 rows, not within a factor of two of the 450 rows of
+  the addition count. `floors` leaves standing "the table reads twice the weights of
+  `panel4`" (3.35 to 5.84 times) and the exact equality of `panel4` with the scalar path.
+  A first session of `floors` was discarded by its rule; its file is kept.
+- A passage search (Voyage contextual embeddings, 3,580 passages, vectors outside Git)
+  links each conjecture to the pages that speak of it. It decides nothing. It found
+  measurements the tree lacked: the panel kernel and the kept helper threads on the
+  OnePlus, now four conjectures more.
+- Checks: `for test in research/conjectures/tests/test_*.py; do python3 "$test"; done`
+  (six files, all pass), `python3 research/conjectures/falsify.py --check`. Ten faults
+  planted one at a time in the code each made a test fail.
+- Limits: thresholds marked "posé ici, après les données" were set after seeing the
+  data; the trials ran on one desk computer; nothing was measured on the phone, on ARM
+  or in a browser for this study. Drafts of the tree, of the passage search and of the
+  pages were written by DeepSeek and checked line by line against the data.
+- Next action: the owner ranks the open tests of the
+  [programme](research/conjectures/RESULTS.fr.md#programme-de-tests); the cheapest is the
+  revised crossover (conjecture N4c), a new trial under a new name on the desk computer.
+
 ## 2026-12-31 — R&D · What to take from HorizonKV for the KV cache
 
 - The owner asked for the same study on HorizonKV. Read: [ashhart/HKV](https://github.com/ashhart/HKV)

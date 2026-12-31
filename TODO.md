@@ -62,6 +62,15 @@ satisfying its final acceptance criteria.
   with its [rule](research/horizonkv/criteria.md), written before any run. Compare
   there the three ways to shorten a context (part 8 of the findings), and add a recall
   test on long numbers placed far: next-token agreement does not judge a far memory.
+- [x] [Tree of conjectures](research/conjectures/RESULTS.fr.md) over the whole R&D record:
+  65 conjectures, each with what it forbids and a test on the recorded data. The
+  [computed tree](research/conjectures/ARBRE.fr.md) gives 20 refuted, 5 contested, 27
+  standing and 13 untested. Two trials on the desk computer, rules written first.
+- [ ] Run the tests that the tree leaves open, in the order the owner chooses: its
+  [programme](research/conjectures/RESULTS.fr.md#programme-de-tests) groups them by what
+  each needs (phone, ARM machine, several GPUs, a model on the desk computer, the desk
+  computer alone). Write each rule in [criteria.md](research/conjectures/trials/criteria.md)
+  before the measurement, then run `falsify.py` again.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
