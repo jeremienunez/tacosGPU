@@ -280,7 +280,10 @@
       "statement": "Sur l'Adreno 840 du OnePlus, la médiane des sessions appariées du débit de décodage de Bonsai 1.7B Q1_0 atteint +20 % face à BitGPU dans chaque campagne.",
       "forbids": "Deux campagnes sur l'Adreno 840 où la médiane des sessions appariées du débit de Bonsai 1.7B Q1_0 reste sous +20 % face à BitGPU réfutent l'énoncé.",
       "threshold": "Exigence NFR-06 de docs/PO.md : +20 % de débit de décodage face à BitGPU",
-      "next_test": "Sur l'Adreno 840 du OnePlus, lancer deux campagnes de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage dans chaque campagne. Deux médianes sous +20 % réfutent l'énoncé."
+      "next_test": "Sur l'Adreno 840 du OnePlus, lancer deux campagnes de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage dans chaque campagne. Deux médianes sous +20 % réfutent l'énoncé.",
+      "scenario": [
+        "bdd_w03"
+      ]
     },
     {
       "id": "W3b",
@@ -292,7 +295,10 @@
       "statement": "Sur l'Intel Xe-LPG, la médiane des sessions appariées du débit de décodage de Bonsai 1.7B Q1_0 atteint +20 % face à BitGPU dans chaque campagne.",
       "forbids": "Deux campagnes sur l'Intel Xe-LPG où la médiane des sessions appariées du débit de Bonsai 1.7B Q1_0 reste sous +20 % face à BitGPU réfutent l'énoncé.",
       "threshold": "Exigence NFR-06 de docs/PO.md : +20 % de débit de décodage face à BitGPU",
-      "next_test": "Sur l'Intel Xe-LPG, lancer deux campagnes de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage dans chaque campagne. Deux médianes sous +20 % réfutent l'énoncé."
+      "next_test": "Sur l'Intel Xe-LPG, lancer deux campagnes de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage dans chaque campagne. Deux médianes sous +20 % réfutent l'énoncé.",
+      "scenario": [
+        "bdd_w03"
+      ]
     },
     {
       "id": "W3c",
@@ -305,7 +311,10 @@
       "forbids": "Deux campagnes sur la RTX 5070 Ti Laptop où la médiane des sessions appariées du débit de Bonsai 1.7B Q1_0 reste sous +20 % face à BitGPU réfutent l'énoncé.",
       "threshold": "Exigence NFR-06 de docs/PO.md : +20 % de débit de décodage face à BitGPU",
       "lesson": "On cesse de croire que chaque campagne RTX atteint +20 % en médiane : la campagne variantes donne +19,7 %, sous le seuil, même si la médiane de toutes les sessions vaut +22,8 %. La conjecture se juge campagne par campagne, avec +20 % requis dans chacune.",
-      "next_test": "Sur la RTX 5070 Ti Laptop, lancer une nouvelle campagne de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage et la comparer à la campagne variantes à +19,7 %. Une médiane sous +20 % porte à deux campagnes sous le seuil et réfute l'énoncé."
+      "next_test": "Sur la RTX 5070 Ti Laptop, lancer une nouvelle campagne de trois sessions appariées en alternant Bonsai 1.7B Q1_0 avec le profil retenu et BitGPU sur les mêmes tokens. Mesurer la médiane des gains de débit de décodage et la comparer à la campagne variantes à +19,7 %. Une médiane sous +20 % porte à deux campagnes sous le seuil et réfute l'énoncé.",
+      "scenario": [
+        "bdd_w03"
+      ]
     },
     {
       "id": "W4",
@@ -614,7 +623,10 @@
       "statement": "Sur Bonsai 1.7B et ARM64 Linux réel, la table NEON atteint l'objectif NFR-05 sur la génération entière : +20 % de tok/s soutenus ou -20 % d'énergie par token face à la meilleure baseline compatible.",
       "forbids": "Sur Bonsai 1.7B et ARM64 Linux réel, la table NEON n'atteint pas +20 % de débit soutenu et ne baisse pas l'énergie par token de 20 % face à la meilleure baseline compatible dans au moins deux sessions indépendantes.",
       "threshold": "NFR-05, objectif stretch : +20 % de tok/s soutenus ou -20 % d'énergie par token face à la meilleure baseline compatible, sans dégrader la qualité ni le budget RAM",
-      "next_test": "Question A02 de docs/DEVICES.md : sur un même appareil ARM64, à 1, 2 et 4 threads, générer 128 tokens ou jusqu'à EOS avec le noyau scalaire, le noyau NEON et un llama.cpp compatible, en trois sessions appariées et alternées. Relever le débit soutenu, l'énergie par token, la qualité et le budget de mémoire. La conjecture est réfutée si le gain de débit reste sous +20 % et si l'énergie ne baisse pas de 20 %, ou si la qualité ou la mémoire se dégrade. Le gain face au noyau scalaire du moteur est déjà mesuré, voir N9 : il ne dit rien d'un autre moteur."
+      "next_test": "Question A02 de docs/DEVICES.md : sur un même appareil ARM64, à 1, 2 et 4 threads, générer 128 tokens ou jusqu'à EOS avec le noyau scalaire, le noyau NEON et un llama.cpp compatible, en trois sessions appariées et alternées. Relever le débit soutenu, l'énergie par token, la qualité et le budget de mémoire. La conjecture est réfutée si le gain de débit reste sous +20 % et si l'énergie ne baisse pas de 20 %, ou si la qualité ou la mémoire se dégrade. Le gain face au noyau scalaire du moteur est déjà mesuré, voir N9 : il ne dit rien d'un autre moteur.",
+      "scenario": [
+        "bdd_a02"
+      ]
     },
     {
       "id": "N9",
@@ -658,7 +670,10 @@
       "statement": "Sur Bonsai 1.7B, le cache KV Q8 à échelle FP16 par 16 valeurs atteint au moins 98,5 % d'accord et garde une KL moyenne de 0,002 au plus sur chaque paire de textes, sélection et contrôle.",
       "forbids": "Sur Bonsai 1.7B, le cache KV Q8 par groupes de 16 obtient moins de 98,5 % d'accord ou plus de 0,002 de KL moyenne sur au moins deux paires de textes indépendantes.",
       "threshold": "NFR-02 : top-1 au moins 98,5 % et KL moyenne au plus 0,002",
-      "next_test": "Sur Bonsai 1.7B, rejouer la sonde à 512 positions sur deux nouvelles paires de textes imposés, en lisant tout le cache arrondi, contre les mêmes poids avec activations et cache F32. Relever l'accord top-1 et la KL moyenne par paire. La conjecture est réfutée si les deux paires donnent moins de 98,5 % d'accord ou plus de 0,002 de KL moyenne, seuils NFR-02."
+      "next_test": "Sur Bonsai 1.7B, rejouer la sonde à 512 positions sur deux nouvelles paires de textes imposés, en lisant tout le cache arrondi, contre les mêmes poids avec activations et cache F32. Relever l'accord top-1 et la KL moyenne par paire. La conjecture est réfutée si les deux paires donnent moins de 98,5 % d'accord ou plus de 0,002 de KL moyenne, seuils NFR-02.",
+      "scenario": [
+        "bdd_k01"
+      ]
     },
     {
       "id": "M2",
@@ -779,7 +794,10 @@
       "statement": "Sur Bonsai 1.7B à 512 positions, la mémoire de travail mesurée reste à 25 % au plus des octets de tenseurs, cache KV compté à part.",
       "forbids": "Sur Bonsai 1.7B à 512 positions, la mémoire de travail mesurée dépasse 25 % des octets de tenseurs, cache KV compté à part, dans au moins deux sessions indépendantes.",
       "threshold": "NFR-03 : sur Bonsai 1.7B à 512 positions, surcoût de travail au plus 25 % des octets de tenseurs, échelles incluses, cache KV compté à part",
-      "next_test": "Sur ARM64 Linux réel et Bonsai 1.7B à 512 positions, mesurer la mémoire de travail en trois sessions, en alternant cache KV FP16 et Q8/16. Relever les pics par poste, hors poids et cache KV, et le budget total avec le KV inclus. La conjecture est réfutée si la mémoire de travail dépasse 57,78 Mio, soit 25 % des octets de tenseurs, dans au moins deux sessions (NFR-03)."
+      "next_test": "Sur ARM64 Linux réel et Bonsai 1.7B à 512 positions, mesurer la mémoire de travail en trois sessions, en alternant cache KV FP16 et Q8/16. Relever les pics par poste, hors poids et cache KV, et le budget total avec le KV inclus. La conjecture est réfutée si la mémoire de travail dépasse 57,78 Mio, soit 25 % des octets de tenseurs, dans au moins deux sessions (NFR-03).",
+      "scenario": [
+        "bdd_k01"
+      ]
     },
     {
       "id": "H",
@@ -868,7 +886,10 @@
       "statement": "En natif sur ARM64 Linux réel, le débit de Bonsai 1.7B Q1_0 tient pendant 30 minutes de génération continue.",
       "forbids": "Une baisse du débit, un arrêt ou une OOM avant 30 minutes de génération continue sur ARM64 Linux réel, dans au moins deux sessions indépendantes, réfute cette conjecture.",
       "threshold": "NFR-07 : 30 min de génération continue, sans crash ni OOM ; la part de 80 % du débit de départ est posée ici, avant la mesure",
-      "next_test": "Sur un appareil ARM64 réel, générer en continu pendant 30 minutes avec Bonsai 1.7B Q1_0, dans trois sessions séparées par un retour à la température de départ. Relever le débit par minute, la mémoire et la température. Deux sessions où la génération s'arrête, manque de mémoire, ou finit sous 80 % du débit médian des cinq premières minutes réfutent. L'essai natif consigné s'est arrêté après 391 s à la demande du propriétaire : il ne compte pas."
+      "next_test": "Sur un appareil ARM64 réel, générer en continu pendant 30 minutes avec Bonsai 1.7B Q1_0, dans trois sessions séparées par un retour à la température de départ. Relever le débit par minute, la mémoire et la température. Deux sessions où la génération s'arrête, manque de mémoire, ou finit sous 80 % du débit médian des cinq premières minutes réfutent. L'essai natif consigné s'est arrêté après 391 s à la demande du propriétaire : il ne compte pas. Pour le scénario T01, seul compte un appareil Android réel de 4 à 6 Go, ou une exécution tenue à ce budget : sur le OnePlus 15 seul, la mesure vaut répétition.",
+      "scenario": [
+        "bdd_t01"
+      ]
     },
     {
       "id": "D2",
@@ -880,7 +901,10 @@
       "statement": "Dans le navigateur du OnePlus 15, le gain de débit de TacosGPU face à BitGPU sur Bonsai 1.7B Q1_0 tient pendant 30 minutes de génération continue.",
       "forbids": "Un gain de débit de TacosGPU face à BitGPU qui s'annule ou s'inverse avant 30 minutes dans le navigateur du OnePlus 15, dans au moins deux sessions appariées, réfute cette conjecture.",
       "threshold": "NFR-07 : 30 min de génération continue sur un appareil ARM et un navigateur réel ; pas de crash/OOM à budget respecté ; logs et courbes thermiques si disponibles.",
-      "next_test": "Dans Chrome 159.0.8154.112 sur le OnePlus 15, lancer au moins trois sessions appariées de 30 minutes avec Bonsai 1.7B Q1_0, en alternant l'ordre entre TacosGPU et BitGPU. Mesurer le débit de décodage de chaque moteur et le gain de TacosGPU session par session. Un gain qui s'annule ou s'inverse avant 30 minutes dans au moins deux sessions appariées réfute la conjecture."
+      "next_test": "Dans Chrome 159.0.8154.112 sur le OnePlus 15, lancer au moins trois sessions appariées de 30 minutes avec Bonsai 1.7B Q1_0, en alternant l'ordre entre TacosGPU et BitGPU. Mesurer le débit de décodage de chaque moteur et le gain de TacosGPU session par session. Un gain qui s'annule ou s'inverse avant 30 minutes dans au moins deux sessions appariées réfute la conjecture.",
+      "scenario": [
+        "bdd_w03"
+      ]
     },
     {
       "id": "B",
