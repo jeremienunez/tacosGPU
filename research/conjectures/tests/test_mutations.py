@@ -92,6 +92,14 @@ class MutationTest(unittest.TestCase):
                             if any(entry.labels.get(label) != value for label, value in cell.items())]
                     self.assertNotEqual(evidence.judge(node, data._replace(readings=kept)).status, "standing")
 
+    def test_cj08_no_reading_disappears_unseen(self):
+        """W1 reads 95 series in 25 sessions: with one series left in each, it must not stand."""
+        for name, node in NODES.items():
+            data = REGISTRY[node["check"]]()
+            for index, entry in enumerate(data.readings):
+                with self.subTest(leaf=name, gone=entry.labels):
+                    self.assertTrue(evidence.missing(node["needs"], data.readings[:index] + data.readings[index + 1:]))
+
     def test_cj08_a_page_that_no_longer_gives_the_protocol_stops_the_check(self):
         for name, pages in PROTOCOL.items():
             for path in pages:
