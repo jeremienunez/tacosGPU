@@ -8,6 +8,31 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2026-12-31 — TG-013 · The command line reads the context bound of the 1.7B in its file
+
+- The owner decided that the engine writes no value of a model: a context is chosen up to the
+  length that the file declares, and `--set NAME=VALUE` gives any setting. [Scope](icm/runs/s7-model-values/01-scope.md).
+  Branch `feature/tg-013-model-values` from `eee60f7`, in a checkout of its own, local only.
+- The command of the 1.7B read 2,048 in its code. It now reads 32,768 in the directory of its
+  file, before any weight. One more is refused by the name of the setting; whether the machine
+  holds a context is the answer of the memory plan, before any allocation.
+- Every other command of the 1.7B gives the same bytes and the same code as before, replayed
+  on the pinned file.
+- `--set` has the effect and the trace of the option it stands for. No option is removed or
+  renamed. The literals check watches the files of the command of the 1.7B.
+- Six scenarios, [N05 to N08](features/settings.feature) and [L18, L19](features/cli.feature),
+  each seen failing on the baseline first. L19, a prompt of 2,593 tokens against llama.cpp,
+  has no result on the new code: its run on a processor alone was stopped on the owner's word. [Deviations](icm/runs/s7-model-values/02-implementation.md#deviations):
+  L09 reworded, two sentences of the README corrected, the bound and `--set` in one commit.
+- `feature/tg-017-conjecture-tree` is merged into the branch at `0380976`, without conflict; its
+  check passes here.
+- Checked on the desk computer, Linux x86-64: the Rust tests, the linter, the 49 Python checks
+  of the hosted workflow, the web modules, and the tests on the real files.
+  [Not run](icm/runs/s7-model-values/03-validation.md#not-run): L19, the hosted runners, ARM64, a phone. The validation gate is
+  failed for that reason.
+- Next action: the web module takes its context when it is created, 512 by default, up to the
+  length of the file; then a revision of the plan for the GPU paths.
+
 ## 2026-12-31 — TG-017 · The tree of conjectures as a check of the repository
 
 - The owner asked how to bring the tree into development, and approved the [scope](icm/runs/s7-conjecture-tree/01-scope.md)

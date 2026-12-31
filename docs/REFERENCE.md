@@ -179,7 +179,8 @@ is longer, 2,593 tokens, and [its record](../crates/tacosgpu-cli/tests/long_cont
 holds what the runtime adds to it. The full record is 1.2 MB, a row for each position; the
 repository keeps its lines but the rows before the last token of the prompt, which is all
 that [the test](../crates/tacosgpu-cli/tests/dense_long_context.rs) reads. The `digest`
-line still fingerprints every row of the run.
+line still fingerprints every row of the run. On an x86-64 processor the test computes for more
+than 26 minutes on one thread.
 
 ```bash
 python3 scripts/reference_outputs.py /path/outside/build/reference_run \

@@ -71,6 +71,11 @@ satisfying its final acceptance criteria.
   each needs (phone, ARM machine, several GPUs, a model on the desk computer, the desk
   computer alone). Write each rule in [criteria.md](research/conjectures/trials/criteria.md)
   before the measurement, then run `falsify.py` again.
+- [ ] TG-013 — [the command line reads the values of the model in its file](icm/runs/s7-model-values/01-scope.md):
+  the context of the 1.7B goes up to the 32,768 tokens that its file declares, and
+  `--set NAME=VALUE` gives any setting. Local on `feature/tg-013-model-values`, checked on the
+  desk computer only. Open: the web module, still fixed at 512 tokens; a generation past 2,048
+  positions compared with the reference, on a GPU path; the hosted runners; an ARM64 build.
 - [ ] TG-017 — [the tree as a check of the repository](icm/runs/s7-conjecture-tree/01-scope.md):
   `scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that names a
   missing scenario, a measured scenario given as passed too early, or a trial rule changed
