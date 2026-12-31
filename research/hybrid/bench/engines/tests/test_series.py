@@ -112,3 +112,13 @@ def bdd_e18_resume():
               for line in table.rows(table.load(place / "sessions")) if line["status"] == "complete"]
              for place in (out, reference)]
     assert lines[0] == lines[1]
+    # A native engine says once that it runs for the first time since its install. That is
+    # a state of the device, not another series: the one it completed is not run again.
+    out, plain = pathlib.Path(tempfile.mkdtemp()), factice.prepare
+    try:
+        for fresh in (True, False):
+            factice.prepare = lambda job, context: dict(plain(job, context), fresh_install=fresh)
+            made, _ = run.rehearse(out, only=ONE)
+            assert statuses(made) == ["complete"] * fresh, (fresh, statuses(made))
+    finally:
+        factice.prepare = plain

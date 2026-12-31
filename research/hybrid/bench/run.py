@@ -16,6 +16,7 @@ from engines import plan as plans
 RETRIED = ("incomplete", "interrupted")  # run again, up to series.attempts in one launch
 STOPPED = ("interrupted", "abandoned")  # the engine was stopped: it left no output to read
 ENDS_SERIES = (*STOPPED, "unmeasured")
+ONCE = ("fresh_install",)  # true once after an install: how a series is run, not which one it is
 MARK_LENGTH = 12
 REHEARSAL = pathlib.Path(__file__).parent / "engines" / "factice.json"
 BROKEN_OUTPUT = (engines.Unreadable, KeyError, ValueError, IndexError)
@@ -129,7 +130,8 @@ def run(campaign, name, phone, clock, out, only=None):
                 except (engines.Unavailable, engines.LinkLost) as why:
                     made.append({"series": item, "status": "refused", "cause": str(why)})
                     break
-                mark = campaigns.fingerprint(item, campaign, identity)
+                mark = campaigns.fingerprint(item, campaign, {field: value for field, value
+                                                              in identity.items() if field not in ONCE})
                 past = [old for old in table.load(sessions) if old["fingerprint"] == mark]
                 if any(old["status"] == "complete" for old in past):
                     break
