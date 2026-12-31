@@ -1,0 +1,151 @@
+// The context of the web module in Chrome, on the pinned file. Run by hand, never by a
+// hosted workflow: it computes. TACOSGPU_BONSAI_GGUF is the file, CHROME the browser and
+// TACOSGPU_CLI the command line built from the same tree, which gives the tokens to match.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const bundle = resolve(process.argv[2] ?? "artifacts/web");
+const model = process.env.TACOSGPU_BONSAI_GGUF;
+const cli = process.env.TACOSGPU_CLI;
+assert.ok(model && cli, "set TACOSGPU_BONSAI_GGUF and TACOSGPU_CLI");
+const fixture = new URL("../../fixtures/bonsai-1.7b/", import.meta.url);
+const { conversations } = JSON.parse(await readFile(new URL("conversations.json", fixture), "utf8"));
+const asked = conversations.find(c => c.name === "chat-with-system").messages;
+const configuration = await readFile(new URL("configuration.tsv", fixture), "utf8");
+const declared = Number(configuration.split("\n")
+  .find(row => row.startsWith("key\tqwen3.context_length\t")).split("\t")[3]);
+// Two tokens a repetition: past the 512 positions that the module had before.
+const long = "1 ".repeat(258);
+const added = 4;
+const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z]+\.(mjs|wgsl))$/;
+
+function commandLine(context) {
+  const args = ["--model", model, "--context", String(context), "--max-new-tokens", String(added),
+    "--threads", "4", "--trace-ids"];
+  const run = spawnSync(cli, args, { input: long, encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  return [...run.stderr.matchAll(/^token (\d+)$/gm)].map(found => Number(found[1]));
+}
+
+// A refused creation ends its worker. The browser reports the end a moment later.
+async function noWorker(page) {
+  for (let tries = 0; tries < 100 && page.workers().length; tries++) {
+    await new Promise(done => setTimeout(done, 50));
+  }
+  assert.equal(page.workers().length, 0);
+}
+
+const server = createServer(async (req, res) => {
+  if (req.url === "/") {
+    res.setHeader("Content-Type", "text/html");
+    return res.end('<!doctype html><link rel="icon" href="data:,"><input type="file">');
+  }
+  if (SERVED.test(req.url)) {
+    res.setHeader("Cache-Control", "no-store");
+    const kind = { mjs: "text/javascript", wasm: "application/wasm", wgsl: "text/plain" };
+    res.setHeader("Content-Type", kind[req.url.split(".").at(-1)]);
+    try {
+      return res.end(await readFile(bundle + req.url));
+    } catch { /* missing build */ }
+  }
+  res.writeHead(404).end();
+});
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME,
+  args: ["--host-resolver-rules=MAP worker.test 127.0.0.1", "--no-proxy-server"],
+});
+try {
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  const page = await browser.newPage();
+  const requests = [];
+  page.on("request", r => requests.push(new URL(r.url()).pathname));
+  await page.goto("http://worker.test:" + server.address().port);
+  await page.setInputFiles("input", model);
+  await page.evaluate(async () => {
+    window.api = await import("./index.mjs");
+    window.file = document.querySelector("input").files[0];
+    window.refusal = promise => promise.then(() => "created", e => [e.code, e.setting]);
+  });
+
+  // Created without a context: the default, the answers of before, and a quota past 128.
+  const standing = await page.evaluate(async ([asked, long, added]) => {
+    const engine = await api.loadBonsai(file);
+    const answer = await engine.generate(asked, { maxNewTokens: 300 });
+    const refused = await engine.generate(long, { maxNewTokens: added }).catch(e => e.code);
+    engine.dispose();
+    return { context: engine.context, backend: engine.backend, answer, refused };
+  }, [asked, long, added]);
+  assert.deepEqual(standing, { context: 512, backend: "simd", refused: "InvalidPrompt",
+    answer: { text: "Blue", tokens: 1, stop: "eos" } });
+  console.log("default context", standing.context, "a quota of 300 taken, the long prompt refused");
+
+  // Past the file: the setting. Within the file, past the memory of the module: the memory.
+  // Each refusal names the setting, and leaves no module behind.
+  const refusals = await page.evaluate(async declared => {
+    const given = {};
+    for (const context of [declared + 1, declared, 2048]) {
+      given[context] = await refusal(api.loadBonsai(file, { context }));
+    }
+    return given;
+  }, declared);
+  assert.deepEqual(refusals, { [declared + 1]: ["InvalidContext", "context"],
+    [declared]: ["InsufficientMemory", "context"], 2048: ["InsufficientMemory", "context"] });
+  await noWorker(page);
+  console.log("refused by name:", JSON.stringify(refusals));
+
+  // A larger context takes the prompt and the quota that the default refused, and gives the
+  // tokens of the command line. Its own length is then its only bound.
+  const expected = commandLine(1024);
+  assert.equal(expected.length, added);
+  const larger = await page.evaluate(async ([asked, long, added]) => {
+    window.engine = await api.loadBonsai(file, { context: 1024 });
+    const ids = [];
+    let promptTokens;
+    const started = performance.now();
+    const text = await engine.generate(long, { maxNewTokens: added,
+      onPrefill: count => { promptTokens = count; }, onToken: token => ids.push(token.id) });
+    const seconds = (performance.now() - started) / 1000;
+    const answer = await engine.generate(asked, { maxNewTokens: 600 });
+    const over = await engine.generate(long, { maxNewTokens: engine.context - promptTokens + 1 })
+      .catch(e => e.code);
+    return { context: engine.context, backend: engine.backend, promptTokens, ids,
+      stop: text.stop, seconds, answer, over };
+  }, [asked, long, added]);
+  assert.deepEqual({ ...larger, seconds: 0 }, { context: 1024, backend: "simd", promptTokens: 516,
+    ids: expected, stop: "limit", seconds: 0, over: "InvalidPrompt",
+    answer: { text: "Blue", tokens: 1, stop: "eos" } });
+  console.log("context 1024:", larger.promptTokens, "tokens read,", added, "added as the command line,",
+    larger.seconds.toFixed(1), "s");
+
+  // The quota that fills the context exactly is taken: the prefill starts, then is stopped.
+  const closed = page.workers()[0].waitForEvent("close", { timeout: 60000 });
+  const exact = await page.evaluate(async ([long, room]) => {
+    const controller = new AbortController();
+    let admitted;
+    const stopped = await engine.generate(long, { maxNewTokens: room, signal: controller.signal,
+      onPrefill(count) { admitted = count; controller.abort(); } }).catch(e => e.code);
+    return { admitted, stopped };
+  }, [long, 1024 - larger.promptTokens]);
+  assert.deepEqual(exact, { admitted: 516, stopped: "Cancelled" });
+  await closed;
+  console.log("a prompt and a quota that fill the context exactly are taken");
+
+  // The WebGPU variant holds the context of its kernels: another one is refused before any
+  // device is asked for, and neither module of the processor is fetched in its place.
+  const before = requests.length;
+  const device = await page.evaluate(() => refusal(api.loadBonsai(file,
+    { backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1, context: 1024 })));
+  assert.deepEqual(device, ["UnsupportedContext", "context"]);
+  const fetched = requests.slice(before).filter(path => path.endsWith(".wasm"));
+  assert.deepEqual(fetched, ["/webgpu.wasm"]);
+  await noWorker(page);
+  console.log("WebGPU with another context refused, nothing stood in");
+} finally {
+  await browser.close();
+  server.close();
+}

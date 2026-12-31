@@ -137,14 +137,16 @@ export async function loadBonsai(file, { backend = "auto", context, gpuBudgetByt
     backend: selected.backend,
     context: selected.context,
     ...(selected.fallback && { fallback: selected.fallback }),
-    // Without `maxNewTokens` the engine applies its default quota. The context is the only bound.
+    // Without `maxNewTokens` the engine applies its default quota. The context is the only bound:
+    // a quota that leaves no place to a prompt is refused here, the exact sum by the engine.
     async generate(prompt, { maxNewTokens, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
       const chat = Array.isArray(prompt);
       if (!chat && (typeof prompt !== "string" || !prompt.length || prompt.length > 65536) ||
-          maxNewTokens !== undefined && (!Number.isInteger(maxNewTokens) || maxNewTokens < 1)) {
+          maxNewTokens !== undefined &&
+          (!Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens >= selected.context)) {
         throw new BonsaiError("InvalidPrompt");
       }
       const input = chat ? records(prompt) : new TextEncoder().encode(prompt);

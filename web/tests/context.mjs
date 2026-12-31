@@ -43,10 +43,14 @@ test("the context goes to the worker once, and the quota has no bound of the pag
   await chosen.generate("a");
   for (const maxNewTokens of [1, 128, 129, 600, 8191]) await chosen.generate("a", { maxNewTokens });
   assert.deepEqual(sent.slice(2).map(message => message.limit), [undefined, 1, 128, 129, 600, 8191]);
-  for (const maxNewTokens of [0, -1, 1.5, NaN, Infinity, "8", null]) {
+  for (const maxNewTokens of [0, -1, 1.5, NaN, Infinity, "8", null, 8192, 2 ** 40]) {
     await assert.rejects(chosen.generate("a", { maxNewTokens }), { code: "InvalidPrompt" });
   }
   assert.equal(sent.length, 8);
+  // Under the default context the same quota is refused: the context alone decides.
+  await assert.rejects(standing.generate("a", { maxNewTokens: 600 }), { code: "InvalidPrompt" });
+  await standing.generate("a", { maxNewTokens: 511 });
+  assert.equal(sent.at(-1).limit, 511);
 });
 
 let cases = 0;

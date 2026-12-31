@@ -58,13 +58,16 @@ try {
     return engine.backend;
   });
   assert.equal(backend, "simd");
+  // Created without a context, the module has the default of the engine.
+  assert.equal(await page.evaluate(() => engine.context), 512);
   assert.equal(page.workers().length, 1);
   assert.equal(await page.workers()[0].evaluate(() => navigator.gpu === undefined), true);
   console.log("ready", browser.version(), backend);
   await page.context().setOffline(true);
   const before = requests.length;
   const failures = await page.evaluate(async () => {
-    const limits = [0, -1, 0.1, 129, Number.NaN, Number.MAX_SAFE_INTEGER];
+    // A quota is bounded by the context alone: one that fills it leaves no place to a prompt.
+    const limits = [0, -1, 0.1, engine.context, Number.NaN, Number.MAX_SAFE_INTEGER];
     const denied = limits.map(maxNewTokens => engine.generate("x", { maxNewTokens }));
     denied.push(engine.generate(""), engine.generate("é".repeat(32769)));
     return Promise.all(denied.map(p => p.catch(e => e.code)));
