@@ -34,6 +34,16 @@ for (const name of ["simd", "scalar", "webgpu"]) {
       assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes() - 1), 0);
     }
     assert.equal(wasm.model_bytes(), 248302272);
+    // The defaults live in the engine: the page writes neither. Without a model the
+    // processor has no file to bound a context; the device answers from its kernels.
+    assert.deepEqual([wasm.default_context(), wasm.default_new_tokens()], [512, 128]);
+    const standing = wasm.choose_context(wasm.default_context());
+    assert.equal(standing, name === "webgpu" ? 0 : 2);
+    if (name === "webgpu") {
+      for (const other of [0, 1, 511, 513, 1024, 8192, 32768, 2 ** 32 - 1]) {
+        assert.equal(wasm.choose_context(other), 7);
+      }
+    }
     assert.ok(wasm.memory.buffer instanceof ArrayBuffer);
     const pages = wasm.memory.buffer.byteLength / 65536;
     assert.throws(() => wasm.memory.grow(limit / 65536 + 1 - pages), RangeError);
@@ -77,9 +87,11 @@ test("automatic fallback and bounded sequential copies using a stand-in module",
     },
   });
   const memory = { buffer: new ArrayBuffer(bytes.length + 2) };
+  const asked = [];
   const exports = {
     memory, reserve_file: () => 1, simd: () => 0,
     model_bytes: () => file.size, seal: () => 0,
+    default_context: () => 512, choose_context: context => (asked.push(context), 0),
   };
   const fetched = [];
   t.mock.method(globalThis, "fetch", async url => {
@@ -94,7 +106,8 @@ test("automatic fallback and bounded sequential copies using a stand-in module",
   await import(pathToFileURL(dir + "/worker.mjs"));
   await self.onmessage({ data: { type: "load", file, backend: "auto" } });
   assert.deepEqual(fetched, ["scalar.wasm"]);
-  assert.deepEqual(posted, [{ type: "ready", backend: "scalar" }]);
+  assert.deepEqual(posted, [{ type: "ready", backend: "scalar", context: 512 }]);
+  assert.deepEqual(asked, [512]);
   assert.deepEqual(reads, [block, block, 17]);
   assert.deepEqual(new Uint8Array(memory.buffer, 1, bytes.length), bytes);
   assert.equal(new Uint8Array(memory.buffer).at(0), 0);
@@ -152,3 +165,6 @@ test("a conversation reaches the worker as records, and a bad one never does", a
   for (const turns of bad) await assert.rejects(model.generate(turns), { code: "InvalidPrompt" });
   assert.equal(sent.length, 3);
 });
+
+// The context of the module: chosen at creation, refused by its name.
+await import("./context.mjs");

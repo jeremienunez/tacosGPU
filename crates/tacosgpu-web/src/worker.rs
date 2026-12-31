@@ -3,13 +3,15 @@
 //! advertised ranges, and never writes into the file after calling seal.
 #![allow(unsafe_code)] // Export names and the synchronous host imports only.
 
-use super::{row, Bonsai, Failure, MODEL_BYTES, PROMPT_BYTES};
+use super::{row, Bonsai, Failure, DEFAULT_CONTEXT, DEFAULT_NEW_TOKENS, MODEL_BYTES, PROMPT_BYTES};
 use std::cell::RefCell;
 
 #[derive(Default)]
 struct Worker {
     file: Vec<u8>,
     model: Option<Bonsai>,
+    #[cfg(not(feature = "webgpu"))]
+    rows: Option<super::Rows>,
     input: Vec<u8>,
 }
 
@@ -43,6 +45,46 @@ pub extern "C" fn simd() -> bool {
 #[no_mangle]
 pub extern "C" fn model_bytes() -> usize {
     MODEL_BYTES
+}
+
+/// The context of a module created without one.
+#[no_mangle]
+pub extern "C" fn default_context() -> usize {
+    DEFAULT_CONTEXT
+}
+
+/// The quota of a request that gives none.
+#[no_mangle]
+pub extern "C" fn default_new_tokens() -> usize {
+    DEFAULT_NEW_TOKENS
+}
+
+/// Take the rows of the context of this module, once, after the file is
+/// sealed. 0, or why the context is refused: nothing smaller is taken.
+#[cfg(not(feature = "webgpu"))]
+#[no_mangle]
+pub extern "C" fn choose_context(context: usize) -> u32 {
+    WORKER.with(|w| {
+        let mut w = w.borrow_mut();
+        let Worker { model: Some(model), rows: rows @ None, .. } = &mut *w else {
+            return Failure::InvalidModel as u32;
+        };
+        match model.rows(context, None) {
+            Ok(taken) => {
+                *rows = Some(taken);
+                0
+            }
+            Err(error) => error as u32,
+        }
+    })
+}
+
+/// The device serves the context of its kernels: 0 for that one, or why any
+/// other is refused. Asked before the device is prepared.
+#[cfg(feature = "webgpu")]
+#[no_mangle]
+pub extern "C" fn choose_context(context: usize) -> u32 {
+    super::resident::admit(context).map_or_else(|error| error as u32, |()| 0)
 }
 
 #[no_mangle]
@@ -101,10 +143,12 @@ pub extern "C" fn prompt_buffer(bytes: usize) -> usize {
 #[cfg(not(feature = "webgpu"))]
 fn run(bytes: usize, input: super::prompt::Input, limit: usize) -> u32 {
     WORKER.with(|w| {
-        let w = w.borrow();
-        let Some(model) = &w.model else { return Failure::InvalidModel as u32 };
-        let Some(request) = w.input.get(..bytes) else { return Failure::InvalidPrompt as u32 };
-        match model.run(request, input, limit, emit) {
+        let mut w = w.borrow_mut();
+        let Worker { model: Some(model), rows: Some(rows), input: request, .. } = &mut *w else {
+            return Failure::InvalidModel as u32;
+        };
+        let Some(request) = request.get(..bytes) else { return Failure::InvalidPrompt as u32 };
+        match model.run(rows, request, input, limit, emit) {
             Ok(stop) => stop as u32,
             Err(error) => error as u32,
         }

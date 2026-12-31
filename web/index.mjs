@@ -1,10 +1,12 @@
 // Public API and worker ownership. index.d.mts describes the module.
 // worker.mjs owns the local file import, WASM instance and streaming ABI.
+// `setting` names the setting that a refusal is about, when it is about one.
 export class BonsaiError extends Error {
-  constructor(code) {
+  constructor(code, setting) {
     super(code);
     this.name = "BonsaiError";
     this.code = code;
+    if (setting) this.setting = setting;
   }
 }
 
@@ -40,9 +42,14 @@ function records(messages) {
   return bytes;
 }
 
-export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, precision = "int8", signal } = {}) {
+// `context` is chosen here, once: the default of the engine when it is not given, else any
+// length from 1 to the one that the file declares. The engine holds the bound, not this page.
+export async function loadBonsai(file, { backend = "auto", context, gpuBudgetBytes, precision = "int8", signal } = {}) {
   checkSignal(signal);
   if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
+  if (context !== undefined && (!Number.isInteger(context) || context < 1 || context > 0xffffffff)) {
+    throw new BonsaiError("InvalidContext", "context");
+  }
   if (backend === "webgpu") {
     if (!["int8","f32"].includes(precision)) throw new BonsaiError("InvalidPrecision");
     if (!Number.isInteger(gpuBudgetBytes) || gpuBudgetBytes < 1 || gpuBudgetBytes > 0xffffffff) {
@@ -58,20 +65,20 @@ export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, preci
   let pending;
   let closed = false;
 
-  function finish(value, error) {
+  function finish(value, error, setting) {
     const current = pending;
     if (!current) return;
     pending = undefined;
     current.signal?.removeEventListener("abort", cancel);
-    if (error) current.reject(new BonsaiError(error));
+    if (error) current.reject(new BonsaiError(error, setting));
     else current.resolve(value);
   }
 
-  function close(error) {
+  function close(error, setting) {
     if (closed) return;
     closed = true;
     worker.terminate();
-    finish(null, error);
+    finish(null, error, setting);
   }
   function cancel() {
     close("Cancelled");
@@ -106,7 +113,7 @@ export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, preci
         break;
       case "error":
         if (data.code === "InvalidPrompt") finish(null, data.code);
-        else close(data.code);
+        else close(data.code, data.setting);
         break;
       default:
         close("GenerationFailed");
@@ -125,17 +132,19 @@ export async function loadBonsai(file, { backend = "auto", gpuBudgetBytes, preci
     });
   }
 
-  const selected = await send({ type: "load", file, backend, gpuBudgetBytes, precision }, signal);
+  const selected = await send({ type: "load", file, backend, context, gpuBudgetBytes, precision }, signal);
   return {
     backend: selected.backend,
+    context: selected.context,
     ...(selected.fallback && { fallback: selected.fallback }),
-    async generate(prompt, { maxNewTokens = 128, signal, onToken, onPrefill } = {}) {
+    // Without `maxNewTokens` the engine applies its default quota. The context is the only bound.
+    async generate(prompt, { maxNewTokens, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
       const chat = Array.isArray(prompt);
       if (!chat && (typeof prompt !== "string" || !prompt.length || prompt.length > 65536) ||
-          !Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens > 128) {
+          maxNewTokens !== undefined && (!Number.isInteger(maxNewTokens) || maxNewTokens < 1)) {
         throw new BonsaiError("InvalidPrompt");
       }
       const input = chat ? records(prompt) : new TextEncoder().encode(prompt);

@@ -1,5 +1,8 @@
 //! Exact device buffer plan for the pinned 512-position decoder.
-use super::CONTEXT;
+use super::Failure;
+/// The context of the kernels and of the tables of the device. Until the plan
+/// of the device is computed from the file, they hold this one and no other.
+pub const CONTEXT: usize = 512;
 pub const LAYERS: usize = 28;
 pub const VOCAB: usize = 151_669;
 pub const BATCH: usize = 8;
@@ -16,4 +19,14 @@ pub const GPU_BYTES: u32 =
 /// Each layer binds a 4 MiB slice of the cache. Use a 2D dispatch for the head.
 pub fn fits(binding: u32, groups: u32, budget: u32) -> bool {
     binding >= HEAD_BYTES && groups >= 512 && budget >= GPU_BYTES
+}
+
+/// The WebGPU variant serves the context of its kernels. Any other is refused
+/// with its reason: no other context and no other backend stands in.
+pub fn admit(context: usize) -> Result<(), Failure> {
+    if context == CONTEXT {
+        Ok(())
+    } else {
+        Err(Failure::UnsupportedContext)
+    }
 }

@@ -45,9 +45,11 @@ fn bdd_w09_messages() {
 fn bdd_w06_worker_limits() {
     let window = DEFAULT_CONTEXT;
     let refused = Err(Failure::InvalidPrompt);
-    // A positive prompt and a positive quota are taken while their sum fits the window.
+    // A positive prompt and a positive quota are taken while their sum fits the window:
+    // each of these fills it exactly, so a window one token shorter refuses it.
+    assert_eq!(check_request(1, 1, 1, window), Ok(()));
     for (bytes, tokens, limit) in
-        [(1, 1, 1), (65_536, window - 128, 128), (2_000, window - 1, 1), (1, 1, window - 1)]
+        [(65_536, window - 128, 128), (2_000, window - 1, 1), (1, 1, window - 1)]
     {
         assert_eq!(check_request(bytes, tokens, limit, window), Ok(()), "{tokens} {limit}");
         assert_eq!(check_request(bytes, tokens, limit, window - 1), refused, "{tokens} {limit}");
@@ -70,7 +72,10 @@ fn bdd_w06_worker_limits() {
     // The window is the context given, whatever it is: no other bound stands.
     for window in [1, 2, 2 * DEFAULT_CONTEXT, usize::MAX] {
         assert_eq!(check_request(1, 1, 1, window), if window == 1 { refused } else { Ok(()) });
-        assert_eq!(check_request(1, window - 1, 1, window), if window == 1 { refused } else { Ok(()) });
+        assert_eq!(
+            check_request(1, window - 1, 1, window),
+            if window == 1 { refused } else { Ok(()) }
+        );
         assert_eq!(check_request(1, window, 1, window), refused);
     }
     assert!(matches!(Bonsai::load(b"GGUF".to_vec()), Err(Failure::InvalidModel)));

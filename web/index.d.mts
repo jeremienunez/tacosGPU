@@ -1,13 +1,17 @@
 export type FailureCode = "InvalidModel" | "InvalidPrompt" | "InsufficientMemory" |
   "GenerationFailed" | "BackendUnavailable" | "Cancelled" | "Busy" | "Disposed" |
-  "ConsumerError" | "GPUError" | "DeviceLost" | "InvalidBudget" | "InvalidPrecision";
+  "ConsumerError" | "GPUError" | "DeviceLost" | "InvalidBudget" | "InvalidPrecision" |
+  "InvalidContext" | "UnsupportedContext";
 
 export class BonsaiError extends Error {
   readonly code: FailureCode;
-  constructor(code: FailureCode);
+  /** The setting that the refusal is about, when it is about one. */
+  readonly setting?: "context";
+  constructor(code: FailureCode, setting?: "context");
 }
 
 export interface GenerationOptions {
+  /** New tokens at most. With the prompt it must fit the context, its only bound. */
   maxNewTokens?: number;
   signal?: AbortSignal;
   onPrefill?: (promptTokens: number) => void;
@@ -42,6 +46,8 @@ export interface Generation {
 
 export interface Bonsai {
   readonly backend: "scalar" | "simd" | "webgpu";
+  /** The context that the module was created with. */
+  readonly context: number;
   readonly fallback?: "NoJSPI" | "InsufficientMemory" | "DeviceLimits" |
     "DeviceLost" | "GPUError" | "BackendUnavailable";
   /** Continue a text, or answer a conversation whose last message is not from the assistant. */
@@ -49,12 +55,23 @@ export interface Bonsai {
   dispose(): void;
 }
 
+/**
+ * `context` is chosen once, here: 512 when it is not given, else any length from 1 to the one
+ * that the model file declares. A context outside the file is refused with `InvalidContext`,
+ * one that the memory of the module does not hold with `InsufficientMemory`; both name the
+ * setting, and no smaller context is taken instead.
+ */
 export function loadBonsai(
   file: Blob,
-  options?: { backend?: "auto" | "scalar"; signal?: AbortSignal }
+  options?: { backend?: "auto" | "scalar"; context?: number; signal?: AbortSignal }
 ): Promise<Bonsai & { readonly backend: "scalar" | "simd" }>;
 
+/**
+ * The WebGPU variant holds the context of its kernels, 512: any other is refused with
+ * `UnsupportedContext`, and neither the processor nor another context stands in.
+ */
 export function loadBonsai(
   file: Blob,
-  options: { backend: "webgpu"; gpuBudgetBytes: number; precision?: "int8" | "f32"; signal?: AbortSignal }
+  options: { backend: "webgpu"; gpuBudgetBytes: number; context?: number;
+    precision?: "int8" | "f32"; signal?: AbortSignal }
 ): Promise<Bonsai>;

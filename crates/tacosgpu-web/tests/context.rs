@@ -34,7 +34,11 @@ fn records(given: &[(u8, &[u8])]) -> Vec<u8> {
 }
 
 /// Ask the conversation with a quota: the stop, the tokens and the text given.
-fn answer(model: &Bonsai, rows: &mut Rows, quota: usize) -> (Result<Stop, Failure>, Vec<u32>, String) {
+fn answer(
+    model: &Bonsai,
+    rows: &mut Rows,
+    quota: usize,
+) -> (Result<Stop, Failure>, Vec<u32>, String) {
     let (mut ids, mut text) = (Vec::new(), String::new());
     let stop = model.run(rows, &records(&ASKED), Input::Chat, quota, |id, piece| {
         ids.extend(id);
@@ -56,7 +60,8 @@ fn bdd_w94_web_context_chosen() {
     assert_eq!(answer(&model, &mut rows, DEFAULT_NEW_TOKENS), given);
     // The same rows serve the next request: nothing of the one before is read.
     let mut ids = Vec::new();
-    let stop = model.generate(&mut rows, CONTINUED.0, 1, |id, piece| ids.push((id, piece.to_string())));
+    let stop =
+        model.generate(&mut rows, CONTINUED.0, 1, |id, piece| ids.push((id, piece.to_string())));
     let (id, text) = (CONTINUED.1, CONTINUED.2.to_string());
     assert_eq!((stop, ids), (Ok(Stop::Limit), vec![(Some(id), text), (None, String::new())]));
     // A quota past the one of before is taken: the context alone bounds it.

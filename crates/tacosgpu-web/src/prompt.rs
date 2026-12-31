@@ -4,11 +4,11 @@
 //! JavaScript lends a conversation as records, one per message: a role byte
 //! (0 system, 1 user, 2 assistant), the byte length of the text on 32 bits,
 //! little-endian, then the text. The records fill the input exactly.
-use super::{check_request, row, Failure, CONTEXT};
+use super::{check_request, row, Failure};
 use tacosgpu_core::{ChatTemplate, Gguf, Markers, Message, Role, Tokenizer};
 
-/// A message takes at least six tokens of the template, so no conversation
-/// with more of them fits the 512 slots.
+/// The most messages that the records of one request carry. Like the bytes of
+/// a request, it bounds what is sent, and does not follow the context.
 pub const MESSAGES: usize = 80;
 const HEADER: usize = 5;
 
@@ -48,13 +48,14 @@ pub fn messages(mut bytes: &[u8]) -> Result<Vec<Message<'_>>, Failure> {
     Ok(found)
 }
 
-/// Write the tokens of a request and give their count, with room for `limit`.
+/// Write the tokens of a request and give their count, with room for `limit`
+/// in the context that `ids` is the row of.
 pub(super) fn encode(
     gguf: &Gguf<'_, '_>,
     tokenizer: &Tokenizer<'_, '_>,
     (bytes, input): (&[u8], Input),
     limit: usize,
-    ids: &mut [u32; CONTEXT],
+    ids: &mut [u32],
 ) -> Result<usize, Failure> {
     use Failure::{InvalidModel, InvalidPrompt};
     super::check_input(bytes.len(), limit)?;
@@ -71,6 +72,6 @@ pub(super) fn encode(
             template.write(tokenizer, &messages, &mut work, ids).map_err(|_| InvalidPrompt)?
         }
     };
-    check_request(bytes.len(), count, limit)?;
+    check_request(bytes.len(), count, limit, ids.len())?;
     Ok(count)
 }

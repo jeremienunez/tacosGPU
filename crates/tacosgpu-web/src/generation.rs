@@ -1,6 +1,10 @@
 use super::prompt::{encode, Input};
-use super::{row, Bonsai, Failure, Stop, CONTEXT};
-use tacosgpu_core::{Gguf, GgufLimits, ModelWeights, Tokenizer};
+use super::{row, Bonsai, Failure, Rows, Stop, PLACES};
+use tacosgpu_core::{Gguf, GgufLimits, ModelWeights, SessionRows, Tokenizer};
+
+/// Larger than every token in this pinned vocabulary. A longer token is
+/// refused by token_bytes before a slice of its bytes can be formed.
+const PIECE: usize = 512;
 
 mod cpu {
     use tacosgpu_core::{Error, Projection, ProjectionKind, Q1Matrix};
@@ -27,16 +31,20 @@ impl Bonsai {
     /// The final event has no ID and flushes any incomplete character.
     pub fn generate(
         &self,
+        rows: &mut Rows,
         text: &str,
         limit: usize,
         emit: impl FnMut(Option<u32>, &str),
     ) -> Result<Stop, Failure> {
-        self.run(text.as_bytes(), Input::Text, limit, emit)
+        self.run(rows, text.as_bytes(), Input::Text, limit, emit)
     }
 
-    /// The same loop over a text or over the records of a conversation.
+    /// The same loop over a text or over the records of a conversation, in
+    /// the rows of the context of the module: that context bounds the prompt
+    /// and what is added to it, and nothing else does.
     pub fn run(
         &self,
+        rows: &mut Rows,
         bytes: &[u8],
         input: Input,
         limit: usize,
@@ -44,25 +52,22 @@ impl Bonsai {
     ) -> Result<Stop, Failure> {
         use Failure::*;
         super::check_input(bytes.len(), limit)?;
-        let mut places = [0; 512];
+        let mut places = [0; PLACES];
         let gguf =
             Gguf::parse(&self.0, &GgufLimits::default(), &mut places).map_err(|_| InvalidModel)?;
-        let rows = Tokenizer::rows(&gguf).map_err(|_| InvalidModel)?;
-        let mut index = row(rows.index)?;
-        let tokenizer = Tokenizer::read(&gguf, &mut index, &mut row(rows.building)?)
+        let sizes = Tokenizer::rows(&gguf).map_err(|_| InvalidModel)?;
+        let mut index = row(sizes.index)?;
+        let tokenizer = Tokenizer::read(&gguf, &mut index, &mut row(sizes.building)?)
             .map_err(|_| InvalidModel)?;
-        let mut ids = [0; CONTEXT];
-        let prompt = encode(&gguf, &tokenizer, (bytes, input), limit, &mut ids)?;
+        let Rows { ids, arena, layout } = rows;
+        let prompt = encode(&gguf, &tokenizer, (bytes, input), limit, ids)?;
 
         let weights = ModelWeights::read(&gguf).map_err(|_| InvalidModel)?;
         use self::cpu::Engine;
         use tacosgpu_core::{GenerationStep, Greedy, TextOut};
         let mut emit = emit;
-        let config = weights.configuration();
-        let mut cache = row(config.cache_len(CONTEXT).map_err(|_| InvalidModel)?)?;
-        let mut state = row(config.shape().embedding)?;
-        let mut work = row(config.block_working_len(CONTEXT).map_err(|_| InvalidModel)?)?;
-        let mut scores = row(config.shape().vocabulary)?;
+        let SessionRows { cache, state, work, scores } =
+            layout.split(arena).map_err(|_| GenerationFailed)?;
         #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
         super::worker::start(prompt);
         let mut session = Greedy::new_with(
@@ -70,20 +75,17 @@ impl Bonsai {
             &ids[..prompt],
             tokenizer.end_token(),
             limit,
-            (&mut cache, &mut state, &mut work),
+            (cache, state, &mut *work),
             &mut Engine,
         )
         .map_err(|_| GenerationFailed)?;
 
-        // Larger than every token in this pinned vocabulary. A longer token
-        // is refused by token_bytes before the slice below can be formed.
-        let mut piece = [0; 512];
-        let mut whole = [0; (512 + 3) * 3];
+        let mut piece = [0; PIECE];
+        let mut whole = [0; (PIECE + 3) * 3];
         let mut output = TextOut::new();
         let stop = loop {
-            let step = session
-                .step_with(&mut work, &mut scores, &mut Engine)
-                .map_err(|_| GenerationFailed)?;
+            let step =
+                session.step_with(work, scores, &mut Engine).map_err(|_| GenerationFailed)?;
             match step {
                 GenerationStep::Token(id) => {
                     let len = tokenizer.token_bytes(id, &mut piece).map_err(|_| InvalidModel)?;

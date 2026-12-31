@@ -1,0 +1,151 @@
+// The context of the web module, without a model: what the page checks, what the worker
+// asks of the engine, and what each refusal says. Run by module.mjs, on the same build.
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+
+const dir = resolve(process.argv[2] ?? "artifacts/web");
+const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
+const CONTEXT = "context";
+class SizedBlob extends Blob {
+  get size() { return 248302272; }
+}
+
+test("refuse a context that is not a positive integer before creating a worker", async t => {
+  globalThis.Worker = class { constructor() { assert.fail("a worker was created"); } };
+  t.after(() => { delete globalThis.Worker; });
+  for (const context of [0, -1, 1.5, NaN, Infinity, 2 ** 32, "512", null, {}]) {
+    await assert.rejects(loadBonsai(new SizedBlob(), { context }), e =>
+      e instanceof BonsaiError && e.code === "InvalidContext" && e.setting === CONTEXT);
+  }
+});
+
+test("the context goes to the worker once, and the quota has no bound of the page", async t => {
+  const sent = [];
+  globalThis.Worker = class {
+    postMessage(message) {
+      sent.push(message);
+      const reply = message.type === "load"
+        ? { type: "ready", backend: "simd", context: message.context ?? 512 }
+        : { type: "done", stop: "limit", tail: "" };
+      queueMicrotask(() => this.onmessage({ data: reply }));
+    }
+    terminate() {}
+  };
+  t.after(() => { delete globalThis.Worker; });
+  const standing = await loadBonsai(new SizedBlob());
+  const chosen = await loadBonsai(new SizedBlob(), { context: 8192 });
+  assert.deepEqual([standing.context, chosen.context], [512, 8192]);
+  assert.deepEqual(sent.map(message => message.context), [undefined, 8192]);
+  // No quota: the engine applies its default. A quota past the one of before is sent as it is.
+  await chosen.generate("a");
+  for (const maxNewTokens of [1, 128, 129, 600, 8191]) await chosen.generate("a", { maxNewTokens });
+  assert.deepEqual(sent.slice(2).map(message => message.limit), [undefined, 1, 128, 129, 600, 8191]);
+  for (const maxNewTokens of [0, -1, 1.5, NaN, Infinity, "8", null]) {
+    await assert.rejects(chosen.generate("a", { maxNewTokens }), { code: "InvalidPrompt" });
+  }
+  assert.equal(sent.length, 8);
+});
+
+let cases = 0;
+// One worker for one case: the module holds the state of a single worker.
+async function worker(t, exports) {
+  const posted = [];
+  const fetched = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    fetched.push(url.pathname.split("/").at(-1));
+    return new Response(new Uint8Array());
+  });
+  t.mock.method(WebAssembly, "validate", () => false);
+  t.mock.method(WebAssembly, "instantiate", async () => ({ instance: { exports } }));
+  globalThis.self = { postMessage: message => posted.push(message) };
+  t.after(() => { delete globalThis.self; });
+  await import(pathToFileURL(dir + "/worker.mjs").href + "?case=" + cases++);
+  return { posted, fetched, send: data => self.onmessage({ data }) };
+}
+
+// A stand-in engine: it records the context asked and the quota of each request.
+function engine(file, refusal = 0) {
+  const seen = { contexts: [], quotas: [] };
+  const exports = {
+    memory: { buffer: new ArrayBuffer(file.size + 64) }, simd: () => 0,
+    model_bytes: () => file.size, reserve_file: () => 1, seal: () => 0,
+    default_context: () => 512, default_new_tokens: () => 128,
+    choose_context: context => (seen.contexts.push(context), refusal),
+    prompt_buffer: () => 1,
+    generate: (bytes, quota) => (seen.quotas.push(quota), 0),
+  };
+  return { seen, exports };
+}
+
+test("the worker takes the context asked, and bounds a quota by it alone", async t => {
+  const file = new Blob([new Uint8Array(17)]);
+  const { seen, exports } = engine(file);
+  const { posted, send } = await worker(t, exports);
+  await send({ type: "load", file, backend: "auto", context: 1024 });
+  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "scalar", context: 1024 }]);
+  assert.deepEqual(seen.contexts, [1024]);
+  const input = () => Uint8Array.of(97);
+  for (const limit of [undefined, 129, 600, 1023]) await send({ type: "generate", input: input(), limit });
+  assert.deepEqual(seen.quotas, [128, 129, 600, 1023]);
+  assert.deepEqual(posted.splice(0).map(message => message.type), Array(4).fill("done"));
+  // A quota that leaves no place to a prompt never reaches the engine.
+  for (const limit of [1024, 1025, 2 ** 31]) await send({ type: "generate", input: input(), limit });
+  assert.deepEqual(posted, Array(3).fill({ type: "error", code: "InvalidPrompt" }));
+  assert.equal(seen.quotas.length, 4);
+});
+
+for (const [status, code] of [[4, "InsufficientMemory"], [6, "InvalidContext"]]) {
+  test(code + " at creation names the setting, and no other context is tried", async t => {
+    const file = new Blob([new Uint8Array(17)]);
+    const { seen, exports } = engine(file, status);
+    const { posted, send } = await worker(t, exports);
+    await send({ type: "load", file, backend: "auto", context: 32768 });
+    assert.deepEqual(posted.splice(0), [{ type: "error", code, setting: CONTEXT }]);
+    assert.deepEqual(seen.contexts, [32768]);
+    // The module was not created: it serves nothing.
+    await send({ type: "generate", input: Uint8Array.of(97), limit: 1 });
+    assert.deepEqual([posted, seen.quotas], [[{ type: "error", code: "Busy" }], []]);
+  });
+}
+
+test("the WebGPU variant refuses another context before any device, and nothing stands in", async t => {
+  const built = await readFile(dir + "/webgpu.wasm");
+  // Node has no JSPI by default: an import that suspends is given as it is. The check of the
+  // context comes before the first suspension, and before the device is asked for.
+  for (const name of ["Suspending", "promising"]) {
+    const before = Object.getOwnPropertyDescriptor(WebAssembly, name);
+    const value = name === "Suspending" ? function (call) { return call; } : call => call;
+    Object.defineProperty(WebAssembly, name, { value, configurable: true });
+    t.after(() => {
+      if (before) Object.defineProperty(WebAssembly, name, before);
+      else delete WebAssembly[name];
+    });
+  }
+  const fetched = [];
+  t.mock.method(globalThis, "fetch", async url => {
+    fetched.push(url.pathname.split("/").at(-1));
+    return new Response(built);
+  });
+  const posted = [];
+  globalThis.self = { postMessage: message => posted.push(message) };
+  t.after(() => { delete globalThis.self; });
+  const { prepare } = await import(pathToFileURL(dir + "/gpu/generation.mjs"));
+  const env = { fragment() {}, prefill() {} };
+  for (const context of [1, 511, 513, 1024, 32768]) {
+    await assert.rejects(prepare(env, 2 ** 32 - 1, "int8", context), { message: "UnsupportedContext" });
+  }
+  // Its own context passes that check: the next refusal is the one of the budget.
+  for (const context of [undefined, 512]) {
+    await assert.rejects(prepare(env, 1, "int8", context), { message: "InsufficientMemory" });
+  }
+  await import(pathToFileURL(dir + "/worker.mjs").href + "?case=" + cases++);
+  fetched.length = 0;
+  const file = new Blob([new Uint8Array(17)]);
+  await self.onmessage({ data: { type: "load", file, backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1, context: 1024 } });
+  assert.deepEqual(posted, [{ type: "error", code: "UnsupportedContext", setting: CONTEXT }]);
+  // Neither module of the processor was asked for.
+  assert.deepEqual(fetched, ["webgpu.wasm"]);
+});
