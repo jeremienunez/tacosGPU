@@ -237,7 +237,7 @@ feature branch. Each remark was reproduced on `5a82d14` before anything changed.
    start that workflow, though its steps run the first on the files of BitGPU and the
    reference script reads the configuration and compares the records through the
    second. The step came in `2c377ec`. Both paths are added to both lists, as the review
-   writes them. A new test, [test_workflow_paths.py](../../../scripts/tests/test_workflow_paths.py), run by the core workflow,
+   writes them. A new test, [test_workflow_paths.py](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py), run by the core workflow,
    reads the workflow as text: the two lists are the same, every path exists, every
    script and every Rust test that a step runs is in both, and so are these two files.
    It alters the text 58 times and wants each alteration reported by its name.

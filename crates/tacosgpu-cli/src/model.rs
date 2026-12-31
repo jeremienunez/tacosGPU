@@ -13,12 +13,15 @@ const DIGEST: [u8; 32] = [
     0x81, 0x85, 0x0e, 0x40, 0xaa, 0x53, 0x27, 0xe1, 0x44, 0xb9, 0x77, 0x66, 0xca, 0xe5, 0xf7, 0xe3,
 ];
 
-/// The longest context of the 1.7B file.
-const MAX_CONTEXT: usize = 2048;
-/// What the settings of a request on the 1.7B file may be: the bounds that
-/// its command always had. The width is asked of no setting of this file.
-pub(crate) const LIMITS: Limits = Limits {
-    context: MAX_CONTEXT as u64,
+/// The places of the index that the reader is lent for the pinned file: its
+/// directory has 32 metadata entries and 310 tensors.
+pub(crate) const PLACES: usize = 512;
+const NOT_PINNED: &str = "model does not match the pinned Bonsai SHA-256";
+/// What the settings of a request on the 1.7B file may be before its file is
+/// read: the threads that its command always had, and a context that only
+/// the file bounds. The width is asked of no setting of this file.
+pub(crate) const OPEN: Limits = Limits {
+    context: u64::MAX,
     threads: engine::MAX_THREADS as u64,
     width: u64::MAX,
     machine: usize::MAX as u64,
@@ -77,10 +80,9 @@ pub(crate) fn with_dense<T>(
     let file = open(path)?;
     let bytes = bounded(file, SIZE)?;
     if bytes.len() != SIZE || sha256(&bytes) != DIGEST {
-        return Err("model does not match the pinned Bonsai SHA-256");
+        return Err(NOT_PINNED);
     }
-    // The pinned directory has 32 metadata entries and 310 tensors.
-    let mut places = [0; 512];
+    let mut places = [0; PLACES];
     let gguf =
         Gguf::parse(&bytes, &GgufLimits::default(), &mut places).map_err(|_| "invalid GGUF")?;
     with_tokenizer(gguf, context, run)

@@ -68,8 +68,11 @@ tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-b
 - `--memory-budget-bytes B` takes a decimal byte count. Both modes refuse a
   shortfall before loading the weights. Omit it for no application budget.
   See [buffer accounting](MEMORY.md#native-buffer-budget).
-- N is the total capacity for input and output: 1 to 2048 tokens for the
-  1.7B file, 1 to its trained context for a [hybrid file](#hybrid-files).
+- N is the total capacity for input and output: 1 to the context length that
+  the file declares (`<architecture>.context_length` in its directory), for
+  the 1.7B file as for a [hybrid file](#hybrid-files). The directory is read
+  before any weight: a longer context is refused with that length, and the
+  memory of an accepted one is counted by the plan.
   K is a nonnegative decimal output quota that fits the platform's
   `usize`. K may exceed N. A zero quota still validates and prefills the prompt.
 - On eligible ARM64 hosts, [automatic dispatch](NATIVE.md) uses up to
@@ -105,10 +108,17 @@ table (`Request::give`, then `Request::resolve`), and a Rust caller does the sam
 `Request::set`. A bound is a number, or it comes from the model and the machine when
 the request is resolved (`Limits`).
 
+`--set NAME=VALUE` gives any setting of the table by its name, without the dashes:
+`--set context=4096`, `--set model=PATH`, `--set activation=int8`. A switch takes `on`
+or `off`. The effect and the trace are those of the option; a setting is given once, by
+its option or by `--set`. A refusal never quotes what was written: a name that the
+table does not hold is refused under `--set` itself. A path that is not UTF-8 is given
+by its option.
+
 | Setting | Kind | Not given | Bounds | Offered |
 |---|---|---|---|---|
 | `model` | path | required | | |
-| `context` | count | required | 1 to 2048 for the 1.7B file, 1 to the trained context of a hybrid file | 512, 1024, 2048, 4096, 8192 |
+| `context` | count | required | 1 to the context length that the file declares | 512, 1024, 2048, 4096, 8192 |
 | `max-new-tokens` | count | required, except with `memory-plan` | 0 to what `usize` counts | 16, 64, 256 |
 | `threads` | count | chosen by the engine | 1 to 4 for the 1.7B file, 1 to the threads of the machine for a hybrid file | 1, 2, 4 |
 | `memory-budget-bytes` | count | no budget | 0 to what `usize` counts | |

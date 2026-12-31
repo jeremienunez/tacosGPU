@@ -31,6 +31,7 @@ class Session:
     def __init__(self, phone, clock, created, path):
         self.phone, self.clock, self.created, self.path = phone, clock, created, path
         self.pass_index, self.beat = 0, lambda: None
+        self.kept = {}  # what an engine module keeps from one pass to the next
 
 
 def job(item, values):
@@ -39,7 +40,7 @@ def job(item, values):
     return {"series": item, "point": values["points"][item["point"]], "backend": item["backend"],
             "model": values["models"][item["model"]], "options": entry.get("options", {}),
             "device": values["devices"][item["device"]], "server": values["server"],
-            "browser": bool(entry.get("browser"))}
+            "browser": bool(entry.get("browser")), "provenance": values.get("provenance", {})}
 
 
 def module(name):

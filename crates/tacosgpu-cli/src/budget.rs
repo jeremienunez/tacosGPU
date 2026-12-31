@@ -4,7 +4,7 @@ use crate::{engine, model, request::helper_shape, row, Model, Result};
 use std::io::Read;
 use std::path::Path;
 use tacosgpu_core::{
-    sha256, ChatTemplate, Error, Gguf, GgufLimits, KvStorage, MemoryPlan, ModelBytes,
+    sha256, ChatTemplate, Error, Gguf, GgufLimits, KvStorage, Limits, MemoryPlan, ModelBytes,
     ModelConfiguration, SessionLayout, Tokenizer, WorkingBytes,
 };
 
@@ -14,6 +14,9 @@ const PREFIX_SHA: [u8; 32] = [
     0x6a, 0x4f, 0xc6, 0x11, 0x0d, 0x7e, 0x65, 0x57, 0x74, 0x64, 0x72, 0x98, 0x21, 0x70, 0x88, 0x96,
 ];
 const OVERFLOW: &str = "memory plan overflow";
+/// What the output keeps beside its longest token: three pending bytes, each
+/// written as a replacement character of three bytes.
+const PENDING: usize = 9;
 
 #[derive(Debug)]
 pub enum PlanError {
@@ -40,6 +43,35 @@ pub struct NativePlan {
     pub helper_bytes: usize,
     pub text_bytes: usize,
     pub required_bytes: usize,
+}
+
+/// Give `run` the pinned directory, read from the start of `file` and held to
+/// its SHA-256: no byte of a tensor is read with it.
+fn with_directory<T>(
+    mut file: impl Read,
+    run: impl FnOnce(Gguf<'_, '_>) -> Result<T>,
+) -> Result<T> {
+    let mut bytes = row(DIRECTORY)?;
+    file.read_exact(&mut bytes).map_err(|_| "incomplete GGUF directory")?;
+    if sha256(&bytes) != PREFIX_SHA {
+        return Err("unrecognized Bonsai directory");
+    }
+    let mut places = [0; model::PLACES];
+    let gguf = Gguf::parse_directory(&bytes, &GgufLimits::default(), &mut places)
+        .map_err(|_| "invalid GGUF directory")?;
+    if gguf.data_offset() != DIRECTORY {
+        return Err("unexpected first tensor offset");
+    }
+    run(gguf)
+}
+
+/// The bounds that the pinned file gives to the settings: the context is the
+/// length that its directory declares, the rest is what stands before it is read.
+pub(crate) fn limits(path: &Path) -> Result<Limits> {
+    with_directory(model::open(path)?, |gguf| {
+        let read = ModelConfiguration::read(&gguf).map_err(|_| "invalid configuration")?;
+        Ok(Limits { context: read.shape().trained_context as u64, ..model::OPEN })
+    })
 }
 
 fn sum(values: &[usize]) -> Result<usize> {
@@ -73,19 +105,10 @@ impl NativePlan {
         Ok(plan)
     }
 
-    fn directory(mut file: impl Read, context: usize, threads: usize) -> Result<Self> {
-        let mut bytes = row(DIRECTORY)?;
-        file.read_exact(&mut bytes).map_err(|_| "incomplete GGUF directory")?;
-        if sha256(&bytes) != PREFIX_SHA {
-            return Err("unrecognized Bonsai directory");
-        }
-        let mut places = [0; 512];
-        let gguf = Gguf::parse_directory(&bytes, &GgufLimits::default(), &mut places)
-            .map_err(|_| "invalid GGUF directory")?;
-        if gguf.data_offset() != DIRECTORY {
-            return Err("unexpected first tensor offset");
-        }
-        model::with_tokenizer(gguf, context, |model| Self::count(model, threads))
+    fn directory(file: impl Read, context: usize, threads: usize) -> Result<Self> {
+        with_directory(file, |gguf| {
+            model::with_tokenizer(gguf, context, |model| Self::count(model, threads))
+        })
     }
 
     fn count(model: &Model<'_, '_>, threads: usize) -> Result<Self> {
@@ -106,7 +129,7 @@ impl NativePlan {
         let template = ChatTemplate::read(gguf).map_err(|_| "unknown chat template")?;
         let limit = n.checked_mul(model.longest).ok_or(OVERFLOW)?;
         let merging = words(template.working_len(limit).ok_or(OVERFLOW)?)?;
-        let stream = sum(&[words(model.longest)?, 9])?;
+        let stream = sum(&[words(model.longest)?, PENDING])?;
         let text_bytes = sum(&[limit, limit, 2, merging, words(n)?, stream])?;
 
         // Weights, scales and stored vocabulary are views into one file.

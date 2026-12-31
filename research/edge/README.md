@@ -70,7 +70,7 @@ et les vecteurs en sortie. Utiliser Python, NumPy et Rust sur une machine de
 recherche avec plusieurs Go de RAM. Le script court utilise quatre séquences
 artificielles de 128 positions. Le second utilise 512 positions de chacun des
 fichiers publics [PO](../../docs/PO.md) et [FORMAT](../../docs/FORMAT.md).
-Le [workflow dédié](../../.github/workflows/edge-probe.yml) exécute les
+Le [workflow dédié](../../.github/workflows/edge-probe.yml), lancé à la main, exécute les
 deux variantes de précision supplémentaires. `--refine` reprend ces deux
 textes et `--holdout` utilise [BDD](../../docs/BDD.md) et
 [q1.rs](../../crates/tacosgpu-core/src/q1.rs).

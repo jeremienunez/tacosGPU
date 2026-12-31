@@ -1,7 +1,7 @@
 name: Pages
 # Puts the home page online: the folder that this run builds and tests, 1 MB of
 # static files. No model is hosted here: the device takes it from its publisher.
-# Home page checks the same commit in Chrome with that model.
+# Home page with the real model checks a commit in Chrome with that model, by hand.
 on:
   push:
     branches: [main]

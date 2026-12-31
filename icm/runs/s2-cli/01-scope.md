@@ -86,7 +86,7 @@ boundary and trace generated IDs from the actual executable.
    ```
 
 3. Cover CLI changes in both path lists of [model CI](../../../.github/workflows/model.yml)
-   and teach [the path test](../../../scripts/tests/test_workflow_paths.py)
+   and teach [the path test](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py)
    to resolve the crate owning each test. The workflow already has 200 lines.
    Extract related steps if needed. Keep X10 and S12 serial. Run the
    [validation suite](../../03_validation/CONTEXT.md) and require both

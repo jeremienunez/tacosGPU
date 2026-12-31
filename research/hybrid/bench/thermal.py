@@ -58,7 +58,7 @@ class Watch:
     def __init__(self, rules, clock, browser=True):
         self.rules, self.clock, self.browser = rules, clock, browser
         self.stamp, self.since = None, clock.now()
-        self.peaks = {}
+        self.peaks, self.first, self.last = {}, None, None  # of the pass that is running
 
     def unreadable(self, snapshot):
         names = blind(snapshot, self.rules["required"])
@@ -79,9 +79,10 @@ class Watch:
         return None
 
     def note(self, snapshot):
-        for name, value in snapshot.items():
-            if readable(value) and name != FROZEN:
-                self.peaks[name] = max(value, self.peaks.get(name, value))
+        kept = {name: value for name, value in snapshot.items() if readable(value) and name != FROZEN}
+        self.first, self.last = self.first or kept, kept
+        for name, value in kept.items():
+            self.peaks[name] = max(value, self.peaks.get(name, value))
 
     def throttled(self):
         rest = self.rules["rest_status"]

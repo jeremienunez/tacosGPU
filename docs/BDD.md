@@ -4,6 +4,8 @@ The Gherkin files are in French for the PO. A stable @bdd_* tag identifies each 
 
 We intentionally use dependency-free Rust integration tests with Given/When/Then assertions in the initial slice, not a full Cucumber runtime. scripts/check_bdd.py verifies the one-to-one binding between implemented tags and test functions. Every PR adding a feature must add or update the linked test, or mark the scenario planned and state why.
 
+A scenario that states a measured target, such as a speed, a share of memory or a duration on a device, is decided by leaves of the [tree of conjectures](../research/conjectures/ARBRE.fr.md): each leaf says what it forbids and names the scenario by its whole tag. [check_conjectures.py](../scripts/check_conjectures.py) refuses a status that starts with Passed for such a scenario while one of these leaves is refuted, contested or untested.
+
 | Scenario | Expected | Status |
 |---|---|---|
 | Q01 | [-3.75, 15] | Passed (x86-64 / ARM64) |
@@ -123,10 +125,10 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [L06](../features/cli.feature) | Bound the explicit thread request and reject missing or repeated values | [Command tests](../crates/tacosgpu-cli/tests/command.rs) passed on Linux x86-64. |
 | [GB08–09](../features/benchmark.feature) | Reject bad counts and verify actual scalar and four-thread execution, including the output head | [Tests](../crates/tacosgpu-bench/tests/generation.rs) passed on Linux x86-64. [Device validation](../icm/runs/s3-arm-default/03-validation.md) also covers automatic dispatch and the full score audit. |
 | A01 | CPU generation on physical 4 GB ARM64, 512 slots, up to 128 IDs or EOS | Planned. The [OnePlus rehearsal](../icm/runs/s2-generation/03-validation.md#physical-oneplus-rehearsal) limits one process. The list skipped 58. |
-| A02 | ARM throughput/energy comparison | Planned. [Native dispatch](../icm/runs/s3-arm-default/03-validation.md) ran on OnePlus. A matched scalar, NEON and llama.cpp campaign remains open. |
+| A02 | ARM throughput/energy comparison | Planned. [Native dispatch](../icm/runs/s3-arm-default/03-validation.md) ran on OnePlus. A matched scalar, NEON and llama.cpp campaign remains open. Leaf N8 of the [tree of conjectures](../research/conjectures/ARBRE.fr.md) decides it. |
 | W01 | WASM worker and fallback | Planned. [Desktop checks](../icm/runs/s4-wasm-worker/03-validation.md) and [Chrome Android SIMD](../icm/runs/s4-mobile-generation/03-validation.md) cover part of the browser matrix. |
 | W02 | Limited adapters and bounded execution | Planned. [Projection tests](../icm/runs/s5-webgpu-projection/03-validation.md) and W07/W08 cover subproblems. Check full generation under tight limits. |
-| W03 | BitGPU comparison | Planned. [Adreno and RTX](../icm/runs/s6-permanent-kv/03-validation.md) and [ordered RTX projections](../icm/runs/s6-rtx-projections/03-validation.md) cover short trials. Sustained evidence remains open. |
+| W03 | BitGPU comparison | Planned. [Adreno and RTX](../icm/runs/s6-permanent-kv/03-validation.md) and [ordered RTX projections](../icm/runs/s6-rtx-projections/03-validation.md) cover short trials. Sustained evidence remains open. The target is judged GPU by GPU, on the median of the paired sessions of a campaign: leaves W3a, W3b, W3c and D2 of the [tree of conjectures](../research/conjectures/ARBRE.fr.md) decide it. |
 | W04 | Offline generation | Planned. The [desktop HTML](../icm/runs/s5-standalone-html/03-validation.md) ran offline. Repeat on Android with the local file. |
 | W05 | Cancellation, device loss and recovery | Planned. [Desktop recovery](../icm/runs/s6-architecture-policy/03-validation.md) includes device loss. Verify Android recovery and cancellation latency. |
 | [W06](../features/worker.feature) | Reject invalid raw and encoded request sizes, token quotas and file lengths | [Passed on Linux x86-64, Android ARM64 and WASI](../icm/runs/s4-wasm-worker/03-validation.md) |
@@ -175,9 +177,15 @@ We intentionally use dependency-free Rust integration tests with Given/When/Then
 | [RD05](../features/readme.feature) | A link to a missing file or heading is refused | Planned in the registry. [Passed on Linux x86-64 and native ARM64](../icm/runs/s4-living-readme/03-validation.md) in [Python](../scripts/tests/test_readme.py). |
 | [RD06](../features/readme.feature) | A model moves from waiting to running in the README | Planned in the registry. [Passed on Linux x86-64 and native ARM64](../icm/runs/s4-living-readme/03-validation.md) in [Python](../scripts/tests/test_readme.py). |
 | [RD07](../features/readme.feature) | CI checks the README and writes nothing | Planned in the registry. [Passed on Linux x86-64 and native ARM64](../icm/runs/s4-living-readme/03-validation.md) in [Python](../scripts/tests/test_readme.py). |
-| T01/T02 | Sustained mobile and Eco profile | Planned. The [391-second trial](../icm/runs/s2-endurance/03-validation.md) cannot replace a 30-minute run. |
+| [CJ01](../features/conjectures.feature) | A recorded measurement changes: the check names the file and the leaves that read it, and passes once the verdicts are computed again | Planned in the registry. [Passed on Linux x86-64](../icm/runs/s7-conjecture-tree/03-validation.md) in [Python](../scripts/tests/test_conjectures.py); the hosted runners have not run it. |
+| [CJ02](../features/conjectures.feature) | A claim that the project keeps is refuted: the check names the leaves, and passes once they are set aside with their lesson | Planned in the registry. [Passed on Linux x86-64](../icm/runs/s7-conjecture-tree/03-validation.md) in [Python](../scripts/tests/test_conjectures.py); the hosted runners have not run it. |
+| [CJ03](../features/conjectures.feature) | A contested or untested claim fails nothing | Planned in the registry. [Passed on Linux x86-64](../icm/runs/s7-conjecture-tree/03-validation.md) in [Python](../scripts/tests/test_conjectures.py); the hosted runners have not run it. |
+| [CJ04](../features/conjectures.feature) | A leaf names a scenario that does not exist: refused, with the leaf and the tag | Planned in the registry. [Passed on Linux x86-64](../icm/runs/s7-conjecture-tree/03-validation.md) in [Python](../scripts/tests/test_conjectures.py); the hosted runners have not run it. |
+| [CJ05](../features/conjectures.feature) | The matrix gives a measured scenario as passed while a leaf that weighs on it does not stand: refused | Planned in the registry. [Passed on Linux x86-64](../icm/runs/s7-conjecture-tree/03-validation.md) in [Python](../scripts/tests/test_conjectures.py); the hosted runners have not run it. |
+| [CJ06](../features/conjectures.feature) | The rule of a trial changes after it was recorded: refused, with the trial | Planned in the registry. [Passed on Linux x86-64](../icm/runs/s7-conjecture-tree/03-validation.md) in [Python](../scripts/tests/test_conjectures.py); the hosted runners have not run it. |
+| T01/T02 | Sustained mobile and Eco profile | Planned. The [391-second trial](../icm/runs/s2-endurance/03-validation.md) cannot replace a 30-minute run. Leaf D1 of the [tree of conjectures](../research/conjectures/ARBRE.fr.md) decides T01, on a device of 4 to 6 GB or a run held to that budget. |
 | H01 | Ternary-Bonsai-2 2B | Planned. Verify attention, convolution and recurrent states independently. The [external desktop controls](../research/scaling/README.md) use different sizes and a separate inference engine. |
-| K01 | Paged Q8 KV | Planned. The [current arena](MEMORY.md#native-buffer-budget) uses contiguous F32 KV. |
+| K01 | Paged Q8 KV | Planned. The [current arena](MEMORY.md#native-buffer-budget) uses contiguous F32 KV. Leaves M1 and M11 of the [tree of conjectures](../research/conjectures/ARBRE.fr.md) decide the quality of the rounding and the measured memory. |
 
 ## Test layers
 

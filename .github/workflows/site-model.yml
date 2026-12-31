@@ -1,0 +1,42 @@
+name: Home page with the real model
+# Uses the built page in Chrome with the real 248 MB model, as a visitor does, and runs
+# the worker tests on that file. Started by hand: a hosted runner computes a model slowly,
+# no workflow that starts by itself runs one, and scripts/tests/test_workflow_models.py
+# holds it. Start it, or run the same commands on a machine of ours, when the page, its
+# worker or the engine changes. Nothing is put online here: the built page and its
+# pictures stay with the run.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup target add wasm32-unknown-unknown
+      - run: scripts/build_web.sh
+      - run: npm ci --prefix web/site --ignore-scripts --no-audit --no-fund
+      - run: npm run build --prefix web/site
+      - name: The page in Chrome, with the model downloaded from its publisher
+        run: CHROME="$(command -v google-chrome)" node web/tests/site-browser.mjs artifacts/site artifacts/pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: TacosGPU-site
+          path: |
+            artifacts/site
+            artifacts/pictures
+          if-no-files-found: error
+  conversation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch the pinned model, checked by size and SHA-256
+        run: bash scripts/fetch_pinned_model.sh "$RUNNER_TEMP/bonsai"
+      - name: The worker tests on the pinned file, text and conversation
+        run: >-
+          TACOSGPU_BONSAI_GGUF="$RUNNER_TEMP/bonsai/Bonsai-1.7B-Q1_0.gguf"
+          cargo test --release --locked --offline -p tacosgpu-web --test worker -- --ignored --test-threads=1

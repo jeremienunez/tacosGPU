@@ -1,6 +1,28 @@
 # Active work item
 
-run_id: s4-home-page-sizes
+run_id: s7-model-values
+
+- TG-013 · [The command line reads the values of the model in its file](runs/s7-model-values/03-validation.md)
+  on `feature/tg-013-model-values` from `eee60f7`, with `feature/tg-017-conjecture-tree` merged at
+  `0b1c788`. `feature/tg-013-competitor-baseline` is advanced to it and pushed, for one pull
+  request to `main`. The context bound of the 1.7B is the length that its file declares, and
+  `--set NAME=VALUE` gives any setting. Checked on the desk computer; its validation gate is
+  failed: the hosted runners and an ARM64 build have not run. Next: the web module takes its context
+  when it is created.
+
+- TG-013 · [The other engines in the bench](runs/s7-competitor-baseline/03-validation.md)
+  on `feature/tg-013-competitor-baseline` from `2397380`, in the same pull request. Five other
+  engines, our engine as it is today and the laboratory witness answer a short trial on the
+  desk computer and on a OnePlus 15, each on the backend asked. Its validation gate is failed:
+  no campaign has run to its end, the owner stopped the first one. Next: set the points of
+  the campaign again, then run it.
+
+- TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/03-validation.md)
+  on `feature/tg-017-conjecture-tree` from `2397380`, local only. Implemented and checked on the
+  desk computer, Rust tests and release build included. Its validation gate is failed: no
+  hosted runner has run it, and the desk computer has no WASM target.
+  `feature/tg-013-model-values` merged it locally at `b77c1b3`: do not rebase it alone.
+  Next: push it with that branch, and read the workflow.
 
 - TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
   on `feature/tg-010-figures` from `bc3056c`, local only.

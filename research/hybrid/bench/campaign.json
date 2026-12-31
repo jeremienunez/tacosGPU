@@ -8,7 +8,7 @@
       "keep_apps": [],
       "memory_margin_bytes": 314572800,
       "guard_seconds": 30,
-      "command_seconds": 12,
+      "command_seconds": 12, "push_seconds": 1800,
       "remote_dir": "/data/local/tmp/tacosgpu-bench"
     },
     "pc": {
@@ -18,7 +18,7 @@
       "keep_apps": [],
       "memory_margin_bytes": 0,
       "guard_seconds": 30,
-      "command_seconds": 12,
+      "command_seconds": 12, "push_seconds": 1800,
       "remote_dir": ""
     }
   },
@@ -45,7 +45,7 @@
   "thermal": {
     "rest_status": 0,
     "required": ["thermal", "skin_c", "gpu_c", "charge_pct", "available_bytes"],
-    "start": {"thermal": {"at_most": 0}, "skin_c": {"below": 34.0}, "gpu_c": {"below": 75.0}},
+    "start": {"thermal": {"at_most": 0}, "skin_c": {"below": 36.5}, "gpu_c": {"below": 75.0}},
     "pass": {"thermal": {"at_most": 0}, "skin_c": {"below": 36.5}, "gpu_c": {"below": 75.0}},
     "stop": {"thermal": {"at_least": 4}, "charge_pct": {"at_most": 2}},
     "wait_seconds": 3600,
@@ -61,6 +61,19 @@
     "secret_bytes": 16,
     "chunk_bytes": 262144
   },
+  "provenance": {
+    "record": ""
+  },
+  "trial": {
+    "input": 16,
+    "output": 8,
+    "threads": [2, 4, 6, 8]
+  },
+  "control": {
+    "point": "long",
+    "tolerance": 0.5,
+    "published": {}
+  },
   "models": {},
   "engines": {},
   "rules": {
@@ -72,6 +85,7 @@
     "devices.*.memory_margin_bytes": {"type": "int", "min": 0, "max": 68719476736},
     "devices.*.guard_seconds": {"type": "number", "min": 1, "max": 3600},
     "devices.*.command_seconds": {"type": "number", "min": 1, "max": 600},
+    "devices.*.push_seconds": {"type": "number", "min": 1, "max": 86400},
     "devices.*.remote_dir": {"type": "text"},
     "points.*.input": {"type": "int", "min": 1, "max": 1048576},
     "points.*.output": {"type": "int", "min": 1, "max": 1048576},
@@ -101,6 +115,19 @@
     "server.host": {"type": "text", "choices": ["127.0.0.1"]},
     "server.secret_bytes": {"type": "int", "min": 16, "max": 64},
     "server.chunk_bytes": {"type": "int", "min": 4096, "max": 16777216},
+    "provenance.record": {"type": "text"},
+    "trial.input": {"type": "int", "min": 1, "max": 1048576},
+    "trial.output": {"type": "int", "min": 2, "max": 1048576},
+    "trial.threads": {"type": "list"},
+    "control.point": {"type": "text"},
+    "control.tolerance": {"type": "number", "min": 0, "max": 100},
+    "control.published.*.*.model": {"type": "text"},
+    "control.published.*.*.backend": {"type": "text"},
+    "control.published.*.*.chip": {"type": "text"},
+    "control.published.*.*.source": {"type": "text"},
+    "control.published.*.*.rate": {"type": "number", "min": 0.001, "max": 1000000},
+    "models.*.version": {"type": "text"},
+    "models.*.source": {"type": "text"},
     "models.*.file": {"type": "text"},
     "models.*.sha256": {"type": "text"},
     "models.*.bytes": {"type": "int", "min": 1, "max": 1099511627776},
@@ -113,6 +140,7 @@
     "engines.*.best": {"type": "text"},
     "engines.*.models": {"type": "list"},
     "engines.*.browser": {"type": "bool"},
-    "engines.*.options.*": {"type": "any"}
+    "engines.*.options.*": {"type": "any"},
+    "engines.*.options.*.*": {"type": "any"}
   }
 }

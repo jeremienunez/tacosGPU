@@ -1,0 +1,543 @@
+{
+  "about": "The other engines and ours as it is today, under the same rules: lengths, context, greedy decoding, nothing reused. Nothing here is a measurement. Binaries, models and their provenance record live outside Git: name the record with --set provenance.record=<file>.",
+  "prompt": {
+    "text": "README.md"
+  },
+  "control": {
+    "published": {
+      "litert-lm-android-gpu": {
+        "oneplus": {
+          "model": "qwen3_5-4b-litert-int4-gpu",
+          "backend": "gpu",
+          "rate": 20.2,
+          "chip": "a Galaxy S26 (Qualcomm SM8850, the chip of the OnePlus 15), LiteRT-LM v0.20.2, 1024 tokens read and 256 produced, context 2048",
+          "source": "https://huggingface.co/litert-community/Qwen3.5-4B (entry of 2026-12-25, same file)"
+        }
+      }
+    }
+  },
+  "models": {
+    "bonsai-1_7b-q1": {
+      "vocabulary": "counted",
+      "need_bytes": 248302272,
+      "rank": 1
+    },
+    "bonsai-2-4b-ptq1": {
+      "vocabulary": "counted",
+      "need_bytes": 949549920,
+      "rank": 1
+    },
+    "bonsai-2-9b-ptq1": {
+      "vocabulary": "counted",
+      "need_bytes": 1997486976,
+      "rank": 1
+    },
+    "bonsai-2-4b-mlx-2bit": {
+      "vocabulary": "counted",
+      "need_bytes": 1884391920,
+      "rank": 2
+    },
+    "bonsai-2-4b-mnn-tokforge": {
+      "vocabulary": "counted",
+      "need_bytes": 2388809650,
+      "rank": 2
+    },
+    "bonsai-2-9b-litert-int2-gpu": {
+      "vocabulary": "counted",
+      "need_bytes": 4297097216,
+      "rank": 2
+    },
+    "qwen3_5-4b-mnn": {
+      "vocabulary": "counted",
+      "need_bytes": 2845943054,
+      "rank": 3
+    },
+    "qwen3_5-4b-litert-int4": {
+      "vocabulary": "counted",
+      "need_bytes": 2754166784,
+      "rank": 3
+    },
+    "qwen3_5-4b-litert-int4-gpu": {
+      "vocabulary": "counted",
+      "need_bytes": 2399256576,
+      "rank": 3
+    },
+    "qwen3_5-4b-executorch": {
+      "vocabulary": "counted",
+      "need_bytes": 2810885248,
+      "rank": 3
+    },
+    "llama-3_2-1b-executorch": {
+      "vocabulary": "counted",
+      "need_bytes": 1138135470,
+      "rank": 4
+    }
+  },
+  "engines": {
+    "llama-cpp-pc": {
+      "module": "llama_cpp",
+      "devices": [
+        "pc"
+      ],
+      "backends": [
+        "cuda",
+        "cpu"
+      ],
+      "best": "cuda",
+      "models": [
+        "bonsai-1_7b-q1",
+        "bonsai-2-4b-ptq1",
+        "bonsai-2-9b-ptq1"
+      ],
+      "options": {
+        "threads": 4,
+        "port": 8317,
+        "ready_seconds": 180,
+        "poll_seconds": 0.5,
+        "request_seconds": 900,
+        "arguments": [
+          "-np",
+          1,
+          "--no-webui",
+          "--no-cache-prompt",
+          "-cram",
+          0,
+          "--no-warmup",
+          "-lv",
+          4
+        ],
+        "layers": {
+          "cuda": 99,
+          "cpu": 0
+        },
+        "proofs": {
+          "cuda": "(?s)(?=.*using device CUDA\\d)(?=.*load_tensors: offloaded (\\d+)/\\1 layers to GPU)",
+          "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
+        },
+        "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    },
+    "llama-cpp-android": {
+      "module": "llama_cpp",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "bonsai-1_7b-q1",
+        "bonsai-2-4b-ptq1",
+        "bonsai-2-9b-ptq1"
+      ],
+      "options": {
+        "threads": 4,
+        "port": 8317,
+        "ready_seconds": 180,
+        "poll_seconds": 0.5,
+        "request_seconds": 900,
+        "arguments": [
+          "-np",
+          1,
+          "--no-webui",
+          "--no-cache-prompt",
+          "-cram",
+          0,
+          "--no-warmup",
+          "-lv",
+          4
+        ],
+        "layers": {
+          "cpu": 0
+        },
+        "proofs": {
+          "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
+        },
+        "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    },
+    "litert-lm-pc-gpu": {
+      "module": "litert_lm",
+      "devices": [
+        "pc"
+      ],
+      "backends": [
+        "gpu"
+      ],
+      "best": "gpu",
+      "models": [
+        "qwen3_5-4b-litert-int4-gpu",
+        "bonsai-2-9b-litert-int2-gpu"
+      ],
+      "options": {
+        "passes": 2,
+        "proofs": {
+          "gpu": "Created a WebGPU environment|Created OpenCL",
+          "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
+        },
+        "provenance": "litert-lm-pc",
+        "threads": 0,
+        "own_prompt": "filled by the benchmark mode of the library"
+      }
+    },
+    "litert-lm-pc-cpu": {
+      "module": "litert_lm",
+      "devices": [
+        "pc"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "qwen3_5-4b-litert-int4"
+      ],
+      "options": {
+        "passes": 2,
+        "proofs": {
+          "gpu": "Created a WebGPU environment|Created OpenCL",
+          "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
+        },
+        "provenance": "litert-lm-pc",
+        "threads": 4,
+        "own_prompt": "filled by the benchmark mode of the library"
+      }
+    },
+    "litert-lm-android-gpu": {
+      "module": "litert_lm",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "gpu"
+      ],
+      "best": "gpu",
+      "models": [
+        "qwen3_5-4b-litert-int4-gpu",
+        "bonsai-2-9b-litert-int2-gpu"
+      ],
+      "options": {
+        "passes": 2,
+        "proofs": {
+          "gpu": "(?s)(?=.*Created OpenCL device)(?=.*Replacing (\\d+) out of \\1 node\\(s\\) with delegate \\(LITERT_CL\\) node, yielding 1 partitions for subgraph \\d+ \\(decode\\))",
+          "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
+        },
+        "provenance": "litert-lm-android",
+        "threads": 0,
+        "own_prompt": "filled by the benchmark mode of the library"
+      }
+    },
+    "litert-lm-android-cpu": {
+      "module": "litert_lm",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "qwen3_5-4b-litert-int4"
+      ],
+      "options": {
+        "passes": 2,
+        "proofs": {
+          "gpu": "Created a WebGPU environment|Created OpenCL",
+          "cpu": "Created TensorFlow Lite XNNPACK delegate for CPU"
+        },
+        "provenance": "litert-lm-android",
+        "threads": 4,
+        "own_prompt": "filled by the benchmark mode of the library"
+      }
+    },
+    "mnn-android": {
+      "module": "mnn",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "opencl",
+        "cpu"
+      ],
+      "best": "opencl",
+      "models": [
+        "bonsai-2-4b-mnn-tokforge",
+        "qwen3_5-4b-mnn"
+      ],
+      "options": {
+        "backends": {
+          "opencl": "opencl",
+          "cpu": "cpu"
+        },
+        "threads": 4,
+        "precision": 2,
+        "dynamic_option": 2,
+        "repeats": 1,
+        "proofs": {
+          "opencl": "(?s)^(?!.*use \\d+ instead).*\\| OPENCL\\s*\\|",
+          "cpu": "\\| CPU\\s*\\||use 0 instead"
+        },
+        "dynamic_context": true,
+        "own_prompt": "one token repeated by the tool"
+      }
+    },
+    "mlx-lm-pc": {
+      "module": "mlx_lm",
+      "devices": [
+        "pc"
+      ],
+      "backends": [
+        "cuda"
+      ],
+      "best": "cuda",
+      "models": [
+        "bonsai-2-4b-mlx-2bit"
+      ],
+      "options": {
+        "trials": 1,
+        "proofs": {
+          "cuda": "(?m)^device Device\\(gpu, \\d+\\)"
+        },
+        "dynamic_context": true,
+        "own_prompt": "random tokens drawn by the tool"
+      }
+    },
+    "executorch-android": {
+      "module": "executorch",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "qwen3_5-4b-executorch"
+      ],
+      "options": {
+        "threads": 4,
+        "word": " the",
+        "arguments": [],
+        "proofs": {
+          "cpu": "Resetting threadpool with num threads = \\d+"
+        },
+        "fixed_context": 2048,
+        "provenance": "executorch-android",
+        "own_prompt": "one word repeated by the tool"
+      }
+    },
+    "executorch-android-check": {
+      "module": "executorch",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "llama-3_2-1b-executorch"
+      ],
+      "options": {
+        "threads": 4,
+        "word": " the",
+        "arguments": [],
+        "notes": [
+          "small model, only to validate the bench"
+        ],
+        "proofs": {
+          "cpu": "Resetting threadpool with num threads = \\d+"
+        },
+        "fixed_context": 2048,
+        "provenance": "executorch-android",
+        "own_prompt": "one word repeated by the tool"
+      }
+    },
+    "llama-cpp-android-vulkan": {
+      "module": "llama_cpp",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "vulkan"
+      ],
+      "best": "vulkan",
+      "models": [
+        "bonsai-1_7b-q1",
+        "bonsai-2-4b-ptq1",
+        "bonsai-2-9b-ptq1"
+      ],
+      "options": {
+        "threads": 4,
+        "port": 8317,
+        "ready_seconds": 180,
+        "poll_seconds": 0.5,
+        "request_seconds": 900,
+        "arguments": [
+          "-np",
+          1,
+          "--no-webui",
+          "--no-cache-prompt",
+          "-cram",
+          0,
+          "--no-warmup",
+          "-lv",
+          4
+        ],
+        "layers": {
+          "vulkan": 99
+        },
+        "proofs": {
+          "vulkan": "(?s)(?=.*using device Vulkan\\d)(?=.*load_tensors: offloaded (\\d+)/\\1 layers to GPU)",
+          "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
+        },
+        "provenance": "llama-cpp-android-vulkan",
+        "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    },
+    "tacosgpu-pc": {
+      "module": "tacosgpu",
+      "devices": [
+        "pc"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "bonsai-1_7b-q1"
+      ],
+      "options": {
+        "threads": 4,
+        "arguments": [],
+        "proofs": {
+          "cpu": "setting threads \\w+ \\d+"
+        },
+        "notes": [
+          "one process for each pass: the first token counts the load of the model"
+        ],
+        "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    },
+    "tacosgpu-android": {
+      "module": "tacosgpu",
+      "devices": [
+        "oneplus"
+      ],
+      "backends": [
+        "cpu"
+      ],
+      "best": "cpu",
+      "models": [
+        "bonsai-1_7b-q1"
+      ],
+      "options": {
+        "threads": 4,
+        "arguments": [],
+        "proofs": {
+          "cpu": "setting threads \\w+ \\d+"
+        },
+        "notes": [
+          "one process for each pass: the first token counts the load of the model"
+        ],
+        "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    },
+    "tacosgpu-web": {
+      "module": "browser",
+      "devices": [
+        "pc",
+        "oneplus"
+      ],
+      "backends": [
+        "webgpu",
+        "wasm"
+      ],
+      "best": "webgpu",
+      "browser": true,
+      "models": [
+        "bonsai-1_7b-q1"
+      ],
+      "options": {
+        "adapter": "tacosgpu_web.mjs",
+        "beside": [],
+        "ready_seconds": 600,
+        "pass_seconds": 900,
+        "arguments": [
+          "--enable-gpu",
+          "--enable-features=Vulkan",
+          "--use-angle=vulkan"
+        ],
+        "devtools": "chrome_devtools_remote",
+        "asked": {
+          "webgpu": "webgpu",
+          "wasm": "auto"
+        },
+        "gpu_budget_bytes": 402653184,
+        "precision": "int8",
+        "fixed_context": 512,
+        "word": " the",
+        "added_tokens": 0,
+        "proofs": {
+          "webgpu": "backend=webgpu gpu=\\S+ hardware=true",
+          "wasm": "backend=simd"
+        },
+        "notes": [
+          "the page keeps the model from one pass to the next: the first token does not count its load",
+          "context fixed at 512 by the web module"
+        ],
+        "own_prompt": "one word repeated by the adapter, counted by the engine"
+      }
+    },
+    "bitgpu-web": {
+      "module": "browser",
+      "devices": [
+        "pc",
+        "oneplus"
+      ],
+      "backends": [
+        "webgpu"
+      ],
+      "best": "webgpu",
+      "browser": true,
+      "models": [
+        "bonsai-2-4b-ptq1"
+      ],
+      "options": {
+        "adapter": "bitgpu_web.mjs",
+        "beside": [
+          "bitgpu_worker.mjs",
+          "../../runner.mjs",
+          "../../admission.mjs",
+          "../../loader.mjs"
+        ],
+        "ready_seconds": 600,
+        "pass_seconds": 900,
+        "arguments": [
+          "--enable-gpu",
+          "--enable-features=Vulkan",
+          "--use-angle=vulkan"
+        ],
+        "devtools": "chrome_devtools_remote",
+        "size": "4",
+        "importer": true,
+        "context_ceiling": 4096,
+        "reserve_bytes": 805306368,
+        "available_bytes": 8589934592,
+        "stop_tokens": [
+          248046,
+          248044
+        ],
+        "proofs": {
+          "webgpu": "compute=BitGPU WebGPU gpu=\\S+ hardware=true"
+        },
+        "notes": [
+          "the page keeps the model from one pass to the next: the first token does not count its load",
+          "laboratory witness: BitGPU computes, our importer reads the file"
+        ],
+        "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    }
+  }
+}

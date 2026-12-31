@@ -12,9 +12,16 @@ use the pinned model and actual devices. Compare identical workloads and quality
 report token throughput only for generation, energy only when measured.
 Missing tools or devices are not a successful check.
 
+When a recorded measurement changes or arrives, run
+`python3 research/conjectures/falsify.py`: the [tree of conjectures](../../research/conjectures/README.md) computes
+its verdicts again from the record. A refuted claim that the project keeps is set
+aside there with its lesson and the conjecture that replaces it; the check below
+refuses a refuted root.
+
 ## Outputs
 `runs/<run-id>/03-validation.md`: commands, exit results, environment,
-test IDs, evidence links, deviations and limitations.
+test IDs, evidence links, deviations and limitations, and the lines of
+`research/conjectures/verdicts.csv` that moved.
 
 ## Check
 Required baseline:
@@ -23,6 +30,7 @@ python3 scripts/check_bdd.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
 python3 scripts/check_layout.py
+python3 scripts/check_conjectures.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline
 cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown

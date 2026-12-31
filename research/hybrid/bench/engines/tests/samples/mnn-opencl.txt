@@ -1,0 +1,4 @@
+| model                          |  modelSize | backend    | threads | precision  | test          | speed(tok/s) |
+| ------------------------------ | ---------: | ---------- | ----: | ---------- | ------------- | ------------ |
+| bonsai-2-4b-mnn-tokforge       |   2.20 GiB | OPENCL     |     4 | Low        | pp16+tg8      | 89.52 ± 0.00<br>3.95 ± 0.00 |
+decode wall speed (incl. sampling): 3.95 ± 0.00 tok/s

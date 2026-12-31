@@ -50,6 +50,44 @@ satisfying its final acceptance criteria.
   hosted CPU/Chrome microbenchmarks, numerical stress tests and real-weight probes.
 - [x] [LaTeX edition](research/edge/paper/) and [verified PDF build](https://github.com/jeremienunez/tacosGPU/actions/runs/51401967662)
   with data-derived figures, BibTeX and a reproducible compilation guide.
+- [x] [Magnitude study](research/magnitude/RESULTS.fr.md) for TG-008/011/012/015: what
+  to take from that engine, its [lines](research/magnitude/SOURCES.md), and our Q1_0
+  projections against the memory line of the desk computer. Eight ranked experiments.
+- [x] [HorizonKV study](research/horizonkv/RESULTS.fr.md) for TG-014/015: what to take
+  from that KV cache, its [lines](research/horizonkv/SOURCES.md), what each rounding
+  loses and what each cache weighs. Six ranked experiments.
+- [ ] With the long contexts and the compaction, model by model (owner's decision of
+  31 December 2026): run the [KV tiers probe](research/horizonkv/README.md), first at
+  512 positions to find its two controls again, then at 2,048 and more, and judge it
+  with its [rule](research/horizonkv/criteria.md), written before any run. Compare
+  there the three ways to shorten a context (part 8 of the findings), and add a recall
+  test on long numbers placed far: next-token agreement does not judge a far memory.
+- [x] [Tree of conjectures](research/conjectures/RESULTS.fr.md) over the whole R&D record:
+  65 conjectures, each with what it forbids and a test on the recorded data. The
+  [computed tree](research/conjectures/ARBRE.fr.md) gives 20 refuted, 5 contested, 27
+  standing and 13 untested. Two trials on the desk computer, rules written first.
+- [ ] Run the tests that the tree leaves open, in the order the owner chooses: its
+  [programme](research/conjectures/RESULTS.fr.md#programme-de-tests) groups them by what
+  each needs (phone, ARM machine, several GPUs, a model on the desk computer, the desk
+  computer alone). Write each rule in [criteria.md](research/conjectures/trials/criteria.md)
+  before the measurement, then run `falsify.py` again.
+- [ ] TG-013 — [the command line reads the values of the model in its file](icm/runs/s7-model-values/01-scope.md):
+  the context of the 1.7B goes up to the 32,768 tokens that its file declares, and
+  `--set NAME=VALUE` gives any setting. In the pull request of `feature/tg-013-competitor-baseline`,
+  checked on the desk computer only. Open: the web module, still fixed at 512 tokens; a generation past 2,048
+  positions compared with the reference, on a GPU path; the hosted runners; an ARM64 build.
+- [ ] TG-013 — [the other engines in the bench](icm/runs/s7-competitor-baseline/01-scope.md):
+  llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
+  witness each answer a short trial on the desk computer and on the phone. Open: the points
+  of the campaign, set again with larger loads for the GPU engines; the campaign itself on
+  both devices; its table.
+- [ ] TG-017 — [the tree as a check of the repository](icm/runs/s7-conjecture-tree/01-scope.md):
+  `scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that names a
+  missing scenario, a measured scenario given as passed too early, or a trial rule changed
+  after its measure. It is in the hosted checks and in the scope and validation stages;
+  scenarios W03, A02, T01 and K01 name the leaves that decide them. Local on
+  `feature/tg-017-conjecture-tree`, checked on the desk computer only, Rust tests included.
+  Open: push, both hosted runners, the WASM part of the baseline, then delivery.
 
 Evidence for the runtime baseline: [CI run 51383659847](https://github.com/jeremienunez/tacosGPU/actions/runs/51383659847),
 commit `5c45f09`. Documentation gates and later code require their own evidence.
@@ -367,7 +405,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   though it said so; `reverse` and `pairs` passed for each other on the sums made by
   hand. Corrected on `correction/tg-005-block/pr-24`, tests first: the page and B07 say
   what is tested, and B03 holds the shared table; both paths are listed, and
-  [a test](scripts/tests/test_workflow_paths.py) holds the lists; the record holds the second token alone, 38 lines,
+  [a test](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py) holds the lists; the record holds the second token alone, 38 lines,
   which the engine builds too in B03; 29 sums, where no way passes for another.
   Proposed as [pull request 25](https://github.com/jeremienunez/tacosGPU/pull/25) (#25), green in runs
   [51975294800](https://github.com/jeremienunez/tacosGPU/actions/runs/51975294800) and [51975381401](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381401), on the real file [51975381420](https://github.com/jeremienunez/tacosGPU/actions/runs/51975381420). The whole of the validation was
@@ -430,7 +468,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
   `correction/tg-005-session/pr-27`, tests first: the control of the review in
   `cache_len`, held by S03 for each of the 32,768 contexts of the pinned model; the
   control of the review in `advance`, with one step more in S05; both paths listed,
-  held by [a test](scripts/tests/test_workflow_paths.py). 14 deliberate faults on the new lines, each caught, the
+  held by [a test](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py). 14 deliberate faults on the new lines, each caught, the
   seven of the row as WASM32 alone. Proposed as [pull request 28](https://github.com/jeremienunez/tacosGPU/pull/28) (#28), green on `ca2bf60`
   in runs [52026948801](https://github.com/jeremienunez/tacosGPU/actions/runs/52026948801) and [52026973571](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973571), on the real file [52026973564](https://github.com/jeremienunez/tacosGPU/actions/runs/52026973564). Evidence:
   [validation record](icm/runs/s2-session/03-validation.md#review-of-pull-request-27-447316b-to-ca2bf60). Left to the owner: three other lengths, in slices
@@ -564,6 +602,9 @@ The combined benchmark item below also requires the endurance run.
   include checked first-block and full generation results. Five measured
   four-thread pairs gave 2.32× median decode on one short input. Next
   compare longer inputs and a compatible llama.cpp baseline. A02 remains open.
+  On the desk computer the [floors lab](research/magnitude/README.md) puts the
+  four-row path at 4 to 7% of the memory line on one to four fast cores, and the
+  LUT8 candidate at 17 to 26%. The same measure on the phone comes first.
   [Worker reuse](icm/runs/s3-thread-reuse/03-validation.md) increased
   median decode from 1.629 to 2.641 tok/s on the same short input.
   [#40](https://github.com/jeremienunez/tacosGPU/pull/40) delivered the lab.
@@ -697,6 +738,9 @@ The combined benchmark item below also requires the endurance run.
   contiguous storage (K01). Compare Q8 groups of 16 and 8 against FP16 on
   independent prompts. Measure page overhead, dequantization, outlier errors
   and sustained throughput before the beta decision.
+  The [HorizonKV study](research/horizonkv/RESULTS.fr.md) proposes the page of 16
+  positions as the unit of rounding, of saving and of upload, one scale per channel
+  and per page, and a prompt prefilled on exact values; its probe tests the scale.
 - [ ] **S10+ · TG-016** — evaluate iOS, Vulkan, Metal, NPU and INT4 separately
   on supported hardware. Before exposing concurrent sessions, test shared
   weights, admission limits and isolation of prompts and caches (US-18).

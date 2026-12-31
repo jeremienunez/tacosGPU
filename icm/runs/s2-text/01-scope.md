@@ -199,7 +199,7 @@ word.
 The checks of the repository stay green: `check_bdd.py`, `check_oracle.py`,
 `check_icm.py`, `check_layout.py`, formatting, Clippy of the CI, the WASM32 targets.
 The lists of paths of the workflows hold every file that their steps run, and the
-[test of the lists](../../../scripts/tests/test_workflow_paths.py) says so.
+[test of the lists](https://github.com/jeremienunez/tacosGPU/blob/2397380a7cb3a5f6a29a5f41adbf32c1b5d34c57/scripts/tests/test_workflow_paths.py) says so.
 
 ## What the owner's study asks, and where it goes
 

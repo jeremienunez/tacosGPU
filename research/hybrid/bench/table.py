@@ -7,16 +7,19 @@ import os
 import pathlib
 import statistics
 
-from engines import Unreadable
+import campaign as campaigns
+from engines import Unreadable, conditions, control as controls
 
 MS = 1000.0
 BENCH_DEFINITION = "tokens after the first / time since the first"
-IDENTITY = ("device_model", "browser", "version")
+IDENTITY = ("device_model", "browser", "version", "threads", "threads_from")
+TIMED, COMPUTED = "timed", "computed"  # how the first token of a pass is known
 SUMMARY = ("measures", "valid_measures", "median_rate", "min_rate", "max_rate", "spread",
            "outliers", "rate_definition", "median_first_token_ms", "throttled_passes")
 COLUMNS = ("session", "status", "cause", "device", "engine", "backend", "model", "point",
            *IDENTITY, "prompt_sha256", "prompt_tokens", "prompt_gap", "reduced", *SUMMARY,
-           "answers", "peaks", "memory_before", "memory_after", "changed", "fingerprint")
+           "first_token", "answers", "start", "end", "peaks", "memory_before", "memory_after",
+           "gaps", "control", "changed", "fingerprint")
 
 
 def digest(text):
@@ -68,6 +71,7 @@ def measure(result, point):
     return {"valid": not reasons, "verdict": "invalid" if reasons else "measured",
             "cause": "; ".join(reasons), "decode_rate": value, "rate_definition": definition,
             "first_token_ms": times[0] if times else result.get("first_token_ms"),
+            "first_token": COMPUTED if result.get("first_token_computed") else TIMED,
             "input_tokens": result["input_tokens"], "output_tokens": result["output_tokens"],
             "answer": public(result.get("answer", ""))}
 
@@ -131,15 +135,29 @@ def row(record):
             **{"prompt_" + name: value for name, value in record["prompt"].items()},
             "reduced": record["reduced"], **{name: record.get(name) for name in SUMMARY},
             "peaks": json.dumps(peaks, sort_keys=True), "answers": " | ".join(answers),
+            "first_token": " | ".join(sorted({e["first_token"] for e in record["passes"] if e.get("first_token")})),
+            "start": state(record["passes"][:1], "start"), "end": state(record["passes"][-1:], "end"),
+            "gaps": conditions.SEPARATOR.join(conditions.gaps(record)), "control": "",
             "memory_before": memory.get("before_bytes"), "memory_after": memory.get("after_bytes"),
             "changed": json.dumps(changed, sort_keys=True), "fingerprint": record["fingerprint"]}
     return {name: line.get(name) for name in COLUMNS}
 
 
-def rows(records, corrections=()):
+def state(passes, name):
+    """What the sensors gave when a pass started or ended; empty when it was not kept."""
+    found = passes[0].get(name) if passes else None
+    return json.dumps(found, sort_keys=True) if found else ""
+
+
+def rows(records, corrections=(), control=None):
     """The table. A correction changes a label of the table, never a record, and is
-    refused when its session is absent or does not hold the value it corrects."""
+    refused when its session is absent or does not hold the value it corrects. `control`
+    holds the published figures against which each engine's setup is judged."""
     lines = {record["session"]: row(record) for record in records}
+    for session, gap in conditions.across(records).items():
+        lines[session]["gaps"] = conditions.SEPARATOR.join(filter(None, (lines[session]["gaps"], gap)))
+    for session, label in (controls.marks(records, control) if control else {}).items():
+        lines[session]["control"] = label
     for fix in corrections:
         line = lines.get(fix["session"])
         if line is None:
@@ -170,6 +188,8 @@ if __name__ == "__main__":
     parser.add_argument("sessions", type=pathlib.Path)
     parser.add_argument("output", type=pathlib.Path)
     parser.add_argument("--corrections", type=pathlib.Path)
+    parser.add_argument("--campaign", type=pathlib.Path, help="its control judges each setup")
     options = parser.parse_args()
     fixes = json.loads(options.corrections.read_text()) if options.corrections else ()
-    write(rows(load(options.sessions), fixes), options.output)
+    judge = options.campaign and campaigns.load(options.campaign).values["control"]
+    write(rows(load(options.sessions), fixes, judge), options.output)

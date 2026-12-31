@@ -101,6 +101,14 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et la série est marquée interrompue
     Et au retour de la liaison, le banc vérifie qu'aucun processus ni tunnel ne reste avant toute autre série
 
+  # Panne : un passage arrêté dès son départ parce que l'attente avant lui a duré plus que le délai de garde ; vu le 2026-12-31 sur trois séries du téléphone. Sert D11, D12, OP-9. Preuve : banc.
+  @implemented @bdd_e43_guard_after_wait
+  Scénario: Lancer un passage après une longue attente
+    Étant donné un moteur lancé à chaque passage, sous le garde-fou de l'appareil
+    Quand l'attente avant un passage dure plus longtemps que le délai de garde
+    Alors le passage va à son terme et sa sortie est lue
+    Et un moteur dont le banc ne donne plus signe est toujours arrêté par le garde-fou
+
   # Panne : un passage lent parce que l'écran s'est éteint, compté comme une mesure. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e12_phone_state
   Scénario: Écarter un passage dont les conditions ont changé
@@ -258,3 +266,45 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Alors le fichier est contrôlé
     Et une exemption n'est acceptée que si elle nomme le fichier et sa raison
     Et une exemption qui ne vise plus aucun fichier fait échouer le contrôle
+
+  # Panne : un binaire remplacé, une conversion d'un tiers présentée comme officielle. Sert D12, D6, OP-9. Preuve : banc.
+  @implemented @bdd_e29_provenance
+  Scénario: Refuser un fichier qui n'est pas celui de la fiche
+    Étant donné la fiche de provenance d'un moteur et de son modèle
+    Quand l'empreinte, la version ou la source manque ou ne correspond pas
+    Alors le moteur est refusé avant tout lancement, avec le fichier en cause
+    Et une conversion faite par un tiers porte cette mention jusque dans le tableau
+
+  # Panne : un moteur qui annonce le GPU et calcule sur le CPU. Sert D12, OP-9. Preuve : banc.
+  @implemented @bdd_e30_real_backend
+  Scénario: Confirmer le backend réellement utilisé
+    Étant donné un moteur lancé sur un backend demandé
+    Quand l'essai court se termine
+    Alors le moteur n'est « préparé » que s'il a produit le nombre demandé de tokens
+    Et le backend écrit est celui que sa sortie prouve
+    Et un repli sur un autre backend est refusé, un backend sans preuve est marqué « non confirmé »
+
+  # Panne : un tableau qui compare des conditions différentes sans le dire. Sert D12, OP-9. Preuve : banc.
+  @implemented @bdd_e31_same_conditions
+  Scénario: Écrire tout écart de condition sur sa ligne
+    Étant donné les relevés de plusieurs moteurs au même point
+    Quand un relevé diffère par l'empreinte du prompt, le contexte, le nombre de tokens ou l'état thermique de départ
+    Alors l'écart est écrit sur sa ligne, avec la valeur demandée et la valeur obtenue
+    Et une ligne sans écart déclaré a exactement les conditions du point
+
+  # Panne : un concurrent mal réglé, donc battu injustement. Sert D12, OP-9. Preuve : banc.
+  @implemented @bdd_e32_thread_trial
+  Scénario: Choisir les threads par un essai consigné
+    Étant donné chaque nombre de threads proposé pour un moteur
+    Quand l'essai court est fait
+    Alors le plus rapide est gardé pour toute la série et chaque essai est consigné
+    Et à égalité, le plus petit nombre est gardé
+    Et une valeur que le moteur refuse est consignée sans arrêter l'essai
+
+  # Panne : un chiffre anormal d'un concurrent publié tel quel. Sert D12, OP-9. Preuve : banc.
+  @implemented @bdd_e33_doubtful_setup
+  Scénario: Signaler un réglage douteux
+    Étant donné le chiffre publié par un moteur et la tolérance de contrôle
+    Quand la mesure au point long sort de cette tolérance
+    Alors toutes les lignes de ce moteur sur cet appareil portent « réglage douteux »
+    Et sans chiffre publié comparable, elles portent « non vérifié »

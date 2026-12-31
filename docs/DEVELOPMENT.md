@@ -21,7 +21,7 @@ documents an external experiment. It adds no hybrid runtime to the workspace.
 - `rustfmt.toml` sets `use_small_heuristics = "Max"`, the closest to the existing dense style. Every Rust file of the workspace follows it since TG-003, and CI refuses one that does not. The Rust files of the [edge study](../research/edge/) are outside the workspace: the check does not cover them.
 - CI runs the core tests as `wasm32-wasip1` under Node.js to cover a 32-bit `usize`. [wasi_runner.mjs](../scripts/wasi_runner.mjs) gives the test program no directory and no environment. Node.js is given `--no-incremental-marking`: Node.js 22.23.5, the one of the CI runner, stops with SIGSEGV when its garbage collector starts marking while a WASM program holds more than about 32 MB, and scenario X06 holds a text of 76,695,845 letters there. A program that only holds such a text, with nothing of the engine, stops the same way. With the option it runs; Node.js 26.15.1 runs it with or without.
 - A code file holds at most 200 lines, very long test files excepted; [check_layout.py](../scripts/check_layout.py) refuses a longer one. The GGUF reader is a folder of eleven files for that reason, and the synthetic kernels a [folder of six](../crates/tacosgpu-core/src/matrix/mod.rs). No file is held at a length of its own: the two programs of the edge study that were over the limit were split by moving code in the second slice of TG-003, and [their record](../icm/runs/s0-edge-study-layout/03-validation.md) shows that they compute the same values. CI runs the check on both Linux runners.
-- The real model is [pinned](MODEL.md) by revision, size and SHA-256 and stays outside Git. The reference for its directory is the GGUF reader of llama.cpp (`gguf-py`) at a pinned revision, not a runtime build. The reference writes a small text manifest that is committed; scenario G01 compares the Rust reader with it. The G01 test is ignored by default and run by its own workflow, which downloads the 248 MB file only when the reader, the test, the manifest or the scripts change.
+- The real model is [pinned](MODEL.md) by revision, size and SHA-256 and stays outside Git. The reference for its directory is the GGUF reader of llama.cpp (`gguf-py`) at a pinned revision, not a runtime build. The reference writes a small text manifest that is committed; scenario G01 compares the Rust reader with it. The G01 test is ignored by default and run by its own workflow, [started by hand](#what-the-hosted-checks-run).
 - The runtime of llama.cpp, at the same pinned revision, is the [reference for tokens and logits](REFERENCE.md). It is built from `reference/`, in C++, outside the Rust workspace and never linked to the engine, and run by its own workflow on Linux x86-64 and native ARM64. The recorded file uses 32-bit floats for the attention, not the 16-bit default of the runtime. The runtime rounds activations to 8 bits before each product with Q1_0 weights, so its own logits differ between the two architectures; the tolerance and the lead required of a recorded greedy choice are sized on that measurement and serve that comparison only. The thresholds of the engine are defined apart, in TG-006, against an independent scalar F32 oracle.
 - The bytes that a model file fixes are [counted from its directory](MEMORY.md): weights, scales, stored tokenizer, one row of logits and the KV cache at a chosen context. Scratch, staging and margin are not in the file: the caller must state them, and `WorkingBytes` has no default value for that reason. Only a dense Qwen3 directory is accepted and its keys must be present; the defaults of llama.cpp for absent keys are not reproduced. The memory code is a folder of nine files, each named after what it holds.
 - Three checks that were made by hand are jobs of [CI](../.github/workflows/ci.yml) since TG-003. `lint` runs `cargo fmt --all --check`, then Clippy on every target with warnings as errors; both steps always run. It uses the toolchain of the runner, as the other jobs do, so a new Rust release can add a lint and turn it red on an unrelated change. `minimum-rust` reads `rust-version` from the workspace manifest, installs that toolchain and runs the workspace tests with it, on x86-64 only.
@@ -43,6 +43,37 @@ documents an external experiment. It adds no hybrid runtime to the workspace.
   for the tested settings and limits.
 - Do not prematurely build a general tensor framework. Prioritize a correct vertical model slice.
 
+## What the hosted checks run
+
+A hosted runner is a small machine, and a slower one on some days. A step that takes a
+model through its blocks is long there. The `test` job of pull request 68
+[stopped at its ten minutes](https://github.com/jeremienunez/tacosGPU/actions/runs/52839942647) on one runner, with every test passed, and passed
+in 590 seconds when started again. The owner, on 2026-12-30: the hosted checks are not
+made for inference.
+
+So no workflow that starts by itself, on a push, on a pull request or at a set time,
+runs a model. Those build, lint, run the tests of the engine, whose small models are
+built in memory, and check the repository. Five workflows run a model and start by
+hand only:
+
+| Workflow | What it runs |
+| --- | --- |
+| [Real model import](../.github/workflows/model.yml) | The reader, the engine, the command line and the native measures on the 248 MB file, on x86-64 and ARM64 |
+| [Reference runtime](../.github/workflows/reference.yml) | llama.cpp, built, on the same file: outputs, tokens, conversations, the campaign of the tokenizer |
+| [Home page with the real model](../.github/workflows/site-model.yml) | The built page in Chrome with that file, and the worker tests on it |
+| [Small model references](../.github/workflows/small-models.yml) | The Python references of a block, of a session, of the generation and of the hybrid graph, against their records |
+| [Edge model sensitivity](../.github/workflows/edge-probe.yml) | The probe of the edge study on that file |
+
+`gh workflow run model.yml --ref <branch>` starts one on a branch. The same commands,
+[below](#commands), run on a machine of ours. What one of them checks is not checked on
+a model until someone does one or the other: a pull request that changes it says
+which, and where the result is. [A test](../scripts/tests/test_workflow_models.py)
+holds the rule for every workflow and says what counts as running a model.
+
+The page in Chrome went with the model: [one script](../web/tests/site-browser.mjs)
+holds its layout, its motion and its talk with the real file. Its checks that need no
+model are not cut out of it yet.
+
 ## Commands
 
 ```sh
@@ -51,6 +82,7 @@ python3 scripts/tests/test_native_generation.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
 python3 scripts/check_layout.py
+python3 scripts/check_conjectures.py
 python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv
 python3 scripts/tests/test_operator_oracle.py
 python3 scripts/position_oracle.py --check fixtures/positions/rotary_positions.tsv
@@ -70,7 +102,7 @@ python3 scripts/model_session.py --check fixtures/session/small_session.tsv
 python3 scripts/generation_scores.py --check
 python3 scripts/tests/test_model_session.py
 python3 scripts/tests/test_session_reference.py
-python3 scripts/tests/test_workflow_paths.py
+python3 scripts/tests/test_workflow_models.py
 python3 scripts/tests/test_model_text_commands.py
 python3 scripts/tokenizer_table.py --check
 python3 scripts/tests/test_tokenizer_table.py

@@ -1,5 +1,7 @@
-//! Scenario l15 of features/cli.feature: the commands of the pinned 1.7B file give what
-//! they gave before the hybrid files were admitted.
+//! Scenarios l15 and l18 of features/cli.feature: the commands of the pinned 1.7B file
+//! give what they gave before the hybrid files were admitted, and before the bound of
+//! its context was read in the file. l15 replays every command but those that the bound
+//! of before refused; l18 holds these: the bound is the length that the file declares.
 //!
 //! fixtures/hybrid/dense_commands.tsv holds, for each command of `CASES`, the exit code,
 //! the standard output and the diagnostic of the program of before: the one built from
@@ -26,6 +28,8 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use tacosgpu_cli::index_len;
+use tacosgpu_core::{Gguf, GgufLimits};
 
 const MODEL: &str = "TACOSGPU_BONSAI_GGUF";
 const BEFORE: &str = "TACOSGPU_DENSE_BEFORE";
@@ -38,6 +42,13 @@ const RECORD: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../fixtures/hybrid/dense_commands.tsv");
 /// The exit code of a command refused for its arguments.
 const REFUSED: i32 = 2;
+/// What the program of before said of a context outside the bound that it wrote.
+const BOUND_BEFORE: &str = "expected --context 1..=2048";
+/// A command that the bound of before refused and that the file admits: it gives what
+/// the command named beside it gave, from which only its context differs.
+const ADMITTED_NOW: &[(&str, &str)] = &[("context-2049", "empty")];
+/// The place of the context in a command that stands alone.
+const CONTEXT_AT: usize = 3;
 const SYSTEM: &str = "Answer in one short sentence.";
 const BASE: [&str; 6] = ["--model", "{model}", "--context", "64", "--max-new-tokens", "4"];
 
@@ -230,25 +241,53 @@ fn record_before() {
     fs::write(setting(WRITE_TO), record).expect("the record is written");
 }
 
+/// The lines of the record, one for each command, in their order.
+fn recorded() -> Vec<Vec<String>> {
+    let record = std::env::var_os(WRITE_TO).map_or(RECORD.into(), PathBuf::from);
+    let record = fs::read_to_string(record).expect("the record of the commands");
+    let rows: Vec<Vec<String>> = record
+        .lines()
+        .filter(|line| line.starts_with("gave\t"))
+        .map(|line| line.split('\t').map(str::to_owned).collect())
+        .collect();
+    assert_eq!(rows.len(), CASES.len(), "one line for each command");
+    for (case, row) in CASES.iter().zip(&rows) {
+        assert_eq!(row[1], case.name, "the record follows the commands");
+    }
+    rows
+}
+
+/// What a line of the record says that its command gave.
+fn gave_before(row: &[String]) -> Gave {
+    Gave { code: row[2].parse().unwrap(), out: bytes(&row[3]), log: bytes(&row[4]) }
+}
+
+/// The length of context that the file of the model declares, read by the reader of
+/// the core under the key that its architecture names.
+fn declared_context() -> u64 {
+    let file = fs::read(setting(MODEL)).expect("the 1.7B file");
+    let mut index = vec![0; index_len(&file).expect("the start of a directory")];
+    let gguf =
+        Gguf::parse_directory(&file, &GgufLimits::default(), &mut index).expect("a directory");
+    let architecture = gguf.metadata("general.architecture").and_then(|value| value.as_str());
+    let key = format!("{}.context_length", architecture.expect("an architecture"));
+    gguf.metadata(&key).and_then(|value| value.as_u64()).expect("a length of context")
+}
+
 #[ignore = "needs TACOSGPU_BONSAI_GGUF"]
 #[test]
 fn bdd_l15_dense_unchanged() {
     // Étant donné les sorties relevées avant ce run pour chaque option du 1.7B
-    let record = std::env::var_os(WRITE_TO).map_or(RECORD.into(), PathBuf::from);
-    let record = fs::read_to_string(record).expect("the record of the commands");
-    let rows: Vec<Vec<&str>> = record
-        .lines()
-        .filter(|line| line.starts_with("gave\t"))
-        .map(|line| line.split('\t').collect())
-        .collect();
-    assert_eq!(rows.len(), CASES.len(), "one line for each command");
+    let rows = recorded();
     let built = PathBuf::from(env!("CARGO_BIN_EXE_tacosgpu"));
     let (program, system) = (std::env::var_os(PROGRAM).map_or(built, PathBuf::from), system_file());
     let usage = run(&program, CASES.iter().find(|case| case.name == "help").unwrap(), &system.0);
     let mut renamed = vec![false; RENAMED.len()];
     for (case, row) in CASES.iter().zip(&rows) {
-        assert_eq!(row[1], case.name, "the record follows the commands");
-        let before = Gave { code: row[2].parse().unwrap(), out: bytes(row[3]), log: bytes(row[4]) };
+        let before = gave_before(row);
+        if first_line(&before.log) == BOUND_BEFORE.as_bytes() {
+            continue; // l18 holds what the bound of before refused
+        }
         // Quand je rejoue les mêmes commandes
         let now = run(&program, case, &system.0);
         // Alors la sortie standard, le diagnostic et le code de sortie sont identiques à l'octet
@@ -281,6 +320,56 @@ fn bdd_l15_dense_unchanged() {
     for ((was, is), met) in RENAMED.iter().zip(renamed) {
         assert!(met, "no command gives {is:?} for {was:?} any more: drop the line");
     }
+}
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn bdd_l18_dense_same_output() {
+    // Étant donné les commandes du 1.7B relevées avant ce nœud
+    let rows = recorded();
+    let built = PathBuf::from(env!("CARGO_BIN_EXE_tacosgpu"));
+    let (program, system) = (std::env::var_os(PROGRAM).map_or(built, PathBuf::from), system_file());
+    let usage = run(&program, CASES.iter().find(|case| case.name == "help").unwrap(), &system.0);
+    let declared = declared_context();
+    let bound = format!("expected --context 1..={declared}");
+    let refused_by_bound = |now: &Gave, name: &str| {
+        assert_eq!(now.code, REFUSED, "{name}: exit code");
+        assert!(now.out.is_empty(), "{name}: standard output");
+        let first = first_line(&now.log);
+        assert_eq!(text(first), bound, "{name}: diagnostic");
+        let rest = &now.log[first.len()..];
+        assert_eq!(text(rest.trim_ascii_start()), text(&usage.out), "{name}: usage");
+    };
+    let mut held = 0;
+    for (case, row) in CASES.iter().zip(&rows) {
+        if first_line(&gave_before(row).log) != BOUND_BEFORE.as_bytes() {
+            continue; // l15 replays every other command, byte for byte
+        }
+        held += 1;
+        // Quand je les rejoue
+        let now = run(&program, case, &system.0);
+        // Alors les sorties et les codes sont les mêmes, octet pour octet
+        // Et seul le refus de la borne du contexte change : il cite la valeur du fichier
+        match ADMITTED_NOW.iter().find(|(name, _)| *name == case.name) {
+            Some((_, same)) => {
+                let asked: u64 = case.args[CONTEXT_AT].parse().expect("a context");
+                assert!(asked <= declared, "{}: the file admits {asked}", case.name);
+                let place = CASES.iter().position(|case| case.name == *same).expect("a command");
+                let same = gave_before(&rows[place]);
+                assert_eq!(now.code, same.code, "{}: exit code", case.name);
+                assert_eq!(now.out, same.out, "{}: standard output", case.name);
+                assert_eq!(now.log, same.log, "{}: diagnostic", case.name);
+            }
+            None => refused_by_bound(&now, case.name),
+        }
+    }
+    assert!(held > ADMITTED_NOW.len(), "the record holds refusals of the bound of before");
+    // One more than the file declares is refused as the bound of before refused.
+    let above: &'static str = Box::leak((declared + 1).to_string().into_boxed_str());
+    let args: &'static [&'static str] =
+        Box::leak(Box::new(["--model", "{model}", "--context", above, "--max-new-tokens", "4"]));
+    let case = alone("context-above", args, "");
+    refused_by_bound(&run(&program, &case, &system.0), case.name);
 }
 
 fn text(bytes: &[u8]) -> &str {

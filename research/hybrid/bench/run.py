@@ -16,6 +16,7 @@ from engines import plan as plans
 RETRIED = ("incomplete", "interrupted")  # run again, up to series.attempts in one launch
 STOPPED = ("interrupted", "abandoned")  # the engine was stopped: it left no output to read
 ENDS_SERIES = (*STOPPED, "unmeasured")
+ONCE = ("fresh_install",)  # true once after an install: how a series is run, not which one it is
 MARK_LENGTH = 12
 REHEARSAL = pathlib.Path(__file__).parent / "engines" / "factice.json"
 BROKEN_OUTPUT = (engines.Unreadable, KeyError, ValueError, IndexError)
@@ -24,12 +25,13 @@ BROKEN_OUTPUT = (engines.Unreadable, KeyError, ValueError, IndexError)
 def one_pass(module, job, session, watch, role, index, log, left):
     """Run one pass, for `left` seconds at most: the time that the series still has."""
     clock = session.clock
-    session.pass_index, watch.peaks = index, {}
+    session.pass_index, watch.peaks, watch.first = index, {}, None
     began = clock.now()
     handle = module.run(job, session)
     verdict, cause = thermal.follow(handle, session.phone, watch, clock, log, session.beat, began + left)
     entry = {"role": role, "began": began, "ended": clock.now(), "seconds": clock.now() - began,
              "peaks": dict(watch.peaks), "throttled": watch.throttled(), "valid": False,
+             "start": watch.first, "end": watch.last,
              "verdict": verdict, "cause": cause}
     if verdict in STOPPED:
         return entry
@@ -129,7 +131,8 @@ def run(campaign, name, phone, clock, out, only=None):
                 except (engines.Unavailable, engines.LinkLost) as why:
                     made.append({"series": item, "status": "refused", "cause": str(why)})
                     break
-                mark = campaigns.fingerprint(item, campaign, identity)
+                mark = campaigns.fingerprint(item, campaign, {field: value for field, value
+                                                              in identity.items() if field not in ONCE})
                 past = [old for old in table.load(sessions) if old["fingerprint"] == mark]
                 if any(old["status"] == "complete" for old in past):
                     break

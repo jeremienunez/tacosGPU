@@ -1,0 +1,68 @@
+{
+ "events": [
+  {
+   "ms": 58.313,
+   "tokens": [
+    16
+   ]
+  },
+  {
+   "ms": 66.034,
+   "tokens": [
+    17
+   ]
+  },
+  {
+   "ms": 70.6,
+   "tokens": [
+    18
+   ]
+  },
+  {
+   "ms": 74.18,
+   "tokens": [
+    19
+   ]
+  },
+  {
+   "ms": 77.871,
+   "tokens": [
+    20
+   ]
+  },
+  {
+   "ms": 84.938,
+   "tokens": [
+    21
+   ]
+  },
+  {
+   "ms": 89.935,
+   "tokens": [
+    22
+   ]
+  },
+  {
+   "ms": 93.699,
+   "tokens": [
+    23
+   ]
+  }
+ ],
+ "final": {
+  "timings": {
+   "cache_n": 0,
+   "prompt_n": 16,
+   "prompt_ms": 57.194,
+   "prompt_per_token_ms": 3.574625,
+   "prompt_per_second": 279.7496240864426,
+   "predicted_n": 8,
+   "predicted_ms": 35.359,
+   "predicted_per_token_ms": 5.051285714285714,
+   "predicted_per_second": 197.96939958709237
+  },
+  "tokens_evaluated": 16,
+  "truncated": false
+ },
+ "log": "I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 5070 Ti Laptop GPU)\nI load_tensors: offloaded 33/33 layers to GPU\nI llama_context: n_ctx                 = 512\n"
+}

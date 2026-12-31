@@ -48,12 +48,12 @@ fn bdd_l01_arguments() {
             refused(&args, 2, "Usage:");
         }
     }
-    for context in ["0", "2049"] {
-        let mut args = base;
-        args[3] = context;
-        refused(&args, 2, "Usage:");
-    }
-    for (context, limit) in [("1", "0"), ("2048", "3000")] {
+    // The file bounds the context from above: without it, only a context of zero is
+    // refused, and any other fails when the file is opened.
+    let mut args = base;
+    args[3] = "0";
+    refused(&args, 2, "expected --context 1 or more\nUsage:");
+    for (context, limit) in [("1", "0"), ("2048", "3000"), ("2049", "8")] {
         let mut args = base;
         args[3] = context;
         args[5] = limit;

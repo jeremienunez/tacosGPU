@@ -132,8 +132,11 @@ Before a model is loaded, the menu goes by its row in
 
 Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
 theme and layout, then components. A test refuses a value written elsewhere.
-The [Home page workflow](../.github/workflows/site.yml) uses the built page
-in Chrome with the real model and keeps pictures of it.
+The [Home page workflow](../.github/workflows/site.yml) builds the page and
+tests it under Node when it changes.
+[Home page with the real model](../.github/workflows/site-model.yml) uses the
+built page in Chrome with the real model and keeps pictures of it. It starts
+[by hand](DEVELOPMENT.md#what-the-hosted-checks-run).
 
 ### Put it online
 

@@ -19,7 +19,7 @@ const RECORDED: usize = 9;
 const WORKER: [&str; 1] = ["maxNewTokens"];
 
 /// The text of the command line, read for the names it writes.
-const CLI: &str = include_str!("../../tacosgpu-cli/src/arguments.rs");
+const CLI: &str = include_str!("../../tacosgpu-cli/src/usage.rs");
 
 /// The text of the web worker, read for the names it writes.
 const WEB: &str = include_str!("../../../web/index.mjs");
@@ -245,7 +245,8 @@ fn bdd_n01_one_table() {
     // Et les trois entrées emploient ce nom
     let named = flags(CLI);
     for word in named.iter() {
-        assert!(*word == "help" || setting(word).is_some(), "--{word} is a setting or --help");
+        let known = *word == "help" || *word == "set" || setting(word).is_some();
+        assert!(known, "--{word} is a setting, --set or --help");
     }
     for s in SETTINGS.iter() {
         assert!(named.contains(&s.name), "the command line names --{}", s.name);
