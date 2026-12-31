@@ -3,6 +3,19 @@
   "prompt": {
     "text": "README.md"
   },
+  "control": {
+    "published": {
+      "litert-lm-android-gpu": {
+        "oneplus": {
+          "model": "qwen3_5-4b-litert-int4-gpu",
+          "backend": "gpu",
+          "rate": 20.2,
+          "chip": "a Galaxy S26 (Qualcomm SM8850, the chip of the OnePlus 15), LiteRT-LM v0.20.2, 1024 tokens read and 256 produced, context 2048",
+          "source": "https://huggingface.co/litert-community/Qwen3.5-4B (entry of 2026-12-25, same file)"
+        }
+      }
+    }
+  },
   "models": {
     "bonsai-1_7b-q1": {
       "vocabulary": "counted",
