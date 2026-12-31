@@ -3,7 +3,7 @@
 One bench measures every engine under the same conditions: same prompts, same points,
 same phone rule, same definition of the decode rate. Nothing is measured here yet: this
 directory holds the bench itself, a scripted engine and a scripted phone to rehearse it,
-and the modules of the other runtimes. The module of TacosGPU itself comes next.
+the modules of the other runtimes and those of our engine as it is today.
 
 ## The rules it applies
 
@@ -183,7 +183,7 @@ unsaid. MLX Swift is not measured here: it runs on Apple hardware only.
 
 | Entry | Device and backends | How it is driven | What it cannot hold |
 | --- | --- | --- | --- |
-| `tacosgpu-pc`, `tacosgpu-android` | PC and phone: CPU | the `tacosgpu` command, one process per pass; prompt as token identifiers, each token stamped by the shell of the device as the command reports it | the first token counts the load of the model; the 1.7B takes one to four threads and 2048 tokens of context at most |
+| `tacosgpu-pc`, `tacosgpu-android` | PC and phone: CPU | the `tacosgpu` command, one process per pass; prompt as token identifiers, each token stamped by the shell of the device as the command reports it | the first token counts the load of the model; the 1.7B takes one to four threads; its context goes up to the length that its file declares (2,048 tokens before this branch) |
 | `tacosgpu-web` | PC and phone, in the browser: WebGPU, WASM | the public web module behind `tacosgpu_web.mjs`; the page keeps the model for the series and times each token | the module takes text: the prompt is one word repeated, counted by the engine; context fixed at 512, 128 tokens produced at most; on WebGPU the tokens arrive by groups |
 
 | `bitgpu-web` | PC and phone, in the browser: WebGPU | the laboratory witness on the 4B: the lab runner of `research/hybrid/` loads the file with our importer and checks the context applied, BitGPU computes in a worker; prompt as token identifiers | a witness, not an engine of the product; the tokens arrive by groups; contexts above 512 only where its module accepts them |
@@ -254,13 +254,17 @@ bash research/hybrid/check.sh              # the lab, the page and the bench tog
 
 ## Not done yet
 
-- Our engine passed its short trial on the desk computer (the command line, and the web
-  module on WebGPU and on WASM) and on the phone (the command line). The laboratory
-  witness passed it on the desk computer. The trials in the browser of the phone are the
-  next step; closing a tab through the debugging port has only met a stand-in port so far.
+- Our engine passed its short trial on the desk computer and on the phone (a OnePlus 15,
+  2026-12-31): the command line on the processor, the web module on WebGPU and on WASM in
+  the browser. The laboratory witness passed it on both, on WebGPU. On the phone the bench
+  closed the tabs that it had opened.
 - The other engines passed their short trial on the desk computer and on the phone (a
   OnePlus 15, 2026-12-31): fifteen series there, each on the backend asked. A trial is one
-  short pass, never a measure: the campaign itself has not run on either device.
+  short pass, never a measure.
+- The campaign started on both devices on 2026-12-31 and the owner stopped it before its
+  end: the context of our engine was written in its code, and he wants the GPU engines
+  measured under a larger load. None of its records is in the repository, and nothing
+  here is a result. The points of the campaign are to be set again first.
 - A trial launched while a model is not on the phone writes `not prepared` over an earlier
   `prepared` verdict of that series: keep every model installed, or try it again.
 - The public text of the real campaign is not chosen. The other engines use the `counted`
