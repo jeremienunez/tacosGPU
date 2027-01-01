@@ -23,6 +23,8 @@ mod rotation;
 mod row;
 mod step;
 mod table;
+#[cfg(test)]
+mod tests;
 
 pub use activations::Pack;
 pub use attention::{Mix, Score, Share, Whole};

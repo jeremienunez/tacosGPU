@@ -1,0 +1,125 @@
+//! What a kernel refuses by itself. The reader of a file refuses most of these sizes before it:
+//! those that a file brings as far as a plan are tried in `tests/`, from outside the crate.
+use super::*;
+
+/// As many values, wherever they are.
+const fn row(values: u64) -> Row {
+    Row::new(Held::Buffer(0), values)
+}
+
+/// One row of a table as wide as this.
+const fn table(columns: u64) -> Table {
+    Table { columns, rows: 1, signs: row(0), scales: row(0) }
+}
+
+/// An attention of one head, which holds as many values, over a text of `context` places.
+const fn look(head: u64, context: u64) -> Look {
+    let (all, held) = (row(head), Held::Piece { block: 0, piece: 0 });
+    Look {
+        text: row(1),
+        query: all,
+        projected: all,
+        kv: held,
+        shares: row(1),
+        into: all,
+        head,
+        key_heads: 1,
+        context,
+        scale: 1.0,
+    }
+}
+
+/// A kernel, the name of a size that its shader does not take, that size and what it must be.
+type Refused = (Box<dyn Kernel>, &'static str, u64, Rule);
+
+/// Every kernel whose shader asks something of its sizes refuses the others by itself: it does
+/// not count on the reader of the file.
+#[test]
+fn a_kernel_refuses_the_sizes_that_its_shader_does_not_take() {
+    /// Two values past a block: a multiple of neither 128 nor 4.
+    const UNEVEN: u64 = 130;
+    /// A multiple of 16 that is no power of two.
+    const THIRDS: u64 = 48;
+    const WHOLE: u64 = 64;
+    const LONG: u64 = 512;
+    const BLOCKS: Rule = Rule::MultipleOf(Table::BLOCK);
+    const TABLE: &str = "the columns of a table";
+    const TAKEN: &str = "the values that a table takes";
+    const HEAD: &str = "the values of a head of attention";
+    const STATE: &str = "the values of a head of a recurrent block";
+
+    let one = row(1);
+    let embedding = |columns| Embedding { text: one, table: table(columns), into: one };
+    let product = |columns| Product { packed: one, table: table(columns), into: one, add: false };
+    let pack = |values| Pack { row: row(values), into: one, text: one };
+    let turn =
+        |values, block| Turn { way: Way::Fold, row: row(values), signs: one, into: one, block };
+    let rates =
+        Rates { row: row(UNEVEN), keep: one, write: one, speed: one, shift: one, into: one };
+    let convolution = Convolution { row: one, taps: one, memory: one, into: one, count: 1 };
+    let recurrence = Recurrence {
+        projected: one,
+        rates: one,
+        memory: one,
+        into: row(THIRDS),
+        state: THIRDS,
+        key_heads: 1,
+        epsilon: 0.0,
+    };
+    let heads = Heads {
+        reads: row(THIRDS),
+        gates: one,
+        gain: row(THIRDS),
+        into: one,
+        key_heads: 1,
+        grouped: false,
+        epsilon: 0.0,
+    };
+    let head = Head { values: THIRDS, rotary: 2, epsilon: 0.0 };
+    let (text, gain, turns, kv) = (one, one, one, Held::Piece { block: 0, piece: 0 });
+    let queries = Queries { text, projected: one, gain, turns, into: row(THIRDS), head };
+    let keys = Keys { text, keys: row(THIRDS), gain, turns, values: one, kv, head };
+
+    let refused: Vec<Refused> = vec![
+        (Box::new(embedding(UNEVEN)), TABLE, UNEVEN, BLOCKS),
+        (Box::new(embedding(0)), TABLE, 0, BLOCKS),
+        (Box::new(product(UNEVEN)), TABLE, UNEVEN, BLOCKS),
+        (Box::new(product(0)), TABLE, 0, BLOCKS),
+        (Box::new(pack(UNEVEN)), TAKEN, UNEVEN, BLOCKS),
+        (Box::new(pack(0)), TAKEN, 0, BLOCKS),
+        (
+            Box::new(turn(THIRDS, THIRDS)),
+            "the values that a rotation turns together",
+            THIRDS,
+            Rule::PowerOfTwo,
+        ),
+        (
+            Box::new(turn(THIRDS, WHOLE)),
+            "the values of a rotated row",
+            THIRDS,
+            Rule::MultipleOf(WHOLE),
+        ),
+        (Box::new(rates), "the width of the model", UNEVEN, Rule::MultipleOf(4)),
+        (Box::new(convolution), "the taps of the convolution", 1, Rule::AtLeast(2)),
+        (Box::new(recurrence), STATE, THIRDS, Rule::PowerOfTwo),
+        (Box::new(heads), STATE, THIRDS, Rule::PowerOfTwo),
+        (Box::new(queries), HEAD, THIRDS, Rule::PowerOfTwo),
+        (Box::new(keys), HEAD, THIRDS, Rule::PowerOfTwo),
+        (Box::new(Whole(look(2, 1))), HEAD, 2, Rule::MultipleOf(4)),
+        (Box::new(Whole(look(LONG, 1))), HEAD, LONG, Rule::AtMost(LONG / 2)),
+    ];
+    for (kernel, dimension, found, rule) in refused {
+        let wanted = Misfit { dimension, found, rule };
+        assert_eq!(kernel.check(), Err(wanted), "{}", kernel.name());
+    }
+}
+
+/// The gate takes a row of any length: its last group may be part full, and it runs.
+#[test]
+fn the_last_group_of_a_gate_may_be_part_full() {
+    const LENGTHS: [(u64, u64); 5] = [(1, 1), (127, 1), (128, 1), (129, 2), (384, 3)];
+    for (values, groups) in LENGTHS {
+        let gate = Gate { gates: row(values), up: row(values) };
+        assert_eq!((gate.check(), gate.groups(1)), (Ok(()), [groups, 1]), "{values}");
+    }
+}
