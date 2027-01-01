@@ -22,7 +22,9 @@ extern "C" {
     fn say(right: bool, line: *const u8, size: usize);
     /// What goes wrong on the next cards, and when: no kind is zero.
     fn mishap(kind: u32, at: u64);
-    /// The buffers that the last card has not given back, and what it was asked once closed.
+    /// The buffers that the last card was asked for.
+    fn asked() -> u32;
+    /// Those that it has not given back, and what it was asked once closed.
     fn left() -> u32;
     fn late() -> u32;
 }
@@ -55,6 +57,11 @@ impl Machine for Page {
         };
         // SAFETY: nothing is lent.
         unsafe { mishap(kind, at) }
+    }
+
+    fn asked(&self) -> u64 {
+        // SAFETY: nothing is lent.
+        u64::from(unsafe { asked() })
     }
 
     fn left(&self) -> [u32; 2] {

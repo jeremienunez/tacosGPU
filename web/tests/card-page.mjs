@@ -9,8 +9,8 @@ const { Suspending } = WebAssembly;
 const decoder = new TextDecoder();
 
 // The card that is open: what the browser says of it, its device, its buffers in the order that
-// they were created, and those that were not given back. Then what it was asked: the bytes of its
-// buffers, the times that it was waited for, and the calls of the module once it was there.
+// they were created, and those that were not given back, with their bytes. Then what it was asked:
+// the times that it was waited for, and the calls of the module once it was there.
 const fresh = () => ({ info: undefined, device: undefined, buffers: [], taken: new Set(), bytes: 0,
   waits: 0, asks: 0, closed: false, late: 0, full: false, lose: undefined });
 let open = fresh();
@@ -37,7 +37,10 @@ async function surrounded(options) {
     device.createBuffer = (wanted) => {
       const buffer = create(wanted);
       const destroy = buffer.destroy.bind(buffer);
-      buffer.destroy = () => { own.taken.delete(buffer); destroy(); };
+      buffer.destroy = () => {
+        if (own.taken.delete(buffer)) own.bytes -= wanted.size;
+        destroy();
+      };
       own.full = planted(NO_ROOM, own.buffers.length);
       own.bytes += wanted.size;
       if (mishap.kind === ROOM && own.bytes > mishap.at) own.full = true;
@@ -131,6 +134,7 @@ async function start(module, software) {
       new Uint8Array(memory(), into >>> 0, words.length).set(words);
     }),
     mishap: (kind, at) => void Object.assign(mishap, { kind, at: Number(at) }),
+    asked: () => open.buffers.length,
     left: () => open.taken.size,
     late: () => open.late,
     say: (right, line, size) => {

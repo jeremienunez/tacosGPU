@@ -29,6 +29,9 @@ pub trait Machine {
     /// This goes wrong on each card that is given from now on, or nothing does any more.
     fn mishap(&self, mishap: Option<Mishap>);
 
+    /// The buffers that the card that was given last was asked for since it was opened.
+    fn asked(&self) -> u64;
+
     /// The buffers that the card that was given last has taken and not given back, then the
     /// demands that came once it was closed.
     fn left(&self) -> [u32; 2];
