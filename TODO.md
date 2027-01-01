@@ -85,16 +85,15 @@ satisfying its final acceptance criteria.
   17 hosted checks on the result. The rest of that review is corrected and merged there
   too: [the page](icm/runs/s7-request-capacity/03-validation.md) by pull request 76,
   [the command line](icm/runs/s7-budget-before-opening/03-validation.md) by 77, the bench by 78
-  and the tree of conjectures by 79. Pull request 73 is in `main`, as `6ac0dc3`. On
-  `feature/tg-013-default-config`,
+  and the tree of conjectures by 79. Pull request 73 is in `main`, as `6ac0dc3`. So is 84, as
+  `d155e53`:
   [the model file gives the context and the generation](icm/runs/s7-default-config/03-validation.md)
-  of the command line, whose other defaults stand in one file. On
-  `feature/tg-013-file-capacities`, [the web module follows the same
-  rule](icm/runs/s7-file-capacities/03-validation.md), and the capacities of the reader are
-  counted in the file. Open: a generation past 2,048 positions compared with the reference,
-  on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from
-  the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the context
-  at 9,359 tokens.
+  of the command line, whose other defaults stand in one file. So is 87, as `6b6651d`: [the web
+  module follows the same rule](icm/runs/s7-file-capacities/03-validation.md), and the capacities
+  of the reader are counted in the file. Open: a generation past 2,048 positions compared with
+  the reference, on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is
+  computed from the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop
+  the context at 9,359 tokens.
 - [ ] TG-013 — [the other engines in the bench](icm/runs/s7-competitor-baseline/01-scope.md):
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
   witness each answer a short trial on the desk computer and on the phone. The findings of the
