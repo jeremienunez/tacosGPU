@@ -9,8 +9,7 @@ mod plan_record;
 #[allow(dead_code)]
 mod shader;
 
-use pinned_models::{card, choices, with};
-use plan_record::{DENSE, HYBRIDS};
+use pinned_models::{card, choices, hybrids, models, with};
 use std::collections::BTreeMap;
 use std::path::Path;
 use tacosgpu_gpu::{Access, Call, Constant, Held, Limit, Plan};
@@ -25,14 +24,9 @@ fn each(models: impl IntoIterator<Item = &'static str>, check: impl Fn(&str, &Pl
     }
 }
 
-/// Every model of the record.
-fn all() -> impl Iterator<Item = &'static str> {
-    [DENSE].into_iter().chain(HYBRIDS)
-}
-
 #[test]
 fn a_kernel_has_one_name_and_each_name_one_kernel() {
-    each(all(), |model, plan| {
+    each(models(), |model, plan| {
         let kernels = plan.pipelines();
         for (at, kernel) in kernels.iter().enumerate() {
             let twice = kernels[..at].iter().any(|other| other.name == kernel.name);
@@ -45,7 +39,7 @@ fn a_kernel_has_one_name_and_each_name_one_kernel() {
 #[test]
 fn a_call_has_groups_that_the_card_takes() {
     let most = Limit::GroupsOnAxis.guaranteed();
-    each(all(), |model, plan| {
+    each(models(), |model, plan| {
         for call in plan.work().calls() {
             let name = &plan.pipelines()[call.pipeline].name;
             let fits = call.groups.iter().all(|&count| (1..=most).contains(&u64::from(count)));
@@ -56,7 +50,7 @@ fn a_call_has_groups_that_the_card_takes() {
 
 #[test]
 fn a_call_is_given_one_thing_for_each_binding_and_nothing_twice() {
-    each(all(), |model, plan| {
+    each(models(), |model, plan| {
         for Call { pipeline, held, .. } in plan.work().calls() {
             let kernel = &plan.pipelines()[*pipeline];
             assert_eq!(kernel.slots.len(), held.len(), "{model}: {}", kernel.name);
@@ -78,11 +72,12 @@ fn a_call_is_given_one_thing_for_each_binding_and_nothing_twice() {
 }
 
 /// The object and its shader were written apart: the constants, the bindings and how they are
-/// used, the lanes and the memory of a group are the same on both sides.
+/// used, the lanes and the memory of a group are the same on both sides. The shader gives no
+/// constant a value of its own.
 #[test]
-fn a_kernel_is_what_its_shader_says() {
+fn bdd_w131_shader_constants() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("kernels");
-    each(HYBRIDS, |model, plan| {
+    each(hybrids(), |model, plan| {
         for kernel in plan.pipelines() {
             let (name, file) =
                 (&kernel.name, folder.join(kernel.entry.file).with_extension("wgsl"));
@@ -102,6 +97,8 @@ fn a_kernel_is_what_its_shader_says() {
             let open =
                 entry.constants.iter().map(|(name, (sort, _))| (name.as_str(), sort.as_str()));
             assert_eq!(given.collect::<BTreeMap<_, _>>(), open.collect(), "{model}: {name}");
+            let valued = entry.constants.iter().find(|(_, (_, valued))| *valued);
+            assert_eq!(valued, None, "{model}: {name}, a constant has a value in the shader");
             let value = |name: &str| {
                 kernel.constants.iter().find_map(|(other, value)| match value {
                     Constant::Count(count) if *other == name => Some(*count),

@@ -7,8 +7,8 @@ mod pinned_models;
 #[allow(dead_code)]
 mod plan_record;
 
-use pinned_models::{card, choices, with, INT8};
-use plan_record::{lines, written, DENSE, HYBRIDS};
+use pinned_models::{card, choices, models, with, INT8};
+use plan_record::{lines, written, DENSE};
 use std::collections::{BTreeMap, BTreeSet};
 use tacosgpu_core::Activation;
 use tacosgpu_gpu::{Attention, Call, Choices, Constant, Held, Limit, Model, Part, Plan, Step};
@@ -209,14 +209,67 @@ fn computed(name: &str, model: &dyn Model) -> BTreeSet<String> {
             if context == model.context() {
                 out.insert(text.limits());
             }
+            whole_is_counted(name, &plan);
+            pieces_in_order(name, &plan);
         }
     }
     out
 }
 
+/// The total is the sum of the buffers and of the keys and values, and no call is given a
+/// buffer that the plan does not count, nor is one counted that no call is given.
+fn whole_is_counted(name: &str, plan: &Plan) {
+    let buffers: u64 = plan.buffers().iter().map(|buffer| buffer.bytes).sum();
+    let places = plan.places();
+    let texts = places.whole * places.bytes * places.blocks.len() as u64;
+    assert_eq!(plan.whole(), Ok(buffers + texts), "{name}");
+    let mut given = vec![false; plan.buffers().len()];
+    for held in plan.work().calls().flat_map(|call| &call.held) {
+        match *held {
+            Held::Buffer(buffer) | Held::Zone { buffer, .. } => given[buffer] = true,
+            Held::Piece { block, .. } => assert!(places.blocks.contains(&block), "{name}"),
+        }
+    }
+    for (buffer, given) in plan.buffers().iter().zip(given) {
+        // The host reads these back: no kernel is given them.
+        assert_eq!(given, buffer.part != Part::Readers, "{name}: {}", buffer.full_name());
+    }
+}
+
+/// A token over a text that each block holds in its own count of pieces. The last piece
+/// receives it. In the place of one call of attention, every piece is scored, the scores are
+/// shared once, then every piece is mixed.
+fn pieces_in_order(name: &str, plan: &Plan) {
+    let pieces = |block: usize| 1 + block % 3;
+    let calls = plan.token(pieces, true);
+    // The first family gives a piece to all its kernels: these ones look at it.
+    let looking = ["keys", "rotate", "attention", "score", "mix"];
+    let found = calls.iter().filter_map(|call| {
+        let kernel = plan.pipelines()[call.pipeline].entry.name;
+        let piece = call.held.iter().find_map(|held| match *held {
+            Held::Piece { block, piece } if looking.contains(&kernel) => Some((block, piece)),
+            _ => None,
+        });
+        (piece.is_some() || kernel == "share").then_some((kernel, piece))
+    });
+    let mut wanted = Vec::new();
+    for &block in &plan.places().blocks {
+        let last = pieces(block) - 1;
+        let every = |kernel| (0..=last).map(move |piece| (kernel, Some((block, piece))));
+        wanted.push((if name == DENSE { "rotate" } else { "keys" }, Some((block, last))));
+        if last == 0 {
+            wanted.extend(every("attention"));
+        } else {
+            wanted.extend(every("score").chain([("share", None)]).chain(every("mix")));
+        }
+    }
+    assert_eq!(found.collect::<Vec<_>>(), wanted, "{name}");
+}
+
+/// Every line of the record but those of the keys and values that grow.
 #[test]
-fn every_line_of_the_record_is_computed_from_the_file() {
-    for name in [DENSE].into_iter().chain(HYBRIDS) {
+fn bdd_w117_plan_sizes() {
+    for name in models() {
         let (wanted, found) = (written(&KINDS, name), with(name, |model| computed(name, model)));
         let missing: Vec<_> = wanted.difference(&found).collect();
         let added: Vec<_> = found.difference(&wanted).collect();

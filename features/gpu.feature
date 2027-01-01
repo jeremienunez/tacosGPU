@@ -23,7 +23,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
 
   # Ce que le plan contient
 
-  @planned @bdd_w117_plan_sizes
+  @implemented @bdd_w117_plan_sizes
   Scénario: Calculer le plan de chaque modèle
     Étant donné chaque fichier figé et chaque contexte proposé
     Quand je calcule le plan d'exécution
@@ -31,20 +31,20 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Et chaque appel d'un token a ses groupes et reçoit les tampons que dit la référence
     Et le total est la somme des tampons, sans tampon oublié
 
-  @planned @bdd_w97_dense_plan_from_file
+  @implemented @bdd_w97_dense_plan_from_file
   Scénario: Calculer le plan du 1.7B depuis son fichier
     Étant donné le fichier 1.7B et chaque contexte proposé
     Quand le plan d'exécution est calculé
     Alors au contexte que ses anciens noyaux tenaient, ses tampons ont les tailles du plan figé d'avant
     Et aux autres contextes ils suivent la référence Python
 
-  @planned @bdd_w130_dense_plan_frozen
+  @implemented @bdd_w130_dense_plan_frozen
   Scénario: Laisser le plan du 1.7B intact
     Étant donné le plan WebGPU du 1.7B relevé avant ce run
     Quand je le recalcule
     Alors ses tailles, ses limites et ses refus sont ceux du relevé
 
-  @planned @bdd_w131_shader_constants
+  @implemented @bdd_w131_shader_constants
   Scénario: Exiger chaque constante des noyaux
     Étant donné les fichiers WGSL hybrides et le plan
     Quand je compare les constantes déclarées et les constantes fournies
