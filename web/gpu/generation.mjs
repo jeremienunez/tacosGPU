@@ -10,7 +10,7 @@ async function resource(name) {
   return response;
 }
 
-export async function prepare(env, budget, precision = "int8", context) {
+export async function prepare(env, budget, precision, context) {
   if (!WebAssembly.Suspending || !WebAssembly.promising) throw new GPUFailure("NoJSPI");
   let runtime, resume, complete, fail, address;
   const next = new WebAssembly.Suspending((...args) => runtime.next(...args));
@@ -25,8 +25,9 @@ export async function prepare(env, budget, precision = "int8", context) {
   const module = await (await resource("../webgpu.wasm")).arrayBuffer();
   const { instance } = await WebAssembly.instantiate(module, { env: { ...env, next, request } });
   const wasm = instance.exports;
-  // The kernels hold one context. Any other is refused here, before the device is asked for.
-  if (wasm.choose_context(context) !== 0) throw new GPUFailure("UnsupportedContext");
+  // The kernels hold one context: another is refused before the device is asked for. Without
+  // one, the worker asks again once it has read the length that the file declares.
+  if (context !== undefined && wasm.choose_context(context) !== 0) throw new GPUFailure("UnsupportedContext");
   if (budget < wasm.gpu_bytes()) throw new GPUFailure("InsufficientMemory");
   const serve = WebAssembly.promising(wasm.serve);
   const wait = () =>
@@ -69,7 +70,7 @@ export async function prepare(env, budget, precision = "int8", context) {
         runtime.reset();
         const done = wait();
         new Uint8Array(wasm.memory.buffer, address, input.length).set(input);
-        // The top bit marks message records. See crates/tacosgpu-web/src/prompt.rs.
+        // The top bit marks message records. See crates/tacosgpu-web/src/device.rs.
         resume(((chat ? 1 << 31 : 0) | (limit << 17) | input.length) >>> 0);
         const status = await done;
         await runtime.drain();
@@ -174,8 +175,7 @@ async function resident(device, code, wasm, precision) {
     },
     async next(ids, input, limit, done, result) {
       if (done === 0) {
-        // Replacing the cursor hides all previous keys and token IDs.
-        // Bound queued prompt work even at the 512-position limit.
+        // Replacing the cursor hides all previous keys and token IDs. Queued prompt work is bounded.
         const window = batch * 4;
         for (let base = 0; base < Math.max(input - 1, 1); base += window) {
           if (base) await device.queue.onSubmittedWorkDone();

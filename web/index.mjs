@@ -62,20 +62,21 @@ function records(messages, room) {
   return bytes;
 }
 
-// `context` is given here, once: any length from 1 to the one that the file declares. The
-// module writes no default, and the engine holds the bound, not this page.
-export async function loadBonsai(file, { backend = "auto", context, gpuBudgetBytes, precision = "int8", signal } = {}) {
+const count = (value) => Number.isInteger(value) && value > 0;
+const word = (value) => count(value) && value <= 0xffffffff;
+
+// The module writes no default. What the file says is asked of nobody: without `context`, it is
+// the length that the file declares, and the engine holds that bound, not this page. What the
+// file does not say, the way to compute and its precision, is given here or refused by its name.
+export async function loadBonsai(file, { backend, context, gpuBudgetBytes, precision, signal } = {}) {
   checkSignal(signal);
   if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
-  if (!Number.isInteger(context) || context < 1 || context > 0xffffffff) {
-    throw new BonsaiError("InvalidContext", "context");
-  }
+  if (!["auto", "scalar", "webgpu"].includes(backend)) throw new BonsaiError("BackendUnavailable", "backend");
+  if (context !== undefined && !word(context)) throw new BonsaiError("InvalidContext", "context");
   if (backend === "webgpu") {
-    if (!["int8","f32"].includes(precision)) throw new BonsaiError("InvalidPrecision");
-    if (!Number.isInteger(gpuBudgetBytes) || gpuBudgetBytes < 1 || gpuBudgetBytes > 0xffffffff) {
-      throw new BonsaiError("InvalidBudget");
-    }
-  } else if (backend !== "auto" && backend !== "scalar") throw new BonsaiError("BackendUnavailable");
+    if (!["int8", "f32"].includes(precision)) throw new BonsaiError("InvalidPrecision", "precision");
+    if (!word(gpuBudgetBytes)) throw new BonsaiError("InvalidBudget", "gpuBudgetBytes");
+  }
   let worker;
   try {
     worker = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
@@ -157,18 +158,15 @@ export async function loadBonsai(file, { backend = "auto", context, gpuBudgetByt
     backend: selected.backend,
     context: selected.context,
     ...(selected.fallback && { fallback: selected.fallback }),
-    // `maxNewTokens` is given with each request: the module writes no default quota. The
-    // context is its only bound: a quota that leaves no place to a prompt is refused here by
-    // the name of the setting, the exact sum by the engine.
+    // Without `maxNewTokens` the generation goes to the end of the text or of the context. A
+    // quota larger than the room is no fault: `stop` says which end came first.
     async generate(prompt, { maxNewTokens, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
       const chat = Array.isArray(prompt);
       if (!chat && (typeof prompt !== "string" || !prompt.length)) throw new BonsaiError("InvalidPrompt");
-      if (!Number.isInteger(maxNewTokens) || maxNewTokens < 1 || maxNewTokens >= selected.context) {
-        throw new BonsaiError("InvalidPrompt", "maxNewTokens");
-      }
+      if (maxNewTokens !== undefined && !count(maxNewTokens)) throw new BonsaiError("InvalidPrompt", "maxNewTokens");
       const input = chat ? records(prompt, selected.room) : encoded([prompt], 0, selected.room).bytes;
       return send({ type: "generate", input, chat, limit: maxNewTokens }, signal, onToken, onPrefill);
     },

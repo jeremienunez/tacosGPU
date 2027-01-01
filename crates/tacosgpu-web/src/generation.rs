@@ -23,7 +23,8 @@ mod cpu {
 }
 
 impl Bonsai {
-    /// Plain UTF-8 prompt. IDs are emitted after feedback into the cache.
+    /// Plain UTF-8 prompt. IDs are emitted after feedback into the cache, up
+    /// to `limit` of them, to the end of the text or to that of the context.
     /// The final event has no ID and flushes any incomplete character.
     pub fn generate(
         &self,
@@ -82,7 +83,7 @@ impl Bonsai {
                     }
                     GenerationStep::Limit => break Stop::Limit,
                     GenerationStep::Eos => break Stop::Eos,
-                    GenerationStep::ContextFull => return Err(GenerationFailed),
+                    GenerationStep::ContextFull => break Stop::Context,
                 }
             };
             emit(None, output.end());

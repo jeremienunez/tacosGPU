@@ -7,7 +7,8 @@ const THINK_END = "</think>";
 
 export class Dialogue {
   constructor() {
-    this.turns = [];
+    // `full`: the end of the context cut the last answer.
+    Object.assign(this, { turns: [], full: false });
   }
 
   // Give the question, take the answer. A refused or stopped question leaves
@@ -17,13 +18,14 @@ export class Dialogue {
     const maxNewTokens = engine.can?.maxNewTokens ?? LIMIT;
     const order = system ? [{ role: "system", text: system }] : [];
     const question = { role: "user", text };
-    for (let dropped = 0; ; dropped++) {
+    for (let dropped = this.full ? 1 : 0; ; dropped++) {
       const turns = [...this.turns.slice(2 * dropped), question];
       try {
         const answer = await engine.generate([...order, ...turns], { ...hooks, ...(think && { think }), maxNewTokens });
         // The chat template keeps only what follows a think block.
         const said = answer.text.split(THINK_END).at(-1);
         this.turns = [...turns, { role: "assistant", text: said }];
+        this.full = answer.stop === "context";
         return { ...answer, said, dropped };
       } catch (error) {
         if (error.code !== "InvalidPrompt" || turns.length === 1) throw error;
@@ -31,6 +33,13 @@ export class Dialogue {
     }
   }
 }
+
+// What to say under an answer: where it was cut, and what left the conversation for it.
+export const notes = ({ stop, dropped }, quota) => [
+  stop === "limit" && `cut at ${quota} tokens`,
+  stop === "context" && "cut at the end of the context",
+  dropped > 0 && "the oldest messages were dropped to make room",
+];
 
 // Times are in milliseconds since the question was sent.
 export function figures({ input = 0, read = null, offsets = [] }) {

@@ -37,11 +37,16 @@ pub enum Failure {
     UnsupportedContext,
 }
 
+/// Why a generation ended: the first of these that came.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Stop {
+    /// The quota is given whole.
     Limit = 0,
+    /// The model ended its text.
     Eos = 1,
+    /// The model chose another token, and the context has no place for it.
+    Context = 8,
 }
 
 fn row<T: Default + Copy>(count: usize) -> Result<Vec<T>, Failure> {
@@ -58,9 +63,10 @@ fn check_input(bytes: usize, limit: usize) -> Result<(), Failure> {
     Ok(())
 }
 
-/// Inspect both encoded and raw lengths. Never add two unchecked sizes.
-/// The prompt and the quota are positive and fit `context` together: the
-/// context is the only bound of a generation.
+/// Inspect both encoded and raw lengths. The prompt and the quota are
+/// positive, and the prompt fits `context` alone. A quota larger than the
+/// room that it leaves is no fault: the generation stops at the end of the
+/// context, its only bound, and says so.
 pub fn check_request(
     bytes: usize,
     tokens: usize,
@@ -68,8 +74,9 @@ pub fn check_request(
     context: usize,
 ) -> Result<(), Failure> {
     check_input(bytes, limit)?;
-    match tokens.checked_add(limit) {
-        Some(end) if tokens != 0 && end <= context => Ok(()),
-        _ => Err(Failure::InvalidPrompt),
+    if (1..=context).contains(&tokens) {
+        Ok(())
+    } else {
+        Err(Failure::InvalidPrompt)
     }
 }

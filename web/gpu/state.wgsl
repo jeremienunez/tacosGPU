@@ -5,7 +5,9 @@ struct Planes {
 struct State {
   pos: u32,
   bad: atomic<u32>,
-  ids: array<u32,512>,
+  // The tokens of the context, then the one chosen after the last: it is only compared with
+  // the end of the text.
+  ids: array<u32,513>,
   hidden: array<f32,2048>,
   x: array<f32,6144>,
   tmp: array<f32,4096>,

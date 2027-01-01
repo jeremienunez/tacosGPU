@@ -22,7 +22,7 @@ export class Engine {
   async open(signal) {
     if (this.model) return this.model;
     const start = performance.now();
-    const options = this.path === "webgpu" ? { backend: "webgpu", gpuBudgetBytes: GPU_BUDGET }
+    const options = this.path === "webgpu" ? { backend: "webgpu", precision: "int8", gpuBudgetBytes: GPU_BUDGET }
       : { backend: this.path === "scalar" ? "scalar" : "auto" };
     this.model = await this.load(this.file, { ...options, context: NOW.context, signal });
     this.loadMs = performance.now() - start;

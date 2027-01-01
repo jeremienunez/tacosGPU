@@ -126,22 +126,25 @@ fn decode(
     let mut tokens = [0; CONTEXT];
     let n = encode(gguf, tokenizer, input, limit, &mut tokens)?;
     let ids = &tokens[..n];
+    let (room, passes) = (CONTEXT - n, passes(n, limit));
     let mut text = TextOut::new();
     let mut done = 0;
     let mut batch = [0u32; BATCH];
     super::worker::start(ids.len());
-    while done < limit {
+    while done < passes {
         // SAFETY: JSPI holds this stack until the import returns. The paired
         // host takes only bounded views and writes at most BATCH IDs. It
         // never re-enters WASM. A rejected operation discards the worker.
-        let n = unsafe { next(ids.as_ptr(), ids.len(), limit, done, batch.as_mut_ptr()) };
-        if n == 0 || n > BATCH.min(limit - done) {
+        let n = unsafe { next(ids.as_ptr(), ids.len(), passes, done, batch.as_mut_ptr()) };
+        if n == 0 || n > BATCH.min(passes - done) {
             return Err(Failure::GenerationFailed);
         }
         for &id in &batch[..n] {
-            if id == tokenizer.end_token() {
+            // The quota is counted first, as the processor does, then the end of the text.
+            let ended = id == tokenizer.end_token();
+            if ended || done == room {
                 emit(None, text.end());
-                return Ok(Stop::Eos);
+                return Ok(if ended { Stop::Eos } else { Stop::Context });
             }
             let len = tokenizer.token_bytes(id, token).map_err(|_| bad)?;
             let chunk = text.push(&token[..len], whole).map_err(|_| Failure::GenerationFailed)?;
