@@ -2,13 +2,17 @@
 //! comparison of each with its shader. No plan calls them yet: they stand for the record.
 use crate::shader;
 use std::collections::BTreeMap;
-use tacosgpu_gpu::batch_proofs::{BatchProduct, Kernel, Pack, PackBytes, Product, Row, Table};
+use tacosgpu_gpu::batch_proofs::{
+    BatchConvolution, BatchProduct, Convolution, Kernel, Pack, PackBytes, Product, Row, Table,
+};
 use tacosgpu_gpu::{Constant, Held, Pipeline};
 
 /// The values of a row, the most tokens of a batch, and the words of a text.
 const WIDTH: u64 = 256;
 const BATCH: u64 = 19;
 const TEXT: u64 = 8;
+/// The taps of a channel.
+const TAPS: u64 = 4;
 
 /// The `values` first values of the buffer at `place`.
 fn row(place: usize, values: u64) -> Row {
@@ -23,9 +27,13 @@ pub fn all() -> Vec<Box<dyn Kernel>> {
     let table = Table { columns: WIDTH, rows: WIDTH, signs, scales };
     let product = Product { packed, table, into: row(5, WIDTH), add: true };
     let count = row(6, 1);
+    let [taps, memory] = [7, 8].map(|place| row(place, WIDTH * TAPS));
+    let [from, into] = [9, 10].map(|place| row(place, WIDTH));
+    let convolution = Convolution { row: from, taps, memory, into, count: TAPS };
     vec![
         Box::new(PackBytes { one, batch: BATCH }),
         Box::new(BatchProduct { one: product, count, tokens: BATCH, batch: BATCH }),
+        Box::new(BatchConvolution { one: convolution, count }),
     ]
 }
 

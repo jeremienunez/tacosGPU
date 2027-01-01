@@ -3,8 +3,10 @@
 //! Those that work by place are the kernels of one token: the second axis of their groups is the
 //! rank of the token. Each object here takes the object of one token, on the rows of the first
 //! one, and adds what the batch changes. No plan lays a batch yet.
+mod convolution;
 mod pack;
 mod product;
 
+pub use convolution::BatchConvolution;
 pub use pack::PackBytes;
 pub use product::BatchProduct;
