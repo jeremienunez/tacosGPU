@@ -99,7 +99,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Ou le plan est refusé avec la dimension et le multiple exigé
     Et le nombre de groupes d'un appel n'est jamais nul ni arrondi vers le bas
 
-  @planned @bdd_w123_alignment
+  @implemented @bdd_w123_alignment
   Scénario: Aligner chaque zone d'un tampon partagé
     Étant donné l'alignement exigé par l'appareil
     Quand plusieurs zones partagent un tampon ou qu'une table a un nombre impair d'échelles
@@ -115,7 +115,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
 
   # La mémoire, et le texte qui s'allonge
 
-  @planned @bdd_w124_gpu_budget
+  @implemented @bdd_w124_gpu_budget
   Scénario: Tenir le budget du GPU à l'octet
     Étant donné un plan avec ses poids développés, ses états, ses tampons de travail et de lecture
     Quand je présente un budget égal au total, puis un octet de moins
