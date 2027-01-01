@@ -25,6 +25,8 @@ At the end, drain `TextOut::end()` once.
    token in the quota. Only this result changes the number held.
 
 Repeated calls after a stop return the same reason without reading scratch.
+A caller that has a longer row goes on there: `KvCache::copy_to` writes the tokens
+in it, and `Greedy::resume` continues the text with nothing computed again.
 A bad length on an active step returns `InvalidLength` and is retryable.
 An arithmetic error is terminal. Drop that session and discard its scratch.
 The original [cache contract](SESSION.md) preserves the visible prefix
