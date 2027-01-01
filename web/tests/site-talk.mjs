@@ -180,6 +180,30 @@ test("W107 · the oldest exchanges leave for an answer as long as the longest, t
   }
 });
 
+test("W107 · an answer that the context cut does not take the room of the next one", async () => {
+  const { Dialogue, notes } = await load("chat/dialogue.mjs");
+  for (const backend of ["webgpu", "simd"]) {
+    const engine = counted(backend);
+    const start = (talk) => async (long, question = words(20)) => {
+      engine.long = long;
+      const done = await talk.ask(engine, question);
+      return [done.dropped, engine.asked.at(-1).messages, done.tokens, notes(done)[1]];
+    };
+    // Cut beside a short exchange, it takes the context almost whole. The next question starts
+    // without it rather than get the few tokens that are left, and the page says that nothing
+    // of the conversation remains.
+    let next = start(new Dialogue());
+    await next(10);
+    assert.ok((await next(9999))[2] > 400, backend);
+    assert.deepEqual(await next(100), [2, 1, 100, "all earlier messages were dropped to make room"], backend);
+    // Cut beside a long exchange, it stays once that one has left: another as long has its room.
+    next = start(new Dialogue());
+    await next(300);
+    assert.ok((await next(9999))[2] <= 150, backend);
+    assert.deepEqual(await next(60, "continue"), [1, 3, 60, "the oldest messages were dropped to make room"], backend);
+  }
+});
+
 test("W107 · the time to the first word holds every request that the question took", async () => {
   const { Dialogue } = await load("chat/dialogue.mjs");
   const engine = counted("simd");

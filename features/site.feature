@@ -348,3 +348,5 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand la conversation ne laisse plus la place de sa plus longue réponse
     Alors les échanges les plus anciens sortent, un par un
     Et le dernier échange reste tant que la question tient à côté de lui
+    Et il sort aussi quand le contexte a coupé sa réponse et ne laisse pas la place d'une autre aussi longue
+    Et la page dit si toute la conversation est sortie, ou seulement le début
