@@ -135,6 +135,7 @@
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
         },
         "own_prompt": "token identifiers counted from zero, sent as they are",
+        "refusals": "failed to initialize the context: failed to allocate [\\w ]+",
         "kv_proof": "llama_kv_cache: size =[^\\\\n]*K \\((\\w+)\\)[^\\\\n]*V \\(\\1\\)"
       }
     },
@@ -180,6 +181,7 @@
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
         },
         "own_prompt": "token identifiers counted from zero, sent as they are",
+        "refusals": "failed to initialize the context: failed to allocate [\\w ]+",
         "kv_proof": "llama_kv_cache: size =[^\\\\n]*K \\((\\w+)\\)[^\\\\n]*V \\(\\1\\)",
         "provenance": "llama-cpp-pc"
       }
@@ -227,6 +229,7 @@
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
         },
         "own_prompt": "token identifiers counted from zero, sent as they are",
+        "refusals": "failed to initialize the context: failed to allocate [\\w ]+",
         "kv_proof": "llama_kv_cache: size =[^\\\\n]*K \\((\\w+)\\)[^\\\\n]*V \\(\\1\\)"
       }
     },
@@ -472,6 +475,7 @@
         },
         "provenance": "llama-cpp-android-vulkan",
         "own_prompt": "token identifiers counted from zero, sent as they are",
+        "refusals": "failed to initialize the context: failed to allocate [\\w ]+",
         "kv_proof": "llama_kv_cache: size =[^\\\\n]*K \\((\\w+)\\)[^\\\\n]*V \\(\\1\\)"
       }
     },
