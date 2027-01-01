@@ -88,11 +88,11 @@ PLANTED_LINE, OLD_BOUND = 3, "2048"
 # One default planted in each place that answers for no setting: (file, line, what the check
 # says of it). The table of the core gives the names; the web module adds its own.
 CORE, WORKER = "crates/tacosgpu-core/src/settings/request.rs", "web/worker.mjs"
+COMMAND = "crates/tacosgpu-cli/src/command.rs"
 DEFAULTS = [
     (CORE, "const DEFAULT_CONTEXT: u64 = 2048;", "DEFAULT_CONTEXT: u64 = 2048"),
     (CORE, 'fn rule() -> Standing { Standing::Choice("float") }', 'Standing::Choice("float")'),
-    ("crates/tacosgpu-cli/src/command.rs",
-     'fn quota(asked: &Resolved<\'_>) -> u64 { asked.count("max-new-tokens").unwrap_or(256) }',
+    (COMMAND, 'fn quota(asked: &Resolved<\'_>) -> u64 { asked.count("max-new-tokens").unwrap_or(256) }',
      'max-new-tokens").unwrap_or(256)'),
     ("crates/tacosgpu-web/src/lib.rs", "pub const MAX_NEW_TOKENS: usize = 128;",
      "MAX_NEW_TOKENS: usize = 128"),
@@ -104,15 +104,42 @@ DEFAULTS = [
     ("web/site/index.html", '<select id="context"><option>512</option></select>',
      '<select id="context"'),
     ("web/standalone/page.html", '<input name="threads" value="4">', '<input name="threads" value="4"'),
+    # The other ways to write one that the review of the check found unseen.
+    (COMMAND, 'fn length(asked: &Resolved<\'_>) -> u64 { asked.count("context").map_or(WINDOW, |n| n) }',
+     'context").map_or(WINDOW'),
+    (COMMAND, 'fn rule(asked: &Resolved<\'_>) -> &str { asked.text("activation").unwrap_or_else(|| "float") }',
+     'activation").unwrap_or_else(|| "float")'),
+    (COMMAND, "fn count(options: &Options) -> usize { options.threads.unwrap_or(all().min(engine::MAX_THREADS)) }",
+     "threads.unwrap_or(all().min(engine::MAX_THREADS))"),
+    (COMMAND, 'fn length(asked: &Asked) -> u64 { match asked.count("context") { Some(n) => n, None => WINDOW } }',
+     'context") { Some(n) => n, None => WINDOW'),
+    (WORKER, "const fill = (asked) => { asked.context ??= 2048; };", "context ??= 2048"),
+    (WORKER, "const fill = (asked) => { asked.maxNewTokens ||= 128; };", "maxNewTokens ||= 128"),
+    (WORKER, "const length = (asked) => asked.context === undefined ? 2048 : asked.context;",
+     "context === undefined ? 2048"),
+    (WORKER, "const length = (asked) => asked.context == null ? WINDOW : asked.context;",
+     "context == null ? WINDOW"),
+    ("web/index.mjs", 'const fill = (asked) => { asked.precision ??= "int8"; };', 'precision ??= "int8"'),
+    ("web/site/page.mjs", 'const length = new URLSearchParams(location.search).get("context") ?? "2048";',
+     'context") ?? "2048"'),
+    ("web/site/index.html", '<main data-context="2048"></main>', 'data-context="2048"'),
+    ("web/standalone/page.html", '<input type="number" value="4" id="threads">',
+     '<input type="number" value="4"'),
+    ("web/standalone/page.html", "<input id='threads' value='4'>", "<input id='threads' value='4'"),
 ]
 # Lines that answer for nobody, in both languages.
 NO_DEFAULT = {
     CORE: ["// context = 512", "fn same(context: u64) -> bool { context == 8 || 8 <= context }",
            "fn open() -> Limits { Limits { context: u64::MAX, ..Limits::unknown() } }",
            'fn none(asked: &Resolved<\'_>) -> u64 { asked.count("context").unwrap_or(0) }',
-           'const QUOTA: &str = "max-new-tokens";'],
+           'const QUOTA: &str = "max-new-tokens";',
+           "fn all(asked: Option<u64>, threads: u64) -> u64 { asked.map_or(threads, |count| count) }",
+           "fn most(context: Option<u64>) -> u64 { context.unwrap_or(u64::MAX).max(EIGHT) }",
+           'fn given(asked: &Asked) -> bool { match asked.count("context") { Some(_) => true, None => false } }'],
     WORKER: ["// context ?? 512", "const same = (context) => context === 512 || context <= 4096;",
-             "const given = (asked) => ({ context: asked.context, threads: 0 });"],
+             "const given = (asked) => ({ context: asked.context, threads: 0 });",
+             "const fill = (asked, file) => { asked.context ??= file.context; };",
+             "const length = (asked, file) => asked.context === undefined ? file.context : asked.context;"],
 }
 COPIED = ("crates", "web", "scripts")
 LEFT_OUT = shutil.ignore_patterns("tests", "node_modules", "target", "__pycache__")
