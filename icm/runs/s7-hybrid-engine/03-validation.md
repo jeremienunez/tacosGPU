@@ -181,6 +181,22 @@ seen through the worker is held by [the generation trial](../../../web/gpu/tests
 W48, W51, W55 and W56 pass in Chrome on the same card: a file that changes while it loads, the
 reason for each way that is closed, requests in turn and an answer that comes too late.
 
+### The bench and the hosted checks
+
+The [bench](../../../research/hybrid/bench/README.md) opened the built module for one short trial of
+the 1.7B in Chrome, on the card and on the processor: both finish, and both give the same 8 tokens.
+It is a trial that the module runs in the bench, not a measure.
+
+The commands of the hosted workflows that this slice can change were run on the same computer, at
+the head of the slice: the Python checks and records, the workspace under Rust 1.100.1 and 1.81.0,
+the analyzer, the three web modules, a build whose memory is capped, the offline page, the site, and
+the tests in WASI. One test failed and was corrected: under a cap of 128 MiB it asked the module of
+a card to refuse the 1.7B, as the processor does. That module takes the file piece by piece and does
+not keep it in its memory. Each of the 54 commits before this record also builds and passes the quick
+checks alone.
+
+ARM64 is run by the hosted workflow alone.
+
 ### Where the text approved is not followed to the letter
 
 | Scenario | What differs |
@@ -202,6 +218,6 @@ reason for each way that is closed, requests in turn and an answer that comes to
   That is true of a text in one piece. In two pieces, the search of the native program leaves 14
   places without explanation. The judge of Chrome, which reads the side of each rounding on the
   card, leaves none on the RTX.
-- The short trial of the bench that the scope asks for, and the replay of the hosted checks at the
-  head of the slice, are not recorded here.
+- The two gaps of the 4B that are over the threshold: their cause is not proved, and the bound that
+  lets them through was measured after they were seen. The owner says whether that is enough.
 - No phone ran. No speed is claimed.

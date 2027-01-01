@@ -10,8 +10,8 @@ Workspace version: `0.1.0` (development; no release asserted).
 
 ## 2027-01-01 — TG-013 · The same code follows the plan of a model on a card
 
-- On `feature/tg-013-card-executor`, from the branch of
-  [#90](https://github.com/jeremienunez/tacosGPU/pull/90):
+- On `feature/tg-013-card-executor`, from
+  [#90](https://github.com/jeremienunez/tacosGPU/pull/90), now in `main`:
   [scope](icm/runs/s7-hybrid-engine/01-scope.md#the-kernels-and-the-page),
   [checks](icm/runs/s7-hybrid-engine/03-validation.md#the-kernels-and-the-page).
 - `tacosgpu-gpu` [follows the plan](docs/WEBGPU.md#a-plan-followed-on-a-card): it lays the file on
@@ -25,9 +25,10 @@ Workspace version: `0.1.0` (development; no release asserted).
 - In Chrome on an NVIDIA card, the 9B gives 56 of 56 recorded requests like CUDA, and the 4B 52,
   with [two near ties and two gaps over the threshold](research/hybrid/engine/EXECUTOR.md), whose
   cause is not proved. The 27B is refused as `ModelTooLarge`.
-- Open: the short trial of the bench, and the keys and values that follow a text (W108). The
-  validation gate of this slice is not passed.
-- Next: close what the validation leaves open.
+- The short trial of the bench passes on the card and on the processor. So do the hosted commands,
+  run on this computer. ARM64 waits for the pull request.
+- Open: those two gaps, left to the owner, and the keys and values that follow a text (W108).
+- Next: that growth, in the third slice.
 
 ## 2027-01-01 — TG-010 · The README says what main does today
 
