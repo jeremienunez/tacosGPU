@@ -103,6 +103,9 @@ pub enum LanguageFeature {
 }
 
 impl LanguageFeature {
+    /// Every one that a plan may need.
+    pub const ALL: [Self; 1] = [Self::PackedDotProduct];
+
     /// Its name in WebGPU, as the language features of a card list it.
     pub const fn name(self) -> &'static str {
         match self {
