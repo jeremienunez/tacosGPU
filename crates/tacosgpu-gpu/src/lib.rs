@@ -23,7 +23,7 @@ mod run;
 mod wasm;
 mod weights;
 
-pub use card::{Feature, Limit, Offer};
+pub use card::{Feature, LanguageFeature, Limit, Offer};
 /// The objects of the kernels of a batch, and those of one token that they take, for the proofs
 /// of the judge. No plan lays a batch yet: this module goes away once one does.
 #[doc(hidden)]
