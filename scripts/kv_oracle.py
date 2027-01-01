@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import kv_levels
+import kv_pages
 import kv_sessions
 import kv_sixteen_bits
 
@@ -20,6 +21,7 @@ FILES = {
     "dense_sixteen_bits.tsv": kv_sessions.dense,
     "hybrid_sixteen_bits.tsv": kv_sessions.hybrid,
     "levels.tsv": kv_levels.lines,
+    "pages.tsv": kv_pages.lines,
 }
 
 

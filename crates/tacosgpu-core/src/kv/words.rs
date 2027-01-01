@@ -4,6 +4,11 @@ use super::half::Half;
 const WORD: usize = u32::BITS as usize;
 const HALF: usize = u16::BITS as usize;
 
+/// How many words `count` numbers of `bits` bits take when they fill the last one.
+pub(super) const fn words_for(count: usize, bits: usize) -> usize {
+    count / (WORD / bits)
+}
+
 /// The number at place `at` of a row of numbers of `bits` bits. `bits` divides a word.
 pub(super) fn bits_at(words: &[u32], at: usize, bits: usize) -> u32 {
     let in_a_word = WORD / bits;

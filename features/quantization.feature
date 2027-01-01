@@ -211,3 +211,19 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Alors ce sont au bit ceux que la référence Python recalcule
     Et chaque limite est à mi-chemin de deux niveaux, chaque niveau au centre de sa part de la loi
     Et un nombre prend le signe et le niveau de sa part, à la limite celui du dessous
+
+  @implemented @bdd_q31_page_closed
+  Scénario: Fermer une page de clés ou de valeurs
+    Étant donné 128 lignes d'une tête, une matrice et son inverse
+    Quand je ferme la page dans un code à 4 bits, puis à 2 bits
+    Alors la moyenne, les échelles et les codes rangés sont au bit ceux de la référence Python
+    Et des lignes toutes égales sont rendues par leur seule moyenne
+    Et une page qui n'a pas la bonne place, ou un mélange fait pour une autre tête, est refusée avant d'écrire
+
+  @implemented @bdd_q32_closed_pages_read
+  Scénario: Lire les pages fermées sans les décoder
+    Étant donné les pages fermées d'un texte, une requête et une part pour chaque token
+    Quand je demande une note par token, puis la somme des lignes pesées par leurs parts
+    Alors les notes et la somme sont au bit celles de la référence Python
+    Et à l'arrondi près celles de chaque ligne décodée à part
+    Et les premiers tokens, gardés exacts ailleurs, n'y sont pas lus

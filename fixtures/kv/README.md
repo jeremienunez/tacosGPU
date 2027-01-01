@@ -69,3 +69,23 @@ The levels of a code of 4 and of 2 bits, for numbers of unit spread. One bit of 
 
 The [script](../../scripts/kv_levels.py) finds them as the trials that judged the formats did: the
 levels of Lloyd and Max for a normal law, on a grid of 10^-4. No data of a model enters them.
+
+## pages.tsv
+
+Pages of 128 keys, or values, of one head, closed in a code of 4 and of 2 bits, then read. Words
+follow one another without a mark between them.
+
+| Line | Fields |
+|---|---|
+| `mix` | the numbers of a head, a matrix, and its inverse, by rows, in 32 bits |
+| `rows` | the name of a page, the numbers of its head, and its rows in 16 bits |
+| `page` | the name, the bits of the code, and the 32-bit words of the closed page |
+| `read` | the bits, the pages in the order of the text, how many of their first tokens are not read, then in 32 bits: a query, the same turned, a share for each token, a score for each token read, and the rows added together |
+
+The words of a page hold the mean of each number of the head, then a scale for each row, both in 16
+bits; then the codes of the rows. The first number of a word is in its low bits. The pages: numbers of
+one size (`even`), one number of the head far from the others (`far`), one row again and again
+(`same`), the largest numbers, whose scales are cut at 65,504 (`large`), and a longer head (`long`).
+
+The [script](../../scripts/kv_pages.py) rounds each product to 32 bits and adds in 64, as the engine
+does: the test wants the same words.
