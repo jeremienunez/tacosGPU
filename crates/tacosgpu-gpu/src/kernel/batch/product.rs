@@ -3,7 +3,8 @@ use crate::kernel::{spread, Binding, Constant, Entry, Kernel, Misfit, Product, R
 
 /// One value for each row of a ternary table and each token of a batch.
 pub struct BatchProduct {
-    /// The product of the first token: its packed rows are those of the whole batch.
+    /// The product of the first token: `packed` and `into` have the length of one token, in
+    /// buffers that hold those of the whole batch.
     pub one: Product,
     /// The word of the tokens of the batch.
     pub count: Row,

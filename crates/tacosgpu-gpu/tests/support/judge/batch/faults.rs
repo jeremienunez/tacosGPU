@@ -36,7 +36,7 @@ pub fn smallest_place<M: Machine>(machine: &M) {
     let mut draw = Draw(41);
     let sound = values(&mut draw, BATCH * WIDTH);
     let planes = Pack::words(WIDTH as u64) as usize;
-    let one = Pack { row: extent(WIDTH), into: extent(BATCH * planes), text: extent(8) };
+    let one = Pack { row: extent(WIDTH), into: extent(planes), text: extent(8) };
     let packing = Pipeline::of(&PackBytes { one, batch: BATCH as u64 });
     let norm = of("a", "norm", &[("WIDTH", WIDTH)]);
     // The words of each row after the first, without the text, which is the last one.

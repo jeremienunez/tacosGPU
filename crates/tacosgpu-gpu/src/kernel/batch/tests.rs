@@ -26,12 +26,12 @@ fn row(values: u64) -> Row {
 }
 
 fn pack(values: u64) -> Pack {
-    Pack { row: row(values), into: row(BATCH * Pack::words(values)), text: row(8) }
+    Pack { row: row(values), into: row(Pack::words(values)), text: row(8) }
 }
 
 fn product(columns: u64, rows: u64, tokens: u64) -> BatchProduct {
     let table = Table { columns, rows, signs: row(1), scales: row(2) };
-    let one = Product { packed: row(3), table, into: row(rows), add: true };
+    let one = Product { packed: row(Pack::words(columns)), table, into: row(rows), add: true };
     BatchProduct { one, count: row(1), tokens, batch: BATCH }
 }
 

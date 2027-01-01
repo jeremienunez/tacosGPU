@@ -23,8 +23,8 @@ const TOGETHER: usize = 8;
 const MOST: [u64; 2] = [65_535, 3];
 
 fn packing_of_a_batch(values: usize) -> Pipeline {
-    let per_token = Pack::words(values as u64) as usize;
-    let one = Pack { row: extent(values), into: extent(BATCH * per_token), text: extent(8) };
+    let into = extent(Pack::words(values as u64) as usize);
+    let one = Pack { row: extent(values), into, text: extent(8) };
     Pipeline::of(&PackBytes { one, batch: BATCH as u64 })
 }
 

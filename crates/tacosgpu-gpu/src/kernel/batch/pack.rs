@@ -4,7 +4,8 @@ use crate::kernel::{Binding, Constant, Entry, Kernel, Misfit, Pack, Rule};
 /// The rows of a batch rounded as `Pack` rounds one, then stored as signed bytes. It is a kernel
 /// by place: the second axis of its groups is the rank of the token, set by the caller.
 pub struct PackBytes {
-    /// The rounding of the first token: its packed row is that of the whole batch.
+    /// The rounding of the first token: `row` and `into` have the length of one token, in
+    /// buffers that hold those of the whole batch.
     pub one: Pack,
     /// The most tokens of a batch: how the packed rows are laid.
     pub batch: u64,
