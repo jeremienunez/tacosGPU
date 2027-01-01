@@ -45,7 +45,7 @@ async function quota(file: File): Promise<void> {
   await model.generate("Hello", { maxNewTokens: 8 });
   // @ts-expect-error A quota is a number of tokens.
   await model.generate("Hello", { maxNewTokens: "8" });
-  const end: "eos" | "limit" | "context" = made.stop;
+  const end: "eos" | "limit" | "memory" | "context" = made.stop;
   const refused: Setting | undefined = new BonsaiError("InvalidPrompt", { setting: "maxNewTokens" }).setting;
   const bytes: number | undefined = made.account.card?.bytes;
   const says: string | undefined = new BonsaiError("DeviceLimits", { says: "context: 8193" }).says;

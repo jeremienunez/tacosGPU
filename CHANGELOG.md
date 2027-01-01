@@ -10,13 +10,22 @@ Workspace version: `0.1.0` (development; no release asserted).
 
 ## 2027-01-01 — TG-013 · The kernels that read a batch of tokens
 
-- On `feature/tg-013-batch-kernels`, from the slice below:
+- On `feature/tg-013-batch-kernels`, from `main`:
   [scope](icm/runs/s7-hybrid-engine/01-scope.md#the-kernels-that-read-a-batch),
   [checks](icm/runs/s7-hybrid-engine/03-validation.md#the-kernels-that-read-a-batch).
 - Eight kernels take the rank of a token from the second axis of their groups, and five new ones are for a
   batch alone. Each gives the words of one token, on an NVIDIA card and on the software one.
 - No plan calls them yet: no answer and no speed changes.
 - Next: the plan of a batch, then what submits it.
+
+## 2027-01-01 — TG-013 · The types of the web module are checked on every pull request
+
+- On `correction/tg-013-kv-follows-text/pr-92`, from `main`:
+  [what failed, and the check](icm/runs/s7-hybrid-engine/03-validation.md#corrected-after-the-merge).
+- The example that uses the types still expected three ends of a generation, without `memory`. The
+  module was right: nothing that runs changes.
+- The check of the types was a command to run by hand. `npm test` of the offline page now begins with
+  it, so the hosted checks run it. TypeScript is pinned beside the builder of that page; no page takes it.
 
 ## 2027-01-01 — TG-013 · The engine on a graphics card, without a browser
 
