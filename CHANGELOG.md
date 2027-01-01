@@ -8,6 +8,20 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-015 · The threshold of a KV cache is written, and the HorizonKV probe has run
+
+- On `feature/tg-015-kv-threshold` from `6ac0dc3`:
+  [record](icm/runs/s7-kv-threshold/02-implementation.md). The
+  [rule](research/kv-threshold/criteria.md) of an acceptable cache is committed before any shorter
+  cache runs on 8,192 positions: no verdict of it exists yet, and leaves K1 to K8 are untested.
+- The [HorizonKV probe](research/horizonkv/RESULTS.fr.md) ran on the real weights of the 1.7B at 512
+  positions, with its two controls found again. On 8 bits, one scale for each channel and page
+  holds both thresholds and loses 24 to 30 times less than the cache of the edge study. No form on
+  3, 4 or 6 bits holds them.
+- The tree reads it: M7 is refuted, M8 stands, and M4 goes from contested to refuted on a second
+  pair of texts. 73 leaves: 21 refuted, 5 contested, 27 standing, 20 untested.
+- Nothing changes in the engine. Next: the yardsticks on the graphics card, then the eleven caches.
+
 ## 2026-12-31 — TG-017 · Check the observations behind conjectures
 
 - Follow-up to [#79](https://github.com/jeremienunez/tacosGPU/pull/79) for the feature of
