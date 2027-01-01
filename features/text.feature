@@ -40,7 +40,7 @@ Fonctionnalité: Un texte à travers le modèle
   Scénario: Une conversation devient les tokens du modèle
     Étant donné le petit vocabulaire et les 31 conversations de son relevé, écrites par llama.cpp avec le gabarit figé
     Quand j'écris chaque conversation que le moteur accepte, d'abord sans rangée de tokens, puis dans une rangée de la longueur donnée
-    Alors chacune des 29 donne les tokens que llama.cpp donne quand aucun marqueur n'est lu dans un message, et sans rangée leur compte
+    Alors chacune des 30 donne les tokens que llama.cpp donne quand aucun marqueur n'est lu dans un message, et sans rangée leur compte
     Et pour les 25 où aucun marqueur défini par l'utilisateur n'est écrit dans un message, ce sont aussi les tokens que llama.cpp donne morceau par morceau
     Et les octets de ces tokens, bout à bout, sont le texte que le gabarit a écrit
     Et dans le relevé, les morceaux qui viennent d'un message sont les rôles et les textes donnés, dans l'ordre, sauf le rôle d'un message système en première place, que le gabarit écrit lui-même
@@ -49,7 +49,7 @@ Fonctionnalité: Un texte à travers le modèle
 
   @implemented @bdd_x04_typed_markers_are_text
   Scénario: Un marqueur tapé par une personne reste du texte
-    Étant donné le petit vocabulaire et les 8 conversations du relevé où un marqueur est écrit dans un message : un marqueur de contrôle dans une question, un message système et une réponse, un marqueur défini par l'utilisateur dans chacun des trois rôles
+    Étant donné le petit vocabulaire et les 9 conversations du relevé où un marqueur est écrit dans un message : un marqueur de contrôle dans une question, un message système et une réponse, un marqueur défini par l'utilisateur dans chacun des trois rôles
     Quand j'écris chacune
     Alors les seuls tokens de marqueurs sont ceux que le gabarit écrit : un début et une fin de tour par message, puis le début de la réponse et les deux marqueurs de son bloc de réflexion
     Et les octets des tokens, bout à bout, sont le texte que le gabarit a écrit, marqueurs tapés compris
@@ -63,11 +63,10 @@ Fonctionnalité: Un texte à travers le modèle
     Étant donné le petit vocabulaire
     Quand j'écris une conversation que le gabarit n'écrit pas comme le moteur
     Alors une conversation sans message est refusée
-    Et une conversation qui finit par une réponse est refusée, même quand une réponse d'avant tient la fin d'un bloc de réflexion
-    Et une réponse qui tient la fin d'un bloc de réflexion est refusée avec la place de son message, la première s'il y en a deux
-    Et la même fin dans une question ou dans un message système est du texte : la conversation est écrite
+    Et une conversation qui finit par une réponse est refusée
+    Et la fin d'un bloc de réflexion écrite dans une réponse, une question ou un message système est du texte : la conversation est écrite
     Et à chaque refus, rien n'est écrit dans la rangée de tokens, et aucune rangée de travail n'est demandée
-    Et le relevé montre ce que llama.cpp écrit pour les deux cas qu'il accepte : la réponse en dernière place perd ses premiers sauts de ligne et reçoit un bloc de réflexion ; de « a</think>b » il ne reste que « b »
+    Et le relevé montre ce que llama.cpp écrit pour le cas qu'il accepte : la réponse en dernière place perd ses premiers sauts de ligne et reçoit un bloc de réflexion
 
   @implemented @bdd_x06_rows_of_a_conversation
   Scénario: Les rangées d'une conversation
@@ -121,16 +120,31 @@ Fonctionnalité: Un texte à travers le modèle
     Alors son gabarit est reconnu
     Et chacune des 27 conversations du relevé que le moteur accepte et où aucun marqueur défini par l'utilisateur n'est écrit dans un message donne les tokens que llama.cpp donne morceau par morceau
     Et la lecture d'un seul tenant diffère comme la page le dit : « new-line-first » y a 13 tokens contre 14 morceau par morceau, et « looks-like-a-turn » 3 débuts de tour contre 2
-    Et pour les 4 où un tel marqueur est écrit, les seuls tokens de marqueurs sont ceux du gabarit, et les octets des tokens sont le texte que le gabarit a écrit
-    Et les deux conversations que le gabarit écrit autrement sont refusées
+    Et pour les 5 où un tel marqueur est écrit, les seuls tokens de marqueurs sont ceux du gabarit, et les octets des tokens sont le texte que le gabarit a écrit
+    Et la conversation que le gabarit écrit autrement est refusée
     Et « chat-with-system », donnée en deux messages, donne les 33 tokens de l'exécution de référence : 3, 6, 3, 1, 1, 10 et 9 par morceau, dans une rangée de 132 octets, avec une rangée de travail de 266 nombres, 1 064 octets, pour son plus long texte de 38 octets
     Et après ces 33 tokens, le score le plus haut désigne le token 10331 ; après lui, le token de fin 151645 : toute la réponse de l'exécution de référence
     Et les octets du token 10331 redonnent « Blue », et rien n'attend
     Et deux textes du relevé du tokenizer dont des tokens partagent un caractère ressortent entiers, token par token, sans qu'un caractère soit jamais coupé : 18 des 29 tokens de « pictures » et 18 des 24 de « letters-beyond-the-first-plane » ne sont pas des caractères entiers, 3 octets au plus attendent, et un caractère s'y étale sur 3 tokens
 
-  @planned @bdd_x11_hybrid_template
+  @implemented @bdd_x11_hybrid_template
   Scénario: Ouvrir la conversation seulement si le gabarit concorde
     Étant donné des conversations avec et sans message système, à plusieurs tours, avec des marqueurs tapés par l'utilisateur
     Quand j'applique le gabarit du fichier hybride
     Alors les identifiants sont ceux du programme de référence
     Et un seul écart garde le mode conversation fermé
+
+  @implemented @bdd_x12_thinking_as_the_template
+  Scénario: Ouvrir ou fermer la réflexion comme le gabarit
+    Étant donné un fichier hybride et des conversations d'un et de plusieurs tours
+    Quand je demande la réflexion, quand je la refuse, puis sans rien choisir
+    Alors les identifiants sont chaque fois ceux du programme de référence
+
+  @implemented @bdd_x13_thinking_apart_from_answer
+  Scénario: Séparer la réflexion de la réponse
+    Étant donné des suites de tokens où la réflexion finit, est coupée par le quota, ou est vide
+    Quand le moteur rend le texte, puis écrit le tour suivant
+    Alors chaque morceau dit s'il est réflexion ou réponse, et le marqueur qui finit la réflexion n'y paraît pas
+    Et après lui tout est de la réponse : les balises que le modèle écrit lui-même sont du texte
+    Et la réflexion passée est gardée ou retirée comme le fait le gabarit
+    Et demandée à plusieurs tours de suite, elle s'ouvre à la fin de chaque prompt, et chaque réponse a la sienne

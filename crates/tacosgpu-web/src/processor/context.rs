@@ -1,5 +1,5 @@
-//! The rows of the context of a module. What they take is counted from the
-//! file before any is taken, and no smaller context stands in.
+//! The context of a module, and what answers in it. What the whole of it takes is counted from the
+//! file, and no smaller context stands in. A text takes its places as it goes on.
 use super::Session;
 use crate::answer::{Desk, Room};
 use crate::served::{Asked, Listener};
@@ -7,7 +7,7 @@ use crate::{Bonsai, Failure, Refusal, Stop};
 use tacosgpu_core::{ModelRefusal, SessionLayout};
 
 /// Where the requests of a page are read and answered, and the session that computes them, for
-/// one context of one file. A module takes these rows once, for every request.
+/// one context of one file. They serve every request.
 pub struct Rows {
     desk: Desk,
     session: Session,
@@ -39,7 +39,7 @@ impl Rows {
 
 /// A context outside the file is a fault of the setting. A count that no row
 /// can hold on this machine is a lack of memory.
-fn refusal(reason: ModelRefusal) -> Failure {
+pub(super) fn refusal(reason: ModelRefusal) -> Failure {
     match reason {
         ModelRefusal::ContextOutOfRange { .. } => Failure::InvalidContext,
         ModelRefusal::SizeOverflow => Failure::InsufficientMemory,
@@ -56,21 +56,24 @@ impl Bonsai {
         Ok((layout, bytes))
     }
 
-    /// Bytes of the rows of `context`: its tokens, the row of its session, the longest token of
-    /// the file with its text, and the longest request.
+    /// Bytes of the rows of `context` once a text fills it: its tokens, the row of its session,
+    /// the longest token of the file with its text, and the longest request.
     pub fn context_bytes(&self, context: usize) -> Result<usize, Failure> {
         Ok(self.room(context)?.1)
     }
 
-    /// Take the rows of `context`, from 1 to the length that the file declares.
-    /// `budget`, when given, is what they may take: one byte short refuses
-    /// them before any is taken. Without one the allocator alone answers.
+    /// Serve texts of up to `context` tokens, from 1 to the length that the file declares.
+    /// `budget`, when given, is what the whole context may take: one byte short refuses it now.
+    /// Without one the machine alone answers, once a text needs more than it has.
     pub fn rows(&self, context: usize, budget: Option<usize>) -> Result<Rows, Failure> {
-        let (layout, bytes) = self.room(context)?;
-        if budget.is_some_and(|budget| bytes > budget) {
-            return Err(Failure::InsufficientMemory);
+        let whole = self.context_bytes(context);
+        match budget {
+            Some(budget) if whole? > budget => return Err(Failure::InsufficientMemory),
+            // The whole context passes what this machine counts, and a shorter text does not.
+            None if whole == Err(Failure::InsufficientMemory) => {}
+            _ => drop(whole?),
         }
         let desk = Desk::of(self.book, context, self.book.stops()?)?;
-        Ok(Rows { desk, session: Session::new(self.book, layout)? })
+        Ok(Rows { desk, session: Session::new(self.book, context)? })
     }
 }

@@ -11,7 +11,8 @@ const ABSENT: &str = "-";
 /// One line for each setting of the table, in its order: `setting`, the name,
 /// where the value comes from, then the value. `given`: the command. `config`: its
 /// default configuration. `file`: the model file. `context`: the context of this
-/// request. `absent`: nobody, so a switch is off and the rest has no value. `default`:
+/// request. `absent`: nobody, so a switch is off and the rest has no value, as `think`, which
+/// the chat template then decides. `default`:
 /// only `threads`, counted on the machine; a card that computes alone has none. A path is
 /// written as it was given.
 pub(crate) fn write(

@@ -2,7 +2,8 @@
 
 The program reads conversations and answers, for each, the parts of the text that the
 chat template of a file wrote, with the tokens of each part, and the tokens of the whole
-text. Every number is little-endian, on 32 bits. Nothing here computes a token.
+text; or the reason of the template, when it refuses the conversation. Every number is
+little-endian, on 32 bits. Nothing here computes a token.
 """
 import struct
 import subprocess
@@ -15,16 +16,23 @@ SECONDS = 300
 MARKS = {0: "template", 1: "message"}
 # No conversation of the records comes near this.
 MOST_PARTS = 1000
+# Whether the model thinks, as the program is told: nothing chosen, asked, refused.
+THINK = {"unset": 0, "on": 1, "off": 2}
+
+
+class Refused(Exception):
+    """The template refuses a conversation: its reason."""
 
 
 def packed(conversations):
-    """Conversations as the program reads them: the count of the messages, then the role
-    and the text of each, each as its length in bytes followed by its bytes."""
+    """Conversations as the program reads them: the count of the messages, whether the model
+    thinks, then the role, the text and the thinking of each message, each as its length in
+    bytes followed by its bytes. An entry that says nothing of thinking chooses nothing."""
     out = b""
     for entry in conversations:
-        out += struct.pack("<I", len(entry["messages"]))
+        out += struct.pack("<II", len(entry["messages"]), THINK[entry.get("think", "unset")])
         for message in entry["messages"]:
-            for field in (message["role"], message["text"]):
+            for field in (message["role"], message["text"], message["thinking"]):
                 out += struct.pack("<I", len(field)) + field
     return out
 
@@ -65,10 +73,8 @@ class Answer:
         return found
 
 
-def asked(script, program, model, conversations):
-    """What one run of the program answers for these conversations with this file: for
-    each, its parts, each a mark, a text and its tokens, then the tokens of the whole
-    text. The answer must be that and nothing else."""
+def ran(script, program, model, conversations):
+    """The bytes that one run of the program answers for these conversations with this file."""
     if not program.is_file():
         stop(script, f"{program}: no such program")
     try:
@@ -79,20 +85,40 @@ def asked(script, program, model, conversations):
     if done.returncode != 0:
         stop(script, f"the program failed with code {done.returncode}:\n"
              f"{done.stderr[-2000:].decode('utf-8', 'replace')}")
-    answer, found = Answer(script, done.stdout), []
+    return done.stdout
+
+
+def one_of(script, answer, name):
+    """The parts of one conversation, each a mark, a text and its tokens, then the tokens of
+    the whole text; or `Refused`."""
+    count = answer.number(f"the parts of {name}")
+    if count == 0:
+        raise Refused(answer.text(f"the refusal of {name}").decode("utf-8"))
+    if count > MOST_PARTS:
+        stop(script, f"{name}: {count} parts")
+    parts = []
+    for place in range(count):
+        mark = answer.number(f"part {place} of {name}")
+        if mark not in MARKS:
+            stop(script, f"{name}: part {place} has the mark {mark}")
+        text = answer.text(f"part {place} of {name}")
+        parts.append((MARKS[mark], text, answer.tokens(f"part {place} of {name}")))
+    return parts, answer.tokens(f"the whole text of {name}")
+
+
+def asked(script, program, model, conversations, refusals=False):
+    """What one run of the program answers for these conversations with this file: for
+    each, its parts, each a mark, a text and its tokens, then the tokens of the whole
+    text. The answer must be that and nothing else. A conversation that the template
+    refuses stops the script; with `refusals`, the refusal stands in its place."""
+    answer, found = Answer(script, ran(script, program, model, conversations)), []
     for entry in conversations:
-        name = entry["name"]
-        count = answer.number(f"the parts of {name}")
-        if not 0 < count <= MOST_PARTS:
-            stop(script, f"{name}: {count} parts")
-        parts = []
-        for place in range(count):
-            mark = answer.number(f"part {place} of {name}")
-            if mark not in MARKS:
-                stop(script, f"{name}: part {place} has the mark {mark}")
-            text = answer.text(f"part {place} of {name}")
-            parts.append((MARKS[mark], text, answer.tokens(f"part {place} of {name}")))
-        found.append((parts, answer.tokens(f"the whole text of {name}")))
+        try:
+            found.append(one_of(script, answer, entry["name"]))
+        except Refused as refusal:
+            if not refusals:
+                stop(script, f"{entry['name']}: the template refuses it: {refusal}")
+            found.append(refusal)
     if answer.place != len(answer.data):
         stop(script, f"the program answered for more than {len(conversations)} conversations")
     return found

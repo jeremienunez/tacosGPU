@@ -18,11 +18,12 @@ mod plan;
 mod rules;
 pub(crate) mod run;
 
-pub(crate) use rules::{activation, held};
+pub(crate) use rules::{activation, held, may_think};
 
 use crate::arguments::Asked;
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
+use crate::input::Given;
 use crate::{stream, trace, Admitted, PlanError, Result};
 use run::HybridPrepared;
 use std::io::{Read, Write};
@@ -96,7 +97,8 @@ pub(crate) fn command(
     if settled.done {
         return Ok(());
     }
-    generate(&settings, entry, &settled, input, out, log)?;
+    let given = Given::of(&settled.resolved, input)?;
+    generate(&settings, entry, &settled, given, out, log)?;
     Ok(())
 }
 
@@ -125,7 +127,8 @@ fn settle<'a>(
     }
     let done = options.plan;
     if done || options.budget.is_some() {
-        let plan = plan::count(model, (options.context, threads), file)?;
+        let chat = resolved.switch("chat");
+        let plan = plan::count(model, (options.context, threads, chat), file)?;
         let budget = options.budget.unwrap_or(usize::MAX);
         plan.ledger
             .admit(budget)
@@ -142,7 +145,7 @@ fn generate(
     settings: &Settings<'_>,
     entry: &Admitted,
     settled: &Settled<'_>,
-    input: impl Read,
+    given: Given<impl Read>,
     out: &mut impl Write,
     log: &mut impl Write,
 ) -> Result<()> {
@@ -150,7 +153,8 @@ fn generate(
     let path = settings.path(MODEL).ok_or("missing --model")?;
     open::with_file(path, entry, options.context, |model| {
         let weights = model.hybrid_weights()?;
-        let prompt = model.asked(settings, resolved, input)?;
+        let prompt = model.asked(settings, resolved, given)?;
+        let reply = model.reply(resolved)?;
         let stops = weights.stops();
         let stops = match resolved.switch("ignore-end-of-text") {
             true => &[][..],
@@ -166,7 +170,7 @@ fn generate(
                 if options.settings {
                     trace::started(log, settled.threads, threads)?;
                 }
-                stream(model.longest, options.trace, out, log, step, |id, bytes| {
+                stream(model.longest, options.trace, reply, out, log, step, |id, bytes| {
                     model.tokenizer.token_bytes(id, bytes)
                 })
             },

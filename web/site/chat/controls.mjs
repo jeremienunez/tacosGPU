@@ -61,10 +61,10 @@ export function bind(chat) {
   get("file").onchange = () => {
     const [file] = get("file").files;
     get("file").value = "";
-    if (file) chat.open(file);
+    if (file) chat.local(file);
   };
   get("forget").onclick = async () => {
-    await forget();
+    await forget(chat.model);
     chat.reset();
     await chat.look();
   };

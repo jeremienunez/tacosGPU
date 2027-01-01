@@ -33,6 +33,8 @@
 //! - `encode`: the markers of a text, and between them the pieces.
 //! - `split`: the pieces of a stretch of text, each a part of the text
 //!   itself.
+//! - `line_ends`: the tokens of a text that stands between line ends, cut as
+//!   one with them and not copied.
 //! - `classes`: whether a character is a letter, a number, white space or
 //!   something else.
 //! - `character_table`: the table in which a class is read, standard or tiny,
@@ -50,6 +52,7 @@ mod decode;
 mod encode;
 mod keys;
 mod kinds;
+mod line_ends;
 mod markers;
 mod marks;
 mod merges;

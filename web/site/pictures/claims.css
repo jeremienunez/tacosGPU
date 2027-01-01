@@ -4,13 +4,14 @@
 .scale { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); margin-top: var(--space-5); color: var(--text-soft); }
 
 /* A figure is laid out at its full size and only scaled, from its baseline: what
-   stands around it does not move. */
-.figure { position: relative; }
+   stands around it does not move. The note beside it takes more lines, never the figure less. */
+.figure { position: relative; flex: none; }
 :is(.figure, .lane) :is(b, .part) {
   display: block; width: fit-content; color: var(--text); font: var(--type-kpi); letter-spacing: var(--tracking-display);
   font-variant-numeric: tabular-nums; transform-origin: 0 84%;
 }
-.figure .part { position: absolute; top: 0; left: 0; opacity: 0; transform: scale(var(--size)); }
+/* A step of a figure may be a small part of it: `--least` keeps it readable. */
+.figure .part { position: absolute; top: 0; left: 0; opacity: 0; transform: scale(calc(var(--least) + (1 - var(--least)) * var(--size))); }
 .lane b { transform: scale(var(--size)); }
 .rest b { display: inline-block; color: var(--text); transform-origin: 100% 84%; }
 .block { width: 100%; }
@@ -93,7 +94,7 @@
   99% { opacity: 0; }
 }
 @keyframes add {
-  from { transform: scale(var(--size)); }
+  from { transform: scale(calc(var(--least) + (1 - var(--least)) * var(--size))); }
 }
 @keyframes rise {
   from { transform: scale(calc(1 / var(--swap))); }

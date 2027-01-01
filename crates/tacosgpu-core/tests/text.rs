@@ -113,7 +113,7 @@ fn bdd_x07_parts_joined() {
         assert_eq!([cut("Hel"), cut("lo")], [[266, 117], [117, 120]]);
 
         // Et la conversation dont la question a été jointe donne les tokens du relevé
-        let question = [Message { role: Role::User, text: joined.text().unwrap() }];
+        let question = [Message::new(Role::User, joined.text().unwrap())];
         let recorded = named(&talks, "one-question");
         assert_eq!(tokens_of(tokenizer, &question).ok(), recorded.text);
     });

@@ -71,7 +71,7 @@ for (const name of ["simd", "scalar", "webgpu"]) {
     }
     // One set of exports, whatever computes: the page enters them all in the same way.
     assert.deepEqual(Object.keys(wasm).filter(key => typeof wasm[key] === "function").sort(), ["chat",
-      "choose", "declared_context", "generate", "ids", "load", "prompt_buffer", "request_bytes", "simd", "takes"]);
+      "choose", "declared_context", "generate", "ids", "load", "prompt_buffer", "request_bytes", "simd", "takes", "thinks"]);
     // The processor serves the 1.7B alone, and a card every published file.
     for (const size of HYBRID) assert.equal(Boolean(wasm.takes(size)), name === "webgpu", String(size));
     assert.deepEqual([wasm.takes(FILE), wasm.takes(FILE + 1n)].map(Boolean), [true, false]);
@@ -83,6 +83,7 @@ for (const name of ["simd", "scalar", "webgpu"]) {
     if (limit) assert.throws(() => wasm.memory.grow(limit / PAGE + 1 - pages), RangeError);
     // The module writes no default, and without a model it has no length that a file declares.
     assert.equal(wasm.declared_context(), 0);
+    assert.equal(wasm.thinks(), 0);
     // A setting is taken, or refused by its name, before the file is given.
     const chosen = lines => {
       const at = wasm.prompt_buffer(lines.length) >>> 0;
@@ -110,7 +111,7 @@ for (const name of ["simd", "scalar", "webgpu"]) {
     assert.equal(wasm.request_bytes(), 0);
     assert.notEqual(wasm.prompt_buffer(10), 0);
     refusals.length = 0;
-    for (const kind of ["generate", "chat", "ids"]) assert.equal(wasm[kind](10, 1n), 2);
+    for (const kind of ["generate", "chat", "ids"]) assert.equal(wasm[kind](10, 1n, 0), 2);
     // Each refusal was said before its export returned.
     assert.deepEqual(refusals.map(reason => reason.code), Array(3).fill("InvalidModel"));
   });
@@ -135,7 +136,7 @@ async function reading(t, file, load) {
   t.mock.method(WebAssembly, "validate", () => false);
   t.mock.method(WebAssembly, "instantiate", async (bytes, { env }) => ({ instance: { exports: {
     memory, simd: () => 0, load: size => load(env.read, size, memory, env.refused),
-    prompt_buffer: () => 1, choose: () => 0, request_bytes: () => 512,
+    prompt_buffer: () => 1, choose: () => 0, request_bytes: () => 512, thinks: () => 0,
   } } }));
   // Node reads no blob while it waits: here a piece holds its bytes.
   globalThis.FileReaderSync = class { readAsArrayBuffer(piece) { return piece.bytes().buffer; } };
@@ -174,7 +175,7 @@ test("automatic fallback, and a file that the engine reads at its places", async
     return 0;
   });
   assert.deepEqual(fetched, ["scalar.wasm"]);
-  assert.deepEqual(posted, [{ type: "ready", backend: "scalar", context: 512, room: 512 }]);
+  assert.deepEqual(posted, [{ type: "ready", backend: "scalar", context: 512, room: 512, thinks: false }]);
   // Each piece is asked for alone, where the engine says, past 32 bits too.
   assert.deepEqual(file.asked, [[0, 16], [16, 40], [far, far + 16]]);
   assert.deepEqual(counts, [16, 24, 2]);
@@ -212,7 +213,7 @@ test("a conversation reaches the worker as records, and a bad one never does", a
     postMessage(message) {
       sent.push(message);
       const reply = message.type === "load" ? { type: "ready", backend: "simd", context: message.context, room: 1089536 }
-        : { type: "done", stop: "eos", tail: "" };
+        : { type: "done", stop: "eos", tail: "", part: "answer" };
       queueMicrotask(() => this.onmessage({ data: reply }));
     }
     terminate() {}
@@ -243,5 +244,7 @@ await import("./context.mjs");
 await import("./file-answers.mjs");
 // The bytes of a request: bounded by the page before it copies or sends them.
 await import("./request.mjs");
+// The thinking of a model: asked, refused or left to its template, and told apart.
+await import("./conversation.mjs");
 // A graphics card: who finds it, what the engine is told, and when the processor stands in.
 await import("./card.mjs");

@@ -47,7 +47,18 @@ impl Tokenizer<'_, '_> {
         working: &mut [u32],
         sink: &mut Sink<'_>,
     ) -> Result<(), TokenizerRefusal> {
-        let count = piece.len();
+        self.merge_bytes(piece.len(), piece.iter().copied(), working, sink)
+    }
+
+    /// The same for a piece that does not stand in one place: its length, then
+    /// its bytes, which are that many.
+    pub(super) fn merge_bytes(
+        &self,
+        count: usize,
+        piece: impl Iterator<Item = u8>,
+        working: &mut [u32],
+        sink: &mut Sink<'_>,
+    ) -> Result<(), TokenizerRefusal> {
         // A place in the piece is kept as a 32-bit number, and `NONE` is no place.
         let numbers = count.checked_mul(NUMBERS_PER_BYTE).filter(|_| u32::try_from(count).is_ok());
         let numbers = numbers.ok_or(TokenizerRefusal::SizeOverflow)?;
@@ -57,7 +68,7 @@ impl Tokenizer<'_, '_> {
         let (tokens, rest) = working.split_at_mut(count);
         let (next, rest) = rest.split_at_mut(count);
         let (before, waiting) = rest.split_at_mut(count);
-        for (place, &byte) in piece.iter().enumerate() {
+        for (place, byte) in piece.take(count).enumerate() {
             tokens[place] = self.singles[usize::from(byte)];
             next[place] = if place + 1 < count { place as u32 + 1 } else { NONE };
             before[place] = place.checked_sub(1).map_or(NONE, |place| place as u32);

@@ -74,6 +74,8 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 5);
   const picked = await page.locator("[data-path][aria-current] b").textContent();
   console.log("picked", picked, "|", await value("why"), "|", await value("device"));
+  // A card that the page can use: the larger models are open to try. Elsewhere each says why.
+  const card = picked === "WebGPU";
 
   passed("W16");
   passed("W22");
@@ -82,20 +84,26 @@ try {
   for (const [role, name, id] of [["textbox", "Your message", "message"], ["button", /^Model/, "model"], ["button", /^Reasoning/, "mode"], ["button", "Ask", "send"]])
     assert.equal(await page.locator("#composer").getByRole(role, { name, exact: typeof name === "string" }).getAttribute("id"), id);
   assert.match(await value("fact"), /first question downloads 237 MiB, once/);
-  // What runs each model today, and what its file says. The chat holds less, and the page says so.
+  // What a card takes for each model before its first token, why it opens here or not, and what
+  // one more token adds. Each model has the context of its file.
   const listed = await page.locator("#models div").evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)));
-  assert.deepEqual(listed, [
-    ["Bonsai 1.7B", "231 MiB", "runs here, on every path", "+ 224 KiB a token"],
-    ["Bonsai 2 2B", "418 MiB", "command line only, for now", "+ 24 KiB a token"],
-    ["Bonsai 2 4B", "945 MiB", "command line only, for now", "+ 64 KiB a token"],
-    ["Bonsai 2 9B", "1.9 GiB", "command line only, for now", "+ 64 KiB a token"],
-    ["Bonsai 2.5 27B", "5.7 GiB", "command line only, for now", "+ 128 KiB a token"],
+  assert.deepEqual(listed.map(([name, fixed, , slot]) => [name, fixed, slot]), [
+    ["Bonsai 1.7B", "250 MiB", "+ 224 KiB a token"],
+    ["Bonsai 2 2B", "512 MiB", "+ 24 KiB a token"],
+    ["Bonsai 2 4B", "1.1 GiB", "+ 64 KiB a token"],
+    ["Bonsai 2 9B", "2.3 GiB", "+ 64 KiB a token"],
+    ["Bonsai 2.5 27B", "6.9 GiB", "+ 128 KiB a token"],
   ]);
-  assert.match(await page.locator("#path .note").last().textContent(), /Bonsai 1\.7B allows 32,768 tokens, the others 262,144\. This chat holds 512 for now\.$/);
+  const here = card ? /^opens if the card has [\d.]+ (MiB|GiB) free$/ : /^needs a (graphics card|browser with JSPI)/;
+  assert.equal(listed[0][2], "runs here, on every path");
+  for (const [, , why] of listed.slice(1, 4)) assert.match(why, here);
+  assert.equal(listed[4][2], "command line only, for now");
+  assert.match(await page.locator("#path .note").last().textContent(),
+    /has the context of its file: 32,768 tokens for Bonsai 1\.7B, 262,144 for the others\.$/);
   assert.match(await page.locator(".plan .claim p").textContent(),
-    /^On WebGPU, 232 MiB of .* 224 KiB of F32 KV cache for each token of context: 112 MiB for the 512 that this chat holds for now\./);
+    /^On WebGPU, Bonsai 1\.7B takes 250 MiB of .* 224 KiB of F32 KV cache for each token read or written: 7\.0 GiB for the 32,768 tokens of its file\./);
   passed("W106");
-  // The menu: Auto and five models. What nothing here can run is closed, with
+  // The menu: Auto and five models. What nothing here can open is closed, with
   // its reason. A choice is found again on the next visit.
   const chosen = (group) => page.locator(`input[name="${group}"]:checked`).getAttribute("value");
   const choose = async (menu, group, id) => {
@@ -105,10 +113,14 @@ try {
   await page.click("#model");
   const rows = await page.locator("#model-list label").evaluateAll((all) => all.map((row) => [row.control.value, row.control.disabled, row.textContent]));
   assert.deepEqual(rows.map(([id]) => id), ["auto", "1.7b", "2b", "4b", "9b", "27b"]);
+  const larger = card ? [false, /Opens if the card has [\d.]+ (MiB|GiB) free/] : [true, /Needs a (graphics card|browser with JSPI)/];
+  const menuRows = { auto: [false, /Takes Bonsai 1\.7B: opens on every device/], "1.7b": [false, /Runs here, on every path/],
+    "2b": larger, "4b": larger, "9b": larger, "27b": [true, /Command line only, for now/] };
   for (const [id, disabled, text] of rows) {
-    assert.equal(disabled, !["auto", "1.7b"].includes(id), text);
+    const [closed, reason] = menuRows[id];
+    assert.equal(disabled, closed, text);
+    assert.match(text, reason);
     if (id !== "auto") assert.match(text, /\d (MiB|GiB)$/);
-    assert.match(text, { auto: /Takes Bonsai 1\.7B: the only one that runs here/, "1.7b": /Runs here/ }[id] ?? /Command line only/);
   }
   passed("W105");
   assert.equal(await chosen("model"), "auto");
@@ -133,7 +145,7 @@ try {
   await page.locator("#model-menu").waitFor({ state: "hidden" });
   passed("W27");
   console.log("menu", rows.map(([, , text]) => text).join(" | "), "| path:", await value("path-why"));
-  // Think first is closed until an engine opens it.
+  // Think first is closed to a model that does not think, as 1.7B.
   await page.click("#mode");
   assert.deepEqual(await page.locator("#mode-list input").evaluateAll((all) => all.map((row) => [row.value, row.disabled])),
     [["direct", false], ["steps", false], ["think", true]]);
@@ -193,11 +205,12 @@ try {
   await page.click("#new");
   console.log("opened", await value("backend"), "hosts", [...hosts].join(" "));
 
-  // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves.
+  // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves: on the
+  // processor, with a context that holds this conversation and takes little memory.
   const answer = await page.evaluate(async () => {
-    const [{ loadBonsai }, { saved }, { NOW }] = await Promise.all(
-      [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/chat/engine.mjs")]);
-    const model = await loadBonsai(await saved(), { backend: "auto", context: NOW.context });
+    const [{ loadBonsai }, { saved }, { models }] = await Promise.all(
+      [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/models.mjs")]);
+    const model = await loadBonsai(await saved(models[0]), { backend: "auto", context: 512 });
     const ids = [];
     const done = await model.generate([
       { role: "system", text: "You answer in one word." },
@@ -217,13 +230,16 @@ try {
   console.log("answer", JSON.stringify(first), "|", await value("backend"));
   for (const id of ["speed", "first", "reading", "reserved"]) {
     const text = await value(id);
-    assert.match(text, /^[\d.,]+( ms| s| \/ [\d]+)?$/, `${id}: ${text}`);
+    assert.match(text, /^[\d.,]+( ms| s| \/ [\d,]+)?$/, `${id}: ${text}`);
     console.log(id, text, id === "reserved" ? await value("reserved-name") : "");
   }
-  // Memory follows the path that opened: a budget on a card, none on the processor.
-  const card = picked === "WebGPU";
-  assert.equal(await value("reserved-name"), card ? "MiB VRAM" : "MiB RAM, estimated");
-  assert.match(await value("used"), /^\d+ of 512 tokens$/);
+  // Memory follows the path that opened: on a card, what the engine took beside what the whole
+  // context would take. On the processor, the memory of the module.
+  assert.equal(await value("reserved-name"), card ? "MiB VRAM" : "MiB RAM");
+  const [, held] = (await value("used")).match(/^[\d,]+ of ([\d,]+) tokens$/) ?? [];
+  // The context is that of the file on every path, and a processor takes its memory with the text.
+  assert.equal(held, "32,768");
+  if (!card) assert.ok(Number((await value("reserved")).replace(",", "")) < 2 * 237);
   assert.equal(await page.locator("#rings .r3").getAttribute("visibility"), card ? "visible" : "hidden");
   assert.equal(await page.locator("#rings .r2").getAttribute("visibility"), "visible");
   assert.ok((await value("backend")).startsWith(picked), await value("backend"));
@@ -245,7 +261,7 @@ try {
     });
   });
   assert.deepEqual(await woven(), [["true", true, true]]);
-  const slots = async () => Number((await value("used")).split(" ")[0]);
+  const slots = async () => Number((await value("used")).split(" ")[0].replaceAll(",", ""));
   const before = await slots();
   await send("What is my name?");
   await state("ready", minutes(6));
@@ -348,9 +364,17 @@ try {
   const [written, cut] = await page.locator("#log .last").evaluate((turn) => [turn.querySelector(".ans").dataset.said, turn.querySelector(".note").textContent]);
   console.log("whole", JSON.stringify([await value("used"), cut, written.slice(-40)]));
   assert.ok(await slots() > 200, await value("used"));
-  if (cut) assert.deepEqual([/^cut at \d+ tokens, at the end of the context$/.test(cut), await value("used")], [true, "512 of 512 tokens"]);
+  if (cut) {
+    assert.match(cut, /^cut at \d+ tokens, at the end of the context$/);
+    const [used, , limit] = (await value("used")).split(" ");
+    assert.equal(used, limit);
+  }
   passed("W107");
-  // Another path opens at the next message, from the file that is already here.
+  // Another path opens at the next message, from the file that is already here. It reads the
+  // whole conversation again, so this one is short.
+  await page.click("#new");
+  await send("Say hello.");
+  await state("ready", minutes(6));
   hosts.clear();
   await choose("model", "path", "cpu");
   await page.keyboard.press("Escape");

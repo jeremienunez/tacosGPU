@@ -21,7 +21,7 @@ test("the settings of a card go to the engine as they are given, and no value is
   const { seen, exports } = engine(file, { declared: 1024 });
   const { posted, fetched, send } = await worker(t, exports, await withCard(t, () => given));
   await send({ type: "load", file, ...CARD, settings: { ...CARD.settings, timed: false, "gpu-budget-bytes": 2 ** 33 } });
-  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "webgpu", context: 1024, room: 3072 }]);
+  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "webgpu", context: 1024, room: 3072, thinks: false }]);
   assert.deepEqual(fetched, ["webgpu.wasm"]);
   assert.equal(seen.lines[0], "activation=int8\nactivation-group=32\nkv-format=f32\nkv-home=card\n" +
     "placement=card\nsteps=8\nlanes=16\ntimed=off\ngpu-budget-bytes=8589934592\n");
@@ -36,7 +36,7 @@ test("without a card the processor stands in for a file that it serves, and says
     const none = CardFailure => { throw new CardFailure(why); };
     const { posted, fetched, send } = await worker(t, exports, await withCard(t, none));
     await send({ type: "load", file, ...CARD, context: 1024 });
-    assert.deepEqual(posted, [{ type: "ready", backend: "scalar", fallback: why, context: 1024, room: 3072 }]);
+    assert.deepEqual(posted, [{ type: "ready", backend: "scalar", fallback: why, context: 1024, room: 3072, thinks: false }]);
     // The plan of a card is not told to it.
     assert.deepEqual([fetched, seen.lines], [["scalar.wasm"], ["context=1024\n"]]);
   }
@@ -106,7 +106,7 @@ test("a request that is stopped leaves the model of a card open, and ends the on
     // A worker whose engine stops when it hears that the page wants no more.
     const sent = [];
     let ended = false;
-    const replies = { load: { type: "ready", backend, context: 8, room: 8 }, cancel: { type: "error", code: "Cancelled" } };
+    const replies = { load: { type: "ready", backend, context: 8, room: 8, thinks: false }, cancel: { type: "error", code: "Cancelled" } };
     globalThis.Worker = class {
       postMessage(message) {
         sent.push(message.type);
@@ -129,11 +129,11 @@ test("a request that is stopped leaves the model of a card open, and ends the on
 
 test("each answer, and each refusal of a request, brings what held for it", async t => {
   const file = small();
-  const held = { settings: [{ name: "context", origin: "file", value: "1024" }], blocks: ["processor"] };
+  const said = { settings: [{ name: "context", origin: "file", value: "1024" }], blocks: ["processor"] };
   const ends = [0, 3, 0];
   const { exports } = engine(file, { status: () => {
     const word = ends.shift();
-    const told = new TextEncoder().encode(JSON.stringify({ ...held, stop: "limit" }));
+    const told = new TextEncoder().encode(JSON.stringify({ ...said, stop: "limit" }));
     new Uint8Array(exports.memory.buffer).set(told);
     if (ends.length) exports.page.ended(0, told.length);
     return word;
@@ -142,6 +142,8 @@ test("each answer, and each refusal of a request, brings what held for it", asyn
   await send({ type: "load", file, ...AUTO });
   posted.length = 0;
   for (let count = 0; count < 3; count++) await send(asked);
+  // On a processor the worker adds the memory of the module.
+  const held = { ...said, memory: exports.memory.buffer.byteLength };
   // Nothing is left of the request before when the engine says nothing.
   assert.deepEqual(posted.map(({ type, account }) => [type, account]),
     [["done", held], ["error", held], ["done", undefined]]);
@@ -203,10 +205,10 @@ function silent(t) {
 test("nothing of a request that was given up reaches the page, not even its answer", async t => {
   const page = silent(t);
   const opening = loadBonsai(new SizedBlob(), CARD);
-  page.says({ type: "ready", backend: "webgpu", context: 8, room: 8 });
+  page.says({ type: "ready", backend: "webgpu", context: 8, room: 8, thinks: false });
   const model = await opening;
   const account = { settings: [], blocks: ["card"] };
-  const ends = [{ type: "error", code: "Cancelled", account }, { type: "done", stop: "limit", tail: "", account }];
+  const ends = [{ type: "error", code: "Cancelled", account }, { type: "done", stop: "limit", tail: "", part: "answer", account }];
   for (const end of ends) {
     const giving = new AbortController();
     const seen = [];
@@ -214,7 +216,7 @@ test("nothing of a request that was given up reaches the page, not even its answ
       onToken: ({ id }) => { seen.push(id); giving.abort(); } });
     page.says({ type: "prefill", tokens: 1 });
     // The card had chosen these four at once.
-    for (const id of [5, 6, 7, 8]) page.says({ type: "token", id, text: "b" });
+    for (const id of [5, 6, 7, 8]) page.says({ type: "token", id, text: "b", part: "answer" });
     page.says(end);
     await assert.rejects(made, e => refusal("Cancelled")(e) && (assert.deepEqual(e.account, account), true));
     assert.deepEqual([seen, model.closed, page.ended], [[1, 5], false, false]);
@@ -223,14 +225,15 @@ test("nothing of a request that was given up reaches the page, not even its answ
   const late = new AbortController();
   const seen = [];
   const made = model.generate("a", { signal: late.signal, onToken: ({ text }) => seen.push(text) });
-  page.says({ type: "token", id: 5, text: "b" });
-  page.says({ type: "token", id: 6, text: "" });
-  page.says({ type: "done", stop: "eos", tail: "c" });
-  assert.deepEqual({ ...await made, seen }, { text: "bc", tokens: 2, stop: "eos", account: undefined, seen: ["b", ""] });
+  page.says({ type: "token", id: 5, text: "b", part: "answer" });
+  page.says({ type: "token", id: 6, text: "", part: "answer" });
+  page.says({ type: "done", stop: "eos", tail: "c", part: "answer" });
+  assert.deepEqual({ ...await made, seen },
+    { text: "bc", thinking: "", tokens: 2, stop: "eos", account: undefined, seen: ["b", ""] });
   page.sent.length = 0;
   const other = model.generate("a");
   late.abort();
-  page.says({ type: "done", stop: "eos", tail: "d" });
+  page.says({ type: "done", stop: "eos", tail: "d", part: "answer" });
   assert.equal((await other).text, "d");
   assert.deepEqual(page.sent, ["generate"]);
 });

@@ -1,8 +1,7 @@
 // Four claims, each shown by one movement. The markup is the final state, so
 // nothing is missing without motion. A movement plays when it comes into view,
 // and again on a click.
-import { GPU_BUDGET, NOW } from "../chat/engine.mjs";
-import { files, plan as total } from "../files.mjs";
+import { files } from "../files.mjs";
 import { MIB } from "../machine.mjs";
 import { size } from "../models.mjs";
 import { CELL, bow, bytes, field, shape, stack, svg } from "./signs.mjs";
@@ -10,21 +9,22 @@ import { CELL, bow, bytes, field, shape, stack, svg } from "./signs.mjs";
 // Sources: q1.rs of the core for the block, files.mjs for the plan, docs/DEVICES.md for the
 // session. The speeds are the 128-token row of the shared KV trial.
 export const BLOCK = { weights: 128, packed: 18, plain: 512 };
-// The plan of a graphics card: the KV cache of the context that the chat holds, and the rest.
-const cache = NOW.context * files["1.7b"].slot;
-const rest = total - cache;
+// The plan of a graphics card for Bonsai 1.7B, which every device opens, at the context of its
+// file: what it takes before the first token, and what the whole context takes.
+const first = files["1.7b"];
 const mib = (held) => Math.round(held / MIB);
-export const PLAN = { fixed: mib(rest), cache: mib(cache), budget: mib(GPU_BUDGET) };
+export const PLAN = { fixed: mib(first.fixed), whole: mib(first.whole) };
 export const SESSION = [["TacosGPU", 118.72], ["BitGPU", 93.41]];
 // The figures that the sentences of the page say. The build writes each one in its place.
 const tokens = (context) => context.toLocaleString("en");
 export const said = {
-  fixed: size(rest), slot: size(files["1.7b"].slot), cache: size(cache),
-  held: tokens(NOW.context), allowed: tokens(files["1.7b"].context), others: tokens(files["2b"].context),
+  fixed: size(first.fixed), slot: size(first.slot), cache: size(first.whole - first.fixed),
+  allowed: tokens(first.context), others: tokens(files["2b"].context),
 };
 const SECOND = 1000;
 const LANE = { places: 120, columns: 30 };
-const PLAN_COLUMNS = 32;
+// The field of the plan: so many arches, whatever each one holds.
+const PLAN_FIELD = { columns: 32, arches: 384 };
 const VISIBLE = 0.35;
 
 // The size of a figure says its value. The number stands over its unit, so it can
@@ -35,7 +35,7 @@ const scale = (main, note) => `<div class="scale">${main}<p class="rest">${note}
 // Shares of the full size, for the lanes of the race and for the step of the plan.
 export const sizes = {
   speed: () => SESSION.map(([, rate]) => rate / Math.max(...SESSION.map(([, other]) => other))),
-  plan: () => [PLAN.fixed / (PLAN.fixed + PLAN.cache)],
+  plan: () => [PLAN.fixed / PLAN.whole],
 };
 
 function pack() {
@@ -45,9 +45,12 @@ function pack() {
 }
 
 function plan() {
-  const { fixed, cache, budget } = PLAN;
-  const parts = [[fixed, "file"], [cache, "kv"], [budget - fixed - cache, "idle"]];
-  return `<div class="mib">${field(parts, PLAN_COLUMNS)}</div>` + scale(figure(fixed + cache, "MiB", fixed), `budget ${budget} MiB`);
+  const { fixed, whole } = PLAN;
+  // The arches are the whole context: the tables first, then the cache that the tokens add.
+  const taken = Math.round((fixed / whole) * PLAN_FIELD.arches);
+  const parts = [[taken, "file"], [PLAN_FIELD.arches - taken, "kv"]];
+  return `<div class="mib">${field(parts, PLAN_FIELD.columns)}</div>` +
+    scale(figure(whole, "MiB", fixed), "with the whole context of the file");
 }
 
 // Token i lands at i / rate, so each lane plays at its own measured speed.

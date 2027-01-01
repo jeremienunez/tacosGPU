@@ -31,8 +31,9 @@ import { words } from "./words.mjs";
 
 const get = (id) => document.getElementById(id);
 
-async function machine(chat) {
-  const found = await inspect();
+// What this device offers: the header, the claim of the paths and the list of the models.
+// Written again when a card is found late.
+function describe(found) {
   const { path, why } = choose(found);
   const card = found.gpu ? found.gpu.name + (found.gpu.software ? ", emulated" : "") : "no adapter";
   get("backend").textContent = `${names[path]}, ${path === "webgpu" ? card : `${found.threads ?? 1} threads, one used`}`;
@@ -43,17 +44,24 @@ async function machine(chat) {
   rows.forEach((row, i) => {
     row.classList.toggle("refused", i < picked);
     if (i === picked) row.setAttribute("aria-current", "true");
+    else row.removeAttribute("aria-current");
   });
   get("here").style.setProperty("--row", picked);
   get("path").classList.toggle("settled", picked > 0);
-  // Its weights and state, then what one more token of context takes.
+  // What a card takes for it before the first token, then what one more token of context takes.
   get("models").replaceChildren(...models.map((model) => {
     const row = document.createElement("div");
-    row.append(item("dt", "", model.name), item("dd", "", size(model.weights + model.state)),
+    row.append(item("dt", "", model.name), item("dd", "", size(model.fixed)),
       item("dd", "", fit(model, found).why), item("dd", "", `+ ${size(model.slot)} a token`));
     return row;
   }));
-  new Picker({ onModel: (model) => chat.use(model), onPath: (way) => chat.route(way) }).look(found);
+}
+
+async function machine(chat) {
+  const found = await inspect();
+  describe(found);
+  chat.picker = new Picker({ onModel: (model) => chat.use(model), onPath: (way) => chat.route(way), onCard: describe });
+  chat.picker.look(found);
 }
 
 const wall = new Wall(get("wall"), get("halo"), document.querySelector(".mark path"), bytes(words));

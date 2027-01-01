@@ -18,7 +18,7 @@ function checkSignal(signal) {
   if (signal?.aborted) throw new BonsaiError("Cancelled");
 }
 
-const invalid = () => new BonsaiError("InvalidPrompt");
+const invalid = (setting) => new BonsaiError("InvalidPrompt", { setting });
 
 // The bytes of a request, in one buffer of at most `room` bytes: what the engine counted for
 // its context. A text has at least one byte and at most three for each unit of its length: a
@@ -46,20 +46,23 @@ function encoded(texts, header, room) {
   return { bytes: bytes.subarray(0, end), starts };
 }
 
-// One record per message: role byte, byte length on 32 bits, UTF-8 text. No bound of the
-// bytes nor of the messages is written here: the engine knows what its context can hold.
+// One record per message: role byte, byte length on 32 bits, UTF-8 text. The thinking of an
+// answer is a record before it, and the template may leave it out: the engine alone then knows
+// whether the context holds the rest. No bound of bytes nor of messages is written here.
 const HEADER = 5;
-const roles = ["system", "user", "assistant"];
+const roles = ["system", "user", "assistant", "thinking"];
 function records(messages, room) {
-  const kinds = messages.map((message) => {
-    const role = roles.indexOf(message?.role);
-    if (role < 0 || typeof message.text !== "string") throw invalid();
-    return role;
+  const given = messages.flatMap((message) => {
+    const { role, text, thinking = "" } = message ?? {};
+    if (!roles.slice(0, 3).includes(role) || typeof text !== "string" || typeof thinking !== "string" ||
+        (thinking && role !== "assistant")) throw invalid();
+    return thinking ? [["thinking", thinking], [role, text]] : [[role, text]];
   });
-  const { bytes, starts } = encoded(messages.map((message) => message.text), HEADER, room);
+  const thought = given.some(([role]) => role === "thinking");
+  const { bytes, starts } = encoded(given.map(([, text]) => text), HEADER, thought ? Infinity : room);
   const view = new DataView(bytes.buffer);
   starts.forEach((start, index) => {
-    bytes[start] = kinds[index];
+    bytes[start] = roles.indexOf(given[index][0]);
     view.setUint32(start + 1, (starts[index + 1] ?? bytes.length) - start - HEADER, true);
   });
   return bytes;
@@ -86,9 +89,8 @@ export async function loadBonsai(file, { backend, context, settings, signal } = 
   } catch {
     throw new BonsaiError("BackendUnavailable");
   }
-  let pending;
+  let pending, selected;
   let closed = false;
-  let selected;
 
   function finish(value, error, why) {
     const current = pending;
@@ -133,17 +135,18 @@ export async function loadBonsai(file, { backend, context, settings, signal } = 
         }
         break;
       case "token":
-        pending.text += data.text;
+        pending[data.part] += data.text;
         pending.count++;
         try {
-          pending.onToken?.({ id: data.id, text: data.text });
+          pending.onToken?.({ id: data.id, text: data.text, part: data.part });
         } catch {
           close("ConsumerError");
         }
         break;
       case "done":
-        finish({ text: pending.text + data.tail, tokens: pending.count, stop: data.stop,
-          account: data.account });
+        pending[data.part] += data.tail;
+        finish({ text: pending.answer, thinking: pending.thinking, tokens: pending.count,
+          stop: data.stop, account: data.account });
         break;
       case "error":
         if (open.includes(data.code)) finish(null, data.code, data);
@@ -156,7 +159,7 @@ export async function loadBonsai(file, { backend, context, settings, signal } = 
 
   function send(message, signal, onToken, onPrefill) {
     return new Promise((resolve, reject) => {
-      pending = { resolve, reject, signal, onToken, onPrefill, text: "", count: 0 };
+      pending = { resolve, reject, signal, onToken, onPrefill, answer: "", thinking: "", count: 0 };
       signal?.addEventListener("abort", cancel, { once: true });
       try {
         worker.postMessage(message, message.input ? [message.input.buffer] : []);
@@ -170,22 +173,25 @@ export async function loadBonsai(file, { backend, context, settings, signal } = 
   return {
     backend: selected.backend,
     context: selected.context,
+    thinks: selected.thinks,
     ...(selected.fallback && { fallback: selected.fallback }),
     get closed() {
       return closed;
     },
-    // Without `maxNewTokens` the generation goes to the end of the text or of the context. A
-    // quota larger than the room is no fault: `stop` says which end came first.
-    async generate(prompt, { maxNewTokens, signal, onToken, onPrefill } = {}) {
+    // Without `maxNewTokens` the generation goes to the end of the text or of the context. A quota
+    // larger than the room is no fault: `stop` says which end came first. Without `think` the chat
+    // template of the file decides whether the model thinks before it answers.
+    async generate(prompt, { maxNewTokens, think, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
       const kind = Array.isArray(prompt) ? "chat" : typeof prompt === "string" ? "text" : "ids";
       if (kind === "ids" && !(prompt instanceof Uint32Array)) throw invalid();
-      if (maxNewTokens !== undefined && !count(maxNewTokens)) throw new BonsaiError("InvalidPrompt", { setting: "maxNewTokens" });
+      if (maxNewTokens !== undefined && !count(maxNewTokens)) throw invalid("maxNewTokens");
+      if (think !== undefined && (kind !== "chat" || typeof think !== "boolean")) throw invalid("think");
       const input = kind === "chat" ? records(prompt, selected.room)
         : encoded([kind === "ids" ? prompt.join() : prompt], 0, selected.room).bytes;
-      return send({ type: "generate", input, kind, limit: maxNewTokens }, signal, onToken, onPrefill);
+      return send({ type: "generate", input, kind, limit: maxNewTokens, think }, signal, onToken, onPrefill);
     },
     dispose() {
       close("Disposed");

@@ -66,7 +66,7 @@
      "messages": [{"role": "user", "text": "a\udb80\udc00b\udb80\udc01c"}]},
     {"name": "answer-last", "shows": "an answer in the last place: the template gives it a think block and drops its first new lines. The engine refuses it",
      "messages": [{"role": "user", "text": "Hi"}, {"role": "assistant", "text": "\n\nHello."}]},
-    {"name": "answer-closes-think", "shows": "an earlier answer that holds the end of a think block: the template drops what is before it. The engine refuses it",
+    {"name": "answer-closes-think", "shows": "an earlier answer that holds the end of a think block: given beside its thinking, though empty, it is written whole",
      "messages": [{"role": "user", "text": "Hi"}, {"role": "assistant", "text": "a</think>b"}, {"role": "user", "text": "Bye"}]}
   ]
 }

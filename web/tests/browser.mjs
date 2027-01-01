@@ -89,7 +89,7 @@ try {
       onToken: t => tokens.push({ ...t, ticks }),
     });
     const overlap = await engine.generate(text).catch(e => e.code);
-    const answer = await sequence;
+    const { account, ...answer } = await sequence;
     clearInterval(interval);
     return { invalid, overlap, answer, tokens, ticks, promptTokens };
   }, prompt("even-numbers"));
@@ -98,7 +98,7 @@ try {
   assert.equal(result.overlap, "Busy");
   assert.deepEqual(result.tokens.map(t => t.id), ids("even-numbers"));
   assert.equal(result.answer.text, result.tokens.map(t => t.text).join(""));
-  assert.deepEqual(result.answer, { text: " 12, 14,", tokens: 8, stop: "limit" });
+  assert.deepEqual(result.answer, { text: " 12, 14,", thinking: "", tokens: 8, stop: "limit" });
   assert.ok(result.tokens[0].ticks > 0 && result.tokens[7].ticks > result.tokens[0].ticks);
   console.log("offline", result.answer.tokens, "tokens, timer ticks", result.ticks);
 
@@ -121,11 +121,11 @@ try {
   const restart = await page.evaluate(async text => {
     window.next = await api.loadBonsai(file, { ...given, backend: "scalar" });
     const seen = [];
-    const result = await next.generate(text, { maxNewTokens: 1, onToken: t => seen.push(t.id) });
+    const { account, ...result } = await next.generate(text, { maxNewTokens: 1, onToken: t => seen.push(t.id) });
     return { backend: next.backend, seen, result };
   }, prompt("one-token"));
   assert.deepEqual(restart, {
-    backend: "scalar", seen: ids("one-token"), result: { text: ":", tokens: 1, stop: "limit" },
+    backend: "scalar", seen: ids("one-token"), result: { text: ":", thinking: "", tokens: 1, stop: "limit" },
   });
   console.log("fresh scalar load matched", restart.seen.length, "token");
 

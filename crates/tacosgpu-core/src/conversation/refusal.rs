@@ -4,7 +4,7 @@ use crate::TokenizerRefusal;
 
 /// Why no chat template is read in a file, or why a conversation is not
 /// written. The first three are about the file, the next two about the
-/// vocabulary, the next four about the conversation, and the last two about
+/// vocabulary, the next six about the conversation, and the last two about
 /// the rows lent for the work.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConversationRefusal {
@@ -26,9 +26,13 @@ pub enum ConversationRefusal {
     /// The last message is an answer: the template would write it another
     /// way, to be continued.
     AnswerLast,
-    /// The answer at this place, from 0, holds `</think>`: the template would
-    /// drop a part of its text.
-    AnswerThinks { message: usize },
+    /// The thinking is asked, and the template has none.
+    NoThinking,
+    /// The message at this place, from 0, is a system message: the template
+    /// takes one in the first place alone.
+    SystemNotFirst { message: usize },
+    /// No message is a question of a user: the template wants one.
+    NoQuestion,
     /// The conversation is longer than a row of tokens can be: each of its
     /// bytes may be a token, and a row holds `isize::MAX` bytes at most. Or
     /// one piece of it asks for a working row longer than a row can be.

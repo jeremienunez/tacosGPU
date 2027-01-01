@@ -81,6 +81,10 @@ impl<A: Adapter> Served for Graphics<A> {
         self.model.as_ref().map(|opened| opened.book.limits().context)
     }
 
+    fn thinks(&self) -> bool {
+        self.model.as_ref().is_some_and(|opened| opened.book.thinks())
+    }
+
     fn request_bytes(&self) -> usize {
         self.model.as_ref().map_or(0, |opened| opened.desk.request_bytes())
     }

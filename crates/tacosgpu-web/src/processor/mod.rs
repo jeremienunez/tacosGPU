@@ -1,7 +1,9 @@
 //! The 1.7B model on the processor.
 //! - context counts and takes the rows of its context.
 //! - session computes the tokens of a text.
+//! - places holds those tokens, and grows with the text.
 mod context;
+mod places;
 mod session;
 
 pub use context::Rows;
@@ -51,7 +53,7 @@ impl Served for Processor {
         }
         let model = Bonsai::admitted(file, self.list)?;
         let settled = self.settings.clone().settle(model.name(), model.limits())?;
-        // A context past what this machine counts has no row either.
+        // A context past what this machine counts has no row for its requests either.
         let context = usize::try_from(settled.context()).unwrap_or(usize::MAX);
         let rows = model.rows(context, None).map_err(|code| Refusal::about("context", code))?;
         let homes = vec![Home::Processor; model.book.model().blocks()];
@@ -63,6 +65,10 @@ impl Served for Processor {
     fn declared_context(&self) -> Option<u64> {
         let (model, ..) = self.model.as_ref()?;
         Some(model.limits().context)
+    }
+
+    fn thinks(&self) -> bool {
+        self.model.as_ref().is_some_and(|(model, ..)| model.book.thinks())
     }
 
     fn request_bytes(&self) -> usize {

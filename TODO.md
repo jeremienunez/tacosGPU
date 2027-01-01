@@ -99,8 +99,7 @@ satisfying its final acceptance criteria.
   On `feature/tg-013-native-gpu`, [a setting says what computes the
   tokens](icm/runs/s7-native-gpu/03-validation.md), and on `feature/tg-013-native-card` [a program
   computes on a graphics card without a browser](icm/runs/s7-native-gpu/03-validation.md#the-program).
-  Open: two gaps of the 4B whose cause is not proved; the pages,
-  which open the 1.7B alone at 512 tokens; keys and values in fewer than 32 bits on a card;
+  Open: two gaps of the 4B whose cause is not proved; keys and values in fewer than 32 bits on a card;
   on the processor in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the
   context at 9,359 tokens.
 - [ ] TG-012 — the [files of the former page](docs/WEBGPU.md#files-of-the-former-page) serve the
@@ -682,11 +681,11 @@ The combined benchmark item below also requires the endurance run.
   [W30](icm/runs/s4-home-page-online/03-validation.md) puts it online on GitHub Pages.
   [W105 to W107](icm/runs/s4-home-page-models/03-validation.md)
   list the five files with what runs each one today, take their figures from the records of
-  the files, and let an answer run to the end of the context. The web module of a card computes
-  the hybrid files (TG-013), and the page does not offer them yet. Open: the chat takes the
-  context that the file declares, which the kernels of the graphics card hold; the web module counts the
-  tokens of a text without generating, so that the chat knows what a question takes before it
-  asks. Today it expects it from the exchanges before.
+  the files, and let an answer run to the end of the context. On the graphics card of a computer the page
+  [opens the 2B, the 4B and the 9B](icm/runs/s7-site-hybrids/03-validation.md) too, at the context of
+  their file and with their thinking. Open: these three on a phone; the 27B, whose positions pass what
+  the module addresses; the web module counts the tokens of a text without generating, so that the chat
+  knows what a question takes before it asks. Today it expects it from the exchanges before.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.
@@ -771,8 +770,10 @@ The combined benchmark item below also requires the endurance run.
   [generates with them](docs/CLI.md#hybrid-files). Each block of the 2B file,
   attention and recurrent, is held alone to
   [recorded values](docs/HYBRID.md#what-was-measured). H01 is not counted as met:
-  that is the owner's decision. The conversation mode and a GPU path for this graph are open
-  ([record](icm/runs/s7-hybrid-core/02-implementation.md)).
+  that is the owner's decision
+  ([record](icm/runs/s7-hybrid-core/02-implementation.md)). [Their conversation, with the
+  thinking apart](icm/runs/s7-hybrid-conversation/03-validation.md), is in the core and in the web
+  module, and [on the command line](docs/CLI.md#hold-a-conversation-of-several-turns) (L20, W138).
   The review of [#68](https://github.com/jeremienunez/tacosGPU/pull/68) asked for
   nine corrections before the merge. They are on
   `correction/tg-013-hybrid-engine/pr-68`, to merge into the feature

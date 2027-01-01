@@ -126,7 +126,7 @@ fn first_piece_len(text: &str, cut: TextCut) -> Option<usize> {
 /// texts of the benchmark up to twice as slowly on the machine where it was
 /// measured (docs/TOKENIZER.md).
 #[inline(always)]
-fn read(text: &str, place: usize, marks: bool) -> (u8, usize) {
+pub(super) fn read(text: &str, place: usize, marks: bool) -> (u8, usize) {
     match text.as_bytes().get(place) {
         None => (END, 0),
         Some(&byte) if byte.is_ascii() => (code_of_byte(byte), 1),
@@ -144,7 +144,7 @@ fn read(text: &str, place: usize, marks: bool) -> (u8, usize) {
 
 /// Whether a byte is a line end.
 #[inline]
-fn is_line_end(byte: u8) -> bool {
+pub(super) fn is_line_end(byte: u8) -> bool {
     matches!(byte, b'\r' | b'\n')
 }
 

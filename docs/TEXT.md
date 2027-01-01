@@ -92,17 +92,20 @@ The template writes the word `system` itself for a system message in the first p
 and takes every other role from its message. The engine reads each role as a word of
 text. The tokens are the same.
 
-The template has two cases that it writes otherwise, and the engine refuses both rather
-than write another text than the one it was given:
+An answer has two fields, its text and what the model thought before it, which may be empty.
+The engine always gives both, and writes what the template writes of them. An answer that
+holds `</think>` is then text like any other: the template cuts at that marker only an answer
+that comes without the second field. This template leaves out what was thought before the last
+question. It has one exception, which the engine does not follow: a question written as the
+answer of a tool, `<tool_response>` to `</tool_response>`, counts for none, and the template
+writes the thinking of the answer before it. The engine leaves it out there too.
 
-- **An answer in the last place.** The template then gives it a think block of its own
-  and drops its first new lines. `AnswerLast`.
-- **An answer that holds `</think>`.** The template keeps only what follows it:
-  `a</think>b` is written `b`. `AnswerThinks`, with the place of the message.
+One case is refused rather than written otherwise than it was given: an answer in the last
+place. The template then gives it a think block of its own and drops its first new lines.
+`AnswerLast`.
 
-A conversation with no message is refused too, `NoMessage`. The tools, the role of a
-tool and an answer with its thinking apart have branches in the template: the engine
-does not offer them.
+A conversation with no message is refused too, `NoMessage`. The tools and the role of a
+tool have branches in the template: the engine does not offer them.
 
 ## How the text is read
 
@@ -149,6 +152,34 @@ The pinned vocabulary and the small one hold no such marker, and their tokens st
 of the runtime (X03, X10). What the runtime writes with token 280 was measured once, on
 the development machine, and is in no record of the repository: see the
 [validation record](../icm/runs/s2-text/03-validation.md#review-of-pull-request-29).
+
+## The hybrid files
+
+The 2B, 4B and 9B files share one template, and the 27B has its own. Each is known by its
+SHA-256, as the one of the 1.7B, and written by hand in
+[layout.rs](../crates/tacosgpu-core/src/conversation/layout.rs). Their tokens come from
+llama.cpp at `30256a2`, the revision that reads these files.
+
+| | 1.7B | 2B, 4B, 9B | 27B |
+|---|---|---|---|
+| White space of ASCII at the two ends of a text | kept | taken off | taken off |
+| A system message | anywhere | first, or refused | first, or refused |
+| No question of a user | written | refused | refused |
+| The opening of an answer, thinking asked or not chosen | asked: refused. Not chosen: an empty block | `<think>`, left open | `<think>`, left open |
+| The opening, thinking refused | an empty block | an empty block | an empty block |
+| What was thought before the last question | left out | left out | kept |
+| A sentence added to the system message | none | none | its level of reasoning, unless the thinking is refused |
+
+A caller says `think` or says nothing, and then the template decides. Asked at several turns
+in a row, the thinking opens at each of them: the block that is left open is the end of the
+prompt, and it belongs to no message.
+
+`ReplyOut` gives what the model writes in pieces, each said to be thinking or answer. The
+first `</think>` that comes while the model thinks is the boundary, and it is in no piece. After it, a tag
+that the model writes is text of its answer, as the server of llama.cpp gives it.
+
+A message that begins with `<tool_response>` and ends with `</tool_response>` is not a
+question for these templates, nor for the engine.
 
 ## The vocabulary that a template needs
 
@@ -234,8 +265,7 @@ A file that gives no template:
 | `InvalidKey` | a value that is not a text |
 | `UnknownTemplate` | a text with another fingerprint |
 
-A conversation that is not written. They are looked for in this order, and nothing is
-written before all have passed:
+A conversation that is not written. Nothing is written before all have passed:
 
 | Refusal | When |
 |---|---|
@@ -243,7 +273,9 @@ written before all have passed:
 | `EndToken` | the end token of the vocabulary is not `<\|im_end\|>` |
 | `NoMessage` | no message |
 | `AnswerLast` | the last message is an answer |
-| `AnswerThinks` | an answer holds `</think>`, with the place of the first such message |
+| `NoThinking` | the thinking is asked, and the template has none |
+| `SystemNotFirst` | a system message that is not in the first place, with its place. Hybrid files only |
+| `NoQuestion` | no message is a question. Hybrid files only |
 | `SizeOverflow` | more bytes than a row of tokens can have tokens |
 
 Then, at work: `Tokenizer`, with what the tokenizer said of a piece; `SizeOverflow`
@@ -255,12 +287,14 @@ A row of text: `RowTooShort` with the length, `NotText` with the place, `PartMis
 
 ## Where the expected values come from
 
-Three records, none written by the engine.
+Five records, none written by the engine.
 
 | Record | What it holds | From |
 |---|---|---|
 | [small_tokens.tsv](../fixtures/text/small_tokens.tsv) | 31 conversations with a small vocabulary: the parts that the template wrote, the tokens of each, and the tokens read three ways | llama.cpp, through [reference_chat.cpp](../reference/reference_chat.cpp) |
 | [conversation_tokens.tsv](../fixtures/bonsai-1.7b/conversation_tokens.tsv) | 33 conversations with the pinned model, read two ways | the same program |
+| [thinking_tokens.tsv](../fixtures/text/thinking_tokens.tsv) | 60 conversations, each with the thinking asked, refused and not chosen, with a small vocabulary and the two hybrid templates | llama.cpp at `30256a2`, through the same program |
+| [conversation_tokens.tsv](../fixtures/hybrid/conversation_tokens.tsv) | the same conversations with the four published files | the same |
 | [fingerprints.tsv](../fixtures/text/fingerprints.tsv) | the SHA-256 of 205 messages | the `hashlib` of Python |
 
 `reference_chat.cpp` is a short program of this repository, built with llama.cpp at the
@@ -311,9 +345,9 @@ TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
 ```
 
 It finds that the template of the file is recognised; that 27 conversations of the record
-give the tokens of llama.cpp, part by part; that the 4 in which a user-defined marker is
+give the tokens of llama.cpp, part by part; that the 5 in which a user-defined marker is
 typed give no token of a marker but those of the template, and the text back; and that
-the two conversations which the template writes otherwise are refused.
+the conversation which the template writes otherwise is refused.
 
 Then the whole way. The conversation `chat-with-system`, given as two messages, gives the
 33 tokens of the reference run. These go through the 28 blocks in a [cache](SESSION.md). The
@@ -333,12 +367,14 @@ runners the lines are the same: token 10331, 23.883062 ahead of 19.453402, then 
 
 - **Choice of the next token.** X10 reads the highest score in the test itself.
   [S12](GENERATION.md) exercises the engine's own loop on the same conversation.
-- **No other template, and no template run.** A file with another template gives no
-  conversation. The layout was written from a reading of one template; a new template
+- **No fourth template, and no template run.** A file with another template gives no
+  conversation. Each layout was written from a reading of its template; a new template
   is a new variant, with records of its own.
-- **No tool, no thinking kept apart, no answer to continue, no picture.**
+- **No tool, no answer to continue, no picture, no level of reasoning.** The 27B takes the
+  one that its template writes when nobody gives any.
 - **No earlier turn kept in a cache.** Each conversation is written whole.
-- **No change of a text**: no normal form, no trimming. The reference runtime does none.
+- **No change of a text of the 1.7B**: no normal form, no trimming. The reference runtime does
+  none. The [hybrid files](#the-hybrid-files) lose the white space of their ends.
 - **A typed marker is text, and that is all.** What a model does when it reads the
   words of a marker is not something a tokenizer settles.
 - **The tokenizer used alone still names a working row that no row can be.** Where a

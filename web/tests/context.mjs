@@ -34,7 +34,7 @@ test("the worker takes the context asked, and the bytes of a request follow it",
   const { seen, exports } = engine(file);
   const { posted, send } = await worker(t, exports);
   await send({ type: "load", file, ...AUTO, context: 1024 });
-  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "scalar", context: 1024, room: 1024 * 3 }]);
+  assert.deepEqual(posted.splice(0), [{ type: "ready", backend: "scalar", context: 1024, room: 1024 * 3, thinks: false }]);
   assert.deepEqual(seen.contexts, [1024]);
   // The bytes of a request are bounded by what the engine counted for this context, and
   // by nothing written here: past 65,536 bytes a request is taken, past the count it is not.
@@ -43,6 +43,9 @@ test("the worker takes the context asked, and the bytes of a request follow it",
   await send({ type: "generate", kind: "text", input: new Uint8Array(1024 * 3 + 1), limit: 1 });
   assert.deepEqual(posted, [{ type: "error", code: "InvalidPrompt" }]);
   assert.equal(seen.quotas.length, 1);
+  // The engine alone counts those of a conversation: a template may leave a thinking out.
+  await send({ type: "generate", kind: "chat", input: new Uint8Array(1024 * 3 + 1), limit: 1 });
+  assert.equal(seen.quotas.length, 2);
 });
 
 // One test for each case: the worker of a test keeps the state of its one creation.

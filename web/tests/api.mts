@@ -1,4 +1,4 @@
-import { BonsaiError, loadBonsai, type CardSettings, type Generation, type Setting } from "../index.mjs";
+import { BonsaiError, loadBonsai, type CardSettings, type Generation, type Message, type Setting } from "../index.mjs";
 
 // The file gives the context, and the generation goes to the end of the text or of it.
 async function example(file: File, signal: AbortSignal): Promise<Generation> {
@@ -51,5 +51,19 @@ async function quota(file: File): Promise<void> {
   const says: string | undefined = new BonsaiError("DeviceLimits", { says: "context: 8193" }).says;
   void [end, refused, bytes, says];
 }
+// What the model thought goes back with its answer, and the next one may be asked not to think.
+async function talk(file: File): Promise<string> {
+  const model = await loadBonsai(file, { backend: "webgpu", settings: plan });
+  const turns: Message[] = [{ role: "system", text: "Be brief." }, { role: "user", text: "Hello" }];
+  const { text, thinking } = await model.generate(turns, { think: model.thinks ? true : undefined,
+    onToken({ text, part }) { const where: "thinking" | "answer" = part; void [text, where]; } });
+  turns.push({ role: "assistant", text, thinking }, { role: "user", text: "Why?" });
+  // @ts-expect-error The model alone thinks.
+  turns.push({ role: "user", text: "Hello", thinking: "a" });
+  // @ts-expect-error A thinking is asked or refused.
+  await model.generate(turns, { think: "on" });
+  return (await model.generate(turns, { think: false })).text;
+}
 void quota;
+void talk;
 void example;

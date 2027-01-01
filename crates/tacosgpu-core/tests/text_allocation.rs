@@ -16,7 +16,9 @@ use std::cell::Cell;
 use std::hint::black_box;
 
 use support::{named, recorded, Vocabulary, FILL, ROWS, SMALL, TEMPLATE, VOCABULARY};
-use tacosgpu_core::{ConversationRefusal, Gguf, GgufLimits, JoinedText, Message, Role};
+use tacosgpu_core::{
+    Conversation, ConversationRefusal, Gguf, GgufLimits, JoinedText, Message, Role,
+};
 use tacosgpu_core::{TextOut, TextRefusal, Tokenizer};
 
 thread_local! {
@@ -88,9 +90,13 @@ fn bdd_x09_nothing_allocated() {
         let mut joined = JoinedText::new(&mut question);
         joined.push(black_box(b"Hel")).ok()?;
         joined.push(black_box(b"lo")).ok()?;
-        let messages = [Message { role: Role::User, text: joined.text().ok()? }];
-        let count = TEMPLATE.write(&tokenizer, &messages, &mut working, &mut []).ok()?;
-        let written = TEMPLATE.write(&tokenizer, &messages, &mut working, &mut tokens).ok()?;
+        let messages = [Message::new(Role::User, joined.text().ok()?)];
+        let count = TEMPLATE
+            .write(&tokenizer, &Conversation::new(&messages), &mut working, &mut [])
+            .ok()?;
+        let written = TEMPLATE
+            .write(&tokenizer, &Conversation::new(&messages), &mut working, &mut tokens)
+            .ok()?;
         let mut out = TextOut::new();
         let mut length = 0;
         for &token in tokens.get(..written)? {
@@ -98,7 +104,8 @@ fn bdd_x09_nothing_allocated() {
             length += out.push(of_token.get(..bytes)?, back.get_mut(length..)?).ok()?.len();
         }
         // Three refusals: a conversation, a part and a text out.
-        let none = TEMPLATE.write(&tokenizer, &[], &mut working, &mut tokens).err()?;
+        let none =
+            TEMPLATE.write(&tokenizer, &Conversation::new(&[]), &mut working, &mut tokens).err()?;
         let too_long = joined.push(black_box(b"!")).err()?;
         let no_row = out.push(black_box(b"!"), &mut []).err()?;
         Some((count, written, length, out.end().len(), none, too_long, no_row))

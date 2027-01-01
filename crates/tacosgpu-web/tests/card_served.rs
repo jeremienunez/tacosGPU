@@ -7,13 +7,17 @@ mod small;
 #[allow(dead_code)]
 mod small_files;
 
+use std::io::Read;
+
 use small::heard::Heard;
 use small::paper::{published, Paper};
 use small_files::hybrid::file;
 use small_files::strict_card::{Script, Seen, StrictAdapter};
+use tacosgpu_core::GgufValue;
 use tacosgpu_gpu::{CardFault, Offer};
+use tacosgpu_web::answer::Book;
 use tacosgpu_web::card::Graphics;
-use tacosgpu_web::file::PIECE;
+use tacosgpu_web::file::{HYBRID, PIECE};
 use tacosgpu_web::prompt::Input;
 use tacosgpu_web::served::{Asked, Served};
 use tacosgpu_web::{Failure, Stop};
@@ -33,18 +37,28 @@ fn declared(name: &str) -> usize {
     file::small::number(MODEL, name)
 }
 
-/// Its file, whose first tokens stand for the bytes of a text.
-fn written() -> Vec<u8> {
+/// The key of the chat template in a file.
+const TEMPLATE: &str = "tokenizer.chat_template";
+
+/// Its file, whose first tokens stand for the bytes of a text. It may carry a chat template.
+fn written(template: Option<&str>) -> Vec<u8> {
     let mut directory = file::directory(MODEL);
     let tokens = small::vocabulary(declared("vocabulary"));
     let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
     directory.set(file::TOKENS, file::record::directory::texts(&tokens));
+    if let Some(template) = template {
+        directory.set(TEMPLATE, file::record::directory::text(template));
+    }
     file::written(MODEL, &directory)
 }
 
 /// A module on a card that follows `script`, what that card sees, and the bytes of its file.
 fn module(script: Script) -> (Graphics<StrictAdapter>, Seen, Vec<u8>) {
-    let bytes = written();
+    serving(script, written(None))
+}
+
+/// The same for the file of these bytes.
+fn serving(script: Script, bytes: Vec<u8>) -> (Graphics<StrictAdapter>, Seen, Vec<u8>) {
     let adapter = StrictAdapter::new(Offer::new(|limit| Some(limit.guaranteed()), &[]), script);
     let seen = adapter.seen.clone();
     (Graphics::new(adapter, vec![published(&bytes)].leak()), seen, bytes)
@@ -105,6 +119,43 @@ fn the_card_answers_one_request_after_the_other() {
     assert_eq!(heard.ids.take(), chain(b"a", 9));
     drop(module);
     assert!(seen.borrow().closed);
+}
+
+/// Whether a module says that its model may think, before its file and after. The file carries
+/// this chat template.
+fn thinks(template: Option<&str>) -> (bool, bool) {
+    let (mut module, _, bytes) = serving(script(), written(template));
+    module.choose(GIVEN.as_bytes()).unwrap();
+    let before = module.thinks();
+    module.load(&Paper::by(PIECE, &bytes)).unwrap();
+    (before, module.thinks())
+}
+
+#[test]
+fn a_model_without_a_known_template_is_not_said_to_think() {
+    assert_eq!(thinks(None), (false, false));
+    assert_eq!(thinks(Some("{{ '<think>' }}")), (false, false));
+}
+
+/// The first bytes of a published file, which hold its directory.
+const FIRST_READ: u64 = 1 << 24;
+
+/// The page offers the thinking on this word alone. The text of a published template is not in
+/// the repository: the small file carries the one that the published file holds.
+#[ignore = "needs the published hybrid files: TACOSGPU_HYBRID_MODELS"]
+#[test]
+fn a_model_with_a_published_template_is_said_to_think() {
+    let models = std::env::var("TACOSGPU_HYBRID_MODELS").expect("the directory");
+    for published in HYBRID {
+        let path = std::path::Path::new(&models).join(published.name);
+        let mut bytes = Vec::new();
+        std::fs::File::open(path).unwrap().take(FIRST_READ).read_to_end(&mut bytes).unwrap();
+        let book = Book::keep(bytes).unwrap();
+        let Some(GgufValue::String(template)) = book.gguf.metadata(TEMPLATE) else {
+            panic!("{}: no template", published.name);
+        };
+        assert_eq!(thinks(Some(template)), (false, true), "{}", published.name);
+    }
 }
 
 /// The bytes of the card in an account: those that it holds, and those of the whole context.

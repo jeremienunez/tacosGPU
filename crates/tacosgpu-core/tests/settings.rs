@@ -69,11 +69,12 @@ fn forbidden(name: &str, named: &[&str]) -> bool {
     })
 }
 
-/// Whether a request built for the named settings gives `s`: it is named, or
-/// it is required and no named setting forbids it.
+/// Whether a request built for the named settings gives `s`: it is named, one
+/// of them needs it, or it is required and no named setting forbids it.
 fn is_given(s: &Setting, named: &[&str]) -> bool {
     let required = matches!(&s.standing, Standing::Required | Standing::RequiredByHybrid);
-    named.contains(&s.name) || (required && !forbidden(s.name, named))
+    let needed = REQUIREMENTS.iter().any(|&(name, needs)| needs == s.name && named.contains(&name));
+    named.contains(&s.name) || needed || (required && !forbidden(s.name, named))
 }
 
 /// A value that `s` takes, and that the limits of the test allow.
@@ -433,7 +434,8 @@ fn bdd_n03_contradiction() {
         // Le réglage qui manque est accepté seul.
         accepted(&request(&[needs]), &[needs]);
         // Celui qui le demande est refusé, avec les deux noms.
-        let alone = request(&[name]);
+        let mut alone = without(&[name, needs]);
+        alone.set(name, given_value(setting(name).unwrap())).expect("a value of its kind");
         let refusal = alone.resolve(&LIMITS).expect_err("the need is refused");
         assert_eq!(refusal, SettingRefusal::Requires { name, needs });
         let text = text_of(refusal);

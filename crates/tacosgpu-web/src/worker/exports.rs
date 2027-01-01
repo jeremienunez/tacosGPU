@@ -101,6 +101,12 @@ pub extern "C" fn declared_context() -> usize {
     WORKER.with(|worker| worker.borrow().model.declared_context()).unwrap_or(0) as usize
 }
 
+/// Whether the answers of a conversation may think first. Not before the file is loaded.
+#[no_mangle]
+pub extern "C" fn thinks() -> bool {
+    WORKER.with(|worker| worker.borrow().model.thinks())
+}
+
 /// Bytes that one request may have: none before there is a model.
 #[no_mangle]
 pub extern "C" fn request_bytes() -> usize {
@@ -113,10 +119,10 @@ pub extern "C" fn generate(bytes: usize, quota: u64) -> u32 {
     ask(Input::Text, bytes, quota)
 }
 
-/// Answer the conversation whose records are in the row lent.
+/// Answer the conversation whose records are in the row lent. `Input::chat` reads `think`.
 #[no_mangle]
-pub extern "C" fn chat(bytes: usize, quota: u64) -> u32 {
-    ask(Input::Chat, bytes, quota)
+pub extern "C" fn chat(bytes: usize, quota: u64, think: u32) -> u32 {
+    ask(Input::chat(think), bytes, quota)
 }
 
 /// Continue the tokens whose numbers are in the row lent.
