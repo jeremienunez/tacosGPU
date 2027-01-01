@@ -8,7 +8,7 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
 | ✗ réfutée | 19 |
 | ≈ contestée | 6 |
 | ✓ tient | 26 |
-| ? à éprouver | 14 |
+| ? à éprouver | 22 |
 
 ✗ réfutée : les données consignées contiennent ce que la conjecture interdit, aussi souvent que sa preuve le demande : une fois pour un compte exact, dans deux observations indépendantes pour une mesure, autant de fois que sa règle le dit pour un essai. ≈ contestée : elles le contiennent moins souvent, ou par les répétitions d'une seule session, ou par une comparaison non appariée. ✓ tient : les données couvrent ce que le test demande, pouvaient la réfuter et ne l'ont pas fait. ? à éprouver : aucune donnée, ou pas assez, ne peut encore la réfuter. « Écartée » : la branche ne pèse pas sur son parent, dont la phrase est relue quand elle est réfutée ou contestée. « Appui » dit ce qui porte le verdict : une seule observation, plusieurs, ou plusieurs appareils. Une observation est ce que le dossier compte pour une : un lancement du navigateur, une campagne sur le téléphone, une requête, un texte.
 
@@ -493,3 +493,52 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Relevé : aucune donnée consignée ne peut encore la réfuter
       - Seuil : 2 %, à écrire avant la mesure
       - Test suivant : Sur le OnePlus 15 (Adreno 840) et sur Xe-LPG, écrire un plan apparié à l'avance et lancer au moins trois sessions par appareil, dans un même worker, en alternant l'ordre des deux réglages de Bonsai 1.7B Q1_0. Mesurer l'écart de débit ou de durée entre les réglages dans chaque session. Un écart d'au moins 2 % dont le signe change entre deux sessions réfute la conjecture.
+  - ? **K** · à éprouver · toutes ses branches — Le cache KV peut être raccourci sans changer ce que le modèle répond, sur Bonsai 1.7B comme sur les fichiers hybrides, sur de longs textes.
+    - ? **K1** · à éprouver — Sur Bonsai 1.7B, jusqu'à 8 192 positions, un cache KV en 16 bits arrondi selon la règle du moteur est invisible.
+      - Interdit : Sur Bonsai 1.7B, le verdict du cache KV en 16 bits est moindre qu'« invisible ».
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus
+      - Règle écrite avant la mesure : essai `kv_threshold` de [criteria.md](trials/criteria.md), empreinte dc997751d5f4
+      - Test suivant : Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si le verdict du 1.7B est moindre qu'« invisible ».
+    - ? **K2** · à éprouver — Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 16 bits arrondi selon la règle du moteur est invisible.
+      - Interdit : Sur l'un des trois fichiers hybrides, le verdict du cache KV en 16 bits est moindre qu'« invisible ».
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus
+      - Règle écrite avant la mesure : essai `kv_threshold` de [criteria.md](trials/criteria.md), empreinte dc997751d5f4
+      - Test suivant : Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un seul des trois fichiers a un verdict moindre.
+    - ? **K3** · à éprouver — Sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 8 bits avec une échelle par canal et par page de 16 positions est invisible.
+      - Interdit : Sur l'un des quatre fichiers, le verdict de ce cache en 8 bits par page est moindre qu'« invisible ».
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus
+      - Règle écrite avant la mesure : essai `kv_threshold` de [criteria.md](trials/criteria.md), empreinte dc997751d5f4
+      - Test suivant : Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un seul des quatre fichiers a un verdict moindre.
+    - ? **K4** · à éprouver — Sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 6 bits, clés par page de 16 positions et valeurs par groupe de 16 canaux, est acceptable.
+      - Interdit : Sur l'un des quatre fichiers, ce cache en 6 bits n'est pas acceptable.
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus
+      - Règle écrite avant la mesure : essai `kv_threshold` de [criteria.md](trials/criteria.md), empreinte dc997751d5f4
+      - Test suivant : Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un seul des quatre fichiers le refuse.
+    - ? **K5** · à éprouver — Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV avec clés en 6 bits par page de 16 positions et valeurs en 4 bits par groupe de 16 canaux est acceptable.
+      - Interdit : Sur l'un des trois fichiers hybrides, ce cache en 6 et 4 bits n'est pas acceptable.
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus
+      - Règle écrite avant la mesure : essai `kv_threshold` de [criteria.md](trials/criteria.md), empreinte dc997751d5f4
+      - Test suivant : Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un seul des trois fichiers le refuse.
+    - ? **K6** · à éprouver — Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 8 bits avec une échelle pour 32 canaux est acceptable, alors que le 1.7B le refuse.
+      - Interdit : Sur l'un des trois fichiers hybrides, ce cache en 8 bits par groupe de 32 n'est pas acceptable, ou Bonsai 1.7B l'accepte.
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus
+      - Règle écrite avant la mesure : essai `kv_threshold` de [criteria.md](trials/criteria.md), empreinte dc997751d5f4
+      - Test suivant : Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un fichier hybride le refuse ou si le 1.7B l'accepte.
+    - ? **K7** · à éprouver — Sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, la perte d'un cache KV arrondi par pages grandit avec la position : elle est plus haute de 2 048 à 8 191 qu'avant.
+      - Interdit : Sur au moins deux des quatre fichiers, la KL moyenne des positions 2 048 à 8 191 n'est pas au-dessus de celle des positions d'avant, en 8 bits par page ou en 6 bits par page.
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : Essai kv_threshold, règle écrite avant la mesure : signe de l'écart entre les deux bandes, pour k8p_v8p et k6p_v6p
+      - Règle écrite avant la mesure : essai `kv_threshold` de [criteria.md](trials/criteria.md), empreinte dc997751d5f4
+      - Test suivant : Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si l'écart manque sur deux fichiers ou plus.
+    - ? **K8** · à éprouver — Sur Bonsai 1.7B et sur le 4B de Ternary-Bonsai-2, le cache KV que l'étude retient à 8 192 positions tient les mêmes seuils de 8 192 à 32 768 positions.
+      - Interdit : Sur l'un des deux fichiers, le cache retenu passe sous 98,5 % de premiers choix ou au-dessus de 0,002 de KL entre 8 192 et 32 768 positions.
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : Essai kv_threshold, règle écrite avant la mesure : mêmes bornes que pour « acceptable », sur les positions à partir de 8 192
+      - Règle écrite avant la mesure : essai `kv_threshold` de [criteria.md](trials/criteria.md), empreinte dc997751d5f4
+      - Test suivant : Sur la carte du PC, lire deux textes de 32 768 tokens avec le cache retenu, sur le 1.7B et sur le 4B, contre le même fichier en 32 bits. La conjecture est réfutée si un seul des deux fichiers passe un seuil.

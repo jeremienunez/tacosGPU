@@ -1,6 +1,11 @@
 # Active work item
 
-run_id: s7-conjecture-inputs
+run_id: s7-kv-threshold
+
+- TG-015 · [The acceptable threshold of a KV cache](runs/s7-kv-threshold/01-scope.md)
+  on `feature/tg-015-kv-threshold` from `6ac0dc3`. The rule and eight conjectures are written
+  before any shorter cache runs. Next: what the 8-bit activations and the 16-bit cache move,
+  then the eleven caches on the four files.
 
 - TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
   Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.

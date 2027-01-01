@@ -209,7 +209,7 @@ class ConjecturesTests(unittest.TestCase):
 
     def test_cj06_the_digest_to_record_is_the_one_the_tree_holds(self):
         kept = {node["rule"]["trial"]: node["rule"]["sha256"] for node in tree.load() if node.get("rule")}
-        self.assertEqual(sorted(kept), ["crossover", "floors"])
+        self.assertEqual(sorted(kept), ["crossover", "floors", "kv_threshold"])
         for trial, digest in kept.items():
             done = subprocess.run([sys.executable, "-B", str(STUDY / "gate.py"), trial], capture_output=True, text=True)
             self.assertEqual(done.stdout.strip(), digest)

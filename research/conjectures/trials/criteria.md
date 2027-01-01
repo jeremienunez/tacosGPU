@@ -67,3 +67,30 @@ reaches at each thread count, next to the first session: the tree already holds
 "under a tenth of the floor at any thread count" as refuted at 8 and 24 threads.
 
 **Discard the run and say so** if another program loads the processor during it.
+
+## 3. `kv_threshold` — how short the KV cache may be
+
+Written on 1 January 2027, before the first run of this trial. Unlike the two others, it
+reads the model files, on the graphics card of the desk computer.
+
+**Conjectures under test.** K1 to K8: which forms of the KV cache the engine may offer, on
+Bonsai 1.7B and on the 2B, 4B and 9B files of Ternary-Bonsai-2.
+
+**Design, thresholds and texts.** Those of [the study](../../kv-threshold/criteria.md):
+ten texts of 8,192 tokens and 320 numbers to find again for each file, the same file with
+32-bit activations and cache as the reference, and two verdicts given by its program
+[judge.py](../../kv-threshold/judge.py), "acceptable" and "unseen".
+
+**Rule for K1 to K6.** Each of them names a cache, the files and the verdict that it
+expects; "unseen" is also "acceptable". One file with a lesser verdict refutes it.
+
+**Rule for K7.** It is contradicted by a file where the mean loss of the positions from
+2,048 to 8,191 is not above the one of the positions before, for `k8p_v8p` or for
+`k6p_v6p`. Two files: refuted. One file: contested.
+
+**Rule for K8.** The cache that the study retains is judged on two texts of 32,768 tokens,
+on the positions from 8,192 on, on the 1.7B and on the 4B. One file that misses the
+agreement or the loss refutes it.
+
+**Discard the run and say so** if the study's own control misses, if the hash of a text is
+not the recorded one, or if two conditions did not read the same tokens.
