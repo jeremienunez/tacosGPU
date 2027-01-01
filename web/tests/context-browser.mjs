@@ -1,6 +1,7 @@
 // The context of the web module in Chrome, on the pinned file. Run by hand, never by a
 // hosted workflow: it computes. TACOSGPU_BONSAI_GGUF is the file, CHROME the browser and
 // TACOSGPU_CLI the command line built from the same tree, which gives the tokens to match.
+// LONG=1 adds a prompt of 513 tokens, which one thread of a processor reads in three minutes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -164,39 +165,38 @@ try {
   await noWorker(page);
   console.log("created past the ceiling of before:", beyond.join(", "));
 
-  // A larger context takes the prompt that 512 tokens refused, and gives the tokens of the
-  // command line. Its own length is then its only bound.
-  const expected = commandLine(1024, long, added);
-  assert.equal(expected.length, added);
-  const larger = await page.evaluate(async ([long, added]) => {
-    window.engine = await api.loadBonsai(file, { backend: "auto", context: 1024 });
-    const ids = [];
-    let promptTokens;
-    // W100: a request far past what the context holds is refused, and the next one is served.
-    const past = await engine.generate("a".repeat(2 ** 24), { maxNewTokens: 1 }).catch(e => e.code);
-    const started = performance.now();
-    const text = await engine.generate(long, { maxNewTokens: added,
-      onPrefill: count => { promptTokens = count; }, onToken: token => ids.push(token.id) });
-    const seconds = (performance.now() - started) / 1000;
-    return { context: engine.context, backend: engine.backend, promptTokens, ids,
-      stop: text.stop, seconds, past };
-  }, [long, added]);
-  assert.deepEqual({ ...larger, seconds: 0 }, { context: 1024, backend: "simd", promptTokens: tokens,
-    ids: expected, stop: "limit", seconds: 0, past: "InvalidPrompt" });
-  console.log("context 1024:", long.length, "bytes,", larger.promptTokens, "tokens read,", added,
-    "added as the command line,", larger.seconds.toFixed(1), "s");
-
-  // A generation past the 128 tokens of before gives the tokens of the command line too.
+  // W100: a request far past what the context holds is refused, and the next one is served. A
+  // generation past the 128 tokens of before gives the tokens of the command line.
   const numbers = commandLine(1024, listed, many);
   assert.equal(numbers.length, many);
   const longer = await page.evaluate(async ([listed, many]) => {
+    window.engine = await api.loadBonsai(file, { backend: "auto", context: 1024 });
+    const past = await engine.generate("a".repeat(2 ** 24), { maxNewTokens: 1 }).catch(e => e.code);
     const ids = [];
     const made = await engine.generate(listed, { maxNewTokens: many, onToken: token => ids.push(token.id) });
-    return { ids, tokens: made.tokens, stop: made.stop };
+    return { context: engine.context, backend: engine.backend, past, ids, tokens: made.tokens, stop: made.stop };
   }, [listed, many]);
-  assert.deepEqual(longer, { ids: numbers, tokens: many, stop: "limit" });
+  assert.deepEqual(longer, { context: 1024, backend: "simd", past: "InvalidPrompt", ids: numbers,
+    tokens: many, stop: "limit" });
   console.log("context 1024:", many, "tokens added to the list of numbers, as the command line");
 
+  // LONG=1: three minutes more. This context takes the prompt that 512 tokens refused, and gives
+  // the tokens of the command line. Its own length is its only bound.
+  if (process.env.LONG === "1") {
+    const expected = commandLine(1024, long, added);
+    assert.equal(expected.length, added);
+    const larger = await page.evaluate(async ([long, added]) => {
+      const ids = [];
+      let promptTokens;
+      const started = performance.now();
+      const { stop } = await engine.generate(long, { maxNewTokens: added,
+        onPrefill: count => { promptTokens = count; }, onToken: token => ids.push(token.id) });
+      return { promptTokens, ids, stop, seconds: (performance.now() - started) / 1000 };
+    }, [long, added]);
+    assert.deepEqual({ ...larger, seconds: 0 }, { promptTokens: tokens, ids: expected, stop: "limit", seconds: 0 });
+    console.log("context 1024:", long.length, "bytes,", larger.promptTokens, "tokens read,", added,
+      "added as the command line,", larger.seconds.toFixed(1), "s");
+  }
   await page.evaluate(() => engine.dispose());
   await noWorker(page);
 
