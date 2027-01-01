@@ -11,7 +11,7 @@ Vulkan.
 The program is [a crate of its own](../crates/tacosgpu-native/Cargo.toml), outside the workspace, with
 its own lock. It is the only one that takes crates from elsewhere, and a
 [check](../scripts/check_dependencies.py) refuses them anywhere else. So the usual build stays offline,
-at its own minimum Rust version. This one asks for Rust 1.87 and for the network, the first time.
+at its own minimum Rust version. This one asks for Rust 1.90 and for the network, the first time.
 
 ```bash
 cargo build --release --locked --manifest-path crates/tacosgpu-native/Cargo.toml

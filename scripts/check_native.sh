@@ -8,5 +8,5 @@ cargo fmt --all --check
 cargo clippy --all-targets --locked --offline -- -D warnings
 version="$(sed -n 's/^rust-version = "\([0-9][0-9.]*\)"$/\1/p' Cargo.toml)"
 test -n "$version"
-rustup toolchain list | grep -q "^$version" || rustup toolchain install "$version" --profile minimal
+rustup toolchain list | grep -q "^$version-" || rustup toolchain install "$version" --profile minimal
 cargo "+$version" build --locked --offline

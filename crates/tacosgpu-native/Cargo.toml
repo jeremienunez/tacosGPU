@@ -5,7 +5,7 @@ name = "tacosgpu-native"
 version = "0.1.0"
 license = "MIT"
 edition = "2021"
-rust-version = "1.87"
+rust-version = "1.90"
 repository = "https://github.com/jeremienunez/tacosGPU"
 publish = false
 
@@ -25,6 +25,10 @@ wgpu = { version = "=31.0.1", default-features = false, features = ["vulkan", "w
 [[test]]
 name = "judge"
 harness = false
+
+# The proofs share files with the workspace, whose oldest Rust has no `as_chunks`.
+[lints.clippy]
+chunks_exact_to_as_chunks = "allow"
 
 [profile.release]
 lto = "thin"
