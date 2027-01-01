@@ -98,12 +98,7 @@ pub(crate) fn with_tokenizer<T>(
     let mut index = row(rows.index)?;
     let tokenizer = Tokenizer::read(&gguf, &mut index, &mut row(rows.building)?)
         .map_err(|_| "invalid tokenizer")?;
-    let count = u32::try_from(tokenizer.token_count()).map_err(|_| "vocabulary too large")?;
-    let mut longest = 0;
-    for id in 0..count {
-        let length = tokenizer.token_bytes(id, &mut []).map_err(|_| "invalid token")?;
-        longest = longest.max(length);
-    }
+    let longest = tokenizer.longest_token();
     run(&Model { gguf, tokenizer, longest, context })
 }
 
