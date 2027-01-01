@@ -370,7 +370,11 @@ try {
     assert.equal(used, limit);
   }
   passed("W107");
-  // Another path opens at the next message, from the file that is already here.
+  // Another path opens at the next message, from the file that is already here. It reads the
+  // whole conversation again, so this one is short.
+  await page.click("#new");
+  await send("Say hello.");
+  await state("ready", minutes(6));
   hosts.clear();
   await choose("model", "path", "cpu");
   await page.keyboard.press("Escape");
