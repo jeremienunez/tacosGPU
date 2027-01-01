@@ -73,22 +73,29 @@ fn threaded(
 
 #[test]
 fn bdd_gb03_refusals() {
+    // A file that is no model. A request that is valid goes as far as opening it.
     let file = std::ffi::OsStr::new("Cargo.toml");
-    for (context, limit) in [
-        ("0", "1"),
-        ("2049", "1"),
-        ("512", "257"),
-        ("512", "0"),
-        ("2", "2"),
-        ("-1", "3"),
-        ("512", "3"),
+    let past = "18446744073709551616"; // one more than the largest count of a 64-bit machine
+    for (context, limit, valid) in [
+        ("0", "1", false),
+        ("512", "0", false),
+        ("2", "2", false),
+        ("-1", "3", false),
+        (past, "1", false),
+        ("512", "3", true),
+        // No length of ours bounds a measure: the model file does, once it is open.
+        ("2049", "1", true),
+        ("512", "257", true),
+        ("262144", "4096", true),
+        ("18446744073709551615", "9223372036854775808", false), // no room for these tokens
     ] {
         let output = trial(file, context, limit, b"private");
         assert!(!output.status.success());
         assert!(output.stdout.is_empty());
         let error = String::from_utf8(output.stderr).unwrap();
         assert!(!error.contains("private"));
-        assert_eq!(error.contains("unexpected model size"), (context, limit) == ("512", "3"));
+        assert_eq!(error.contains("unexpected model size"), valid, "{context} {limit}: {error}");
+        assert!(!error.contains("panicked"), "{error}");
     }
 }
 

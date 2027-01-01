@@ -1,4 +1,5 @@
 """Offline checks for trial planning, sensor interpretation and both export formats."""
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -111,6 +112,19 @@ class Trials(unittest.TestCase):
                        dict(context=2048), dict(device_id="other"), dict(stop_reason="eos")):
             with self.assertRaises(ValueError):
                 report.summarize(rows[:-1] + [{**rows[-1], **change}])
+
+    def test_only_the_model_file_bounds_the_request(self):
+        def refused(context, quota):
+            args = argparse.Namespace(prompt_id="code", context=context, max_new_tokens=quota,
+                                      model=Path("absent.gguf"))
+            with self.assertRaises(ValueError) as told:
+                benchmark.run(args)
+            return str(told.exception)
+        for context, quota in [(2049, 1), (512, 257), (262144, 4096)]:
+            self.assertIn("pinned model file", refused(context, quota))  # the request is valid
+        prompt = len(case("code").prompt)
+        for context, quota in [(0, 1), (-1, 1), (512, 0), (prompt, 1), (prompt + 3, 4)]:
+            self.assertIn("room for the prompt", refused(context, quota))
 
     def test_sustained_is_separate(self):
         with patch("benchmark_generation.time.monotonic", side_effect=[10, 10, 1809, 1810]):
