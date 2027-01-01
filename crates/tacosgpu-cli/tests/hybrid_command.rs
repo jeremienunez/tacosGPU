@@ -10,7 +10,9 @@ mod small;
 use small::file::record::directory::{text, u32_value};
 use small::file::record::{directory, fields, PINNED};
 use small::file::{self, END};
-use small::{gave, kept, readable, set, small, stated, text_of, tokens, traced, written, Gave};
+use small::{
+    gave, kept, readable, set, small, stated, text_of, tokens, traced, worded, written, Gave,
+};
 use small::{A_FLOAT, A_INT8, B_FLOAT, B_INT8, CONTEXT, DONE, FAILED, REFUSED};
 use std::fs;
 use std::io::{Read, Seek};
@@ -22,7 +24,8 @@ use tacosgpu_core::{GreedyRequest, Limits, Standing, SETTINGS};
 const DENSE: &str = "Bonsai-1.7B-Q1_0.gguf";
 /// The defaults of the command line, for what a model file does not say.
 const CONFIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/default.settings");
-/// The index that the program lent the reader before it asked for its length.
+/// The index that the program lent the reader before it asked for its length, and the bytes
+/// that the web module lent to a token.
 const FORMER_INDEX: usize = 512;
 const TRAINED: &str = "qwen35.context_length";
 const TEMPLATE: &str = "tokenizer.chat_template";
@@ -117,6 +120,22 @@ fn bdd_l08_large_directory() {
     assert!(longest > FORMER_INDEX, "the longest index takes {longest} places");
     // What does not start a directory has no index.
     assert!(index_len(b"not a directory").is_err());
+}
+
+/// The command line of N12: the web module has the scenario.
+#[test]
+fn a_directory_and_a_token_past_the_former_capacities_are_read() {
+    let answer = tokens(A_FLOAT, "generated");
+    let long = "x".repeat(FORMER_INDEX + 1);
+    let mut directory = worded("a", &[(answer[0], &long)]);
+    for more in 0..FORMER_INDEX {
+        directory.pairs.insert(1, (format!("test.more.{more}"), u32_value(more as u32)));
+    }
+    assert!(directory.pairs.len() + directory.tensors.len() > FORMER_INDEX);
+    let model = written("a", &file::written("a", &directory));
+    let found = gave(&model.path, &model.list, &FEW, &prompt(A_FLOAT));
+    let out = text_of(&answer).replacen(&answer[0].to_string(), &long, 1);
+    assert_eq!(found, Gave { code: DONE, out, log: traced(&answer, "Limit") });
 }
 
 #[test]

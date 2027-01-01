@@ -63,7 +63,8 @@ Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l
     Étant donné les fichiers de la ligne de commande et du module web qui servent le 1.7B et lisent ses valeurs dans son fichier
     Quand le contrôle « rien en dur » les lit
     Alors aucune longueur de contexte, aucun nombre de blocs et aucune largeur n'y est écrit hors d'une constante de format
-    Et un nombre planté dans l'un d'eux fait échouer le contrôle, qui le nomme
+    Et une capacité que le fichier permet de compter, les places de son répertoire ou les octets de son plus long token, n'est pas une constante de format
+    Et un nombre planté dans l'un d'eux, ou l'une de ces capacités récrite, fait échouer le contrôle, qui le nomme
 
   @implemented @bdd_n09_defaults_from_cli_config
   Scénario: Prendre les défauts dans la config de la ligne de commande
@@ -86,6 +87,14 @@ Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l
     Quand un appelant de l'API ne donne pas un réglage exigé
     Alors il est refusé par son nom avant tout calcul
     Et le contrôle « rien en dur » échoue si un défaut est planté dans le cœur, le worker, le module web ou une page
+
+  # La ligne de commande a son propre test, et la dernière ligne est tenue avec N08.
+  @implemented @bdd_n12_capacities_counted_in_file
+  Scénario: Compter les capacités du lecteur dans le fichier
+    Étant donné un fichier dont le répertoire et le plus long token dépassent les capacités écrites avant
+    Quand je l'ouvre en ligne de commande et dans le module web
+    Alors il est lu et son texte est rendu
+    Et aucune capacité du lecteur n'est écrite dans le code
 
   @implemented @bdd_n13_file_gives_context
   Scénario: Prendre le contexte et la génération dans le fichier du modèle

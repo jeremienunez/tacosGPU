@@ -84,6 +84,15 @@ JOINED = {
 }
 PLANTED = "\nfn planted() -> usize {\n    2048\n}\n"
 PLANTED_LINE, OLD_BOUND = 3, "2048"
+# What the files that read a model wrote before they counted it in the file: the places of its
+# directory and the bytes of its longest token, each written again in one of them.
+CAPACITIES = [
+    ("crates/tacosgpu-cli/src/model.rs", "pub(crate) const PLACES: usize = 512;"),
+    ("crates/tacosgpu-cli/src/output.rs", "const PIECE: usize = 512;"),
+    ("crates/tacosgpu-web/src/lib.rs", "const PLACES: usize = 512;"),
+    ("crates/tacosgpu-web/src/generation.rs", "const PIECE: usize = 512;"),
+    ("crates/tacosgpu-web/src/device.rs", "const PIECE: usize = 512;"),
+]
 
 # One default planted in each place that answers for no setting: (file, line, what the check
 # says of it). The table of the core gives the names; the web module adds its own.
@@ -220,6 +229,15 @@ def bdd_e28_literals_coverage():
 
 
 def bdd_n08_no_model_value():
+    root = copied()
+    for name, line in CAPACITIES:  # written again, each one fails the check, which names it
+        place = root / name
+        kept = place.read_text(encoding="utf-8")
+        place.write_text(kept + line + "\n", encoding="utf-8")
+        passed, diagnostic = judged(root)
+        fault = f"{name}:{kept.count(chr(10)) + 1}: {line[:-1]}"
+        assert not passed and f"  {fault}" in diagnostic.splitlines(), (fault, diagnostic)
+        place.write_text(kept, encoding="utf-8")
     assert set(JOINED) <= set(literals.WATCHED) and not set(JOINED) & set(literals.EXEMPT)
     assert literals.check()[1] == []  # no number outside a named constant
     for name, allowed in JOINED.items():
