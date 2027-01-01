@@ -1,6 +1,6 @@
 // Private to index.mjs. Only this worker receives model bytes or WASM memory.
 const errors = [null, null, "InvalidModel", "InvalidPrompt", "InsufficientMemory", "GenerationFailed",
-  "InvalidContext", "UnsupportedContext", "ModelCut"];
+  "InvalidContext", "UnsupportedContext", null, "ModelCut", "ModelTooLarge"];
 // How a generation ends: its quota, the end of its text, or the end of its context.
 const stops = { 0: "limit", 1: "eos", 8: "context" };
 // The setting that a refusal of the context names.

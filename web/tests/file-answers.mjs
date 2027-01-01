@@ -101,7 +101,7 @@ test("without a quota, or with one past the context, the engine is asked for the
 
 test("the worker says which end came first, and takes no other answer for an end", async t => {
   const file = small();
-  const ends = [0, 1, 8, 3, 5, 9];
+  const ends = [0, 1, 8, 3, 5, 99];
   const { exports } = engine(file, { status: () => ends.shift() });
   const { posted, send } = await worker(t, exports);
   await send({ type: "load", file, ...AUTO, context: DECLARED });

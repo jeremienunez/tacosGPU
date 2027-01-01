@@ -1,9 +1,11 @@
 //! Why a model is not opened, or why a request has no answer.
+use super::Stop;
 use core::fmt;
-use tacosgpu_core::Error;
+use tacosgpu_core::{Error, GgufError};
 use tacosgpu_gpu::{PlanRefusal, Trouble};
 
-/// The kinds of refusal. The page acts on them: it knows each by its name.
+/// The kinds of refusal. The page acts on them: it knows each by its name. None shares its word
+/// with the end of a text, `Stop`: one export answers with both.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Failure {
@@ -16,7 +18,9 @@ pub enum Failure {
     /// The backend holds another context, and only that one.
     UnsupportedContext,
     /// The file ended before its last byte, or could not be read any more.
-    ModelCut,
+    ModelCut = Stop::Context as u32 + 1,
+    /// A position in the file passes what this machine counts.
+    ModelTooLarge,
     /// A setting has a value that the model or its kernels do not take.
     InvalidSetting,
     /// The card offers less than the model asks of it.
@@ -58,6 +62,7 @@ impl From<Failure> for Refusal {
             Failure::InvalidContext => "the context is outside what the file declares",
             Failure::UnsupportedContext => "the kernels hold another context",
             Failure::ModelCut => "the file ended, or changed, while it was read",
+            Failure::ModelTooLarge => "the file is larger than what this machine addresses",
             Failure::InvalidSetting => "a setting has a value that is not taken",
             Failure::DeviceLimits => "the card offers less than the model asks of it",
             Failure::DeviceLost => "the card is lost",
@@ -65,6 +70,17 @@ impl From<Failure> for Refusal {
             Failure::Cancelled => "the page asked to stop",
         };
         Self { code, setting: None, says: says.to_owned() }
+    }
+}
+
+/// What the reader of a file refuses in its directory.
+impl From<GgufError> for Failure {
+    fn from(error: GgufError) -> Self {
+        match error {
+            GgufError::Truncated | GgufError::DataOutOfBounds => Self::ModelCut,
+            GgufError::SizeOverflow => Self::ModelTooLarge,
+            _ => Self::InvalidModel,
+        }
     }
 }
 

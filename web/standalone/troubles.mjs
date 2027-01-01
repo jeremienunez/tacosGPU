@@ -2,6 +2,7 @@
 export const troubles = (context) => ({
   InvalidModel: "Vérifie le fichier GGUF et son empreinte.",
   ModelCut: "Le fichier a changé pendant sa lecture. Ouvre-le de nouveau.",
+  ModelTooLarge: "Ce fichier est trop grand pour le moteur dans un navigateur.",
   InvalidPrompt: `Le prompt doit tenir dans ${context} positions.`,
   Cancelled: "Génération arrêtée. Un nouveau chargement aura lieu à la prochaine requête.",
   InvalidBudget: "Budget GPU invalide.",

@@ -88,3 +88,10 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand le worker l'importe par morceaux
     Alors l'empreinte calculée au fil de l'eau est celle du fichier entier
     Et le modèle n'est jamais annoncé prêt et aucun token ne sort
+
+  @implemented @bdd_w47_large_file
+  Scénario: Suivre une position au-delà de 32 bits
+    Étant donné un répertoire dont des tenseurs commencent au-delà de ce que le WASM adresse
+    Quand le worker calcule les morceaux à lire et leur destination
+    Alors chaque position est exacte
+    Et un modèle hors de portée est refusé avant la lecture des poids, avec la raison

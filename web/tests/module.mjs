@@ -89,7 +89,7 @@ for (const name of ["simd", "scalar", "webgpu"]) {
     // That one is asked for piece by piece, each from where the bytes that came end. It is cut
     // here, and there is no model. A memory that has no place for it refuses it before.
     const room = !limit || limit > FILE;
-    assert.equal(wasm.load(FILE), room ? 8 : 4);
+    assert.equal(wasm.load(FILE), room ? 9 : 4);
     assert.deepEqual(asked, room ? [[0n, 2 ** 20], [5n, 2 ** 20]] : []);
     assert.equal(wasm.declared_context(), 0);
     // Nothing may be sent before a context is chosen.
@@ -180,7 +180,7 @@ test("a file that cannot be read any more is refused with this reason", async t 
   const counts = [];
   const { posted } = await reading(t, file, read => {
     counts.push(read(0n, 0, 16), read(16n, 16, 16));
-    return 8;
+    return 9;
   });
   assert.deepEqual([counts, posted], [[16, 0], [{ type: "error", code: "ModelCut" }]]);
 });

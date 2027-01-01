@@ -1,7 +1,8 @@
 export type FailureCode = "InvalidModel" | "InvalidPrompt" | "InsufficientMemory" |
   "GenerationFailed" | "BackendUnavailable" | "Cancelled" | "Busy" | "Disposed" |
   "ConsumerError" | "GPUError" | "DeviceLost" | "InvalidBudget" | "InvalidPrecision" |
-  "InvalidContext" | "UnsupportedContext" | "ModelCut";
+  "InvalidContext" | "UnsupportedContext" | "ModelCut" |
+  "ModelTooLarge";
 
 /** The settings that a refusal names. */
 export type Setting = "backend" | "context" | "precision" | "gpuBudgetBytes" | "maxNewTokens";

@@ -63,6 +63,20 @@ impl<'f> Arrival<'f> {
         Ok(bytes)
     }
 
+    /// Read the next bytes, by pieces, until `row` is full. A file that has fewer is cut.
+    pub fn fill(&mut self, row: &mut [u8]) -> Result<(), Failure> {
+        let mut came = 0;
+        while came < row.len() {
+            let end = row.len().min(came + PIECE);
+            let count = self.read(&mut row[came..end])?.len();
+            if count == 0 {
+                return Err(Failure::ModelCut);
+            }
+            came += count;
+        }
+        Ok(())
+    }
+
     /// The SHA-256 of what came.
     pub fn digest(&self) -> [u8; Digest::BYTES] {
         self.digest.so_far()
