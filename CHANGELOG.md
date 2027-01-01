@@ -8,6 +8,19 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · A setting says what computes the tokens
+
+- On `feature/tg-013-native-gpu`, from the slice below:
+  [scope](icm/runs/s7-native-gpu/01-scope.md), [checks](icm/runs/s7-native-gpu/03-validation.md).
+- `--backend cpu|gpu`, or `--set backend=gpu`. The command line says `cpu` in its
+  [default configuration](crates/tacosgpu-cli/default.settings); the core says nothing.
+- This program has no graphics card: it refuses `gpu` by the name of the setting, before a file is
+  opened (W103). The processor never stands in for the card.
+- A [check](scripts/check_dependencies.py) refuses a crate from elsewhere in any manifest or lock but
+  those of `crates/tacosgpu-native`, which comes next.
+- The recorded commands of the 1.7B file give what they gave. The validation gate is passed.
+- Next: the program that has a graphics card.
+
 ## 2027-01-01 — TG-013 · The keys and values of a text take their places as it goes on
 
 - On `feature/tg-013-kv-follows-text`, from
