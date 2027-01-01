@@ -4,11 +4,13 @@
 //! rank of the token. Each object here takes the object of one token, on the rows of the first
 //! one, and adds what the batch changes. No plan lays a batch yet.
 mod convolution;
+mod next;
 mod pack;
 mod product;
 mod recurrence;
 
 pub use convolution::BatchConvolution;
+pub use next::BatchNext;
 pub use pack::PackBytes;
 pub use product::BatchProduct;
 pub use recurrence::BatchRecurrence;

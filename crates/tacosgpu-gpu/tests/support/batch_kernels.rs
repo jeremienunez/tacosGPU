@@ -3,8 +3,8 @@
 use crate::shader;
 use std::collections::BTreeMap;
 use tacosgpu_gpu::batch_proofs::{
-    BatchConvolution, BatchProduct, BatchRecurrence, Convolution, Kernel, Pack, PackBytes, Product,
-    Recurrence, Row, Table,
+    BatchConvolution, BatchNext, BatchProduct, BatchRecurrence, Convolution, Kernel, Next, Pack,
+    PackBytes, Product, Recurrence, Row, Table,
 };
 use tacosgpu_gpu::{Constant, Held, Pipeline};
 
@@ -49,6 +49,7 @@ pub fn all() -> Vec<Box<dyn Kernel>> {
         Box::new(BatchProduct { one: product, count, tokens: BATCH, batch: BATCH }),
         Box::new(BatchConvolution { one: convolution, count }),
         Box::new(BatchRecurrence { one: recurrence, count, batch: BATCH }),
+        Box::new(BatchNext { one: Next { text: row(15, TEXT) }, count }),
     ]
 }
 
