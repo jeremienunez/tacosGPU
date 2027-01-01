@@ -1,14 +1,14 @@
 //! Private WASM ABI for web/worker.mjs. Only one owner and no shared memory.
-//! JS supplies lengths, never addresses. During loading it writes exactly the
-//! advertised ranges, and never writes into the file after calling seal.
+//! JS supplies lengths, never addresses. It writes the pieces of the file, and
+//! nothing else, in the rows that the module lends it while it reads.
 #![allow(unsafe_code)] // Export names and the synchronous host imports only.
 
-use super::{row, Bonsai, Failure, MODEL_BYTES};
+use super::file::File;
+use super::{row, Bonsai, Failure};
 use std::cell::RefCell;
 
 #[derive(Default)]
 struct Worker {
-    file: Vec<u8>,
     model: Option<Bonsai>,
     #[cfg(not(feature = "webgpu"))]
     rows: Option<super::Rows>,
@@ -23,6 +23,23 @@ thread_local! {
 extern "C" {
     fn prefill(tokens: usize);
     fn fragment(id: i32, offset: *const u8, size: usize);
+    fn read(start: u64, offset: *mut u8, size: usize) -> usize;
+}
+
+/// The file of the page, by its length.
+struct Given(u64);
+
+impl File for Given {
+    fn size(&self) -> u64 {
+        self.0
+    }
+
+    fn read(&self, start: u64, row: &mut [u8]) -> usize {
+        // SAFETY: the matching import writes at most `size` bytes in this live row
+        // during the synchronous call, and says how many. It does not retain the
+        // pointer or reenter WASM.
+        unsafe { read(start, row.as_mut_ptr(), row.len()) }
+    }
 }
 
 pub(super) fn start(tokens: usize) {
@@ -42,13 +59,8 @@ pub extern "C" fn simd() -> bool {
     cfg!(target_feature = "simd128")
 }
 
-#[no_mangle]
-pub extern "C" fn model_bytes() -> usize {
-    MODEL_BYTES
-}
-
-/// The length of context that the sealed file declares: the context of a
-/// module that is given none. 0 before the file is sealed.
+/// The length of context that the file declares: the context of a module that
+/// is given none. 0 before the file is loaded.
 #[no_mangle]
 pub extern "C" fn declared_context() -> usize {
     WORKER.with(|w| {
@@ -58,7 +70,7 @@ pub extern "C" fn declared_context() -> usize {
 }
 
 /// Take the rows of the context of this module, once, after the file is
-/// sealed. 0, or why the context is refused: nothing smaller is taken.
+/// loaded. 0, or why the context is refused: nothing smaller is taken.
 #[cfg(not(feature = "webgpu"))]
 #[no_mangle]
 pub extern "C" fn choose_context(context: usize) -> u32 {
@@ -90,7 +102,7 @@ pub extern "C" fn request_bytes() -> usize {
 
 /// The device serves the context of its kernels: 0 for that one, or why any
 /// other is refused. Asked before the device is prepared when a context is
-/// given, and once the file is sealed when it is the one that it declares.
+/// given, and once the file is loaded when it is the one that it declares.
 #[cfg(feature = "webgpu")]
 #[no_mangle]
 pub extern "C" fn choose_context(context: usize) -> u32 {
@@ -106,25 +118,18 @@ pub extern "C" fn device_admits(context: usize) -> u32 {
     super::resident::admit(context).map_or_else(|error| error as u32, |()| 0)
 }
 
+/// Read the model file, of `size` bytes, once. 0, or why it is refused: there is
+/// no model before its last byte came and its SHA-256 was the published one.
 #[no_mangle]
-pub extern "C" fn reserve_file() -> usize {
+pub extern "C" fn load(size: u64) -> u32 {
     WORKER.with(|w| {
         let mut w = w.borrow_mut();
-        if w.model.is_some() || !w.file.is_empty() {
-            return 0;
-        }
-        let Ok(file) = row(MODEL_BYTES) else { return 0 };
-        w.file = file;
-        w.file.as_mut_ptr() as usize
-    })
-}
-
-#[no_mangle]
-pub extern "C" fn seal() -> u32 {
-    WORKER.with(|w| {
-        let mut w = w.borrow_mut();
-        let Ok(model) = Bonsai::load(std::mem::take(&mut w.file)) else {
+        if w.model.is_some() {
             return Failure::InvalidModel as u32;
+        }
+        let model = match Bonsai::open(&Given(size)) {
+            Ok(model) => model,
+            Err(error) => return error as u32,
         };
         // The device holds the request row of its kernels. The processor takes
         // its own with the context, when one is chosen.

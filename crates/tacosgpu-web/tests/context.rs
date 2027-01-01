@@ -1,7 +1,12 @@
 //! The context of the web module on the pinned file: given when the module is
 //! created, bounded by the length that the file declares, refused when the
 //! memory granted does not hold its rows. It alone bounds a generation.
+#[path = "support/paper.rs"]
+mod paper;
+
+use paper::Paper;
 use tacosgpu_core::{setting, Gguf, GgufLimits, Standing, Tokenizer};
+use tacosgpu_web::file::PIECE;
 use tacosgpu_web::prompt::{Input, HEADER};
 use tacosgpu_web::{check_request, Bonsai, Failure, Rows, Stop};
 
@@ -20,7 +25,7 @@ fn file() -> Vec<u8> {
 }
 
 fn pinned() -> Bonsai {
-    Bonsai::load(file()).unwrap()
+    Bonsai::open(&Paper::by(PIECE, &file())).unwrap()
 }
 
 /// Bytes of the longest token of the pinned vocabulary, read in the file.

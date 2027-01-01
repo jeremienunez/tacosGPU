@@ -81,3 +81,10 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand je le donne d'un seul morceau, octet par octet, ou coupé à chaque place d'un bloc
     Alors les plans de signes, les échelles et les poids flottants sont identiques
     Et la mémoire de travail est celle d'un morceau mis en forme pour la carte, jamais celle du fichier
+
+  @implemented @bdd_w46_digest_first
+  Scénario: Vérifier tout le fichier avant de le dire prêt
+    Étant donné un fichier dont un octet diffère dans le premier, le dernier ou un morceau du milieu
+    Quand le worker l'importe par morceaux
+    Alors l'empreinte calculée au fil de l'eau est celle du fichier entier
+    Et le modèle n'est jamais annoncé prêt et aucun token ne sort

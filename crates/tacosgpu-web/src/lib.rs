@@ -1,5 +1,8 @@
 //! Single-threaded backend for one dedicated worker.
-//! - model admits the file and reads its directory, its vocabulary and its length.
+//! - refusal says why a model is not opened, or why a request has no answer.
+//! - file reads the model file piece by piece, and says whether the whole of it is the right one.
+//! - card takes a model to a graphics card, whatever drives it.
+//! - model holds the 1.7B file, and reads its directory, its vocabulary and its length.
 //! - context counts and takes the rows of the context of the module.
 //! - generation runs the existing tokenizer, greedy session and text decoder.
 //! - prompt reads a text or a conversation and writes its tokens.
@@ -8,34 +11,25 @@
 //! - worker owns the memory exposed only to the companion JavaScript module.
 #![deny(unsafe_code)]
 
+pub mod card;
 #[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 mod context;
 #[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
 mod device;
+pub mod file;
 #[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 mod generation;
 mod model;
 pub mod prompt;
+mod refusal;
 pub mod resident;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod worker;
 
 #[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 pub use context::Rows;
-pub use model::{Bonsai, MODEL_BYTES};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum Failure {
-    InvalidModel = 2,
-    InvalidPrompt,
-    InsufficientMemory,
-    GenerationFailed,
-    /// The context is not from 1 to the length that the file declares.
-    InvalidContext,
-    /// The backend holds another context, and only that one.
-    UnsupportedContext,
-}
+pub use model::Bonsai;
+pub use refusal::{Failure, Refusal};
 
 /// Why a generation ended: the first of these that came.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

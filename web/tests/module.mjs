@@ -8,6 +8,8 @@ import { pathToFileURL } from "node:url";
 // A cap of the memory is a choice of the build. Without one the module declares none.
 const limit = process.env.TACOSGPU_WEB_MEMORY_BYTES && Number(process.env.TACOSGPU_WEB_MEMORY_BYTES);
 const PAGE = 65536;
+// The length of the published file.
+const FILE = 248302272n;
 
 // The limits that the binary declares for its memory: [pages at start, most pages or undefined].
 function declared(bytes) {
@@ -37,9 +39,12 @@ for (const name of ["simd", "scalar", "webgpu"]) {
   test(name + " module, memory without a ceiling of ours and unopened state", async () => {
     const bytes = await readFile(dir + "/" + name + ".wasm");
     const unexpected = () => assert.fail("output without a model");
-    const callbacks = ["fragment", "prefill"];
+    const callbacks = ["fragment", "prefill", "read"];
     if (name === "webgpu") callbacks.push("next","request");
     const env = Object.fromEntries(callbacks.sort().map(key => [key, unexpected]));
+    // A file whose first reading gives five bytes, and the next one none.
+    const asked = [];
+    env.read = (start, offset, size) => (asked.push([start, size]), asked.length === 1 ? 5 : 0);
     const { instance, module } = await WebAssembly.instantiate(bytes, { env });
     const wasm = instance.exports;
     assert.equal(wasm.simd(), Number(name === "simd"));
@@ -57,7 +62,6 @@ for (const name of ["simd", "scalar", "webgpu"]) {
       assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes()), 1);
       assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes() - 1), 0);
     }
-    assert.equal(wasm.model_bytes(), 248302272);
     // The module writes no default: it exports none.
     // Without a model the processor has no file to bound a context; the device answers
     // from its kernels, which hold 512 tokens.
@@ -77,7 +81,17 @@ for (const name of ["simd", "scalar", "webgpu"]) {
     // the machine lets it, and the context chosen is what asks for it.
     assert.deepEqual(declared(bytes), [pages, limit && limit / PAGE]);
     if (limit) assert.throws(() => wasm.memory.grow(limit / PAGE + 1 - pages), RangeError);
-    if (limit < wasm.model_bytes()) assert.equal(wasm.reserve_file(), 0);
+    // Nothing is read of a file that is not as long as the published one.
+    for (const size of [0n, 4n, FILE - 1n, FILE + 1n, 2n ** 32n + FILE, 2n ** 64n - 1n]) {
+      assert.equal(wasm.load(size), 2, String(size));
+    }
+    assert.deepEqual(asked, []);
+    // That one is asked for piece by piece, each from where the bytes that came end. It is cut
+    // here, and there is no model. A memory that has no place for it refuses it before.
+    const room = !limit || limit > FILE;
+    assert.equal(wasm.load(FILE), room ? 8 : 4);
+    assert.deepEqual(asked, room ? [[0n, 2 ** 20], [5n, 2 ** 20]] : []);
+    assert.equal(wasm.declared_context(), 0);
     // Nothing may be sent before a context is chosen.
     assert.equal(wasm.request_bytes(), 0);
     if (name === "webgpu") {
@@ -88,7 +102,6 @@ for (const name of ["simd", "scalar", "webgpu"]) {
       assert.equal(wasm.generate(10, 1), 2);
       assert.equal(wasm.prompt_buffer(100), 0);
     }
-    assert.equal(wasm.seal(), 2);
   });
 }
 
@@ -99,51 +112,77 @@ test("refuse invalid file and signal before creating a worker", async () => {
   await assert.rejects(loadBonsai(new Blob(), { signal: {} }), TypeError);
 });
 
-test("automatic fallback and bounded sequential copies using a stand-in module", async t => {
-  const block = 1024 * 1024;
-  const bytes = new Uint8Array(2 * block + 17);
-  bytes.fill(137);
-  bytes[block] = 15;
-  bytes[2 * block] = 27;
-  const file = new Blob([bytes]);
-  const reads = [];
-  let active = false;
-  file.slice = (start, end) => ({
-    async arrayBuffer() {
-      if (active) throw new Error("overlapping file reads");
-      active = true;
-      const buffer = await Blob.prototype.slice.call(file, start, end).arrayBuffer();
-      reads.push(buffer.byteLength);
-      active = false;
-      return buffer;
-    },
-  });
-  const memory = { buffer: new ArrayBuffer(bytes.length + 2) };
-  const asked = [];
-  const exports = {
-    memory, reserve_file: () => 1, simd: () => 0,
-    model_bytes: () => file.size, seal: () => 0,
-    choose_context: context => (asked.push(context), 0), request_bytes: () => 512,
-  };
+// One worker of the build beside an engine that reads `file` as `load` says, and what it posts.
+async function reading(t, file, load) {
+  const memory = { buffer: new ArrayBuffer(64) };
   const fetched = [];
+  const posted = [];
   t.mock.method(globalThis, "fetch", async url => {
     fetched.push(url.pathname.split("/").at(-1));
     return new Response(new Uint8Array());
   });
   t.mock.method(WebAssembly, "validate", () => false);
-  t.mock.method(WebAssembly, "instantiate", async () => ({ instance: { exports } }));
-  const posted = [];
+  t.mock.method(WebAssembly, "instantiate", async (bytes, { env }) => ({ instance: { exports: {
+    memory, simd: () => 0, load: size => load(env.read, size, memory),
+    choose_context: () => 0, request_bytes: () => 512,
+  } } }));
+  // Node reads no blob while it waits: here a piece holds its bytes.
+  globalThis.FileReaderSync = class { readAsArrayBuffer(piece) { return piece.bytes().buffer; } };
   globalThis.self = { postMessage: m => posted.push(m) };
-  t.after(() => { delete globalThis.self; });
-  await import(pathToFileURL(dir + "/worker.mjs"));
+  t.after(() => { delete globalThis.self; delete globalThis.FileReaderSync; });
+  await import(pathToFileURL(dir + "/worker.mjs") + "?reading=" + t.name.length);
   await self.onmessage({ data: { type: "load", file, backend: "auto", context: 512 } });
+  return { fetched, posted, memory };
+}
+
+// A file whose pieces are read where `bytes` says. It records the places that were asked for.
+class Paper extends Blob {
+  constructor(size, bytes) {
+    super();
+    Object.defineProperty(this, "size", { value: size });
+    this.asked = [];
+    this.slice = (start, end) => (this.asked.push([start, end]), { bytes: () => bytes(start, end) });
+  }
+}
+
+test("automatic fallback, and a file that the engine reads at its places", async t => {
+  const far = 2 ** 33 + 3;
+  const held = Uint8Array.from({ length: 40 }, (_, at) => at + 1);
+  const file = new Paper(far + 2, (start, end) => start < far ? held.slice(start, end) : Uint8Array.of(98, 99));
+  const counts = [];
+  const { fetched, posted, memory } = await reading(t, file, (read, size, memory) => {
+    assert.equal(size, BigInt(far + 2));
+    counts.push(read(0n, 1, 16));
+    // The memory of the module may grow, and move, between two pieces.
+    const before = new Uint8Array(memory.buffer);
+    memory.buffer = new ArrayBuffer(128);
+    new Uint8Array(memory.buffer).set(before);
+    counts.push(read(16n, 17, 24), read(BigInt(far), 100, 16));
+    return 0;
+  });
   assert.deepEqual(fetched, ["scalar.wasm"]);
   assert.deepEqual(posted, [{ type: "ready", backend: "scalar", context: 512, room: 512 }]);
-  assert.deepEqual(asked, [512]);
-  assert.deepEqual(reads, [block, block, 17]);
-  assert.deepEqual(new Uint8Array(memory.buffer, 1, bytes.length), bytes);
-  assert.equal(new Uint8Array(memory.buffer).at(0), 0);
-  assert.equal(new Uint8Array(memory.buffer).at(-1), 0);
+  // Each piece is asked for alone, where the engine says, past 32 bits too.
+  assert.deepEqual(file.asked, [[0, 16], [16, 40], [far, far + 16]]);
+  assert.deepEqual(counts, [16, 24, 2]);
+  // It lands there, and nothing is written around it.
+  const expected = new Uint8Array(128);
+  expected.set(held, 1);
+  expected.set([98, 99], 100);
+  assert.deepEqual(new Uint8Array(memory.buffer), expected);
+});
+
+test("a file that cannot be read any more is refused with this reason", async t => {
+  const file = new Paper(40, start => {
+    if (start) throw new DOMException("changed on the disk", "NotReadableError");
+    return new Uint8Array(16);
+  });
+  const counts = [];
+  const { posted } = await reading(t, file, read => {
+    counts.push(read(0n, 0, 16), read(16n, 16, 16));
+    return 8;
+  });
+  assert.deepEqual([counts, posted], [[16, 0], [{ type: "error", code: "ModelCut" }]]);
 });
 
 test("no JSPI declines the optional backend before any module download", async t => {

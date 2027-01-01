@@ -6,10 +6,13 @@
 //! The last one ends a text. No merge joins them: a text is cut into its bytes.
 #![allow(dead_code)]
 
+#[path = "paper.rs"]
+pub mod paper;
 #[path = "../../../tacosgpu-core/tests/support/weights_record.rs"]
 mod weights;
 
-use tacosgpu_core::sha256;
+use paper::{published, Paper};
+use tacosgpu_web::file::PIECE;
 use tacosgpu_web::{Bonsai, Failure, Rows, Stop};
 use weights::record::directory::{integers, text, texts, u32_value, value, Q1_ID};
 use weights::{payload, ModelFile};
@@ -117,8 +120,7 @@ impl Small {
     /// The model as the web module admits it: by the SHA-256 of its bytes.
     pub fn admitted(&self) -> Result<Bonsai, Failure> {
         let bytes = self.bytes();
-        let digest = sha256(&bytes);
-        Bonsai::admitted(bytes, &digest)
+        Bonsai::admitted(&Paper::by(PIECE, &bytes), &[published(&bytes)])
     }
 }
 

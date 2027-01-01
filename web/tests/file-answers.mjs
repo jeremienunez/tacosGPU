@@ -118,8 +118,8 @@ function device(file, declared, start = async () => {}) {
     seen.given.push([budget, precision, context]);
     return {
       wasm: {
-        memory: { buffer: new ArrayBuffer(file.size + 64) }, model_bytes: () => file.size,
-        reserve_file: () => 1, seal: () => 0, request_bytes: () => 3, declared_context: () => declared,
+        memory: { buffer: new ArrayBuffer(file.size + 64) }, load: () => 0,
+        request_bytes: () => 3, declared_context: () => declared,
         choose_context: context => (seen.asked.push(context), context === KERNELS ? 0 : 7),
       },
       async start() { seen.started++; await start(); },

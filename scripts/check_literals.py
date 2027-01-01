@@ -27,6 +27,7 @@ EXEMPT = {"crates/tacosgpu-cli/src/usage.rs": "the help text names the admitted 
           "crates/tacosgpu-cli/src/engine/pinned.rs": "a test that replays one recorded request",
           "crates/tacosgpu-cli/src/engine/tests/mod.rs": "tests of the kernels, on rows of their own",
           "crates/tacosgpu-cli/src/engine/tests/ternary.rs": "tests of the kernels, on rows of their own",
+          "crates/tacosgpu-web/src/file/digest.rs": "SHA-256 as its standard FIPS 180-4 states it",
           "crates/tacosgpu-web/src/resident.rs": "the plan of the card, until it is counted from the file"}
 SMALL = range(9)
 LINE_COMMENT, SCRIPT, MARKUP = "//", "script", "markup"

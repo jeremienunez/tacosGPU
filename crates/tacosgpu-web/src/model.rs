@@ -1,34 +1,32 @@
 //! The admitted file, and what every path reads in it: its directory, its
 //! vocabulary and the length that it declares. The reader is lent what the
 //! file asks for, so no valid file passes a capacity written here.
+use super::file::{Admitted, Arrival, File, DENSE, PIECE};
 use super::{row, Failure};
-use tacosgpu_core::{sha256, Gguf, GgufLimits, ModelConfiguration, Tokenizer};
+use tacosgpu_core::{Gguf, GgufLimits, ModelConfiguration, Tokenizer};
 
-pub const MODEL_BYTES: usize = 248_302_272;
-
-const DIGEST: [u8; 32] = [
-    0x3d, 0x7c, 0x6c, 0x90, 0xdd, 0x98, 0x71, 0x7a, 0x20, 0x3a, 0xdb, 0x22, 0xd5, 0xea, 0xcd, 0x25,
-    0x81, 0x85, 0x0e, 0x40, 0xaa, 0x53, 0x27, 0xe1, 0x44, 0xb9, 0x77, 0x66, 0xca, 0xe5, 0xf7, 0xe3,
-];
-
-/// The model is immutable after admission. A request borrows the rows of the
-/// context of its module, and reads nothing that an earlier one left there.
+/// The whole file, in the memory of the module: the processor computes from it. It is immutable
+/// once it was admitted. A request borrows the rows of the context of its module, and reads
+/// nothing that an earlier one left there.
 pub struct Bonsai(Vec<u8>);
 
 impl Bonsai {
-    /// The pinned file of the 1.7B model, and no other.
-    pub fn load(bytes: Vec<u8>) -> Result<Self, Failure> {
-        if bytes.len() != MODEL_BYTES {
-            return Err(Failure::InvalidModel);
-        }
-        Self::admitted(bytes, &DIGEST)
+    /// Read the published 1.7B file, and no other.
+    pub fn open(file: &dyn File) -> Result<Self, Failure> {
+        Self::admitted(file, &[DENSE])
     }
 
-    /// The file that has this SHA-256.
-    pub fn admitted(bytes: Vec<u8>, digest: &[u8; DIGEST.len()]) -> Result<Self, Failure> {
-        if sha256(&bytes) != *digest {
-            return Err(Failure::InvalidModel);
+    /// Read a file of `list`. Each piece goes to its place as it comes, and its SHA-256 is counted
+    /// on the way: there is no model before the last byte was checked.
+    pub fn admitted(file: &dyn File, list: &[Admitted]) -> Result<Self, Failure> {
+        let mut arrival = Arrival::new(file, list)?;
+        let size = usize::try_from(arrival.left()).map_err(|_| Failure::InsufficientMemory)?;
+        let (mut bytes, mut came) = (row(size)?, 0);
+        while came < size {
+            let end = size.min(came + PIECE);
+            came += arrival.read(&mut bytes[came..end])?.len();
         }
+        arrival.check()?;
         Ok(Self(bytes))
     }
 

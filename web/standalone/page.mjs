@@ -2,6 +2,7 @@ import { loadBonsai } from "tacosgpu";
 import { decodeRate, measurements } from "./measurements.mjs";
 import { clearReport, showReport } from "./report.mjs";
 import { addBoundaryPreset, reportAttention } from "./attention.mjs";
+import { troubles } from "./troubles.mjs";
 
 // The context that this page asks of the engine, which writes no default of its own. The
 // WebGPU variant holds the context of its kernels and refuses any other.
@@ -18,18 +19,7 @@ const status = (text, state) => {
 };
 const names = { webgpu: "WebGPU + WASM", simd: "WASM SIMD", scalar: "WASM scalaire" };
 const ends = { limit: "Quota atteint", eos: "Fin de séquence", context: "Contexte plein" };
-const errors = {
-  InvalidModel: "Vérifie le fichier GGUF et son empreinte.",
-  InvalidPrompt: `Le prompt doit tenir dans ${CONTEXT} positions.`,
-  Cancelled: "Génération arrêtée. Un nouveau chargement aura lieu à la prochaine requête.",
-  InvalidBudget: "Budget GPU invalide.",
-  DeviceLost: "Le périphérique GPU a été perdu. Relance la génération pour repartir à zéro.",
-  GPUError: "Calcul GPU interrompu. Aucune reprise automatique après émission de tokens.",
-  InsufficientMemory: "Mémoire insuffisante pour ce modèle.",
-  NoJSPI: "Le navigateur ne permet pas de suspendre WebAssembly.",
-  DeviceLimits: "Les limites de cet adaptateur sont insuffisantes.",
-  BackendUnavailable: "WebGPU est indisponible sur ce navigateur.",
-};
+const errors = troubles(CONTEXT);
 let engine, controller, file;
 function release() {
   engine?.dispose();

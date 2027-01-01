@@ -35,7 +35,10 @@ ALLOWED = {
         "QUOTA": "first bit of the quota in the word of a request",
         "CHAT": "bit that tells a conversation in the same word",
     },
-    "crates/tacosgpu-web/src/model.rs": {"MODEL_BYTES": LENGTH, "DIGEST": DIGEST},
+    "crates/tacosgpu-web/src/file/admitted.rs": {
+        "DENSE": "length and SHA-256 of an admitted file: its identity",
+    },
+    "crates/tacosgpu-web/src/file/arrival.rs": {"PIECE": "bytes of the file that are read at a time"},
 }
 LANES, TEST = {"LANES": "lanes of a group, as its shader has them"}, "a size that a test makes up"
 BLOCK, SCALED = "values of a block of the format", "values that share a scale"

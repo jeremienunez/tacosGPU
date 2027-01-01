@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 tacosgpu-core = { path = "../tacosgpu-core" }
+tacosgpu-gpu = { path = "../tacosgpu-gpu" }
 
 [features]
 webgpu = []

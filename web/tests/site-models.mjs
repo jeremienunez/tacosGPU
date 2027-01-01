@@ -84,9 +84,13 @@ test("W106 · the engine of the page confirms its plan and the context of the ch
   const [card, processor] = await Promise.all(["webgpu", "simd"].map(async (name) => {
     const module = await WebAssembly.compile(await readFile(`${site}/engine/${name}.wasm`));
     const env = Object.fromEntries(WebAssembly.Module.imports(module).map((item) => [item.name, () => assert.fail("nothing was asked")]));
+    env.read = () => 0;
     return (await WebAssembly.instantiate(module, { env })).exports;
   }));
-  assert.deepEqual([card.gpu_bytes(), card.model_bytes()], [plan, files["1.7b"].bytes]);
+  assert.equal(card.gpu_bytes(), plan);
+  // It asks for the first bytes of a file of this length, which do not come here, and of no other.
+  const { bytes } = files["1.7b"];
+  assert.deepEqual([bytes - 1, bytes, bytes + 1].map((size) => card.load(BigInt(size))), [2, 8, 2]);
   // What the worker asks before it takes a context: zero, the kernels of a card hold it.
   assert.equal(processor.device_admits(NOW.context), 0);
 });

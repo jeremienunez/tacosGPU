@@ -94,7 +94,7 @@ test("the WebGPU variant refuses another context before any device, and nothing 
     return new Response(built);
   });
   const { prepare } = await import(pathToFileURL(dir + "/gpu/generation.mjs"));
-  const env = { fragment() {}, prefill() {} };
+  const env = { fragment() {}, prefill() {}, read: () => 0 };
   for (const context of [1, 511, 513, 1024, 32768]) {
     await assert.rejects(prepare(env, 2 ** 32 - 1, "int8", context), { message: "UnsupportedContext" });
   }
@@ -162,7 +162,8 @@ test("the three binaries of the build say the same thing of what the device hold
   const unexpected = () => assert.fail("output without a model");
   const answers = {};
   for (const name of ["scalar", "simd", "webgpu"]) {
-    const env = { fragment: unexpected, prefill: unexpected, next: unexpected, request: unexpected };
+    const env = { fragment: unexpected, prefill: unexpected, read: unexpected, next: unexpected,
+      request: unexpected };
     const { instance } = await WebAssembly.instantiate(await readFile(`${dir}/${name}.wasm`), { env });
     // The device answers for itself when it is created; a module of the processor gives the
     // same answer before it stands in for it.
@@ -190,9 +191,8 @@ test("once the device serves, the worker never enters its module again", async t
   };
   const stage = await withDevice(t, () => ({
     wasm: {
-      memory: { buffer: new ArrayBuffer(file.size + 64) }, model_bytes: entered(file.size),
-      reserve_file: entered(1), seal: entered(0), request_bytes: entered(3),
-      declared_context: entered(KERNELS), choose_context: entered(0),
+      memory: { buffer: new ArrayBuffer(file.size + 64) }, load: entered(0),
+      request_bytes: entered(3), declared_context: entered(KERNELS), choose_context: entered(0),
     },
     async start() { serving = true; },
     async generate(input, quota) { asked.push([input.length, quota]); return { status: 0 }; },

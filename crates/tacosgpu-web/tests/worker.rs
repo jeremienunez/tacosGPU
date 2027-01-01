@@ -1,4 +1,9 @@
+#[path = "support/paper.rs"]
+mod paper;
+
+use paper::Paper;
 use tacosgpu_core::{Message, Role};
+use tacosgpu_web::file::PIECE;
 use tacosgpu_web::prompt::{messages, Input};
 use tacosgpu_web::{check_request, Bonsai, Failure, Stop};
 
@@ -72,15 +77,14 @@ fn bdd_w06_worker_limits() {
         assert_eq!(check_request(1, window, 1, window), Ok(()), "{window}");
         assert_eq!(check_request(1, window + 1, 1, window), refused, "{window}");
     }
-    assert!(matches!(Bonsai::load(b"GGUF".to_vec()), Err(Failure::InvalidModel)));
+    assert_eq!(Bonsai::open(&Paper::by(PIECE, b"GGUF")).err(), Some(Failure::InvalidModel));
 }
 
 #[test]
 #[ignore = "requires TACOSGPU_BONSAI_GGUF"]
 fn pinned_plain_prompt() {
     let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("path to the pinned file");
-    let file = std::fs::read(path).unwrap();
-    let model = Bonsai::load(file).unwrap();
+    let model = Bonsai::open(&Paper::by(PIECE, &std::fs::read(path).unwrap())).unwrap();
     let mut rows = model.rows(WINDOW, None).unwrap();
     let mut ids = Vec::new();
     let mut text = String::new();
@@ -102,7 +106,7 @@ fn pinned_plain_prompt() {
 #[ignore = "requires TACOSGPU_BONSAI_GGUF"]
 fn pinned_conversation() {
     let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("path to the pinned file");
-    let model = Bonsai::load(std::fs::read(path).unwrap()).unwrap();
+    let model = Bonsai::open(&Paper::by(PIECE, &std::fs::read(path).unwrap())).unwrap();
     let mut rows = model.rows(WINDOW, None).unwrap();
     // The public chat-with-system case of fixtures/bonsai-1.7b, as for L04.
     let first: [(u8, &[u8]); 2] =

@@ -1,6 +1,6 @@
 // Private to index.mjs. Only this worker receives model bytes or WASM memory.
 const errors = [null, null, "InvalidModel", "InvalidPrompt", "InsufficientMemory", "GenerationFailed",
-  "InvalidContext", "UnsupportedContext"];
+  "InvalidContext", "UnsupportedContext", "ModelCut"];
 // How a generation ends: its quota, the end of its text, or the end of its context.
 const stops = { 0: "limit", 1: "eos", 8: "context" };
 // The setting that a refusal of the context names.
@@ -9,6 +9,8 @@ const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 let wasm;
 let device;
 let tail;
+// The file, only while the engine reads it.
+let source;
 // What the engine said when the module was created: its context, and the bytes that one
 // request may send. They are read once, then: while the device serves, its module is suspended
 // and must not be entered again. No default is written here.
@@ -35,6 +37,20 @@ function fragment(id, offset, length) {
   else self.postMessage({ type: "token", id, text });
 }
 
+// Lay the bytes of the file from `start` on at `offset`, and say how many there are. The engine
+// waits for them: it asks for each piece at its place, and never for the whole file. None means
+// that the file ended or that it cannot be read any more, and the engine refuses it with that reason.
+function read(start, offset, length) {
+  try {
+    const from = Number(start);
+    const piece = new FileReaderSync().readAsArrayBuffer(source.slice(from, from + length));
+    new Uint8Array(wasm.memory.buffer, offset >>> 0, length).set(new Uint8Array(piece));
+    return piece.byteLength;
+  } catch {
+    return 0;
+  }
+}
+
 function fail(code, setting) {
   self.postMessage(setting ? { type: "error", code, setting } : { type: "error", code });
 }
@@ -43,7 +59,7 @@ async function cpu(simd) {
   const name = simd ? "simd" : "scalar";
   const response = await fetch(new URL(name + ".wasm", import.meta.url), { credentials: "omit" });
   if (!response.ok) throw Error("BackendUnavailable");
-  const result = await WebAssembly.instantiate(await response.arrayBuffer(), { env: { fragment, prefill } });
+  const result = await WebAssembly.instantiate(await response.arrayBuffer(), { env: { fragment, prefill, read } });
   wasm = result.instance.exports;
   if (Boolean(wasm.simd()) !== simd) throw Error("BackendUnavailable");
   return name;
@@ -71,7 +87,7 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
   if (backend === "webgpu") {
     try {
       const { prepare } = await import("./gpu/generation.mjs");
-      device = await prepare({ fragment, prefill }, gpuBudgetBytes, precision, context);
+      device = await prepare({ fragment, prefill, read }, gpuBudgetBytes, precision, context);
       wasm = device.wasm;
       ready.backend = backend;
     } catch (e) {
@@ -87,21 +103,10 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
     // A context that is given is judged before the file is read.
     if (context !== undefined && !held(backend, context)) return unsupported();
   }
-  if (!(file instanceof Blob) || file.size !== wasm.model_bytes()) return fail("InvalidModel");
-  const offset = wasm.reserve_file() >>> 0;
-  if (!offset) return fail("InsufficientMemory");
-  const step = 1024 * 1024;
-  try {
-    for (let i = 0; i < file.size; i += step) {
-      const buffer = await file.slice(i, i + step).arrayBuffer();
-      const length = Math.min(file.size - i, step);
-      if (buffer.byteLength !== length) return fail("InvalidModel");
-      new Uint8Array(wasm.memory.buffer, offset + i, length).set(new Uint8Array(buffer));
-    }
-  } catch {
-    return fail("InvalidModel");
-  }
-  const status = wasm.seal();
+  if (!(file instanceof Blob)) return fail("InvalidModel");
+  source = file;
+  const status = wasm.load(BigInt(file.size));
+  source = undefined;
   if (status !== 0) return fail(errors[status] ?? "InvalidModel");
   if (context === undefined) {
     // Nobody gave a context: it is the length that the file declares, whole, or a refusal.

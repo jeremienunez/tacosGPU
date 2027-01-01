@@ -78,7 +78,7 @@ export function engine(file, { declared = 32768, refused = 0, status = () => 0 }
   const run = (bytes, quota) => (seen.quotas.push(quota), status());
   const exports = {
     memory: { buffer: new ArrayBuffer(file.size + 4096) }, simd: () => 0,
-    model_bytes: () => file.size, reserve_file: () => 1, seal: () => 0,
+    load: size => (assert.equal(size, BigInt(file.size)), 0),
     declared_context: () => declared,
     choose_context: context => (seen.contexts.push(context), refused),
     // What one request may send is counted by the engine from its context.
