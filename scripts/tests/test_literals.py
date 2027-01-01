@@ -109,12 +109,16 @@ DEFAULTS = [
      '<input type="number" value="4"'),
     ("web/standalone/page.html", "<input id='threads' value='4'>", "<input id='threads' value='4'"),
 ]
-# A number written in the plan of a graphics card, or in one of its shaders: (file, line, the number).
+# A number written in the plan of a graphics card, or in one of its shaders: (file, line, what the
+# check says of it). A size of a model is refused under any name, even where a kernel has as many lanes.
 CARD = [
     ("crates/tacosgpu-gpu/src/plan/mod.rs", "fn places() -> u64 { 32768 }", "32768"),
     ("crates/tacosgpu-gpu/src/hybrid/mod.rs", "fn width() -> u64 { 2_560 }", "2_560"),
     ("crates/tacosgpu-gpu/kernels/attention.wgsl", "fn places() -> u32 { return 512u; }", "512u"),
     ("crates/tacosgpu-gpu/kernels/new.wgsl", "@workgroup_size(64) fn new_one() {}", "64"),
+    ("crates/tacosgpu-gpu/src/plan/mod.rs", "const WIDTH: u64 = 2560;", "const WIDTH: u64 = 2560"),
+    ("crates/tacosgpu-gpu/src/hybrid/mod.rs", "const HEAD: u64 = 256;", "const HEAD: u64 = 256"),
+    ("crates/tacosgpu-gpu/kernels/attention.wgsl", "const PLACES: u32 = 2560u;", "const PLACES: u32 = 2560u"),
 ]
 # Lines that answer for nobody, in both languages.
 NO_DEFAULT = {
