@@ -53,6 +53,8 @@ the palette above: an arch is 1, a bowl is 0, least significant bit on top.
 | [doors](banners/door-start/light.svg) | Nothing. Each is a link | Headings of the README and the page online |
 | [race](banners/race/light.svg) | One sign per token at the measured instant, every 12 s | [OnePlus baseline](../../../research/baseline/README.md) |
 | [measurements](banners/measurements/light.svg) | Nothing | [OnePlus baseline](../../../research/baseline/README.md) |
+| [family](banners/family/light.svg) | The arches rise, once, 1 s | [Admitted files](../../../crates/tacosgpu-cli/src/admitted.rs) for the areas, [menu of the page](../../../web/site/models.mjs) for the colours |
+| [wall](banners/wall/light.svg) | The mark lights up, once, 2.2 s | The sentence of the project, in bits |
 | [fold](banners/fold/light.svg), [unfolded](banners/unfolded/light.svg) | The signs, once, when opened | [Q1_0 block layout](../../../crates/tacosgpu-core/src/q1.rs). F32 is 128 × 4 bytes |
 
 - An image in a README runs no script and loads no other file. Letters are outlines

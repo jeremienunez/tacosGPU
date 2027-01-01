@@ -19,6 +19,7 @@ python3 scripts/readme_facts.py --write  # write the figures of the sources
 | Figures between markers | [facts.py](../scripts/readme/facts.py) names the file of each | `--write`, CI refuses a difference |
 | Minimum Rust, its badge, headings and the links to them | [Cargo.toml](../Cargo.toml) | `--write`, without a marker |
 | Models that run on the page, and those that wait | [models.mjs](../web/site/models.mjs) | `--write`, CI refuses a difference |
+| Models that run today, with their files and contexts | [admitted.rs](../crates/tacosgpu-cli/src/admitted.rs) and the [records](../fixtures/hybrid/README.md) | `--write`. CI refuses a missing model, or one promised online without an engine |
 | Figures without a marker | Any fact of the same value | CI refuses a figure that no source gives |
 | Figures drawn in an image, and its alternative text | The same facts | CI asks for a new drawing. `--write` leaves the text alone |
 | Links to files and headings | The files | CI refuses a missing one |
@@ -40,7 +41,7 @@ Your first message downloads the model, <!--facts file-->236.8 MiB<!--/facts-->,
 - To add a figure, add its source to [facts.py](../scripts/readme/facts.py). Prefer
   data or code over a page. If a source is worded otherwise, the check names the file.
 
-[RD01 to RD07](../features/readme.feature) describe this behavior. Their
+[RD01 to RD10](../features/readme.feature) describe this behavior. Their
 [tests](../scripts/tests/test_readme.py) change copies of the real sources.
 The figures of the race and of the drawn table are also read by the
 [checks of the banners](../web/tests/readme-banners.mjs).

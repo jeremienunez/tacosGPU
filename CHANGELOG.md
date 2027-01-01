@@ -8,6 +8,15 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-010 · The README says what runs today
+
+- On `feature/tg-010-readme-progress`: [scope](icm/runs/s4-readme-progress/01-scope.md),
+  [changes](icm/runs/s4-readme-progress/02-implementation.md). A section gives the five models,
+  their files, their contexts and where each one runs, from the lists of the code.
+- Two drawings: the models true to size, and the wall of signs at the end.
+- Checked locally only. Quick start, Roadmap, Contributing and License are not touched.
+- Next: the owner decides on a pull request.
+
 ## 2027-01-02 — TG-013 · The home page reads a question by batches
 
 - On `feature/tg-013-site-batches`: [scope](icm/runs/s7-site-hybrids/01-scope.md#a-prompt-read-by-batches),

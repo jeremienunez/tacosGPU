@@ -18,8 +18,8 @@
 
 # TacosGPU
 
-**Run Bonsai 1.7B locally from Rust, the command line or a browser.**
-Generate a continuation or a single chat reply with a local GGUF file.
+**Run Bonsai models locally from Rust, the command line or a browser.**
+Five pinned files, [from 1.7B to 27B](#what-runs-today), continue a text or hold a conversation.
 Once the weights are on your device, inference works offline.
 
 **[Try it in your browser](https://jeremienunez.github.io/tacosGPU/)**, with
@@ -27,8 +27,8 @@ nothing to install. Your first message downloads the model, <!--facts file-->236
 Hugging Face. The browser keeps it, and your messages stay on your device.
 
 **Experimental.** The [pinned Bonsai 1.7B Q1_0](docs/MODEL.md) runs on
-native CPU, WebAssembly and WebGPU. The command line also takes four
-[hybrid files](docs/CLI.md#hybrid-files), 2B to 27B, on the CPU only. See
+native CPU, WebAssembly and WebGPU. Four [hybrid files](docs/CLI.md#hybrid-files),
+2B to 27B, run from the command line, and three of them on the page. See
 [tested devices](docs/DEVICES.md) and [known limits](#faq) before choosing a backend.
 
 <!--facts file-->
@@ -67,6 +67,38 @@ native CPU, WebAssembly and WebGPU. The command line also takes four
 </picture>
 
 </details>
+
+## What runs today
+
+<!--facts file file.2b file.4b file.9b file.27b-->
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/family/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/family/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/family/dark.svg"><img src="docs/assets/readme/banners/family/light.svg" alt="Five arches with the areas of the files. Online on every device: Bonsai 1.7B, 236.8 MiB. Online with a graphics card: 2B, 409.3 MiB, 4B, 905.6 MiB, and 9B, 1,905 MiB. Command line only: 27B, 5,716.2 MiB." width="100%"></picture>
+</p>
+<!--/facts-->
+
+<!--facts file trained file.2b context.2b file.4b context.4b file.9b context.9b file.27b context.27b-->
+
+| Model | File | Context | Command, CPU | Command, graphics card | [Page online](https://jeremienunez.github.io/tacosGPU/) |
+| :--- | ---: | ---: | :--- | :--- | :--- |
+| Bonsai 1.7B | 236.8 MiB | 32,768 | Yes | Checked | Every device |
+| Bonsai 2 2B | 409.3 MiB | 262,144 | Yes | No recorded run | Graphics card |
+| Bonsai 2 4B | 905.6 MiB | 262,144 | Yes | Checked | Graphics card |
+| Bonsai 2 9B | 1,905 MiB | 262,144 | Yes | Checked | Graphics card |
+| Bonsai 2.5 27B | 5,716.2 MiB | 262,144 | Yes | No recorded run | No |
+
+<!--/facts-->
+
+- **Conversation:** `--chat --turns` takes several turns. With `--think`, the hybrid
+  models [think before they answer](docs/CLI.md#let-the-model-think-first). The page does both.
+- **Long context:** the file sets the limit, and a card takes memory as the text grows.
+  For a short text at its full context, the 4B held <!--facts held.4b whole.4b-->[1.24 GB instead of 18.39 GB](research/hybrid/engine/KV-ROOM.md)<!--/facts-->.
+- **Card without a browser:** the [native command](docs/NATIVE_CARD.md) follows the
+  plan and the shaders of the page, on Vulkan.
+- **Smaller cache:** `--kv-format f16` [halves the cache](docs/KV_CACHE.md) on the
+  processor. What it changes in the answers has not been tried yet.
+
+No speed is claimed for the hybrid models on this engine. The page also offers them
+on phones, where nobody has checked them yet.
 
 ## Measured on hardware
 
@@ -263,7 +295,7 @@ fails, run the download command again.
 The command line takes the [Bonsai 1.7B Q1_0](docs/MODEL.md) and four
 [hybrid files](docs/CLI.md#hybrid-files), Ternary-Bonsai-2 2B, 4B and 9B and
 Ternary-Bonsai-2.5 27B. It computes them on the CPU, one token at a time,
-and takes plain text, or a [conversation](docs/CLI.md#hold-a-conversation-of-several-turns)
+or on a [graphics card](docs/NATIVE_CARD.md) in a build of its own. It takes plain text, or a [conversation](docs/CLI.md#hold-a-conversation-of-several-turns)
 with `--chat`, where they can think before they answer. The
 [home page](docs/WEB.md#home-page) runs the 2B, the 4B and the 9B on a graphics
 card, with the same conversation. No speed is claimed for them. From the
@@ -298,7 +330,8 @@ to check a buffer budget. Validation on a physical 4 GB ARM64 device is pending.
 <details>
 <summary><strong>Does my GPU accelerate the Rust example?</strong></summary>
 
-The CLI and this Rust example use the CPU. The [browser build](docs/WEB.md#open-a-single-html-file)
+This Rust example and the usual CLI build use the CPU. A [second build of the
+command](docs/NATIVE_CARD.md) computes on a graphics card with `--backend gpu`. The [browser build](docs/WEB.md#open-a-single-html-file)
 requests WebGPU and displays the selected backend. Insufficient GPU
 limits or missing browser features can select WASM instead.
 
@@ -412,7 +445,8 @@ also needs <!--facts state workspace scores-->8 KiB for state, 91 KiB for worksp
 scores. The [tokenizer](docs/TOKENIZER.md), input, output and allocator have
 additional costs. See the [memory plan](docs/MEMORY.md).
 
-**Toward a smaller cache.** The engine stores F32. A [study of the 1.7B](research/horizonkv/RESULTS.fr.md)
+**Toward a smaller cache.** The engine stores F32 unless
+[`--kv-format f16`](docs/KV_CACHE.md) asks for half the room. A [study of the 1.7B](research/horizonkv/RESULTS.fr.md)
 rounded its cache over 512 positions and compared the first choices with
 F32. Each of its two pairs of texts has <!--facts probe.positions-->1,024<!--/facts--> positions.
 An 8-bit cache with one scale per channel and per page of 16 positions
@@ -517,9 +551,8 @@ x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 
 The [hybrid mobile lab](research/hybrid/README.md) ran the 4B and 9B
 ternary files on a phone GPU. There TacosGPU handles the streaming import
-and BitGPU computes the tokens. It is separate from the
-[hybrid files of the command line](docs/CLI.md#hybrid-files), which the Rust core
-computes on the CPU.
+and BitGPU computes the tokens. It is separate from
+[what runs today](#what-runs-today), where TacosGPU computes the tokens itself.
 
 ## Roadmap
 
@@ -585,4 +618,8 @@ retain their own terms. See the [licensing guide](docs/LICENSING.md).
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-ivory.svg">
     <img alt="TacosGPU — FOLD/Dessau" src="docs/assets/readme/logo-ink.svg" width="230">
   </picture>
+</p>
+
+<p align="center">
+  <a href="https://jeremienunez.github.io/tacosGPU/"><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/wall/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/wall/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/wall/dark.svg"><img src="docs/assets/readme/banners/wall/light.svg" alt="TacosGPU. Local inference. Within your means. A wall of signs spells this sentence in bits. Open the page online." width="100%"></picture></a>
 </p>
