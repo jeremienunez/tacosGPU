@@ -211,8 +211,9 @@ fn bytes(hexadecimal: &str) -> Vec<u8> {
         .collect()
 }
 
-fn system_file() -> Kept {
-    let path = std::env::temp_dir().join(format!("tacosgpu-l15-{}.txt", std::process::id()));
+/// The system message, in a file of its own for each test: the first to end removes its file.
+fn system_file(test: &str) -> Kept {
+    let path = std::env::temp_dir().join(format!("tacosgpu-{test}-{}.txt", std::process::id()));
     fs::write(&path, SYSTEM).expect("a system file");
     Kept(path)
 }
@@ -224,7 +225,7 @@ fn first_line(bytes: &[u8]) -> &[u8] {
 #[ignore = "needs TACOSGPU_BONSAI_GGUF, TACOSGPU_DENSE_BEFORE and TACOSGPU_DENSE_RECORD"]
 #[test]
 fn record_before() {
-    let (program, system) = (setting(BEFORE), system_file());
+    let (program, system) = (setting(BEFORE), system_file("record"));
     let mut record = format!(
         "# What each command of crates/tacosgpu-cli/tests/dense_unchanged.rs gave with the\n\
          # pinned 1.7B file, by the program of before, built from the commit\n\
@@ -280,7 +281,8 @@ fn bdd_l15_dense_unchanged() {
     // Étant donné les sorties relevées avant ce run pour chaque option du 1.7B
     let rows = recorded();
     let built = PathBuf::from(env!("CARGO_BIN_EXE_tacosgpu"));
-    let (program, system) = (std::env::var_os(PROGRAM).map_or(built, PathBuf::from), system_file());
+    let (program, system) =
+        (std::env::var_os(PROGRAM).map_or(built, PathBuf::from), system_file("l15"));
     let usage = run(&program, CASES.iter().find(|case| case.name == "help").unwrap(), &system.0);
     let mut renamed = vec![false; RENAMED.len()];
     for (case, row) in CASES.iter().zip(&rows) {
@@ -328,7 +330,8 @@ fn bdd_l18_dense_same_output() {
     // Étant donné les commandes du 1.7B relevées avant ce nœud
     let rows = recorded();
     let built = PathBuf::from(env!("CARGO_BIN_EXE_tacosgpu"));
-    let (program, system) = (std::env::var_os(PROGRAM).map_or(built, PathBuf::from), system_file());
+    let (program, system) =
+        (std::env::var_os(PROGRAM).map_or(built, PathBuf::from), system_file("l18"));
     let usage = run(&program, CASES.iter().find(|case| case.name == "help").unwrap(), &system.0);
     let declared = declared_context();
     let bound = format!("expected --context 1..={declared}");
