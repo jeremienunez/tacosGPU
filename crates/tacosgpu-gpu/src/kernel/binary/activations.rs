@@ -3,7 +3,7 @@ use crate::kernel::{along, Binding, Entry, Kernel, Misfit, Row, Rule, WORD};
 
 const LANES: u64 = 64;
 /// The values that one lane takes, and the sums that they give.
-const TOGETHER: u64 = 4;
+pub(in crate::kernel) const TOGETHER: u64 = 4;
 const SUMS: u64 = 8;
 
 /// What a binary table takes of a row.

@@ -19,6 +19,8 @@ mod embedding;
 mod fit;
 mod gate;
 mod heads;
+#[cfg(test)]
+mod lengths;
 mod look;
 mod norm;
 mod pipeline;

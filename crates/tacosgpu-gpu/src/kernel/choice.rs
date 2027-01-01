@@ -4,7 +4,7 @@ use super::{along, Binding, Constant, Entry, Kernel, Row, Shader, WORD};
 const SHADER: Shader = shader!("choice");
 const LANES: u64 = 256;
 /// The scores that one group of the first choice compares.
-const TOGETHER: u64 = 512;
+pub(super) const TOGETHER: u64 = 512;
 /// A candidate: the bits of its score, then its token.
 const CANDIDATE: u64 = 2;
 

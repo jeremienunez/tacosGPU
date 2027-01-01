@@ -14,6 +14,7 @@ use other_files::{with_dense, with_hybrid, Changed};
 use pinned_models::hybrid::{A, B};
 use pinned_models::{card, card_with, choices, hybrids, models, with};
 use plan_record::DENSE;
+use tacosgpu_core::Activation;
 use tacosgpu_gpu::{Call, Choices, Constant, Held, Limit, Misfit, Model, Plan, PlanRefusal, Rule};
 use uses::read_from_before;
 
@@ -146,9 +147,9 @@ fn exact_groups(plan: &Plan, name: &str) {
             (&plan.pipelines()[call.pipeline], |name: &str| count(plan, call, name));
         let wanted = match kernel.entry.name {
             // `dense_rows_once` follows these, whose groups may take two axes.
-            "product" if kernel.entry.shader.file == "binary/product" => continue,
+            _ if kernel.entry.shader.file == "binary/product" => continue,
             // It has no length of its own: its row is what the table after it takes.
-            "pack" if kernel.entry.shader.file == "binary/activations" => {
+            _ if kernel.entry.shader.file == "binary/activations" => {
                 self::count(plan, calls[at + 1], "WIDTH") / 2
             }
             "embedding" if kernel.entry.shader.file == "binary/embedding" => {
@@ -177,7 +178,11 @@ fn exact_groups(plan: &Plan, name: &str) {
 /// The plan of a model on a card, followed from call to call: every kernel receives the exact
 /// counts, goes past the end of nothing and reads no row that the token has not filled.
 fn exact(model: &dyn Model, name: &str) -> Plan {
-    let choices = choices(model, model.context());
+    exact_with(model, name, choices(model, model.context()))
+}
+
+/// The same, for these choices.
+fn exact_with(model: &dyn Model, name: &str, choices: Choices) -> Plan {
     let plan = Plan::new(model, &choices, &card()).unwrap_or_else(|no| panic!("{name}: {no}"));
     exact_groups(&plan, name);
     for (pieces, chosen) in [(1, true), (1, false), (3, true)] {
@@ -263,6 +268,19 @@ fn bdd_w122_partial_groups() {
     assert_eq!((count(&small, scores, "ROWS"), scores.groups), (5, [1, 1]));
     assert_eq!(small.pipelines()[0].constants[1], ("VOCABULARY", Constant::Count(5)));
     dense_rows_once(&small);
-    let narrow = [("attention.head_count", 8), ("feed_forward_length", 256)];
-    with_dense(&narrow, |model| exact(model, "a feed-forward layer narrower than the queries"));
+    // The rows of this family share a buffer, and the widest of them gives their lengths: each of
+    // the three is that one in turn, in both forms of what a table takes.
+    let widest: [(&str, Changed<'_>); 3] = [
+        ("the feed-forward layer", &[("attention.head_count", 4)]),
+        ("the queries", &[("attention.head_count", 8), ("feed_forward_length", 256)]),
+        ("the row of a token", &[("attention.head_count", 4), ("embedding_length", 1_024)]),
+    ];
+    for (what, changed) in widest {
+        for activation in [Activation::Float, Activation::Int8 { group: 32 }] {
+            with_dense(changed, |model| {
+                let choices = Choices { activation, ..choices(model, model.context()) };
+                exact_with(model, what, choices)
+            });
+        }
+    }
 }

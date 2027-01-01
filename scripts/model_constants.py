@@ -74,6 +74,7 @@ CARD = {
     "src/kernel/striped/mod.rs": {"STRIPE": TOGETHER},
     "src/kernel/striped/positions.rs": LANES,
     "src/kernel/table.rs": {"BLOCK": BLOCK, "SIGNS": "bytes of the signs of a block"},
+    "src/kernel/lengths.rs": {"PLANES": "rows of a packed block where the tables are binary"},
     "src/kernel/tests.rs": dict.fromkeys(("UNEVEN", "THIRDS", "WHOLE", "LONG", "LENGTHS"), TEST),
     "src/plan/setting.rs": {"ALL": LISTED, "EVERYTHING": LISTED},
     "src/plan/tests.rs": dict.fromkeys(("WIDTHS", "KERNELS", "PAST", "VALUES"), TEST),
