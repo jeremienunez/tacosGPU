@@ -42,6 +42,8 @@ impl Setting {
         name: "steps",
         touches: &[Buffers(Part::Sent), Buffers(Part::Readers), Places, Limits],
     };
+    /// The most known tokens of a prompt that are read together.
+    pub const BATCH: Self = Self { name: "batch", touches: &[] };
     /// What a table receives.
     pub const ACTIVATION: Self = Self { name: "activation", touches: &[Pipelines] };
     /// The values that share one scale under that rule.
@@ -62,9 +64,10 @@ impl Setting {
     pub const TIMED: Self = Self { name: "timed", touches: &[Features] };
 
     /// Every choice, in the order of the fields of `Choices`.
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::CONTEXT,
         Self::STEPS,
+        Self::BATCH,
         Self::ACTIVATION,
         Self::ACTIVATION_GROUP,
         Self::KV_FORMAT,

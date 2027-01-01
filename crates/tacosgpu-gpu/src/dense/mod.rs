@@ -11,7 +11,7 @@ mod feed_forward;
 mod figures;
 mod tables;
 
-use crate::plan::{Choices, Draft, Model, PlanRefusal, Stage, Turns};
+use crate::plan::{Choices, Draft, Model, PlanRefusal, Setting, Stage, Turns};
 use attention::Attention;
 use common::Common;
 use ends::{tokens, Choice, Skip, Start};
@@ -42,6 +42,10 @@ impl Model for Dense {
     }
 
     fn lay(&self, choices: &Choices, draft: &mut Draft) -> Result<(), PlanRefusal> {
+        // Its kernels read one token at a time.
+        if draft.batch() > 1 {
+            return Err(PlanRefusal::value(Setting::BATCH, "one token at a time"));
+        }
         // Its kernels read and write zones of the arena in one call.
         draft.bind_as_written();
         let common = Common::new(draft, self.figures, choices)?;

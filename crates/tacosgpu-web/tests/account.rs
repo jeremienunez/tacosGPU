@@ -29,6 +29,7 @@ const SETTLED: &str = r#"{"settings":[
 {"name":"activation","origin":"given","value":"int8"},
 {"name":"activation-group","origin":"given","value":"32"},
 {"name":"steps","origin":"given","value":"4"},
+{"name":"batch","origin":"absent","value":null},
 {"name":"kv-format","origin":"given","value":"f16"},
 {"name":"kv-home","origin":"given","value":"card"},
 {"name":"placement","origin":"given","value":"card,processor"},

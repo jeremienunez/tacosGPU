@@ -78,6 +78,7 @@ pub fn choices(model: &dyn Model, context: u64) -> Choices {
     Choices {
         context,
         steps: 4,
+        batch: None,
         activation: Activation::Int8 { group: 32 },
         kv_format: KvStorage::F32,
         kv_home: Home::Card,

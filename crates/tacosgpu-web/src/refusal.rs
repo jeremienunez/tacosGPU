@@ -169,6 +169,7 @@ fn planned(refusal: &PlanRefusal) -> Failure {
         PlanRefusal::Shape(_) => Failure::InvalidModel,
         PlanRefusal::Value { .. }
         | PlanRefusal::Feature { .. }
+        | PlanRefusal::BatchLanguage { .. }
         | PlanRefusal::Homes { .. }
         | PlanRefusal::Mixed { .. } => Failure::InvalidSetting,
     }

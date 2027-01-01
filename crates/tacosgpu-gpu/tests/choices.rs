@@ -10,7 +10,8 @@ use pinned_models::{card, choices, with, INT8};
 use std::collections::BTreeMap;
 use tacosgpu_core::{Activation, KvStorage};
 use tacosgpu_gpu::{
-    Buffer, Call, Choices, Entry, Feature, Home, Limit, Offer, Part, Plan, Setting, Touched,
+    Buffer, Call, Choices, Entry, Feature, Home, LanguageFeature, Limit, Offer, Part, Plan,
+    Setting, Touched,
 };
 
 /// The other values that a test gives to a setting.
@@ -28,6 +29,8 @@ fn others(setting: Setting, base: &Choices, declared: u64) -> Vec<Choices> {
         "steps" => {
             [1, base.steps + 1, 1 << 22].map(|steps| but(&|other| other.steps = steps)).into()
         }
+        // One token, two, and a whole submission.
+        "batch" => [1, 2, base.steps].map(|batch| but(&|other| other.batch = Some(batch))).into(),
         "activation" => vec![but(&|other| other.activation = Activation::Float)],
         "activation-group" => {
             [16, 64].map(|group| but(&|other| other.activation = Activation::Int8 { group })).into()
@@ -66,6 +69,7 @@ fn every_choice_is_named_by_a_setting() {
     let Choices {
         context: _,
         steps: _,
+        batch: _,
         activation: _,
         kv_format: _,
         kv_home: _,
@@ -78,6 +82,7 @@ fn every_choice_is_named_by_a_setting() {
     let names = [
         "context",
         "steps",
+        "batch",
         "activation",
         "activation-group",
         "kv-format",
@@ -114,7 +119,9 @@ fn a_binary_table_takes_its_row_in_its_form() {
 #[test]
 fn bdd_w129_plan_stable() {
     let bare = card();
-    let offer = Offer::new(|limit: Limit| bare.limit(limit), &[Feature::Timestamps]);
+    // A batch needs the product of packed bytes in the language of the shaders.
+    let offer = Offer::new(|limit: Limit| bare.limit(limit), &[Feature::Timestamps])
+        .with_language(&[LanguageFeature::PackedDotProduct]);
     // For each setting, the parts that one of its other values was seen to change.
     let mut seen: BTreeMap<&str, Vec<Touched>> = BTreeMap::new();
     for (name, context) in [("1.7b", 512), ("a", 32), ("9b", 512)] {

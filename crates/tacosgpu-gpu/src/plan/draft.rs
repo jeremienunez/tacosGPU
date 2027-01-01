@@ -11,6 +11,8 @@ use crate::weights::Spot;
 pub struct Draft {
     /// The groups that the card takes along one axis.
     most: u64,
+    /// The most tokens that the plan reads together.
+    batch: u64,
     pub(super) buffers: Vec<Buffer>,
     pub(super) pipelines: Vec<Pipeline>,
     pub(super) work: Work,
@@ -26,10 +28,11 @@ pub struct Draft {
 }
 
 impl Draft {
-    /// An empty draft for a card.
-    pub(super) fn new(offer: &Offer) -> Self {
+    /// An empty draft for a card, for batches of `batch` tokens.
+    pub(super) fn new(offer: &Offer, batch: u64) -> Self {
         Self {
             most: offer.limit(Limit::GroupsOnAxis).unwrap_or(1),
+            batch,
             buffers: Vec::new(),
             pipelines: Vec::new(),
             work: Work::default(),
@@ -39,6 +42,11 @@ impl Draft {
             fills: Fills::default(),
             words: None,
         }
+    }
+
+    /// The most tokens that the plan reads together.
+    pub fn batch(&self) -> u64 {
+        self.batch
     }
 
     /// This row holds the words of the text.

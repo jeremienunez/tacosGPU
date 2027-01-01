@@ -36,6 +36,7 @@ fn plan(steps: impl Fn(&mut Draft) -> Steps) -> Result<Plan, PlanRefusal> {
     let choices = Choices {
         context: model.context(),
         steps: 1,
+        batch: None,
         activation: Activation::Float,
         kv_format: KvStorage::F32,
         kv_home: Home::Card,

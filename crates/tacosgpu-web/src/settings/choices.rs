@@ -27,6 +27,7 @@ impl Settled {
         Ok(Choices {
             context: self.context(),
             steps: self.count(Setting::STEPS)?,
+            batch: self.written(Setting::BATCH).map(|_| self.count(Setting::BATCH)).transpose()?,
             activation: self.activation()?,
             kv_format: word(Setting::KV_FORMAT, FORMATS, self.given(Setting::KV_FORMAT)?)?,
             kv_home: word(Setting::KV_HOME, HOMES, self.given(Setting::KV_HOME)?)?,
