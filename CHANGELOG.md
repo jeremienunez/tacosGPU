@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-015, TG-016 · A compressed KV cache judged on the hybrids, and packets on the phone
+
+- Research only, on `feature/tg-015-kv-bit-planes`: the engine is unchanged.
+- The owner kept two cache modes: 4 bits, comfortable, and 2 bits, aggressive. On the 9B, 4 bits answers
+  like the original (12 facts of 13, 10 turns of 10) and 2 bits misses one turn of 10
+  ([results](research/kv-bit-planes/HYBRIDES.fr.md)). At 262,144 positions only 6/5 bits is judged: 99.80 % on one text.
+- On a OnePlus 15 in Chrome, the 4B reads 134 tok/s by packets of 32 tokens instead of 44, and writes 39 instead of
+  30, one pass each ([results](research/phone-chrome/RESULTS.fr.md)). Chrome gives no access to the NPU.
+- The owner stopped the trials. Not judged: 4 and 2 bits at the full context, the 27B, any speed of a compressed cache.
+- Next: his approval of the decisions of this study, kept outside the repository, then a new plan.
+
 ## 2026-12-31 — TG-017 · Check the observations behind conjectures
 
 - Follow-up to [#79](https://github.com/jeremienunez/tacosGPU/pull/79) for the feature of

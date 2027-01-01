@@ -767,6 +767,8 @@ The combined benchmark item below also requires the endurance run.
   The [HorizonKV study](research/horizonkv/RESULTS.fr.md) proposes the page of 16
   positions as the unit of rounding, of saving and of upload, one scale per channel
   and per page, and a prompt prefilled on exact values; its probe tests the scale.
+  The [bit-plane study](research/kv-bit-planes/HYBRIDES.fr.md) judged compressed caches on the 9B: the owner kept
+  4 bits as the comfortable mode and 2 bits as the aggressive one. Both remain to be judged at 262,144 positions.
 - [ ] **S10+ · TG-016** — evaluate iOS, Vulkan, Metal, NPU and INT4 separately
   on supported hardware. Before exposing concurrent sessions, test shared
   weights, admission limits and isolation of prompts and caches (US-18).
