@@ -251,9 +251,8 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et une réponse coupée ou arrêtée pendant la réflexion le dit, sans rester vide et muette
     Et Think first reste choisi d'une question à l'autre, jusqu'à ce que je le retire
     Et il reste choisi après une nouvelle conversation, un Stop, une erreur et un moteur rouvert
-    Quand je passe à un modèle qui ne réfléchit pas
-    Alors il relit la conversation sans les réflexions passées
-    Et mon choix revient avec un modèle qui réfléchit
+    Quand je passe à un modèle qui ne réfléchit pas, puis reviens à un modèle qui réfléchit
+    Alors mon choix revient
 
   @planned @bdd_w140_site_shows_thinking_apart @navigateur
   Scénario: Montrer la réflexion à part de la réponse

@@ -8,18 +8,14 @@ const FULL = { context: "at the end of the context", memory: "as the graphics ca
 // refusal of another setting, such as the thought, says nothing of its length.
 const tooLong = ({ code, setting = "context" }) =>
   code === "InsufficientMemory" || (code === "InvalidPrompt" && setting === "context");
-// The conversation as the model takes it. A past answer goes back with its thought, empty when it
-// has none: the engine then takes its whole text, whatever marks it holds. A model that does not
-// think refuses a thought, and gets none.
-const given = (turns, thinks) =>
-  thinks ? turns : turns.map((turn) => (turn.role === "assistant" ? { ...turn, thinking: "" } : turn));
 const length = (text) => new TextEncoder().encode(text).length;
 const sum = (sizes) => sizes.reduce((all, size) => all + size, 0);
 // The tokens that the answers had for each of their bytes.
 const density = (taken) => sum(taken.map(({ answer }) => answer)) / Math.max(1, sum(taken.map(({ written }) => written)));
 
 export class Dialogue {
-  // `turns` holds the messages of the conversation, an answer with its thought. `taken` holds, for
+  // `turns` holds the messages of the conversation, an answer with its two fields, its text and its
+  // thought, empty when it has none: they go back as they are, to every model. `taken` holds, for
   // each exchange, what the engine counted: its size in the context, the tokens of its question
   // (`asked`), of its answer with the thought, and of the thought alone, and whether the end of the
   // context cut that answer. Then the bytes of both, `bytes` for the question and `written` for the
@@ -44,7 +40,7 @@ export class Dialogue {
   async ask(engine, text, hooks = {}, { system = "", think } = {}) {
     await engine.open(hooks.signal);
     hooks.onReady?.();
-    const { context, think: thinks } = engine.can;
+    const { context } = engine.can;
     const [bytes, front] = [length(text), length(system)];
     const expected = this.expected(bytes + front);
     const order = system ? [{ role: "system", text: system }] : [];
@@ -74,8 +70,7 @@ export class Dialogue {
       const turns = [...this.turns.slice(2 * dropped), { role: "user", text }];
       [input, thought] = [0, 0];
       try {
-        const answer = await engine.generate([...order, ...given(turns, thinks)],
-          { ...listen, ...(think !== undefined && { think }) });
+        const answer = await engine.generate([...order, ...turns], { ...listen, ...(think !== undefined && { think }) });
         const cut = Object.hasOwn(FULL, answer.stop);
         // The question took the whole context: no first token, as if it were too long.
         if (cut && !answer.tokens) throw Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });

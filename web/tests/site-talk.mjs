@@ -642,7 +642,7 @@ function thinker({ context = 512, thought = 0, long = 0, keeps = false } = {}) {
   };
 }
 
-test("W140 · a thought goes back with its answer, and only to a model that thinks", async () => {
+test("W140 · each answer goes back with its two fields, to every model", async () => {
   const { Dialogue } = await load("chat/dialogue.mjs");
   const asked = [];
   const answers = [["22", "Four pens, so 12."], ["23", ""], ["24", ""]];
@@ -661,11 +661,10 @@ test("W140 · a thought goes back with its answer, and only to a model that thin
   const first = { role: "assistant", text: "22", thinking: "Four pens, so 12." };
   const [one, two] = [{ role: "user", text: "one" }, { role: "user", text: "two" }];
   assert.deepEqual(asked.at(-1), [[one, first, two], false]);
-  // Another model from the menu, one that does not think: it refuses a thought, and gets none.
+  // Another model from the menu, one that does not think: the engine leaves the thoughts out.
   await talk.ask(engine(false), "three");
-  assert.deepEqual(asked.at(-1), [[one, { ...first, thinking: "" }, two, { role: "assistant", text: "23", thinking: "" },
+  assert.deepEqual(asked.at(-1), [[one, first, two, { role: "assistant", text: "23", thinking: "" },
     { role: "user", text: "three" }], undefined]);
-  assert.equal(talk.turns[1].thinking, "Four pens, so 12.", "back to a model that thinks, they are still there");
   // A refusal of the choice is no matter of length: nothing leaves the conversation for it.
   const count = asked.length;
   await assert.rejects(talk.ask(engine(false, { code: "InvalidPrompt", setting: "think" }), "four", {}, { think: true }), { setting: "think" });
