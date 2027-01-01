@@ -85,6 +85,7 @@ try {
   if (all("rounding")) passed("bdd_w63_int8_kernel");
   if (all("trits")) passed("bdd_w64_ternary_kernel");
   if (all("no-room-for-a", "no-room-for-dense")) passed("bdd_w49_load_memory");
+  if (all("lost-with-a", "lost-with-dense")) passed("bdd_w50_device_lost");
 } finally {
   await browser.close();
   server.close();

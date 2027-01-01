@@ -49,6 +49,7 @@ impl Machine for Page {
             Some(Mishap::NoRoom(rank)) => (1, rank),
             Some(Mishap::Room(bytes)) => (2, bytes),
             Some(Mishap::Late(wait)) => (3, wait),
+            Some(Mishap::Lost(ask)) => (4, ask),
         };
         // SAFETY: nothing is lent.
         unsafe { mishap(kind, at) }

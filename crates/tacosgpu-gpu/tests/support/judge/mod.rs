@@ -13,7 +13,7 @@
 //! - `workbench` runs one kernel alone. `choice` chooses among scores there, and `spoiled` puts a
 //!   value that is not finite in the way of a text.
 //! - `rounding` holds the activations of 8 bits to the processor, and the guards of a text.
-//! - `troubles` runs a small model on a card that has no room, at every step.
+//! - `troubles` runs a small model on a card that has no room, or that is lost, at every step.
 //! - `trits` holds a ternary table to its exact products.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
@@ -74,5 +74,7 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("trits", trits::as_the_processor),
         ("no-room-for-a", |machine| troubles::no_room(machine, "a")),
         ("no-room-for-dense", |machine| troubles::no_room(machine, DENSE)),
+        ("lost-with-a", |machine| troubles::lost(machine, "a")),
+        ("lost-with-dense", |machine| troubles::lost(machine, DENSE)),
     ]
 }

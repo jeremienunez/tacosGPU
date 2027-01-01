@@ -164,7 +164,7 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Et tous les tampons déjà créés sont détruits
     Et un nouveau chargement avec un contexte plus petit peut réussir
 
-  @planned @bdd_w50_device_lost
+  @implemented @bdd_w50_device_lost @navigateur
   Scénario: Perdre le GPU à chaque étape
     Étant donné la perte de l'appareil pendant le chargement, la lecture du prompt ou le décodage
     Quand le worker l'apprend

@@ -10,14 +10,14 @@ const decoder = new TextDecoder();
 
 // The card that is open: what the browser says of it, its device, its buffers in the order that
 // they were created, and those that were not given back. Then what it was asked: the bytes of its
-// buffers, and the times that it was waited for.
+// buffers, the times that it was waited for, and the calls of the module once it was there.
 const fresh = () => ({ info: undefined, device: undefined, buffers: [], taken: new Set(), bytes: 0,
-  waits: 0, closed: false, late: 0, full: false });
+  waits: 0, asks: 0, closed: false, late: 0, full: false, lose: undefined });
 let open = fresh();
 
 // What goes wrong on the cards that come, and when: crates/tacosgpu-gpu/tests/support/judge/machine.rs
 // numbers them.
-const NO_ROOM = 1, ROOM = 2, LATE = 3;
+const NO_ROOM = 1, ROOM = 2, LATE = 3, LOST = 4;
 const mishap = { kind: 0, at: 0 };
 const planted = (kind, at) => mishap.kind === kind && mishap.at === at;
 
@@ -58,8 +58,9 @@ async function surrounded(options) {
       own.full = false;
       return full ? told.then(() => new GPUOutOfMemoryError("planted: this card is full")) : told;
     };
-    // A card that is closed gives everything back.
+    // A card that is closed gives everything back. One that is lost was not closed.
     const destroy = device.destroy.bind(device);
+    own.lose = destroy;
     device.destroy = () => { own.taken.clear(); own.closed = true; destroy(); };
     // What the proofs create themselves is not one of them.
     device.createReader = create;
@@ -116,7 +117,10 @@ async function start(module, software) {
   for (const [name, ask] of Object.entries(new BrowserCard().imports(memory))) {
     const pass = (...given) => {
       if (open.closed) open.late += 1;
-      return answers[name](...given);
+      if (open.device) open.asks += 1;
+      const answer = answers[name](...given);
+      if (open.device && planted(LOST, open.asks)) open.lose();
+      return answer;
     };
     card[name] = ask instanceof Suspending ? new Suspending(pass) : pass;
   }

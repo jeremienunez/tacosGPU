@@ -10,6 +10,8 @@ pub enum Mishap {
     Room(u64),
     /// It finds out that it had no room when it is waited for, the time of this rank, from 1 on.
     Late(u64),
+    /// It is lost during the demand of this rank, from 1 on.
+    Lost(u64),
 }
 
 /// A page of a browser, or a program with a native driver: the proofs are the same for both.

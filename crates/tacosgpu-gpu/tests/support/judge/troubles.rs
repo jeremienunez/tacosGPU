@@ -1,13 +1,13 @@
-//! A card that has no room, at every step: while a model is opened, while a prompt is read and
-//! while an answer is written. The demand ends once with the reason, its tokens are the first ones
-//! of the right answer, and the card gives everything back.
+//! A card that has no room, or that is lost, at every step: while a model is opened, while a
+//! prompt is read and while an answer is written. The demand ends once with the reason, its tokens
+//! are the first ones of the right answer, and the card gives everything back.
 use super::contexts::text;
 use super::machine::Mishap;
 use super::small::{ended, Ended};
 use super::small_files;
 use super::Machine;
-use tacosgpu_core::{GenerationStep, Gguf};
-use tacosgpu_gpu::{open, Adapter, Choices, Model, OnCard, Plan, Setting, Trouble};
+use tacosgpu_core::{GenerationStep, Gguf, GreedyRequest};
+use tacosgpu_gpu::{open, Adapter, Answer, Choices, Model, OnCard, Plan, Setting, Trouble};
 
 /// The places of the text, and those of a longer one that a card may not hold.
 const CONTEXT: u64 = 16;
@@ -64,6 +64,18 @@ impl<M: Machine> Demand<'_, M> {
             }
             Err(why) => End::Closed(why),
         }
+    }
+
+    /// Take the first tokens of an answer, then close the model while others are on their way.
+    fn leave(&self, tokens: usize) -> Vec<u32> {
+        let mut ready = self.opened(CONTEXT).expect("a sound card");
+        let request = GreedyRequest { prompt: &self.prompt, stops: &[], limit: WRITTEN };
+        let mut answer = Answer::new(&mut ready, &request, &|| false).expect("a sound request");
+        let token = |step| match step {
+            Ok(GenerationStep::Token(token)) => token,
+            end => panic!("{end:?} came before the end"),
+        };
+        (0..tokens).map(|_| token(answer.step())).collect()
     }
 
     /// Whether the last card was given back whole, and was asked nothing once it was closed.
@@ -158,5 +170,46 @@ pub fn no_room<M: Machine>(machine: &M, name: &str) {
         let less = demand.on(Some(Mishap::Room(whole - 1)), CONTEXT);
         let less = matches!(less, End::Closed(Trouble::Memory { .. }));
         machine.say(less, &format!("{name}: {CONTEXT} places with one byte less: not opened"));
+    });
+}
+
+/// The card is lost at each thing that is asked of it, one after the other.
+pub fn lost<M: Machine>(machine: &M, name: &str) {
+    each(machine, name, |demand, right| {
+        let (mut closed, mut given) = (0, vec![0; right.len() + 1]);
+        for ask in 1.. {
+            let end = demand.on(Some(Mishap::Lost(ask)), CONTEXT);
+            let back = demand.given_back();
+            let right = match &end {
+                End::Answered(tokens, Ok(_)) if tokens == right => break,
+                End::Closed(Trouble::Lost) => {
+                    closed += 1;
+                    given.iter().all(|&count| count == 0)
+                }
+                End::Answered(tokens, Err(Trouble::Lost)) => {
+                    given[tokens.len()] += 1;
+                    right.starts_with(tokens)
+                }
+                _ => false,
+            };
+            if !(right && back) {
+                machine.say(false, &format!("{name}, ask {ask}: {end:?}, given back: {back}"));
+            }
+        }
+        let line = format!(
+            "{name}: lost {closed} times before the model is ready, then, by the tokens that were \
+             given, {given:?} times in its answer"
+        );
+        machine.say(closed > 0 && given[0] > 0 && given[1..].iter().any(|&count| count > 0), &line);
+        // Closed by its owner at each token: nobody waits for that card, so nobody hears of a loss.
+        machine.mishap(None);
+        let quiet = (0..WRITTEN).filter(|&tokens| {
+            let given = demand.leave(tokens);
+            given == right[..tokens] && demand.given_back()
+        });
+        let quiet = quiet.count();
+        let line =
+            format!("{name}: closed in the middle of an answer, {quiet} times without a word");
+        machine.say(quiet == WRITTEN, &line);
     });
 }
