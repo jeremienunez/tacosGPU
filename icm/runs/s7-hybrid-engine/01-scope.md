@@ -101,3 +101,25 @@ recorded requests as before. `web/worker.mjs` changes, so the short trial of the
 [bench](../../../research/hybrid/bench/README.md) is asked for again.
 
 Outside: keys and values in fewer than 32 bits, the native program on a card, the phone, any speed.
+
+## The kernels that read a batch
+
+The fourth slice, on `feature/tg-013-batch-kernels`, and the first of the reading of a prompt by
+batches: several known tokens go through a block together. This slice brings the kernels and their
+proofs. No plan lays a batch yet, so no answer and no speed changes.
+
+| Given | Kept to |
+| :--- | :--- |
+| a batch of `count` tokens, up to the most that its kernels were made for | the rows, the memories and the place of the text that `count` calls for one token give, to the bit |
+| a batch that is not full | nothing is written past its last token |
+| several tokens with a value that is not finite | the fault of the smallest place is kept, whichever token raises it first |
+| one token | the same plan, line for line: the record of the plans does not change |
+| a row that has not the length of one token | refused when the kernel is made |
+
+Acceptance: each kernel of a batch beside the kernel of one token, on a real card, and every other
+proof of the judge again, since the shaders of one token change too. "To the bit" holds for the cards
+where the proof has passed, and they are named: WGSL lets each card round in its own way.
+
+Outside, for the next slices: the setting `batch`, the rows and the lists of a batch in the plan, and
+what submits them (W76 to W82 of the approved plan). The attention is still called once for each
+token. No phone, no speed.

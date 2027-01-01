@@ -1,6 +1,11 @@
 # Active work item
 
-run_id: s7-native-gpu
+run_id: s7-hybrid-engine
+
+- TG-013 · [The kernels that read a batch](runs/s7-hybrid-engine/03-validation.md#the-kernels-that-read-a-batch)
+  on `feature/tg-013-batch-kernels`, after the item below: the fourth slice, and the first of the reading
+  of a prompt by batches. The kernels give the words of one token on two cards; no plan calls them yet. The
+  validation gate is passed. Next: the plan of a batch, then what submits it.
 
 - TG-013 · [A graphics card without a browser](runs/s7-native-gpu/01-scope.md)
   on `feature/tg-013-native-gpu`, from the item below: a setting, `backend`, says what computes the

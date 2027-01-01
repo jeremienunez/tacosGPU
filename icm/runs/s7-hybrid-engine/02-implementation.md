@@ -139,3 +139,28 @@ Choices made on the way:
 
 No dependency is added. The only unsafe code is three more calls from the web module to the card of
 the page, and one in the program of the proofs.
+
+## The kernels that read a batch
+
+| Sort | Kernels | How |
+| :--- | :--- | :--- |
+| by place | `embedding`, `fold`, `unfold`, `norm`, `gate`, `heads`, `rates`, `pack` | the same pipeline as for one token. The second axis of the groups is the rank of a token in the batch, and is zero for one token |
+| for a batch alone | `pack_bytes`, `batch_product` | the activations as signed bytes, then the product of a ternary table by eight tokens at a time, with `dot4I8Packed` |
+| in the order of the tokens | `batch_convolution`, `batch_recurrence`, `batch_next` | one call that goes through the tokens, and carries the memory from one to the next |
+
+The shaders are in `crates/tacosgpu-gpu/kernels/batch/` and their objects in `src/kernel/batch/`.
+Each object of a batch holds the object of one token, and takes its constants from it. Each
+computation on floats is written as in the kernel of one token, in the same order.
+
+### What the review corrected
+
+| Found | Corrected |
+| :--- | :--- |
+| The proofs took rows that fill their groups: without the guard of the convolution or of the gate, they still passed. | Rows of 200 values, where a lane too many would write in the row of the next token. |
+| A projection of the length of a whole batch was accepted, and the second token read out of its row. | It is refused. |
+| The names of the kernels did not begin with their entry, as the others do. | They do. |
+| The test of the text that raises a fault held three pieces of it. | It holds the whole text, in both shaders. |
+| The proof of `rates` drew shares that are infinite, where WGSL promises no value. | It draws no speed above zero. |
+
+`batch_proofs`, in `src/lib.rs`, gives these objects to the judge, and goes away once a plan lays a
+batch. No dependency is added, and no unsafe code.
