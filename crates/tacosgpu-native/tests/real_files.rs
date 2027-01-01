@@ -14,6 +14,9 @@ const MODEL: &str = "TACOSGPU_BONSAI_GGUF";
 const RECORD: &str = include_str!("../../../fixtures/bonsai-1.7b/long_reference.tsv");
 /// The longest context that the command line took for this file before it read the bound there.
 const FORMER_BOUND: usize = 2_048;
+/// How many tokens of this prompt a short text takes, and how many it adds: a card made in software
+/// computes on the processor, and takes its time.
+const SHORT: usize = 8;
 const DONE: u8 = 0;
 const FAILED: u8 = 1;
 
@@ -24,13 +27,20 @@ fn recorded(fields: &str) -> &'static str {
     line.rsplit('\t').next().expect("a field")
 }
 
-/// The command on the card: its exit code, what it wrote and what it traced.
+type Find = fn() -> Option<Found>;
+
+/// The command on the graphics card: its exit code, what it wrote and what it traced.
 fn gave(options: &[&str], input: &str) -> (u8, String, String) {
+    gave_on(Found::graphics, &[&["--backend", "gpu"], options].concat(), input)
+}
+
+/// The same with this way to find a card, which these options may leave aside.
+fn gave_on(find: Find, options: &[&str], input: &str) -> (u8, String, String) {
     let path: PathBuf = std::env::var_os(MODEL).unwrap_or_else(|| panic!("set {MODEL}")).into();
     let mut args: Vec<OsString> = vec!["--model".into(), path.into()];
-    args.extend(["--backend", "gpu"].iter().chain(options).map(OsString::from));
+    args.extend(options.iter().map(OsString::from));
     let (mut out, mut log) = (Vec::new(), Vec::new());
-    let code = command_on(&args, &ADMITTED, Found::graphics, input.as_bytes(), &mut out, &mut log);
+    let code = command_on(&args, &ADMITTED, find, input.as_bytes(), &mut out, &mut log);
     let [out, log] = [out, log].map(|bytes| String::from_utf8(bytes).expect("UTF-8"));
     (code, out, log)
 }
@@ -77,4 +87,28 @@ fn bdd_l19_dense_long_context() {
 #[test]
 fn the_rule_of_8_bits_gives_the_same_tokens_after_the_long_prompt() {
     holds_the_long_prompt("int8");
+}
+
+/// The processor computes this file under one rule, the one of floats: the record of the long prompt
+/// is what holds the other.
+#[ignore = "needs TACOSGPU_BONSAI_GGUF and a graphics card"]
+#[test]
+fn a_short_text_has_the_tokens_of_the_processor_on_every_kind_of_card() {
+    let prompt = recorded("tokens\tlong\t").split(' ').take(SHORT).collect::<Vec<_>>().join(" ");
+    let (quota, context) = (SHORT.to_string(), (SHORT + SHORT).to_string());
+    let asked = |find: Find, backend: &[&str]| {
+        let length = ["--context", &context, "--max-new-tokens", &quota];
+        let words = [&length[..], &["--prompt-ids", "--trace-ids"], backend].concat();
+        gave_on(find, &words, &prompt)
+    };
+    let of_the_processor = asked(|| None, &["--backend", "cpu"]);
+    assert_eq!(of_the_processor.0, DONE, "{}", of_the_processor.2);
+    for (kind, find) in [("graphics", Found::graphics as Find), ("software", Found::software)] {
+        if find().is_none() {
+            println!("{kind}: ignored, this machine has no such card");
+            continue;
+        }
+        let of_the_card = asked(find, &["--backend", "gpu", "--activation", "float"]);
+        assert_eq!(of_the_card, of_the_processor, "{kind}");
+    }
 }
