@@ -52,3 +52,41 @@
   series reads `not prepared`, with the reason.
 - `scripts/check_literals.py` finds no number outside a named constant in the bench.
 - No workflow that starts by itself runs a model.
+
+## Second slice · the points of load and the rules of a campaign
+
+Written on 2027-01-01, before its code, for `feature/tg-013-campaign-rules` from `6ac0dc3`.
+The owner stopped the first campaign; this slice sets the rules of the next one. Nothing is
+measured here.
+
+What the owner decided on 2026-12-31:
+
+- The graphics processor is measured under load. The processor is not: no point there goes
+  above a context of 2,048.
+- No bound of ours on the context. The largest point opens the one that the model file declares.
+- The phone says when a series may start, by the thermal status that it announces. No
+  threshold of temperature is left.
+- The 27B file is measured through llama.cpp on the desk computer, never on the phone.
+
+What the agent proposed and the owner approved with the plan of 2027-01-01:
+
+- Four points of load: 8,192 and 32,768 tokens of context, a long answer on the phone, and the
+  whole context of the file. An engine that cannot set its context is refused there.
+- Each line carries the format of its KV cache. An engine is compared with ours in the same
+  format, and our exact cache is measured at the anchor point.
+- A rate is compared inside one campaign only. A gain is announced on a pair of series planned
+  in the campaign file, measured side by side in an order that alternates, at least three times
+  and with a gap of at least 2 %. This is what leaf B3 of the
+  [tree of conjectures](../../../research/conjectures/ARBRE.fr.md) asks. Else the line says
+  `inconclusive` and what is missing.
+
+In scope: the settings and the checks of these rules in the bench, with scenarios E45 to E49
+and a new text for E10; the entry of the 27B file; a refused series written on its line; the two
+programs that measure our command line, which no longer hold a context to 2,048.
+
+Out of scope: any campaign and any figure; the 16-bit cache of our engine, whose format the
+entries name once it exists; the text of the real campaign.
+
+Acceptance: each scenario has its test, seen failing first; the checks of the repository pass;
+`campaign.json` holds no threshold of temperature; the default campaign lists no point of load
+on a processor.
