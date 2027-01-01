@@ -26,9 +26,10 @@ Once the weights are on your device, inference works offline.
 nothing to install. Your first message downloads the model, <!--facts file-->236.8 MiB<!--/facts-->, from
 Hugging Face. The browser keeps it, and your messages stay on your device.
 
-**Experimental.** Use the [pinned Bonsai 1.7B Q1_0](docs/MODEL.md)
-with native CPU, WebAssembly or WebGPU. See [tested devices](docs/DEVICES.md) and
-[known limits](#faq) before choosing a backend.
+**Experimental.** The [pinned Bonsai 1.7B Q1_0](docs/MODEL.md) runs on
+native CPU, WebAssembly and WebGPU. The command line also takes four
+[hybrid files](docs/CLI.md#hybrid-files), 2B to 27B, on the CPU only. See
+[tested devices](docs/DEVICES.md) and [known limits](#faq) before choosing a backend.
 
 <!--facts file-->
 <p align="center">
@@ -178,8 +179,16 @@ scalar reference or `--threads 4` to request four threads explicitly.
 
 The context holds the formatted prompt **and** the generated tokens.
 The CLI accepts a capacity from 1 token to the context length that the file
-declares, and rejects an oversized prompt without truncating it. See the [CLI guide](docs/CLI.md) for system messages,
-token tracing, exit codes and exact test commands.
+declares, and rejects an oversized prompt without truncating it.
+
+Both numbers are optional. Without `--context`, the model file gives the
+context, <!--facts trained-->32,768<!--/facts--> tokens for the 1.7B. Without `--max-new-tokens`, the
+answer goes to the end of the text or of that context. A full 1.7B context
+holds <!--facts kv.trained-->7,168 MiB<!--/facts--> of cache. On a small machine, give `--context` or
+`--memory-budget-bytes`.
+
+See the [CLI guide](docs/CLI.md) for system messages, token tracing, exit
+codes and exact test commands.
 
 </details>
 
@@ -248,8 +257,26 @@ from the `tacosGPU` directory.
 <details>
 <summary><strong>Can I load a different GGUF?</strong></summary>
 
-The CLI and browser worker check the exact [Bonsai 1.7B Q1_0](docs/MODEL.md)
-file. If verification fails, rerun the download command above.
+No. Each path accepts exact files, checked by size and SHA-256. If verification
+fails, run the download command again.
+
+The command line takes the [Bonsai 1.7B Q1_0](docs/MODEL.md) and four
+[hybrid files](docs/CLI.md#hybrid-files), Ternary-Bonsai-2 2B, 4B and 9B and
+Ternary-Bonsai-2.5 27B. TacosGPU computes them on the CPU, one token at a
+time. No GPU path computes them yet, and no speed is claimed. They take
+plain text only, since `--chat` is refused for now. From the checkout,
+fetch the smallest one and run it.
+
+```sh
+bash scripts/fetch_hybrid_model.sh 2b "$HOME/tacosgpu-models"
+printf '%s' '2, 4, 6, 8, 10,' | target/release/tacosgpu \
+  --model "$HOME/tacosgpu-models/Ternary-Bonsai-2-2B-PTQ1_0.gguf" \
+  --context 64 --max-new-tokens 8
+```
+
+It prints ` 12, 14,`, like the 1.7B. On one prompt per file, the engine is
+[compared with the reference runtime](docs/HYBRID.md#what-was-measured) over 48 tokens.
+
 The [page online](https://jeremienunez.github.io/tacosGPU/) runs <!--facts models.run-->Bonsai 1.7B<!--/facts-->.
 In its menu, <!--facts models.wait-->Bonsai 2 2B, Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts--> do
 not run there yet.
@@ -288,8 +315,8 @@ The standalone HTML file also runs locally with the GGUF you select.
 <summary><strong>Why did generation stop?</strong></summary>
 
 `Limit` means the output quota was reached. `Eos` means the model
-finished. The context must hold the formatted prompt and generated
-tokens. See [CLI options and errors](docs/CLI.md) for the other cases.
+finished. `ContextFull` means the prompt and the answer filled the
+context. See [CLI options and errors](docs/CLI.md) for the other cases.
 
 </details>
 
@@ -320,7 +347,8 @@ The dependency-free [Rust core](crates/tacosgpu-core/) runs with `no_std`.
 <details>
 <summary><strong>Model dimensions and a low-level Rust matrix example</strong></summary>
 
-The CLI accepts the pinned dense Qwen3 Bonsai 1.7B Q1_0 file. Its
+These are the dimensions of the dense Qwen3 Bonsai 1.7B Q1_0 file. The
+[hybrid files](docs/HYBRID.md) have a graph of their own. The 1.7B
 [configuration](docs/CONFIGURATION.md) specifies <!--facts hidden heads kv_heads vocabulary-->2,048 hidden units,
 16 query heads, 8 KV heads and 151,669<!--/facts--> vocabulary entries. The
 model's <!--facts trained-->32,768<!--/facts-->-token training context is the CLI's limit, read in the file.
@@ -358,7 +386,10 @@ The core does not allocate the GEMV output or scratch buffer.
 
 Each token slot costs <!--facts slot-->**224 KiB**<!--/facts--> in this model's F32 cache.
 That is `2 × 28 × 8 × 128 × 4` bytes for keys and values across all layers.
-The CLI reserves the full capacity up front. The [NFR-03 rule](docs/MEMORY.md#nfr-03-and-the-kv-cache)
+The CLI asks for the room of the whole context at once, and
+[takes the memory as the text fills it](docs/MEMORY.md#the-memory-of-a-context). This
+was checked on a Linux desktop, not on a phone. A budget counts the whole
+context. The [NFR-03 rule](docs/MEMORY.md#nfr-03-and-the-kv-cache)
 reports KV separately from the 25% working allowance. The full cache
 still counts against available memory.
 
@@ -379,6 +410,15 @@ At 512 tokens the [session](docs/GENERATION.md)
 also needs <!--facts state workspace scores-->8 KiB for state, 91 KiB for workspace and about 592.5 KiB<!--/facts--> for
 scores. The [tokenizer](docs/TOKENIZER.md), input, output and allocator have
 additional costs. See the [memory plan](docs/MEMORY.md).
+
+**Toward a smaller cache.** The engine stores F32. A [study of the 1.7B](research/horizonkv/RESULTS.fr.md)
+rounded its cache over 512 positions and compared the first choices with
+F32. Each of its two pairs of texts has <!--facts probe.positions-->1,024<!--/facts--> positions.
+An 8-bit cache with one scale per channel and per page of 16 positions
+kept <!--facts probe.first probe.second-->1,021 and 1,024<!--/facts--> of them. At 2,048 tokens it
+would take <!--facts kv8.2048 kv.2048-->128.5 MiB instead of 448 MiB<!--/facts-->. None of the forms
+on 3, 4 or 6 bits met both [thresholds](research/horizonkv/criteria.md).
+[Longer contexts and the hybrid files](research/kv-threshold/criteria.md) come before any change.
 
 ## Validation
 
@@ -433,7 +473,7 @@ python3 scripts/check_layout.py
 ```
 
 The default run skips tests that need the real model. With the variable
-from the quick start set, run the four CLI tests one at a time.
+from the quick start set, run the CLI tests one at a time.
 
 ```sh
 cargo test --release --locked --offline -p tacosgpu-cli --test pinned -- --ignored --test-threads=1
@@ -474,10 +514,11 @@ The [edge lab](research/edge/README.md) studies packed projections on hosted ARM
 x86-64 and desktop Chrome/WASM, plus simulations of cache precision.
 [Paper](research/edge/paper/) · [Results in French](research/edge/RESULTS.fr.md) · [Sources](research/edge/SOURCES.md)
 
-The [hybrid mobile lab](research/hybrid/README.md) experiments with
-ternary PTQ1_0 files. TacosGPU handles the streaming import and BitGPU
-runs the hybrid network. This separate experiment does not extend the
-standard 1.7B CLI or standalone decoder.
+The [hybrid mobile lab](research/hybrid/README.md) ran the 4B and 9B
+ternary files on a phone GPU. There TacosGPU handles the streaming import
+and BitGPU computes the tokens. It is separate from the
+[hybrid files of the command line](docs/CLI.md#hybrid-files), which the Rust core
+computes on the CPU.
 
 ## Roadmap
 
