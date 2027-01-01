@@ -322,8 +322,8 @@ of a build give one answer.
 A quota larger than the room that the prompt leaves is no fault: the text goes to
 its end or to that of the context, with the tokens of the command line at the
 same context. Only a prompt longer than the context is refused, with
-`InvalidPrompt`. One that fills it exactly gets no token, unless the model ends
-there.
+`InvalidPrompt`. One that fills it exactly gets no token: `stop` says `context`,
+or `eos` when the model ends there.
 
 ## Lifecycle
 
