@@ -23,6 +23,38 @@ Workspace version: `0.1.0` (development; no release asserted).
   under Node, and the example on the 2B file, which prints ` 12, 14,`. Not run here: the tests of
   the site, which need its build. Next: the final measurement of the GPU engine, then its figures in the README.
 
+## 2027-01-01 — TG-013 · What a model asks of a graphics card is counted from its file
+
+- On `feature/tg-013-execution-plan`, which starts from the branch of
+  [#87](https://github.com/jeremienunez/tacosGPU/pull/87), now in `main`:
+  [scope](icm/runs/s7-hybrid-engine/01-scope.md),
+  [implementation](icm/runs/s7-hybrid-engine/02-implementation.md),
+  [checks](icm/runs/s7-hybrid-engine/03-validation.md).
+- **The plan of a whole model.** From a configuration, the settings and the limits of a card,
+  `tacosgpu-gpu` counts every buffer, every kernel with its constants, every call and what it is
+  given, and each limit to ask of the card. The 1.7B and the hybrid files go through the same plan,
+  at any context up to the one that the file declares (W97 and W117 to W131).
+- **A refusal comes before anything is created**, and says what to change: the setting, the
+  dimension of the file, or the limit of the card with the buffer or the kernel that needs it. No
+  smaller context takes the place of the one asked for. A budget is held to the byte, on 64 bits.
+- **No kernel belongs to a model.** Each one computes the rows that it is given, and the norm and
+  the choice of a token serve both families. [The guide](docs/WEBGPU.md#how-it-is-built-and-where-to-add)
+  says which kernels a format of weights calls, and what another model, format or block asks for.
+- **Thirteen shaders**, from the prototype of the hybrid files, stand in
+  `crates/tacosgpu-gpu/kernels`, every dimension left open. The plan and their text are checked
+  against each other. No page and no program runs them yet, and the 1.7B still opens at 512 tokens
+  on a card.
+- `check_literals.py` watches the crate and its shaders: a number outside a named constant fails,
+  and so does a constant without its reason in `scripts/model_constants.py`.
+- On an NVIDIA card, a native program kept outside the repository ran these shaders with the
+  executor of the next slice. The real 2B, 4B and 9B files chose 48 tokens of 48 like their
+  reference after a prompt of 600, and the 1.7B 4 of 4 after 2,593. No browser ran them.
+- Open: how the keys and values follow a text (W108) is decided apart. The page reads the constants
+  of `resident.rs` until the next slice. 28 planted faults pass the tests, 26 of them in numbers of
+  the shaders: the [record](icm/runs/s7-hybrid-engine/03-validation.md#left-open) lists them.
+- Next: the code that follows the plan on a card, with the five shaders that only the 1.7B calls,
+  then the page that uses it.
+
 ## 2027-01-01 — TG-015 · The rule of a KV cache is corrected before its first run
 
 - Inspection of [#82](https://github.com/jeremienunez/tacosGPU/pull/82), on

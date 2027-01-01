@@ -1,23 +1,32 @@
 # Active work item
 
-run_id: s7-file-capacities
+run_id: s7-hybrid-engine
+
+- TG-013 · [The plan of a model on a graphics card](runs/s7-hybrid-engine/03-validation.md)
+  on `feature/tg-013-execution-plan`, from the branch of the item below: the first of three slices
+  that bring a model of any size to a graphics card. From the file, the settings and the limits of
+  the card, the engine counts every buffer, every kernel, every call and every limit to ask for,
+  before anything is created. No kernel belongs to a model. Nothing in the repository runs the plan
+  yet; a program kept outside it ran the real 2B, 4B and 9B files and the 1.7B on a card, with the
+  tokens of their references. The validation gate is passed. Next: the code that follows the plan
+  on a card, and the page that uses it.
 
 - TG-013 · [The web module answers from the file](runs/s7-file-capacities/03-validation.md)
-  on `feature/tg-013-file-capacities`, stacked on the branch of the item below: the next slice of
-  the values read in the file. The module takes the context that the file declares and goes to the
-  end of the text or of that context; it asks its caller for what no file says. The places of the
-  directory and the longest token are counted in the file. The home page of #81 is in it, and its
-  chat follows the three ends of a generation. Next: the plan of the graphics card counted from
-  the file, for any context.
+  in `main` at `6b6651d` by pull request 87, whose hosted checks passed, on `main` too: the next
+  slice of the values read in the file. The module takes the context that the file declares and
+  goes to the end of the text or of that context; it asks its caller for what no file says. The
+  places of the directory and the longest token are counted in the file. The home page of #81 is in
+  it, and its chat follows the three ends of a generation. Next: the plan of the graphics card
+  counted from the file, for any context.
 
 - TG-013 · [The model file gives the context and the generation](runs/s7-default-config/03-validation.md)
-  on `feature/tg-013-default-config` from `6ac0dc3`: the next slice of the values read in the
-  file. The command line takes the context that the file declares, and generates to the end of
-  the text or of that context. Its other defaults stand in one file, and the memory of a context
-  is taken as the text fills it. Checked on the desk computer, with the real files.
+  in `main` at `d155e53` by pull request 84, whose hosted checks passed: the next slice of the
+  values read in the file. The command line takes the context that the file declares, and generates
+  to the end of the text or of that context. Its other defaults stand in one file, and the memory
+  of a context is taken as the text fills it. Checked on the desk computer, with the real files.
 
 - TG-015 · [The acceptable threshold of a KV cache](runs/s7-kv-threshold/03-validation.md)
-  on `feature/tg-015-kv-threshold` from `6ac0dc3`. The rule and eight conjectures are written
+  in `main` at `1b22fee` by pull request 82. The rule and eight conjectures are written
   before any shorter cache runs. At 512 positions, the probe of HorizonKV keeps one 8-bit scale for
   each channel and page, and refuses 3, 4 and 6 bits. An inspection of pull request 82 corrected the
   rule before its first run, on `correction/tg-015-kv-threshold/pr-82` from `17d7a85`. Next: the
@@ -40,8 +49,8 @@ run_id: s7-file-capacities
   where it cannot serve, the WebGPU variant refuses another context before the processor
   stands in; pull request 75 passed its hosted checks. Both are merged into the feature on
   the owner's word, as `5f64121` and `9a84033`, and pull request 73 passed its 17 hosted
-  checks again on the result. Its validation gate is passed. The rest of the review
-  is covered by #76, #77, #78 and #79 on the feature.
+  checks again on the result. Its validation gate is passed, and it is in `main` at `6ac0dc3`.
+  The rest of the review is covered by #76, #77, #78 and #79 on the feature.
   The follow-up on the tree is recorded above.
 
 - TG-013 · [The page takes no more of a request than its context can hold](runs/s7-request-capacity/03-validation.md)
@@ -64,8 +73,8 @@ run_id: s7-file-capacities
   desk computer and on a OnePlus 15, each on the backend asked. Its validation gate is failed:
   no campaign has run to its end, the owner stopped the first one. The findings of the review
   of 2026-12-31 are corrected on `correction/tg-013-competitor-baseline/pr-72`, merged into the
-  feature as `4e94aa3` by pull request 78. Its second slice, on `feature/tg-013-campaign-rules`
-  from `6ac0dc3`, gives the campaign its
+  feature as `4e94aa3` by pull request 78. Its second slice, in `main` at `bd36ea4` by pull
+  request 83, gives the campaign its
   [points of load and its rules](runs/s7-competitor-baseline/02-implementation.md#second-slice--the-points-of-load-and-the-rules-of-a-campaign).
   Next: check the removal on the real phone, make its short trials again, then run the campaign.
 
@@ -77,14 +86,15 @@ run_id: s7-file-capacities
   Next: the owner ranks the tests that the tree leaves open.
 
 - TG-010 · [What the home page says of the models, of memory and of generation](runs/s4-home-page-models/04-delivery.md)
-  on `feature/tg-010-site-models` from `6ac0dc3`, open as
-  [#81](https://github.com/jeremienunez/tacosGPU/pull/81). The five files with what runs each
-  one today, figures taken from the records of the files, answers that run to the end of the
-  context, seen in Chrome on the processor and on a graphics card. Next: the owner's review, then
-  the chat takes the context of the open file, once the kernels hold it.
+  in `main` at `53e5d4c` by [#81](https://github.com/jeremienunez/tacosGPU/pull/81), whose
+  hosted checks passed. The five files with what runs each one today, figures taken from the
+  records of the files, answers that run to the end of the context, seen in Chrome on the processor
+  and on a graphics card. Next: the chat takes the context of the open file, once the kernels
+  hold it.
 
 - TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
-  on `feature/tg-010-figures` from `bc3056c`, local only.
+  on `feature/tg-010-figures` from `bc3056c`, in `main` at `2397380` by
+  [#71](https://github.com/jeremienunez/tacosGPU/pull/71).
 
 - TG-010 · [A README that follows the repository](runs/s4-living-readme/03-validation.md)
   on `feature/tg-010-living-readme` from `bc3056c`, for
@@ -97,7 +107,7 @@ run_id: s7-file-capacities
 - TG-013 · [Ternary weights and hybrid graph](runs/s7-hybrid-core/04-delivery.md)
   on `feature/tg-013-hybrid-engine` from the closed lab branch, rebased on `main` at
   `bc3056c`. Scope first written on `feature/tg-013-hybrid-model` at `6d4ab4f`.
-  Open as [#68](https://github.com/jeremienunez/tacosGPU/pull/68).
+  In `main` at `1db99c9` by [#68](https://github.com/jeremienunez/tacosGPU/pull/68).
 
 - TG-013 · [Streaming hybrid import](runs/s7-hybrid-mobile/04-delivery.md)
   on `feature/tg-013-hybrid-mobile` from `67e9164`, rebased on `826ec83`.
@@ -336,4 +346,4 @@ run_id: s7-file-capacities
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: in `crates/tacosgpu-gpu`, count the plan of the graphics card from the model file, for any context.
+Next action: review the pull request of the plan, then follow the plan on a card, and from the page.

@@ -117,3 +117,126 @@ CHROME=/path/to/chrome HEADED=1 REQUIRE_HARDWARE=1 node web/gpu/tests/browser.mj
 `CHROME_ARGS` accepts a JSON array of extra switches for an isolated
 test browser. The hardware check requires an explicit non-fallback
 adapter report. Omit it to test a software backend separately.
+
+## The plan of a whole model
+
+Before anything is created on a card, the engine counts what a model asks of it. From the
+directory of the file, the settings and the limits that the card offers, the plan gives:
+
+- every buffer, its bytes and what it serves, and where each row is when several share it;
+- every kernel, with its lanes, the memory of its groups, its bindings and the value of each
+  constant that its shader leaves open;
+- every call of a token, in order, with its groups and what each binding receives;
+- each limit to ask of the card, with the value that is needed and no more.
+
+The [pinned 1.7B](MODEL.md) and the [hybrid files](HYBRID.md) go through the same plan. Nothing
+runs it yet: the code that follows a plan on a card comes with the next slice, and so do five
+shaders that only the 1.7B calls. Until then a page opens the 1.7B alone, at 512 tokens, with
+[shaders of its own](WEBGPU_GENERATION.md).
+
+Nothing is created for a plan that is refused, and nothing smaller takes its place:
+
+| Refused | The refusal names |
+| --- | --- |
+| a context that is null, or longer than the one that the file declares | the setting `context` and both lengths |
+| a value of a setting that has no kernel, such as `float` for a hybrid file, groups of other than 32 activations, or keys and values of 16 bits | the setting and what the kernels take |
+| a list of homes that is not one for each block | the setting `placement` and both counts |
+| a block on the processor beside others on the card | the setting `placement` and the first of these blocks |
+| a dimension of the file that the kernels do not take | the dimension, its value and what it must be |
+| a limit that the card does not tell, or that is too low | the limit, what needs the most of it (a buffer, a row of a shared one, or a kernel), both values, and the setting that the buffer follows |
+| the time of each pass, on a card that does not take it | the setting `timed` and the function that is missing |
+| a size past 64 bits, or a figure past the 32 bits of a shader | the buffer, the row or the kernel, and the setting that the buffer follows |
+| a budget that does not hold the whole context asked for | the setting `gpu-budget-bytes` and both totals |
+
+Sizes are counted on 64 bits. Only `timed` needs an optional function of the card.
+
+The keys and values of a text are counted by place: the plan says what one token keeps in each
+block, and what the whole context would take. It does not say who holds these places.
+
+### Rows that share a buffer
+
+A row of a hybrid has a buffer of its own. In the 1.7B the rows of a text share one, called the
+arena, and the gains of all the norms share another. The plan gives each row a zone there. It
+starts at a multiple of 256 bytes, where every card lets a binding start; the bytes left before
+it are counted, and no kernel reads them. A call receives the zones that it works on, not the
+whole buffer.
+
+A card follows the use of a buffer as a whole. It refuses a call that receives two zones of one
+buffer, one to read only and the other to write. So the plan of the 1.7B binds as written every
+buffer that changes. For a hybrid the caller decides, with the setting `separate`: some cards
+give stale values when a buffer that was bound to be read only is then written.
+
+### How it is built, and where to add
+
+Each object of [tacosgpu-gpu](../crates/tacosgpu-gpu/src/lib.rs) knows one thing. Its tests hold
+all of them to the same contract.
+
+| Object | What it alone knows |
+| --- | --- |
+| a [kernel](../crates/tacosgpu-gpu/src/kernel/mod.rs) | its shader, its constants, its groups, its bindings and the sizes that it takes |
+| a [stage](../crates/tacosgpu-gpu/src/plan/model.rs) | the weights and the memories of one part of a block, and the order of its kernels |
+| a [model](../crates/tacosgpu-gpu/src/plan/model.rs) | its figures, and the order of its stages |
+| the [plan](../crates/tacosgpu-gpu/src/plan/mod.rs) | how to count, compare with a card and refuse: no model, no browser, no driver |
+
+**No kernel belongs to a model.** A kernel is one computation. The stage that runs it gives it
+its rows, with their sizes, and it knows nothing else of the model. Which kernels a model can use
+depends on the format of its weights, on how its keys are laid and on what its blocks compute:
+
+| Kernels | Serve | Called in the plan of |
+| --- | --- | --- |
+| `norm`, `choice` | any model: the norm of a row, the choice of the next token | both families |
+| `embedding`, `activations`, `product` of [binary](../crates/tacosgpu-gpu/src/kernel/binary/mod.rs) | any table of [one sign for each weight](FORMAT.md#interleaved-ggml-q1_0-payload) | the 1.7B |
+| `embedding`, `activations`, `product`, `rotation` | any [ternary table](HYBRID.md#a-ternary-block) and [its rotated rows](HYBRID.md#the-rotation) | the hybrid files |
+| `positions`, `attention` of [striped](../crates/tacosgpu-gpu/src/kernel/striped/mod.rs) | any attention whose keys are laid by stripes of 32 places | the 1.7B |
+| `positions`, `attention` | any attention whose heads have gates, and whose places follow one another | the hybrid files |
+| `gate` | any feed-forward layer whose gates and values are two rows | the hybrid files |
+| `rates`, `convolution`, `recurrence`, `heads` | any [recurrent block](HYBRID.md#a-recurrent-block) | the hybrid files |
+
+A family of models is a folder, `src/dense/` for the 1.7B and `src/hybrid/` for the hybrid files.
+It lays the blocks and picks their kernels. Both folders are laid out alike: the figures of the
+file, what comes before and after the blocks, each stage, and the way of a row to the tables.
+
+| To add | Write | Then change |
+| --- | --- | --- |
+| another model of a family | nothing: its figures come from its file, and a size that no kernel takes is refused by its name | nothing |
+| a computation | its shader in `kernels/`, its type in `src/kernel/` | the two lines of [kernel/mod.rs](../crates/tacosgpu-gpu/src/kernel/mod.rs) that name it, and the stage that runs it |
+| another shader for the tables of a family | the same | the same two lines, and the `tables.rs` of the family, which alone picks the kernels that bring a row to a table and multiply it |
+| a format of weights | a folder in `kernels/` and one in `src/kernel/`, as `binary`: its table, and the kernels that read the row of a token, bring a row to the table and multiply it | the line of `kernel/mod.rs` that names the folder, then the family that uses it: `tables.rs`, `ends.rs`, which picks the kernel of the row of a token, and the other files that use the types of the format. Before them, the [types of tensors](../crates/tacosgpu-core/src/gguf/tensor_type.rs) that the core reads |
+| a kind of block | a type that is a `Stage`, in `src/hybrid/` | three lines of [hybrid/mod.rs](../crates/tacosgpu-gpu/src/hybrid/mod.rs): its file, its type and its kind. Before them, the files of the [core](../crates/tacosgpu-core/src/hybrid/shape.rs) that name `BlockKind`: they read such a block, size it and compute it |
+| a family of models | a type that is a `Model`, in a folder of its own | the two lines of [lib.rs](../crates/tacosgpu-gpu/src/lib.rs) that name it |
+| a setting | a field of `Choices`, a constant of `Setting` and its place in `Setting::ALL` | the file that follows it |
+| a way to keep keys and values | the kernels that write and read them | [places.rs](../crates/tacosgpu-gpu/src/plan/places.rs), which alone counts them, and the stage of the attention |
+
+A computation, a format, a kind of block or a family also changes what a plan holds, so the
+reference below must say it too: the kernels, their calls and what each call is given, in the
+scripts of the family, then the record written again. The tests compare the two, and fail when
+one says more than the other.
+
+A size of a model comes from its file: no kernel and no shader holds one. What they do name, such
+as their lanes or the block of a format, is listed with its reason in
+[model_constants.py](../scripts/model_constants.py). One that is not listed fails the
+[check of numbers](../scripts/check_literals.py).
+
+The stages do not receive the choices of the caller. The `common.rs` of their family reads them,
+and keeps those that its stages follow: another one is one more field there.
+
+### Where the expected values come from
+
+[gpu_plan.tsv](../fixtures/hybrid/gpu_plan.tsv) holds the plan of each pinned model, and of the
+two small models of the tests, at each context offered and at the one that each file declares.
+A [Python script](../scripts/gpu_plan.py) that shares no code with the engine counts it from the
+configuration records alone.
+
+```sh
+python3 scripts/gpu_plan.py --contexts 512,1024,2048,4096,8192 --steps 8 --lanes 16 \
+  --check fixtures/hybrid/gpu_plan.tsv
+python3 scripts/tests/test_gpu_plan.py
+```
+
+With `--write` in place of `--check` the first command writes the record again. The kernels and
+the calls of a family are in [gpu_hybrid.py](../scripts/gpu_hybrid.py) or
+[gpu_dense.py](../scripts/gpu_dense.py); those of any model are written once, in the first. What
+each call is given is in [gpu_binds.py](../scripts/gpu_binds.py). The
+[page of the record](../fixtures/hybrid/GPU_PLAN.md) explains its lines and its names.
+
+These are sizes and counts. None of them is a measure of speed.

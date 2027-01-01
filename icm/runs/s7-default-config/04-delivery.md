@@ -1,4 +1,8 @@
-# TG-013 · The command line is ready for its pull request
+# TG-013 · The command line takes its context from the model file
+
+Merged into `main` as `d155e53` on 2027-01-01, by
+[#84](https://github.com/jeremienunez/tacosGPU/pull/84). Its
+[hosted checks](https://github.com/jeremienunez/tacosGPU/actions/runs/53154847470) passed on `main`.
 
 Branch `feature/tg-013-default-config` starts at `6ac0dc3`, the head of `main`. The
 [scope](01-scope.md) and the failing tests precede the [implementation](02-implementation.md).
@@ -6,8 +10,7 @@ Branch `feature/tg-013-default-config` starts at `6ac0dc3`, the head of `main`. 
 [guide of the command line](../../../docs/CLI.md), the [memory page](../../../docs/MEMORY.md),
 the backlog and the changelog say the same.
 
-This record covers the prepared slice. The pull request and its GitHub checks record
-publication and merge. The merge into `main` is the owner's.
+This record covers the slice as it was prepared.
 
 A Rust caller changes one thing for a hybrid file: it gives the activation rule and its group.
 The changelog says so.

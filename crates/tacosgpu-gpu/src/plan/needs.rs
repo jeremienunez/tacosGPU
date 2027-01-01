@@ -1,0 +1,82 @@
+//! What a plan needs of each limit of a card, and the buffer or the kernel that needs it.
+use super::{Draft, PlanRefusal, Setting};
+use crate::card::{Limit, Offer};
+use crate::kernel::Held;
+
+/// The most that is needed of one limit, and by what.
+#[derive(Clone)]
+struct Need {
+    value: u64,
+    by: String,
+    setting: Option<Setting>,
+}
+
+/// The need of each limit, in the order of `Limit::ALL`.
+#[derive(Default)]
+pub(super) struct Needs([Option<Need>; Limit::ALL.len()]);
+
+impl Needs {
+    /// What the buffers, the kernels and the calls of a draft need.
+    pub(super) fn of(draft: &Draft) -> Self {
+        let mut needs = Self::default();
+        for buffer in &draft.buffers {
+            let (name, setting) = (buffer.full_name(), buffer.part.setting());
+            needs.at_least(Limit::BufferSize, buffer.bytes, &name, setting);
+        }
+        for pipeline in &draft.pipelines {
+            let bindings = pipeline.slots.len() as u64;
+            needs.at_least(Limit::Bindings, bindings, &pipeline.name, None);
+            needs.at_least(Limit::GroupMemory, pipeline.memory, &pipeline.name, None);
+            needs.at_least(Limit::GroupLanes, pipeline.lanes, &pipeline.name, None);
+            needs.at_least(Limit::LanesOnAxis, pipeline.lanes, &pipeline.name, None);
+        }
+        for call in draft.work.calls() {
+            let name = &draft.pipelines[call.pipeline].name;
+            let groups = call.groups.into_iter().max().map_or(0, u64::from);
+            needs.at_least(Limit::GroupsOnAxis, groups, name, None);
+            for held in &call.held {
+                let (buffer, name, bytes) = match *held {
+                    Held::Buffer(buffer) => {
+                        let buffer = &draft.buffers[buffer];
+                        (buffer, buffer.full_name(), buffer.bytes)
+                    }
+                    Held::Zone { buffer, zone } => {
+                        let buffer = &draft.buffers[buffer];
+                        (buffer, buffer.zones[zone].name.clone(), buffer.zones[zone].bytes)
+                    }
+                    Held::Piece { .. } => continue,
+                };
+                needs.at_least(Limit::BindingSize, bytes, &name, buffer.part.setting());
+            }
+        }
+        needs
+    }
+
+    /// `by` needs this much of `limit`: kept when it is the most so far.
+    pub(super) fn at_least(
+        &mut self,
+        limit: Limit,
+        value: u64,
+        by: &str,
+        setting: Option<Setting>,
+    ) {
+        let need = &mut self.0[limit as usize];
+        if need.as_ref().map_or(true, |need| need.value < value) {
+            *need = Some(Need { value, by: by.to_owned(), setting });
+        }
+    }
+
+    /// What to ask of a card for each limit, or the first one that its offer does not meet.
+    pub(super) fn met_by(self, offer: &Offer) -> Result<Vec<(Limit, u64)>, PlanRefusal> {
+        let mut asked = Vec::new();
+        for (limit, need) in Limit::ALL.into_iter().zip(self.0) {
+            let Some(Need { value: needed, by, setting }) = need else { continue };
+            let offered = offer.limit(limit);
+            if offered.map_or(true, |offered| offered < needed) {
+                return Err(PlanRefusal::Limit { limit, by, setting, needed, offered });
+            }
+            asked.push((limit, needed));
+        }
+        Ok(asked)
+    }
+}

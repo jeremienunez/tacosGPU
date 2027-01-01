@@ -1,9 +1,31 @@
-//! WebGPU projection planning. The private wasm module supplies a single
-//! scratch tile and the existing Q1 scalar path to the JavaScript bridge.
+//! The engine on a graphics card: what a model asks of it, and the kernels that it runs.
+//!
+//! - `card` says what a card offers.
+//! - `kernel` holds one object for each computation, beside its shader.
+//! - `plan` counts, from the file, the choices of the caller and the offer of the card, every
+//!   buffer, every kernel and every call. It creates nothing and knows no driver.
+//! - `hybrid` and `dense` lay the two families of models in a plan.
+//!
+//! The private wasm module keeps the projection of one table: it supplies a single scratch
+//! tile and the scalar Q1 path to the JavaScript bridge.
 #![deny(unsafe_code)]
 
+mod card;
+mod dense;
+mod hybrid;
+mod kernel;
+mod plan;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod wasm;
+
+pub use card::{Feature, Limit, Offer};
+pub use dense::Dense;
+pub use hybrid::Hybrid;
+pub use kernel::{Access, Attention, Constant, Entry, Held, Misfit, Pipeline, Rule, Slot, Step};
+pub use plan::{
+    Buffer, Call, Choices, Home, Model, Part, Places, Plan, PlanRefusal, Rewrite, Setting, Touched,
+    Work, Zone,
+};
 
 use tacosgpu_core::{Q1_BYTES, Q1_WEIGHTS};
 

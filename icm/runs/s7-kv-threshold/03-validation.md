@@ -3,6 +3,12 @@
 First slice: the rule, its program, and the probe of HorizonKV. Desk computer: Linux x86-64,
 Python 3.12.14, NumPy 2.3.5.
 
+In `main` as `1b22fee` since 2027-01-01, by
+[#82](https://github.com/jeremienunez/tacosGPU/pull/82), with its correction
+[#86](https://github.com/jeremienunez/tacosGPU/pull/86). The
+[hosted checks](https://github.com/jeremienunez/tacosGPU/actions/runs/53156191582) passed
+there. The gate of this record stays failed: no shorter cache was judged on 8,192 positions.
+
 ## Checks without a model
 
 | Command | Result |

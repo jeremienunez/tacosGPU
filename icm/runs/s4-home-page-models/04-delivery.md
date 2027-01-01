@@ -1,12 +1,14 @@
 # Models, figures and whole answers, delivery · 2027-01-01
 
-Open as [#81](https://github.com/jeremienunez/tacosGPU/pull/81), from
-`feature/tg-010-site-models` at `e6beed3` to `main`. The merge is the owner's.
+Merged into `main` as `53e5d4c` on 2027-01-01, by
+[#81](https://github.com/jeremienunez/tacosGPU/pull/81) from `feature/tg-010-site-models`. The
+[hosted checks](https://github.com/jeremienunez/tacosGPU/actions/runs/53154811863) passed there,
+and so did the workflow that puts the page online.
 
-The hosted checks of that commit passed: the lint, the plan of the graphics card, the tests on
-x86-64 and on ARM64, the oldest Rust, the WebAssembly checks and tests, the build of the site
-and the check of the commits. Publishing and putting online were skipped, as they are on a
-pull request.
+The hosted checks of `e6beed3`, the last commit before this record, had passed: the lint, the
+plan of the graphics card, the tests on x86-64 and on ARM64, the oldest Rust, the WebAssembly
+checks and tests, the build of the site and the check of the commits. Publishing and putting
+online were skipped, as they are on a pull request.
 
 What the branch changes for a visitor: the five files with what runs each one today, figures
 read from the files, and answers that run to the end of the context. The
@@ -22,6 +24,6 @@ changes the page.
 
 ## Next
 
-The review and the merge. Then the chat takes the context of the open file, once the kernels
-hold it: the [places that change](02-implementation.md#when-the-chat-takes-the-context-of-the-open-file)
-are listed.
+The chat takes the context of the open file, once the kernels hold it: the
+[places that change](02-implementation.md#when-the-chat-takes-the-context-of-the-open-file) are
+listed.
