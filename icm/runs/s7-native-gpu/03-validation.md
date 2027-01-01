@@ -59,6 +59,12 @@ of that text stand beside a rounding tie, at 2.4e-5 of a step or less, which
 tokens of the processor, then its whole text to what the same card gives under the plan alone. The states
 are compared one by one in `states-of-a`.
 
+One failure reached the pull request, #94, and is corrected on `correction/tg-013-native-card/pr-94`. The
+hosted workflow ran one test of `tacosgpu-gpu` as WebAssembly, and this branch makes it run them all.
+`bdd_w108_plan_grows_kv` then asked for the 27B, whose file 32 bits cannot address, and stopped there. It
+now takes the models that the machine can address, as the other tests do: 59 pass. On 64 bits it still
+takes the 27B.
+
 Not done:
 
 - a phone, where no driver of this crate was tried;

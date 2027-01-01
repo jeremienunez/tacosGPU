@@ -7,7 +7,6 @@ mod pinned_models;
 mod plan_record;
 
 use pinned_models::card;
-use plan_record::{DENSE, HYBRIDS};
 use std::collections::BTreeMap;
 use tacosgpu_gpu::{Growth, Plan};
 
@@ -40,7 +39,7 @@ fn recorded(model: &str) -> BTreeMap<u64, Vec<Step>> {
 
 #[test]
 fn bdd_w108_plan_grows_kv() {
-    for name in [DENSE].into_iter().chain(HYBRIDS) {
+    for name in pinned_models::models() {
         // Étant donné un modèle, le contexte que son fichier déclare et un texte qui s'allonge
         // jusqu'à le remplir
         pinned_models::with(name, |model| {
