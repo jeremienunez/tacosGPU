@@ -8,9 +8,9 @@
 // - machine.mjs: what the device offers and the path to ask the engine for.
 // - copy.mjs: a text to the clipboard, or selected. nodes.mjs: one node.
 // - models.mjs: the models of the menu, and the one that Auto picks.
-// - build.mjs: puts the page, the engine, the fonts and two files that it writes in
-//   one folder: words.mjs, the text of the README, and files.mjs, what the files of
-//   the models say, read by records.mjs.
+// - build.mjs: puts the page, the engine and the fonts in one folder, with two files
+//   that it writes: words.mjs, the text of the README, and files.mjs, what the files of
+//   the models say, read by records.mjs. It writes these figures in the sentences too.
 //
 // The page is a caller of the public API, web/index.mjs, and of nothing under it.
 import { Chat } from "./chat/chat.mjs";
