@@ -27,11 +27,12 @@ function keep(id) {
 export class Picker {
   // `onModel` gets a model, `onPath` the path to ask the engine for.
   constructor({ onModel, onPath }, list = models) {
-    Object.assign(this, { list, onModel, onPath, found: null, way: AUTO });
+    Object.assign(this, { list, onModel, onPath, found: null, way: AUTO, choice: recall() });
     menu(get("model"), get("model-menu"));
     get("model-list").onchange = ({ target }) => {
-      keep(target.value);
-      this.apply(target.value);
+      this.choice = target.value;
+      keep(this.choice);
+      this.apply(this.choice);
     };
     get("paths").onchange = ({ target }) => {
       this.way = target.value;
@@ -49,13 +50,12 @@ export class Picker {
     get("path-why").textContent = way.why;
     // On the processor by choice, the card is out of reach for every model.
     this.device = way.id === "cpu" ? { ...found, gpu: null } : found;
-    const auto = pick(this.device, this.list);
+    const auto = pick(this.list);
     const rows = this.list.map((model) => {
       const { fits, why } = fit(model, this.device);
       return { id: model.id, name: model.name, why: why[0].toUpperCase() + why.slice(1), size: size(model.bytes), closed: fits === "no" };
     });
-    const before = recall();
-    const id = rows.some((one) => one.id === before && !one.closed) ? before : AUTO;
+    const id = rows.some((one) => one.id === this.choice && !one.closed) ? this.choice : AUTO;
     const first = { id: AUTO, name: "Auto", why: `Takes ${auto.model.name}: ${auto.why}` };
     get("model-list").replaceChildren(...[first, ...rows].map((one) => row("model", { ...one, on: one.id === id })));
     this.onPath(way.path);
@@ -63,7 +63,7 @@ export class Picker {
   }
 
   apply(id) {
-    const model = this.list.find((one) => one.id === id) ?? pick(this.device, this.list).model;
+    const model = this.list.find((one) => one.id === id) ?? pick(this.list).model;
     const cut = model.name.lastIndexOf(" ") + 1;
     const family = `${id === AUTO ? "Auto: " : ""}${model.name.slice(0, cut)}`;
     // A phone has room for the last word of the name.

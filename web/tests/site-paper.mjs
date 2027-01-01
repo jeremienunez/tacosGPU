@@ -34,7 +34,7 @@ export function desk(t) {
       },
       replaceChildren(...items) { own.children = []; own.append(...items); },
       remove() { own.parent.children.splice(own.parent.children.indexOf(own), 1); },
-      setAttribute() {}, focus() {}, contains: () => false,
+      setAttribute() {}, focus() {}, contains: () => false, querySelector: () => null,
       get firstElementChild() { return own.children[0] ?? null; },
       get lastElementChild() { return own.children.at(-1) ?? null; },
       get childElementCount() { return own.children.length; },

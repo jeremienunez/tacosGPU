@@ -6,6 +6,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { desk } from "./site-paper.mjs";
 
 const site = resolve(process.env.TACOSGPU_SITE ?? new URL("../../artifacts/site", import.meta.url).pathname);
 const load = (name) => import(pathToFileURL(`${site}/${name}`));
@@ -237,35 +238,27 @@ test("W10 · the device decides the path, and large models are never promised", 
   assert.equal(await path({}, wasm, async () => new ArrayBuffer(0)), "scalar");
   const found = await inspect(browser(adapter(false)), wasm, vector);
   assert.equal(found.gpu.name, "acme one");
-  // What no engine of the page runs is never offered, whatever the card.
-  for (const model of models)
-    assert.equal(fit(model, found).fits === "no", !model.engine, model.name);
+  // Nothing surely opens but the model that runs on every path: the card of a browser tells no memory.
+  assert.deepEqual(models.filter((model) => fit(model, found).fits === "yes").map(({ id }) => id), ["1.7b"]);
 });
 
-test("W20 · Auto picks the largest model that surely fits, the menu closes what cannot open", async () => {
-  const { fit, models, pick, size } = await load("models.mjs");
+test("W20 · the menu keeps the choice of the visitor while it can open, and Auto otherwise", async (t) => {
+  const { models, size } = await load("models.mjs");
   assert.deepEqual(models.map(({ bytes }) => size(bytes)), ["237 MiB", "409 MiB", "906 MiB", "1.9 GiB", "5.6 GiB"]);
-  // As if an engine ran them all: the choice depends on the device alone.
-  const all = models.map((model) => ({ ...model, engine: "any" }));
-  const card = { gpu: { software: false, binding: 2 ** 31 }, memory: 8, mobile: false, saveData: false };
-  const chosen = (device, list = all) => pick({ ...card, ...device }, list).model.id;
-  assert.equal(chosen({ memory: 32 }), "27b");
-  assert.equal(chosen({ memory: 16 }), "9b");
-  assert.equal(chosen({ memory: 8 }), "9b");
-  assert.equal(chosen({ memory: 4 }), "4b");
-  assert.equal(chosen({ memory: 2 }), "2b");
-  assert.equal(chosen({ memory: null }), "1.7b");
-  // The largest table of the 4B is past this limit, and not the one of the 2B.
-  assert.equal(chosen({ memory: 32, gpu: { software: false, binding: 2 ** 27 } }), "2b");
-  assert.equal(chosen({ memory: 32, gpu: { software: true, binding: 2 ** 31 } }), "1.7b");
-  assert.equal(chosen({ memory: 32, gpu: null }), "1.7b");
-  assert.equal(chosen({ memory: 32, mobile: true }), "1.7b");
-  assert.equal(chosen({ memory: 32, saveData: true }), "1.7b");
-  // Memory that no browser tells leaves the menu open, and Auto careful.
-  assert.equal(fit(all[1], { ...card, memory: null }).fits, "unknown");
-  assert.equal(fit(all.at(-1), { ...card, gpu: { software: false, binding: 2 ** 28 } }).fits, "no");
-  // With the engines of this page.
-  assert.ok(models.find((model) => model.id === chosen({ memory: 32 }, models)).engine);
+  const { Picker } = await load("chat/picker.mjs");
+  const { get } = desk(t);
+  const card = { gpu: { software: false, binding: 2 ** 31 }, suspends: true, simd: true, mobile: false };
+  const used = [];
+  const picker = new Picker({ onModel: ({ id }) => used.push(id), onPath() {} });
+  picker.look(card);
+  assert.deepEqual(used, ["1.7b"], "Auto keeps the model that opens everywhere");
+  get("model-list").onchange({ target: { value: "9b" } });
+  assert.equal(used.at(-1), "9b", "a larger one is a click away");
+  // On the processor by choice, then back on the card.
+  get("paths").onchange({ target: { value: "cpu" } });
+  assert.equal(used.at(-1), "1.7b");
+  get("paths").onchange({ target: { value: "auto" } });
+  assert.equal(used.at(-1), "9b");
 });
 
 test("W15 · a download is counted as it comes, and a file that the browser keeps needs no network", async (t) => {

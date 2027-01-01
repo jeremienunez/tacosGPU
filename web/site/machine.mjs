@@ -40,10 +40,7 @@ export async function inspect(browser = navigator, wasm = WebAssembly, module = 
     suspends: Boolean(wasm.Suspending && wasm.promising),
     simd: wasm.validate(await module()),
     threads: browser.hardwareConcurrency ?? null,
-    // GiB, rounded down and capped by the browser. Firefox and Safari don't tell.
-    memory: browser.deviceMemory ?? null,
     mobile: browser.userAgentData?.mobile ?? /Mobi/.test(browser.userAgent ?? ""),
-    saveData: Boolean(browser.connection?.saveData),
   };
 }
 

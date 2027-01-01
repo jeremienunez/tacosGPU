@@ -29,18 +29,46 @@ test("W105 · each file that the engine admits is listed once, with what runs it
   const { fit, models, pick } = await load("models.mjs");
   assert.deepEqual(models.map(({ bytes }) => bytes), [here, ...admitted.map(({ bytes }) => bytes)].sort((a, b) => a - b));
   for (const { name, bytes } of admitted) assert.equal(models.find((model) => model.bytes === bytes).name, name);
-  const gpu = { software: false, binding: 2 ** 31 };
-  const devices = [{ gpu, memory: 32 }, { gpu: null, memory: null }, { gpu, memory: 8, mobile: true }, { gpu, memory: 32, saveData: true }];
-  for (const device of devices) {
-    for (const model of models) {
-      const { fits, why } = fit(model, device);
-      assert.equal(fits, model.bytes === here ? "yes" : "no", model.name);
-      assert.match(why, model.bytes === here ? /^runs here/ : /^command line only/, model.name);
-    }
-    const auto = pick(device);
-    assert.equal(auto.model.bytes, here);
-    assert.match(auto.why, /the only one that runs here/);
+  // The 27B has no engine on the page. Auto takes the one that opens everywhere.
+  assert.deepEqual(models.filter(({ engine }) => !engine).map(({ id }) => id), ["27b"]);
+  for (const device of [card, { ...card, gpu: null }, { ...card, mobile: true }]) {
+    assert.deepEqual(fit(models.at(-1), device), { fits: "no", why: "command line only, for now" });
+    assert.equal(fit(models[0], device).fits, "yes");
   }
+  const auto = pick();
+  assert.equal(auto.model.bytes, here);
+  assert.equal(auto.why, "opens on every device");
+});
+
+// A computer whose card has room in a buffer for the largest table of each file.
+const card = { gpu: { software: false, binding: 2 ** 31 }, suspends: true, mobile: false };
+const hybrids = ["2b", "4b", "9b"];
+
+test("W116 · a hybrid is offered where a card can take it, and says why where none can", async () => {
+  const { fit, models } = await load("models.mjs");
+  const all = models.filter(({ id }) => hybrids.includes(id));
+  const say = (device) => all.map((model) => fit(model, { ...card, ...device }));
+  // No browser tells the free memory of a card: the page says what the file takes, and lets try.
+  assert.deepEqual(say({}), ["512 MiB", "1.1 GiB", "2.3 GiB"]
+    .map((room) => ({ fits: "unknown", why: `opens if the card has ${room} free` })));
+  for (const [device, why] of [[{ gpu: null }, /WebGPU/], [{ gpu: { software: true, binding: 2 ** 31 } }, /emulated/], [{ suspends: false }, /JSPI/]])
+    for (const one of say(device)) {
+      assert.equal(one.fits, "no");
+      assert.match(one.why, why);
+    }
+  // A byte short of the largest buffer closes a model, and that one alone.
+  for (const [at, model] of all.entries()) {
+    const closed = (binding) => say({ gpu: { software: false, binding } }).map(({ fits }) => fits === "no");
+    assert.deepEqual(closed(model.binding), all.map((_, other) => other > at), model.name);
+    assert.deepEqual(closed(model.binding - 1), all.map((_, other) => other >= at), model.name);
+  }
+  assert.equal(say({ gpu: { software: false, binding: 2 ** 27 } })[1].why, "needs a 152 MiB buffer, this GPU allows 128 MiB");
+});
+
+test("W141 · a phone keeps what nobody checked there in the list, closed, with the reason", async () => {
+  const { fit, models } = await load("models.mjs");
+  for (const model of models.filter(({ id }) => hybrids.includes(id)))
+    assert.deepEqual(fit(model, { ...card, mobile: true }), { fits: "no", why: "not checked on a phone yet, opens on a computer" });
 });
 
 // A second reading of the records, that shares no code with the build and takes other lines
