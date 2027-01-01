@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { counted, words } from "./site-engine.mjs";
-import { paper } from "./site-paper.mjs";
+import { desk, paper } from "./site-paper.mjs";
 
 const site = resolve(process.env.TACOSGPU_SITE ?? new URL("../../artifacts/site", import.meta.url).pathname);
 const load = (name) => import(pathToFileURL(`${site}/${name}`));
@@ -351,4 +351,68 @@ test("W37 · a page loaded again starts on the site, and the keyboard keeps its 
   Object.assign(view, { height: 230, scale: 2 });
   heard["view resize"]();
   assert.equal(style["--view"], "460px");
+});
+
+// The chat of the page on a fake one: its view and its full screen do nothing, its engine answers
+// what `answer` gives for the messages that it gets.
+async function chat(t, answer) {
+  const { get } = desk(t);
+  const { Chat } = await load("chat/chat.mjs");
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const asked = [];
+  const view = { attach() {}, clear() {}, show() {}, engine() {}, rings: { fit() {} } };
+  const engine = {
+    can: { context: 512 }, model: {},
+    async open() {},
+    async generate(messages, options) {
+      asked.push(messages);
+      return answer(messages, options);
+    },
+  };
+  const own = Object.assign(Object.create(Chat.prototype), {
+    view, engine, model: { name: "Bonsai 1.7B", bytes: 248302272 }, kept: true, stop: null,
+    dialogue: new Dialogue(), full: { open() {}, on: false }, reasoning: { request: () => ({}) },
+    async fetch() {},
+  });
+  own.state("ready");
+  return { own, get, asked, log: get("log"), field: get("message") };
+}
+
+test("W29 · a question goes from the field to its answer, and a refused one comes back", async (t) => {
+  let code = null;
+  const { own, get, log, field } = await chat(t, (_messages, { onToken }) => {
+    if (code) throw Object.assign(new Error(code), { code });
+    onToken({ id: 1, text: "Blue", part: "answer" });
+    return { text: "Blue", thinking: "", tokens: 1, stop: "eos" };
+  });
+  field.value = "What colour is the sky?";
+  await own.send(field.value);
+  assert.equal(log.childElementCount, 1);
+  assert.equal(log.children[0].textContent.includes("Blue"), true);
+  assert.deepEqual([field.value, get("console").dataset.state, get("console").dataset.talked], ["", "ready", "yes"]);
+
+  // Refused: the exchange leaves the log and its words go back to the field.
+  code = "DeviceLost";
+  await own.send("And the grass?", "a draft that stays");
+  assert.equal(log.childElementCount, 1);
+  assert.equal(field.value, "a draft that stays");
+  assert.match(get("trouble").textContent, /graphics card stopped answering/);
+  assert.equal(get("console").dataset.state, "ready");
+  await own.send("And the sea?");
+  assert.equal(field.value, "And the sea?");
+
+  // Nothing goes out while an answer is being written, nor without words.
+  const before = log.childElementCount;
+  get("console").dataset.state = "busy";
+  await own.send("Wait.");
+  get("console").dataset.state = "ready";
+  await own.send("");
+  assert.equal(log.childElementCount, before);
+});
+
+test("W29 · the first question comes back when the model does not come", async (t) => {
+  const { own, get, log, field, asked } = await chat(t, () => assert.fail("no engine to ask"));
+  own.state("empty");
+  await own.send("Say hello.");
+  assert.deepEqual([log.childElementCount, field.value, get("console").dataset.talked, asked.length], [0, "Say hello.", "", 0]);
 });

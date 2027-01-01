@@ -8,17 +8,18 @@
 // - dialogue.mjs: the turns that fit the context, and the figures of an answer.
 // - figures.mjs: these figures on screen. rings.mjs: three of them as gauges.
 // - loader.mjs: the model on its way, sign by sign.
+// - asking.mjs: one question, from the field to its answer, or back to the field.
 // - writing.mjs: an answer on its way. turn.mjs: one exchange on screen.
 // - markdown.mjs: its lists and bold. weaves.mjs: its last bytes in signs.
 // - troubles.mjs: failures in words.
-import { Dialogue, notes } from "./dialogue.mjs";
+import { ask } from "./asking.mjs";
+import { Dialogue } from "./dialogue.mjs";
 import { Engine, NOW } from "./engine.mjs";
-import { bind, fill, gates, rest, tell } from "./controls.mjs";
-import { Turn, lift } from "./turn.mjs";
+import { bind, gates, rest, tell } from "./controls.mjs";
+import { lift } from "./turn.mjs";
 import { kept, obtain } from "./model.mjs";
 import { models, size as weight } from "../models.mjs";
 import { say, troubles } from "./troubles.mjs";
-import { Writing } from "./writing.mjs";
 
 const get = (id) => document.getElementById(id);
 export class Chat {
@@ -145,55 +146,7 @@ export class Chat {
   }
 
   // `draft` is what stays in the field.
-  async send(text, draft = "") {
-    if (!text) return;
-    const state = () => get("console").dataset.state;
-    if (!["empty", "ready"].includes(state())) return;
-    fill(draft);
-    this.full.open();
-    this.talk(true);
-    const turn = new Turn(text);
-    this.place();
-    if (state() === "empty") await this.fetch();
-    if (state() !== "ready") return this.giveBack(turn, draft || text);
-    this.trouble();
-    this.view.attach(turn);
-    turn.read();
-    this.place();
-    const stop = (this.stop = new AbortController());
-    const order = this.reasoning.request(this.can());
-    const writing = new Writing(turn, this.view, order, () => this.state("busy"));
-    this.state("busy", this.engine.model ? "Reading" : "Restarting the engine");
-    let refused;
-    try {
-      const done = await this.dialogue.ask(this.engine, text, {
-        ...writing.hooks(),
-        signal: stop.signal,
-        onReady: () => {
-          writing.restart();
-          this.view.engine(this.engine);
-        },
-      }, order);
-      turn.end(done.said.trim(), notes(done));
-    } catch (error) {
-      if (error.code === "Cancelled") turn.stop(writing.text);
-      else {
-        refused = true;
-        this.view.clear();
-        this.giveBack(turn, draft || text);
-        this.trouble(say(error));
-      }
-    }
-    writing.end(refused);
-    this.view.engine(this.engine);
-    this.state("ready");
-    rest(this.full.on);
-  }
-
-  // Give the message back rather than lose it.
-  giveBack(turn, text) {
-    turn.remove();
-    this.talk(get("log").childElementCount > 0);
-    fill(text);
+  send(text, draft) {
+    return ask(this, text, draft);
   }
 }
