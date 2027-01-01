@@ -38,6 +38,12 @@ are what the GGUF file says. For US-08, US-10 and US-13, on
   one token and its largest table. The page types none of them.
 - **Memory.** The list gives weights and state, then what one token of context adds. The
   plans of the desktop study leave the page.
+- **Plan of the graphics card.** The page shows it before the engine reports one. The build
+  takes it from the [table of its buffers](../../../docs/WEBGPU_GENERATION.md#device-graph-and-memory).
+  Nothing tied that table to the code: [W08](../../../crates/tacosgpu-web/tests/resident.rs)
+  builds the plan of the crate from the inventory of the file, [module.mjs](../../../web/tests/module.mjs)
+  holds the binary to the total, and neither reads the table. W106 ties them: it adds up the
+  table and asks the binary that the page serves.
 - **Generation.** The quota of 128 tokens goes. An answer runs to the end of its text or to
   the end of the context.
 
@@ -49,6 +55,14 @@ cannot open the 32,768 of the file: asking for them would fail for every visitor
 context of the chat, its gauge and its memory follow the open file once the kernels do.
 
 No change to the web module, a crate or a workflow. No new speed, no bench. The look stays.
+
+## Files
+
+`web/site`, its tests `web/tests/site*.mjs`, `features/site.feature`, the home page in
+`docs/WEB.md`, the facts of the README and the records. One file is outside this list:
+[test_readme.py](../../../scripts/tests/test_readme.py). Its test RD06 replaced a figure typed
+in `models.mjs`, and that figure leaves the page. Two lines name the model instead. What the
+test holds does not change: a model that gets its engine moves in the text of the README.
 
 ## One limit of the engine that shapes the slice
 
