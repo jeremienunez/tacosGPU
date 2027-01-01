@@ -1,8 +1,8 @@
 //! The text of the help: what the command prints for `--help`, and after a refusal.
 pub const USAGE: &str = concat!(
     "\
-Usage: tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--threads T] [--memory-budget-bytes B] [--set NAME=VALUE]...
-       tacosgpu --model PATH [--context N] --memory-plan [--threads T] [--memory-budget-bytes B] [--trace-settings] [--set NAME=VALUE]...
+Usage: tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--set NAME=VALUE]...
+       tacosgpu --model PATH [--context N] --memory-plan [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--trace-settings] [--set NAME=VALUE]...
 Read one UTF-8 prompt from stdin to EOF and write what the model adds to it.
 PATH is an admitted file, held to its size and its SHA-256:
   Bonsai-1.7B-Q1_0.gguf
@@ -21,6 +21,7 @@ The defaults of this command line, for what a model file does not say:
 ",
     include_str!("../default.settings"),
     "\
+--backend selects what computes the tokens: cpu, the processor, or gpu, a graphics card. A program built without a graphics card refuses gpu.
 --threads selects the CPU threads including the caller.
   1.7B file: 1..=4, 1 uses the scalar reference. Without it, up to 4 threads on supported ARM64 hosts, otherwise the scalar reference.
   Hybrid file: 1 to the threads of the machine, every count gives the same output. Without it, all of them.

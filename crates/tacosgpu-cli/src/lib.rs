@@ -18,6 +18,7 @@
 
 mod admitted;
 mod arguments;
+mod backend;
 mod budget;
 mod command;
 mod defaults;

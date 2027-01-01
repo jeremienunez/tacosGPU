@@ -180,3 +180,33 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Étant donné une table où chaque valeur de trit passe à chaque place d'un bloc, avec des échelles limites
     Quand le noyau la multiplie par des activations des deux signes
     Alors la première ligne, la dernière et celles qui bordent un groupe ont le produit entier exact, mis à l'échelle comme sur le CPU
+
+  # Le même plan, suivi par un programme sans navigateur
+
+  @planned @bdd_w101_native_same_tokens
+  Scénario: Rendre en natif les tokens du chemin CPU
+    Étant donné un modèle d'essai, un plan calculé depuis son fichier et une règle d'activation
+    Quand je génère par l'exécutant natif, puis par le chemin CPU sous la même règle
+    Alors les tokens sont les mêmes
+
+  @planned @bdd_w102_native_refuses_without_fallback
+  Scénario: Refuser quand le GPU natif ne peut pas servir
+    Étant donné le backend GPU demandé par son nom
+    Quand la carte manque, se perd, ou refuse au chargement la mémoire ou une limite du plan
+    Alors la commande est refusée avec la raison et le nom du réglage
+    Et aucun token n'est calculé sur le CPU à la place
+
+  # Qu'aucune autre crate ne dépende d'une crate externe est tenu par scripts/check_dependencies.py.
+  @implemented @bdd_w103_usual_build_without_dependency
+  Scénario: Garder la compilation habituelle sans dépendance
+    Étant donné le programme compilé sans l'option du GPU natif
+    Quand je liste ce qu'il compile, puis je lui demande le backend GPU
+    Alors aucune crate externe n'est compilée
+    Et la demande du backend GPU est refusée par le nom du réglage
+
+  @planned @bdd_w104_one_plan_every_executor
+  Scénario: Donner le même plan à chaque exécutant
+    Étant donné un plan et ses entrées
+    Quand l'exécutant simulé, celui du navigateur et le natif l'appliquent
+    Alors chacun rend les mêmes tokens
+    Et aucun exécutant ne choisit une taille, un ordre ou un emplacement

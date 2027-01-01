@@ -25,7 +25,7 @@ WATCHED = ("crates/tacosgpu-core/src", "crates/tacosgpu-cli/src", "crates/tacosg
            "web/standalone")
 # What the web module asks for besides the table, and how a page names its controls. `steps` and
 # `lanes` are words of every kernel too: they are not looked for.
-WEB = {"backend": "Choice", "gpu-budget": "Count", "gpu-budget-bytes": "Count",
+WEB = {"gpu-budget": "Count", "gpu-budget-bytes": "Count",
        "kv-format": "Choice", "kv-home": "Choice", "placement": "Choice"}
 CONTROLS = ("quota", "budget")
 

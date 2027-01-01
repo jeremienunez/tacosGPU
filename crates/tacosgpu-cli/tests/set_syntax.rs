@@ -62,6 +62,7 @@ fn case(name: &str, model: &str) -> Case {
         "max-new-tokens" => (QUOTA, without(name), ids),
         "prompt-ids" => (ON, without(name), ids),
         "trace-settings" => (ON, words(&[&generation[..], &["--prompt-ids"]].concat()), ids),
+        "backend" => ("cpu", words(&traced), ids),
         "threads" => ("1", words(&traced), ids),
         "memory-budget-bytes" => (BUDGET, words(&traced), ids),
         "trace-ids" | "ignore-end-of-text" => (ON, words(&traced), ids),

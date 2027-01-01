@@ -14,7 +14,7 @@ use small::file::{self, END};
 use small::{gave, kept, readable, set, small, stated, text_of, tokens, traced, written};
 use small::{Gave, Small, A_FLOAT, A_INT8, CONTEXT, DONE, FAILED, REFUSED};
 use std::fs;
-use tacosgpu_core::{setting, Limits, Request, SettingKind, SETTINGS};
+use tacosgpu_core::{setting, Limits, Request, SettingKind, Standing, SETTINGS};
 
 const CONFIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/default.settings");
 const TRACE: &str = "--trace-settings";
@@ -243,9 +243,11 @@ fn a_file_that_is_not_read_answers_nothing() {
         let found = gave(&absent, &[], &[options, &[TRACE]].concat(), "7");
         assert_eq!(words(&found), (FAILED, String::new(), "tacosgpu: cannot open model\n".into()));
         assert_eq!(line(&found, "context"), "absent -");
-        // The settings of a hybrid file are not those of another.
-        for (name, _) in config() {
-            assert_eq!(line(&found, &name), "absent -");
+        // The settings of a hybrid file are not those of another: the rest holds for both.
+        for (name, value) in config() {
+            let hybrid = setting(&name).unwrap().standing == Standing::RequiredByHybrid;
+            let wanted = if hybrid { "absent -".into() } else { format!("config {value}") };
+            assert_eq!(line(&found, &name), wanted);
         }
     }
 }
