@@ -5,7 +5,8 @@
 mod small;
 
 use small::{continued, Small};
-use tacosgpu_web::{Failure, Stop};
+use tacosgpu_core::sha256;
+use tacosgpu_web::{Bonsai, Failure, Stop};
 
 /// The places of a directory and the bytes of a token that the module could read before it
 /// counted them in the file.
@@ -46,6 +47,15 @@ fn bdd_n12_capacities_counted_in_file() {
         asked(model) != Ok((Stop::Limit, ANSWER.to_vec(), text))
     });
     assert_eq!(unread, [], "places and letters of the files that are not read");
+}
+
+#[test]
+fn a_file_is_admitted_by_its_digest_and_by_no_other() {
+    let bytes = Small::new().bytes();
+    let mut digest = sha256(&bytes);
+    assert!(Bonsai::admitted(bytes.clone(), &digest).is_ok());
+    digest[31] ^= 1;
+    assert_eq!(Bonsai::admitted(bytes, &digest).err(), Some(Failure::InvalidModel));
 }
 
 #[test]

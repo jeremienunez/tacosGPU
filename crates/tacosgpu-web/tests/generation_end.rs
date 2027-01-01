@@ -31,6 +31,8 @@ fn a_quota_past_the_room_goes_to_the_end_of_the_context() {
         let (stop, fewer, _) = continued(&model, &mut rows, PROMPT, quota);
         assert_eq!((stop, &fewer[..]), (Ok(Stop::Limit), &ids[..quota]), "{quota}");
     }
+    // The worker of the page reads each end by its number.
+    assert_eq!([Stop::Limit, Stop::Eos, Stop::Context].map(|stop| stop as u32), [0, 1, 8]);
 }
 
 #[test]

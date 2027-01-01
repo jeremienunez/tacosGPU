@@ -127,6 +127,9 @@ test("W107 · the oldest exchanges leave for an answer as long as the longest, t
   assert.deepEqual(await next(10), [0, 7, 10]);
   // Forty more do not. The oldest exchange goes, the two others stay.
   assert.deepEqual(await next(100, words(60)), [1, 7, 100]);
+  // In a larger context they all stay: the page asks the engine for its length.
+  const [larger, other] = [counted({ context: 1024, long: 200 }), new Dialogue()];
+  for (let n = 0; n < 4; n++) assert.equal((await other.ask(larger, words(20))).dropped, 0, `number ${n}`);
 });
 
 test("W107 · no answer is cut while an exchange older than the last one can leave", async () => {
@@ -175,6 +178,13 @@ test("W107 · what was just said stays, and an answer that the context cut does 
   const before = structuredClone([talk.turns, talk.taken]);
   await assert.rejects(talk.ask(engine, words(600)), { code: "InvalidPrompt" });
   assert.deepEqual([talk.turns, talk.taken], before);
+  // Stopped or broken, it is not asked again, and nothing leaves.
+  for (const code of ["Cancelled", "DeviceLost"]) {
+    let asked = 0;
+    const broken = { ...engine, async generate() { asked++; throw Object.assign(new Error(code), { code }); } };
+    await assert.rejects(talk.ask(broken, words(20)), { code });
+    assert.deepEqual([asked, talk.turns, talk.taken], [1, ...before]);
+  }
   // Cut beside a short exchange, an answer takes the context almost whole. The next question
   // starts without it rather than get the few tokens that are left, and the page says that
   // nothing of the conversation remains.

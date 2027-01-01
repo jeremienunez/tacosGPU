@@ -49,6 +49,16 @@ test("the page gives no value of its own for the context nor for the quota", asy
   assert.equal(sent.length, 8);
 });
 
+test("the page passes on the end that the worker says, and the setting of a refusal", async t => {
+  for (const stop of ["limit", "eos", "context"]) {
+    answering(t, {}, { stop });
+    const model = await loadBonsai(new SizedBlob(), { ...AUTO, context: DECLARED });
+    assert.equal((await model.generate("a")).stop, stop);
+  }
+  answering(t, { type: "error", code: "InsufficientMemory", setting: "context" });
+  await assert.rejects(loadBonsai(new SizedBlob(), AUTO), refusal("InsufficientMemory", "context"));
+});
+
 test("without a context the worker takes the length that the file declares", async t => {
   const file = small();
   const { seen, exports } = engine(file, { declared: DECLARED });
@@ -148,9 +158,9 @@ test("WebGPU without a context: a declared length past its kernels is refused, n
 test("a device that fails to start leaves its context to the processor, with the reason", async t => {
   const file = small();
   const { seen, prepare } = device(file, KERNELS, async () => { throw Error("GPUError"); });
-  const stands = engine(file, { declared: KERNELS });
+  const stands = engine(file, { declared: DECLARED });
   const { posted, send } = await worker(t, stands.exports, await withDevice(t, prepare));
-  await send({ type: "load", file, ...DEVICE });
+  await send({ type: "load", file, ...DEVICE, context: KERNELS });
   assert.deepEqual(posted,
     [{ type: "ready", fallback: "GPUError", backend: "scalar", context: KERNELS, room: KERNELS * 3 }]);
   assert.deepEqual([stands.seen.contexts, seen.disposed], [[KERNELS], 1]);
