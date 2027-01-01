@@ -80,6 +80,10 @@ class Intervals(unittest.TestCase):
         drawn = weights(["a"] * 3 + ["b"] * 3, draws=50)
         self.assertEqual(set(drawn.sum(1)), {6})
 
+    def test_the_bounds_are_those_of_one_draw_in_a_hundred(self):
+        """Each draw takes one block, and the blocks go from 0 to 100."""
+        self.assertEqual(bounds(np.eye(101), np.arange(101), np.ones(101)), (50, SIDE, 100 - SIDE))
+
     def test_a_bound_is_rarely_on_the_wrong_side(self):
         """Ten texts drawn from laws whose mean is one: even, then with a few texts far above."""
         rng = np.random.default_rng(5)
@@ -198,7 +202,7 @@ class Judge(unittest.TestCase):
             "few": "acceptable", "later": "numbers not asked"})
 
     def test_one_band_is_enough_to_refuse(self):
-        self.assertEqual(verdict([(.99, .985, 1e-3, 1), (.98, .985, 1e-3, 1)], 0, 300, 0), "no")
+        self.assertEqual(verdict([(.99, .985, 1e-3, 2e-3, 1), (.98, .985, 1e-3, 2e-3, 1)], 0, 300, 0), "no")
 
     def test_a_cache_is_not_asked_for_more_than_the_activations_give(self):
         losses = table(a8=(.975, 4e-4), equal=(.975, 3e-4), under=(.97, 3e-4))
@@ -210,6 +214,30 @@ class Judge(unittest.TestCase):
         losses = table(a8=wave(.986), lower=wave(.9855), equal=wave(.986))
         self.assertEqual(self.verdicts(losses, asked(a8=0, lower=0, equal=0)),
                          {"a8": "unseen", "lower": "no", "equal": "unseen"})
+
+    def test_a_cache_may_lose_as_much_as_the_activations(self):
+        """The loss follows the same sentence as the agreement: the upper bound of `a8` is allowed
+        once it is over 0.002, and nothing is gained under it."""
+        losses = table(a8=(.99, 3e-3), equal=(.99, 3e-3), over=(.99, 3.1e-3))
+        self.assertEqual(self.verdicts(losses, asked(a8=0, equal=0, over=0)), {"a8": "unseen", "equal": "unseen", "over": "no"})
+        wave = lambda mean: lambda text, start: (.99, mean * (1.2 if text == "a" else .8))
+        losses = table(a8=wave(2.5e-3), between=(.99, 2.8e-3), over=(.99, 3.1e-3))
+        self.assertEqual(self.verdicts(losses, asked(a8=0, between=0, over=0)), {"a8": "unseen", "between": "acceptable", "over": "no"})
+
+    def test_a_band_that_was_not_read_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "long: no block"):
+            self.verdicts(table(2048, a8=(.99, 4e-4)), asked(a8=0))
+
+    def test_the_margins_decide_and_not_the_means(self):
+        """`wide` loses under 0.002 on average and more at its bound. `near` loses less than the
+        activations on average, and more at the bound of the difference."""
+        wave = lambda mean, part: lambda text, start: (.99, mean * (1 + part if text == "a" else 1 - part))
+        losses = table(a8=(.99, 1.5e-3), wide=wave(1.8e-3, .5), near=wave(1.4e-3, .2))
+        self.assertEqual(self.verdicts(losses, asked(a8=0, wide=0, near=0)), {"a8": "unseen", "wide": "no", "near": "acceptable"})
+
+    def test_the_bands_are_those_of_the_page(self):
+        found = [line[1:3] for line in judged(table(a8=(.99, 4e-4)), asked(a8=0))]
+        self.assertEqual(found, [("first", 2 * 2048), ("long", 2 * 6144)])
 
     def test_a_cache_may_lose_as_many_numbers_as_the_activations(self):
         losses = table(a8=(.99, 4e-4), equal=(.995, 3e-4), more=(.995, 3e-4))
@@ -232,6 +260,14 @@ class Judge(unittest.TestCase):
     def test_a_long_text_does_not_ask_for_more_than_the_activations_give(self):
         losses = table(32768, a8=(.975, 4e-4), equal=(.975, 4e-4), under=(.974, 4e-4))
         self.assertEqual({line[0]: line[-1] for line in far(losses)}, {"a8": "holds", "equal": "holds", "under": "no"})
+
+    def test_a_long_text_is_held_to_the_activations_of_that_text(self):
+        losses = table(32768, a8=lambda text, start: (.975 if text == "a" else .99, 4e-4), cache=(.98, 4e-4))
+        self.assertEqual({line[1]: line[-1] for line in far(losses) if line[0] == "cache"}, {"a": "holds", "b": "no"})
+
+    def test_a_long_text_may_lose_as_much_as_the_activations_of_that_text(self):
+        losses = table(32768, a8=lambda text, start: (.99, 3e-3 if text == "a" else 1e-3), cache=(.99, 2.5e-3))
+        self.assertEqual({line[1]: line[-1] for line in far(losses) if line[0] == "cache"}, {"a": "holds", "b": "no"})
 
     def test_a_missing_block_is_refused(self):
         losses = table(a8=(.99, 4e-4), other=(.99, 4e-4))
@@ -268,6 +304,12 @@ class Pairs(unittest.TestCase):
     def test_a_pair_is_read_against_the_thresholds(self):
         self.assertEqual([refused(*means) for means in ((.985, .002), (.9849, .002), (.985, .0021))], [False, True, True])
 
+    def test_what_is_no_number_speaks_against_the_condition(self):
+        nothing = float("nan")
+        self.assertEqual([refused(.99, nothing), refused(nothing, .001)], [True, True])
+        losses = table(texts=self.TEXTS, other=(.99, 1e-3), broken=(.99, nothing))
+        self.assertEqual(sum(line[-1] for line in compared(losses, "broken", "other")), 5)
+
 
 class Control(unittest.TestCase):
     def test_a_loss_away_from_its_record_is_named(self):
@@ -277,6 +319,7 @@ class Control(unittest.TestCase):
         self.assertEqual(missed(near | {("a8", "first"): 3.36e-4}, recorded), [("a8", "first")])
         self.assertEqual(missed(near | {("kv8_g32", "first"): .94e-3}, recorded), [("kv8_g32", "first")])
         self.assertEqual(missed({}, recorded), sorted(recorded))
+        self.assertEqual(missed(near | {("a8", "first"): float("nan")}, recorded), [("a8", "first")])
 
     def test_the_recorded_program_holds_on_any_machine(self):
         """The same program run again with other kernels of its library: data/control.csv."""
