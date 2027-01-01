@@ -240,6 +240,9 @@ test("W10 · the device decides the path, and large models are never promised", 
   assert.equal(found.gpu.name, "acme one");
   // Nothing surely opens but the model that runs on every path: the card of a browser tells no memory.
   assert.deepEqual(models.filter((model) => fit(model, found).fits === "yes").map(({ id }) => id), ["1.7b"]);
+  // The processor stands in for the card with the 1.7B alone, and the menu says so.
+  const { ways } = await load("machine.mjs");
+  assert.equal(ways(found).find(({ id }) => id === "webgpu").why, "The graphics card. When it cannot, Bonsai 1.7B runs on the processor.");
 });
 
 test("W20 · the menu keeps the choice of the visitor while it can open, and Auto otherwise", async (t) => {
@@ -259,6 +262,161 @@ test("W20 · the menu keeps the choice of the visitor while it can open, and Aut
   assert.equal(used.at(-1), "1.7b");
   get("paths").onchange({ target: { value: "auto" } });
   assert.equal(used.at(-1), "9b");
+});
+
+// The console on paper, with its menu and the real module. Only the worker is played: it opens
+// the published files and refuses any other, as the engine does.
+async function onPaper(t) {
+  const { models } = await load("models.mjs");
+  const { Chat } = await load("chat/chat.mjs");
+  const { Picker } = await load("chat/picker.mjs");
+  const { get } = desk(t);
+  const published = (size) => models.some(({ bytes }) => bytes === size);
+  const engine = { asked: [], ended: 0, knows: published, reply: (answer) => queueMicrotask(answer) };
+  globalThis.Worker = class {
+    postMessage({ file, context }) {
+      engine.asked.push([file.size, context]);
+      const known = engine.knows(file.size);
+      engine.reply(() => this.onmessage({ data: known ? { type: "ready", backend: "webgpu", context, thinks: true, room: 1 }
+        : { type: "error", code: "InvalidModel", says: "this is not a published file that the module takes" } }));
+    }
+    terminate() { engine.ended += 1; }
+  };
+  t.after(() => delete globalThis.Worker);
+  const read = [];
+  const view = { used: 0, rings: { fit() {} }, check: (file) => read.push(file.size), holds() {}, engine() {}, show() {}, load() {}, rest() {},
+    progress() {}, clear() {} };
+  const chat = new Chat(view, { on: false }, { look() {} });
+  const picker = (chat.picker = new Picker({ onModel: (model) => chat.use(model), onPath: (way) => chat.route(way) }));
+  const card = { gpu: { software: false, binding: 2 ** 31 }, suspends: true, simd: true, mobile: false };
+  const of = Object.fromEntries(models.map((model) => [model.id, model]));
+  const settle = () => new Promise((done) => setImmediate(done));
+  // A file of the disk, as the browser gives it: only its length is read here.
+  const disk = (bytes) => new (class extends Blob { get size() { return bytes; } })();
+  const open = async (bytes) => {
+    get("file").files = [disk(bytes)];
+    get("file").onchange();
+    await settle();
+  };
+  const state = () => get("console").dataset.state;
+  const checked = () => get("model-list").children.map((row) => row.children[0]).find((input) => input.checked).value;
+  return { chat, picker, card, of, get, engine, read, open, settle, state, checked };
+}
+
+test("W116 · a file from the disk is the model of its weight, and one that is closed is not read", async (t) => {
+  const { chat, picker, card, of, get, engine, read, open, state, checked } = await onPaper(t);
+  // The browser keeps the file of the 1.7B, and no other.
+  globalThis.caches = { open: async () => ({ match: async (address) => address === of["1.7b"].address ? new Response("kept") : undefined }) };
+  t.after(() => delete globalThis.caches);
+  picker.look(card);
+  await chat.look();
+  assert.equal(get("get").textContent, "Open the saved model");
+  await open(of["4b"].bytes);
+  assert.deepEqual([chat.model.id, checked(), state()], ["4b", "4b", "ready"]);
+  assert.equal(get("model-name").textContent, "Bonsai 2 4B");
+  assert.equal(get("message").placeholder, "Write to Bonsai 2 4B");
+  assert.deepEqual(engine.asked, [[of["4b"].bytes, of["4b"].context]]);
+  assert.deepEqual([get("get").textContent, get("forget").hidden], ["Load Bonsai 2 4B, 906 MiB", true], "the kept file is not its own");
+  // The 27B has the reason of the menu, before anything of it is read: the open model stays.
+  await open(of["27b"].bytes);
+  assert.equal(get("trouble").textContent, "Bonsai 2.5 27B does not open here: command line only, for now.");
+  assert.deepEqual([engine.asked.length, read.length, chat.model.id, state()], [1, 1, "4b", "ready"]);
+  // A file of another weight is left to the engine, and no model is named for it.
+  await open(1234);
+  assert.equal(get("trouble").textContent, "This file was refused. The engine says: this is not a published file that the module takes.");
+  assert.deepEqual([engine.asked.length, chat.model.id, state()], [2, "4b", "empty"]);
+  // Where the menu closes a model, so does its file.
+  for (const [close, model, why] of [
+    [() => picker.look({ ...card, mobile: true }), "4b", "not checked on a phone yet, opens on a computer"],
+    [() => (picker.look(card), get("paths").onchange({ target: { value: "cpu" } })), "9b", "needs a graphics card, through WebGPU"]]) {
+    close();
+    await open(of[model].bytes);
+    assert.equal(get("trouble").textContent, `${of[model].name} does not open here: ${why}.`);
+    assert.deepEqual([engine.asked.length, chat.model.id], [2, "1.7b"]);
+  }
+  // A file of the model in use leaves Auto where it is.
+  picker.choice = "auto";
+  picker.look(card);
+  await open(of["1.7b"].bytes);
+  assert.deepEqual([chat.model.id, checked(), state()], ["1.7b", "auto", "ready"]);
+  const ended = engine.ended;
+  get("model-list").onchange({ target: { value: "2b" } });
+  assert.equal(engine.ended, ended + 1, "the engine of the model left behind ends");
+});
+
+test("W15 · a kept file that the engine refuses is not kept, and one from the disk forgets nothing", async (t) => {
+  const { chat, picker, card, of, get, open, state } = await onPaper(t);
+  const held = new Map([[of["1.7b"].address, "kept"]]);
+  globalThis.caches = { open: async () => ({ match: async (address) => held.has(address) ? new Response(held.get(address)) : undefined,
+    delete: async (address) => held.delete(address) }) };
+  t.after(() => delete globalThis.caches);
+  picker.look(card);
+  await open(1234);
+  assert.deepEqual([held.size, state()], [1, "empty"]);
+  // Twelve bytes under the name of a model of twelve bytes, and refused.
+  const bad = { ...of["9b"], bytes: 12 };
+  held.set(bad.address, "twelve bytes");
+  chat.use(bad);
+  await chat.fetch();
+  assert.deepEqual([held.has(bad.address), held.size, state(), get("forget").hidden], [false, 1, "empty", true]);
+  assert.match(get("trouble").textContent, /not the file that the page expects for Bonsai 2 9B/);
+});
+
+test("W116 · a card that the first answer missed is asked again when the menu opens", async (t) => {
+  const { Picker } = await load("chat/picker.mjs");
+  const { get } = desk(t);
+  let asked = 0;
+  const adapter = { info: { vendor: "acme" }, limits: { maxBufferSize: 2 ** 31, maxStorageBufferBindingSize: 2 ** 31 } };
+  const browser = { gpu: { requestAdapter: async () => (asked++, asked > 1 ? adapter : null) } };
+  const cards = [];
+  const picker = new Picker({ onModel() {}, onPath() {}, onCard: (found) => cards.push(found.gpu.name) }, undefined, browser);
+  picker.look({ gpu: null, suspends: true, simd: true, mobile: false });
+  const closed = () => get("model-list").children.map((row) => row.children[0]).filter((input) => input.disabled).map(({ value }) => value);
+  const webgpu = () => get("paths").children.map((row) => row.children[0]).find(({ value }) => value === "webgpu").disabled;
+  const openMenu = async () => {
+    get("model-menu").hidden = true;
+    get("model").onclick();
+    await new Promise((done) => setImmediate(done));
+  };
+  assert.deepEqual([closed(), webgpu()], [["2b", "4b", "9b", "27b"], true]);
+  await openMenu();
+  assert.deepEqual([asked, cards, closed()], [1, [], ["2b", "4b", "9b", "27b"]], "still none: the next opening asks again");
+  await openMenu();
+  assert.deepEqual([asked, cards, closed(), webgpu()], [2, ["acme"], ["27b"], false]);
+  await openMenu();
+  assert.equal(asked, 2, "a card that was found is not asked for again");
+});
+
+test("W20 · a model chosen while another downloads or opens leaves nothing of the other", { timeout: 5_000 }, async (t) => {
+  const { chat, of, get, engine, settle, state } = await onPaper(t);
+  let stopped = false;
+  t.mock.method(globalThis, "fetch", async (address, { signal }) => new Response(new ReadableStream({
+    start(out) {
+      signal.addEventListener("abort", () => (stopped = true, out.error(signal.reason)));
+    },
+  })));
+  // The first question can come before the device is known, and with it the choice of the menu.
+  const first = chat.fetch();
+  await settle();
+  chat.use(of["9b"]);
+  await first;
+  assert.deepEqual([stopped, engine.asked.length, state(), get("trouble").textContent], [true, 0, "empty", ""]);
+  // The same while the engine reads a file: what it opens, or refuses, is nobody's.
+  let ready;
+  engine.reply = (answer) => (ready = answer);
+  globalThis.caches = { open: async () => ({ match: async () => new Response("a".repeat(12)) }) };
+  t.after(() => delete globalThis.caches);
+  for (const opens of [true, false]) {
+    [engine.knows, ready] = [() => opens, undefined];
+    chat.use({ ...of["9b"], bytes: 12 });
+    const reading = chat.fetch();
+    while (!ready) await settle();
+    chat.use(of["4b"]);
+    ready();
+    await reading;
+    assert.deepEqual([chat.engine, state(), get("trouble").textContent], [null, "empty", ""], `opens: ${opens}`);
+  }
+  assert.equal(engine.ended, 2, "what was read is given back");
 });
 
 test("W15 · a download is counted as it comes, and a file that the browser keeps needs no network", async (t) => {

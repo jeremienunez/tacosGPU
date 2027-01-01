@@ -35,8 +35,9 @@ function reason({ says, setting }) {
   return about && `Setting: ${about}.`;
 }
 
+// A file that is none of the models has no name: the engine's reason says the rest.
 export function say(error, model) {
   const code = error.code ?? error.message;
-  const sentence = Object.hasOwn(troubles, code) ? troubles[code](model, error) : failed;
+  const sentence = !model ? "This file was refused." : Object.hasOwn(troubles, code) ? troubles[code](model, error) : failed;
   return [sentence, reason(error)].filter(Boolean).join(" ");
 }

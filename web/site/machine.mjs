@@ -8,7 +8,7 @@ export const names = {
 };
 export const MIB = 1048576;
 
-async function graphics(gpu) {
+export async function graphics(gpu) {
   try {
     const adapter = await gpu?.requestAdapter({ powerPreference: "high-performance" });
     if (!adapter) return null;
@@ -51,7 +51,7 @@ export function ways(found) {
   const cpu = found.simd ? "simd" : "scalar";
   return [
     { id: "auto", name: "Auto", path: auto.path, why: `${names[auto.path]}. ${auto.why}` },
-    { id: "webgpu", name: "WebGPU", path: "webgpu", closed: !(found.gpu && found.suspends), why: "The graphics card, or the processor when there is none." },
+    { id: "webgpu", name: "WebGPU", path: "webgpu", closed: !(found.gpu && found.suspends), why: "The graphics card. When it cannot, Bonsai 1.7B runs on the processor." },
     { id: "cpu", name: "CPU", path: cpu, why: `${names[cpu]}, on one thread.` },
   ];
 }

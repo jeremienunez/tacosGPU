@@ -17,7 +17,7 @@ import { Dialogue } from "./dialogue.mjs";
 import { Engine } from "./engine.mjs";
 import { bind, gates, rest, tell } from "./controls.mjs";
 import { lift } from "./turn.mjs";
-import { kept, obtain } from "./model.mjs";
+import { forget, kept, obtain } from "./model.mjs";
 import { models, size as weight } from "../models.mjs";
 import { say } from "./troubles.mjs";
 
@@ -58,6 +58,8 @@ export class Chat {
   // again with the next message, which is also what loads it.
   use(model) {
     if (model === this.model) return;
+    // A download under way is for the model left behind.
+    this.stop?.abort();
     this.model = model;
     this.engine?.close();
     this.engine = null;
@@ -122,7 +124,13 @@ export class Chat {
         get("status").textContent = `Hugging Face, prism-ml: ${mib} of ${weight(model.bytes)}`;
       }, stop.signal);
       await this.look();
-      await this.open(file);
+      // Another model was chosen meanwhile: this file is not its own.
+      if (model !== this.model) return;
+      // Bytes that the engine refuses are not the file of the model: they are not kept.
+      if ((await this.open(file)) === "InvalidModel") {
+        await forget(model);
+        await this.look();
+      }
     } catch {
       this.state("empty");
       this.view.rest();
@@ -130,7 +138,20 @@ export class Chat {
     }
   }
 
-  async open(file) {
+  // A file from the disk is the model that has its weight, and the menu takes it. One that the
+  // menu closes here is not read: its reason says why. A file of another weight is none of the
+  // models: the engine answers for it, and no model is named.
+  local(file) {
+    const own = models.find(({ bytes }) => bytes === file.size);
+    if (!own) return this.open(file, null);
+    const why = this.picker.closed(own);
+    if (why) return this.trouble(`${own.name} does not open here: ${why}.`);
+    if (own !== this.model) this.picker.show(own);
+    return this.open(file);
+  }
+
+  // `named` is the model that a refusal speaks of: none for a file that is none of them.
+  async open(file, named = this.model) {
     this.stop = null;
     this.engine?.close();
     this.trouble();
@@ -139,6 +160,8 @@ export class Chat {
     const engine = (this.engine = new Engine(file, this.model, this.path));
     try {
       await engine.open();
+      // Another model was chosen while it read: what it opened is nobody's.
+      if (engine !== this.engine) return engine.close();
       this.view.engine(engine);
       this.view.show({ offsets: [] });
       this.view.load("done");
@@ -146,10 +169,12 @@ export class Chat {
       this.state("ready");
       rest(this.full.on);
     } catch (error) {
+      if (engine !== this.engine) return;
       this.engine = null;
       this.state("empty");
       this.view.rest();
-      this.trouble(say(error, this.model));
+      this.trouble(say(error, named));
+      return error.code;
     }
   }
 
