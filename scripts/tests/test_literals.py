@@ -109,6 +109,17 @@ DEFAULTS = [
      '<input type="number" value="4"'),
     ("web/standalone/page.html", "<input id='threads' value='4'>", "<input id='threads' value='4'"),
 ]
+# A number written in the plan of a graphics card, or in one of its shaders: (file, line, what the
+# check says of it). A size of a model is refused under any name, even where a kernel has as many lanes.
+CARD = [
+    ("crates/tacosgpu-gpu/src/plan/mod.rs", "fn places() -> u64 { 32768 }", "32768"),
+    ("crates/tacosgpu-gpu/src/hybrid/mod.rs", "fn width() -> u64 { 2_560 }", "2_560"),
+    ("crates/tacosgpu-gpu/kernels/attention.wgsl", "fn places() -> u32 { return 512u; }", "512u"),
+    ("crates/tacosgpu-gpu/kernels/new.wgsl", "@workgroup_size(64) fn new_one() {}", "64"),
+    ("crates/tacosgpu-gpu/src/plan/mod.rs", "const WIDTH: u64 = 2560;", "const WIDTH: u64 = 2560"),
+    ("crates/tacosgpu-gpu/src/hybrid/mod.rs", "const HEAD: u64 = 256;", "const HEAD: u64 = 256"),
+    ("crates/tacosgpu-gpu/kernels/attention.wgsl", "const PLACES: u32 = 2560u;", "const PLACES: u32 = 2560u"),
+]
 # Lines that answer for nobody, in both languages.
 NO_DEFAULT = {
     CORE: ["// context = 512", "fn same(context: u64) -> bool { context == 8 || 8 <= context }",
@@ -219,6 +230,20 @@ def bdd_n08_no_model_value():
         assert literals.check(root, (name,), {}) == (1, [f"{name}:{line}: {OLD_BOUND}"]), name
 
 
+def the_path_of_a_graphics_card_is_watched():
+    """A size written in the crate that plans a card, or in a shader, makes the command fail."""
+    root = copied()
+    for name, line, written in CARD:
+        place = root / name
+        kept = place.read_text(encoding="utf-8") if place.exists() else ""
+        place.write_text(kept + line + "\n", encoding="utf-8")
+        passed, diagnostic = judged(root)
+        fault = f"{name}:{kept.count(chr(10)) + 1}: {written}"
+        assert not passed and f"  {fault}" in diagnostic.splitlines(), (fault, diagnostic)
+        place.write_text(kept, encoding="utf-8")
+    assert judged(root) == (True, ""), judged(root)
+
+
 def the_list_of_constants_follows_the_code():
     """A constant that the list does not explain, a reason that says nothing, a line too many."""
     (name, listed), *others = model_constants.ALLOWED.items()
@@ -260,7 +285,7 @@ def bdd_n11_no_default_outside_config():
 
 if __name__ == "__main__":
     for name, test in sorted(globals().items()):
-        if name.startswith("bdd_") or name == the_list_of_constants_follows_the_code.__name__:
+        if name.startswith(("bdd_", "the_")):
             test()
     print("Literals check: every way to write a number is seen, new files are watched, the "
           "1.7B command and web module hold no value of its model, and a default planted in the "
