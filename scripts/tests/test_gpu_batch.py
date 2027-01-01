@@ -143,7 +143,7 @@ def check_binds():
         bound.update({line.split("\t")[2]: int(named(line.split("\t"))["bindings"])
                       for line in of_one if line.startswith(f"kernel\t{model}\t")})
         for part, text in lines_of("binds", model):
-            for item in re.findall(r"[^\s\[\]]+=\S+?(?=\]?(?:\s|$))", text):
+            for item in re.findall(r"[^\s\[\]]+=[^\s\[\]]+", text):
                 name, buffers = item.split("=", 1)
                 places = [buffer.split(":", 1)[0] for buffer in buffers.split(",")]
                 assert len(places) == len(set(places)) == bound[name], (model, part, item)

@@ -84,10 +84,10 @@ def calls(f, count):
 
 def given(kernel, buffers):
     """What a call of a batch is given, from what the call of one token is: binding -> buffer.
-    `[t]` is the part of a row that the token of rank t has."""
+    `@t` is the part of a row that the token of rank t has."""
     bound = dict(buffers) if isinstance(buffers, dict) else dict(enumerate(buffers))
     if kernel in ALONE:
-        words = {"tokens": "batch:place[t]", **{name: name + "[t]" for name in SLICED}}
+        words = {"tokens": "batch:place@t", **{name: name + "@t" for name in SLICED}}
         return {at: words.get(name, name) for at, name in bound.items()}
     if kernel in TOGETHER or kernel.startswith("product:"):
         # The binding that follows those of one token reads how many tokens there are.

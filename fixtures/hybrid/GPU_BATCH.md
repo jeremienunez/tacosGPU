@@ -29,7 +29,7 @@ and `count` mean the most tokens that a batch holds and the tokens of one batch.
 | `refused` | a model and a batch that cannot be, and why. `family`: the 1.7B has no kernel that reads a batch. `alignment`: a row of which a token has its part would put the second token where a card may not bind it; the rows and their bytes follow |
 | `kernel` | model, name, entry of its shader, then its lanes, the group memory and the storage bindings it uses, and its constants. `BATCH=batch` is the most tokens of a batch |
 | `slices` | model, then each row of which the queries, keys and attention bind the part of one token, with the bytes of that part |
-| `binds` | model, part of the work, then what each call is given, `kernel=binding:buffer,…`. A run between brackets is made for each token in turn: `buffer[t]` is the part of the token of rank `t`, which starts at `t` times its bytes, and `batch:place[t]` its words |
+| `binds` | model, part of the work, then what each call is given, `kernel=binding:buffer,…`. A run between brackets is made for each token in turn: `buffer@t` is the part of the token of rank `t`, which starts at `t` times its bytes, and `batch:place@t` its words |
 | `calls` | model, count of tokens, part of the work, then its calls in order, as `kernel@groups`. `8x7` is 8 groups along one axis and 7 along the other. A run between brackets is made for each token in turn, and the number after it says how many times |
 | `grows` | model, batch, the bytes that a batch adds to those of one token, then each row that grows and its bytes |
 | `limits` | model, batch, then the largest buffer but the keys and values, and the largest count of groups on one axis, of lanes, of group memory and of bindings: the most that one token or any batch asks |
