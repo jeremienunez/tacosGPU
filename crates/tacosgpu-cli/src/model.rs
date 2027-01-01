@@ -78,7 +78,7 @@ pub(crate) fn with_dense<T>(
     run: impl FnOnce(&Model<'_, '_>) -> Result<T>,
 ) -> Result<T> {
     let file = open(path)?;
-    let bytes = bounded(file, SIZE)?;
+    let bytes = bounded(file, SIZE, row)?;
     if bytes.len() != SIZE || sha256(&bytes) != DIGEST {
         return Err(NOT_PINNED);
     }

@@ -1,5 +1,5 @@
 //! Bound bytes before tokenization and count the complete prompt before prefill.
-use crate::{row, Model, Result};
+use crate::{context_row, row, Model, Result};
 use std::fs::File;
 use std::io::{ErrorKind, Read};
 use std::path::PathBuf;
@@ -10,10 +10,13 @@ pub enum Mode {
     Chat(Option<PathBuf>),
 }
 
+/// What takes the room of a text: `row`, or `context_row` when the context bounds it.
+type Room = fn(usize) -> Result<Vec<u8>>;
+
 /// Store at most one extra byte to distinguish exact fit from overflow.
 /// Avoid unbounded reads even if a file grows after a metadata check.
-pub(crate) fn bounded(mut source: impl Read, limit: usize) -> Result<Vec<u8>> {
-    let mut buffer = row(limit.checked_add(1).ok_or("input size overflow")?)?;
+pub(crate) fn bounded(mut source: impl Read, limit: usize, room: Room) -> Result<Vec<u8>> {
+    let mut buffer = room(limit.checked_add(1).ok_or("input size overflow")?)?;
     let mut used = 0;
     while used <= limit {
         match source.read(&mut buffer[used..]) {
@@ -33,7 +36,11 @@ pub(crate) fn bounded(mut source: impl Read, limit: usize) -> Result<Vec<u8>> {
 const ID_BYTES: usize = 12;
 
 pub fn read_text(source: impl Read, limit: usize) -> Result<String> {
-    let bytes = bounded(source, limit)?;
+    text_in(source, limit, row)
+}
+
+fn text_in(source: impl Read, limit: usize, room: Room) -> Result<String> {
+    let bytes = bounded(source, limit, room)?;
     if bytes.is_empty() {
         return Err("empty input");
     }
@@ -46,7 +53,7 @@ impl Model<'_, '_> {
         let limit = self.context.checked_mul(self.longest).ok_or("input size overflow")?;
         match mode {
             Mode::Plain => {
-                let text = read_text(source, limit)?;
+                let text = text_in(source, limit, context_row)?;
                 let width = Tokenizer::working_len(text.len()).ok_or("text too long")?;
                 let mut working = row(width)?;
                 self.encode(|ids| {
@@ -61,11 +68,11 @@ impl Model<'_, '_> {
                 let system = match path {
                     Some(path) => {
                         let file = File::open(path).map_err(|_| "cannot open system file")?;
-                        read_text(file, limit)?
+                        text_in(file, limit, context_row)?
                     }
                     None => String::new(),
                 };
-                let user = read_text(source, limit - system.len())?;
+                let user = text_in(source, limit - system.len(), context_row)?;
                 let messages = [
                     Message { role: Role::System, text: &system },
                     Message { role: Role::User, text: &user },
@@ -89,8 +96,8 @@ impl Model<'_, '_> {
     /// context holds.
     pub fn prompt_ids(&self, source: impl Read) -> Result<Vec<u32>> {
         let limit = self.context.checked_mul(ID_BYTES).ok_or("input size overflow")?;
-        let text = read_text(source, limit)?;
-        let mut ids = row(self.context)?;
+        let text = text_in(source, limit, context_row)?;
+        let mut ids = context_row(self.context)?;
         ids.clear();
         let separator = |letter: char| letter == ',' || letter.is_whitespace();
         for word in text.split(separator).filter(|word| !word.is_empty()) {

@@ -46,9 +46,18 @@ pub use usage::USAGE;
 /// Diagnostics use static messages so they cannot quote private input.
 pub type Result<T> = std::result::Result<T, &'static str>;
 
+/// A row of zeros. Its room is asked for first, and given back: a room that the machine
+/// refuses is an error here, where the second request would stop the process. The system
+/// gives that one its pages as they are written, so a row takes what is written in it.
 fn row<T: Default + Copy>(count: usize) -> Result<Vec<T>> {
-    let mut values = Vec::new();
-    values.try_reserve_exact(count).map_err(|_| "cannot allocate working memory")?;
-    values.resize(count, T::default());
-    Ok(values)
+    let mut room = Vec::<T>::new();
+    room.try_reserve_exact(count).map_err(|_| "cannot allocate working memory")?;
+    // Nothing uses this room: without this, the compiler may ask for none.
+    drop(std::hint::black_box(room));
+    Ok(vec![T::default(); count])
+}
+
+/// A row whose length follows the context: its refusal names the setting to give.
+fn context_row<T: Default + Copy>(count: usize) -> Result<Vec<T>> {
+    row(count).map_err(|_| "cannot allocate the memory of this context: give a smaller --context")
 }

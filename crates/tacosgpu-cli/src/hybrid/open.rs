@@ -74,7 +74,7 @@ pub(crate) fn with_file<T>(
     run: impl FnOnce(&Model<'_, '_>) -> Result<T>,
 ) -> Result<T> {
     let size = usize::try_from(entry.size).map_err(|_| "model too large")?;
-    let bytes = bounded(open(path, entry)?, size)?;
+    let bytes = bounded(open(path, entry)?, size, row)?;
     if !entry.holds(&bytes) {
         return Err(NOT_THE_FILE);
     }
