@@ -73,7 +73,9 @@ export class Wall {
     Object.assign(this, { root, halo, data, share: 1, parts: [] });
     this.view = outline.ownerSVGElement.viewBox.baseVal;
     this.outline = new Path2D(outline.getAttribute("d"));
-    this.context = document.createElement("canvas").getContext("2d");
+    // It only says what is inside the mark. Held by the processor: one of the graphics card is lost
+    // when the card's process starts again, and then finds nothing inside.
+    this.context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     new ResizeObserver(() => this.fit()).observe(root);
     this.fit();
   }
