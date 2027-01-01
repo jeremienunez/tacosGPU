@@ -12,6 +12,7 @@ mod shader;
 
 mod activations;
 mod attention;
+pub mod batch;
 pub mod binary;
 mod choice;
 mod convolution;

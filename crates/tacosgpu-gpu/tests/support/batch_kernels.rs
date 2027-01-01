@@ -1,0 +1,60 @@
+//! One object of each kernel of a batch, on rows of sizes that a small model has, and the
+//! comparison of each with its shader. No plan calls them yet: they stand for the record.
+use crate::shader;
+use std::collections::BTreeMap;
+use tacosgpu_gpu::batch_proofs::{Kernel, Pack, PackBytes, Row};
+use tacosgpu_gpu::{Constant, Held, Pipeline};
+
+/// The values of a row, the most tokens of a batch, and the words of a text.
+const WIDTH: u64 = 256;
+const BATCH: u64 = 19;
+const TEXT: u64 = 8;
+
+/// The `values` first values of the buffer at `place`.
+fn row(place: usize, values: u64) -> Row {
+    Row::new(Held::Buffer(place), values)
+}
+
+/// Every kernel of a batch.
+pub fn all() -> Vec<Box<dyn Kernel>> {
+    let packed = Pack::words(WIDTH);
+    let one = Pack { row: row(0, WIDTH), into: row(1, packed), text: row(2, TEXT) };
+    vec![Box::new(PackBytes { one, batch: BATCH })]
+}
+
+/// A length that the shader of `pipeline` writes: a constant of the pipeline, or one that the
+/// file fixes.
+fn length(entry: &shader::Entry, pipeline: &Pipeline, name: &str) -> Option<u32> {
+    match pipeline.constants.iter().find(|(known, _)| *known == name) {
+        Some((_, constant)) => Some(constant.value() as u32),
+        None => {
+            let value = entry.fixed.get(name)?;
+            Some(shader::whole(value, &|name| length(entry, pipeline, name)))
+        }
+    }
+}
+
+/// Panics when what `kernel` says of itself is not what its shader uses.
+pub fn hold(kernel: &dyn Kernel) {
+    let pipeline = Pipeline::of(kernel);
+    let name = pipeline.entry.name;
+    let mut entries = shader::entries(pipeline.entry.shader.text);
+    let entry = entries.remove(name).unwrap_or_else(|| panic!("no entry {name}"));
+    let open = |word: &str| length(&entry, &pipeline, word);
+    assert_eq!(u64::from(shader::whole(&entry.lanes, &open)), pipeline.lanes, "{name}: lanes");
+    let shared = entry.memory(&|word| open(word).map(u64::from));
+    assert_eq!(shared, pipeline.memory, "{name}: memory");
+    let slots = pipeline.slots.iter();
+    let written = |access| access == tacosgpu_gpu::Access::Write;
+    let slots: BTreeMap<_, _> = slots.map(|slot| (slot.binding, written(slot.access))).collect();
+    assert_eq!(entry.bindings, slots, "{name}: bindings, and whether each is written");
+    let typed = |constant: &Constant| match constant {
+        Constant::Count(_) => "u32",
+        Constant::Float(_) => "f32",
+    };
+    let given = pipeline.constants.iter();
+    let given: BTreeMap<_, _> = given
+        .map(|(name, constant)| (name.to_string(), (typed(constant).to_owned(), false)))
+        .collect();
+    assert_eq!(entry.constants, given, "{name}: constants, by name and type, none with a value");
+}

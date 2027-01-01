@@ -1,4 +1,6 @@
 //! The shaders, read as texts, against what the record of the plans says of them.
+#[path = "support/batch_kernels.rs"]
+mod batch_kernels;
 #[path = "support/plan_record.rs"]
 #[allow(dead_code)]
 mod plan_record;
@@ -9,6 +11,7 @@ use plan_record::{lines, DENSE, HYBRIDS};
 use shader::Entry;
 use std::collections::BTreeMap;
 use std::path::Path;
+use tacosgpu_gpu::batch_proofs::Kernel as _;
 
 /// Every shader of the crate, with the folder that holds it when it has one of its own.
 fn sources() -> Vec<(Option<String>, String)> {
@@ -49,11 +52,13 @@ fn folders(model: &str) -> Vec<Option<String>> {
 }
 
 /// The Python reference and the shaders were written apart: what the record says of a kernel
-/// is what its entry uses, no more and no less.
+/// is what its entry uses, no more and no less. No plan calls a kernel of a batch yet: each is
+/// in its shader, and not in the record.
 #[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn the_record_describes_each_shader() {
     let (entries, mut called) = (entries(), BTreeMap::new());
+    let apart: Vec<&str> = batch_kernels::all().iter().map(|one| one.entry().name).collect();
     // The products of the first family have one name for two entries, by the form of the row.
     let named = HYBRIDS.into_iter().chain([DENSE]).flat_map(|model| {
         let kernels = lines("kernel", model).into_iter();
@@ -84,9 +89,21 @@ fn the_record_describes_each_shader() {
         assert_eq!(wanted, given, "{model}, {name}: its constants");
         let valued = entry.constants.iter().find(|(_, (_, valued))| *valued);
         assert_eq!(valued, None, "{model}, {name}: a shader gives a value to its constant");
+        assert!(!apart.contains(&key.1.as_str()), "{model}, {name}: a plan calls it now");
         called.insert(key, ());
     }
-    assert_eq!(called.len(), entries.len(), "a shader that no model calls");
+    for name in &apart {
+        assert!(entries.keys().any(|(_, entry)| entry == name), "no shader for {name}");
+    }
+    assert_eq!(called.len() + apart.len(), entries.len(), "a shader that no model calls");
+}
+
+/// Until a plan calls them, the kernels of a batch are held to what their objects say.
+#[test]
+fn each_kernel_of_a_batch_describes_its_shader() {
+    for kernel in batch_kernels::all() {
+        batch_kernels::hold(kernel.as_ref());
+    }
 }
 
 /// A table of tokens may hold more values than 32 bits count, and a plan accepts it: its blocks

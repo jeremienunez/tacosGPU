@@ -9,8 +9,10 @@
 // magnitudes, lowest first, the signs, the scales. An infinite value, or one that is no
 // number, would be lost by a rounding: it raises the fault of the text instead. The second axis of
 // the groups is the rank of the token in a batch, zero for one token: its row and its planes come
-// after those of the first one.
+// after those of the first one. The kernels of a batch take signed bytes instead: `pack_bytes`.
 override VALUES: u32;
+// The most tokens of a batch, which says where the bytes of each one go: `pack_bytes` alone.
+override BATCH: u32;
 
 struct Tokens { place: u32, fault: atomic<u32> }
 
@@ -31,6 +33,10 @@ const POWER_AT = 23u;
 const SIGN_AT = 31u;
 // Under this power of two between a value and the largest one, a step is null.
 const FARTHEST = 8u;
+// A block of a batch: for each of its four groups of values, eight words of bytes, and after
+// them the four scales. It takes the place of the nine rows of planes.
+const GROUPS = 4u;
+const WORDS = 8u;
 
 // Raises the fault of the text: the place of the token, plus one. The word is zero without a
 // fault, and keeps the smallest place: a later token of a batch may raise it first. The lanes that
@@ -115,4 +121,27 @@ fn pack(@builtin(global_invocation_id) id: vec3u) {
   let place = id.y * (VALUES / SHARED * (PLANES + 1u)) + id.x / 4u * (PLANES + 1u) * 4u + id.x % 4u;
   for (var plane = 0u; plane < PLANES; plane++) { packed[place + 4u * plane] = planes[plane]; }
   packed[place + 4u * PLANES] = scale_of(peak);
+}
+
+// The same levels and scales as `pack`, stored as signed bytes, four in a word, for a product of
+// a batch. The blocks of the tokens go together: the first block of every token, then the second.
+@compute @workgroup_size(LANES)
+fn pack_bytes(@builtin(global_invocation_id) id: vec3u) {
+  let first = id.x * SHARED;
+  if (first >= VALUES) { return; }
+  let start = id.y * VALUES + first;
+  let peak = peak_of(start, id.y);
+  let block = (id.x / GROUPS * BATCH + id.y) * (GROUPS * (WORDS + 1u));
+  let group = id.x % GROUPS;
+  for (var word = 0u; word < WORDS; word++) {
+    var bytes = 0u;
+    for (var i = 0u; i < 4u; i++) {
+      let bits = row[start + 4u * word + i];
+      let level = i32(level_of(bits, peak));
+      let stored = select(level, -level, (bits >> SIGN_AT) == 1u);
+      bytes = insertBits(bytes, bitcast<u32>(stored), 8u * i, 8u);
+    }
+    packed[block + group * WORDS + word] = bytes;
+  }
+  packed[block + GROUPS * WORDS + group] = scale_of(peak);
 }

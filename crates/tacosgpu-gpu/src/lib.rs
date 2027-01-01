@@ -24,6 +24,13 @@ mod wasm;
 mod weights;
 
 pub use card::{Feature, Limit, Offer};
+/// The objects of the kernels of a batch, and those of one token that they take, for the proofs
+/// of the judge: no plan lays a batch yet.
+#[doc(hidden)]
+pub mod batch_proofs {
+    pub use crate::kernel::batch::PackBytes;
+    pub use crate::kernel::{Kernel, Pack, Row};
+}
 pub use dense::Dense;
 pub use hybrid::Hybrid;
 pub use kernel::{

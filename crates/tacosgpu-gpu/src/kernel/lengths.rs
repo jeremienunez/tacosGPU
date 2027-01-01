@@ -14,9 +14,14 @@ fn a_shader_counts_the_lengths_of_its_object() {
     let packed = Pack::words(Table::BLOCK) / 4;
     assert_eq!(packed, BITS + 1);
     assert!(4 * PLANES <= binary::Pack::words(Table::BLOCK), "a plan keeps the rows of a block");
+    // The bytes of a batch take the words of the planes: four groups of eight words and a scale.
+    let (groups, bytes) = (Table::BLOCK / Pack::GROUP, Pack::GROUP / WORD);
+    assert_eq!(groups * (bytes + 1), Pack::words(Table::BLOCK));
     let shared = [
         (shader!("activations"), "PLANES", BITS),
         (shader!("activations"), "SHARED", Pack::GROUP),
+        (shader!("activations"), "GROUPS", groups),
+        (shader!("activations"), "WORDS", bytes),
         (shader!("product"), "BLOCK", Table::BLOCK),
         (shader!("product"), "MAGNITUDES", BITS - 1),
         (shader!("product"), "PACKED", packed),
