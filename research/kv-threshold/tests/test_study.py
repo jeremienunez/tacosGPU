@@ -12,6 +12,7 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE), str(HERE.parent / "horizonkv"), str(HERE.parent / "edge")]
+import control  # noqa: E402
 import model_probe_math as edge  # noqa: E402
 import tiers_math as tiers  # noqa: E402
 from conditions import CANDIDATES, REFERENCE  # noqa: E402
@@ -270,11 +271,24 @@ class Pairs(unittest.TestCase):
 
 class Control(unittest.TestCase):
     def test_a_loss_away_from_its_record_is_named(self):
-        recorded = {("a8", "first"): 4e-4, ("kv8_g16", "first"): 1e-3}
-        near = {key: loss * 1.049 for key, loss in recorded.items()}
+        recorded = {("a8", "first"): 4e-4, ("kv8_g32", "first"): 1e-3}
+        near = {("a8", "first"): 4.56e-4, ("kv8_g32", "first"): 1.049e-3}
         self.assertEqual(missed(near, recorded), [])
-        self.assertEqual(missed(near | {("a8", "first"): 3.7e-4}, recorded), [("a8", "first")])
+        self.assertEqual(missed(near | {("a8", "first"): 3.36e-4}, recorded), [("a8", "first")])
+        self.assertEqual(missed(near | {("kv8_g32", "first"): .94e-3}, recorded), [("kv8_g32", "first")])
         self.assertEqual(missed({}, recorded), sorted(recorded))
+
+    def test_the_recorded_program_holds_on_any_machine(self):
+        """The same program run again with other kernels of its library: data/control.csv."""
+        with open(Path(control.__file__).parent / "data" / "control.csv", newline="") as file:
+            rows = [row for row in csv.DictReader(file) if row["condition"] in control.NAMES.values()]
+        ours = {theirs: name for name, theirs in control.NAMES.items()}
+        losses = {}
+        for row in rows:
+            key = ours[row["condition"]], "first"
+            losses.setdefault(row["run"], {})[key] = (float(row["loss_po"]) + float(row["loss_format"])) / 2
+        recorded = losses.pop("recorded")
+        self.assertEqual({run: missed(found, recorded) for run, found in losses.items()}, dict.fromkeys(losses, []))
 
 
 if __name__ == "__main__":
