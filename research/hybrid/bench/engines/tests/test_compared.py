@@ -24,6 +24,7 @@ FORMATS = (f'engines.{THEIRS}.kv.gpu=["f16"]', f'engines.{OURS}.kv.gpu=["f16","f
 LATER = 1000  # seconds: another campaign starts later than the first one
 WINDOW, FAR = 512, 9  # a context that a file fixes; how far one session may be from the others
 ASKED_BY_THE_LEAF = {"sessions": 3, "gap": 0.02}  # B3, which also asks one worker for both sides
+OTHER_BITS, SLOWER = 17, 0.1  # another size for a format; ours at a tenth of its rate
 STRICTER, LOOSER = ("gain.gap", 0.05), (("gain.sessions", 2), ("gain.gap", 0.01))
 
 
@@ -89,7 +90,7 @@ def asked_of_the_engine():
             if (item["engine"], item["point"], item["backend"]) == (OURS, ONE["point"], "gpu")}
     given = {kv: engines.job(item, loaded.values)["options"].get("arguments", []) for kv, item in both.items()}
     assert given == {"f16": [], "f32": ["--exact"]}
-    other = campaign.load(run.REHEARSAL, [*FORMATS, "kv_formats.f16.bits=17"])
+    other = campaign.load(run.REHEARSAL, [*FORMATS, f"kv_formats.f16.bits={OTHER_BITS}"])
     changed = {kv for kv, item in both.items() if
                campaign.fingerprint(item, loaded, {}) != campaign.fingerprint(item, other, {})}
     assert changed == {"f16"}
@@ -234,11 +235,11 @@ def what_adds_up():
     _, records, _ = measured()
     said, most = verdict(records), max(record["median_rate"] for record in records)
     # Another version of a side is another comparison, whole or cut after its first round.
-    newer = again(records, rate=0.1, version="newer")
+    newer = again(records, rate=SLOWER, version="newer")
     told = compared.gains(records + newer)
     assert {told[record["session"]] for record in records} == {said}
     assert {told[record["session"]] for record in newer} == {verdict(newer)} != {said}
-    first = again(records, number=1, rate=0.1, version="newer")
+    first = again(records, number=1, rate=SLOWER, version="newer")
     told = compared.gains(records + first)
     assert {told[record["session"]] for record in records} == {said}
     assert all("1 paired" in told[record["session"]] for record in first)
