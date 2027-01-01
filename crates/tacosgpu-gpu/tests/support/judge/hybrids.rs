@@ -114,6 +114,17 @@ pub fn beside<M: Machine>(
     });
 }
 
+/// What a card writes after the text of the record, to the end of the context. `beside_the_processor`
+/// holds every row that it comes from.
+#[allow(dead_code)]
+pub fn to_the_end<M: Machine>(machine: &M, name: &str) -> Vec<u32> {
+    let bytes = small_files::file(name);
+    small_files::with(name, &bytes, |gguf, model| {
+        let choices = small_files::choices(model, CONTEXT);
+        Small::open(machine, (gguf, &bytes), model, &choices).answer(&text(name), usize::MAX).0
+    })
+}
+
 /// The text of the record of the small hybrid `name`.
 pub fn text(name: &str) -> Vec<u32> {
     let mut records = hybrid::RECORDS.into_iter();

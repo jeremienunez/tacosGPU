@@ -140,7 +140,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
 
   # Preuve attendue sur un chemin GPU : un contexte aussi long ne se calcule pas sur le
   # processeur seul. La référence de llama.cpp est dans fixtures/bonsai-1.7b/long_reference.tsv.
-  @planned @bdd_l19_dense_long_context
+  @implemented @bdd_l19_dense_long_context
   Scénario: Générer avec le 1.7B au-delà de l'ancienne borne
     Étant donné un prompt plus long que l'ancienne borne du contexte
     Quand je génère avec un contexte qui le contient

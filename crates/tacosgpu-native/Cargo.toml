@@ -1,0 +1,31 @@
+# The program `tacosgpu` with a graphics card. It stays out of the workspace, with its own lock:
+# the crates of wgpu never enter the usual build, which stays offline, at its minimum Rust.
+[package]
+name = "tacosgpu-native"
+version = "0.1.0"
+license = "MIT"
+edition = "2021"
+rust-version = "1.87"
+repository = "https://github.com/jeremienunez/tacosGPU"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "tacosgpu"
+path = "src/main.rs"
+
+[dependencies]
+tacosgpu-cli = { path = "../tacosgpu-cli" }
+tacosgpu-core = { path = "../tacosgpu-core" }
+tacosgpu-gpu = { path = "../tacosgpu-gpu" }
+wgpu = { version = "=31.0.1", default-features = false, features = ["vulkan", "wgsl"] }
+
+# Its `main` says that a proof is ignored where there is no card.
+[[test]]
+name = "judge"
+harness = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
