@@ -1,8 +1,5 @@
 {
   "about": "The other engines and ours as it is today, under the same rules: lengths, context, greedy decoding, nothing reused. Nothing here is a measurement. Binaries, models and their provenance record live outside Git: name the record with --set provenance.record=<file>.",
-  "prompt": {
-    "text": "README.md"
-  },
   "control": {
     "published": {
       "litert-lm-android-gpu": {
@@ -32,40 +29,55 @@
       "need_bytes": 1997486976,
       "rank": 1
     },
+    "bonsai-2_5-27b-ptq1": {
+      "vocabulary": "counted",
+      "need_bytes": 5993834848,
+      "rank": 1,
+      "devices": [
+        "pc"
+      ]
+    },
     "bonsai-2-4b-mlx-2bit": {
       "vocabulary": "counted",
       "need_bytes": 1884391920,
-      "rank": 2
+      "rank": 2,
+      "stands_for": "bonsai-2-4b-ptq1"
     },
     "bonsai-2-4b-mnn-tokforge": {
       "vocabulary": "counted",
       "need_bytes": 2388809650,
-      "rank": 2
+      "rank": 2,
+      "stands_for": "bonsai-2-4b-ptq1"
     },
     "bonsai-2-9b-litert-int2-gpu": {
       "vocabulary": "counted",
       "need_bytes": 4297097216,
-      "rank": 2
+      "rank": 2,
+      "stands_for": "bonsai-2-9b-ptq1"
     },
     "qwen3_5-4b-mnn": {
       "vocabulary": "counted",
       "need_bytes": 2845943054,
-      "rank": 3
+      "rank": 3,
+      "stands_for": "bonsai-2-4b-ptq1"
     },
     "qwen3_5-4b-litert-int4": {
       "vocabulary": "counted",
       "need_bytes": 2754166784,
-      "rank": 3
+      "rank": 3,
+      "stands_for": "bonsai-2-4b-ptq1"
     },
     "qwen3_5-4b-litert-int4-gpu": {
       "vocabulary": "counted",
       "need_bytes": 2399256576,
-      "rank": 3
+      "rank": 3,
+      "stands_for": "bonsai-2-4b-ptq1"
     },
     "qwen3_5-4b-executorch": {
       "vocabulary": "counted",
       "need_bytes": 2810885248,
-      "rank": 3
+      "rank": 3,
+      "stands_for": "bonsai-2-4b-ptq1"
     },
     "llama-3_2-1b-executorch": {
       "vocabulary": "counted",
@@ -89,6 +101,14 @@
         "bonsai-2-4b-ptq1",
         "bonsai-2-9b-ptq1"
       ],
+      "kv": {
+        "cuda": [
+          "f16"
+        ],
+        "cpu": [
+          "f16"
+        ]
+      },
       "options": {
         "threads": 4,
         "port": 8317,
@@ -114,7 +134,54 @@
           "cuda": "(?s)(?=.*using device CUDA\\d)(?=.*load_tensors: offloaded (\\d+)/\\1 layers to GPU)",
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
         },
-        "own_prompt": "token identifiers counted from zero, sent as they are"
+        "own_prompt": "token identifiers counted from zero, sent as they are",
+        "kv_proof": "llama_kv_cache: size =[^\\\\n]*K \\((\\w+)\\)[^\\\\n]*V \\(\\1\\)"
+      }
+    },
+    "llama-cpp-pc-27b": {
+      "module": "llama_cpp",
+      "devices": [
+        "pc"
+      ],
+      "backends": [
+        "cuda"
+      ],
+      "best": "cuda",
+      "models": [
+        "bonsai-2_5-27b-ptq1"
+      ],
+      "kv": {
+        "cuda": [
+          "f16"
+        ]
+      },
+      "options": {
+        "threads": 4,
+        "port": 8317,
+        "ready_seconds": 180,
+        "poll_seconds": 0.5,
+        "request_seconds": 900,
+        "arguments": [
+          "-np",
+          1,
+          "--no-webui",
+          "--no-cache-prompt",
+          "-cram",
+          0,
+          "--no-warmup",
+          "-lv",
+          4
+        ],
+        "layers": {
+          "cuda": 99
+        },
+        "proofs": {
+          "cuda": "(?s)(?=.*using device CUDA\\d)(?=.*load_tensors: offloaded (\\d+)/\\1 layers to GPU)",
+          "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
+        },
+        "own_prompt": "token identifiers counted from zero, sent as they are",
+        "kv_proof": "llama_kv_cache: size =[^\\\\n]*K \\((\\w+)\\)[^\\\\n]*V \\(\\1\\)",
+        "provenance": "llama-cpp-pc"
       }
     },
     "llama-cpp-android": {
@@ -131,6 +198,11 @@
         "bonsai-2-4b-ptq1",
         "bonsai-2-9b-ptq1"
       ],
+      "kv": {
+        "cpu": [
+          "f16"
+        ]
+      },
       "options": {
         "threads": 4,
         "port": 8317,
@@ -154,7 +226,8 @@
         "proofs": {
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
         },
-        "own_prompt": "token identifiers counted from zero, sent as they are"
+        "own_prompt": "token identifiers counted from zero, sent as they are",
+        "kv_proof": "llama_kv_cache: size =[^\\\\n]*K \\((\\w+)\\)[^\\\\n]*V \\(\\1\\)"
       }
     },
     "litert-lm-pc-gpu": {
@@ -368,6 +441,11 @@
         "bonsai-2-4b-ptq1",
         "bonsai-2-9b-ptq1"
       ],
+      "kv": {
+        "vulkan": [
+          "f16"
+        ]
+      },
       "options": {
         "threads": 4,
         "port": 8317,
@@ -393,7 +471,8 @@
           "cpu": "load_tensors: offloaded 0/\\d+ layers to GPU"
         },
         "provenance": "llama-cpp-android-vulkan",
-        "own_prompt": "token identifiers counted from zero, sent as they are"
+        "own_prompt": "token identifiers counted from zero, sent as they are",
+        "kv_proof": "llama_kv_cache: size =[^\\\\n]*K \\((\\w+)\\)[^\\\\n]*V \\(\\1\\)"
       }
     },
     "tacosgpu-pc": {
@@ -408,6 +487,12 @@
       "models": [
         "bonsai-1_7b-q1"
       ],
+      "ours": true,
+      "kv": {
+        "cpu": [
+          "f32"
+        ]
+      },
       "options": {
         "threads": 4,
         "arguments": [],
@@ -432,6 +517,12 @@
       "models": [
         "bonsai-1_7b-q1"
       ],
+      "ours": true,
+      "kv": {
+        "cpu": [
+          "f32"
+        ]
+      },
       "options": {
         "threads": 4,
         "arguments": [],
@@ -459,6 +550,15 @@
       "models": [
         "bonsai-1_7b-q1"
       ],
+      "ours": true,
+      "kv": {
+        "webgpu": [
+          "f32"
+        ],
+        "wasm": [
+          "f32"
+        ]
+      },
       "options": {
         "adapter": "tacosgpu_web.mjs",
         "beside": [],
@@ -486,7 +586,8 @@
           "the page keeps the model from one pass to the next: the first token does not count its load",
           "on WebGPU the module holds the context of its kernels, 512: a point of another context is refused"
         ],
-        "own_prompt": "one word repeated by the adapter, counted by the engine"
+        "own_prompt": "one word repeated by the adapter, counted by the engine",
+        "refusals": "(UnsupportedContext|InsufficientMemory|InvalidContext): context \\d+"
       }
     },
     "bitgpu-web": {
@@ -503,6 +604,11 @@
       "models": [
         "bonsai-2-4b-ptq1"
       ],
+      "kv": {
+        "webgpu": [
+          "f32"
+        ]
+      },
       "options": {
         "adapter": "bitgpu_web.mjs",
         "beside": [
@@ -521,7 +627,6 @@
         "devtools": "chrome_devtools_remote",
         "size": "4",
         "importer": true,
-        "context_ceiling": 4096,
         "reserve_bytes": 805306368,
         "available_bytes": 8589934592,
         "stop_tokens": [
@@ -535,7 +640,9 @@
           "the page keeps the model from one pass to the next: the first token does not count its load",
           "laboratory witness: BitGPU computes, our importer reads the file"
         ],
-        "own_prompt": "token identifiers counted from zero, sent as they are"
+        "own_prompt": "token identifiers counted from zero, sent as they are",
+        "kv_proof": "\\bkv=(\\w+)",
+        "refusals": "memory-budget|binding-limit"
       }
     }
   }
