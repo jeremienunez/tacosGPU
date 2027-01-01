@@ -135,21 +135,23 @@ fn the_kernels_and_limits_of_a_batch_are_those_of_the_record() {
             said.insert("entry".to_owned(), kernel.entry.name.to_owned());
             assert!(found.insert(kernel.name.clone(), said).is_none(), "{told}: {}", kernel.name);
         }
-        let wanted: BTreeMap<String, BTreeMap<String, String>> = all(&["kernel", name])
-            .into_iter()
+        let wanted: BTreeMap<String, BTreeMap<String, String>> = batch_record::kernels(name)
             .map(|line| {
-                let said = named(&line[1..]);
-                let said = said.into_iter().map(|(what, value)| (what.into(), value.into()));
-                (line[0].to_owned(), said.collect())
+                let said = line.named.into_iter().map(|(what, value)| (what.into(), value.into()));
+                (line.plain[0].to_owned(), said.collect())
             })
             .collect();
         assert_eq!(found, wanted, "{told}: the kernels of a batch");
         let asked: BTreeMap<&str, u64> =
             plan.limits().iter().map(|&(limit, value)| (limit.name(), value)).collect();
-        let largest = plan.buffers().iter().map(|buffer| buffer.bytes).max().unwrap();
         let recorded = named(&one(&["limits", name, &batch.to_string()]));
+        // The record gives the largest buffer. A piece of keys and values may be larger, and the
+        // card is then asked for the piece.
+        let places = plan.places();
+        let piece = places.most.min(places.whole) * places.bytes;
+        let buffer = number(recorded["binding"]).max(piece);
+        assert_eq!(asked[Limit::BufferSize.name()], buffer, "{told}: the limit of a buffer");
         let found = [
-            ("binding", largest),
             ("groups", asked[Limit::GroupsOnAxis.name()]),
             ("lanes", asked[Limit::GroupLanes.name()]),
             ("memory", asked[Limit::GroupMemory.name()]),
@@ -163,7 +165,8 @@ fn the_kernels_and_limits_of_a_batch_are_those_of_the_record() {
 
 #[test]
 fn the_calls_of_a_batch_are_those_of_the_record() {
-    each_batch(|name, batch, _, plan| {
+    each_batch(|name, batch, one_token, plan| {
+        same_token(name, batch, one_token, plan, |_| 1);
         for count in counts(batch) {
             same_calls(name, batch, count, plan, |_| 1);
         }
@@ -172,11 +175,21 @@ fn the_calls_of_a_batch_are_those_of_the_record() {
 
 #[test]
 fn the_calls_of_a_batch_over_several_pieces_are_those_of_the_record() {
-    each_batch(|name, batch, _, plan| {
+    each_batch(|name, batch, one_token, plan| {
+        same_token(name, batch, one_token, plan, |block| 1 + block % 3);
         for count in counts(batch) {
             same_calls(name, batch, count, plan, |block| 1 + block % 3);
         }
     });
+}
+
+/// A plan with batches still reads one token at the end of a prompt and in the whole answer,
+/// with the calls of the plan that has no batch.
+fn same_token(name: &str, batch: u64, one_token: &Plan, plan: &Plan, pieces: fn(usize) -> usize) {
+    for chosen in [true, false] {
+        let told = format!("{name}, batch {batch}, one token, chosen {chosen}");
+        assert_eq!(plan.token(pieces, chosen), one_token.token(pieces, chosen), "{told}");
+    }
 }
 
 /// The list of a batch of `count` tokens is the record's, call for call.

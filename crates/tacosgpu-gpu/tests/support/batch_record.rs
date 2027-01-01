@@ -1,5 +1,6 @@
 //! Reads the record of the batches, as scripts/gpu_batch.py writes it, with no code of the
 //! crate. fixtures/hybrid/GPU_BATCH.md describes the lines.
+use crate::plan_record::Line;
 use std::collections::BTreeMap;
 
 const RECORD: &str = include_str!("../../../../fixtures/hybrid/gpu_batch.tsv");
@@ -21,6 +22,14 @@ pub fn one(start: &[&str]) -> Vec<&'static str> {
 /// The fields that are written `name=value`.
 pub fn named(fields: &[&'static str]) -> BTreeMap<&'static str, &'static str> {
     fields.iter().filter_map(|field| field.split_once('=')).collect()
+}
+
+/// The kernels that the batches of `model` add, each read as a line of the record of the plans.
+/// A model that refuses a batch has none.
+pub fn kernels(model: &str) -> impl Iterator<Item = Line> {
+    let line =
+        |fields: Vec<&'static str>| Line { plain: vec![fields[0]], named: named(&fields[1..]) };
+    all(&["kernel", model]).into_iter().map(line)
 }
 
 /// A whole number of the record.
