@@ -71,6 +71,14 @@ def bdd_e45_load_points_on_gpu_only():
         moved = [item for item in campaign.series(campaign.load(run.REHEARSAL, [f"series.anchor_point={point}"]))
                  if item["point"] == point]
         assert moved and {item["backend"] for item in moved} == {"gpu"}, point
+    # An engine with two graphics backends carries the load on its best one alone, and a point
+    # that takes the whole context is a point of load, even where nothing says so.
+    both = [A + 'backends=["cpu","opencl","gpu"]', f"points.{WHOLE}.load=false"]
+    for best, carrier in (("gpu", "gpu"), ("cpu", "opencl")):
+        for point in (WHOLE, "charge-8k"):
+            found = {item["backend"] for item in campaign.series(campaign.load(run.REHEARSAL, [*both, f"{A}best={best}"]))
+                     if (item["engine"], item["point"]) == (ONE["engine"], point)}
+            assert found == {carrier}, (best, point, found)
     # A backend that the campaign does not describe, or a point that gives a size it must not.
     for wrong, named in ((A + 'backends=["gpu","npu"]', "npu"), (f"points.{WHOLE}.context={WINDOW}", WHOLE),
                          ("points.soutenu.devices=[\"tablet\"]", "tablet")):

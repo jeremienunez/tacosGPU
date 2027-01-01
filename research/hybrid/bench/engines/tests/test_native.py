@@ -12,7 +12,7 @@ import time
 import campaign as campaigns
 import engines
 import figures
-from engines import Unavailable, Unreadable, device as devices, install, leftovers, native, provenance, trial
+from engines import Unavailable, Unreadable, device as devices, install, kv_format, leftovers, native, provenance, trial
 
 from .support import HERE, raises
 
@@ -26,6 +26,7 @@ REAL = {"llama_cpp-cuda.json": ("llama-cpp-pc", "cuda"), "llama_cpp-cpu.json": (
         # read on the phone itself: OpenCL for LiteRT-LM and for MNN, Vulkan for llama.cpp
         "litert_lm-opencl.txt": ("litert-lm-android-gpu", "gpu"), "mnn-opencl.txt": ("mnn-android", "opencl"),
         "llama_cpp-vulkan.json": ("llama-cpp-android-vulkan", "vulkan")}
+SAYS_ITS_CACHE, IN_16_BITS = "llama_cpp", "f16"  # the one tool whose output gives the format of its cache
 COMPUTED = ("mnn", "mlx_lm")  # tools that give no time of a first token: it is computed, and said so
 FELL_BACK = {"llama_cpp-cpu.json": ("llama-cpp-pc", "cuda"), "litert_lm-cpu.txt": ("litert-lm-pc-gpu", "gpu")}
 MNN_FELL = "Can't Find type=3 backend, use 0 instead\n"  # what MNN prints when OpenCL is not there
@@ -52,8 +53,9 @@ def real_outputs():
     point = loaded.values["points"][trial.POINT]
     for name, (engine, backend) in REAL.items():
         job, module = job_of(loaded, engine, backend)
-        found = module.parse((SAMPLES / name).read_text(), job)
+        found, kv = module.parse((SAMPLES / name).read_text(), job), kv_format.proved(job, (SAMPLES / name).read_text())
         assert found["backend"] == backend, (name, found["backend"])
+        assert kv == (IN_16_BITS if name.startswith(SAYS_ITS_CACHE) else trial.UNCONFIRMED), (name, kv)
         assert (found["input_tokens"], found["output_tokens"]) == (point["input"], point["output"]), name
         assert found["context"] == point["context"] and found["reused"] == [], name
         assert found.get("token_ms") or found["own_rate"] > 0 and found["rate_definition"], name

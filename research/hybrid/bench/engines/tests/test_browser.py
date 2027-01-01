@@ -16,7 +16,7 @@ import urllib.request
 import campaign as campaigns
 import engines
 import figures
-from engines import Unavailable, Unreadable, browser, device as devices, leftovers, provenance, tabs
+from engines import Unavailable, Unreadable, browser, device as devices, kv_format, leftovers, provenance, tabs
 
 from .support import raises
 from .test_native import PATIENCE, STEP, job_of, trial_campaign, waited
@@ -229,6 +229,18 @@ def backends_told():
         assert read(said, OTHER)["backend"] == OTHER
     for said in ("backend=webgpu gpu=none", "backend=another"):  # nothing is proved, and it is said
         assert read(said)["valid"] and read(said)["backend"] == engines.trial.UNCONFIRMED
+    # The witness says the format of its cache; our module does not yet, and nothing stands for it.
+    told = {"bitgpu-web": "compute=BitGPU WebGPU gpu=maker/chip hardware=true kv=f32", ENTRY: sound}
+    cached = {name: kv_format.proved(job_of(loaded, name, ASKED)[0], json.dumps({"ready": {"version": said}}))
+              for name, said in told.items()}
+    assert cached == {"bitgpu-web": "f32", ENTRY: engines.trial.UNCONFIRMED}
+    # A page that refuses the point in its own words is told apart from a page that fails.
+    for name, said, refusal in (("bitgpu-web", "memory-budget", "memory-budget"), ("bitgpu-web", "binding-limit", "binding-limit"),
+                                (ENTRY, "UnsupportedContext: context 4", "UnsupportedContext: context 4"),
+                                (ENTRY, "InsufficientMemory: context 4", "InsufficientMemory: context 4"),
+                                (ENTRY, "GenerationFailed", None), ("bitgpu-web", "the worker failed", None)):
+        output = json.dumps({"error": f"Unavailable: the page failed: {said}"})
+        assert engines.refusal(job_of(loaded, name, ASKED)[0], output) == refusal, said
 
 
 def given_back_by_the_phone():

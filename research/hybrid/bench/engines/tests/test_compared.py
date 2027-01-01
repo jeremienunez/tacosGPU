@@ -8,9 +8,10 @@ import tempfile
 
 import campaign
 import compared
+import pairs
 import run
 import table
-from engines import factice
+from engines import factice, trial
 
 from .support import ONE, PASS, VALUES, Cut, go, raises, statuses
 
@@ -34,6 +35,8 @@ def bdd_e48_kv_format_on_the_line():
     for point in points:
         made, _, _ = go(*FORMATS, out=out, only={"point": point, "backend": "gpu"})
         assert set(statuses(made)) == {"complete"}
+        # A verdict or a number of threads kept for one format never answers for the other.
+        assert len({trial.key(record["series"]) for record in made}) == len(made)
     lines = lines_of(out)
     asked = {(line["engine"], line["point"]): sorted(other["asked_kv"] for other in lines if
              (other["engine"], other["point"]) == (line["engine"], line["point"])) for line in lines}
@@ -106,6 +109,11 @@ def bdd_e49_gain_needs_paired_sessions():
     least = GAIN["sessions"]
     assert all(GAIN[name] >= asked for name, asked in ASKED_BY_THE_LEAF.items())
     made, records, _ = measured()
+    # What a pair holds is measured in the pair alone: the grid does not run it a second time.
+    script, sets = planned()
+    listed = campaign.series(campaign.load(script["overlay"], sets))
+    held = [pairs.combination(item) for item in listed if item.get("pair")]
+    assert len(held) == least * 2 and not any(item in held for item in listed if not item.get("pair"))
     # The plan unrolls round by round, and the side that starts changes at each round.
     order = [(record["series"]["round"], record["series"]["engine"]) for record in made]
     assert order == [(number, engine) for number in range(1, least + 1)
@@ -165,9 +173,12 @@ def resumed_by_rounds():
 def refused_plans():
     """A pair that compares nothing is refused when the campaign is read."""
     other = {"engine": THEIRS, "backend": "gpu", "model": MODEL, "kv": "f16"}
-    for changes, named in (({"second": {**other, "kv": "f32"}}, "kv"), ({"second": {**other, "engine": "absent"}}, "absent"),
+    for changes, named in (({"second": {**other, "kv": "f32"}}, "not a format"),
+                           ({"second": {**other, "engine": OURS, "kv": "f32"}}, "two formats"),
+                           ({"second": {**other, "engine": "absent"}}, "absent"),
                            ({"second": {**other, "backend": "cpu"}, "point": "charge-8k"}, "charge-8k"),
-                           ({"leaf": "Z99"}, "Z99"), ({"first": other}, "twice"), ({"point": "nowhere"}, "nowhere")):
+                           ({"leaf": "Z99"}, "Z99"), ({"leaf": "B"}, "not a leaf"),  # B is a branch
+                           ({"first": other}, "twice"), ({"point": "nowhere"}, "nowhere")):
         script, sets = planned(**changes)
         fault = str(raises(campaign.Refused, campaign.load, script["overlay"], sets))
         assert f"pairs.{PAIR}" in fault and named in fault, (named, fault)
