@@ -2,6 +2,13 @@
 
 run_id: s7-hybrid-engine
 
+- TG-013 · [The same code follows the plan on a card](runs/s7-hybrid-engine/03-validation.md#the-kernels-and-the-page)
+  on `feature/tg-013-card-executor`, from the branch of the item below: the second slice. The web
+  module of a card follows the plan for every published file, and the plan written by hand is gone.
+  The trials in Chrome and the proofs on a card pass on an NVIDIA card. The validation gate is not
+  passed: W65 and the short trial of the bench are missing. Next: close what the validation leaves
+  open.
+
 - TG-013 · [The plan of a model on a graphics card](runs/s7-hybrid-engine/03-validation.md)
   on `feature/tg-013-execution-plan`, from the branch of the item below: the first of three slices
   that bring a model of any size to a graphics card. From the file, the settings and the limits of

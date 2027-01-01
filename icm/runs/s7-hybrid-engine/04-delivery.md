@@ -18,3 +18,23 @@ Nothing changes for a page or for the command line: no program runs the plan yet
 
 Next task: the code that follows the plan on a card, with the five shaders that only the 1.7B
 calls. The constants leave `crates/tacosgpu-web/src/resident.rs` with its first commit.
+
+## The kernels and the page
+
+Branch `feature/tg-013-card-executor` starts from the branch of the first slice,
+[#90](https://github.com/jeremienunez/tacosGPU/pull/90). The [scope](01-scope.md#the-kernels-and-the-page)
+is written after the first commits, from the plan that the owner approved before any of this code.
+The [implementation](02-implementation.md#the-kernels-and-the-page) and the
+[validation](03-validation.md#the-kernels-and-the-page) follow. The guides of the graphics card, of
+generation on it and of the web module, the table of the scenarios, the backlog and the changelog
+say the same.
+
+For a page, the change is this: the web module of a card reads the file by pieces, counts its plan
+from the file and takes any context that the card holds. The settings of the former module,
+`precision` and `gpuBudgetBytes`, are gone. The pages open the 1.7B alone, at 512 tokens.
+
+The validation gate of this slice is open, as [03-validation.md](03-validation.md#left-open-by-this-slice)
+says. A second pull request, stacked on this one, makes the keys and values follow the text (W108).
+The merge is the owner's.
+
+Next task: close what the validation leaves open.

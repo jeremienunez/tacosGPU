@@ -8,6 +8,26 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The same code follows the plan of a model on a card
+
+- On `feature/tg-013-card-executor`, from the branch of
+  [#90](https://github.com/jeremienunez/tacosGPU/pull/90):
+  [scope](icm/runs/s7-hybrid-engine/01-scope.md#the-kernels-and-the-page),
+  [checks](icm/runs/s7-hybrid-engine/03-validation.md#the-kernels-and-the-page).
+- `tacosgpu-gpu` [follows the plan](docs/WEBGPU.md#a-plan-followed-on-a-card): it lays the file on
+  the card as it comes, runs the tokens and decides where a text stops.
+- The web module of a card takes every published file, reads it by pieces and proves it before the
+  first token. It takes any context that the card holds. `precision` and `gpuBudgetBytes` give way
+  to [settings by their names](docs/WEBGPU_GENERATION.md). The pages open the 1.7B alone, at 512
+  tokens.
+- The processor stands in only where there is no usable card. A refusal of the plan or of the card
+  is told with its reason.
+- In Chrome on an NVIDIA card, the 9B gives 56 of 56 recorded requests like CUDA, and the 4B 52,
+  with four gaps that the rounding explains. The 27B is refused as `ModelTooLarge`.
+- Open: W65, the short trial of the bench, and the keys and values that follow a text (W108). The
+  validation gate of this slice is not passed.
+- Next: close what the validation leaves open.
+
 ## 2027-01-01 — TG-010 · The README says what main does today
 
 - On `feature/tg-010-readme-hybrid-files` from `1b22fee`, on the owner's request. No code of the

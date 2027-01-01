@@ -79,3 +79,35 @@ Every card offers what the last line asks.
   values otherwise. What this costs in speed is not measured.
 
 No dependency is added, and no unsafe code.
+
+## The kernels and the page
+
+The second slice, on `feature/tg-013-card-executor`. One piece of code follows the plan, and the
+web module of a card uses it.
+
+| Where | What |
+| :--- | :--- |
+| `crates/tacosgpu-gpu/src/run/` | What an executor asks of a card, and what follows a plan on it: it opens the model, lays the file, computes the tokens and decides where a text stops. |
+| `crates/tacosgpu-gpu/src/weights/` | What a block of the file becomes on a card, for each format. |
+| `crates/tacosgpu-gpu/kernels/` | The five shaders that only the 1.7B calls join the thirteen of the plan. The build puts them all in the program. |
+| `crates/tacosgpu-web/src/` | The file read by pieces and proven, the settings by their names, the worker's answer on any executor, the account of a request, and the card of a browser. |
+| `web/gpu/` | `find-card.mjs` says which card serves. `card.mjs` drives it. |
+| `web/` | One set of exports for both ways of computing. The site and the offline page ask for the same plan. |
+
+`device.rs` and `resident.rs` of the web module are gone. The page no longer has a plan written by
+hand. The [files of the former page](../../../docs/WEBGPU.md#files-of-the-former-page) stay for the
+prefill laboratory alone.
+
+[The guide](../../../docs/WEBGPU.md#a-plan-followed-on-a-card) says what a card is asked, how a
+file is laid, how tokens are computed and what each fault leaves behind.
+
+### What the tests and the review corrected
+
+| Found | Corrected |
+| :--- | :--- |
+| A file that announced an absurd width made the engine compute 4 GiB before it was refused. | The plan counts these rows. The model computes them when they are written. |
+| `lanes` other than 16 was taken for a ternary file, whose kernel has no other way, and changed nothing. | It is refused. |
+| A refusal named the buffers of the 1.7B, not the tensors of its file. | It names the tensors that the buffer holds. |
+| A file that the plan did not fit was refused after the card was opened. | It is refused before. |
+| The tokens chosen before a place with a value that is not finite were lost. | They are given, then the text stops. |
+| A request that was given up could still hand over a token or an answer. | Nothing of it is given. |

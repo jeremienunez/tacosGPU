@@ -92,10 +92,12 @@ satisfying its final acceptance criteria.
   module follows the same rule](icm/runs/s7-file-capacities/03-validation.md), and the capacities
   of the reader are counted in the file. On `feature/tg-013-execution-plan`, [the plan of a model
   on a graphics card](icm/runs/s7-hybrid-engine/03-validation.md) is counted from the file, for
-  the 1.7B and the hybrid files. Open: a generation past 2,048 positions compared with the
-  reference, on a GPU path; the WebGPU variant, which holds 512 tokens until a page follows that
-  plan; keys and values that follow the text on a card (W108); in the browser, rows past the
-  2 GiB of 32-bit WebAssembly, which stop the context at 9,359 tokens.
+  the 1.7B and the hybrid files. On `feature/tg-013-card-executor`, [the web module of a card
+  follows that plan](icm/runs/s7-hybrid-engine/03-validation.md#the-kernels-and-the-page) for every
+  published file. Open: its validation gate, with W65 and the short trial of the bench; the pages,
+  which open the 1.7B alone at 512 tokens; keys and values that follow the text on a card (W108);
+  on the processor in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the
+  context at 9,359 tokens.
 - [ ] TG-012 — the [files of the former page](docs/WEBGPU.md#files-of-the-former-page) serve the
   prefill laboratory alone. Left to the owner: move the five to `research/prefill`, which alone
   reads them, or leave them in `web/gpu`.
@@ -675,9 +677,9 @@ The combined benchmark item below also requires the endurance run.
   [W30](icm/runs/s4-home-page-online/03-validation.md) puts it online on GitHub Pages.
   [W105 to W107](icm/runs/s4-home-page-models/03-validation.md)
   list the five files with what runs each one today, take their figures from the records of
-  the files, and let an answer run to the end of the context. The hybrid files stay closed
-  there until the web module computes them (TG-013). Open: the chat takes the context that
-  the file declares, once the kernels of the graphics card hold it; the web module counts the
+  the files, and let an answer run to the end of the context. The web module of a card computes
+  the hybrid files (TG-013), and the page does not offer them yet. Open: the chat takes the
+  context that the file declares, which the kernels of the graphics card hold; the web module counts the
   tokens of a text without generating, so that the chat knows what a question takes before it
   asks. Today it expects it from the exchanges before.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
