@@ -69,7 +69,8 @@ export class Picker {
   async again() {
     if (!this.found || this.found.gpu || !this.browser?.gpu) return;
     const gpu = await graphics(this.browser.gpu);
-    if (!gpu) return;
+    // A question left meanwhile: another path would close the engine under its answer.
+    if (!gpu || get("model").disabled) return;
     const panel = get("model-menu");
     const held = panel.contains(document.activeElement);
     this.look({ ...this.found, gpu });

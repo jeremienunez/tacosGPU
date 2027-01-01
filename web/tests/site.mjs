@@ -372,10 +372,15 @@ test("W116 · a card that the first answer missed is asked again when the menu o
   assert.deepEqual([closed(), webgpu()], [["2b", "4b", "9b", "27b"], true]);
   await openMenu();
   assert.deepEqual([asked, cards, closed()], [1, [], ["2b", "4b", "9b", "27b"]], "still none: the next opening asks again");
+  // A question left before the card answered: its answer keeps the engine that it has.
+  get("model").disabled = true;
   await openMenu();
-  assert.deepEqual([asked, cards, closed(), webgpu()], [2, ["acme"], ["27b"], false]);
+  assert.deepEqual([asked, cards, closed()], [2, [], ["2b", "4b", "9b", "27b"]]);
+  get("model").disabled = false;
   await openMenu();
-  assert.equal(asked, 2, "a card that was found is not asked for again");
+  assert.deepEqual([asked, cards, closed(), webgpu()], [3, ["acme"], ["27b"], false]);
+  await openMenu();
+  assert.equal(asked, 3, "a card that was found is not asked for again");
 });
 
 test("W20 · a model chosen while another downloads or opens leaves nothing of the other", { timeout: 5_000 }, async (t) => {
