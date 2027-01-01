@@ -96,6 +96,29 @@ test("W12 · a conversation keeps its turns and drops the oldest exchange when i
   assert.deepEqual(talk.turns, before);
 });
 
+test("W12 · an answer that the context cuts says so, and the next question makes room", async () => {
+  const { Dialogue, notes } = await load("chat/dialogue.mjs");
+  const asked = [];
+  const ends = ["eos", "context", "eos", "limit"];
+  const engine = {
+    async generate(turns) {
+      asked.push(turns.map((turn) => turn.text));
+      return { text: `answer ${asked.length}`, tokens: 2, stop: ends.shift() };
+    },
+  };
+  const talk = new Dialogue();
+  const said = (answer) => notes(answer, 64).filter(Boolean);
+  assert.deepEqual(said(await talk.ask(engine, "one")), []);
+  assert.deepEqual(said(await talk.ask(engine, "two")), ["cut at the end of the context"]);
+  // The window is full: the oldest exchange leaves before the question is read.
+  const next = await talk.ask(engine, "three");
+  assert.deepEqual(asked.at(-1), ["two", "answer 2", "three"]);
+  assert.deepEqual([next.dropped, said(next)], [1, ["the oldest messages were dropped to make room"]]);
+  // This one held: the question after it drops nothing.
+  const last = await talk.ask(engine, "four");
+  assert.deepEqual([last.dropped, said(last)], [0, ["cut at 64 tokens"]]);
+});
+
 test("W13 · figures come from the times of the tokens", async () => {
   const { figures } = await load("chat/dialogue.mjs");
   assert.deepEqual(figures({ input: 20, read: 100, offsets: [600, 700, 800] }),
@@ -131,9 +154,11 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
   stop = false;
   await engine.generate([], {});
   await engine.generate([], {});
-  // The engine writes no default: the page gives its context at each opening.
-  assert.deepEqual(opened.map(({ backend, gpuBudgetBytes, context }) => [backend, gpuBudgetBytes, context]),
-    [["webgpu", GPU_BUDGET, NOW.context], ["webgpu", GPU_BUDGET, NOW.context]]);
+  // The engine writes no default: the page gives its path, its precision and its context at
+  // each opening.
+  const given = ["webgpu", "int8", GPU_BUDGET, NOW.context];
+  assert.deepEqual(opened.map(({ backend, precision, gpuBudgetBytes, context }) =>
+    [backend, precision, gpuBudgetBytes, context]), [given, given]);
   assert.deepEqual(engine.memory(), { bytes: 360000000, budget: GPU_BUDGET });
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";

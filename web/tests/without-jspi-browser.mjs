@@ -65,25 +65,28 @@ try {
   // Another context than the one of the kernels: refused by the name of the setting. The
   // processor does not stand in, and the module of the device is not downloaded.
   let before = requests.length;
-  const refused = await page.evaluate(context => api.loadBonsai(file,
-    { backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1, context })
-    .then(engine => ["created", engine.backend, engine.fallback], e => [e.code, e.setting]), other);
-  assert.deepEqual(refused, ["UnsupportedContext", "context"]);
+  // So is the length that the file declares, when nobody gives a context.
+  const asDevice = { backend: "webgpu", precision: "int8", gpuBudgetBytes: 2 ** 32 - 1 };
+  const refused = await page.evaluate(([options, other]) => Promise.all(
+    [{ ...options, context: other }, options].map(given => api.loadBonsai(file, given)
+      .then(engine => ["created", engine.backend, engine.fallback], e => [e.code, e.setting]))),
+    [asDevice, other]);
+  assert.deepEqual(refused, Array(2).fill(["UnsupportedContext", "context"]));
   assert.ok(!binaries(before).includes("/webgpu.wasm"));
   for (let tries = 0; tries < 100 && page.workers().length; tries++) {
     await new Promise(done => setTimeout(done, 50));
   }
   assert.equal(page.workers().length, 0);
-  console.log("WebGPU by name without JSPI, another context: refused, nothing stood in");
+  console.log("WebGPU by name without JSPI, another context or none: refused, nothing stood in");
 
   // The context of the kernels: the processor stands in, says why, and gives the recorded answer.
   before = requests.length;
-  const fallen = await page.evaluate(async ([asked, context]) => {
-    const engine = await api.loadBonsai(file, { backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1, context });
+  const fallen = await page.evaluate(async ([asked, options]) => {
+    const engine = await api.loadBonsai(file, options);
     const answer = await engine.generate(asked, { maxNewTokens: 4 });
     engine.dispose();
     return { backend: engine.backend, fallback: engine.fallback, context: engine.context, answer };
-  }, [asked, kernels]);
+  }, [asked, { ...asDevice, context: kernels }]);
   assert.deepEqual(fallen, { backend: "simd", fallback: "NoJSPI", context: kernels,
     answer: { text: "Blue", tokens: 1, stop: "eos" } });
   assert.deepEqual(binaries(before), ["/simd.wasm"]);

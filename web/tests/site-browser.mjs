@@ -183,7 +183,7 @@ try {
   const answer = await page.evaluate(async () => {
     const [{ loadBonsai }, { saved }, { NOW }] = await Promise.all(
       [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/chat/engine.mjs")]);
-    const model = await loadBonsai(await saved(), { context: NOW.context });
+    const model = await loadBonsai(await saved(), { backend: "auto", context: NOW.context });
     const ids = [];
     const done = await model.generate([
       { role: "system", text: "You answer in one word." },
