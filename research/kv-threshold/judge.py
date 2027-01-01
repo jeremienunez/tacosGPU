@@ -1,12 +1,14 @@
 """The verdict of each condition under the rule of criteria.md.
 
-    python3 judge.py LOSSES.csv RECALL.csv > verdict.csv
+    python3 judge.py DATA/MODEL... > verdicts.csv
 
-Both tables hold one model. Every threshold of the rule is in this file and nowhere else.
+A folder holds the two tables of one model, as tables.py writes them. Every threshold of the
+rule is in this file and nowhere else.
 """
 import csv
 import sys
 from collections import defaultdict
+from pathlib import Path
 
 import numpy as np
 
@@ -15,7 +17,7 @@ from intervals import bounds, weights
 BANDS = {"first": (0, 2048), "long": (2048, 8192), "longest": (8192, 1 << 30)}
 AGREEMENT, LOSS, LOST = 0.985, 0.002, 0.01
 REFERENCE, YARDSTICK = "f32", "a8"
-HEAD = ("condition", "band", "positions", "agreement", "agreement_low", "agreement_asked", "loss", "loss_high", "over_yardstick_high",
+HEAD = ("model", "condition", "band", "positions", "agreement", "agreement_low", "agreement_asked", "loss", "loss_high", "over_yardstick_high",
         "clear_misses", "cost", "numbers_known", "numbers_lost", "numbers_gained", "verdict")
 
 
@@ -44,12 +46,10 @@ def recalled(rows):
     """For each condition: the numbers that the reference finds, those it loses and gains."""
     found = defaultdict(dict)
     for row in rows:
-        found[row["condition"]][row["text"], row["asked"]] = int(row["found"])
-    known = found.pop(REFERENCE, {})
-    if any(set(other) != set(known) for other in found.values()):
+        found[row["condition"]][row["text"]] = [int(row[name]) for name in ("known", "lost", "gained")]
+    if len({frozenset(texts) for texts in found.values()}) > 1:
         raise ValueError("a condition was not asked the numbers of the others")
-    return {name: (sum(known.values()), sum(known[key] and not right for key, right in other.items()),
-                   sum(right and not known[key] for key, right in other.items())) for name, other in found.items()}
+    return {name: tuple(map(sum, zip(*texts.values()))) for name, texts in found.items()}
 
 
 def verdict(bands, lost, known, lost_by_yardstick):
@@ -80,8 +80,8 @@ def judged(losses, recall):
             loss, _, high = bounds(drawn, part["loss"], count)
             over = bounds(drawn, part["loss"] - yardstick["loss"], count)[2]
             seen[condition].append((low, asked, high, over))
-            lines[condition].append((band, int(count.sum()), f"{agreement:.4f}", f"{low:.4f}", f"{asked:.4f}", f"{loss:.3g}",
-                                     f"{high:.3g}", f"{over:+.3g}", int(part["clear_misses"].sum()), f"{part['cost'].sum() / count.sum():+.2g}"))
+            lines[condition].append((band, int(count.sum()), f"{agreement:.6f}", f"{low:.6f}", f"{asked:.6f}", f"{loss:.5g}",
+                                     f"{high:.5g}", f"{over:+.5g}", int(part["clear_misses"].sum()), f"{part['cost'].sum() / count.sum():+.2g}"))
     for condition, bands in lines.items():
         known, lost, gained = numbers.get(condition, (0, 0, 0))
         found = verdict(seen[condition], lost, known, numbers.get(YARDSTICK, (0, 0, 0))[1])
@@ -92,4 +92,5 @@ def judged(losses, recall):
 if __name__ == "__main__":
     out = csv.writer(sys.stdout, lineterminator="\n")
     out.writerow(HEAD)
-    out.writerows(judged(read(sys.argv[1]), read(sys.argv[2])))
+    for folder in map(Path, sys.argv[1:]):
+        out.writerows((folder.name, *line) for line in judged(read(folder / "losses.csv"), read(folder / "recall.csv")))

@@ -19,6 +19,7 @@ from formats import EXACT, HALF, Format, bits_for_each_value, rounded  # noqa: E
 from intervals import bounds, weights  # noqa: E402
 from judge import judged, verdict  # noqa: E402
 from recall import DIGITS, WORDS, lines, written  # noqa: E402
+from tables import gathered  # noqa: E402
 from texts import frozen, recognized  # noqa: E402
 
 
@@ -121,8 +122,37 @@ def table(**conditions):
 
 
 def asked(known=300, **lost):
-    return [{"text": "r", "condition": name, "asked": str(n), "found": str(int(n >= count))}
-            for name, count in {"f32": 0, **lost}.items() for n in range(known)]
+    """The numbers that the reference finds in a text, and how many of them each condition loses."""
+    return [{"text": "r", "condition": name, "known": str(known), "lost": str(count), "gained": "0"}
+            for name, count in lost.items()]
+
+
+class Tables(unittest.TestCase):
+    LOSSES = "text,condition,start,positions,same,clear_misses,loss,cost\n"
+    RECALL = "text,condition,told,asked,digits,found\n"
+    NAMES = ("a", "r")
+
+    def gathered(self, *files):
+        with tempfile.TemporaryDirectory() as folder:
+            for at, text in enumerate(files):
+                (Path(folder) / f"{at}.csv").write_text(text)
+            return gathered(self.NAMES, [Path(folder)])
+
+    def test_the_numbers_are_counted_against_the_reference_of_their_run(self):
+        found = {"f32": (1, 1, 0, 0), "a8": (1, 0, 1, 0)}
+        lines = "".join(f"r,{name},{n},{n + 9},7,{right}\n" for name, rights in found.items() for n, right in enumerate(rights))
+        losses, recall = self.gathered(self.LOSSES + "a,a8,0,512,500,1,0.1,0.2\n", self.RECALL + lines)
+        self.assertEqual(recall, [("r", "a8", 2, 1, 1)])
+        self.assertEqual(losses, [("a", "a8", "0", "512", "500", "1", "0.1", "0.2")])
+
+    def test_a_text_that_was_not_read_is_named(self):
+        with self.assertRaisesRegex(ValueError, "not read: r"):
+            self.gathered(self.LOSSES + "a,a8,0,512,500,1,0.1,0.2\n")
+
+    def test_a_condition_read_twice_is_refused(self):
+        line = "a,a8,0,512,500,1,0.1,0.2\n"
+        with self.assertRaisesRegex(ValueError, "a, a8: read twice"):
+            self.gathered(self.LOSSES + line, self.LOSSES + line)
 
 
 class Judge(unittest.TestCase):
@@ -150,9 +180,15 @@ class Judge(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not cover"):
             self.verdicts(losses[:-1], asked(a8=0, other=0))
 
-    def test_a_number_that_was_not_asked_is_refused(self):
+    def test_a_text_of_numbers_that_was_not_asked_is_refused(self):
+        other = {"text": "s", "condition": "a8", "known": "9", "lost": "0", "gained": "0"}
         with self.assertRaisesRegex(ValueError, "was not asked"):
-            self.verdicts(table(a8=(.99, 4e-4)), asked(a8=0)[:-1])
+            self.verdicts(table(a8=(.99, 4e-4), b=(.99, 4e-4)), [*asked(a8=0, b=0), other])
+
+    def test_the_numbers_of_every_text_are_added(self):
+        lines = [dict(line, text=text) for text in "rs" for line in asked(150, a8=0, few=1, many=2)]
+        losses = table(a8=(.99, 4e-4), few=(.995, 3e-4), many=(.995, 3e-4))
+        self.assertEqual(self.verdicts(losses, lines), {"a8": "unseen", "few": "acceptable", "many": "no"})
 
 
 if __name__ == "__main__":

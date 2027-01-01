@@ -14,6 +14,7 @@ acceptable threshold. The rule came first: [criteria.md](criteria.md).
 | [dense.py](dense.py) | The 1.7B, a whole text at once |
 | [hybrid.py](hybrid.py), [recurrence.py](recurrence.py) | The 2B, 4B and 9B, and the memory of their recurrent blocks |
 | [measure.py](measure.py), [run.py](run.py) | What a cache changes at each position, and the run over the texts |
+| [tables.py](tables.py) | Gathers the runs of one model into the two tables of the judge |
 | [intervals.py](intervals.py), [judge.py](judge.py) | The bounds of a mean, and the verdict. The only copy of the thresholds |
 | [tests/test_study.py](tests/test_study.py) | Checks without a card and without a model |
 
@@ -36,7 +37,8 @@ python3 talk.py http://127.0.0.1:PORT SOURCES/talk/MODEL
 python3 texts.py MODEL.gguf TOKENIZE SOURCES TEXTS
 python3 recall.py MODEL.gguf TOKENIZE SOURCES TEXTS
 python3 run.py MODEL.gguf OUT CANDIDATES TEXTS/*
-python3 judge.py LOSSES.csv RECALL.csv
+python3 tables.py MODEL data OUT
+python3 judge.py data/*/ > data/verdicts.csv
 ```
 
 A conversation is drawn by the model with a seed: another card may write another one. The
