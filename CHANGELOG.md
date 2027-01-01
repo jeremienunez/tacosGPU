@@ -8,6 +8,22 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The points of load and the rules of the next campaign
+
+- On `feature/tg-013-campaign-rules` from `6ac0dc3`:
+  [record](icm/runs/s7-competitor-baseline/02-implementation.md#second-slice--the-points-of-load-and-the-rules-of-a-campaign),
+  [rules](research/hybrid/bench/README.md#the-rules-it-applies). The bench ran no campaign, and
+  nothing here is a result.
+- Four points of load fall on the graphics processors alone (E45). A point that does not fit an
+  engine or the memory leaves its line, with the reason (E46). The 27B is measured through
+  llama.cpp on the desk computer, never on the phone (E47). Each line says the format of its KV
+  cache and names our line in the same format (E48). A gain needs a pair planned in advance, three
+  whole rounds in an order that alternates and a gap of 2 % (E49, leaf B3).
+- The phone starts a series on its thermal status alone: no threshold of temperature is left (E10).
+- The two programs that measure our command line no longer hold a context to 2,048.
+- Next: the 16-bit cache of our engine in the entries of the campaign, then the corrected bench on
+  the phone, before any campaign.
+
 ## 2026-12-31 — TG-017 · Check the observations behind conjectures
 
 - Follow-up to [#79](https://github.com/jeremienunez/tacosGPU/pull/79) for the feature of
