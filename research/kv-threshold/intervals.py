@@ -6,8 +6,10 @@ a draw takes texts at random, with repeats, then blocks at random inside each of
 import numpy as np
 
 DRAWS, SEED = 4000, 20270101
-# One bound in twenty is on the wrong side of the truth, for each of the two sides.
-SIDE = 5
+# One draw in a hundred falls beyond a bound. Ten texts are few: a bound is then on the wrong
+# side of the truth about once in twenty, and once in ten when a few texts lose far more than
+# the others. tests/test_study.py measures it on texts drawn from known laws.
+SIDE = 1
 
 
 def weights(texts, seed=SEED, draws=DRAWS):

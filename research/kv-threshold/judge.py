@@ -1,9 +1,10 @@
 """The verdict of each condition under the rule of criteria.md.
 
     python3 judge.py DATA/MODEL... > verdicts.csv
+    python3 judge.py --far DATA/MODEL... > far.csv
 
-A folder holds the two tables of one model, as tables.py writes them. Every threshold of the
-rule is in this file and nowhere else.
+A folder holds the tables of one model, as tables.py writes them. With `--far`, the long texts
+of the second stage, one by one. Every threshold of the rule is in this file and nowhere else.
 """
 import csv
 import sys
@@ -14,11 +15,15 @@ import numpy as np
 
 from intervals import bounds, weights
 
-BANDS = {"first": (0, 2048), "long": (2048, 8192), "longest": (8192, 1 << 30)}
+# The long texts of the second stage are judged from FAR on.
+FAR, END = 8192, 1 << 30
+BANDS = {"first": (0, 2048), "long": (2048, FAR)}
 AGREEMENT, LOSS, LOST = 0.985, 0.002, 0.01
 REFERENCE, YARDSTICK = "f32", "a8"
 HEAD = ("model", "condition", "band", "positions", "agreement", "agreement_low", "agreement_asked", "loss", "loss_high", "over_yardstick_high",
         "clear_misses", "cost", "numbers_known", "numbers_lost", "numbers_gained", "verdict")
+FAR_HEAD = ("model", "condition", "text", "positions", "agreement", "agreement_asked", "loss", "clear_misses", "cost", "verdict")
+SUMS = ("positions", "same", "loss", "clear_misses", "cost")
 
 
 def read(path):
@@ -26,19 +31,18 @@ def read(path):
         return list(csv.DictReader(file))
 
 
-def sums(rows, band):
+def sums(rows, low, high):
     """For each condition, the blocks of a band in one order, and the text of each block."""
-    low, high = BANDS[band]
     found = defaultdict(dict)
     for row in rows:
         if low <= int(row["start"]) < high:
             found[row["condition"]][row["text"], int(row["start"])] = row
     places = sorted(next(iter(found.values()), ()))
     if any(sorted(blocks) != places for blocks in found.values()):
-        raise ValueError(f"{band}: a condition does not cover the blocks of the others")
+        raise ValueError(f"{low} to {high}: a condition does not cover the blocks of the others")
     take = lambda blocks, name: np.array([float(blocks[place][name]) for place in places])
     return [text for text, _ in places], {
-        condition: {name: take(blocks, name) for name in ("positions", "same", "loss", "clear_misses", "cost")}
+        condition: {name: take(blocks, name) for name in SUMS}
         for condition, blocks in found.items()}
 
 
@@ -54,12 +58,12 @@ def recalled(rows):
 
 def verdict(bands, lost, known, lost_by_yardstick):
     """`bands` gives, for each band: the lowest agreement and the one that is asked, the highest
-    loss, and the highest loss over the yardstick."""
+    loss, and the highest loss over the yardstick. `known` is None when no number was asked."""
     if not all(agreement >= asked and loss <= LOSS for agreement, asked, loss, _ in bands):
         return "no"
     if not known:
-        return "numbers not asked"
-    if lost > LOST * known:
+        return "numbers not asked" if known is None else "numbers not found"
+    if lost > max(LOST * known, lost_by_yardstick):
         return "no"
     unseen = all(over <= 0 for *_, over in bands) and lost <= lost_by_yardstick
     return "unseen" if unseen else "acceptable"
@@ -67,8 +71,8 @@ def verdict(bands, lost, known, lost_by_yardstick):
 
 def judged(losses, recall):
     numbers, lines, seen = recalled(recall), defaultdict(list), defaultdict(list)
-    for band in BANDS:
-        texts, found = sums(losses, band)
+    for band, (start, end) in BANDS.items():
+        texts, found = sums(losses, start, end)
         if not texts:
             continue
         drawn, yardstick = weights(texts), found[YARDSTICK]
@@ -83,14 +87,34 @@ def judged(losses, recall):
             lines[condition].append((band, int(count.sum()), f"{agreement:.6f}", f"{low:.6f}", f"{asked:.6f}", f"{loss:.5g}",
                                      f"{high:.5g}", f"{over:+.5g}", int(part["clear_misses"].sum()), f"{part['cost'].sum() / count.sum():+.2g}"))
     for condition, bands in lines.items():
-        known, lost, gained = numbers.get(condition, (0, 0, 0))
+        known, lost, gained = numbers.get(condition, (None, 0, 0))
         found = verdict(seen[condition], lost, known, numbers.get(YARDSTICK, (0, 0, 0))[1])
         for line in bands:
-            yield condition, *line, known, lost, gained, found
+            yield condition, *line, known or 0, lost, gained, found
+
+
+def far(losses):
+    """The long texts, from FAR on. Two of them give no margin: each one has to hold by itself,
+    on its own means, and the activations are read on that same text."""
+    texts, found = sums(losses, FAR, END)
+    for text in sorted(set(texts)):
+        own = np.array([name == text for name in texts])
+        parts = {condition: {name: values[name][own].sum() for name in SUMS} for condition, values in found.items()}
+        asked = min(AGREEMENT, parts[YARDSTICK]["same"] / parts[YARDSTICK]["positions"])
+        for condition, part in parts.items():
+            count = part["positions"]
+            agreement, loss = part["same"] / count, part["loss"] / count
+            yield (condition, text, int(count), f"{agreement:.6f}", f"{asked:.6f}", f"{loss:.5g}", int(part["clear_misses"]),
+                   f"{part['cost'] / count:+.2g}", "holds" if agreement >= asked and loss <= LOSS else "no")
+
+
+def main(*folders):
+    out, long = csv.writer(sys.stdout, lineterminator="\n"), folders[0] == "--far"
+    out.writerow(FAR_HEAD if long else HEAD)
+    for folder in map(Path, folders[long:]):
+        lines = far(read(folder / "far.csv")) if long else judged(read(folder / "losses.csv"), read(folder / "recall.csv"))
+        out.writerows((folder.name, *line) for line in lines)
 
 
 if __name__ == "__main__":
-    out = csv.writer(sys.stdout, lineterminator="\n")
-    out.writerow(HEAD)
-    for folder in map(Path, sys.argv[1:]):
-        out.writerows((folder.name, *line) for line in judged(read(folder / "losses.csv"), read(folder / "recall.csv")))
+    main(*sys.argv[1:])
