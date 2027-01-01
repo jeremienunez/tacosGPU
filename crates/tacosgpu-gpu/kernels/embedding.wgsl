@@ -1,5 +1,6 @@
 // The row of a token, read from the ternary table of the tokens: each value is plus, zero or
-// minus the scale of its block of 128.
+// minus the scale of its block of 128. The second axis of the groups is the rank of the token in
+// a batch, zero for one token: its word comes after the first one, and so does its row.
 override WIDTH: u32;
 
 @group(0) @binding(0) var<storage, read> tokens: array<u32>;
@@ -23,10 +24,10 @@ fn scale_of(block: u32) -> f32 {
 fn embedding(@builtin(global_invocation_id) id: vec3u) {
   let column = id.x;
   // By blocks: 32 bits do not always count the values of the table.
-  let block = tokens[BEFORE + tokens[0]] * (WIDTH / BLOCK) + column / BLOCK;
+  let block = tokens[BEFORE + tokens[0] + id.y] * (WIDTH / BLOCK) + column / BLOCK;
   // Four words say which values are positive, then four which are negative.
   let word = 8u * block + column % BLOCK / WORD;
   let plus = (signs[word] >> (column % WORD)) & 1u;
   let minus = (signs[word + 4u] >> (column % WORD)) & 1u;
-  plain[column] = (f32(plus) - f32(minus)) * scale_of(block);
+  plain[id.y * WIDTH + column] = (f32(plus) - f32(minus)) * scale_of(block);
 }

@@ -288,3 +288,30 @@ that runs was wrong.
 
 `npm test --prefix web/standalone`, which the hosted checks run on every pull request, now begins with
 this command.
+
+## The kernels that read a batch
+
+Fourth slice, 2027-01-01. The proofs of a card ran on the same computer, on an NVIDIA GeForce RTX 5070 Ti
+Laptop GPU through Vulkan, then on the card that Vulkan makes in software (llvmpipe, LLVM 22.1.2). Release
+build with Rust 1.100.1. No speed is recorded.
+
+| Check | Result |
+| :--- | :--- |
+| [the judge](../../../crates/tacosgpu-native/tests/judge.rs), 38 proofs on each card | 76 of 76 pass, none ignored. 33 were there before: the shaders of one token changed, and their results did not |
+| `batch-by-place`, the kernels that take the rank of a token | for each token of a batch, the words of one call for that token |
+| `batch-together`, the convolution, the recurrence and the place of the text | the rows and the memories that one call for each token leaves |
+| `batch-packing` and `batch-product` | the signed bytes, then the products, word for word |
+| `batch-faults` | the smallest place whose value is not finite is kept |
+| the hosted checks of « Core correctness », on the last commit of the code, before the pull request | pass |
+| `check_icm.py`, `check_bdd.py`, `check_layout.py`, `check_literals.py` | pass |
+
+The same words as one token are shown on these two cards alone: WGSL lets each card round in its own way.
+
+### Left open by the fourth slice
+
+- No plan lays a batch: no answer and no speed changes, and W76 to W82 are not marked.
+- The real files were not run again on a card with the changed shaders of one token. The small models were.
+- The proofs of a card did not run to their end in Chrome, where the same shaders go through another translator.
+- `dot4I8Packed` is a feature of the language of the shaders, which a card may lack. The plan has to ask for it
+  before it lays a batch: that is for the next slice.
+- The hosted checks start no proof on a card.

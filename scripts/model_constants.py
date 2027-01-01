@@ -50,6 +50,9 @@ CARD = {
     "src/dense/arena.rs": {"PAGE": "bytes of a page: the arena takes whole ones"},
     "src/kernel/activations.rs": {**LANES, "GROUP": SCALED, "PACKED": "words of a packed block"},
     "src/kernel/attention.rs": LANES,
+    "src/kernel/batch/tests.rs": dict.fromkeys(
+        ("BATCH", "WIDTH", "HIDDEN", "STATE", "MOST", "ROWS", "UNEVEN", "THIRDS"), TEST
+    ),
     "src/kernel/binary/activations.rs": {**LANES, "GROUP": SCALED},
     "src/kernel/binary/embedding.rs": LANES,
     "src/kernel/binary/product.rs": {
@@ -98,6 +101,11 @@ CARD = {
     "kernels/striped/attention.wgsl": {**LANES, "LOWEST": "under every score", "STRIPE": TOGETHER},
     "kernels/striped/positions.wgsl": {**LANES, "STRIPE": TOGETHER},
     "kernels/attention.wgsl": {**LANES, **FAR, "LOWEST": "under every score"},
+    "kernels/batch/convolution.wgsl": {**LANES, **FAR},
+    "kernels/batch/product.wgsl": {
+        **LANES, "TOGETHER": "lanes of a row", "BLOCK": BLOCK, "PACKED": ROWS,
+        **dict.fromkeys(("NIBBLE", "SPREAD", "LOWEST", "BYTE"), "bits that spread those of a word over bytes"),
+    },
     "kernels/choice.wgsl": {**LANES, "TOGETHER": COMPARED, "INFINITE": BITS, "NOBODY": BITS},
     "kernels/convolution.wgsl": {**LANES, **FAR},
     "kernels/embedding.wgsl": {**LANES, "BLOCK": BLOCK, "WORD": SIGNS},

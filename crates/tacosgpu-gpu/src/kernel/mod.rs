@@ -12,6 +12,7 @@ mod shader;
 
 mod activations;
 mod attention;
+pub mod batch;
 pub mod binary;
 mod choice;
 mod convolution;
@@ -101,6 +102,13 @@ pub trait Kernel {
 /// The groups that cover `values` along one axis, `each` of them in one group.
 pub fn along(values: u64, each: u64) -> [u64; 2] {
     [values.div_ceil(each), 1]
+}
+
+/// The `groups` of a call on a card that takes `most` along one axis: one line of them, or
+/// several, the last one with groups to spare.
+pub fn spread(groups: u64, most: u64) -> [u64; 2] {
+    let across = groups.min(most).max(1);
+    [across, groups.div_ceil(across)]
 }
 
 /// One over the square root of a count: the scale of a sum of so many squares.

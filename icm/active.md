@@ -16,6 +16,11 @@ run_id: s7-hybrid-conversation
   hybrid files and give the thinking apart from the answer. The tokens are those of llama.cpp for the
   four files. The validation gate is passed.
 
+- TG-013 · [The kernels that read a batch](runs/s7-hybrid-engine/03-validation.md#the-kernels-that-read-a-batch)
+  in `main` at `04a41de` by pull request 97: the fourth slice, and the first of the reading
+  of a prompt by batches. The kernels give the words of one token on two cards; no plan calls them yet. The
+  validation gate is passed. Next: the plan of a batch, then what submits it.
+
 - TG-013 · [A graphics card without a browser](runs/s7-native-gpu/01-scope.md)
   on `feature/tg-013-native-gpu`, from the item below: a setting, `backend`, says what computes the
   tokens, and the usual program refuses a card that it has not. Then, on
