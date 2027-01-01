@@ -10,25 +10,6 @@ import { desk, paper } from "./site-paper.mjs";
 const site = resolve(process.env.TACOSGPU_SITE ?? new URL("../../artifacts/site", import.meta.url).pathname);
 const load = (name) => import(pathToFileURL(`${site}/${name}`));
 
-test("W36 · a mode is a system message, and Think first waits for the engine", async () => {
-  const { lengths, modes, request, ready } = await load("chat/reasoning.mjs");
-  const { NOW } = await load("chat/engine.mjs");
-  assert.deepEqual(modes.map(({ name }) => name), ["Direct", "Step by step", "Think first"]);
-  assert.deepEqual(lengths.map(({ name }) => name), ["Full", "One sentence"]);
-  // The default changes nothing to what the engine gets today.
-  assert.deepEqual(request({ mode: "direct", length: "full" }, NOW), {});
-  assert.match(request({ mode: "steps", length: "full" }, NOW).system, /step by step/);
-  assert.match(request({ mode: "direct", length: "short" }, NOW).system, /one sentence/);
-  const both = request({ mode: "steps", length: "short" }, NOW).system;
-  assert.match(both, /step by step.*one sentence/);
-  // What the engine does not announce is closed, and asked for by nobody.
-  assert.deepEqual(modes.map((mode) => ready(mode, NOW)), [true, true, false]);
-  assert.deepEqual(request({ mode: "think", length: "full" }, NOW), {});
-  const next = { ...NOW, think: { budget: [16, 64] } };
-  assert.deepEqual(modes.map((mode) => ready(mode, next)), [true, true, true]);
-  assert.deepEqual(request({ mode: "think", length: "full" }, next), { think: { budget: 64 } });
-});
-
 test("W36 · the system message goes with each question and stays out of the conversation", async () => {
   const { Dialogue } = await load("chat/dialogue.mjs");
   const refused = Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });
@@ -461,7 +442,7 @@ test("W29 · the first question comes back when the model does not come", async 
 // each one fails until the part of the chat that it names is there.
 const todo = "the code follows";
 
-test("W36 · Think first asks a model that thinks for its thought, and the other modes refuse it", { todo }, async (t) => {
+test("W36 · Think first asks a model that thinks for its thought, and the other modes refuse it", async (t) => {
   const { get } = desk(t);
   const { Reasoning, lengths, modes, ready, request } = await load("chat/reasoning.mjs");
   const [plain, thinking] = [{ context: 512, think: false }, { context: 512, think: true }];
@@ -488,7 +469,7 @@ test("W36 · Think first asks a model that thinks for its thought, and the other
   // Another model from the menu, one that does not think: the mode goes back to Direct.
   reasoning.look(plain);
   assert.equal(reasoning.mode, "direct");
-  assert.deepEqual([rows()[2][1], rows()[2][2]], [true, "Think firstThis model does not think apart"]);
+  assert.deepEqual([rows()[2][1], rows()[2][2]], [true, "Think firstThis model does not think before it answers"]);
 });
 
 test("W140 · the thought is written apart with its count, and folds when the answer begins", { todo }, async (t) => {

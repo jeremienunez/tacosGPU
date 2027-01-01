@@ -1,12 +1,11 @@
-// How the engine should answer: straight away, in steps or after a thought, and
-// at what length. A mode is a system message, or an option that the engine has
-// to announce in `can` (engine.mjs). Closed until then, with the reason.
+// How the engine should answer: straight away, in steps or after a thought, and at what
+// length. A mode is a system message, or asks the model for its thought. Only a model that
+// thinks, as `can.think` says (engine.mjs), is asked anything about it: the choice is closed to
+// the others, with the reason.
 import { menu, row } from "./menus.mjs";
 import { item } from "../nodes.mjs";
 
 const get = (id) => document.getElementById(id);
-// Tokens of thought asked for, within what the engine allows.
-const THOUGHT = 96;
 
 export const modes = [
   { id: "direct", name: "Direct", why: "The answer, straight away" },
@@ -21,12 +20,12 @@ export const lengths = [
 
 export const ready = (mode, can) => !mode.needs || Boolean(can[mode.needs]);
 
-// What a question brings with it. Nothing, by default.
+// What a question brings with it: nothing, by default. A model that thinks is told each time
+// whether to: left unsaid, its chat template would decide.
 export function request({ mode, length }, can) {
   const picked = [modes.find(({ id }) => id === mode), lengths.find(({ id }) => id === length)];
   const system = picked.map((one) => one.system).filter(Boolean).join(" ");
-  const think = picked[0].needs === "think" && ready(picked[0], can);
-  return { ...(system && { system }), ...(think && { think: { budget: Math.min(THOUGHT, can.think.budget[1]) } }) };
+  return { ...(system && { system }), ...(can.think && { think: picked[0].needs === "think" }) };
 }
 
 export class Reasoning {
@@ -45,7 +44,8 @@ export class Reasoning {
     if (!ready(modes.find(({ id }) => id === this.mode), can)) this.mode = "direct";
     get("mode-list").replaceChildren(...modes.map((mode) => {
       const open = ready(mode, can);
-      return row("mode", { ...mode, why: open ? mode.why : "Not in this engine yet", closed: !open, on: mode.id === this.mode });
+      const why = open ? mode.why : "This model does not think before it answers";
+      return row("mode", { ...mode, why, closed: !open, on: mode.id === this.mode });
     }));
     this.name();
   }
