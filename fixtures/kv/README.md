@@ -89,3 +89,27 @@ one size (`even`), one number of the head far from the others (`far`), one row a
 
 The [script](../../scripts/kv_pages.py) rounds each product to 32 bits and adds in 64, as the engine
 does: the test wants the same words.
+
+## paged_texts.tsv
+
+Texts longer than a page through the [small dense model](../session/README.md) and two
+[small hybrid models](../hybrid/README.md), `a` and `b`, with their keys and values in pages.
+
+| Line | Fields |
+|---|---|
+| `text` | the model, and the tokens given to it |
+| `chosen` | the model, the bits of the code, and the tokens that the model chooses after the text |
+| `seen`, a token | the model, the bits, and the place of the token; then for the dense model the fingerprint of the state and the scores, for a hybrid one the state after its last normalization, in 32 bits |
+| `seen`, `page` | the dense model, the bits, a block and a page; then how many words the closed pages take, the keys of every head, then their values, and the fingerprint of these words |
+
+The matrix of each head is made of signs of Hadamard times powers of two, so that no product of it
+is rounded, and differs from one head to the next. The tokens recorded are the one that fills a page
+and the five after it.
+
+The [script](../../scripts/kv_paged.py) computes the dense model in 32 bits, as the engine: the test
+wants the same words. It computes the hybrid ones in 64 bits: until a page is read, the test holds the
+engine to the bound `states` of [tolerances.tsv](../hybrid/tolerances.tsv). After that it allows
+1e-3 of the largest value. The rows of the two writings differ by the rounding of their sums, so a few
+numbers fall on the other side of a limit between two codes and move by a whole level. The states of the two
+formats are more than ten times further apart. This file takes about half a minute on three
+threads; `--only pages.tsv` checks or writes one file alone.

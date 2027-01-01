@@ -13,9 +13,9 @@ const LANE: usize = 32;
 /// product of its levels with the turned query, plus that of the query with the mean.
 #[derive(Debug, Clone, Copy)]
 pub struct ClosedPages<'w> {
-    page: KvPage,
-    words: &'w [u32],
-    stride: usize,
+    pub(super) page: KvPage,
+    pub(super) words: &'w [u32],
+    pub(super) stride: usize,
 }
 
 impl<'w> ClosedPages<'w> {

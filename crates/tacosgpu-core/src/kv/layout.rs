@@ -1,5 +1,6 @@
 //! How much the keys and values of a text take in a format, counted before anything is lent.
 use super::page::KvPage;
+use super::paged::PagedRows;
 use crate::{KvStorage, ModelRefusal};
 
 /// The keys and values of every block that keeps some, for a context, in one format.
@@ -70,7 +71,7 @@ impl KvLayout {
     pub fn desk_len(&self) -> usize {
         match self.storage {
             KvStorage::F32 => 0,
-            _ => 2 * self.row() + self.page().map_or(0, |page| page.lines_len()),
+            _ => 2 * self.row() + self.paged().map_or(0, |rows| rows.page.lines_len()),
         }
     }
 
@@ -83,8 +84,14 @@ impl KvLayout {
         }
     }
 
-    fn page(&self) -> Option<KvPage> {
-        KvPage::new(self.head, self.storage.levels()?).ok()
+    /// Where a block keeps what, for a format in pages.
+    pub(super) fn paged(&self) -> Option<PagedRows> {
+        let page = KvPage::new(self.head, self.storage.levels()?).ok()?;
+        Some(PagedRows { page, heads: self.heads, context: self.context })
+    }
+
+    pub(super) const fn blocks(&self) -> usize {
+        self.blocks
     }
 
     /// How many values the keys of one token hold in one block.

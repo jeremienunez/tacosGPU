@@ -5,7 +5,7 @@ use crate::Error;
 
 /// What mixes the numbers of one head, keys or values, so that a code loses less of them. A page
 /// asks for nothing else: where the mix comes from is not its concern.
-pub trait KvMix {
+pub trait KvMix: core::fmt::Debug {
     /// How many numbers a head has: the length of every row below.
     fn head(&self) -> usize;
 

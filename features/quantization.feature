@@ -227,3 +227,35 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Alors les notes et la somme sont au bit celles de la référence Python
     Et à l'arrondi près celles de chaque ligne décodée à part
     Et les premiers tokens, gardés exacts ailleurs, n'y sont pas lus
+
+  @implemented @bdd_q33_dense_text_in_pages
+  Scénario: Garder un texte en pages de 4 ou de 2 bits, modèle dense
+    Étant donné le petit modèle dense, et un mélange pour les clés et pour les valeurs de chaque tête
+    Quand un texte de plus de 128 tokens traverse tous les blocs, en 4 bits puis en 2
+    Alors les pages fermées, les états et les scores sont au bit ceux de la référence Python
+    Et la place du texte n'y change rien
+    Et un contexte qui finit avec une page se remplit jusqu'au bout, et la garde en 16 bits
+    Et le modèle continue le texte par les tokens de la référence
+
+  @implemented @bdd_q34_hybrid_text_in_pages
+  Scénario: Garder un texte en pages de 4 ou de 2 bits, modèles hybrides
+    Étant donné un petit modèle hybride, et un mélange pour les clés et pour les valeurs de chaque tête
+    Quand un texte de plus de 128 tokens traverse tous les blocs, et qu'un autre ferme deux pages
+    Alors les états sont ceux de la référence Python, à la tolérance nommée
+    Et le modèle continue le texte par les tokens de la référence
+    Et les deux formats sont plus de dix fois plus loin l'un de l'autre que cette tolérance
+
+  @implemented @bdd_q35_page_that_cannot_be_coded
+  Scénario: Refuser le token dont la page ne se code pas
+    Étant donné un mélange qui sort une fois des nombres de 32 bits
+    Quand le token qui remplit la page est calculé
+    Alors il est refusé, et le modèle dense tient les tokens d'avant
+    Et le même token, puis le reste du texte, donnent ce qu'ils auraient donné
+    Et la session hybride est gâtée jusqu'à ce qu'elle reparte de zéro
+
+  @implemented @bdd_q36_mixes_of_another_model_refused
+  Scénario: Refuser des mélanges qui ne sont pas ceux du modèle
+    Étant donné un format en pages, et les mélanges d'un modèle
+    Quand il en manque un, ou qu'un mélange est fait pour une tête d'une autre taille
+    Alors la place est refusée
+    Et un format en pages ne se prend pas sans mélange, ni un autre format avec
