@@ -217,7 +217,7 @@ byte before the first tensor.
 | `Ternary-Bonsai-2.5-27B-PTQ1_0.gguf` | 5,993,834,848 | 11,120,992 |
 
 1. A path whose file has the length of one of them takes the hybrid path. Any other
-   path, a missing file included, takes the path of the 1.7B file, which is unchanged.
+   path, a missing file included, takes the path of the 1.7B file.
 2. A budget smaller than the file and its read sentinel (its length plus one byte) is
    refused with that bound, `InsufficientMemory`, before the file is opened: the 1.7B
    file is held the same way. A setting that the machine alone bounds, `--threads`
