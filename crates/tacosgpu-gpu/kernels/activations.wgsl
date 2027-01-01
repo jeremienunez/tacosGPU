@@ -7,7 +7,9 @@
 //
 // A block of 128 values takes nine rows of four words, one word for 32 values: seven planes of
 // magnitudes, lowest first, the signs, the scales. An infinite value, or one that is no
-// number, would be lost by a rounding: it raises the fault of the text instead.
+// number, would be lost by a rounding: it raises the fault of the text instead. The second axis of
+// the groups is the rank of the token in a batch, zero for one token: its row and its planes come
+// after those of the first one.
 override VALUES: u32;
 
 struct Tokens { place: u32, fault: atomic<u32> }
@@ -30,10 +32,17 @@ const SIGN_AT = 31u;
 // Under this power of two between a value and the largest one, a step is null.
 const FARTHEST = 8u;
 
-// Raises the fault of the text: the place of the token, plus one. The fault of an earlier token
-// stays. The lanes that find one in the same call all write the same word.
-fn raise_fault() {
-  if (atomicLoad(&tokens.fault) == 0u) { atomicStore(&tokens.fault, tokens.place + 1u); }
+// Raises the fault of the text: the place of the token, plus one. The word is zero without a
+// fault, and keeps the smallest place: a later token of a batch may raise it first. The lanes that
+// find one in the same call all write the same word.
+fn raise_fault(token: u32) {
+  let raised = tokens.place + token + 1u;
+  var held = atomicLoad(&tokens.fault);
+  while (held == 0u || held > raised) {
+    let swapped = atomicCompareExchangeWeak(&tokens.fault, held, raised);
+    if (swapped.exchanged) { return; }
+    held = swapped.old_value;
+  }
 }
 
 // The whole number that the bits hold, and its power of two: one less than stored when it is
@@ -70,25 +79,40 @@ fn scale_of(peak: u32) -> u32 {
   return base + kept + select(0u, 1u, up);
 }
 
+// The largest magnitude of the 32 values from `start` on. One that is not finite raises the fault
+// of its token, and counts as null.
+fn peak_of(start: u32, token: u32) -> u32 {
+  var peak = 0u;
+  for (var i = 0u; i < SHARED; i++) { peak = max(peak, row[start + i] & MAGNITUDE); }
+  if (peak >= INFINITE) {
+    raise_fault(token);
+    peak = 0u;
+  }
+  return peak;
+}
+
+// The step of a value, without its sign: null when all 32 of its group are.
+fn level_of(bits: u32, peak: u32) -> u32 {
+  var level = 0u;
+  if (peak > 0u) { level = step_of(bits & MAGNITUDE, peak); }
+  return level;
+}
+
 @compute @workgroup_size(LANES)
 fn pack(@builtin(global_invocation_id) id: vec3u) {
   let first = id.x * SHARED;
   if (first >= VALUES) { return; }
-  var peak = 0u;
-  for (var i = 0u; i < SHARED; i++) { peak = max(peak, row[first + i] & MAGNITUDE); }
-  if (peak >= INFINITE) {
-    raise_fault();
-    peak = 0u;
-  }
+  let start = id.y * VALUES + first;
+  let peak = peak_of(start, id.y);
   var planes: array<u32, PLANES>;
   for (var i = 0u; i < SHARED; i++) {
-    let bits = row[first + i];
-    var level = 0u;
-    if (peak > 0u) { level = step_of(bits & MAGNITUDE, peak); }
+    let bits = row[start + i];
+    let level = level_of(bits, peak);
     for (var plane = 0u; plane < PLANES - 1u; plane++) { planes[plane] |= ((level >> plane) & 1u) << i; }
     planes[PLANES - 1u] |= (bits >> SIGN_AT) << i;
   }
-  let place = id.x / 4u * (PLANES + 1u) * 4u + id.x % 4u;
+  // A row of a token takes nine words for each 32 values.
+  let place = id.y * (VALUES / SHARED * (PLANES + 1u)) + id.x / 4u * (PLANES + 1u) * 4u + id.x % 4u;
   for (var plane = 0u; plane < PLANES; plane++) { packed[place + 4u * plane] = planes[plane]; }
   packed[place + 4u * PLANES] = scale_of(peak);
 }

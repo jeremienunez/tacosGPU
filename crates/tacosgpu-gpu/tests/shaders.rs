@@ -133,18 +133,35 @@ fn no_shader_turns_on_an_optional_function() {
 }
 
 /// The host gives the tokens chosen before the place that the fault names: each kernel that
-/// raises it writes the place plus one, and leaves the one that an earlier token wrote.
+/// raises it writes the place plus one, and leaves the one that an earlier token wrote. A kernel
+/// that a batch is given keeps the smallest place, for a later token may raise it first.
 #[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn a_fault_names_the_first_place_that_has_one() {
-    const RAISED: &str = "if (atomicLoad(&tokens.fault) == 0u) \
+    // Those that are given one token at a time write a word that is still zero.
+    const ALONE: &str = "if (atomicLoad(&tokens.fault) == 0u) \
         { atomicStore(&tokens.fault, tokens.place + 1u); }";
+    // Those of a batch write a word that is zero or holds a later place.
+    const SMALLEST: [&str; 3] = [
+        "let raised = tokens.place + token + 1u;",
+        "while (held == 0u || held > raised) {",
+        "atomicCompareExchangeWeak(&tokens.fault, held, raised);",
+    ];
     let sources = sources().into_iter().map(|(_, source)| source);
     let raising: Vec<_> = sources.filter(|source| source.contains("fault: atomic<u32>")).collect();
     assert_eq!(raising.len(), 4, "the norm, the activations of each family, and the choice");
-    for source in raising {
+    let of_a_batch = |source: &String| source.contains("fn raise_fault(token: u32)");
+    let (batched, alone): (Vec<_>, Vec<_>) = raising.into_iter().partition(of_a_batch);
+    assert_eq!((batched.len(), alone.len()), (2, 2), "the norm and the activations of a hybrid");
+    for source in alone {
         let about = source.lines().next();
         assert_eq!(source.matches("atomicStore(").count(), 1, "{about:?}");
-        assert!(source.contains(RAISED), "{about:?}");
+        assert!(source.contains(ALONE), "{about:?}");
+    }
+    for source in batched {
+        let about = source.lines().next();
+        assert_eq!(source.matches("atomicStore(").count(), 0, "{about:?}");
+        assert_eq!(source.matches("atomicCompareExchangeWeak(").count(), 1, "{about:?}");
+        assert!(SMALLEST.iter().all(|line| source.contains(line)), "{about:?}");
     }
 }
