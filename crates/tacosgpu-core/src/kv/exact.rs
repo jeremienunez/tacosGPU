@@ -5,7 +5,7 @@ use crate::Error;
 
 /// 32-bit products added in order in a 64-bit sum that is rounded once to
 /// 32 bits: the scalar product of the reference runtime.
-fn dot(pairs: impl Iterator<Item = (f32, f32)>) -> f32 {
+pub(super) fn dot(pairs: impl Iterator<Item = (f32, f32)>) -> f32 {
     let mut sum = 0.0_f64;
     for (x, y) in pairs {
         sum += f64::from(x * y);

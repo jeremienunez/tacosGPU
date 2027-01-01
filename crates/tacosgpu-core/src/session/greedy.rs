@@ -1,36 +1,8 @@
 //! Greedy decoding on a borrowed model. The cache and state belong to
 //! one session. Only the working row and scores can serve the next one.
+use super::{greedy_token, GenerationStep};
 use crate::block::projection::Scalar;
 use crate::{Error, KvCache, ModelWeights, Projection};
-
-/// Select the first maximum. Both signs of zero compare equal. Check even
-/// the scores after the winner, including after the largest finite value.
-pub fn greedy_token(scores: &[f32]) -> Result<u32, Error> {
-    let mut best = *scores.first().ok_or(Error::InvalidLength)?;
-    let mut token = 0;
-    for (index, &score) in scores.iter().enumerate() {
-        if !score.is_finite() {
-            return Err(Error::NonFiniteInput);
-        }
-        if score > best {
-            best = score;
-            token = index;
-        }
-    }
-    u32::try_from(token).map_err(|_| Error::SizeOverflow)
-}
-
-/// A token already added to the cache, or why no more tokens will follow.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum GenerationStep {
-    Token(u32),
-    /// The model chose the end token. It is neither emitted nor cached.
-    Eos,
-    /// The requested number of new tokens has been emitted.
-    Limit,
-    /// The model chose another token, but the cache has no room for it.
-    ContextFull,
-}
 
 /// One stream of generated IDs. There is no global state or allocation.
 /// Each stream borrows the same weights and its own cache row and state.
@@ -85,14 +57,28 @@ impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
         limit: usize,
         rows: (&'s mut [f32], &'s mut [f32], &mut [f32]),
         projection: &mut impl Projection<'a>,
-        mut cancelled: impl FnMut() -> bool,
+        cancelled: impl FnMut() -> bool,
     ) -> Result<Self, Error> {
         let (row, state, working) = rows;
+        let cache = KvCache::new(&weights.configuration(), row)?;
+        Self::in_cache(weights, prompt, eos, limit, (cache, state, working), projection, cancelled)
+    }
+
+    /// The same in an empty cache of the caller's, whatever its format.
+    pub fn in_cache(
+        weights: &'s ModelWeights<'a, 'i>,
+        prompt: &[u32],
+        eos: u32,
+        limit: usize,
+        rows: (KvCache<'s>, &'s mut [f32], &mut [f32]),
+        projection: &mut impl Projection<'a>,
+        mut cancelled: impl FnMut() -> bool,
+    ) -> Result<Self, Error> {
+        let (mut cache, state, working) = rows;
         let config = weights.configuration();
-        let shape = config.shape();
-        let mut cache = KvCache::new(&config, row)?;
-        let context = cache.context();
+        let (shape, context) = (config.shape(), cache.context());
         if prompt.is_empty()
+            || cache.tokens() != 0
             || state.len() != shape.embedding
             || working.len() < config.block_working_len(context)?
         {

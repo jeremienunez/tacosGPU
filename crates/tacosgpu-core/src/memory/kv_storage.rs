@@ -16,4 +16,10 @@ impl KvStorage {
             Self::F16 => 2,
         }
     }
+
+    /// The bytes of the keys, or of the values, of one head of `head` values for `context`
+    /// tokens. `None` when the machine cannot count them.
+    pub(crate) fn side_bytes(self, head: usize, context: usize) -> Option<usize> {
+        head.checked_mul(context)?.checked_mul(self.bytes_per_value())
+    }
 }

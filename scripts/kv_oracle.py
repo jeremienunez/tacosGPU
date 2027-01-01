@@ -10,10 +10,15 @@ import argparse
 import sys
 from pathlib import Path
 
+import kv_sessions
 import kv_sixteen_bits
 
 HEADER = ["# Written by scripts/kv_oracle.py: do not edit by hand. See README.md."]
-FILES = {"sixteen_bits.tsv": kv_sixteen_bits.lines}
+FILES = {
+    "sixteen_bits.tsv": kv_sixteen_bits.lines,
+    "dense_sixteen_bits.tsv": kv_sessions.dense,
+    "hybrid_sixteen_bits.tsv": kv_sessions.hybrid,
+}
 
 
 def main():

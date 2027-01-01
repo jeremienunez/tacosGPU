@@ -5,10 +5,18 @@
 //! - `block`: what the attention asks of the keys and values of one block.
 //! - `exact`: the format of 32 bits, where a token is computed in its own place.
 //! - `half`: one number in 16 bits, as every other format stores some.
+//! - `packed`: the format of 16 bits, two numbers in a word.
+//! - `layout`: how much a text takes in a format.
+//! - `room`: the rows that the caller lends for every format but the exact one.
 mod block;
 mod exact;
 mod half;
+mod layout;
+mod packed;
+mod room;
 
 pub(crate) use block::{KvBlock, KvSeen};
 pub(crate) use exact::{ExactBlock, ExactRows};
 pub use half::Half;
+pub use layout::KvLayout;
+pub use room::KvRoom;

@@ -73,10 +73,11 @@ impl ModelShape {
             let trained = self.trained_context;
             return Err(ModelRefusal::ContextOutOfRange { requested: context, trained });
         }
-        let factors = [self.kv_heads, self.blocks, context, storage.bytes_per_value()];
-        self.key_length
-            .checked_add(self.value_length)
-            .and_then(|per_head| factors.into_iter().try_fold(per_head, usize::checked_mul))
+        let keys = storage.side_bytes(self.key_length, context);
+        let values = storage.side_bytes(self.value_length, context);
+        keys.zip(values)
+            .and_then(|(keys, values)| keys.checked_add(values))
+            .and_then(|head| head.checked_mul(self.kv_heads)?.checked_mul(self.blocks))
             .ok_or(ModelRefusal::SizeOverflow)
     }
 

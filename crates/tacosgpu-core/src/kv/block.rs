@@ -23,6 +23,7 @@ pub(crate) trait KvBlock: KvSeen {
     /// Where the keys, then the values, of the token that joins are computed.
     fn entering(&mut self) -> (&mut [f32], &mut [f32]);
 
-    /// Store them: from here on they are read as they are stored.
+    /// Store them: from here on they are read as they are stored. An infinite or NaN number is
+    /// refused (`NonFiniteInput`), here or when the attention reads it.
     fn keep(&mut self) -> Result<(), Error>;
 }

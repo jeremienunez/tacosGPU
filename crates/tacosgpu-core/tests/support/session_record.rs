@@ -45,11 +45,16 @@ fn print(field: &str, name: &str) -> u64 {
 
 /// The texts of the record, each under its name.
 pub fn texts() -> Vec<(&'static str, Vec<u32>)> {
+    texts_in(RECORD)
+}
+
+/// The same in another record of the same lines.
+pub fn texts_in(record: &'static str) -> Vec<(&'static str, Vec<u32>)> {
     let text = |line: &Vec<&'static str>| {
         let [name, tokens] = line[..] else { panic!("{line:?}") };
         (stated(name, "name"), numbers(stated(tokens, "tokens")))
     };
-    fields("text").iter().map(text).collect()
+    record::fields(record, "text").iter().map(text).collect()
 }
 
 /// The tokens of one text, by its name.
@@ -61,11 +66,15 @@ pub fn text(name: &str) -> Vec<u32> {
 /// What the record states for each token of a text: its lines must be those
 /// of its tokens, in order, with one step per block and then the scores.
 pub fn expected(name: &str, blocks: usize) -> Vec<Token> {
+    expected_in(RECORD, name, &text(name), blocks)
+}
+
+/// The same in another record of the same lines, for the tokens of its text.
+pub fn expected_in(record: &'static str, name: &str, tokens: &[u32], blocks: usize) -> Vec<Token> {
     let own = |line: &&Vec<&'static str>| stated(line[0], "text") == name;
-    let (steps, scores) = (fields("step"), fields("scores"));
+    let (steps, scores) = (record::fields(record, "step"), record::fields(record, "scores"));
     let steps: Vec<_> = steps.iter().filter(own).collect();
     let scores: Vec<_> = scores.iter().filter(own).collect();
-    let tokens = text(name);
     assert_eq!((steps.len(), scores.len()), (tokens.len() * blocks, tokens.len()));
     let mut out = Vec::new();
     for (place, (&token, scored)) in tokens.iter().zip(scores).enumerate() {

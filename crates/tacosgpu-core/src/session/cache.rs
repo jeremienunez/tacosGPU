@@ -1,7 +1,7 @@
-//! `KvCache`: the keys and the values of the tokens of a text, cut in a row
-//! of the caller, and how long that row is for a context.
-use crate::kv::ExactBlock;
-use crate::{Error, KvStorage, ModelConfiguration, ModelRefusal};
+//! `KvCache`: the keys and the values of the tokens of a text, cut in rows
+//! of the caller, and how long these rows are for a context.
+use crate::kv::{ExactBlock, KvBlock};
+use crate::{Error, KvLayout, KvRoom, KvStorage, ModelConfiguration, ModelRefusal};
 
 impl ModelConfiguration {
     /// How many values the row of a cache holds for a text of at most
@@ -15,25 +15,39 @@ impl ModelConfiguration {
     /// bytes long, half of what the machine addresses. The plan counts bytes
     /// up to twice that, so it gives figures that no row of a cache has.
     pub fn cache_len(&self, context: usize) -> Result<usize, ModelRefusal> {
-        let storage = KvStorage::F32;
-        let bytes = self.shape().kv_cache_bytes(context, storage)?;
+        Ok(self.kv_layout(KvStorage::F32, context)?.words())
+    }
 
-        if bytes > isize::MAX as usize {
-            return Err(ModelRefusal::SizeOverflow);
-        }
-
-        Ok(bytes / storage.bytes_per_value())
+    /// How much a cache takes in a format, for a text of at most `context`
+    /// tokens. Refused as `cache_len`.
+    pub fn kv_layout(&self, storage: KvStorage, context: usize) -> Result<KvLayout, ModelRefusal> {
+        let (shape, heads) = (self.shape(), self.attention());
+        // The plan refuses a context before it counts.
+        shape.kv_cache_bytes(context, storage)?;
+        KvLayout::new(storage, [shape.blocks, heads.kv_heads(), heads.head()], context)
     }
 }
 
+/// Where the keys and the values are.
+#[derive(Debug)]
+enum Kept<'r> {
+    /// In 32 bits: the keys of every block, then the values.
+    Exact {
+        keys: &'r mut [f32],
+        values: &'r mut [f32],
+    },
+    Stored(KvRoom<'r>),
+}
+
 /// The keys and the values of the tokens of a text, for every block of a
-/// model, in a row that the caller lends.
+/// model, in rows that the caller lends.
 ///
-/// The cache keeps the row for as long as it lives, and only the cache writes
-/// it. The first half of the row holds the keys and the second half the
-/// values; in each half the blocks follow one another, and in a block the
-/// tokens, in the order of the text. Only `ModelWeights::advance` adds a
-/// token.
+/// The cache keeps the rows for as long as it lives, and only the cache
+/// writes them. In 32 bits there is one row: its first half holds the keys
+/// and the second half the values; in each half the blocks follow one
+/// another, and in a block the tokens, in the order of the text. Every other
+/// format has the order of its `KvLayout`. Only `ModelWeights::advance` adds
+/// a token.
 #[derive(Debug)]
 pub struct KvCache<'r> {
     blocks: usize,
@@ -42,8 +56,7 @@ pub struct KvCache<'r> {
     key: usize,
     context: usize,
     tokens: usize,
-    keys: &'r mut [f32],
-    values: &'r mut [f32],
+    kept: Kept<'r>,
 }
 
 impl<'r> KvCache<'r> {
@@ -70,7 +83,20 @@ impl<'r> KvCache<'r> {
             return Err(Error::InvalidLength);
         }
         let (keys, values) = row.split_at_mut(row.len() / 2);
-        Ok(Self { blocks: shape.blocks, key, context, tokens: 0, keys, values })
+        let kept = Kept::Exact { keys, values };
+        Ok(Self { blocks: shape.blocks, key, context, tokens: 0, kept })
+    }
+
+    /// An empty cache in the format of `room`, for the model of
+    /// `configuration`. A room that was counted for a model of other sizes is
+    /// refused (`InvalidLength`).
+    pub fn stored(configuration: &ModelConfiguration, room: KvRoom<'r>) -> Result<Self, Error> {
+        let (layout, blocks) = (room.layout(), configuration.shape().blocks);
+        let (key, context) = (configuration.attention().key_len(), layout.context());
+        if configuration.kv_layout(layout.storage(), context) != Ok(layout) {
+            return Err(Error::InvalidLength);
+        }
+        Ok(Self { blocks, key, context, tokens: 0, kept: Kept::Stored(room) })
     }
 
     /// How many tokens the cache can hold.
@@ -84,15 +110,22 @@ impl<'r> KvCache<'r> {
     }
 
     /// The keys that `block` keeps for the tokens that the cache holds, one
-    /// row per token, in the order of the text. `None` past the last block.
+    /// row per token, in the order of the text. `None` past the last block,
+    /// and in a format that does not keep them in 32 bits.
     pub fn keys(&self, block: usize) -> Option<&[f32]> {
-        (block < self.blocks).then(|| &self.keys[self.held(block)])
+        match &self.kept {
+            Kept::Exact { keys, .. } if block < self.blocks => Some(&keys[self.held(block)]),
+            _ => None,
+        }
     }
 
     /// The values that `block` keeps for the tokens that the cache holds, one
-    /// row per token, in the order of the text. `None` past the last block.
+    /// row per token, in the order of the text. `None` when `keys` gives none.
     pub fn values(&self, block: usize) -> Option<&[f32]> {
-        (block < self.blocks).then(|| &self.values[self.held(block)])
+        match &self.kept {
+            Kept::Exact { values, .. } if block < self.blocks => Some(&values[self.held(block)]),
+            _ => None,
+        }
     }
 
     /// Whether the cache was cut for a model of that many blocks whose keys
@@ -101,13 +134,24 @@ impl<'r> KvCache<'r> {
         self.blocks == blocks && self.key == key
     }
 
-    /// What `block` keeps of the tokens held, and of one more that joins them.
-    /// The cache must not be full, and `block` must be one of its blocks.
-    pub(super) fn with_next(&mut self, block: usize) -> ExactBlock<'_> {
-        let start = block * self.context * self.key;
-        let rows = start..start + (self.tokens + 1) * self.key;
-        let (keys, values) = (&mut self.keys[rows.clone()], &mut self.values[rows]);
-        ExactBlock { keys, values, row: self.key }
+    /// Give `work` what `block` keeps of the tokens held, and of one more that
+    /// joins them. The cache must not be full, and `block` must be one of its
+    /// blocks.
+    pub(super) fn with_next<R>(
+        &mut self,
+        block: usize,
+        work: impl FnOnce(&mut dyn KvBlock) -> R,
+    ) -> R {
+        let (seen, row) = (self.tokens + 1, self.key);
+        match &mut self.kept {
+            Kept::Exact { keys, values } => {
+                let start = block * self.context * row;
+                let rows = start..start + seen * row;
+                let (keys, values) = (&mut keys[rows.clone()], &mut values[rows]);
+                work(&mut ExactBlock { keys, values, row })
+            }
+            Kept::Stored(room) => room.with_block(block, seen, work),
+        }
     }
 
     /// The token whose place every block has written is now held.

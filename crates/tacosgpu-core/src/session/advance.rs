@@ -69,13 +69,9 @@ impl<'a> ModelWeights<'a, '_> {
         for index in 0..shape.blocks {
             // The file of these weights holds every block of its configuration.
             let block = self.block(index).ok_or(Error::InvalidShape)?;
-            block.advance_with(
-                position,
-                state,
-                &mut cache.with_next(index),
-                working,
-                projection,
-            )?;
+            cache.with_next(index, |kept| {
+                block.advance_with(position, state, kept, working, projection)
+            })?;
         }
         cache.keep_next();
         Ok(())

@@ -32,6 +32,11 @@ impl Half {
         Self((word >> HIGHER & SIGN | near.clamp(SMALLEST, LARGEST)) as u16)
     }
 
+    /// The number that the low bits of a word store.
+    pub(super) const fn stored(word: u32) -> Self {
+        Self(word as u16)
+    }
+
     /// What is stored.
     pub const fn bits(self) -> u16 {
         self.0

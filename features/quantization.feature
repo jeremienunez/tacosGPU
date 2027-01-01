@@ -175,3 +175,32 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Quand le cœur les range en 16 bits, puis les relit
     Alors les bits rangés et les valeurs relues sont ceux de la référence Python
     Et une valeur trop petite est rangée à zéro, une valeur trop grande à la plus grande valeur finie
+
+  @implemented @bdd_q26_dense_text_in_16_bits
+  Scénario: Garder en 16 bits les clés et les valeurs d'un texte, modèle dense
+    Étant donné le petit modèle dense et un cache en 16 bits
+    Quand les tokens d'un texte traversent tous les blocs
+    Alors les clés et les valeurs rangées, les états et les scores sont au bit ceux de la référence Python
+    Et la place du texte n'y change rien
+    Et le modèle continue le texte par les tokens de la référence
+
+  @implemented @bdd_q27_hybrid_text_in_16_bits
+  Scénario: Garder en 16 bits les clés et les valeurs d'un texte, modèles hybrides
+    Étant donné un petit modèle hybride et un cache en 16 bits
+    Quand les tokens d'un texte traversent tous les blocs
+    Alors les états et les scores sont ceux de la référence Python, à la tolérance nommée
+    Et chaque clé et chaque valeur rangée est le nombre 16 bits le plus proche
+    Et le modèle continue le texte par les tokens de la référence
+
+  @implemented @bdd_q28_infinite_number_refused
+  Scénario: Refuser un nombre infini au lieu de le ranger
+    Étant donné une clé, puis une valeur, qui contient un nombre infini
+    Quand le token rejoint le cache, au format exact puis en 16 bits
+    Alors il est refusé avec la même erreur, au lieu d'être rangé au plus grand nombre fini
+
+  @implemented @bdd_q29_room_of_another_model_refused
+  Scénario: Refuser une place qui n'a pas été comptée pour ce modèle
+    Étant donné des lignes comptées pour un modèle, un contexte et un format
+    Quand je prête une ligne trop courte ou trop longue, ou les lignes d'un autre modèle
+    Alors elle est refusée
+    Et le format exact, qui calcule dans sa propre ligne, n'y a pas de place
