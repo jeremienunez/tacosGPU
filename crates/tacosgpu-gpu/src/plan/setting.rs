@@ -8,7 +8,7 @@ pub enum Touched {
     Buffers(Part),
     /// The kernels and their constants.
     Pipelines,
-    /// The calls of a token.
+    /// The calls of a token, and those of a batch.
     Work,
     /// The places of the keys and values.
     Places,

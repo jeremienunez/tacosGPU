@@ -1,5 +1,6 @@
-//! Without a batch, or with a batch of one token, nothing moves: the plans of the record and the
-//! words of every refusal stay as they are.
+//! Without a batch, or with a batch of one token, the plan and the words of its refusals are the
+//! same, and no refusal names the batch. `plans.rs` and `refusals.rs` hold them to the record of
+//! the plans and to their words.
 #[path = "support/batched.rs"]
 #[allow(dead_code)]
 mod batched;
@@ -78,7 +79,7 @@ fn cases(model: &dyn Model) -> Vec<Case> {
 }
 
 #[test]
-fn a_plan_without_a_batch_refuses_with_the_words_of_today() {
+fn a_batch_of_one_is_refused_as_none_is_and_never_by_its_name() {
     for name in models() {
         with(name, |model| {
             let mut told = 0;

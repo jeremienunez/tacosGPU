@@ -143,7 +143,7 @@ impl Plan {
         &self.pipelines
     }
 
-    /// The calls of a token.
+    /// The calls of a token, and the computations of a batch.
     pub fn work(&self) -> &Work {
         &self.work
     }
