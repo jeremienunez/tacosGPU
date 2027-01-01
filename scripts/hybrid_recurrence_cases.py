@@ -87,8 +87,10 @@ def width():
 
 
 def longest():
-    """The longest context of the points of the campaign."""
-    return max(point["context"] for point in json.loads(CAMPAIGN.read_text(encoding="utf-8"))["points"].values())
+    """The longest context of the points of the campaign where a text is generated. Those that
+    load a context came later, and this record keeps its length."""
+    points = json.loads(CAMPAIGN.read_text(encoding="utf-8"))["points"].values()
+    return max(point["context"] for point in points if not point.get("load"))
 
 
 def long():
