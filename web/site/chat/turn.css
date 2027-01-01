@@ -38,8 +38,13 @@
 }
 .thought[open] summary::before { transform: scaleY(-1); }
 .thought p { max-width: var(--measure-answer); white-space: pre-wrap; overflow-wrap: anywhere; }
-/* A model can think long: its count stays in sight while the thought is read under it. */
-.thought[open] summary { position: sticky; top: 0; z-index: 1; width: auto; background: var(--surface); }
+/* A model can think long: its count stays in sight while the thought is read under it. It
+   sticks a little into the padding of the log, and its shadow covers the rest: no word shows
+   above it, and the question over it keeps its foot. */
+.thought[open] summary {
+  position: sticky; top: calc(-1 * var(--space-1)); z-index: 1; width: auto; background: var(--surface);
+  box-shadow: 0 calc(-1 * var(--space-5)) var(--surface);
+}
 .hem { max-width: var(--measure-answer); margin-top: var(--space-4); }
 .hem svg { width: 100%; }
 .after {
