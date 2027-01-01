@@ -3,7 +3,10 @@ use super::driver::Driver;
 use super::waiting::wait;
 use super::{limits, Native};
 use tacosgpu_gpu::{Adapter, CardFault, Feature, Limit, Offer};
-use wgpu::{Backends, DeviceType, Instance, InstanceDescriptor, MemoryBudgetThresholds};
+use wgpu::{
+    Backends, DeviceType, Instance, InstanceDescriptor, MemoryBudgetThresholds,
+    WgslLanguageFeatures,
+};
 
 /// What computes as a graphics card, the one with its own memory first.
 const GRAPHICS: [DeviceType; 3] =
@@ -13,6 +16,8 @@ const GRAPHICS: [DeviceType; 3] =
 #[derive(Clone)]
 pub struct Found {
     adapter: wgpu::Adapter,
+    /// What the compiler of wgpu takes of the language of the shaders: the same for every card.
+    language: WgslLanguageFeatures,
 }
 
 impl Found {
@@ -42,10 +47,12 @@ impl Found {
         let mut asked = InstanceDescriptor::new_without_display_handle();
         asked.backends = Backends::VULKAN;
         asked.memory_budget_thresholds = full;
-        let mut all = wait(Instance::new(asked).enumerate_adapters(Backends::VULKAN));
+        let instance = Instance::new(asked);
+        let language = instance.wgsl_language_features();
+        let mut all = wait(instance.enumerate_adapters(Backends::VULKAN));
         let of = |kind: &DeviceType| all.iter().position(|one| one.get_info().device_type == *kind);
         let place = kinds.iter().find_map(of)?;
-        Some(Self { adapter: all.swap_remove(place) })
+        Some(Self { adapter: all.swap_remove(place), language })
     }
 
     /// Its name, as its driver gives it.
@@ -58,7 +65,7 @@ impl Adapter for Found {
     type Card = Native;
 
     fn offer(&self) -> Offer {
-        limits::offer(&self.adapter.limits(), self.adapter.features())
+        limits::offer(&self.adapter.limits(), self.adapter.features(), self.language.clone())
     }
 
     fn open(self, asked: &[(Limit, u64)], functions: &[Feature]) -> Result<Native, CardFault> {
