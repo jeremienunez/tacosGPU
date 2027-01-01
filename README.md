@@ -261,6 +261,10 @@ The page reports the active backend. It includes the license notices
 and runs offline. The weights stay on your device.
 See [build instructions](docs/WEB.md#build-the-offline-page).
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/bounce/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/bounce/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/bounce/dark.svg"><img src="docs/assets/readme/banners/bounce/light.svg" alt="A u bounces on an n, higher each time." width="100%"></picture>
+</p>
+
 ## Generate from Rust
 
 The [`tacosgpu-cli` library](crates/tacosgpu-cli/src/lib.rs) streams
@@ -309,6 +313,10 @@ output limit is eight. The `false` argument disables token ID tracing.
 To collect bytes instead of printing them, pass a mutable reference to
 a `Vec<u8>` in place of `io::stdout().lock()`. Run repository commands
 from the `tacosGPU` directory.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/hide/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/hide/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/hide/dark.svg"><img src="docs/assets/readme/banners/hide/light.svg" alt="The signs n and u hide and peek out, one after the other." width="100%"></picture>
+</p>
 
 ## FAQ
 
@@ -380,6 +388,10 @@ context. See [CLI options and errors](docs/CLI.md) for the other cases.
 
 </details>
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/knock/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/knock/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/knock/dark.svg"><img src="docs/assets/readme/banners/knock/light.svg" alt="The signs n and u pass a knock along their line." width="100%"></picture>
+</p>
+
 ## Architecture
 
 <!--facts blocks vocabulary-->
@@ -433,6 +445,10 @@ The core does not allocate the GEMV output or scratch buffer.
 
 </details>
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/squeeze/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/squeeze/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/squeeze/dark.svg"><img src="docs/assets/readme/banners/squeeze/light.svg" alt="The signs n and u squeeze up to take less room." width="100%"></picture>
+</p>
+
 ## Memory
 
 <!--facts total.512 total.2048-->
@@ -480,6 +496,10 @@ kept <!--facts probe.first probe.second-->1,021 and 1,024<!--/facts--> of them. 
 would take <!--facts kv8.2048 kv.2048-->128.5 MiB instead of 448 MiB<!--/facts-->. None of the forms
 on 3, 4 or 6 bits met both [thresholds](research/horizonkv/criteria.md).
 [Longer contexts and the hybrid files](research/kv-threshold/criteria.md) come before any change.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/copy/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/copy/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/copy/dark.svg"><img src="docs/assets/readme/banners/copy/light.svg" alt="An n and a u make a move, and two others copy it." width="100%"></picture>
+</p>
 
 ## Validation
 
@@ -650,6 +670,10 @@ before participating.
 | Project | [Changelog](CHANGELOG.md) · [Agent instructions](AGENTS.md) · [Context map](CONTEXT.md) · [ICM](icm/CONTEXT.md) · [Active work](icm/active.md) |
 
 </details>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/bow/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/bow/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/bow/dark.svg"><img src="docs/assets/readme/banners/bow/light.svg" alt="The signs n and u take a bow. The last one is late." width="100%"></picture>
+</p>
 
 ## License
 
