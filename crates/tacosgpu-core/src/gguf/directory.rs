@@ -45,11 +45,40 @@ pub struct Gguf<'a, 'i> {
     pub(super) tensor_bytes: usize,
 }
 
+/// What the first bytes of a file say of the rest.
+struct Header {
+    pairs: usize,
+    tensors: usize,
+    /// One place of the index for each of them.
+    places: usize,
+}
+
+fn header(cursor: &mut Cursor<'_>, limits: &GgufLimits) -> Result<Header, GgufError> {
+    if cursor.take(MAGIC.len())? != MAGIC {
+        return Err(GgufError::BadMagic);
+    }
+    let version = cursor.u32()?;
+    if version != GGUF_VERSION {
+        return Err(GgufError::UnsupportedVersion(version));
+    }
+    let tensors = cursor.length(limits.max_tensors, GgufError::TooManyTensors)?;
+    let pairs = cursor.length(limits.max_metadata, GgufError::TooManyMetadata)?;
+    let places = pairs.checked_add(tensors).ok_or(GgufError::SizeOverflow)?;
+    Ok(Header { pairs, tensors, places })
+}
+
 impl<'a, 'i> Gguf<'a, 'i> {
+    /// The length of the index that a file asks of its caller, counted in its
+    /// header: its first bytes are enough. Nothing after them is read.
+    pub fn places(start: &[u8], limits: &GgufLimits) -> Result<usize, GgufError> {
+        Ok(header(&mut Cursor { bytes: start, pos: 0 }, limits)?.places)
+    }
+
     /// Validate a whole file: the directory, then that `bytes` holds every payload.
     ///
-    /// `index` needs one entry per metadata pair and per tensor; a shorter one
-    /// yields `IndexTooSmall` with the required length, before any walk.
+    /// `index` needs one entry per metadata pair and per tensor, which
+    /// [Self::places] counts; a shorter one yields `IndexTooSmall` with the
+    /// required length, before any walk.
     pub fn parse(
         bytes: &'a [u8],
         limits: &GgufLimits,
@@ -73,16 +102,7 @@ impl<'a, 'i> Gguf<'a, 'i> {
     ) -> Result<Self, GgufError> {
         let bytes = prefix;
         let mut cursor = Cursor { bytes, pos: 0 };
-        if cursor.take(MAGIC.len())? != MAGIC {
-            return Err(GgufError::BadMagic);
-        }
-        let version = cursor.u32()?;
-        if version != GGUF_VERSION {
-            return Err(GgufError::UnsupportedVersion(version));
-        }
-        let tensors = cursor.length(limits.max_tensors, GgufError::TooManyTensors)?;
-        let pairs = cursor.length(limits.max_metadata, GgufError::TooManyMetadata)?;
-        let required = pairs.checked_add(tensors).ok_or(GgufError::SizeOverflow)?;
+        let Header { pairs, tensors, places: required } = header(&mut cursor, limits)?;
         let index = index.get_mut(..required).ok_or(GgufError::IndexTooSmall { required })?;
         let (keys, names) = index.split_at_mut(pairs);
 
