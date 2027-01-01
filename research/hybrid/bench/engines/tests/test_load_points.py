@@ -13,7 +13,7 @@ from engines import gguf, provenance
 
 from . import test_provenance
 from .support import A, ONE, PHONE, VALUES, go, raises, statuses
-from .test_native import OVERLAY
+from .test_native import OVERLAY, server_that_refuses
 
 LOADS = {"charge-8k": (7936, 256, 8192), "charge-32k": (32512, 256, 32768), "soutenu": (128, 4096, 8192)}
 WHOLE, LONGEST, LARGEST = "charge-max", "tres-long", "27b"
@@ -132,6 +132,7 @@ def bdd_e46_load_refusal_on_the_line():
     cause, others, out = refused(WHOLE, *launch, *own)
     assert "generation failed" in cause and others == ["complete"]
     assert statuses(go(*launch, own[0], only=dict(ONE, point=WHOLE))[0]) == ["unmeasured"]  # not a known refusal
+    server_that_refuses()
     # A file that declares no context, or that is not read here: refused, no context is assumed.
     cause, _, _ = refused(WHOLE, *declared(**{"general.architecture": "other"}))
     assert "declares no context" in cause

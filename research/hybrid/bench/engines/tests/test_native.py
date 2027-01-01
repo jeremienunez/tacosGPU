@@ -34,6 +34,15 @@ STAND, TOOL, PATIENCE, STEP = "oneplus", "litert-lm-android-cpu", 20, 0.05
 HELD = 2  # the server sends one event out of two when a character is cut across two tokens
 ASLEEP = "#!/bin/sh\nexec sleep 600\n"  # a program that would outlive the test
 LOOKED, OUTLASTED = 2, 2  # seconds a stand-in pass lasts; how many guards a long wait lasted
+SERVER, PROGRAM, WEIGHTS = "llama-cpp-pc", "llama-server", "weights"
+# Its port still taken, then no room for the cache: what one server says at each of its starts.
+STARTS = """#!/bin/sh
+cd "{root}"
+echo launched >> starts
+[ "$(wc -l < starts)" -eq 1 ] && echo "couldn't bind HTTP server socket" && exit 1
+cat "{said}"
+exit 1
+"""
 
 
 def trial_campaign(*sets, record=NOWHERE):
@@ -223,3 +232,27 @@ def stopped_at_once():
     handle.stop()
     assert waited(handle)
     assert not session.created.clear(phone)
+
+
+def server_that_refuses():
+    """A server that ends at once is launched again, until it says that the point does not fit:
+    its own words are then the reason."""
+    said, root = SAMPLES / "llama_cpp-refused.txt", pathlib.Path(tempfile.mkdtemp())
+    (root / PROGRAM).write_text(STARTS.format(root=root, said=said))
+    (root / PROGRAM).chmod(stat.S_IRWXU)
+    (root / WEIGHTS).write_text(WEIGHTS)
+    model, about = trial_campaign().values["engines"][SERVER]["models"][0], {"version": "v1", "source": "https://example.org"}
+    files = {name: {name: {"path": name, "sha256": provenance.sha256(root / name)}} for name in (PROGRAM, WEIGHTS)}
+    (root / "provenance.json").write_text(json.dumps({
+        "engines": {SERVER: dict(about, publishers=["team"], files=files[PROGRAM])},
+        "models": {model: dict(about, publisher="team", converted_by="team", files=files[WEIGHTS])}}))
+    loaded, clock = trial_campaign(record=root / "provenance.json"), devices.Clock()
+    job, module = job_of(loaded, SERVER, "cuda")
+    job["prompt"] = {"identifiers": [0] * job["point"]["input"]}
+    phone, created = devices.Still(loaded.values["devices"]["pc"], clock, None), leftovers.Created(root / "created.json")
+    handle = module.run(job, engines.Session(phone, clock, created, root / "session.json"))
+    assert waited(handle), "launched again and again"
+    told = engines.refusal(job, handle.output())
+    assert told and told in said.read_text() and "kv cache" in told, handle.output()
+    assert told in str(raises(Unreadable, module.parse, handle.output(), job))
+    assert (root / "starts").read_text().split() == ["launched"] * 2 and not created.clear(phone)
