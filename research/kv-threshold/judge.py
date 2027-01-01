@@ -67,7 +67,9 @@ def verdict(bands, lost, known, lost_by_yardstick):
         return "numbers not asked" if known is None else "numbers not found"
     if lost > max(LOST * known, lost_by_yardstick):
         return "no"
-    unseen = all(over <= 0 for *_, over in bands) and lost <= lost_by_yardstick
+    # A default is held to the thresholds themselves, whatever the activations lose.
+    full = all(agreement >= AGREEMENT and loss <= LOSS for agreement, _, loss, *_ in bands)
+    unseen = full and all(over <= 0 for *_, over in bands) and lost <= lost_by_yardstick
     return "unseen" if unseen else "acceptable"
 
 
