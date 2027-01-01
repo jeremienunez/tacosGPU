@@ -1,4 +1,4 @@
-"""Check one-to-one binding across the core and command test binaries, and the browser scripts."""
+"""Check one-to-one binding across the test binaries, the browser scripts and the proofs on a card."""
 import shutil
 import subprocess
 import sys
@@ -55,3 +55,19 @@ with TemporaryDirectory() as work:
     other.unlink()
     cli.write_text(cli.read_text() + "#[test]\nfn bdd_page() {}\n")
     check(root, "bdd_page")
+    cli.write_text('#[test]\nfn bdd_second() {}\n')
+    check(root)
+    # A scenario that a card proves is said by the tests of the native program, and by nobody else.
+    with (root / "features/test.feature").open("a", encoding="utf-8") as feature:
+        feature.write("@implemented @bdd_card @carte\nScénario: carte\n")
+    judge = root / "crates/tacosgpu-native/tests/judge.rs"
+    judge.parent.mkdir(parents=True)
+    page.write_text('passed("bdd_page");\npassed("bdd_card");\n')
+    check(root, "bdd_card")
+    page.write_text('passed("bdd_page");\n')
+    check(root, "bdd_card")
+    judge.write_text('passed("bdd_card");\n')
+    check(root)
+    with (root / "features/test.feature").open("a", encoding="utf-8") as feature:
+        feature.write("@implemented @bdd_both @carte @navigateur\nScénario: deux\n")
+    check(root, "bdd_both")
