@@ -14,10 +14,9 @@ use small::{gave, readable, set, stated, text_of, tokens, written, A_FLOAT, DONE
 use std::fs;
 
 const TRAINED: &str = "qwen35.context_length";
-/// The length that the file of the test declares: written whole, its arena takes more than
-/// 512 MiB.
+/// The length that the file of the test declares: written whole, its cache takes 512 MiB.
 const DECLARED: u32 = 1 << 20;
-/// A few tokens take less than one part in so many of that arena. The system may give pages
+/// A few tokens take less than one part in so many of that cache. The system may give pages
 /// of 2 MiB where the text writes 4 KiB: the margin is theirs.
 const PARTS: usize = 8;
 const KIB: usize = 1024;
@@ -44,10 +43,12 @@ fn bdd_m16_pages_as_written() {
     assert_eq!(found.out, text_of(&tokens(A_FLOAT, "generated")));
     // Alors la session a la place de tout le contexte déclaré
     assert!(found.log.contains(&format!("setting context file {DECLARED}\n")), "{}", found.log);
+    // The cache alone is counted: the allocator may find a smaller row in room that it holds.
     let plan = gave(&model.path, &model.list, &["--memory-plan", "--threads", "1"], "");
-    let field = plan.out.split("\"arena_bytes\":").nth(1).expect("the bytes of a plan");
-    let arena: usize = field.split(',').next().unwrap().parse().unwrap();
-    assert!(most >= arena, "{most} bytes of room for an arena of {arena}");
+    let field = plan.out.split("\"kv_cache\":").nth(1).expect("the bytes of a plan");
+    let cache: usize = field.split(',').next().unwrap().parse().unwrap();
+    assert!(most >= cache, "{most} bytes of room for a cache of {cache}");
     // Et la mémoire prise à la machine suit le texte, pas la longueur déclarée
-    assert!(grown < arena / PARTS, "{grown} bytes taken of an arena of {arena}");
+    assert!(grown < cache / PARTS, "{grown} bytes taken of a cache of {cache}");
+    println!("m16\tcache {cache}\troom {most}\ttaken {grown}");
 }
