@@ -99,7 +99,8 @@ impl<A: Adapter> Served for Graphics<A> {
         card.recount();
         let end = desk.answer(card, asked, page);
         // A plan whose bytes cannot be counted was refused before the model.
-        account.asked(OfCard { bytes: card.plan().whole().unwrap_or(0), tally: card.tally() });
+        let whole = card.plan().whole().unwrap_or(0);
+        account.asked(OfCard { bytes: card.bytes(), whole, tally: card.tally() });
         end
     }
 }

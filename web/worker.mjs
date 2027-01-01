@@ -1,6 +1,7 @@
 // Private to index.mjs. Only this worker receives model bytes or WASM memory.
-// How a generation ends: its quota, the end of its text, or the end of its context.
-const stops = { 0: "limit", 1: "eos", 8: "context" };
+// How a generation ends: its quota, the end of its text, a card without room for more of it, or the
+// end of its context.
+const stops = { 0: "limit", 1: "eos", 7: "memory", 8: "context" };
 // What the page gives of the tokens of a request, and the export that reads it.
 const inputs = { text: "generate", chat: "chat", ids: "ids" };
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });

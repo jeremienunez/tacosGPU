@@ -321,6 +321,7 @@ On the [graphics card](WEBGPU_GENERATION.md), the same 32,768 tokens take
 | --- | --- |
 | `eos` | the model ended its text |
 | `limit` | the quota of `maxNewTokens` is given whole |
+| `memory` | the graphics card has no memory for the keys and values of one token more |
 | `context` | the model chose another token, and the context has no place for it |
 
 A quota larger than the room that the prompt leaves is no fault: the text goes to
@@ -467,7 +468,7 @@ can still reveal usage patterns. Review files before sharing them.
 | `decode_tps` | Output count minus one divided by elapsed seconds from first to last token. |
 | `token_offsets_ms` | Up to 128 arrival times relative to the request start. CSV stores the JSON array in one cell. |
 | `context_used` | Encoded input plus emitted output, excluding EOS and unused quota. |
-| `gpu_reserved_bytes` | Explicit [device buffer plan](WEBGPU_GENERATION.md#device-graph-and-memory). Browser RSS and device peaks are unknown. |
+| `gpu_reserved_bytes` | What the buffers on the device hold when the answer ends: the weights, the computation, and the keys and values that the text has taken so far. Browser RSS and device peaks are unknown. |
 | `model_sha`, `runtime_sha`, `git_sha` | SHA-256 of pinned weights and embedded worker, plus the optional checkout revision from `TACOSGPU_GIT_SHA` or `GITHUB_SHA` at build time. |
 
 The chart uses cumulative rates at the end of each group after the first

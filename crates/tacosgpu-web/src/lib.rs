@@ -37,6 +37,9 @@ pub enum Stop {
     Limit = 0,
     /// The model ended its text.
     Eos = 1,
+    /// The card has no memory for the keys and values of one token more. The tokens before it are
+    /// given, and the model stays open.
+    Memory = 7,
     /// The model chose another token, and the context has no place for it.
     Context = 8,
 }

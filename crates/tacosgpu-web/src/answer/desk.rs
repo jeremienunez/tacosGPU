@@ -6,7 +6,7 @@ use crate::served::{Asked, Listener};
 use crate::settings::Settled;
 use crate::{row, Failure, Refusal, Stop};
 use tacosgpu_core::{GenerationStep, GreedyRequest, TextOut};
-use tacosgpu_gpu::Executor;
+use tacosgpu_gpu::{Executor, Trouble};
 
 /// The lengths of the rows of a desk, for one context of one vocabulary.
 pub struct Room {
@@ -100,7 +100,8 @@ impl Desk {
     }
 
     /// The same, whatever gives the tokens. The quota stops them first, then the end of the
-    /// text, then the one of the context.
+    /// text, then the one of the context. A card that is full once the text started ends it too:
+    /// one that has no room for the prompt refuses it.
     pub(crate) fn lead(
         &mut self,
         generator: &mut dyn Generator,
@@ -120,11 +121,13 @@ impl Desk {
         let mut next = generator.begin(&asked, &cancelled)?;
         let mut output = TextOut::new();
         let stop = loop {
-            let id = match next()? {
-                GenerationStep::Token(id) => id,
-                GenerationStep::Limit => break Stop::Limit,
-                GenerationStep::Eos => break Stop::Eos,
-                GenerationStep::ContextFull => break Stop::Context,
+            let id = match next() {
+                Ok(GenerationStep::Token(id)) => id,
+                Ok(GenerationStep::Limit) => break Stop::Limit,
+                Ok(GenerationStep::Eos) => break Stop::Eos,
+                Ok(GenerationStep::ContextFull) => break Stop::Context,
+                Err(Trouble::Memory { .. }) => break Stop::Memory,
+                Err(trouble) => return Err(trouble.into()),
             };
             let bytes = book.tokenizer.token_bytes(id, token).map_err(|_| Failure::InvalidModel)?;
             let whole = output.push(&token[..bytes], text);
