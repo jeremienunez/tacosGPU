@@ -9,7 +9,7 @@
 //! - `follow` looks at the calls of a card one after the other, and names the first wrong one.
 //! - `hybrids` holds the two small hybrids to the record of their states, then to the processor.
 //!   `hybrid_steps` is that processor, kernel by kernel.
-//! - `contexts` holds a text in several pieces: nothing changes.
+//! - `contexts` holds a text in several pieces, then in larger contexts: nothing changes.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
 mod contexts;
@@ -49,5 +49,8 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("pieces-of-a", |machine| contexts::in_pieces(machine, "a")),
         ("pieces-of-b", |machine| contexts::in_pieces(machine, "b")),
         ("pieces-of-dense", |machine| contexts::in_pieces(machine, DENSE)),
+        ("contexts-of-a", |machine| contexts::at_every_context(machine, "a")),
+        ("contexts-of-b", |machine| contexts::at_every_context(machine, "b")),
+        ("contexts-of-dense", |machine| contexts::at_every_context(machine, DENSE)),
     ]
 }
