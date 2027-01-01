@@ -531,7 +531,7 @@ fn bdd_n11_no_default_outside_config() {
     // they stay absent: no value stands for them either.
     let hybrid = |s: &&Setting| matches!(&s.standing, Standing::RequiredByHybrid);
     let names: Vec<&str> = SETTINGS.iter().filter(hybrid).map(|s| s.name).collect();
-    assert!(!names.is_empty());
+    assert_eq!(names, ["activation", "activation-group"]);
     let other = Limits { hybrid: false, ..LIMITS };
     let resolved = without(&names).resolve(&other).expect("no hybrid setting is asked for");
     for name in names {
