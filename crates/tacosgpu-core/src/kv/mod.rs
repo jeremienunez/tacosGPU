@@ -9,6 +9,7 @@
 //! - `layout`: how much a text takes in a format.
 //! - `levels`: the sizes that a code of 4 or of 2 bits can name.
 //! - `room`: the rows that the caller lends for every format but the exact one.
+//! - `words`: numbers of a few bits in words of 32.
 mod block;
 mod exact;
 mod half;
@@ -16,6 +17,7 @@ mod layout;
 mod levels;
 mod packed;
 mod room;
+mod words;
 
 pub(crate) use block::{KvBlock, KvSeen};
 pub(crate) use exact::{ExactBlock, ExactRows};
