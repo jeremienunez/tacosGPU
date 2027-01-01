@@ -7,7 +7,7 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
 |---|---:|
 | ✗ réfutée | 22 |
 | ≈ contestée | 5 |
-| ✓ tient | 29 |
+| ✓ tient | 30 |
 | ? à éprouver | 20 |
 
 ✗ réfutée : les données consignées contiennent ce que la conjecture interdit, aussi souvent que sa preuve le demande : une fois pour un compte exact, dans deux observations indépendantes pour une mesure, autant de fois que sa règle le dit pour un essai. ≈ contestée : elles le contiennent moins souvent, ou par les répétitions d'une seule session, ou par une comparaison non appariée. ✓ tient : les données couvrent ce que le test demande, pouvaient la réfuter et ne l'ont pas fait. ? à éprouver : aucune donnée, ou pas assez, ne peut encore la réfuter. « Écartée » : la branche ne pèse pas sur son parent, dont la phrase est relue quand elle est réfutée ou contestée. « Appui » dit ce qui porte le verdict : une seule observation, plusieurs, ou plusieurs appareils. Une observation est ce que le dossier compte pour une : un lancement du navigateur, une campagne sur le téléphone, une requête, un texte.
@@ -446,6 +446,13 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Seuil : NFR-03 : sur Bonsai 1.7B à 512 positions, surcoût de travail au plus 25 % des octets de tenseurs, échelles incluses, cache KV compté à part
       - Scénario : `bdd_k01`
       - Test suivant : Sur ARM64 Linux réel et Bonsai 1.7B à 512 positions, mesurer la mémoire de travail en trois sessions, en alternant cache KV FP16 et Q8/16. Relever les pics par poste, hors poids et cache KV, et le budget total avec le KV inclus. La conjecture est réfutée si la mémoire de travail dépasse 57,78 Mio, soit 25 % des octets de tenseurs, dans au moins deux sessions (NFR-03).
+    - ✓ **M12** · tient — Dans l'exécutant WebGPU, le KV d'un texte peut prendre ses places au fur et à mesure (celles du prompt, puis deux fois plus à chaque fois, avec une copie bloc par bloc) au lieu de tout le contexte dès l'ouverture. Sur trois petits modèles, les tokens et les scores sont les mêmes au bit près qu'avec toutes les places, et la carte ne garde jamais plus de deux fois les places du plus long texte depuis l'ouverture, au pas du modèle près.
+      - Interdit : Un seul token différent, un seul score qui change d'un bit, ou un seul moment où le KV a moins de places que le texte ou plus de deux fois ses places : le compte est exact.
+      - Relevé : 6 textes sur 6 avec les mêmes tokens et les mêmes scores au bit près, 16 à 131 tokens, sans jamais tenir plus du double du texte
+      - Preuve : compte exact, 0 contre sur 6, appui : répliqué
+      - Seuil : scénario bdd_w109, écrit avant la mesure : identiques au bit, et la mémoire suit le texte ; le facteur deux est la règle du plan de croissance
+      - Données : [KV-ROOM.md](../../research/hybrid/engine/KV-ROOM.md)
+      - Test suivant : Le temps que prend la copie n'est pas mesuré. Sur le 1.7B, le 4B et le 9B, générer le même texte avec un KV qui grandit, puis avec toutes ses places, en trois sessions et en alternant l'ordre. Comparer les tokens et les scores, et relever la durée de chaque agrandissement ; le test échoue si un token ou un bit d'un score diffère.
   - ≈ **H** · contestée · toutes ses branches — Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC. Leur débit change d'une session à l'autre sans que la cause soit établie, et leurs sorties WebGPU ne sont pas toutes celles du runtime CUDA.
     - Phrase relue après H2, H4 : H2 : le débit du téléphone change de plus de 24 % entre deux états de charge, et sa leçon dit que la cause n'est pas établie ; les mesures n'expliquent donc pas les débits. H4 : les sorties diffèrent du runtime CUDA sur 4, 3 et 2 des 56 requêtes.
     - Phrase d'avant : Les modèles Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC avec des débits que les mesures expliquent.

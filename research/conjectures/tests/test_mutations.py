@@ -20,7 +20,7 @@ import records
 import tree
 from checks import REGISTRY
 from mutated_records import (BASELINE, CANNOT_TURN_RED, CONTROL, DECODE, EXECUTOR, FIRST, HEALED, PERFECT, PROTOCOL, RED,
-                             SECOND, SELECTED, TIERS, WITNESS, cells, empty, first_row, page, parted, quality, table,
+                             ROOM, SECOND, SELECTED, TIERS, WITNESS, cells, empty, first_row, page, parted, quality, table,
                              write)
 
 NODES = {node["id"]: node for node in tree.load() if node.get("check")}
@@ -177,6 +177,14 @@ class MutationTest(unittest.TestCase):
         result = self.on("X6c", elsewhere)
         self.assertEqual(result.status, "untested")
         self.assertIn("row=11 rule=int8", result.observed)
+
+    def test_m12_each_count_of_a_growth_can_contradict(self):
+        row = "| 5 | dense | 3 | 131 | 0 | 0 | 0 | 0 |"
+        for wrong in ("1 | 0 | 0 | 0 |", "0 | 1 | 0 | 0 |", "0 | 0 | 1 | 0 |", "0 | 0 | 0 | 1 |", "0 | 0 | 0 |"):
+            with self.subTest(counts=wrong):
+                self.assertEqual(self.on("M12", page(ROOM, (row, "| 5 | dense | 3 | 131 | " + wrong))).status, "refuted")
+        nothing = page(ROOM, (row, "| 5 | dense | 3 | 0 | 0 | 0 | 0 | 0 |"))
+        self.assertEqual(self.on("M12", nothing).status, "untested")
 
     def test_cj10_every_leaf_is_mutated_once_or_left_out_with_its_reason(self):
         self.assertEqual(sorted([*RED, *HEALED, *CANNOT_TURN_RED]), sorted(NODES))

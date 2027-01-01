@@ -15,6 +15,7 @@ CALIBRATION, ONE_WORKER = PROFILE + "calibration.csv", PROFILE + "one-worker.csv
 SELECTION, PAIRS = PROFILE + "selection.csv", PROFILE + "impact-pairs.csv"
 DECODE, PREFILL = "research/prefill/decode.csv", "research/prefill/oneplus.csv"
 WITNESS, EXECUTOR = "research/hybrid/engine/EXACTITUDE.md", "research/hybrid/engine/EXECUTOR.md"
+ROOM = "research/hybrid/engine/KV-ROOM.md"
 FIRST, SECOND, SELECTED, CONTROL = (f"research/edge/data/{name}.json" for name in (
     "probe512", "probe512_holdout", "refine", "holdout"))
 TIERS = [f"research/horizonkv/data/{name}.json" for name in ("selection", "holdout")]
@@ -171,6 +172,7 @@ RED = {
     "M5": ("refuted", quality(SELECTED, "k16v8", [1, 1]), quality(CONTROL, "k16v8", [1, 1])),
     "M8": ("refuted", *(quality(path, "kv8_t16", [500, 500]) for path in TIERS)),
     "M9": ("refuted", cells(BYTES, {"mode": "kv8", "context": "512"}, kv_bytes="1")),
+    "M12": ("refuted", page(ROOM, ("| hybrid b | 3 | 27 | 0 | 0 |", "| hybrid b | 3 | 27 | 0 | 1 |"))),
     "H1": ("refuted", cells(HYBRID, {"phase": "timed"}, ttft_ms="1")),
 }
 

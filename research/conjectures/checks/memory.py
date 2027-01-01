@@ -5,10 +5,13 @@ from evidence import found, reading
 from records import document, french, rows
 
 from . import check
+from .witness import numbered
 
 FIRST, SECOND, SELECTION, CONTROL = (f"research/edge/data/{name}.json" for name in (
     "probe512", "probe512_holdout", "refine", "holdout"))
 BYTES = "research/edge/data/memory.csv"
+ROOM = "research/hybrid/engine/KV-ROOM.md"
+GROWTH = ("run", "model", "pieces", "tokens", "other tokens", "other scores", "under", "over")
 PROTECTED = ("kv8_first1", "kv8_first8")      # the first position, or the eight first, kept in FP16
 AGREEMENT, DIVERGENCE = 0.985, 0.002          # NFR-02 of docs/PO.md
 POSITIONS = 512                               # positions of a text in these probes
@@ -138,3 +141,14 @@ def bytes_follow_the_formula():
     # analyze.py wrote these sizes with the same formula: they can expose a slip, and confirm nothing.
     return found(readings, lambda: f"{sum(not entry.against for entry in readings)} tailles sur {len(readings)} égales à "
                  "57 344 × S × (b/8 + 2/G), toutes calculées par la même formule et aucune relevée", BYTES)
+
+
+@check("memory.places_follow_the_text")
+def places_follow_the_text():
+    runs = numbered(ROOM, "Growth", GROWTH)
+    # A count that is missing or that is not zero contradicts; a run without a token compared nothing.
+    readings = [reading(any(run.get(count) != "0" for count in GROWTH[4:]), device="nvidia", session=run["model"],
+                        model=run["model"], pieces=run["pieces"]) for run in runs if int(run["tokens"]) > 0]
+    return found(readings, lambda: f"{sum(not entry.against for entry in readings)} textes sur {len(readings)} avec les mêmes "
+                 f"tokens et les mêmes scores au bit près, {min(int(run['tokens']) for run in runs)} à "
+                 f"{max(int(run['tokens']) for run in runs)} tokens, sans jamais tenir plus du double du texte", ROOM)

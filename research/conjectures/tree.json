@@ -2639,6 +2639,34 @@
       ]
     },
     {
+      "id": "M12",
+      "parent": "M",
+      "kind": "leaf",
+      "check": "memory.places_follow_the_text",
+      "bears": true,
+      "revised_by": null,
+      "statement": "Dans l'exécutant WebGPU, le KV d'un texte peut prendre ses places au fur et à mesure (celles du prompt, puis deux fois plus à chaque fois, avec une copie bloc par bloc) au lieu de tout le contexte dès l'ouverture. Sur trois petits modèles, les tokens et les scores sont les mêmes au bit près qu'avec toutes les places, et la carte ne garde jamais plus de deux fois les places du plus long texte depuis l'ouverture, au pas du modèle près.",
+      "forbids": "Un seul token différent, un seul score qui change d'un bit, ou un seul moment où le KV a moins de places que le texte ou plus de deux fois ses places : le compte est exact.",
+      "threshold": "scénario bdd_w109, écrit avant la mesure : identiques au bit, et la mémoire suit le texte ; le facteur deux est la règle du plan de croissance",
+      "evidence": {
+        "kind": "exact"
+      },
+      "needs": [
+        {
+          "model": [
+            "hybrid a",
+            "hybrid b",
+            "dense"
+          ],
+          "pieces": [
+            "1",
+            "3"
+          ]
+        }
+      ],
+      "next_test": "Le temps que prend la copie n'est pas mesuré. Sur le 1.7B, le 4B et le 9B, générer le même texte avec un KV qui grandit, puis avec toutes ses places, en trois sessions et en alternant l'ordre. Comparer les tokens et les scores, et relever la durée de chaque agrandissement ; le test échoue si un token ou un bit d'un score diffère."
+    },
+    {
       "id": "H",
       "parent": "T",
       "kind": "all",

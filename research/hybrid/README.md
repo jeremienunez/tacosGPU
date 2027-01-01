@@ -63,6 +63,7 @@ and [scope](../../icm/runs/s7-hybrid-mobile/01-scope.md).
   the [base of hashes](engine/base.json) and the [record of gaps](engine/EXACTITUDE.md).
 - [Record of the executor](engine/EXECUTOR.md): where the WebGPU path of the engine, not the
   witness, parts from the CUDA runtime on the same requests.
+- [Room of the keys and values](engine/KV-ROOM.md): how those of the executor follow a text.
 
 ## Run the model-free checks
 

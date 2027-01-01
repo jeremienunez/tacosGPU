@@ -160,7 +160,7 @@ Never change the rule after a run. A rule that turns out badly chosen is replace
 | [checks/browser_levers.py](checks/browser_levers.py) | tests KV sharing, calibration and fused passes. |
 | [checks/native.py](checks/native.py) | tests processor kernels: the edge study and the floors of the desk computer. |
 | [checks/phone.py](checks/phone.py) | tests native kernels measured on the phone, read in the tables of their validation records. |
-| [checks/memory.py](checks/memory.py) | tests KV cache and byte counts. |
+| [checks/memory.py](checks/memory.py) | tests KV cache, byte counts and the places that follow a text. |
 | [checks/hybrid.py](checks/hybrid.py) | tests 4B, 9B and 27B on the phone and the desktop. |
 | [checks/method.py](checks/method.py) | tests what every comparison takes for granted. |
 | [checks/trials.py](checks/trials.py) | tests the two desk-computer trials; answers untested while samples are absent. |
