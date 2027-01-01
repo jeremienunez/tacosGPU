@@ -2,44 +2,16 @@
 //!
 //! The file is never held: whole blocks are laid as they come, and only the start of a block
 //! whose end has not come yet is kept aside. Nothing here can compute a token.
-use super::{Card, OnCard, Source, Trouble};
+use super::coming::Coming;
+use super::{Card, OnCard, Trouble};
 use crate::kernel::WORD;
 use crate::plan::Plan;
 use crate::weights::Landing;
 
-/// The blocks that are written together: two scales of 16 bits make a word of the card.
-const UNIT: u64 = 2;
 /// The units that are laid at a time.
 const AT_ONCE: usize = 16384;
 /// The bytes that are left to the driver before the card is waited for.
 const IN_FLIGHT: u64 = 1 << 26;
-
-/// A tensor on its way.
-#[derive(Debug)]
-struct Coming {
-    /// Its first byte in the file.
-    start: u64,
-    /// The bytes that came.
-    came: u64,
-    landing: Landing,
-}
-
-impl Coming {
-    /// The next byte of the file that it needs.
-    fn needed(&self) -> u64 {
-        self.start + self.came
-    }
-
-    /// The bytes that did not come yet.
-    fn left(&self) -> u64 {
-        self.landing.bytes() - self.came
-    }
-
-    /// The bytes that are written together.
-    fn unit(&self) -> usize {
-        self.landing.format.block() * UNIT as usize
-    }
-}
 
 /// A model whose weights are on their way to a card.
 pub struct Loading<C> {
@@ -59,20 +31,10 @@ pub struct Loading<C> {
 }
 
 impl<C: Card> Loading<C> {
-    /// Nothing came yet.
-    pub(super) fn new(ready: OnCard<C>, source: &dyn Source) -> Result<Self, Trouble> {
-        let mut coming = Vec::new();
-        for landing in &ready.plan().fills().landings {
-            let (bytes, kind) = (landing.bytes(), landing.format.kind());
-            let stored = source.stored(&landing.tensor);
-            let Some(stored) = stored.filter(|one| (one.bytes, one.kind) == (bytes, kind)) else {
-                return Err(Trouble::Tensor(landing.tensor.clone()));
-            };
-            coming.push(Coming { start: stored.start, came: 0, landing: landing.clone() });
-        }
-        coming.sort_by_key(|one| core::cmp::Reverse(one.start));
+    /// Nothing came yet: every tensor is still to come.
+    pub(super) fn new(ready: OnCard<C>, coming: Vec<Coming>) -> Self {
         let (aside, planes) = (Vec::new(), Vec::new());
-        Ok(Self { ready, coming, given: 0, aside, planes, in_flight: 0, trouble: None })
+        Self { ready, coming, given: 0, aside, planes, in_flight: 0, trouble: None }
     }
 
     /// The plan that is followed.

@@ -231,23 +231,35 @@ impl Source for Other<'_> {
 }
 
 #[test]
-fn a_tensor_that_is_not_as_the_plan_reads_it_is_refused() {
-    let bytes = file("b");
-    with("b", &bytes, |gguf, model| {
-        let choices = choices(model, model.context());
-        let name = "blk.0.ffn_gate.weight";
-        let stored = gguf.stored(name).expect("a tensor of the file");
-        let others = [
-            None,
-            Some(Stored { bytes: stored.bytes - 28, ..stored }),
-            Some(Stored { kind: GgufTensorType::Q1, ..stored }),
-        ];
-        for stored in others {
-            let adapter = strict_card::StrictAdapter::new(offer(), script(model));
-            let seen = adapter.seen.clone();
-            let refused = open(model, &choices, &Other { file: gguf, name, stored }, adapter).err();
-            assert_eq!(refused, Some(Trouble::Tensor(name.to_owned())), "{stored:?}");
-            assert!(seen.borrow().closed, "the card is given back");
-        }
-    });
+fn a_tensor_that_is_not_as_the_plan_reads_it_is_refused_before_the_card_opens() {
+    for (file, bytes) in files() {
+        with(file, &bytes, |gguf, model| {
+            let choices = choices(model, model.context());
+            for tensor in gguf.tensors() {
+                let name = tensor.name();
+                let stored = gguf.stored(name).expect("a tensor of the file");
+                let kind = match stored.kind {
+                    GgufTensorType::F32 => GgufTensorType::Q1,
+                    _ => GgufTensorType::F32,
+                };
+                let others = [
+                    None,
+                    Some(Stored { bytes: stored.bytes / 2, ..stored }),
+                    Some(Stored { bytes: stored.bytes * 2, ..stored }),
+                    Some(Stored { kind, ..stored }),
+                ];
+                for stored in others {
+                    // A card without any room is not what is wrong, and is not asked.
+                    let script = strict_card::Script { room: Some(0), ..script(model) };
+                    let adapter = strict_card::StrictAdapter::new(offer(), script);
+                    let seen = adapter.seen.clone();
+                    let other = Other { file: gguf, name, stored };
+                    let refused = open(model, &choices, &other, adapter).err();
+                    let wanted = Some(Trouble::Tensor(name.to_owned()));
+                    assert_eq!(refused, wanted, "{file}: {stored:?}");
+                    assert!(seen.borrow().waits.is_empty(), "{file}: {name}, the card is open");
+                }
+            }
+        });
+    }
 }

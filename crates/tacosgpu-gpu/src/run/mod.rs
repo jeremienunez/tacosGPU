@@ -7,6 +7,7 @@
 //! - `taken` knows which buffer of the card stands for each one of the plan.
 //! - `pieces` holds the keys and values of a text. No other file knows how they are held.
 //! - `source` says where the file holds each tensor.
+//! - `coming` finds there every tensor that the plan waits for, before the card is opened.
 //! - `loading` lays the weights while the file arrives, cut anywhere.
 //! - `angles` writes the angles of the places.
 //! - `lists` holds the calls of a token ready, and `flights` the submissions to read back.
@@ -17,6 +18,7 @@
 //! The plan has every size, every order and every place: an executor chooses none.
 mod angles;
 mod answer;
+mod coming;
 mod flights;
 mod lists;
 mod loading;

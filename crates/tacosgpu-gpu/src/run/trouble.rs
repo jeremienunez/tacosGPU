@@ -24,7 +24,8 @@ pub enum Trouble {
     Lost,
     /// The card refused a demand or failed in it: what its driver says.
     Refused(String),
-    /// The file has no such tensor, or not with the type and the size that the plan reads.
+    /// The file has no such tensor, or not with the type and the size that the plan reads. The
+    /// card was not opened.
     Tensor(String),
     /// Bytes of the file are missing before those that were given, or at its end.
     Cut {

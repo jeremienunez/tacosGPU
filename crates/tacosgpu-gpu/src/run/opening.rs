@@ -1,5 +1,6 @@
 //! A plan opened on a card: its kernels, then every buffer that it counts.
 use super::angles::Angles;
+use super::coming::Coming;
 use super::steady::Steady;
 use super::taken::Taken;
 use super::{bytes_of, Adapter, Kernels, Loading, Memory, OnCard, Source, Trouble};
@@ -9,7 +10,8 @@ use crate::plan::{Choices, Model, Plan, PlanRefusal, Setting};
 /// buffer, those of the whole context included. What the engine computes is written there; the
 /// file brings the rest, and `source` says where it holds each tensor.
 ///
-/// On a refusal the card is dropped, and gives back what it took.
+/// A file that the plan does not fit is refused before the card is opened. On a later refusal
+/// the card is dropped, and gives back what it took.
 pub fn open<A: Adapter>(
     model: &dyn Model,
     choices: &Choices,
@@ -20,6 +22,8 @@ pub fn open<A: Adapter>(
     if plan.work().blocks.is_empty() {
         return Err(PlanRefusal::value(Setting::PLACEMENT, "blocks on the card").into());
     }
+    // Before the card: one without room would hide what is wrong with the file.
+    let coming = Coming::all(&plan, source)?;
     let mut card = Steady::new(adapter.open(plan.limits(), plan.features())?);
     card.compile(plan.pipelines())?;
     let taken = Taken::new(&mut card, &plan)?;
@@ -32,5 +36,5 @@ pub fn open<A: Adapter>(
     if let Some(angles) = &angles {
         angles.keep(&mut card)?;
     }
-    Loading::new(OnCard::new(card, (plan, model.vocabulary()), taken, angles), source)
+    Ok(Loading::new(OnCard::new(card, (plan, model.vocabulary()), taken, angles), coming))
 }
