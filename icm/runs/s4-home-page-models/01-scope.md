@@ -54,15 +54,21 @@ allows. The WebGPU kernels hold exactly that many, and a module of 32-bit WebAss
 cannot open the 32,768 of the file: asking for them would fail for every visitor. The
 context of the chat, its gauge and its memory follow the open file once the kernels do.
 
-No change to the web module, a crate or a workflow. No new speed, no bench. The look stays.
+No change to the web module or a crate. No new speed, no bench. The look stays.
 
 ## Files
 
 `web/site`, its tests `web/tests/site*.mjs`, `features/site.feature`, the home page in
-`docs/WEB.md`, the facts of the README and the records. One file is outside this list:
-[test_readme.py](../../../scripts/tests/test_readme.py). Its test RD06 replaced a figure typed
-in `models.mjs`, and that figure leaves the page. Two lines name the model instead. What the
-test holds does not change: a model that gets its engine moves in the text of the README.
+`docs/WEB.md`, the facts of the README and the records. Three files are outside this list:
+
+- [test_readme.py](../../../scripts/tests/test_readme.py). Its test RD06 replaced a figure typed
+  in `models.mjs`, and that figure leaves the page. Two lines name the model instead. What the
+  test holds does not change: a model that gets its engine moves in the text of the README.
+- [site.yml](../../../.github/workflows/site.yml) and [pages.yml](../../../.github/workflows/pages.yml),
+  added to the scope once the page was written. The build now reads `fixtures/**` and
+  `docs/WEBGPU_GENERATION.md`, and neither workflow started when one of them changed alone: the
+  page online would have stayed behind the records. Their triggers name these paths, and nothing
+  else moves in them.
 
 ## One limit of the engine that shapes the slice
 
@@ -97,6 +103,7 @@ identifier changes.
 
 - A file is admitted by the engine and is not in the list, or the reverse: W105 fails.
 - A record changes and the built page does not: W106 fails.
+- The build reads a record that does not start the workflows of the page: W106 fails.
 - A question is too long alone: it is refused, and the conversation stays as it was.
 - A conversation no longer fits: the oldest exchange leaves, the last one stays as long as
   the question fits beside it.
