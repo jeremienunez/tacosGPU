@@ -12,6 +12,7 @@
 //! - `contexts` holds a text in several pieces, then in larger contexts: nothing changes.
 //! - `workbench` runs one kernel alone. `choice` chooses among scores there, and `spoiled` puts a
 //!   value that is not finite in the way of a text.
+//! - `rounding` holds the activations of 8 bits to the processor, and the guards of a text.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
 mod choice;
@@ -24,6 +25,7 @@ mod hybrid_steps;
 mod hybrids;
 mod levels;
 mod machine;
+mod rounding;
 mod small;
 #[path = "../small_files.rs"]
 #[allow(dead_code)]
@@ -63,5 +65,7 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("spoiled-b", |machine| spoiled::stops(machine, "b")),
         ("spoiled-dense", |machine| spoiled::stops(machine, DENSE)),
         ("spoiled-place", spoiled::stops_inside_a_submission),
+        ("rounding", rounding::as_the_processor),
+        ("guards", rounding::guards),
     ]
 }

@@ -168,7 +168,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
 
   # Ce que calcule un noyau
 
-  @planned @bdd_w63_int8_kernel
+  @implemented @bdd_w63_int8_kernel @navigateur
   Scénario: Ranger les activations en INT8 comme le CPU
     Étant donné les groupes limites du scénario INT8 du cœur
     Quand le noyau les range

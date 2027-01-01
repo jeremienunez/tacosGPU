@@ -75,6 +75,7 @@ try {
   if (all("wrong-scores", "spoiled-a", "spoiled-b", "spoiled-dense", "spoiled-place")) {
     passed("bdd_w62_nonfinite");
   }
+  if (all("rounding")) passed("bdd_w63_int8_kernel");
 } finally {
   await browser.close();
   server.close();
