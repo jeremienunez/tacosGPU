@@ -129,7 +129,6 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Alors le départ prend la place du prompt, jamais celle de tout le contexte
     Et chaque agrandissement donne les tampons, les copies et le total de la référence Python, sans dépasser le contexte
     Et aucune constante de noyau ni aucun autre tampon ne change
-    Et si la carte refuse, le plan demande moins, jusqu'au plus petit pas, et ne tient jamais plus d'un bloc en double
     Et sans budget le plan dit ce que prend le départ, ce que coûte un token et ce que prendrait tout le contexte
 
   # Qui possède quoi
