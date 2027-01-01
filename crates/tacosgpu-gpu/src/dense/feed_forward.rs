@@ -20,12 +20,13 @@ impl FeedForward {
     pub fn new(draft: &mut Draft, common: &Common, block: usize) -> Result<Self, PlanRefusal> {
         let (wide, inside) = (common.figures.embedding, common.figures.feed_forward);
         let own = Some(block);
+        let halves = [("ffn_gate.weight", inside), ("ffn_up.weight", inside)];
         Ok(Self {
             common: *common,
             enter: Enter::new(draft, common, own, "ffn_norm.weight")?,
-            gate_up: table(draft, own, "gateUp", [wide, 2 * inside])?,
+            gate_up: table(draft, own, "gateUp", wide, &halves)?,
             opened: common.arena.input.first(inside),
-            down: table(draft, own, "down", [inside, wide])?,
+            down: table(draft, own, "down", inside, &[("ffn_down.weight", wide)])?,
         })
     }
 }

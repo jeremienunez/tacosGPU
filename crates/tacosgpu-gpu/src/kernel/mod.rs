@@ -30,6 +30,7 @@ pub mod striped;
 mod table;
 #[cfg(test)]
 mod tests;
+mod words;
 
 pub use activations::Pack;
 pub use attention::{Mix, Score, Share, Whole};
@@ -50,6 +51,7 @@ pub use rotation::{Turn, Way};
 pub use row::{Access, Binding, Held, Row, WORD};
 pub use step::{Attention, Step, Steps};
 pub use table::Table;
+pub use words::Words;
 
 /// One computation of a card, with the rows that it works on.
 pub trait Kernel {

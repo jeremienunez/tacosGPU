@@ -2,6 +2,7 @@
 //! kind of block, is writing one more type: the plan does not change.
 use super::{Choices, Draft, PlanRefusal};
 use crate::kernel::Steps;
+use tacosgpu_core::Error;
 
 /// A model that has kernels for a card.
 pub trait Model {
@@ -14,6 +15,19 @@ pub trait Model {
     /// Write in a draft the buffers and the calls of the model, for these choices. Refuses a
     /// choice that its kernels do not take.
     fn lay(&self, choices: &Choices, draft: &mut Draft) -> Result<(), PlanRefusal>;
+
+    /// The tokens of its vocabulary.
+    fn vocabulary(&self) -> u64;
+
+    /// The angles of its places.
+    fn turns(&self) -> Box<dyn Turns>;
+}
+
+/// The angles that turn the queries and the keys of a text. The engine computes them and the
+/// card reads them: a card is only promised the precision of a cosine near zero.
+pub trait Turns {
+    /// Write the row of one place: a cosine then a sine, for each pair of values that turns.
+    fn write(&self, place: u32, row: &mut [f32]) -> Result<(), Error>;
 }
 
 /// A part of the work of a token. It owns its rows on the card, asked of the draft when it is

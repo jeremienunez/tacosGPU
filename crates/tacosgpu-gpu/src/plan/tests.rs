@@ -20,6 +20,14 @@ impl<F: Fn(&mut Draft) -> Steps> Model for OneBlock<F> {
         let steps = (self.0)(draft);
         draft.block(&steps)
     }
+
+    fn vocabulary(&self) -> u64 {
+        1
+    }
+
+    fn turns(&self) -> Box<dyn Turns> {
+        unreachable!("no text goes through this model")
+    }
 }
 
 /// The plan of this block, on a card that has room for all.

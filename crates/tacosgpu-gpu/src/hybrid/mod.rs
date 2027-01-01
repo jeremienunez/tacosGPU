@@ -12,14 +12,14 @@ mod recurrent;
 mod tables;
 
 use crate::kernel::Pack;
-use crate::plan::{Choices, Draft, Model, PlanRefusal, Setting, Stage};
+use crate::plan::{Choices, Draft, Model, PlanRefusal, Setting, Stage, Turns};
 use attention::Attention;
 use common::Common;
 use ends::{Choice, Skip, Start};
 use feed_forward::FeedForward;
 use figures::Figures;
 use recurrent::Recurrent;
-use tacosgpu_core::{Activation, BlockKind, HybridConfiguration};
+use tacosgpu_core::{Activation, BlockKind, Error, HybridConfiguration, TextPositions};
 
 /// A hybrid model, as its file declares it.
 pub struct Hybrid<'a> {
@@ -63,7 +63,7 @@ impl Model for Hybrid<'_> {
 
     fn lay(&self, choices: &Choices, draft: &mut Draft) -> Result<(), PlanRefusal> {
         admit(choices)?;
-        let common = Common::new(draft, self.figures, choices)?;
+        let common = Common::new(draft, self.figures, self.file.rotation(), choices)?;
         let start = Start::new(draft, &common)?;
         draft.start(&start.steps())?;
         for (block, kind) in self.kinds().enumerate() {
@@ -73,6 +73,20 @@ impl Model for Hybrid<'_> {
         }
         let choice = Choice::new(draft, &common, start.tokens())?;
         draft.end(&choice.steps(), &Skip::new(&common).steps())
+    }
+
+    fn vocabulary(&self) -> u64 {
+        self.figures.vocabulary
+    }
+
+    fn turns(&self) -> Box<dyn Turns> {
+        Box::new(self.file.positions())
+    }
+}
+
+impl Turns for TextPositions {
+    fn write(&self, place: u32, row: &mut [f32]) -> Result<(), Error> {
+        self.write_table(place, row)
     }
 }
 

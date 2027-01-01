@@ -1,15 +1,12 @@
 //! The rows of a text, all in one buffer: the arena.
 use super::figures::Figures;
 use crate::kernel::binary::Pack;
-use crate::kernel::{Look, Row, Shortlist};
+use crate::kernel::{Look, Row, Shortlist, Words};
 use crate::plan::sizes::sum;
 use crate::plan::{Draft, Part, PlanRefusal};
 
 /// The arena is taken by pages of this many bytes.
 const PAGE: u64 = 65_536;
-/// The words of a text before its tokens, and the one after them, as in `hybrid`.
-const BEFORE: u64 = 4;
-const AFTER: u64 = 1;
 
 /// The rows that go from one stage to the next.
 #[derive(Debug, Clone, Copy)]
@@ -36,12 +33,15 @@ impl Arena {
     /// The rows of a text of `context` places.
     pub fn new(draft: &mut Draft, figures: &Figures, context: u64) -> Result<Self, PlanRefusal> {
         let (part, name) = (Part::Text, "tokens");
-        let words = sum([BEFORE, context, AFTER]).map_err(|over| over.of(name, part.setting()))?;
+        let words = sum([Words::TOKENS, context, Words::AFTER]);
+        let words = words.map_err(|over| over.of(name, part.setting()))?;
         let (widest, vocabulary) = (figures.widest(), figures.vocabulary);
         let arena = draft.shelf(part, "arena", PAGE)?;
+        let tokens = draft.zone(arena, None, name, &[words])?;
+        draft.words(tokens);
         let mut row = |name, counts: &[u64]| draft.zone(arena, None, name, counts);
         Ok(Self {
-            tokens: row(name, &[words])?,
+            tokens,
             hidden: row("hidden", &[figures.embedding])?,
             input: row("input", &[widest])?,
             projected: row("projected", &[figures.projected()])?,

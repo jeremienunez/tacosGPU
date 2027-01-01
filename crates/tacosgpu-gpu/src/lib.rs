@@ -2,6 +2,7 @@
 //!
 //! - `card` says what a card offers.
 //! - `kernel` holds one object for each computation, beside its shader.
+//! - `weights` holds one object for each way that a file stores its values.
 //! - `plan` counts, from the file, the choices of the caller and the offer of the card, every
 //!   buffer, every kernel and every call. It creates nothing and knows no driver.
 //! - `hybrid` and `dense` lay the two families of models in a plan.
@@ -17,15 +18,19 @@ mod kernel;
 mod plan;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod wasm;
+mod weights;
 
 pub use card::{Feature, Limit, Offer};
 pub use dense::Dense;
 pub use hybrid::Hybrid;
-pub use kernel::{Access, Attention, Constant, Entry, Held, Misfit, Pipeline, Rule, Slot, Step};
-pub use plan::{
-    Buffer, Call, Choices, Home, Model, Part, Places, Plan, PlanRefusal, Rewrite, Setting, Touched,
-    Work, Zone,
+pub use kernel::{
+    Access, Attention, Constant, Entry, Held, Misfit, Pipeline, Rule, Slot, Step, Words,
 };
+pub use plan::{
+    Buffer, Call, Choices, Fills, Home, Made, Model, Part, Places, Plan, PlanRefusal, Rewrite,
+    Setting, Touched, Turns, Work, Zone,
+};
+pub use weights::{Format, Landing, Spot, BINARY, PLAIN, TERNARY};
 
 use tacosgpu_core::{Q1_BYTES, Q1_WEIGHTS};
 

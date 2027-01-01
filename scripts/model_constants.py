@@ -55,7 +55,8 @@ CARD = {
         **LANES, "AXIS": "groups along one axis, before lines", "LINE": "groups of a line",
     },
     "src/kernel/binary/table.rs": {
-        "BLOCK": BLOCK, "BYTES": "bytes of a block", "READ": "bytes that a shader reads at once",
+        "BLOCK": BLOCK, "SIGNS": "bytes of the signs of a block",
+        "READ": "bytes that a shader reads at once",
     },
     "src/kernel/choice.rs": {**LANES, "TOGETHER": COMPARED},
     "src/kernel/convolution.rs": LANES,
@@ -72,6 +73,7 @@ CARD = {
     "src/kernel/tests.rs": dict.fromkeys(("UNEVEN", "THIRDS", "WHOLE", "LONG", "LENGTHS"), TEST),
     "src/plan/setting.rs": {"ALL": LISTED, "EVERYTHING": LISTED},
     "src/plan/tests.rs": dict.fromkeys(("WIDTHS", "KERNELS", "PAST"), TEST),
+    "src/weights/ternary.rs": {"BYTES": "values of a byte", "GROUPS": "bytes of a block, and their digits"},
     "kernels/activations.wgsl": {
         **LANES, "SHARED": SCALED, "LEVELS": STEP,
         **dict.fromkeys(("MAGNITUDE", "INFINITE", "FRACTION", "LEADING", "POWER_AT", "SIGN_AT"), BITS),
