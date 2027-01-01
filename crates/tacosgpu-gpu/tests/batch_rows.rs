@@ -1,7 +1,13 @@
 //! The rows of a batch follow each other: what a call reads for a token is what another call
-//! wrote for that token, at the same byte, and no call goes past what it is given.
+//! wrote for that token, at the same byte, and no call goes past what it is given. Here, a batch
+//! written by hand and each fault put in it; the plans of the models are in `models`.
+#[path = "support/batched.rs"]
+#[allow(dead_code)]
+mod batched;
 #[path = "batch_rows/hand.rs"]
 mod hand;
+#[path = "batch_rows/models.rs"]
+mod models;
 #[path = "support/other_files.rs"]
 #[allow(dead_code)]
 mod other_files;
@@ -15,16 +21,7 @@ mod plan_record;
 mod uses_batch;
 
 use hand::{list, row, world, ALIGNED, COUNT, LOT};
-use other_files::with_hybrid;
-use pinned_models::hybrid::{A, B};
-use pinned_models::{card, choices, hybrids, with};
-use tacosgpu_gpu::{Choices, Model, Plan};
-use uses_batch::{follow, runs, Bound, Run, World};
-
-/// A context with room for several pieces, and submissions longer than the longest batch.
-const CONTEXT: u64 = 1024;
-const STEPS: u64 = 40;
-const PIECES: [u64; 2] = [1, 3];
+use uses_batch::{follow, Bound, Run, World};
 
 /// A batch of the hand list, each token held to what one alone does.
 fn hand_follows(batch: &[Run], world_of_batch: &World) -> Result<(), String> {
@@ -114,32 +111,4 @@ fn each_fault_put_in_a_batch_is_seen() {
         zone.start = ALIGNED + token * zone.bytes / 2;
     }
     seen("the words of a token over those of the next", &list(true), &closer, "overlap");
-}
-
-/// The model of the record that bears this name. The small ones declare 32 places: they are
-/// given the context of these lists, which hold several pieces and a long batch.
-fn with_room(name: &str, test: impl FnOnce(&dyn Model)) {
-    let longer: &[(&str, u32)] = &[("context_length", CONTEXT as u32)];
-    match name {
-        "a" => with_hybrid(A, longer, test),
-        "b" => with_hybrid(B, longer, test),
-        _ => with(name, test),
-    }
-}
-
-/// The description holds on the lists of one token of every model, with several pieces too.
-#[test]
-fn every_list_of_one_token_follows() {
-    for name in hybrids() {
-        with_room(name, |model| {
-            let choices = Choices { steps: STEPS, ..choices(model, CONTEXT) };
-            let plan = Plan::new(model, &choices, &card()).unwrap_or_else(|no| panic!("{no}"));
-            for pieces in PIECES {
-                let world = uses_batch::world(&plan, &choices, pieces);
-                let list = runs(&plan, &plan.token(|_| pieces as usize, false), &world);
-                let followed = follow(&world, &list, 1, None);
-                followed.unwrap_or_else(|no| panic!("{name}, {pieces} pieces: {no}"));
-            }
-        });
-    }
 }
