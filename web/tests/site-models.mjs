@@ -144,15 +144,22 @@ test("W106 · the sentences say what the chat holds beside what the files allow"
   const { said } = await load("pictures/claims.mjs");
   const { NOW } = await load("chat/engine.mjs");
   const { files } = await load("files.mjs");
-  const html = await readFile(`${site}/index.html`, "utf8");
-  const places = [...html.matchAll(/data-figure="(\w+)"/g)].map(([, name]) => name);
-  assert.deepEqual([...new Set(places)].sort(), Object.keys(said).sort());
-  // A figure is written inside a claim, where the page fills it.
-  for (const [, section] of html.matchAll(/<(?:section|article)[^>]* data-claim="\w+">([\s\S]*?)<\/(?:section|article)>/g))
-    for (const [, name] of section.matchAll(/data-figure="(\w+)"/g)) places.splice(places.indexOf(name), 1);
-  assert.deepEqual(places, []);
+  const [source, built] = await Promise.all([text("web/site/index.html"), readFile(`${site}/index.html`, "utf8")]);
+  const places = (html) => [...html.matchAll(/<span data-figure="(\w+)">([^<]*)<\/span>/g)].map(([, name, figure]) => [name, figure]);
+  const names = places(source).map(([name]) => name);
+  // Nobody fills a place by hand. The build does, so a sentence is whole before any script runs.
+  assert.equal(names.length, source.match(/data-figure/g).length);
+  assert.deepEqual([...new Set(names)].sort(), Object.keys(said).sort());
+  assert.deepEqual(places(source), names.map((name) => [name, ""]));
+  assert.deepEqual(places(built), names.map((name) => [name, said[name]]));
   const [first, ...others] = Object.values(files).map(({ context }) => context);
   assert.equal(new Set(others).size, 1, "one sentence speaks for the other files");
   assert.deepEqual(said, { fixed: "232 MiB", slot: "224 KiB", cache: "112 MiB", held: english(NOW.context),
     allowed: english(first), others: english(others[0]) });
+  // As a visitor reads them.
+  const read = [...built.matchAll(/<p[ >][\s\S]*?<\/p>/g)].map(([part]) => part.replace(/<[^>]+>/g, ""));
+  for (const sentence of [
+    "On WebGPU, 232 MiB of tables, gains and state, then 224 KiB of F32 KV cache for each token of context: 112 MiB for the 512 that this chat holds for now.",
+    "The file of Bonsai 1.7B allows 32,768 tokens, the others 262,144. This chat holds 512 for now."])
+    assert.ok(read.some((part) => part.includes(sentence)), sentence);
 });
