@@ -97,9 +97,36 @@ fn named(text: &str) -> (String, Kind) {
 }
 
 /// The text between `before` and `after` in `text`.
-fn between<'a>(text: &'a str, before: &str, after: char) -> Option<&'a str> {
+pub fn between<'a>(text: &'a str, before: &str, after: char) -> Option<&'a str> {
     let rest = &text[text.find(before)? + before.len()..];
     Some(rest[..rest.find(after)?].trim())
+}
+
+/// A whole number as a shader computes it: sums, products and quotients of numbers, of what `open`
+/// knows by its text, and of parentheses. It has 32 bits: a product that is longer loses the rest.
+pub fn whole(text: &str, open: &impl Fn(&str) -> Option<u32>) -> u32 {
+    let text = text.trim();
+    if let Some(known) = text.trim_end_matches('u').parse().ok().or_else(|| open(text)) {
+        return known;
+    }
+    // The last sign outside the parentheses, a sum before a product: both sides come first.
+    let last = |signs: &str| {
+        let mut depth = 0;
+        text.char_indices().rev().find(|&(_, letter)| {
+            depth += i32::from(")]".contains(letter)) - i32::from("([".contains(letter));
+            depth == 0 && signs.contains(letter)
+        })
+    };
+    let Some((at, sign)) = last("+").or_else(|| last("*/")) else {
+        let inside = text.strip_prefix('(').and_then(|text| text.strip_suffix(')'));
+        return whole(inside.unwrap_or_else(|| panic!("the value of {text} is not known")), open);
+    };
+    let (left, right) = (whole(&text[..at], open), whole(&text[at + 1..], open));
+    match sign {
+        '+' => left.wrapping_add(right),
+        '*' => left.wrapping_mul(right),
+        _ => left / right,
+    }
 }
 
 /// Every entry of a file, by name.

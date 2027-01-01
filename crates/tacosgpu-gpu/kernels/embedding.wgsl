@@ -22,7 +22,8 @@ fn scale_of(block: u32) -> f32 {
 @compute @workgroup_size(LANES)
 fn embedding(@builtin(global_invocation_id) id: vec3u) {
   let column = id.x;
-  let block = (tokens[BEFORE + tokens[0]] * WIDTH + column) / BLOCK;
+  // By blocks: 32 bits do not always count the values of the table.
+  let block = tokens[BEFORE + tokens[0]] * (WIDTH / BLOCK) + column / BLOCK;
   // Four words say which values are positive, then four which are negative.
   let word = 8u * block + column % BLOCK / WORD;
   let plus = (signs[word] >> (column % WORD)) & 1u;

@@ -59,6 +59,32 @@ fn the_record_describes_each_shader() {
     assert_eq!(called.len(), entries.len(), "a shader that no model calls");
 }
 
+/// A table of tokens may hold more values than 32 bits count, and a plan accepts it: its blocks
+/// fit them. Found by its values, the row of token 524,288 would be that of token 0.
+#[test]
+fn a_token_far_in_its_table_finds_its_own_row() {
+    const WIDTH: u32 = 8_192;
+    const TOKEN: &str = "tokens[BEFORE + tokens[0]]";
+    let source = sources().find(|source| source.contains(TOKEN)).expect("the shader of a token");
+    let block = shader::between(&source, "let block =", ';').expect("the block of a value");
+    let fixed = &shader::entries(&source)["embedding"].fixed;
+    for token in [0, 1, 524_287, 524_288, 599_999] {
+        for column in [0, 127, 128, WIDTH - 1] {
+            let open = |name: &str| match name {
+                "WIDTH" => Some(WIDTH),
+                "column" => Some(column),
+                TOKEN => Some(token),
+                name => fixed.get(name).map(|value| shader::whole(value, &|_| None)),
+            };
+            assert_eq!(
+                shader::whole(block, &open),
+                token * (WIDTH / 128) + column / 128,
+                "{token}"
+            );
+        }
+    }
+}
+
 /// Subgroups and short floats, which a card may lack: a shader that used one would turn it on.
 #[test]
 fn no_shader_turns_on_an_optional_function() {
