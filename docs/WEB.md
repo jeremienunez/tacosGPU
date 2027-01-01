@@ -98,7 +98,9 @@ at each refusal. On a graphics card the answer has exactly the room that is
 left. On the processor each refusal reads the tokenizer again: the steps grow,
 and an answer can be cut a little before the end. The line under it says where.
 The oldest exchange leaves when the room would cut an answer as long as those
-of the conversation. The last one stays as long as the question fits beside it.
+of the conversation. The last one stays as long as the question fits beside it,
+unless the context cut its answer and has no room for another as long. That line
+also says whether the oldest messages were dropped or all of them.
 
 ```sh
 scripts/build_web.sh

@@ -41,7 +41,8 @@ async function answered(engine, messages, options, most, least) {
 }
 
 export class Dialogue {
-  // `taken` holds, for each exchange, its size in the context and the tokens of its answer.
+  // `taken` holds, for each exchange, its size in the context, the tokens of its answer, and
+  // whether the end of the context cut that answer.
   constructor() {
     Object.assign(this, { turns: [], taken: [] });
   }
@@ -59,25 +60,27 @@ export class Dialogue {
       const kept = this.taken.slice(dropped);
       const held = sum(kept.map(({ size }) => size));
       // An old exchange leaves rather than cut an answer as long as those of the conversation.
-      // The last one stays as long as the question fits beside it.
-      const least = kept.length > 1 ? Math.max(1, ...kept.map(({ answer }) => answer)) : 1;
+      // The last one stays as long as the question fits beside it. But when the context cut its
+      // answer, it leaves too rather than cut the next one shorter.
+      const answers = kept.length > 1 || kept[0]?.cut ? kept.map(({ answer }) => answer) : [];
+      const least = Math.max(1, ...answers);
       const answer = await answered(engine, [...order, ...turns], { ...hooks, ...(think && { think }) }, context - 1 - held, least);
       if (!answer) continue;
       // The chat template keeps only what follows a think block.
       const said = answer.text.split(THINK_END).at(-1);
       const used = answer.input + answer.tokens;
       this.turns = [...turns, { role: "assistant", text: said }];
-      this.taken = [...kept, { size: used - held, answer: answer.tokens }];
-      return { ...answer, said, dropped, left: context - used };
+      this.taken = [...kept, { size: used - held, answer: answer.tokens, cut: answer.stop === "limit" }];
+      return { ...answer, said, dropped, kept: kept.length, left: context - used };
     }
     throw Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });
   }
 }
 
 // What to say under an answer: where it was cut, and what left the conversation for it.
-export const notes = ({ stop, tokens, left, dropped }) => [
+export const notes = ({ stop, tokens, left, dropped, kept }) => [
   stop === "limit" && `cut at ${tokens} tokens, ${left ? `${left} before` : "at"} the end of the context`,
-  dropped > 0 && "the oldest messages were dropped to make room",
+  dropped > 0 && `${kept ? "the oldest" : "all earlier"} messages were dropped to make room`,
 ];
 
 // Times are in milliseconds since the question was sent.
