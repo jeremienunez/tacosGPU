@@ -8,6 +8,21 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-015 · The rule of a KV cache is corrected before its first run
+
+- Inspection of [#82](https://github.com/jeremienunez/tacosGPU/pull/82), on
+  `correction/tg-015-kv-threshold/pr-82` from `17d7a85`:
+  [list](icm/runs/s7-kv-threshold/01-scope.md#correction-before-the-first-run). The programs of the
+  card did not compile, and the page and its judge did not ask the same of a cache. No condition had
+  run on the texts of the study, and no threshold moved:
+  [what changed](research/kv-threshold/criteria.md#changed-before-the-first-run).
+- The bounds are further out, a lost number no longer refuses a cache that loses as few as the 8-bit
+  activations, and the second stage reads each long text by itself from 8,192 on. The two long texts
+  are cut and their hashes recorded. `control.py` and `pairs.py` give the two readings that the page
+  promised.
+- The tree keeps its 73 verdicts; four of its leaves repeat the new words of the rule. Nothing changes
+  in the engine. Next: the control, then the yardsticks on the graphics card.
+
 ## 2027-01-01 — TG-015 · The threshold of a KV cache is written, and the HorizonKV probe has run
 
 - On `feature/tg-015-kv-threshold` from `6ac0dc3`:

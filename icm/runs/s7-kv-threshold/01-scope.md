@@ -42,6 +42,24 @@ texts. M7 is judged by its own program, under a control that our machines can me
 | The rule on tables made by hand | The verdict of each case, and a change made on purpose is seen |
 | Eleven caches, four files | A verdict for each, and the counts behind it |
 
+## Correction before the first run
+
+Pull request [#82](https://github.com/jeremienunez/tacosGPU/pull/82) was inspected before any
+condition ran on the texts of the study. On `correction/tg-015-kv-threshold/pr-82` from `17d7a85`:
+
+| Found | Expected after the correction |
+| --- | --- |
+| The programs of the card do not compile: two names that the compiler of CUDA does not know | Every kernel compiles, and its checks run on the card |
+| The page and the judge ask two different things of a cache when the 8-bit activations are under 98.5 % | One rule: their lower bound |
+| The bounds are said to be wrong once in twenty. With ten texts it was up to once in five | Bounds further out, and a check that measures how often they are wrong |
+| The second stage also judges the first 8,192 positions, and never gives a verdict | Each long text by itself, from 8,192 on, in its own table |
+| A lost number refuses any cache when the reference finds fewer than 100 | As many as the activations lose are allowed |
+| The control and the reading by pairs of texts have no program | `control.py` and `pairs.py` |
+| `kv4_g32` is said to be the 4-bit cache of llama.cpp | The page says what differs |
+
+No threshold moves. What changed is listed in the
+[rule](../../../research/kv-threshold/criteria.md#changed-before-the-first-run).
+
 ## Out of scope
 
 - No line of the engine, of its settings or of the page changes here.
