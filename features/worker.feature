@@ -126,3 +126,20 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand je ne donne pas de budget, puis un budget au-delà d'un entier de 32 bits, puis un budget plus petit que le contexte entier demandé
     Alors les deux premiers sont admis, et le troisième refusé avec les deux montants avant tout tampon
     Et un prompt et un quota plus grands que ce que l'ancienne demande pouvait ranger sont servis
+  # Quand la carte manque de mémoire ou se perd
+
+  @planned @bdd_w49_load_memory
+  Scénario: Échouer proprement quand la mémoire manque en route
+    Étant donné un appareil simulé qui refuse la mémoire à chaque étape du chargement
+    Quand je charge un modèle
+    Alors le worker rend la raison avant d'annoncer « prêt »
+    Et tous les tampons déjà créés sont détruits
+    Et un nouveau chargement avec un contexte plus petit peut réussir
+
+  @planned @bdd_w50_device_lost
+  Scénario: Perdre le GPU à chaque étape
+    Étant donné la perte de l'appareil pendant le chargement, la lecture du prompt ou le décodage
+    Quand le worker l'apprend
+    Alors la demande finit une seule fois, avec la raison
+    Et les tokens déjà remis sont un préfixe de la bonne sortie et rien ne suit
+    Et une fermeture voulue du moteur n'est pas annoncée comme une perte

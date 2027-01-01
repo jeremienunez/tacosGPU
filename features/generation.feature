@@ -56,3 +56,32 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Quand je compare ces rangées
     Alors une longueur incorrecte, un score non fini ou une seule erreur excessive est refusé
     Et une quasi-égalité reste distinguée d'un changement de premier choix net
+
+  # Sur une carte : comme le processeur, à chaque contexte
+
+  @planned @bdd_w58_small_models_states
+  Scénario: Comparer le GPU au CPU, état par état
+    Étant donné les petits modèles et la même règle d'activation des deux côtés
+    Quand leurs textes traversent tous les blocs
+    Alors après chaque bloc et chaque token, chaque état du GPU est celui du CPU à la tolérance nommée
+    Et l'essai nomme le premier bloc et le premier noyau hors tolérance
+
+  @planned @bdd_w59_same_scores_any_context
+  Scénario: Donner les mêmes scores à chaque contexte sur le GPU
+    Étant donné une requête qui tient dans le plus petit contexte proposé
+    Quand je la génère avec chaque contexte proposé que le GPU accorde
+    Alors les scores sont identiques au bit d'un contexte à l'autre
+
+  @planned @bdd_w61_ties
+  Scénario: Départager les égalités comme le CPU
+    Étant donné des scores égaux dans un même groupe, dans deux groupes et aux deux bouts du vocabulaire, et des zéros de signes contraires
+    Quand le GPU choisit le token
+    Alors il rend le plus petit identifiant, comme le CPU
+    Et des scores tous négatifs donnent bien le plus grand d'entre eux
+
+  @planned @bdd_w62_nonfinite
+  Scénario: Ne jamais choisir parmi des scores non finis
+    Étant donné un NaN ou un infini placé dans un score, puis dans un état récurrent
+    Quand le GPU calcule le token suivant
+    Alors la génération s'arrête avec une erreur
+    Et aucun token n'est remis à partir de ces valeurs

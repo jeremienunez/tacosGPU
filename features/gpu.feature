@@ -165,3 +165,18 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Quand un exécutant ouvre le modèle, charge son fichier et répond à un prompt jusqu'à remplir le contexte
     Alors la carte a reçu les tampons, les noyaux et les appels du plan, et rien d'autre
     Et chaque token est passé une fois, à sa place, dans un envoi qui tient dans un seul morceau de contexte
+
+  # Ce que calcule un noyau
+
+  @planned @bdd_w63_int8_kernel
+  Scénario: Ranger les activations en INT8 comme le CPU
+    Étant donné les groupes limites du scénario INT8 du cœur
+    Quand le noyau les range
+    Alors les entiers et les échelles sont ceux du CPU, au bit
+    Et pour un groupe de sous-normales, un résultat nul est aussi accepté, et rien d'autre
+
+  @planned @bdd_w64_ternary_kernel
+  Scénario: Multiplier chaque trit à chaque place
+    Étant donné une table où chaque valeur de trit passe à chaque place d'un bloc, avec des échelles limites
+    Quand le noyau la multiplie par des activations des deux signes
+    Alors la première ligne, la dernière et celles qui bordent un groupe ont le produit entier exact, mis à l'échelle comme sur le CPU
