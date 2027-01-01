@@ -117,3 +117,70 @@ CHROME=/path/to/chrome HEADED=1 REQUIRE_HARDWARE=1 node web/gpu/tests/browser.mj
 `CHROME_ARGS` accepts a JSON array of extra switches for an isolated
 test browser. The hardware check requires an explicit non-fallback
 adapter report. Omit it to test a software backend separately.
+
+## The plan of a whole model
+
+Before anything is created on a card, the engine counts what a model asks of it. From the
+directory of the file, the settings and the limits that the card offers, the plan gives:
+
+- every buffer, its bytes and what it serves;
+- every kernel, with its lanes, the memory of its groups, its bindings and the value of each
+  constant that its shader leaves open;
+- every call of a token, in order, with its groups and the buffer of each binding;
+- each limit to ask of the card, with the value that is needed and no more.
+
+The [pinned 1.7B](MODEL.md) and the [hybrid files](HYBRID.md) go through the same plan. No page
+runs it yet: its kernels come with the next slice, and until then a page opens the 1.7B alone,
+at 512 tokens.
+
+Nothing is created for a plan that is refused, and nothing smaller takes its place:
+
+| Refused | The refusal names |
+| --- | --- |
+| a context that is null, or longer than the one that the file declares | the setting `context` and both lengths |
+| a limit that the card does not tell, or that is too low | the limit, the buffer or the kernel that needs the most of it, and both values |
+| a dimension of the file that the kernels do not take | the dimension and what it must be |
+| a rule of activations that has no kernel: `float` for a hybrid file, or groups of other than 32 values | the setting |
+| a budget that does not hold the whole context asked for | the setting and both totals |
+| a block on the processor beside others on the card | the first of these blocks |
+
+Sizes are counted on 64 bits. No optional function of a card is needed.
+
+The keys and values of a text are counted by place: the plan says what one token keeps in each
+block, and what the whole context would take. It does not say who holds these places.
+
+### How it is built, and where to add
+
+Each object of [tacosgpu-gpu](../crates/tacosgpu-gpu/src/lib.rs) knows one thing. Its tests hold
+all of them to the same contract.
+
+| Object | What it alone knows |
+| --- | --- |
+| a [kernel](../crates/tacosgpu-gpu/src/kernel/mod.rs) | its shader, its constants, its groups, its bindings and the sizes that it takes |
+| a [stage](../crates/tacosgpu-gpu/src/plan/model.rs) | the weights and the memories of one part of a block, and the order of its kernels |
+| a [model](../crates/tacosgpu-gpu/src/plan/model.rs) | its figures, and the order of its stages |
+| the [plan](../crates/tacosgpu-gpu/src/plan/mod.rs) | how to count, compare with a card and refuse: no model, no browser, no driver |
+
+| To add | Write | Then change |
+| --- | --- | --- |
+| a computation | its shader in `kernels/`, its type in `src/kernel/` | the stage that runs it |
+| another shader for the tables of a hybrid | its shader and its type | [tables.rs](../crates/tacosgpu-gpu/src/hybrid/tables.rs), which alone picks them |
+| a kind of block | a type that is a `Stage` | one line of [hybrid/mod.rs](../crates/tacosgpu-gpu/src/hybrid/mod.rs) |
+| a family of models | a type that is a `Model` | nothing |
+| a setting | a field of `Choices`, a constant of `Setting` | the file that follows it |
+| a way to keep keys and values | the kernels that write and read them | [places.rs](../crates/tacosgpu-gpu/src/plan/places.rs), which alone counts them, and the stage of the attention |
+
+### Where the expected values come from
+
+[gpu_plan.tsv](../fixtures/hybrid/gpu_plan.tsv) holds the plan of each pinned model, and of the
+two small models of the tests, at each context offered and at the one that each file declares.
+A [Python script](../scripts/gpu_plan.py) that shares no code with the engine counts it from the
+configuration records alone.
+
+```sh
+python3 scripts/gpu_plan.py --contexts 512,1024,2048,4096,8192 --steps 8 --lanes 16 --prompt 15 \
+  --check fixtures/hybrid/gpu_plan.tsv
+python3 scripts/tests/test_gpu_plan.py
+```
+
+These are sizes and counts. None of them is a measure of speed.
