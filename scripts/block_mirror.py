@@ -36,11 +36,12 @@ def product(table, row):
     return result
 
 
-def step(weights, figures, position, state, keys, values, stored=list):
+def step(weights, figures, position, state, keys, values, attend=None):
     """One token through one block. `weights` gives each tensor of the block under the
     short name of its file; `keys` and `values` are the rows of the tokens seen before.
     The key and the value of the token come back in the step: they join those rows.
-    `stored` gives a row as the cache gives it back, which is how the token reads its own."""
+    `attend` replaces these rows: it takes the queries, the key and the value of the token, and
+    gives the mixed values, for a cache that keeps its rows in another way."""
     if len(state) != figures.width:
         raise Refused("InvalidLength")
     epsilon = figures.epsilon
@@ -53,8 +54,11 @@ def step(weights, figures, position, state, keys, values, stored=list):
     queries_turned = position_mirror.rotate(queries_normalized, table)
     key_normalized = rms_norm(key, weights["attn_k_norm"], epsilon)
     key_turned = position_mirror.rotate(key_normalized, table)
-    mixed = attention_mirror.attend(figures.heads, queries_turned,
-                                    keys + stored(key_turned), values + stored(value))
+    if attend is None:
+        mixed = attention_mirror.attend(figures.heads, queries_turned, keys + key_turned,
+                                        values + value)
+    else:
+        mixed = attend(queries_turned, key_turned, value)
     attention = product(weights["attn_output"], mixed)
     middle = add_rows(state, attention)
     feed_normalized = rms_norm(middle, weights["ffn_norm"], epsilon)

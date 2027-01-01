@@ -6,6 +6,7 @@ a bound. Each token reads its own key and value as the cache gives them back. No
 """
 import struct
 
+import attention_mirror
 import block_mirror
 import hybrid_small
 import model_block
@@ -48,9 +49,13 @@ def dense_text(name, text, views, figures, blocks):
         place, state = next(places), weights[token * cols:(token + 1) * cols]
         for block, own in enumerate(of_block):
             keys, values = seen[block]
-            found = block_mirror.step(own, figures, place, state, keys, values, stored)
+
+            def attend(queries, key, value):
+                seen[block] = keys + stored(key), values + stored(value)
+                return attention_mirror.attend(figures.heads, queries, *seen[block])
+
+            found = block_mirror.step(own, figures, place, state, keys, values, attend)
             found = found._replace(key_turned=stored(found.key_turned), value=stored(found.value))
-            seen[block] = (keys + found.key_turned, values + found.value)
             out.append(f"step\ttext={name}\tplace={place}\tblock={block}\ttoken={token}" + model_block.prints(found))
             state = found.state
         _, scores = block_mirror.scores(tokens, views[model_block.OUTPUT_GAINS], figures.epsilon, state)
