@@ -133,7 +133,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
 
   # Qui possède quoi
 
-  @planned @bdd_w125_placement
+  @implemented @bdd_w125_placement
   Scénario: Porter l'emplacement de chaque bloc
     Étant donné un plan « tout GPU », un plan « tout CPU » et un plan mélangé
     Quand je les calcule
@@ -141,14 +141,14 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Et le plan « tout CPU » n'a ni tampon ni appel GPU
     Et le plan mélangé est refusé avec le premier bloc en cause, tant que le déport n'existe pas
 
-  @planned @bdd_w127_state_owners
+  @implemented @bdd_w127_state_owners
   Scénario: Donner chaque état à un seul bloc
     Étant donné le plan de chaque fichier figé
     Quand je liste les tampons qui survivent à un token
     Alors chaque mémoire de convolution, mémoire récurrente et cache d'attention appartient à un seul bloc
     Et la liste de remise à zéro les contient tous
 
-  @planned @bdd_w126_no_alias
+  @implemented @bdd_w126_no_alias
   Scénario: Déclarer les lectures et les écritures de chaque appel
     Étant donné le plan d'un token
     Quand je suis les tampons d'un appel à l'autre
