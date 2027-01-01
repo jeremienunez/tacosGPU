@@ -61,14 +61,14 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
 
   # Ce que la carte accorde
 
-  @planned @bdd_w118_binding_limits
+  @implemented @bdd_w118_binding_limits
   Scénario: Respecter la taille des tampons et des liaisons
     Étant donné une limite de tampon et une limite de liaison réglées séparément
     Quand la plus grande table égale exactement la plus basse des deux, puis la dépasse du plus petit pas
     Alors le premier plan est accepté
     Et le second est refusé avec le tenseur et la limite en cause
 
-  @planned @bdd_w119_group_memory
+  @implemented @bdd_w119_group_memory
   Scénario: Compter la mémoire de groupe de chaque noyau
     Étant donné chaque contexte proposé et la mémoire de groupe accordée
     Quand je calcule le plan
@@ -76,7 +76,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Et un noyau exactement à la limite est accepté
     Et au-delà le plan est refusé en nommant le contexte ou le noyau, avant toute création de shader
 
-  @planned @bdd_w120_required_limits
+  @implemented @bdd_w120_required_limits
   Scénario: Demander au GPU les limites utiles
     Étant donné les limites offertes par l'adaptateur
     Quand le plan est accepté
@@ -106,7 +106,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Alors chaque décalage et chaque écriture sont alignés
     Et le remplissage est compté dans le budget et jamais lu comme un poids
 
-  @planned @bdd_w128_optional_features
+  @implemented @bdd_w128_optional_features
   Scénario: Se passer des fonctions facultatives
     Étant donné un appareil sans horodatage GPU, sans sous-groupes et sans flottants courts
     Quand je calcule le plan

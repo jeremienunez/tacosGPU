@@ -120,7 +120,8 @@ impl Plan {
         &self.places
     }
 
-    /// Each limit to ask of the card, with the value that the plan needs and no more.
+    /// Each limit to ask of the card, with the value that the plan needs and no more. Of the
+    /// alignment of the zones less is better: its value is the one that the card offers.
     pub fn limits(&self) -> &[(Limit, u64)] {
         &self.limits
     }

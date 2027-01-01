@@ -10,12 +10,17 @@ use shader::Entry;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+/// Every shader of the crate.
+fn sources() -> impl Iterator<Item = String> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("kernels");
+    let files = std::fs::read_dir(folder).expect("the folder of the shaders");
+    files.map(|file| std::fs::read_to_string(file.unwrap().path()).expect("a shader"))
+}
+
 /// Every entry of every shader of the crate, by its name.
 fn entries() -> BTreeMap<String, Entry> {
-    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("kernels");
     let mut found = BTreeMap::new();
-    for file in std::fs::read_dir(folder).expect("the folder of the shaders") {
-        let source = std::fs::read_to_string(file.unwrap().path()).expect("a shader");
+    for source in sources() {
         for (name, entry) in shader::entries(&source) {
             assert!(found.insert(name.clone(), entry).is_none(), "two entries are named {name}");
         }
@@ -52,4 +57,12 @@ fn the_record_describes_each_shader() {
         }
     }
     assert_eq!(called.len(), entries.len(), "a shader that no model calls");
+}
+
+/// Subgroups and short floats, which a card may lack: a shader that used one would turn it on.
+#[test]
+fn no_shader_turns_on_an_optional_function() {
+    for source in sources() {
+        assert!(!source.lines().any(|line| line.trim_start().starts_with("enable ")), "{source}");
+    }
 }
