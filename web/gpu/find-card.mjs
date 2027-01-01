@@ -17,5 +17,5 @@ export async function find(gpu) {
   const adapter = gpu && (await ask() ?? await later());
   if (!adapter) throw new CardFailure("BackendUnavailable");
   if (adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter) throw new CardFailure("SoftwareCard");
-  return new BrowserCard(adapter);
+  return new BrowserCard(adapter, gpu.wgslLanguageFeatures);
 }

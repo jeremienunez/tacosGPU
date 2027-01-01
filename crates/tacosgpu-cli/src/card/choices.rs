@@ -15,6 +15,7 @@ pub(super) fn of(resolved: &Resolved<'_>, blocks: usize) -> Result<Choices, Stop
     Ok(Choices {
         context: options.context as u64,
         steps: count(Setting::STEPS)?,
+        batch: None,
         activation: hybrid::activation(resolved)?,
         kv_format: kv::format(resolved)?,
         kv_home: Home::Card,

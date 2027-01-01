@@ -41,6 +41,7 @@ export function measurements({
     gpu_reserved_bytes: account?.card?.bytes ?? null,
     rss_peak_bytes: null,
     gpu_alloc_peak_bytes: null,
+    // The tokens of one submission, `steps`, and not the setting `batch`: kept reports have this name.
     gpu_batch: steps && Number(steps),
     token_offsets_ms: offsets,
   };

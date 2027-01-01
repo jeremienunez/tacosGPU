@@ -36,8 +36,8 @@ impl<'a> Common<'a> {
             figures,
             choices,
             text,
-            hidden: draft.shared(Part::Working, "hidden", &[wide])?,
-            normed: draft.shared(Part::Working, "normed", &[wide])?,
+            hidden: draft.per_token("hidden", &[wide])?,
+            normed: draft.per_token("normed", &[wide])?,
         })
     }
 }

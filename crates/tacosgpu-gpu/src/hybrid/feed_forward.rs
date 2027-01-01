@@ -1,8 +1,9 @@
 //! The second stage of every block.
 use super::common::Common;
-use super::tables::{table, Enter, Ready};
-use crate::kernel::{Gate, Row, Steps, Table};
-use crate::plan::{Draft, Part, PlanRefusal, Stage};
+use super::tables::{packets, table, Enter, Ready};
+use crate::kernel::batch::Follows;
+use crate::kernel::{Gate, Kernel, Row, Steps, Table};
+use crate::plan::{Batch, Draft, PlanRefusal, Stage, Together};
 
 /// A feed-forward layer: two rows, one opens the other, then one row back.
 pub struct FeedForward {
@@ -28,8 +29,8 @@ impl FeedForward {
             gate: table(draft, own, "ffn_gate.weight", [wide, inside])?,
             up: table(draft, own, "ffn_up.weight", [wide, inside])?,
             down: table(draft, own, "ffn_down.weight", [inside, wide])?,
-            gates: draft.shared(Part::Working, "gates", &[inside])?,
-            opened: draft.shared(Part::Working, "up", &[inside])?,
+            gates: draft.per_token("gates", &[inside])?,
+            opened: draft.per_token("up", &[inside])?,
         })
     }
 }
@@ -46,5 +47,22 @@ impl Stage for FeedForward {
         steps.extend(ready.take(*gates));
         steps.push(ready.added(*down, *hidden).into());
         steps
+    }
+}
+
+impl Together for FeedForward {
+    fn together(
+        &self,
+        _: &mut Draft,
+        batch: &Batch,
+    ) -> Result<Vec<Follows<Box<dyn Kernel>>>, PlanRefusal> {
+        let Self { hidden, enter, ready, gate, up, down, gates, opened } = self;
+        let mut all = enter.together(batch);
+        all.push(packets(|| enter.ready.product(*gate, *gates), batch));
+        all.push(packets(|| enter.ready.product(*up, *opened), batch));
+        all.push(Follows::lines(Gate { gates: *gates, up: *opened }));
+        all.extend(ready.take_together(*gates, batch));
+        all.push(packets(|| ready.added(*down, *hidden), batch));
+        Ok(all)
     }
 }

@@ -34,7 +34,7 @@ impl<'s, 'm, M: Machine> Follow<'s, 'm, M> {
         Self {
             small,
             calls: small.calls().into_iter().peekable(),
-            now: Left { kernel: "nothing", rows: Vec::new() },
+            now: Left { kernel: "nothing", pipeline: 0, groups: [0, 0], rows: Vec::new() },
             token: 0,
             block: None,
             bound,

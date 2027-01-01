@@ -1,6 +1,6 @@
 //! Why a model has no plan on a card. Nothing was created then.
 use super::Setting;
-use crate::card::{Feature, Limit};
+use crate::card::{Feature, LanguageFeature, Limit};
 use crate::kernel::Misfit;
 use core::fmt;
 
@@ -56,6 +56,12 @@ pub enum PlanRefusal {
         /// The function.
         feature: Feature,
     },
+    /// The language of the shaders of the card has not what a batch of more than one token
+    /// needs. One token at a time is served.
+    BatchLanguage {
+        /// What it has not.
+        feature: LanguageFeature,
+    },
     /// The whole context needs more than the budget.
     Budget {
         /// Bytes of every buffer, with the keys and values of the whole context.
@@ -86,6 +92,7 @@ impl PlanRefusal {
             Self::Homes { .. } | Self::Mixed { .. } => Some(Setting::PLACEMENT),
             Self::Limit { setting, .. } | Self::SizeOverflow { setting, .. } => *setting,
             Self::Budget { .. } => Some(Setting::BUDGET),
+            Self::BatchLanguage { .. } => Some(Setting::BATCH),
             Self::Shape(_) => None,
         }
     }
@@ -124,6 +131,10 @@ impl fmt::Display for PlanRefusal {
                 }
             }
             Self::Feature { feature, .. } => write!(f, "the card has no {}", feature.name()),
+            Self::BatchLanguage { feature } => {
+                write!(f, "the shader language of the card has no {}; ", feature.name())?;
+                f.write_str("batch=1 is served")
+            }
             Self::Budget { needed, given } => {
                 write!(f, "the whole context takes {needed} bytes, and the budget is {given} bytes")
             }

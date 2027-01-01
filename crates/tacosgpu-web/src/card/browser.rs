@@ -1,8 +1,8 @@
 //! The card of a browser, as an executor asks for it.
 use super::{demand, host};
 use tacosgpu_gpu::{
-    Adapter, Back, BufferId, CardFault, Feature, Kernels, Limit, ListId, Memory, Offer, Order,
-    Pipeline, Queue, Wanted,
+    Adapter, Back, BufferId, CardFault, Feature, Kernels, LanguageFeature, Limit, ListId, Memory,
+    Offer, Order, Pipeline, Queue, Wanted,
 };
 
 /// The card that the page found. It is not open yet.
@@ -14,7 +14,10 @@ impl Adapter for Found {
 
     fn offer(&self) -> Offer {
         let features = Feature::ALL.into_iter().filter(|feature| host::offers(feature.name()));
-        Offer::new(|limit| host::offered(limit.name()), &features.collect::<Vec<_>>())
+        let features: Vec<_> = features.collect();
+        let spoken = LanguageFeature::ALL.into_iter().filter(|one| host::spoken(one.name()));
+        let spoken: Vec<_> = spoken.collect();
+        Offer::new(|limit| host::offered(limit.name()), &features).with_language(&spoken)
     }
 
     fn open(self, limits: &[(Limit, u64)], features: &[Feature]) -> Result<Browser, CardFault> {

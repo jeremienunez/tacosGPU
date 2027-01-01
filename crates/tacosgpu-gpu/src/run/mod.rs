@@ -11,7 +11,8 @@
 //! - `coming` finds there every tensor that the plan waits for, before the card is opened.
 //! - `loading` lays the weights while the file arrives, cut anywhere.
 //! - `angles` writes the angles of the places.
-//! - `lists` holds the calls of a token ready, and `flights` the submissions to read back.
+//! - `lists` holds the calls of a token or of a batch ready, and `flights` the submissions to
+//!   read back.
 //! - `on_card` runs the tokens of a text.
 //! - `answer` decides where a text stops, whatever computes it.
 //! - `trouble` says why something could not be done.

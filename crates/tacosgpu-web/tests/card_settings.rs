@@ -47,6 +47,7 @@ fn what_the_page_gives_is_what_the_plan_takes() {
     let whole = Choices {
         context: 512,
         steps: 4,
+        batch: None,
         activation: Activation::Int8 { group: 32 },
         kv_format: KvStorage::F16,
         kv_home: Home::Card,
@@ -64,6 +65,8 @@ fn what_the_page_gives_is_what_the_plan_takes() {
         ("separate", "on", Choices { separate: true, ..whole.clone() }),
         ("timed", "on", Choices { timed: true, ..whole.clone() }),
         ("timed", "off", whole.clone()),
+        // Without it each token goes alone, and no value stands for that.
+        ("batch", "8", Choices { batch: Some(8), ..whole.clone() }),
         // A budget is counted on 64 bits.
         ("gpu-budget-bytes", "4294967296", Choices { budget: Some(1 << 32), ..whole.clone() }),
     ] {
@@ -89,6 +92,7 @@ fn a_word_that_the_engine_has_not_is_refused_by_its_name() {
         ("activation", "int4"),
         ("activation-group", "0"),
         ("steps", "four"),
+        ("batch", "many"),
         ("lanes", ""),
         ("kv-format", "F32"),
         ("kv-home", "disk"),

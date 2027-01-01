@@ -29,13 +29,15 @@ impl Draft {
         name: &str,
         counts: &[u64],
     ) -> Result<Row, PlanRefusal> {
+        let batch = self.batch();
         let buffer = &mut self.buffers[shelf.buffer];
+        let setting = buffer.part.told(batch);
         let counted = rounded(buffer.used, Limit::OffsetAlignment.guaranteed()).and_then(|start| {
             let bytes = bytes(counts)?;
             let used = sum([start, bytes])?;
             Ok((start, bytes, used, rounded(used, shelf.step)?, words(bytes)?))
         });
-        let counted = counted.map_err(refused(buffer.part, block, name));
+        let counted = counted.map_err(refused(setting, block, name));
         let (start, bytes, used, whole, values) = counted?;
         buffer.zones.push(Zone { name: full_name(block, name), start, bytes });
         (buffer.used, buffer.bytes) = (used, whole);

@@ -17,6 +17,9 @@ pub struct Choices {
     pub context: u64,
     /// The most tokens of one submission.
     pub steps: u64,
+    /// The most known tokens of a prompt that are read together: without it each token goes
+    /// alone. A plan brings it back to `steps`, and `Plan::batch` says what it holds to.
+    pub batch: Option<u64>,
     /// What a table receives.
     pub activation: Activation,
     /// How a key or a value is stored.

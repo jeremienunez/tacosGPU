@@ -1,5 +1,6 @@
 //! One object of each kernel of a batch, on rows of sizes that a small model has, and the
-//! comparison of each with its shader. No plan calls them yet: they stand for the record.
+//! comparison of each with its shader. The record of the plans does not hold them: they stand
+//! for it.
 use crate::shader;
 use std::collections::BTreeMap;
 use tacosgpu_gpu::batch_proofs::{

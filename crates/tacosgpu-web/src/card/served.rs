@@ -6,7 +6,7 @@ use crate::file::{Admitted, Arrival, File, Start, DENSE, HYBRID};
 use crate::served::{Asked, Listener, Served};
 use crate::settings::{Backend, Settings};
 use crate::{Failure, Refusal, Stop};
-use tacosgpu_gpu::{open, Adapter, OnCard};
+use tacosgpu_gpu::{open, Adapter, Card, OnCard, Setting};
 
 /// Every published file: the card has kernels for both families.
 const PUBLISHED: &[Admitted] = &{
@@ -102,9 +102,23 @@ impl<A: Adapter> Served for Graphics<A> {
         let Opened { desk, card, account, .. } = opened;
         card.recount();
         let end = desk.answer(card, asked, page);
-        // A plan whose bytes cannot be counted was refused before the model.
-        let whole = card.plan().whole().unwrap_or(0);
-        account.asked(OfCard { bytes: card.bytes(), whole, tally: card.tally() });
+        account.asked(held_and_asked(card));
         end
+    }
+}
+
+/// What the card holds for the model, and what the request asked of it.
+fn held_and_asked<C: Card>(card: &OnCard<C>) -> OfCard {
+    let plan = card.plan();
+    let (batch, asked) = (plan.batch(), plan.choices().batch);
+    // Only `steps` brings a batch under the one asked: a submission holds no more tokens.
+    let brought_down = asked.is_some_and(|asked| batch < asked);
+    OfCard {
+        bytes: card.bytes(),
+        // A plan whose bytes cannot be counted was refused before the model.
+        whole: plan.whole().unwrap_or(0),
+        batch,
+        batch_held_by: brought_down.then_some(Setting::STEPS.name),
+        tally: card.tally(),
     }
 }

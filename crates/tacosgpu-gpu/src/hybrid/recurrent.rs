@@ -1,9 +1,10 @@
 //! A recurrent block: it remembers the text in one size, however long it is.
 use super::common::Common;
 use super::figures::Figures;
-use super::tables::{table, Enter, Ready};
-use crate::kernel::{Convolution, Heads, Rates, Recurrence, Row, Steps, Table};
-use crate::plan::{Draft, Part, PlanRefusal, Stage};
+use super::tables::{packets, table, Enter, Ready};
+use crate::kernel::batch::{BatchConvolution, BatchRecurrence, Follows};
+use crate::kernel::{Convolution, Heads, Kernel, Rates, Recurrence, Row, Steps, Table};
+use crate::plan::{Batch, Draft, Part, PlanRefusal, Stage, Together};
 
 /// The mixer of a recurrent block: a projection of the token, convolved with the last ones,
 /// then written in a memory and read there.
@@ -62,43 +63,79 @@ impl Recurrent {
                 &[taps.saturating_sub(1), projected],
             )?,
             memory: draft.row(Part::Memories, own, "recurrent", &[heads, state, state])?,
-            projected: draft.shared(Part::Working, "projected", &[projected])?,
-            gates: draft.shared(Part::Working, "gates", &[inner])?,
-            convolved: draft.shared(Part::Working, "convolved", &[projected])?,
-            rates: draft.shared(Part::Working, "rates", &[Rates::values(heads)])?,
-            reads: draft.shared(Part::Working, "reads", &[inner])?,
-            mixed: draft.shared(Part::Working, "mixed", &[inner])?,
+            projected: draft.per_token("projected", &[projected])?,
+            gates: draft.per_token("gates", &[inner])?,
+            convolved: draft.per_token("convolved", &[projected])?,
+            rates: draft.per_token("rates", &[Rates::values(heads)])?,
+            reads: draft.per_token("reads", &[inner])?,
+            mixed: draft.per_token("mixed", &[inner])?,
         })
     }
 }
 
 impl Stage for Recurrent {
     fn steps(&self) -> Steps {
-        let Self { keep, write, speed, shift, taps, gain, last, memory, .. } = *self;
-        let Self { projected, gates, convolved, rates, reads, mixed, .. } = *self;
-        let Self { figures, hidden, normed, .. } = *self;
-        let (state, key_heads, epsilon) = (figures.state, figures.key_heads, figures.epsilon);
-        let (grouped, count) = (figures.grouped, figures.taps);
+        let Self { projected, gates, mixed, hidden, .. } = *self;
         let mut steps = self.enter.steps();
         steps.extend([
             self.enter.ready.product(self.projection, projected).into(),
             self.enter.ready.product(self.gate, gates).into(),
-            Rates { row: normed, keep, write, speed, shift, into: rates }.into(),
-            Convolution { row: projected, taps, memory: last, into: convolved, count }.into(),
-            Recurrence {
-                projected: convolved,
-                rates,
-                memory,
-                into: reads,
-                state,
-                key_heads,
-                epsilon,
-            }
-            .into(),
-            Heads { reads, gates, gain, into: mixed, key_heads, grouped, epsilon }.into(),
+            self.rates().into(),
+            self.convolution().into(),
+            self.recurrence().into(),
+            self.heads().into(),
         ]);
         steps.extend(self.inner.take(mixed));
         steps.push(self.inner.added(self.output, hidden).into());
         steps
+    }
+}
+
+impl Together for Recurrent {
+    /// The convolution and the memory go from one token to the next: one call of each takes
+    /// them in their order.
+    fn together(
+        &self,
+        _: &mut Draft,
+        batch: &Batch,
+    ) -> Result<Vec<Follows<Box<dyn Kernel>>>, PlanRefusal> {
+        let Self { projected, gates, mixed, hidden, .. } = *self;
+        let mut all = self.enter.together(batch);
+        all.push(packets(|| self.enter.ready.product(self.projection, projected), batch));
+        all.push(packets(|| self.enter.ready.product(self.gate, gates), batch));
+        all.push(Follows::lines(self.rates()));
+        let (one, count) = (self.convolution(), batch.count);
+        all.push(Follows::once(BatchConvolution { one, count }));
+        let one = self.recurrence();
+        all.push(Follows::once(BatchRecurrence { one, count, batch: batch.tokens }));
+        all.push(Follows::lines(self.heads()));
+        all.extend(self.inner.take_together(mixed, batch));
+        all.push(packets(|| self.inner.added(self.output, hidden), batch));
+        Ok(all)
+    }
+}
+
+impl Recurrent {
+    fn rates(&self) -> Rates {
+        let Self { normed, keep, write, speed, shift, rates, .. } = *self;
+        Rates { row: normed, keep, write, speed, shift, into: rates }
+    }
+
+    fn convolution(&self) -> Convolution {
+        let Self { projected, taps, last, convolved, figures, .. } = *self;
+        let (memory, into, count) = (last, convolved, figures.taps);
+        Convolution { row: projected, taps, memory, into, count }
+    }
+
+    fn recurrence(&self) -> Recurrence {
+        let Self { convolved, rates, memory, reads, figures, .. } = *self;
+        let (state, key_heads, epsilon) = (figures.state, figures.key_heads, figures.epsilon);
+        Recurrence { projected: convolved, rates, memory, into: reads, state, key_heads, epsilon }
+    }
+
+    fn heads(&self) -> Heads {
+        let Self { reads, gates, gain, mixed, figures, .. } = *self;
+        let (key_heads, grouped, epsilon) = (figures.key_heads, figures.grouped, figures.epsilon);
+        Heads { reads, gates, gain, into: mixed, key_heads, grouped, epsilon }
     }
 }

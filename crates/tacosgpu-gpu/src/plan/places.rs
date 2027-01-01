@@ -4,7 +4,7 @@
 //! kernels, and how large a piece may be. Who holds the pieces is not the business of a plan.
 use super::needs::Needs;
 use super::sizes::{product, rounded};
-use super::{Choices, Draft, Home, PlanRefusal, Setting};
+use super::{Buffer, Choices, Draft, Home, Part, PlanRefusal, Setting};
 use crate::card::{Limit, Offer};
 use tacosgpu_core::KvStorage;
 
@@ -50,10 +50,16 @@ pub(super) fn admit(choices: &Choices) -> Result<(), PlanRefusal> {
 
 impl Places {
     /// What `context` places take. A piece is no larger than a binding that the plan asks for
-    /// anyway: the largest buffer, or what every card takes when that is more.
+    /// anyway: the largest buffer of one token, or what every card takes when that is more. A
+    /// batch leaves the pieces of a text as they are.
     pub(super) fn of(draft: &Draft, context: u64, offer: &Offer) -> Result<Self, PlanRefusal> {
         let Some(Place { bytes, step }) = draft.place else { return Ok(Self::default()) };
-        let largest = draft.buffers.iter().map(|buffer| buffer.bytes).max().unwrap_or(0);
+        let one_token = |(at, buffer): (usize, &Buffer)| match buffer.part {
+            Part::Batch => 0,
+            _ if draft.grown.contains(&at) => buffer.bytes / draft.batch(),
+            _ => buffer.bytes,
+        };
+        let largest = draft.buffers.iter().enumerate().map(one_token).max().unwrap_or(0);
         let offered = [Limit::BindingSize, Limit::BufferSize].map(|limit| offer.limit(limit));
         let offered = offered.into_iter().flatten().min().unwrap_or(0);
         let piece = largest.max(Limit::BindingSize.guaranteed()).min(offered);

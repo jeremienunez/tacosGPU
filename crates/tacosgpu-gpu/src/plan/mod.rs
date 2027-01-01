@@ -4,6 +4,8 @@
 //! It is counted from the file, the choices of the caller and the offer of the card, before
 //! anything is created there. A plan knows no model, no browser and no driver: a model lays
 //! itself in a draft, and an executor follows the plan.
+mod admission;
+mod batch;
 mod buffer;
 mod choices;
 mod draft;
@@ -19,16 +21,18 @@ mod shelf;
 pub mod sizes;
 #[cfg(test)]
 mod tests;
+mod together;
 mod token;
 mod totals;
 mod work;
 
+pub use batch::Batch;
 pub use buffer::{full_name, Buffer, Part, Zone};
 pub use choices::{Choices, Home};
 pub use draft::Draft;
 pub use fills::{named, Fills, Made};
 pub use growth::Growth;
-pub use model::{Model, Stage, Turns};
+pub use model::{Model, Stage, Together, Turns};
 pub use places::{Place, Places};
 pub use refusal::PlanRefusal;
 pub use rewrites::Rewrite;
@@ -39,6 +43,7 @@ pub use work::{Call, Work};
 use crate::card::{Feature, Limit, Offer};
 use crate::kernel::Pipeline;
 use crate::weights::Spot;
+use admission::{asked, on_card};
 use needs::Needs;
 use sizes::sum;
 
@@ -71,7 +76,7 @@ impl Plan {
         }
         places::admit(choices)?;
         let features = asked(choices, offer)?;
-        let mut draft = Draft::new(offer);
+        let mut draft = Draft::new(offer, batch::held(choices));
         model.lay(choices, &mut draft)?;
         // The fault of the text, then the tokens of one submission.
         let (part, name) = (Part::Readers, "reader");
@@ -117,6 +122,12 @@ impl Plan {
         &self.choices
     }
 
+    /// The most tokens of a prompt that it reads together: the batch that was asked, no longer
+    /// than a submission. `choices` keeps what was asked.
+    pub fn batch(&self) -> u64 {
+        batch::held(&self.choices)
+    }
+
     /// Where each block is computed, in their order.
     pub fn homes(&self) -> &[Home] {
         &self.choices.homes
@@ -132,7 +143,7 @@ impl Plan {
         &self.pipelines
     }
 
-    /// The calls of a token.
+    /// The calls of a token, and the computations of a batch.
     pub fn work(&self) -> &Work {
         &self.work
     }
@@ -162,27 +173,4 @@ impl Plan {
     pub fn features(&self) -> &[Feature] {
         &self.features
     }
-}
-
-/// Whether the blocks are on the card: all of them, or none.
-fn on_card(homes: &[Home], blocks: usize) -> Result<bool, PlanRefusal> {
-    if homes.len() != blocks {
-        return Err(PlanRefusal::Homes { given: homes.len(), blocks });
-    }
-    match homes.iter().position(|&home| home == Home::Processor) {
-        Some(block) if homes.contains(&Home::Card) => Err(PlanRefusal::Mixed { block }),
-        processor => Ok(processor.is_none()),
-    }
-}
-
-/// The functions that the choices ask of the card.
-fn asked(choices: &Choices, offer: &Offer) -> Result<Vec<Feature>, PlanRefusal> {
-    if choices.steps == 0 {
-        return Err(PlanRefusal::value(Setting::STEPS, "one token or more"));
-    }
-    let feature = Feature::Timestamps;
-    if choices.timed && !offer.has(feature) {
-        return Err(PlanRefusal::Feature { setting: Setting::TIMED, feature });
-    }
-    Ok(if choices.timed { vec![feature] } else { Vec::new() })
 }

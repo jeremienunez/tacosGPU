@@ -67,6 +67,7 @@ impl Written<'_> {
                 Part::Memories => "memories",
                 Part::Working => "working",
                 Part::Sent => "sent",
+                Part::Batch => unreachable!("a plan without a batch has none"),
                 Part::Readers => "readers",
                 Part::Angles | Part::Text => continue,
             };

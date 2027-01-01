@@ -1,4 +1,5 @@
-//! What a token runs: the calls of the kernels, and what each one is given.
+//! What a token runs, and what a batch does: the calls of the kernels, and what each is given.
+use crate::kernel::batch::Follows;
 use crate::kernel::{Held, Step};
 
 /// One call of a kernel.
@@ -23,11 +24,20 @@ pub struct Work {
     pub choice: Vec<Step<Call>>,
     /// After the last block, when the next token is known.
     pub no_choice: Vec<Step<Call>>,
+    /// The computations of a batch, in their order: nothing without one. Their calls follow the
+    /// number of its tokens, and `Plan::together` gives them.
+    pub batch: Vec<Follows<Call>>,
 }
 
 impl Work {
-    /// Every call that a token may run, in order, both ends included.
+    /// Every call that a token may run, in order, both ends included, then every call that a
+    /// batch may run, for every number of its tokens.
     pub fn calls(&self) -> impl Iterator<Item = &Call> {
+        self.one_token().chain(self.batch.iter().flat_map(Follows::each))
+    }
+
+    /// Every call that a token alone may run, in order.
+    pub(super) fn one_token(&self) -> impl Iterator<Item = &Call> {
         let ends = self.choice.iter().chain(&self.no_choice);
         self.start.iter().chain(self.blocks.iter().flatten()).chain(ends).flat_map(Step::each)
     }

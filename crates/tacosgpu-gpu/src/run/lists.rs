@@ -1,9 +1,9 @@
-//! The calls of a token, held ready by the card.
+//! The calls of a token, or of a batch, held ready by the card.
 use super::taken::Taken;
 use super::{Given, Kernels, ListId, Order};
 use crate::plan::{Call, Plan};
 
-/// The calls of one token.
+/// The calls of one token, or of one batch.
 #[derive(Debug, Clone, Copy)]
 pub struct List {
     /// Its number on the card.
@@ -12,29 +12,43 @@ pub struct List {
     pub calls: u64,
 }
 
+/// What the calls of a list compute.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sort {
+    /// One token. With `chosen`, its scores choose the next one.
+    Token { chosen: bool },
+    /// Several known tokens, read together.
+    Batch { tokens: u64 },
+}
+
 /// The lists made so far. Two tokens have the same calls when the pieces of their text end at
-/// the same place and when both choose the next token, or neither.
+/// the same place and when both choose the next token, or neither. Two batches have the same
+/// calls when their pieces end there too and they have as many tokens: a list is made for each
+/// number of tokens that is met, so there are fewer than `Plan::batch` of them for one end.
 #[derive(Debug, Default)]
 pub struct Lists {
-    known: Vec<((u64, bool), List)>,
+    known: Vec<((u64, Sort), List)>,
 }
 
 impl Lists {
-    /// The calls of a token whose pieces end at `end`. With `chosen`, its scores choose the
-    /// next one.
+    /// The calls of a token, or of a batch, whose pieces end at `end`.
     pub fn of(
         &mut self,
         card: &mut impl Kernels,
         (plan, taken): (&Plan, &Taken),
-        (end, chosen): (u64, bool),
+        (end, sort): (u64, Sort),
     ) -> List {
-        if let Some(&(_, list)) = self.known.iter().find(|(of, _)| *of == (end, chosen)) {
+        if let Some(&(_, list)) = self.known.iter().find(|(of, _)| *of == (end, sort)) {
             return list;
         }
-        let calls = plan.token(|block| taken.pieces.holding(block, end), chosen);
+        let holding = |block| taken.pieces.holding(block, end);
+        let calls = match sort {
+            Sort::Token { chosen } => plan.token(holding, chosen),
+            Sort::Batch { tokens } => plan.together(holding, tokens),
+        };
         let orders: Vec<_> = calls.iter().map(|call| order(plan, taken, call, end)).collect();
         let list = List { id: card.ready(&orders), calls: orders.len() as u64 };
-        self.known.push(((end, chosen), list));
+        self.known.push(((end, sort), list));
         list
     }
 

@@ -136,7 +136,7 @@ export function jspi(t, there = true) {
     promising: call => async (...given) => call(...given) } : { Suspending: undefined, promising: undefined };
   for (const [name, value] of Object.entries(values)) {
     const before = Object.getOwnPropertyDescriptor(WebAssembly, name);
-    Object.defineProperty(WebAssembly, name, { value, configurable: true });
+    Object.defineProperty(WebAssembly, name, { value, configurable: true, writable: true });
     t.after(() => {
       if (before) Object.defineProperty(WebAssembly, name, before);
       else delete WebAssembly[name];

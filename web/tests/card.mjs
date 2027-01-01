@@ -3,6 +3,9 @@
 // module.mjs, on the same build. What the engine asks of a card is held by the Rust tests, and
 // what a real one answers by web/gpu/tests.
 import assert from "node:assert/strict";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { answering, AUTO, CARD, dir, engine, jspi, loadBonsai, noWorker, refusal, SizedBlob, withCard,
@@ -284,6 +287,59 @@ test("a card is asked for twice, and one that the processor imitates is none", a
     [browser({ info: { isFallbackAdapter: true } }), "SoftwareCard"], [browser({ isFallbackAdapter: true }), "SoftwareCard"]]) {
     await assert.rejects(find(gpu), e => e instanceof CardFailure && e.message === message);
   }
+});
+
+// The kernels of a batch need a function of the shader language, which the card does not have
+// among its own: the browser lists it apart.
+test("the module hears what the shader language of the browser has, and no from one without a list", async t => {
+  jspi(t);
+  const name = "packed_4x8_integer_dot_product";
+  const memory = new Uint8Array(64);
+  const size = new TextEncoder().encodeInto(name, memory).written;
+  const told = card => card.imports(() => memory.buffer).speaks(0, size);
+  for (const [language, heard] of [[new Set([name]), true], [new Set(["pointer_composite_access"]), false],
+    [new Set(), false], [undefined, false]]) {
+    assert.equal(told(new BrowserCard({}, language)), heard, String(language && [...language]));
+    // The one that is found has the list of its browser.
+    assert.equal(told(await find({ requestAdapter: async () => ({}), wgslLanguageFeatures: language })), heard);
+  }
+});
+
+// card-page.mjs is the page of the proofs of the card, which Chrome runs. It surrounds the card of
+// the browser: what it leaves out on the way, a proof is refused for.
+test("the page of the proofs gives each of its cards the shader language of the browser", async t => {
+  jspi(t);
+  const stage = await mkdtemp(join(tmpdir(), "tacosgpu-proofs-"));
+  t.after(() => rm(stage, { recursive: true }));
+  await mkdir(join(stage, "gpu"));
+  await copyFile(new URL("card-page.mjs", import.meta.url), join(stage, "card-page.mjs"));
+  for (const file of ["card.mjs", "find-card.mjs", "card-buffers.mjs"])
+    await copyFile(join(dir, "gpu", file), join(stage, "gpu", file));
+  const name = "packed_4x8_integer_dot_product";
+  const memory = new Uint8Array(64);
+  const size = new TextEncoder().encodeInto(name, memory).written;
+  // A browser whose language has the name, and what else the page asks of its surroundings.
+  const gpu = { wgslLanguageFeatures: new Set([name]), requestAdapter: async () => ({ requestDevice() {} }) };
+  const navigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { value: { gpu }, configurable: true });
+  Object.assign(globalThis, { GPUBufferUsage: { MAP_READ: 1, COPY_DST: 8 }, addEventListener() {}, removeEventListener() {} });
+  t.after(() => {
+    Object.defineProperty(globalThis, "navigator", navigator);
+    for (const given of ["GPUBufferUsage", "addEventListener", "removeEventListener"]) delete globalThis[given];
+  });
+  // Its module has one proof: it takes a card and asks it what its language has.
+  const heard = [];
+  t.mock.method(globalThis, "fetch", async () => new Response());
+  t.mock.method(WebAssembly, "compileStreaming", async () => ({}));
+  t.mock.method(WebAssembly, "instantiate", async (_, { card, page }) => ({ exports: { memory,
+    prove: async () => {
+      await page.another();
+      heard.push(card.speaks(0, size));
+    } } }));
+  const { prove } = await import(pathToFileURL(join(stage, "card-page.mjs")));
+  // The card of the product, then the one that the processor imitates.
+  for (const software of [0, 1]) assert.deepEqual((await prove(0, software)).lines, []);
+  assert.deepEqual(heard, [true, true]);
 });
 
 // A card that the page closes while its module waits for it. Found by the review of the executor:

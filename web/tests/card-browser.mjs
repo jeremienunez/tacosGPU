@@ -89,6 +89,14 @@ try {
   if (all("no-room-for-a", "no-room-for-dense")) passed("bdd_w49_load_memory");
   if (all("lost-with-a", "lost-with-dense")) passed("bdd_w50_device_lost");
   if (all("processor-then-card")) passed("bdd_w65_cpu_gpu_placement");
+  if (all("read-in-batches-of-a", "read-in-batches-of-b")) passed("bdd_w76_batch_bits");
+  if (all("batches-at-both-ends-of-a", "batches-at-both-ends-of-b", "read-in-batches-of-a",
+    "read-in-batches-of-b")) {
+    passed("bdd_w77_batch_ends");
+  }
+  if (all("batches-see-no-later-token-of-a", "batches-see-no-later-token-of-b")) {
+    passed("bdd_w78_batch_causal");
+  }
 } finally {
   await browser.close();
   server.close();

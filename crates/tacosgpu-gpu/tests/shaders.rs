@@ -12,8 +12,8 @@ use shader::Entry;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// The entries of a batch, which no plan calls yet: they are held to their objects instead of
-/// the record.
+/// The entries of a batch, which no plan of the record calls: they are held to their objects
+/// instead of it.
 const APART: [&str; 5] =
     ["pack_bytes", "batch_product", "batch_convolution", "batch_recurrence", "batch_next"];
 
@@ -101,7 +101,7 @@ fn the_record_describes_each_shader() {
     assert_eq!(called.len() + APART.len(), entries.len(), "a shader that no model calls");
 }
 
-/// Until a plan calls them, the kernels of a batch are held to what their objects say.
+/// The kernels of a batch, which the record does not hold, are held to what their objects say.
 #[test]
 fn each_kernel_of_a_batch_describes_its_shader() {
     let kernels = batch_kernels::all();
