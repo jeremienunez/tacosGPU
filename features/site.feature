@@ -336,6 +336,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et la page dit combien de tokens son chat tient, à côté de ce que chaque fichier permet
     Quand un relevé change et que la page construite ne le suit pas
     Alors son test échoue en nommant le modèle
+    Et ce changement, même seul, fait construire de nouveau la page en ligne
 
   @planned @bdd_w107_whole_answer
   Scénario: Laisser une réponse aller à son terme

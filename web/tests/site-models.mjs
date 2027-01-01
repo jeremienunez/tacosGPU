@@ -122,6 +122,18 @@ test("W106 · a record that changes is followed, and one that contradicts itself
   await assert.rejects(read(work), /WEBGPU_GENERATION\.md/);
 });
 
+// The page online is built again when one of the files named by its workflows changes.
+test("W106 · a record that changes alone builds the page again", async () => {
+  const read = [...(await text("web/site/records.mjs")).matchAll(/["`]((?:fixtures|docs)\/[\w./-]+)/g)].map(([, path]) => path);
+  assert.deepEqual([...new Set(read.map((path) => path.split("/")[0]))].sort(), ["docs", "fixtures"]);
+  for (const [name, event] of [["site", "push"], ["site", "pull_request"], ["pages", "push"]]) {
+    const [, list] = (await text(`.github/workflows/${name}.yml`)).match(new RegExp(`^  ${event}:\n(?:    .+\n)*?    paths:\n((?:      - .+\n)+)`, "m"));
+    const paths = list.trim().split("\n").map((line) => line.replace(/^ *- /, ""));
+    const starts = (file) => paths.some((path) => (path.endsWith("/**") ? file.startsWith(path.slice(0, -2)) : file === path));
+    assert.deepEqual(read.filter((file) => !starts(file)), [], `${name}.yml, ${event}`);
+  }
+});
+
 test("W106 · the page types none of these figures", async () => {
   const { files, plan } = await load("files.mjs");
   const { NOW } = await load("chat/engine.mjs");
