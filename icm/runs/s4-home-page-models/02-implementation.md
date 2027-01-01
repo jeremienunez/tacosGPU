@@ -20,6 +20,9 @@ One of them wanted an answer of 400 tokens and got 128, cut by our own quota.
   figures of the sentences from the same file. [model.mjs](../../../web/site/chat/model.mjs),
   [troubles.mjs](../../../web/site/chat/troubles.mjs) and the memory of the processor path in
   [engine.mjs](../../../web/site/chat/engine.mjs) read it too.
+- A record that changes alone starts the workflow that [tests the page](../../../.github/workflows/site.yml)
+  and, on `main`, the one that [puts it online](../../../.github/workflows/pages.yml). W106 takes the
+  list of the records from `records.mjs` itself (`b7c59d9`, then `01980a2`).
 
 ## The list
 
@@ -41,7 +44,8 @@ then for less at each refusal, as the [scope](01-scope.md) says. Two things make
 - Each answer tells how many tokens its exchange took. The next question starts from what is
   left beside them, so that only the question is unknown.
 - The oldest exchange leaves once the engine has refused the room of the longest answer of the
-  conversation. The last one stays as long as the question fits beside it.
+  conversation. The last one stays as long as the question fits beside it, unless the context
+  cut its answer and has no room for another as long.
 
 With a stand-in that counts words, a first question of 20 words takes 6 requests on the
 processor and 32 on the card. An answer that is cut says "cut at 480 tokens, at the end of the
@@ -54,6 +58,12 @@ context", or how many tokens were left before it.
 - W107, the number of requests: the first form allowed 9 where the design takes 14. The number
   was a guess. The test now states the rule: no request goes past the context by more than the
   question, the only length that is not known.
+- W106, the typed figures: the test read numbers and would have let `224 * 1024` through, the
+  very form of the page of `main`. It multiplies what it finds (`96c24e5`).
+- W107, after a cut answer: the first rule kept the last exchange whatever room was left. In a
+  real visit, the question that followed an answer cut at 449 tokens got 9. Its test came next,
+  then the rule above (`589c90c`, `1283357`). The note under the answer now says whether the
+  oldest messages left or all of them.
 
 ## When the chat takes the context of the open file
 

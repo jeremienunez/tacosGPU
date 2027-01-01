@@ -107,6 +107,8 @@ identifier changes.
 - A question is too long alone: it is refused, and the conversation stays as it was.
 - A conversation no longer fits: the oldest exchange leaves, the last one stays as long as
   the question fits beside it.
+- The context cut an answer and has no room for another as long: it leaves too, and the page
+  says that the whole conversation did.
 
 ## Checks
 
