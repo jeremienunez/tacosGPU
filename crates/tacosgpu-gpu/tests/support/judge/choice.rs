@@ -1,5 +1,5 @@
 //! The token that a card chooses among scores, beside the choice of the processor: scores that
-//! are equal, then scores that are all negative.
+//! are equal, scores that are all negative, then scores that are not finite.
 use super::small_files::{self, DENSE};
 use super::workbench::{kernel, Row, Workbench};
 use super::Machine;
@@ -54,10 +54,12 @@ impl<'m, M: Machine> Choice<'m, M> {
         Self { bench, vocabulary, text, scores, winners }
     }
 
-    /// The words of the text after the choice among these scores.
-    fn after(&mut self, scores: &[f32]) -> Vec<u32> {
+    /// The words of the text after the choice among these scores, when the fault was `fault`.
+    fn after(&mut self, scores: &[f32], fault: u32) -> Vec<u32> {
         let bits: Vec<_> = scores.iter().map(|score| score.to_bits()).collect();
-        self.bench.write(self.text, &text());
+        let mut text = text();
+        text[Words::FAULT as usize] = fault;
+        self.bench.write(self.text, &text);
         self.bench.write(self.scores, &bits);
         let groups = self.vocabulary.div_ceil(GROUP) as u32;
         self.bench.run(0, [groups, 1], &[self.text, self.scores, self.winners]);
@@ -124,7 +126,7 @@ pub fn as_the_processor<M: Machine>(machine: &M) {
             let mut wanted = text();
             wanted[Words::PLACE as usize] += 1;
             wanted[Words::TOKENS as usize + PLACE + 1] = best;
-            let found = choice.after(scores);
+            let found = choice.after(scores, 0);
             if found == wanted {
                 right += 1;
             } else {
@@ -136,5 +138,32 @@ pub fn as_the_processor<M: Machine>(machine: &M) {
         }
         let line = format!("{vocabulary} scores: {right} choices out of {} are right", rows.len());
         machine.say(right == rows.len(), &line);
+    }
+}
+
+/// A score that is infinite, or no number, raises the fault wherever it is: the place of its
+/// token, plus one. The fault of an earlier place stays.
+pub fn never_among_wrong_scores<M: Machine>(machine: &M) {
+    let wrong = [f32::NAN, -f32::NAN, f32::from_bits(0x7f80_0001), f32::INFINITY, -f32::INFINITY];
+    for vocabulary in VOCABULARIES {
+        let mut choice = Choice::new(machine, vocabulary);
+        let mut tokens = vec![0, LANES - 1, LANES, GROUP - 1, GROUP, vocabulary - 1];
+        tokens.retain(|&token| token < vocabulary);
+        let (mut right, mut looked) = (0, 0);
+        for &token in &tokens {
+            for (value, earlier) in wrong.into_iter().flat_map(|value| [(value, 0), (value, 2)]) {
+                let mut scores = low(vocabulary);
+                scores[token] = value;
+                let fault = choice.after(&scores, earlier)[Words::FAULT as usize];
+                let wanted = if earlier == 0 { PLACE as u32 + 1 } else { earlier };
+                (right, looked) = (right + u32::from(fault == wanted), looked + 1);
+                if fault != wanted {
+                    let line = format!("{vocabulary} scores, {value} for token {token}: {fault}");
+                    machine.say(false, &format!("{line} for {wanted}"));
+                }
+            }
+        }
+        let line = format!("{vocabulary} scores: the fault is right {right} times out of {looked}");
+        machine.say(right == looked, &line);
     }
 }

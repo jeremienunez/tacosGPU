@@ -107,7 +107,7 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Alors il rend le plus petit identifiant, comme le CPU
     Et des scores tous négatifs donnent bien le plus grand d'entre eux
 
-  @planned @bdd_w62_nonfinite
+  @implemented @bdd_w62_nonfinite @navigateur
   Scénario: Ne jamais choisir parmi des scores non finis
     Étant donné un NaN ou un infini placé dans un score, puis dans un état récurrent
     Quand le GPU calcule le token suivant

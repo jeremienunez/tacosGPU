@@ -1,14 +1,19 @@
 //! A small model on a card, and what the card holds of it.
-use super::watched::{Left, Seen, Watched};
+use super::watched::{Left, Seen, Spoil, Watched};
 use super::Machine;
 use std::rc::Rc;
 use tacosgpu_core::{GenerationStep, Gguf, GreedyRequest};
-use tacosgpu_gpu::{open, Adapter, Answer, BufferId, Choices, Executor, Model, OnCard, Plan};
+use tacosgpu_gpu::{
+    open, Adapter, Answer, BufferId, Choices, Executor, Model, OnCard, Plan, Trouble,
+};
 
 /// The file is given by parts of this many bytes: none of them ends where a tensor does.
 const PART: usize = 1009;
 /// The bytes of a word of the card.
 const WORD: u64 = 4;
+
+/// How an answer ended.
+pub type Ended = Result<GenerationStep, Trouble>;
 
 /// The card of a machine, once it is open and watched.
 type CardOf<'m, M> = Watched<'m, <<M as Machine>::Adapter as Adapter>::Card>;
@@ -56,6 +61,17 @@ impl<'m, M: Machine> Small<'m, M> {
         Self::seen(machine, file, model, choices, seen)
     }
 
+    /// The same, where nobody looks at what a call leaves: a word can be spoiled between two.
+    pub fn to_spoil(
+        machine: &'m M,
+        file: (&Gguf<'_, '_>, &[u8]),
+        model: &dyn Model,
+        choices: &Choices,
+    ) -> Self {
+        let seen = Seen::one_at_a_time(Box::new(|_, _, _| {}));
+        Self::seen(machine, file, model, choices, seen)
+    }
+
     fn seen(
         machine: &'m M,
         (gguf, bytes): (&Gguf<'_, '_>, &[u8]),
@@ -80,16 +96,43 @@ impl<'m, M: Machine> Small<'m, M> {
 
     /// The tokens that follow `prompt`, at most `limit`, and why no other one does.
     pub fn answer(&mut self, prompt: &[u32], limit: usize) -> (Vec<u32>, GenerationStep) {
-        let request = GreedyRequest { prompt, stops: &[], limit };
-        let mut answer =
-            Answer::new(&mut self.ready, &request, &|| false).unwrap_or_else(|why| panic!("{why}"));
-        let mut tokens = Vec::new();
+        let (tokens, end) = self.ended(prompt, limit);
+        (tokens, end.unwrap_or_else(|why| panic!("{why}")))
+    }
+
+    /// The same, when a trouble may end the answer. An end is the last word: asking for one more
+    /// token gives it again.
+    pub fn ended(&mut self, prompt: &[u32], limit: usize) -> (Vec<u32>, Ended) {
+        let (request, mut tokens) = (GreedyRequest { prompt, stops: &[], limit }, Vec::new());
+        let mut answer = match Answer::new(&mut self.ready, &request, &|| false) {
+            Ok(answer) => answer,
+            Err(why) => return (tokens, Err(why)),
+        };
         loop {
-            match answer.step().unwrap_or_else(|why| panic!("{why}")) {
-                GenerationStep::Token(token) => tokens.push(token),
-                end => return (tokens, end),
+            match answer.step() {
+                Ok(GenerationStep::Token(token)) => tokens.push(token),
+                end => {
+                    assert_eq!(answer.step(), end, "an answer that ended goes on");
+                    return (tokens, end);
+                }
             }
         }
+    }
+
+    /// Spoil a word in the next text, on a card that runs its calls one at a time.
+    pub fn spoil(&self, spoil: Spoil) {
+        *self.seen.spoil.borrow_mut() = Some(spoil);
+    }
+
+    /// Put a word in the row `name` of the card before its next submission.
+    pub fn put(&self, name: &str, word: u64, bits: u32) {
+        let (buffer, start, _) = self.place(None, name);
+        self.seen.put.borrow_mut().push((buffer, start + word * WORD, bits));
+    }
+
+    /// Whether the word to spoil was spoiled.
+    pub fn is_spoiled(&self) -> bool {
+        self.seen.spoil.borrow().is_none()
     }
 
     /// The token that follows `text`. The rows of the card are then those of the last token of

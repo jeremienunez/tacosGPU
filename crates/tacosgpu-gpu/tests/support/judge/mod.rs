@@ -10,7 +10,8 @@
 //! - `hybrids` holds the two small hybrids to the record of their states, then to the processor.
 //!   `hybrid_steps` is that processor, kernel by kernel.
 //! - `contexts` holds a text in several pieces, then in larger contexts: nothing changes.
-//! - `workbench` runs one kernel alone, and `choice` chooses among scores there.
+//! - `workbench` runs one kernel alone. `choice` chooses among scores there, and `spoiled` puts a
+//!   value that is not finite in the way of a text.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
 mod choice;
@@ -27,6 +28,7 @@ mod small;
 #[path = "../small_files.rs"]
 #[allow(dead_code)]
 mod small_files;
+mod spoiled;
 mod watched;
 mod workbench;
 
@@ -56,5 +58,10 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("contexts-of-b", |machine| contexts::at_every_context(machine, "b")),
         ("contexts-of-dense", |machine| contexts::at_every_context(machine, DENSE)),
         ("equal-scores", choice::as_the_processor),
+        ("wrong-scores", choice::never_among_wrong_scores),
+        ("spoiled-a", |machine| spoiled::stops(machine, "a")),
+        ("spoiled-b", |machine| spoiled::stops(machine, "b")),
+        ("spoiled-dense", |machine| spoiled::stops(machine, DENSE)),
+        ("spoiled-place", spoiled::stops_inside_a_submission),
     ]
 }

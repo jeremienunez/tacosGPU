@@ -72,6 +72,9 @@ try {
   }
   if (all("contexts-of-a", "contexts-of-b", "contexts-of-dense")) passed("bdd_w59_same_scores_any_context");
   if (all("equal-scores")) passed("bdd_w61_ties");
+  if (all("wrong-scores", "spoiled-a", "spoiled-b", "spoiled-dense", "spoiled-place")) {
+    passed("bdd_w62_nonfinite");
+  }
 } finally {
   await browser.close();
   server.close();

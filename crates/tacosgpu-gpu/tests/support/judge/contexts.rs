@@ -28,7 +28,7 @@ fn file(name: &str) -> Vec<u8> {
 }
 
 /// A text of `length` tokens of this model.
-fn text(name: &str, model: &dyn Model, length: usize) -> Vec<u32> {
+pub fn text(name: &str, model: &dyn Model, length: usize) -> Vec<u32> {
     match name {
         DENSE => prompt(length, model.vocabulary() as usize),
         _ => hybrids::text(name).into_iter().cycle().take(length).collect(),

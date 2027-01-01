@@ -23,6 +23,22 @@ pub struct Seen<'m> {
     pub calls: RefCell<Vec<Left>>,
     /// The bytes of the largest binding that it offers, when that is less than what it has.
     binding: Option<u64>,
+    /// What is to be spoiled on a card that runs its calls one at a time.
+    pub spoil: RefCell<Option<Spoil>>,
+    /// The words to put before the next submission: the buffer, the byte and the word.
+    pub put: RefCell<Vec<(BufferId, u64, u32)>>,
+}
+
+/// A word to put in what a kernel is given, just before one of its calls.
+#[derive(Debug, Clone, Copy)]
+pub struct Spoil {
+    /// The kernel, and how many of its calls come before the spoiled one.
+    pub kernel: &'static str,
+    pub after: usize,
+    /// The binding, the word in what it sees, and what that word becomes.
+    pub binding: u32,
+    pub word: u64,
+    pub bits: u32,
 }
 
 impl<'m> Seen<'m> {
@@ -34,6 +50,21 @@ impl<'m> Seen<'m> {
     /// The same, on a card whose bindings see no more than this many bytes.
     pub fn narrow(self, binding: Option<u64>) -> Self {
         Self { binding, ..self }
+    }
+}
+
+impl Seen<'_> {
+    /// The word to spoil before this call of `kernel`, and what it becomes.
+    fn spoiled(&self, kernel: &str, call: &Order) -> Option<(Span, u32)> {
+        let mut spoil = self.spoil.borrow_mut();
+        let wanted = spoil.as_mut().filter(|wanted| wanted.kernel == kernel)?;
+        if wanted.after > 0 {
+            wanted.after -= 1;
+            return None;
+        }
+        let Spoil { binding, word, bits, .. } = spoil.take()?;
+        let given = call.given.iter().find(|given| given.binding == binding)?;
+        Some((Span { start: given.span.start + 4 * word, bytes: 4, ..given.span }, bits))
     }
 }
 
@@ -124,12 +155,18 @@ impl<C: Card> Kernels for Watched<'_, C> {
 
 impl<C: Card> Queue for Watched<'_, C> {
     fn submit(&mut self, lists: &[ListId], back: Option<Back<'_>>) {
+        for (buffer, start, word) in self.seen.put.take() {
+            self.under.write(buffer, start, &word.to_le_bytes());
+        }
         let Some(read) = &self.seen.reader else {
             return self.under.submit(lists, back);
         };
         for (id, call) in lists.iter().flat_map(|list| &self.lists[list.0 as usize]) {
-            self.under.submit(&[*id], None);
             let entry = self.seen.entries.borrow()[call.kernel];
+            if let Some((Span { buffer, start, .. }, bits)) = self.seen.spoiled(entry.name, call) {
+                self.under.write(buffer, start, &bits.to_le_bytes());
+            }
+            self.under.submit(&[*id], None);
             let left = call.given.iter().filter(|given| writes(&entry, given)).map(|given| {
                 let mut words = vec![0; (given.span.bytes / 4) as usize];
                 read(given.span.buffer, given.span.start, &mut words);
