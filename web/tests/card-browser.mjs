@@ -76,6 +76,7 @@ try {
     passed("bdd_w62_nonfinite");
   }
   if (all("rounding")) passed("bdd_w63_int8_kernel");
+  if (all("trits")) passed("bdd_w64_ternary_kernel");
 } finally {
   await browser.close();
   server.close();

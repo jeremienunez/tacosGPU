@@ -175,7 +175,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Alors les entiers et les échelles sont ceux du CPU, au bit
     Et pour un groupe de sous-normales, un résultat nul est aussi accepté, et rien d'autre
 
-  @planned @bdd_w64_ternary_kernel
+  @implemented @bdd_w64_ternary_kernel @navigateur
   Scénario: Multiplier chaque trit à chaque place
     Étant donné une table où chaque valeur de trit passe à chaque place d'un bloc, avec des échelles limites
     Quand le noyau la multiplie par des activations des deux signes

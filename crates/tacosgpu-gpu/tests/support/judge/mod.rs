@@ -13,6 +13,7 @@
 //! - `workbench` runs one kernel alone. `choice` chooses among scores there, and `spoiled` puts a
 //!   value that is not finite in the way of a text.
 //! - `rounding` holds the activations of 8 bits to the processor, and the guards of a text.
+//! - `trits` holds a ternary table to its exact products.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
 mod choice;
@@ -31,6 +32,7 @@ mod small;
 #[allow(dead_code)]
 mod small_files;
 mod spoiled;
+mod trits;
 mod watched;
 mod workbench;
 
@@ -67,5 +69,6 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("spoiled-place", spoiled::stops_inside_a_submission),
         ("rounding", rounding::as_the_processor),
         ("guards", rounding::guards),
+        ("trits", trits::as_the_processor),
     ]
 }
