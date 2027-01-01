@@ -23,8 +23,9 @@ Workspace version: `0.1.0` (development; no release asserted).
 - The processor stands in only where there is no usable card. A refusal of the plan or of the card
   is told with its reason.
 - In Chrome on an NVIDIA card, the 9B gives 56 of 56 recorded requests like CUDA, and the 4B 52,
-  with four gaps that the rounding explains. The 27B is refused as `ModelTooLarge`.
-- Open: W65, the short trial of the bench, and the keys and values that follow a text (W108). The
+  with [two near ties and two gaps over the threshold](research/hybrid/engine/EXECUTOR.md), whose
+  cause is not proved. The 27B is refused as `ModelTooLarge`.
+- Open: the short trial of the bench, and the keys and values that follow a text (W108). The
   validation gate of this slice is not passed.
 - Next: close what the validation leaves open.
 

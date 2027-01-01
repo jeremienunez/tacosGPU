@@ -119,7 +119,7 @@ long requests at a context of 2,648.
 | Trial | Result |
 | :--- | :--- |
 | 9B, the 56 requests | 56 of 56 the same |
-| 4B, the 56 requests | 52 of 56 the same. Four gaps, all within what the rounding explains, none left to explain |
+| 4B, the 56 requests | 52 of 56 the same. Four gaps: two near ties, and two over the threshold, told below |
 | long requests, 4B | 4 of 4 the same |
 | long requests, 9B | 4 of 4, then 6 of 6 on a new set: 463, 490, 501, 520, 600 and 2,600 tokens read, 48 written at most. They end before the former context of 512, after it, and at the last place of 2,648 |
 | 1.7B, [generation trial](../../../web/gpu/tests/generation.mjs) | the recorded 128 tokens at 512 tokens, and the same at 2,048 and at the 32,768 of the file. Loss of the card, refusal of a budget of one byte less and an abort pass |
@@ -131,14 +131,20 @@ Where the reference gives a token that ends a text, the page does not give it.
 The four gaps of the 4B:
 
 - two are near ties for CUDA itself, with margins of 0.0226 and 0.0055;
-- two have wider margins, 0.0850 and 0.0656. There the exact processor of the engine, with the
-  rounding of the card then without rounding, chooses the token of CUDA, with margins of 0.030 to
-  0.055. On 64 places of one answer, that processor moves the margins of CUDA by 0.036 in the
-  middle and 0.122 at most. The card moves them by 0.035 in the middle, and 0.21 at most on 128
-  places. Two engines without a fault part there.
+- two are over the threshold of 0.05, with margins of 0.0850 and 0.0656, and **their cause is not
+  proved**. There the exact processor of the engine, with the rounding of the card then without
+  rounding, chooses the token of CUDA, with margins of 0.030 to 0.055.
 
-So [the judge](../../../web/gpu/tests/requests.mjs) has three classes: near tie (margin below
-0.05), as far as the rounding moves it (below 0.1222), and to explain. Only the last one fails.
+What is known of these two:
+
+- on 64 places of one answer, that processor moves the margins of CUDA by 0.036 in the middle and
+  0.122 at most. The card moves them by 0.035 in the middle, and 0.21 at most on 128 places;
+- at the gap of 0.0656, that processor was run twice more, each product changed by its last bit at
+  most. Its margin of 0.030 became 0.014, then −0.026: the second time it chooses the token of the
+  card. So a last bit is enough to part there. It was not tried at the gap of 0.0850.
+
+[The judge](../../../web/gpu/tests/requests.mjs) has three classes: near tie (margin below 0.05), as
+far as the rounding moves it (below 0.1222), and to explain. Only the last one fails.
 **The threshold of 0.1222 was measured after these two gaps were seen.**
 
 ### Proofs of a card
@@ -149,14 +155,23 @@ So [the judge](../../../web/gpu/tests/requests.mjs) has three classes: near tie 
 | Scenario | Result |
 | :--- | :--- |
 | W58, each call beside the processor | within the bounds. 14 planted faults are seen. The one that takes the head for its group changes nothing for the second hybrid: the first one sees it |
-| W59, several pieces and several contexts | the same results. So the entries of the attention that read several pieces have run on a card |
-| W61, W62, equal scores and values that are not finite | pass |
-| W63, rounding to 8 bits | to the bit. It does not cover the packing of the 1.7B without rounding, which `small-dense-int8` holds to a step of 10⁻³. The planted faults are seen. The limit once written for W62 is lifted: the guards of W63 cover it |
-| W64, ternary table | the exact products. The planted faults are seen |
+| several pieces | with the keys and values of a text in three pieces, every call stays within the same bounds: up to 12,693 calls and 10,785 rows for one model. Each text compared has the scores of one piece, to the bit. So the entries of the attention that read several pieces have run on a card |
+| W59, several contexts | the scores of 11 texts have the same bits at each context tried: from 135 to 262,144 places for the first hybrid, from 31 to 262,144 for the second, from 135 to 4,096 for the dense model |
+| W61, equal scores | 167 rows, of 1 to 151,669 scores, give the token of the processor |
+| W62, values that are not finite | the fault is the right one on 190 rows of scores. A value spoiled in a score, a state or a convolution, 252 cases, stops the text with the error. With the rotations of one place spoiled, 33 cases, the text stops when it reaches that place, and the next answer is right |
+| W63, rounding to 8 bits | 32,800 groups, to the bit, and 72 cases for each of the four kernels that raise a fault. It does not cover the packing of the 1.7B without rounding, which `small-dense-int8` holds to a step of 10⁻³. The planted faults are seen. The limit once written for W62 is lifted: the guards of W63 cover it |
+| W64, ternary table | 4,878 rows of 2,176 values have the exact products, by each of the four ways to write them. The planted faults are seen |
 | W49, a card without room | each buffer is refused in turn, 114 for the small hybrid and 16 for the small dense model: the model is not opened, the reason has the bytes of the buffer and the total, and the rest is given back. Room found missing later: 4 times before the model is ready, 5 times in its answer. On a card just large enough, 32 places are refused by the name `context`, 16 places answer well, and one byte less is refused |
-| W50, a card that is lost | the device is destroyed after each demand: for the hybrid 115 losses before the model is ready and 30 in the answer, for the dense model 58 and 23. One end only, `Lost`, the tokens given are the start of the right answer, and all is given back. A closing that is wanted, at 8 places of an answer, says nothing and asks nothing more |
+| W50, a card that is lost | the device is destroyed after each demand: for the hybrid 115 losses before the model is ready and 29 in the answer, for the dense model 58 and 22. One end only, `Lost`, the tokens given are the start of the right answer, and all is given back. A closing that is wanted, at 8 places of an answer, says nothing and asks nothing more |
 | W49 and W50, six faults planted in `web/gpu/card.mjs` | all seen |
-| W65 | @@W65 |
+| W65, the processor then the card | 14 requests on each of two small files have the same tokens, the same text and the same end, by 1 and by 16 tokens for each submission. They end at the quota, at the end of the text and at the one of the context, and two are refused |
+| W65, seven faults planted | five are seen. Two are not: the place of a value in its stripe, and the order of two equal scores. W58 and W61 hold those |
+
+The 26 proofs of the page were run again together at the head of the slice, with no figure changed.
+
+W65 runs `Processor` and `Graphics`, the two models of the web module, in the page of the proofs and
+not in the worker, which takes the published files alone. It covers the family of the 1.7B under the
+rule `float`: the processor of the module serves no hybrid file.
 
 W49 and W50 go through the executor and `BrowserCard`, not through the worker. The loss of the card
 seen through the worker is held by [the generation trial](../../../web/gpu/tests/generation.mjs):
@@ -177,7 +192,6 @@ reason for each way that is closed, requests in turn and an answer that comes to
 
 ### Left open by this slice
 
-- W65 has no scenario in a feature file yet.
 - For a hybrid file, the web module asks for `activation-group` with the rule `float` too, which
   has no use for it. The command line refuses that pair.
 - The keys and values do not follow the text (W108): for now the card holds all the places of the

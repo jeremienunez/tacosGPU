@@ -6,8 +6,8 @@ run_id: s7-hybrid-engine
   on `feature/tg-013-card-executor`, from the branch of the item below: the second slice. The web
   module of a card follows the plan for every published file, and the plan written by hand is gone.
   The trials in Chrome and the proofs on a card pass on an NVIDIA card. The validation gate is not
-  passed: W65 and the short trial of the bench are missing. Next: close what the validation leaves
-  open.
+  passed: the short trial of the bench and the hosted checks at the head of the slice are missing.
+  Next: close what the validation leaves open.
 
 - TG-013 · [The plan of a model on a graphics card](runs/s7-hybrid-engine/03-validation.md)
   on `feature/tg-013-execution-plan`, from the branch of the item below: the first of three slices

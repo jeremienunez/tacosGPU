@@ -405,6 +405,8 @@ rounded to 8 bits or not. It lives beside the tests, in
   rounding to 8 bits and a ternary table.
 - The memory of the card is refused at each step, and the card is lost at each demand. The model
   does not open, or the request ends once with the reason.
+- The processor of the web module answers requests on a small file, then a card answers them. The
+  tokens, the text and the end are the same.
 
 [card-browser.mjs](../web/tests/card-browser.mjs) runs them in Chrome, on the
 [card of a browser](#the-card-of-a-browser), and says which card computed. It is run by hand, and no
