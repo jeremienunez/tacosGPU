@@ -8,6 +8,67 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-015 · The rule of a KV cache is corrected before its first run
+
+- Inspection of [#82](https://github.com/jeremienunez/tacosGPU/pull/82), on
+  `correction/tg-015-kv-threshold/pr-82` from `17d7a85`:
+  [list](icm/runs/s7-kv-threshold/01-scope.md#correction-before-the-first-run). The programs of the
+  card did not compile, and the page and its judge did not ask the same of a cache. No condition had
+  run on the texts of the study, and the thresholds kept their values:
+  [what changed](research/kv-threshold/criteria.md#changed-before-the-first-run).
+- A second reading gave the loss the exception that the agreement had: where the 8-bit activations
+  lose more than 0.002, a cache may lose as much as they do. A cache proposed as a default has no
+  exception.
+- The bounds are further out, a lost number no longer refuses a cache that loses as few as the 8-bit
+  activations, and the second stage reads each long text by itself from 8,192 on. The two long texts
+  are cut and their hashes recorded. `control.py` and `pairs.py` give the two readings that the page
+  promised.
+- The tree keeps its 73 verdicts; four of its leaves repeat the new words of the rule. Nothing changes
+  in the engine. Next: the control, then the yardsticks on the graphics card.
+
+## 2027-01-01 — TG-015 · The threshold of a KV cache is written, and the HorizonKV probe has run
+
+- On `feature/tg-015-kv-threshold` from `6ac0dc3`:
+  [record](icm/runs/s7-kv-threshold/02-implementation.md). The
+  [rule](research/kv-threshold/criteria.md) of an acceptable cache is committed before any shorter
+  cache runs on 8,192 positions: no verdict of it exists yet, and leaves K1 to K8 are untested.
+- The [HorizonKV probe](research/horizonkv/RESULTS.fr.md) ran on the real weights of the 1.7B at 512
+  positions, with its two controls found again. On 8 bits, one scale for each channel and page
+  holds both thresholds and loses 24 to 30 times less than the cache of the edge study. No form on
+  3, 4 or 6 bits holds them.
+- The tree reads it: M7 is refuted, M8 stands, and M4 goes from contested to refuted on a second
+  pair of texts. 73 leaves: 21 refuted, 5 contested, 27 standing, 20 untested.
+- Nothing changes in the engine. Next: the yardsticks on the graphics card, then the eleven caches.
+
+## 2027-01-01 — TG-013 · A gain adds up only the rounds that ran the same
+
+- Correction of [#83](https://github.com/jeremienunez/tacosGPU/pull/83) after an inspection, on
+  `correction/tg-013-campaign-rules/pr-83` from `7f2004f`:
+  [record](icm/runs/s7-competitor-baseline/02-implementation.md#correction-after-the-inspection-of-pull-request-83).
+- A change of the engine between two launches mixed its rounds with the older ones, and the line could
+  announce a gain that nobody measured. A pair is now read by what its two sides ran: version, files,
+  settings and sizes. A format of cache that no output proves makes it inconclusive.
+- Free memory on the phone is written and refuses nothing (E42, E46): the engine refuses by itself. The
+  setting `memory_margin_bytes` is gone, and a campaign file that still gives it is refused.
+- The bench does not run both sides in one worker, which leaf B3 also asks: the pages now say so.
+- Next: the 16-bit cache of our engine, which also has to print its format and receive it in a page.
+
+## 2027-01-01 — TG-013 · The points of load and the rules of the next campaign
+
+- On `feature/tg-013-campaign-rules` from `6ac0dc3`:
+  [record](icm/runs/s7-competitor-baseline/02-implementation.md#second-slice--the-points-of-load-and-the-rules-of-a-campaign),
+  [rules](research/hybrid/bench/README.md#the-rules-it-applies). The bench ran no campaign, and
+  nothing here is a result.
+- Four points of load fall on the graphics processors alone (E45). A point that does not fit an
+  engine or the memory leaves its line, with the reason (E46). The 27B is measured through
+  llama.cpp on the desk computer, never on the phone (E47). Each line says the format of its KV
+  cache and names our line in the same format (E48). A gain needs a pair planned in advance, three
+  whole rounds in an order that alternates and a gap of 2 % (E49).
+- The phone starts a series on its thermal status alone: no threshold of temperature is left (E10).
+- The two programs that measure our command line no longer hold a context to 2,048.
+- Next: the 16-bit cache of our engine in the entries of the campaign, then the corrected bench on
+  the phone, before any campaign.
+
 ## 2027-01-01 — TG-013 · The web module answers from the file, and no capacity is written
 
 - On `feature/tg-013-file-capacities`, stacked on `feature/tg-013-default-config`:

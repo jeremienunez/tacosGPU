@@ -19,8 +19,8 @@ import gate
 import records
 import tree
 from checks import REGISTRY
-from mutated_records import (BASELINE, CANNOT_TURN_RED, DECODE, FIRST, HEALED, PROTOCOL, RED, WITNESS,
-                             cells, empty, first_row, page, table, write)
+from mutated_records import (BASELINE, CANNOT_TURN_RED, CONTROL, DECODE, FIRST, HEALED, PERFECT, PROTOCOL, RED, SECOND,
+                             SELECTED, TIERS, WITNESS, cells, empty, first_row, page, quality, table, write)
 
 NODES = {node["id"]: node for node in tree.load() if node.get("check")}
 CONTRADICTED = ("refuted", "contested")
@@ -90,20 +90,44 @@ class MutationTest(unittest.TestCase):
             self.on("W3c", change_round(["BitGPU"], duplicate=True))
 
     def test_m4_requires_the_baseline_on_the_same_texts(self):
-        for present in (0, 1):
-            def shorten(root):
-                path = root / FIRST
-                data = json.loads(path.read_text(encoding="utf-8"))
+        def shorten(name, present):
+            def edit(root):
+                data = json.loads((root / name).read_text(encoding="utf-8"))
                 baseline = next(row for row in data["quality"] if row["mode"] == "kv8")
                 if present:
                     baseline["matches"] = baseline["matches"][:present]
                 else:
                     data["quality"].remove(baseline)
-                path.write_text(json.dumps(data), encoding="utf-8")
-            with self.subTest(present=present):
-                result = self.on("M4", shorten)
-                self.assertEqual(result.status, "untested")
-                self.assertNotIn("0 accords sans protection", result.observed)
+                (root / name).write_text(json.dumps(data), encoding="utf-8")
+            return edit
+        for present in (0, 1):
+            # Without one baseline a single pair of texts is left, which only contests.
+            for names, status in (((FIRST, SECOND), "untested"), ((FIRST,), "contested"), ((SECOND,), "contested")):
+                with self.subTest(present=present, files=names):
+                    result = self.on("M4", *(shorten(name, present) for name in names))
+                    self.assertEqual(result.status, status)
+                    self.assertNotIn(" 0 accords sans protection", " " + result.observed)
+                    self.assertIn("relevé incomplet", result.observed)
+
+    def test_m7_and_m8_read_nothing_in_a_run_that_misses_its_controls(self):
+        """Rule 1 of research/horizonkv/criteria.md: one position, and 2 % on the loss of `kv8_g16`."""
+        lost = [(TIERS[0], "kv4", [385, 402]), (TIERS[0], "kv8_g16", [503, 505]), (TIERS[1], "kv8_g16", [504, 503]),
+                (TIERS[0], "kv8_g16", [503, 507], [0.0009, 0.00092]), (SELECTED, "kv8_g16", [505, 507]),
+                (CONTROL, "kv8_g16", [504, 507]), (FIRST, "kv4", [383, 404])]
+        for name in ("M7", "M8"):
+            for change in lost:
+                with self.subTest(leaf=name, change=change):
+                    result = self.on(name, quality(*change))
+                    self.assertEqual(result.status, "untested")
+                    self.assertIn("passage écarté", result.observed)
+            with self.subTest(leaf=name, change="one position"):
+                kept = self.on(name, quality(TIERS[0], "kv4", [385, 403]), quality(TIERS[0], "kv8_g16", [503, 506]))
+                self.assertEqual(kept.status, self.recorded[name].status)
+
+    def test_m7_needs_every_form_to_miss_on_two_pairs(self):
+        for mode in ("rot4", "c4", "hkv4"):
+            with self.subTest(holds_on_one_pair=mode):
+                self.assertEqual(self.on("M7", quality(TIERS[0], mode, *PERFECT)).status, "contested")
 
     def test_x3b_complete_agreement_has_no_margin(self):
         def agree(root):

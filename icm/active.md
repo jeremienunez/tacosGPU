@@ -16,6 +16,14 @@ run_id: s7-file-capacities
   the text or of that context. Its other defaults stand in one file, and the memory of a context
   is taken as the text fills it. Checked on the desk computer, with the real files.
 
+- TG-015 · [The acceptable threshold of a KV cache](runs/s7-kv-threshold/03-validation.md)
+  on `feature/tg-015-kv-threshold` from `6ac0dc3`. The rule and eight conjectures are written
+  before any shorter cache runs. At 512 positions, the probe of HorizonKV keeps one 8-bit scale for
+  each channel and page, and refuses 3, 4 and 6 bits. An inspection of pull request 82 corrected the
+  rule before its first run, on `correction/tg-015-kv-threshold/pr-82` from `17d7a85`. Next: the
+  control, what the 8-bit activations and the 16-bit cache move, then the eleven caches on the four
+  files.
+
 - TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
   Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.
   [Local checks](runs/s7-conjecture-inputs/03-validation.md) passed for all five cases.
@@ -56,8 +64,10 @@ run_id: s7-file-capacities
   desk computer and on a OnePlus 15, each on the backend asked. Its validation gate is failed:
   no campaign has run to its end, the owner stopped the first one. The findings of the review
   of 2026-12-31 are corrected on `correction/tg-013-competitor-baseline/pr-72`, merged into the
-  feature as `4e94aa3` by pull request 78. Next: check the removal on the real phone, make its
-  short trials again, then set the points of the campaign and run it.
+  feature as `4e94aa3` by pull request 78. Its second slice, on `feature/tg-013-campaign-rules`
+  from `6ac0dc3`, gives the campaign its
+  [points of load and its rules](runs/s7-competitor-baseline/02-implementation.md#second-slice--the-points-of-load-and-the-rules-of-a-campaign).
+  Next: check the removal on the real phone, make its short trials again, then run the campaign.
 
 - TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/03-validation.md)
   in `main` by pull request 72, which carried `feature/tg-017-conjecture-tree`; its 22 hosted

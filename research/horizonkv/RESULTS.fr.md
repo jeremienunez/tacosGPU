@@ -17,7 +17,8 @@ conjectures : [mécanismes](readings/mechanisms.md), [preuves](readings/evidence
 [reproductions et tickets](readings/replications.md). Elles valent comme relevé : seules
 les lignes marquées « Lu » dans SOURCES.md ont été rouvertes.
 
-La sonde sur les vrais poids est écrite et vérifiée à blanc, **pas lancée** (partie 9).
+La sonde sur les vrais poids a tourné le 1er janvier 2027 : ses résultats sont en partie 9.
+Les autres parties datent du 31 décembre 2026 et n'ont pas été réécrites après elle.
 
 **Décision du propriétaire, 31 décembre 2026 :** ces pistes se testeront quand on
 poussera les longs contextes et la compaction, modèle par modèle (partie 8).
@@ -38,6 +39,10 @@ poussera les longs contextes et la compaction, modèle par modèle (partie 8).
 - Leurs codes sur 4 bits ne peuvent pas tenir notre barre sur des valeurs ordinaires :
   aucun code de 4 bits ne perd moins de 6,25 %, le nôtre sur 8 bits perd 0,47 %
   (partie 4). Ils n'y gagnent que si les clés portent une grosse moyenne commune.
+- **Mesuré sur nos vrais poids, à 512 positions** (partie 9) : en 8 bits, une échelle par
+  canal et par page perd 24 à 30 fois moins que notre Q8, à place presque égale. Aucune des
+  formes sur 3, 4 ou 6 bits ne tient les deux seuils. La plus proche, 6 bits par canal et
+  par page, manque l'accord d'une position sur 1 024.
 
 ## 2. Ce que fait HorizonKV (lu)
 
@@ -194,7 +199,7 @@ Deux travaux préalables. La sonde est liée au fichier du modèle épinglé, do
 sont écrites en dur : il faudra la généraliser aux autres modèles. Et à 2 048 positions
 ses tableaux d'attention sont seize fois plus gros : les conditions passeront par lots.
 
-## 9. La sonde sur les vrais poids (pas lancée)
+## 9. La sonde sur les vrais poids (1er janvier 2027)
 
 [tiers.py](tiers.py) reprend la sonde de l'étude edge sans la modifier : mêmes poids
 épinglés, mêmes textes, même référence, mêmes deux seuils. Elle ajoute quatorze conditions
@@ -213,10 +218,70 @@ et les prédictions sont écrites d'avance dans [criteria.md](criteria.md).
 
 Vingt essais à blanc passent sans modèle (`tests/test_tiers.py`) : la rotation, les
 niveaux contre la table de Max (1960), la causalité de chaque condition, l'égalité avec
-l'attention de la sonde edge pour la référence et les deux contrôles. La sonde elle-même
-chargerait trois cœurs pendant une vingtaine de minutes : c'est une estimation, puisqu'elle
-n'a pas tourné. Le banc comparatif tenait l'ordinateur, puis le propriétaire l'a
-rattachée au chantier des longs contextes.
+l'attention de la sonde edge pour la référence et les deux contrôles.
+
+### Ce qu'elle a mesuré
+
+Une passe de dix minutes par paire de textes, sur un Xeon x86-64 avec AVX-512, quatre fils,
+NumPy 2.3.5. Relevés : [textes de sélection](data/selection.json) (PO.md et FORMAT.md),
+[textes de contrôle](data/holdout.json) (BDD.md et q1.rs). Seuils : 1 009 accords sur 1 024
+et une perte moyenne (KL) de 0,002 au plus. La taille est celle de 2 048 positions.
+
+| Cache | Taille | Accords, sélection | Perte | Accords, contrôle | Perte | Seuils |
+|---|---|---|---|---|---|---|
+| Q8, échelle par 16 valeurs (contrôle) | 126,0 Mio | 1 010 | 0,000887 | 1 009 | 0,000676 | tient |
+| Q8, par canal et page de 16 | 128,5 Mio | 1 021 | 0,000029 | 1 024 | 0,000025 | tient |
+| Q8, par canal et page de 64 | 125,9 Mio | 1 021 | 0,000033 | 1 023 | 0,000028 | tient |
+| 6 bits, par canal et page de 16 | 100,7 Mio | 1 008 | 0,000463 | 1 014 | 0,000451 | non |
+| 8 bits de HorizonKV, échelle par 128 | 113,8 Mio | 993 | 0,0052 | 998 | 0,0044 | non |
+| 6 bits, échelle par 32 valeurs | 91,0 Mio | 951 | 0,0222 | 946 | 0,0158 | non |
+| 64 dernières en Q8, le reste sur 6 bits | 92,2 Mio | 999 | 0,0035 | 993 | 0,0028 | non |
+| 64 dernières en Q8, le reste sur 4 bits tourné et centré | 62,1 Mio | 982 | 0,0053 | 993 | 0,0038 | non |
+| 64 dernières en Q8, le reste sur 4 bits simples | 65,1 Mio | 935 | 0,0241 | 951 | 0,0247 | non |
+| 4 bits tourné et centré, Lloyd-Max | 60,0 Mio | 922 | 0,0315 | 962 | 0,0263 | non |
+| 4 bits centré | 65,1 Mio | 890 | 0,0553 | 942 | 0,0441 | non |
+| 4 bits tourné | 63,0 Mio | 857 | 0,0804 | 903 | 0,0635 | non |
+| 3 bits tourné et centré | 46,4 Mio | 820 | 0,155 | 874 | 0,139 | non |
+| 4 bits simple (contrôle) | 63,0 Mio | 789 | 0,188 | 820 | 0,201 | non |
+
+### Ce que la [règle](criteria.md) en décide
+
+1. **Le passage compte.** Les contrôles redonnent les chiffres de l'étude edge : 1 010 et
+   789 accords, perte de 0,000887. Sur les textes de contrôle, le Q8 par 16 valeurs redonne
+   aussi les siens.
+2. **Le plus petit cache qui tient les deux seuils** est le Q8 par canal et par page de 64
+   positions. Il les tient encore sur les textes de contrôle. Il ne gagne que 0,1 % de place
+   à 2 048 positions et 6 % à 8 192 sur le Q8 actuel : son intérêt est la perte, pas la taille.
+3. **Le Q8 par canal et par page de 16** est retenu pour le travail de noyau de TG-015.
+4. **Cela ne fait que désigner.** 512 positions, quatre documents du projet, un seul modèle.
+   L'étude du [seuil](../kv-threshold/README.md) juge ces formes sur 8 192 positions, sur
+   quatre modèles et sur le rappel de nombres ; aucun réglage ne change avant elle.
+
+### Ce que valaient les prédictions
+
+- Les cinq prédictions écrites d'avance sont justes : une échelle par 128 échoue, aucun code
+  sur 3 ou 4 bits ne passe, 6 bits par 32 valeurs échoue, l'échelle par canal et par page
+  passe, et le centrage gagne peu. La moyenne des clés vaut de 0,8 à 2,0 fois leur écart, celle
+  des valeurs 0,8 fois au plus ; il en faudrait environ vingt.
+- Pourquoi l'échelle par canal gagne autant : dans une tête, les canaux des clés sont très
+  inégaux (rapport de 4 à 55 selon la couche, contre 1,7 à 2,5 pour les valeurs). Une échelle
+  partagée entre eux sacrifie les plus faibles.
+- La règle de travail sur la part lointaine n'est pas contredite : 24 à 25 % des poids de
+  l'attention tombent au-delà des 64 dernières positions et des 4 premières, plus que le
+  cinquième au-dessus duquel 6 bits devaient échouer.
+
+### Garder les premières positions en 16 bits
+
+L'étude edge l'avait essayé sur une seule paire de textes. Son programme, relancé sans
+changement sur la [seconde paire](../edge/data/probe512_holdout.json), donne 1 006 accords sans
+protection, 999 en gardant une position et 1 004 en en gardant huit. Sur la première : 1 005,
+1 002 et 1 002. La perte moyenne baisse un peu, l'accord non : la piste est abandonnée.
+
+### Refaire la mesure
+
+Les textes sont ceux du commit `94ccf76`. Le contrôle sur 4 bits dépend du processeur : avec
+les noyaux AVX2 de la même bibliothèque, il s'écarte de 4 à 14 accords, et la règle demande
+alors d'écarter le passage. Celui-ci a tourné avec les noyaux AVX-512.
 
 ## 10. Expériences, par ordre
 
@@ -239,8 +304,8 @@ Avec le cache Q8 paginé (TG-014, TG-015), au contexte actuel :
 
 Avec les longs contextes et la compaction (décision du propriétaire) :
 
-5. **La sonde**, d'abord à 512 positions pour retrouver ses deux contrôles, puis à 2 048
-   et plus, modèle par modèle. Décision : [criteria.md](criteria.md).
+5. **La sonde** : faite à 512 positions (partie 9). La suite, à 8 192 positions et modèle
+   par modèle, est l'étude du [seuil](../kv-threshold/criteria.md).
 6. **Étage lointain sur 6 ou 4 bits**, selon ce que la sonde aura dit des caches par âge
    et de la part d'attention qui tombe loin.
 7. **Comparaison des compactions** de la partie 8, sur les mêmes dialogues.
@@ -253,6 +318,6 @@ Avec les longs contextes et la compaction (décision du propriétaire) :
   conclusion ne repose sur elles seules. Leurs rapports sont consignés tels quels.
 - Les chiffres de tiers viennent de leurs pages, pas de leurs données brutes.
 - La table de la partie 4 porte sur des valeurs synthétiques : elle dit quelle structure
-  un arrondi exige, pas celle de notre modèle. Seule la sonde le dira.
+  un arrondi exige, pas celle de notre modèle. La partie 9 la donne, à 512 positions.
 - Les bornes de la partie 5 sont des plafonds par compte d'octets.
 - Le dépôt étudié est `ashhart/HKV` ; d'autres portent le même nom (SOURCES.md, partie F).

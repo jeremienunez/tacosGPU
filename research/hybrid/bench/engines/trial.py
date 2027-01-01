@@ -41,12 +41,17 @@ def fell_on(cause):
 def observed(record):
     """The backend that the passes of a session prove, as the table writes it. The backend
     asked never stands for it: a pass that proves none, or does not say, is `unconfirmed`."""
-    read = [entry for entry in record.get("passes", []) if "output_tokens" in entry or entry.get("backend")]
-    return " | ".join(sorted({entry.get("backend") or UNCONFIRMED for entry in read})) or UNCONFIRMED
+    return among(record.get("passes", []), "backend")
+
+
+def among(passes, name):
+    """Every value of `name` that these passes prove, or `unconfirmed`."""
+    read = [entry for entry in passes if "output_tokens" in entry or entry.get(name)]
+    return " | ".join(sorted({entry.get(name) or UNCONFIRMED for entry in read})) or UNCONFIRMED
 
 
 def key(item):
-    return SEPARATOR.join(item[name] for name in ("engine", "device", "backend", "model"))
+    return SEPARATOR.join(item[name] for name in ("engine", "device", "backend", "model", "kv"))
 
 
 def stored(record):
@@ -57,7 +62,7 @@ def stored(record):
 def files_of(record, values):
     """The files that a trial ran, as its session holds them; those of the provenance record
     when it was refused before its session. None when they are not the ones of the record."""
-    if "identity" in record:
+    if record.get("identity"):
         return record["identity"]["files"]
     try:
         return provenance.identity(job_of(record["series"], values))

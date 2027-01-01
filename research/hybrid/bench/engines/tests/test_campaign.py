@@ -17,16 +17,18 @@ from . import test_provenance
 from .support import A, ONE, POINT, SERIES, VALUES, go, raises, statuses
 
 
-# The points and the series decided for the comparison, as (input, output, context).
+# The points and the series decided for the comparison, as (input, output, context). The last
+# one takes the context that the model file declares, and its prompt is what the answer leaves.
 DECIDED = {"court-128": (128, 128, 512), "court-256": (256, 128, 512), "court-384": (384, 128, 512),
-           "long": (1024, 256, 2048), "tres-long": (3584, 256, 4096)}
+           "long": (1024, 256, 2048), "tres-long": (3584, 256, 4096), "charge-8k": (7936, 256, 8192),
+           "charge-32k": (32512, 256, 32768), "soutenu": (128, 4096, 8192), "charge-max": (None, 256, None)}
 SERIES_DECIDED = {"warmups": 3, "measures": 5, "reduced_warmups": 1, "reduced_measures": 3,
                   "slow_pass_seconds": 120, "attempts": 3}
 
 
 def bdd_e04_campaign_list():
     defaults = campaign.load().values
-    points = {name: tuple(point[key] for key in ("input", "output", "context"))
+    points = {name: tuple(point.get(key) for key in ("input", "output", "context"))
               for name, point in defaults["points"].items()}
     assert points == DECIDED and SERIES_DECIDED.items() <= defaults["series"].items()
     plan = campaign.load(run.REHEARSAL)
@@ -35,7 +37,7 @@ def bdd_e04_campaign_list():
     assert len({json.dumps(item, sort_keys=True) for item in listed}) == len(listed)
     for name, entry in VALUES["engines"].items():
         for point in VALUES["points"]:
-            backends = entry["backends"] if point == SERIES["anchor_point"] else [entry["best"]]
+            backends = entry["backends"] if point == SERIES["anchor_point"] else [entry["best"]]  # of graphics here
             found = [item["backend"] for item in listed if (item["engine"], item["point"]) == (name, point)]
             assert found == backends, (name, point, found)
     firsts = [next(item["engine"] for item in listed if item["point"] == point) for point in VALUES["points"]]

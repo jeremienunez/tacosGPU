@@ -9,6 +9,7 @@ parse(raw, job)       -> {"input_tokens", "output_tokens", "context", "reused", 
 A vocabulary is also a module of this directory: encode(text) -> list of token identifiers.
 """
 import importlib
+import re
 
 INTERFACE = ("prepare", "run", "parse")
 
@@ -36,12 +37,27 @@ class Session:
 
 
 def job(item, values):
-    """What one series asks of an engine module. The bench adds the prompt."""
+    """What one series asks of an engine module. The bench adds the prompt, and gives the
+    sizes of a point that the file of the model decides. The arguments that ask the engine
+    for a format of cache (options.kv_arguments) join its own."""
     entry = values["engines"][item["engine"]]
+    options = dict(entry.get("options", {}))
+    asked = options.pop("kv_arguments", {}).get(item.get("kv"))
+    if asked:
+        options["arguments"] = [*options.get("arguments", []), *asked]
     return {"series": item, "point": values["points"][item["point"]], "backend": item["backend"],
-            "model": values["models"][item["model"]], "options": entry.get("options", {}),
+            "model": values["models"][item["model"]], "options": options,
+            "kv_bits": values["kv_formats"].get(item.get("kv"), {}).get("bits"),
             "device": values["devices"][item["device"]], "server": values["server"],
             "browser": bool(entry.get("browser")), "provenance": values.get("provenance", {})}
+
+
+def refusal(job, text):
+    """What the engine itself says when a point does not fit it, or None: the pattern is a
+    setting of its entry (options.refusals), taken from one of its real refusals."""
+    pattern = job["options"].get("refusals")
+    found = re.search(pattern, text) if pattern else None
+    return found and found[0]
 
 
 def module(name):

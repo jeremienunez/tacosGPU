@@ -7,7 +7,7 @@ import tempfile
 import time
 
 import engines
-import table as tables
+import figures
 from engines import Unreadable, install, leftovers, native, provenance
 from engines import device as devices
 
@@ -49,15 +49,15 @@ def recorded_output():
     assert (found["input_tokens"], found["output_tokens"]) == (point["input"], point["output"])
     assert found["context"] == point["context"] and found["reused"] == [] and found["backend"] == BACKEND
     assert len(found["token_ms"]) == point["output"] and found["token_ms"] == sorted(found["token_ms"])
-    measure = tables.measure(found, point)
-    assert measure["valid"] and measure["first_token"] == tables.TIMED and measure["decode_rate"] > 0
+    measure = figures.measure(found, point)
+    assert measure["valid"] and measure["first_token"] == figures.TIMED and measure["decode_rate"] > 0
     # The first token is counted from the start of the process: the load of the model is in it.
     lines = raw.splitlines(keepends=True)
     first, start = lines[SETTINGS].split()[0], lines[0].split()[0]
-    assert abs(found["token_ms"][0] - (float(first) - float(start)) * tables.MS) < CLOSE
+    assert abs(found["token_ms"][0] - (float(first) - float(start)) * figures.MS) < CLOSE
     # An end of text before the quota: fewer tokens than asked, and the pass says so.
     early = "".join(lines[:-2]) + lines[-1].replace("Limit", "Eos")
-    assert "output_tokens" in tables.measure(module.parse(early, job), point)["cause"]
+    assert "output_tokens" in figures.measure(module.parse(early, job), point)["cause"]
     # A command that ends without its stop line, refused or failed, is not a measure.
     assert "without its stop line" in str(raises(Unreadable, module.parse, "".join(lines[:-1]), job))
     failed = "".join(lines[:SETTINGS]) + f"{first} tacosgpu: prompt exceeds context\n"
@@ -120,7 +120,7 @@ def one_pass():
     assert found["context"] == point["context"] and found["token_ms"] == sorted(found["token_ms"])
     assert found["input_tokens"] == len(job["prompt"]["identifiers"]) == point["input"]
     assert f"setting threads given {engines.threads.chosen(job)}" in handle.output()
-    assert tables.measure(found, point)["valid"]
+    assert figures.measure(found, point)["valid"]
     assert not session.created.clear(phone)
     assert not list(device.glob(native.HEARTBEAT + "*")) and not list(device.glob("*-prompt.txt"))
     # Stopping a pass ends the command itself, not only the loop that stamps its lines.

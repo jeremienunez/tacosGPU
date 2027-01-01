@@ -15,8 +15,8 @@ import urllib.request
 
 import campaign as campaigns
 import engines
-import table as tables
-from engines import Unavailable, Unreadable, browser, device as devices, leftovers, provenance, tabs
+import figures
+from engines import Unavailable, Unreadable, browser, device as devices, kv_format, leftovers, provenance, tabs
 
 from .support import raises
 from .test_native import PATIENCE, STEP, job_of, trial_campaign, waited
@@ -151,7 +151,7 @@ def measured_on_the_desk():
     assert not pathlib.Path(str(program) + ".runs").exists()  # nothing is launched to prepare
     for index in range(2):
         found = module.parse(one_pass(module, job, session, index), job)
-        assert tables.measure(found, point)["valid"] and found["backend"] == ASKED
+        assert figures.measure(found, point)["valid"] and found["backend"] == ASKED
         assert (found["input_tokens"], found["output_tokens"]) == (point["input"], point["output"])
         assert found["context"] == point["context"] and len(found["token_ms"]) == point["output"]
     runs = pathlib.Path(str(program) + ".runs").read_text().splitlines()
@@ -218,7 +218,7 @@ def backends_told():
         ready = {"event": "ready", "version": said, "context": point["context"]}
         result = {"context": point["context"], "input_tokens": point["input"], "output_tokens": point["output"],
                   "token_ms": list(range(1, point["output"] + 1)), "reused": [], "answer_sha256": "", "answer_length": 0}
-        return tables.measure(module.parse(json.dumps({"ready": ready, "result": result}), job), point)
+        return figures.measure(module.parse(json.dumps({"ready": ready, "result": result}), job), point)
 
     sound = "backend=webgpu gpu=maker/chip hardware=true"
     for said in ("backend=scalar fallback=NoJSPI", "backend=scalar", "backend=simd fallback=DeviceLost",
@@ -229,16 +229,29 @@ def backends_told():
         assert read(said, OTHER)["backend"] == OTHER
     for said in ("backend=webgpu gpu=none", "backend=another"):  # nothing is proved, and it is said
         assert read(said)["valid"] and read(said)["backend"] == engines.trial.UNCONFIRMED
+    # The witness says the format of its cache; our module does not yet, and nothing stands for it.
+    told = {"bitgpu-web": "compute=BitGPU WebGPU gpu=maker/chip hardware=true kv=f32", ENTRY: sound}
+    cached = {name: kv_format.proved(job_of(loaded, name, ASKED)[0], json.dumps({"ready": {"version": said}}))
+              for name, said in told.items()}
+    assert cached == {"bitgpu-web": "f32", ENTRY: engines.trial.UNCONFIRMED}
+    # A page that refuses the point in its own words is told apart from a page that fails.
+    for name, said, refusal in (("bitgpu-web", "memory-budget", "memory-budget"), ("bitgpu-web", "binding-limit", "binding-limit"),
+                                (ENTRY, "UnsupportedContext: context 4", "UnsupportedContext: context 4"),
+                                (ENTRY, "InsufficientMemory: context 4", "InsufficientMemory: context 4"),
+                                (ENTRY, "GenerationFailed", None), ("bitgpu-web", "the worker failed", None)):
+        output = json.dumps({"error": f"Unavailable: the page failed: {said}"})
+        assert engines.refusal(job_of(loaded, name, ASKED)[0], output) == refusal, said
 
 
 def given_back_by_the_phone():
     """On the phone the page comes through a tunnel and opens in a tab: both are recorded,
     and removed with the series, the tab first. A stop closes the tab at once."""
     program, phone, session, job, module = stand("sound", PHONE)
+    job["options"]["available_bytes"] = allowed = FREE + 1
     found = module.parse(one_pass(module, job, session), job)
-    assert tables.measure(found, job["point"])["valid"] and found["backend"] == ASKED
+    assert figures.measure(found, job["point"])["valid"] and found["backend"] == ASKED
     told = json.loads(pathlib.Path(str(program) + ".job").read_text())
-    assert told["available_bytes"] == FREE  # what the phone has free goes with the order
+    assert told["available_bytes"] == allowed  # what the entry says: what the phone has free is no limit
     address = pathlib.Path(str(program) + ".runs").read_text().split()[-1]
     port = "tcp:" + address.split(":")[2].split("/")[0]
     tab = tabs.named(job["options"]["devtools"], address.rsplit("/", 1)[0] + "/")

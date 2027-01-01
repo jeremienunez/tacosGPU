@@ -15,7 +15,7 @@ import re
 import threading
 import urllib.request
 
-from . import LinkLost, Unavailable, Unreadable, native, threads
+from . import LinkLost, Unavailable, Unreadable, native, refusal, threads
 
 HOST, PROGRAM, LOG, LISTENING = "127.0.0.1", "llama-server", "llama-server.log", "listening on"
 EVENT, MS, TAIL = b"data: ", 1000.0, -3
@@ -30,7 +30,8 @@ def prepare(job, session):
 
 def server(job, session, stopped):
     """Address and log of the server of this series. Raises Unavailable if it never listens.
-    A start that ends at once is tried again: the port of an earlier server may not be free yet."""
+    A start that ends at once is tried again: the port of an earlier server may not be free yet.
+    A server that says why the point does not fit is not: its own words are the reason."""
     if "server" in session.kept:
         return session.kept["server"]
     engine, model = native.placed(job, session)
@@ -51,6 +52,10 @@ def server(job, session, stopped):
             raise Unavailable("the server never listened: " + " | ".join(phone.read(log).splitlines()[TAIL:]))
         clock.sleep(pause)
         if child.poll() is not None and LISTENING not in phone.read(log):
+            told = refusal(job, phone.read(log))
+            if told:
+                native.halt(job, session)
+                raise Unavailable(told)
             child = native.start(job, session, line, log)
     if job["device"]["kind"] == "phone":
         port = int(phone.call("forward", "tcp:0", f"tcp:{port}"))

@@ -158,16 +158,12 @@ def follow(handle, phone, watch, clock, log, beat, until=math.inf):
 
 
 def free_memory(phone, device, need_bytes):
-    """Close background apps except the kept ones. Say whether the model then fits."""
+    """Close background apps except the kept ones, and note what is free beside what is needed.
+    It refuses nothing: the phone moves other apps to its swap when an engine asks for the
+    room, and an engine that does not get it says so itself."""
     before = phone.snapshot().get("available_bytes")
     for package in phone.background_apps():
         if package not in device["keep_apps"]:
             phone.close(package)
-    after = phone.snapshot().get("available_bytes")
-    wanted = need_bytes + device["memory_margin_bytes"]
-    cause = None
-    if not readable(after):
-        cause = "sensor unreadable: available_bytes"
-    elif after < wanted:
-        cause = "not enough memory left after closing the background apps"
-    return {"before_bytes": before, "after_bytes": after, "wanted_bytes": wanted, "cause": cause}
+    return {"before_bytes": before, "after_bytes": phone.snapshot().get("available_bytes"),
+            "needed_bytes": need_bytes}

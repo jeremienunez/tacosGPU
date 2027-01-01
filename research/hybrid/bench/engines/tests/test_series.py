@@ -6,6 +6,7 @@ import statistics
 import tempfile
 
 import engines
+import figures
 import run
 import table
 from engines import factice, plan
@@ -58,18 +59,18 @@ def bdd_e14_series_statistics():
     assert math.isclose(made[0]["median_rate"], middle)
     assert math.isclose(made[0]["spread"], (max(rates) - min(rates)) / middle)
     assert len(made[0]["outliers"]) == 1 and math.isclose(made[0]["outliers"][0], min(rates))
-    assert table.summarize(made[0]["passes"][:-1], SERIES["measures"], SERIES)["median_rate"] is None
+    assert figures.summarize(made[0]["passes"][:-1], SERIES["measures"], SERIES)["median_rate"] is None
 
 
 def bdd_e15_rate_definition():
     first = factice.DEFAULTS["first_token_seconds"]
     made, _, _ = go()
     assert math.isclose(made[0]["median_rate"], (POINT["output"] - 1) / (PASS - first))
-    assert made[0]["rate_definition"] == table.BENCH_DEFINITION
+    assert made[0]["rate_definition"] == figures.BENCH_DEFINITION
     own = go(A + "options.own_definition=" + OWN)[0][0]
     assert own["rate_definition"] == OWN == table.row(own)["rate_definition"]
     assert math.isclose(own["median_rate"], POINT["output"] / PASS)  # its own figure, under its name
-    assert table.rate({"output_tokens": 1, "token_ms": [first]}) == (None, table.BENCH_DEFINITION)
+    assert figures.rate({"output_tokens": 1, "token_ms": [first]}) == (None, figures.BENCH_DEFINITION)
     alone = f"points.{ONE['point']}.output=1"  # one token: no interval, whatever the engine says
     made, _, _ = go("series.attempts=1", alone, A + "options.own_definition=" + OWN)
     assert made[0]["median_rate"] is None and not any(entry["decode_rate"] for entry in made[0]["passes"])
@@ -92,9 +93,9 @@ def bdd_e17_unreadable_output():
     assert statuses(made) == ["unmeasured", "complete"] and "context 1" in made[0]["cause"]
     told = {"input_tokens": POINT["input"], "output_tokens": POINT["output"], "context": POINT["context"]}
     even = [float(index) for index in range(POINT["output"])]
-    assert table.measure(dict(told, token_ms=even), POINT)["valid"]
+    assert figures.measure(dict(told, token_ms=even), POINT)["valid"]
     for times in (even[:2], even + even[-1:], ["soon"] * len(even), [-PASS] + even[1:], [True] * len(even)):
-        raises(engines.Unreadable, table.measure, dict(told, token_ms=times), POINT)  # not one time per token
+        raises(engines.Unreadable, figures.measure, dict(told, token_ms=times), POINT)  # not one time per token
     test_browser.page_faults()  # a page that fails, stays mute, or fell on another backend
 
 

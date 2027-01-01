@@ -27,9 +27,12 @@ def prepare(text, length, encode):
         else:
             high = middle - 1
     cut = min((low, min(low + 1, len(text))), key=lambda end: abs(len(encode(text[:end])) - length))
-    identifiers = encode(text[:cut])
+    return described(text[:cut], encode(text[:cut]), length)
+
+
+def described(text, identifiers, length):
     mark = hashlib.sha256(" ".join(map(str, identifiers)).encode()).hexdigest()
-    return {"text": text[:cut], "identifiers": identifiers, "sha256": mark,
+    return {"text": text, "identifiers": identifiers, "sha256": mark,
             "tokens": len(identifiers), "gap": len(identifiers) - length}
 
 
@@ -47,5 +50,8 @@ def for_point(settings, model, point):
     """The prompt of one point for the vocabulary of one model."""
     if not model.get("vocabulary"):
         raise engines.Unavailable("the model names no vocabulary")
+    positions = getattr(engines.module(model["vocabulary"]), "positions", None)
+    if positions:  # the tool fills its prompt itself: it is given a number, not a text
+        return described("", positions(point["input"]), point["input"])
     text = public_text(settings["text"], settings["encoding"])
     return prepare(text, point["input"], engines.encoder(model["vocabulary"]))

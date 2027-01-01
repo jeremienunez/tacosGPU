@@ -69,7 +69,7 @@ def candidates(tried, before, sessions):
     configuration of this launch, and those of this launch. When every number is refused no
     session tells that configuration: the trials kept before for the same files stay."""
     import table
-    alike = {configuration(one) for _, one, _ in tried if "identity" in one}
+    alike = {configuration(one) for _, one, _ in tried if one.get("identity")}
     if alike:
         option = OPTION.format(engine=tried[0][1]["series"]["engine"])
         timed = [told_of(one["settings"][option]["value"], one) for one in table.load(sessions)

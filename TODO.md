@@ -57,11 +57,11 @@ satisfying its final acceptance criteria.
   from that KV cache, its [lines](research/horizonkv/SOURCES.md), what each rounding
   loses and what each cache weighs. Six ranked experiments.
 - [ ] With the long contexts and the compaction, model by model (owner's decision of
-  31 December 2026): run the [KV tiers probe](research/horizonkv/README.md), first at
-  512 positions to find its two controls again, then at 2,048 and more, and judge it
-  with its [rule](research/horizonkv/criteria.md), written before any run. Compare
-  there the three ways to shorten a context (part 8 of the findings), and add a recall
-  test on long numbers placed far: next-token agreement does not judge a far memory.
+  31 December 2026): the [KV tiers probe](research/horizonkv/RESULTS.fr.md) ran at 512
+  positions on 1 January 2027, found its two controls again and was judged by its
+  [rule](research/horizonkv/criteria.md). Open: 8,192 positions, four models and the recall
+  of numbers placed far, in the [threshold study](research/kv-threshold/criteria.md); then
+  the three ways to shorten a context (part 8 of the findings).
 - [x] [Tree of conjectures](research/conjectures/RESULTS.fr.md) over the whole R&D record:
   65 conjectures, each with what it forbids and a test on the recorded data. The
   [computed tree](research/conjectures/ARBRE.fr.md) gives 19 refuted, 6 contested, 26
@@ -99,9 +99,13 @@ satisfying its final acceptance criteria.
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
   witness each answer a short trial on the desk computer and on the phone. The findings of the
   review of 2026-12-31 are corrected by pull request 78. Open: the removal checked on the real
-  phone; the short trials of the phone and the choices of threads, made again; the points
-  of the campaign, set again with larger loads for the GPU engines; the campaign itself on
-  both devices; its table.
+  phone; the short trials of the phone and the choices of threads, made again; the 16-bit cache
+  of our engine and the pair against the laboratory witness, written in the campaign once both
+  exist; the format of our cache, printed by our command line and our web module and sent to the
+  page, without which a pair of ours stays inconclusive; the share of an engine that sits in the
+  swap of the phone, written for each pass; the campaign itself on both devices; its table. Done on
+  2027-01-01: the points of load, the format of the cache on each line, and the rule for a gain
+  (E45 to E49), corrected after the inspection of pull request 83.
 - [x] TG-017 — [the tree as a check of the repository](icm/runs/s7-conjecture-tree/01-scope.md):
   `scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that names a
   missing scenario, a measured scenario given as passed too early, or a trial rule changed
@@ -772,7 +776,9 @@ The combined benchmark item below also requires the endurance run.
   and sustained throughput before the beta decision.
   The [HorizonKV study](research/horizonkv/RESULTS.fr.md) proposes the page of 16
   positions as the unit of rounding, of saving and of upload, one scale per channel
-  and per page, and a prompt prefilled on exact values; its probe tests the scale.
+  and per page, and a prompt prefilled on exact values. Its probe keeps that scale on 8 bits
+  and refuses every form on 3, 4 or 6 bits, at 512 positions. The
+  [threshold study](icm/runs/s7-kv-threshold/01-scope.md) decides at 8,192 positions.
 - [ ] **S10+ · TG-016** — evaluate iOS, Vulkan, Metal, NPU and INT4 separately
   on supported hardware. Before exposing concurrent sessions, test shared
   weights, admission limits and isolation of prompts and caches (US-18).
