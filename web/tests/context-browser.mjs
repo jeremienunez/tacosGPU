@@ -96,7 +96,12 @@ try {
   // context: the text ends first. Only the prompt longer than the context is refused.
   const standing = await page.evaluate(async ([asked, long]) => {
     const engine = await api.loadBonsai(file, { backend: "auto", settings: { "kv-format": "f32" }, context: 512 });
-    const answers = [await engine.generate(asked), await engine.generate(asked, { maxNewTokens: 600 })];
+    const answers = [];
+    // The account of a request is read by browser.mjs.
+    for (const maxNewTokens of [undefined, 600]) {
+      const { account, ...answer } = await engine.generate(asked, { maxNewTokens });
+      answers.push(answer);
+    }
     const refused = await engine.generate(long).catch(e => e.code);
     engine.dispose();
     return { context: engine.context, backend: engine.backend, answers, refused };
