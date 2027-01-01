@@ -86,8 +86,17 @@ pub fn check_request(
 pub struct Bonsai(Vec<u8>);
 
 impl Bonsai {
+    /// The pinned file of the 1.7B model, and no other.
     pub fn load(bytes: Vec<u8>) -> Result<Self, Failure> {
-        if bytes.len() != MODEL_BYTES || sha256(&bytes) != DIGEST {
+        if bytes.len() != MODEL_BYTES {
+            return Err(Failure::InvalidModel);
+        }
+        Self::admitted(bytes, &DIGEST)
+    }
+
+    /// The file that has this SHA-256.
+    pub fn admitted(bytes: Vec<u8>, digest: &[u8; DIGEST.len()]) -> Result<Self, Failure> {
+        if sha256(&bytes) != *digest {
             return Err(Failure::InvalidModel);
         }
         Ok(Self(bytes))
