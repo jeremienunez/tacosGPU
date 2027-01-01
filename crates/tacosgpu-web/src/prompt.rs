@@ -7,7 +7,8 @@
 //! tokens in decimal digits, with a comma between two.
 use super::{check_input, check_request, row, settings, Failure, Refusal};
 use tacosgpu_core::{
-    ChatTemplate, ConversationRefusal, Gguf, Markers, Message, Role, Tokenizer, TokenizerRefusal,
+    ChatTemplate, Conversation, ConversationRefusal, Gguf, Markers, Message, Role, Tokenizer,
+    TokenizerRefusal,
 };
 
 /// Bytes of a record before its text: the role, then the length of the text.
@@ -72,7 +73,7 @@ pub fn messages(mut bytes: &[u8]) -> Result<Vec<Message<'_>>, Failure> {
         let size = usize::try_from(size).map_err(|_| bad)?;
         let (text, rest) = rest.split_at_checked(size).ok_or(bad)?;
         let text = std::str::from_utf8(text).map_err(|_| bad)?;
-        found.push(Message { role, text });
+        found.push(Message::new(role, text));
         bytes = rest;
     }
     if found.is_empty() {
@@ -120,9 +121,11 @@ fn conversation(
     ids: &mut [u32],
 ) -> Result<usize, Refusal> {
     let messages = messages(bytes)?;
-    let template = ChatTemplate::read(gguf).map_err(|_| Failure::InvalidModel)?;
+    // The page does not hear a thinking apart from its answer yet: a model that thinks is closed.
+    let template = ChatTemplate::read(gguf).ok().filter(|template| !template.thinks());
+    let template = template.ok_or(Failure::InvalidModel)?;
     let mut work = working(template.working_len(bytes.len()))?;
-    match template.write(tokenizer, &messages, &mut work, ids) {
+    match template.write(tokenizer, &Conversation::new(&messages), &mut work, ids) {
         Ok(tokens) | Err(ConversationRefusal::TokensTooShort { tokens }) => Ok(tokens),
         Err(refusal) => Err(refused(None, refusal.to_string())),
     }

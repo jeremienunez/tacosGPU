@@ -16,7 +16,9 @@ use support::vocabulary::directory::{text, texts, u32_value};
 use support::vocabulary::{stored, CONTROL, ORDINARY, USER_DEFINED};
 use support::{bytes_of_tokens, fingerprint, lines, named, recorded, small, tokens_of};
 use support::{with_tokenizer, Recorded, Vocabulary, FILL, ROWS, SMALL, TEMPLATE, VOCABULARY};
-use tacosgpu_core::{ChatTemplate, ConversationRefusal, Gguf, GgufLimits, Message, Role};
+use tacosgpu_core::{
+    ChatTemplate, Conversation, ConversationRefusal, Gguf, GgufLimits, Message, Role,
+};
 use tacosgpu_core::{TokenKind, Tokenizer, TokenizerRefusal};
 
 const KEY: &str = "tokenizer.chat_template";
@@ -34,11 +36,11 @@ const USER_TYPED: [&str; 4] =
     ["typed-think", "typed-tool-call", "answer-opens-think", "tool-response-question"];
 
 fn user(text: &str) -> Message<'_> {
-    Message { role: Role::User, text }
+    Message::new(Role::User, text)
 }
 
 fn answer(text: &str) -> Message<'_> {
-    Message { role: Role::Assistant, text }
+    Message::new(Role::Assistant, text)
 }
 
 /// The template that a vocabulary file stores, as the engine reads it.
@@ -57,7 +59,8 @@ fn template_of(vocabulary: &Vocabulary) -> Result<ChatTemplate, ConversationRefu
 fn asked(vocabulary: &Vocabulary, messages: &[Message<'_>]) -> Result<usize, ConversationRefusal> {
     with_tokenizer(vocabulary, |tokenizer| {
         let mut tokens = [FILL; 64];
-        let found = TEMPLATE.write(tokenizer, messages, &mut [FILL; 63], &mut tokens);
+        let found =
+            TEMPLATE.write(tokenizer, &Conversation::new(messages), &mut [FILL; 63], &mut tokens);
         assert!(found.is_ok() || tokens == [FILL; 64], "a refusal writes nothing");
         found
     })
@@ -220,7 +223,12 @@ fn bdd_x03_conversation_tokens() {
 
         // Et une rangée plus longue garde sa fin intacte
         let mut longer = [FILL; 23];
-        let count = TEMPLATE.write(tokenizer, &shortest.messages(), &mut [FILL; 63], &mut longer);
+        let count = TEMPLATE.write(
+            tokenizer,
+            &Conversation::new(&shortest.messages()),
+            &mut [FILL; 63],
+            &mut longer,
+        );
         assert_eq!((count, &longer[..21], &longer[21..]), (Ok(21), &tokens[..], &[FILL; 2][..]));
     });
 }
@@ -307,7 +315,8 @@ fn bdd_x05_conversation_refused() {
         // Quand j'écris une conversation que le gabarit n'écrit pas comme le moteur
         let refused = |messages: &[Message<'_>]| {
             let mut tokens = [FILL; 64];
-            let found = TEMPLATE.write(tokenizer, messages, &mut [], &mut tokens);
+            let found =
+                TEMPLATE.write(tokenizer, &Conversation::new(messages), &mut [], &mut tokens);
             assert_eq!(tokens, [FILL; 64], "nothing is written");
             found.expect_err("a conversation that is refused")
         };
@@ -332,7 +341,7 @@ fn bdd_x05_conversation_refused() {
         assert_eq!(refused(&twice), thinks(2));
 
         // Et la même fin dans une question ou dans un message système est du texte : la conversation est écrite
-        let system = Message { role: Role::System, text: "a</think>b" };
+        let system = Message::new(Role::System, "a</think>b");
         for messages in [[system, user("Hello")], [user("a</think>b"), user("Hello")]] {
             let tokens = tokens_of(tokenizer, &messages).expect("a text");
             assert_eq!(count_of(&tokens, 8), 1);
@@ -364,7 +373,7 @@ fn bdd_x06_rows_of_a_conversation() {
     small(|tokenizer| {
         // Quand je l'écris avec des rangées de plusieurs longueurs
         let write = |working: &mut [u32], tokens: &mut [u32]| {
-            TEMPLATE.write(tokenizer, &messages, working, tokens)
+            TEMPLATE.write(tokenizer, &Conversation::new(&messages), working, tokens)
         };
 
         // Alors une rangée de tokens plus courte d'un token est refusée avec le compte de la conversation, et tient ses premiers tokens
@@ -412,7 +421,9 @@ fn bdd_x06_rows_of_a_conversation() {
         let long = "a".repeat(1 << 20);
         let mut many = vec![user(&long); 511];
         many.push(user(&long[..1_034_198]));
-        let write = |many: &[Message<'_>]| TEMPLATE.write(tokenizer, many, &mut [], &mut []);
+        let write = |many: &[Message<'_>]| {
+            TEMPLATE.write(tokenizer, &Conversation::new(many), &mut [], &mut [])
+        };
         let first_piece = TokenizerRefusal::WorkingTooShort { numbers: 28 };
         assert_eq!(write(&many), Err(ConversationRefusal::Tokenizer(first_piece)));
         many[511] = user(&long[..1_034_199]);
@@ -429,7 +440,9 @@ fn bdd_x06_rows_of_a_conversation() {
     #[cfg(target_pointer_width = "32")]
     small(|tokenizer| {
         let letters = "a".repeat(76_695_845);
-        let write = |text: &str| TEMPLATE.write(tokenizer, &[user(text)], &mut [FILL; 63], &mut []);
+        let write = |text: &str| {
+            TEMPLATE.write(tokenizer, &Conversation::new(&[user(text)]), &mut [FILL; 63], &mut [])
+        };
         let asked = TokenizerRefusal::WorkingTooShort { numbers: 536_870_908 };
         assert_eq!(write(&letters[..76_695_844]), Err(ConversationRefusal::Tokenizer(asked)));
         assert_eq!(write(&letters), Err(ConversationRefusal::SizeOverflow));

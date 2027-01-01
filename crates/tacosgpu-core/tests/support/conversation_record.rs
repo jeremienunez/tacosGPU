@@ -7,7 +7,9 @@
 #[allow(dead_code)]
 pub mod vocabulary;
 
-use tacosgpu_core::{ChatTemplate, ConversationRefusal, Gguf, GgufLimits, Message, Role};
+use tacosgpu_core::{
+    ChatTemplate, Conversation, ConversationRefusal, Gguf, GgufLimits, Message, Role,
+};
 use tacosgpu_core::{Tokenizer, TokenizerRows};
 pub use vocabulary::{bytes_of, fingerprint, lines, Vocabulary};
 
@@ -46,7 +48,7 @@ pub struct Recorded {
 
 impl Recorded {
     pub fn messages(&self) -> Vec<Message<'_>> {
-        self.given.iter().map(|(role, text)| Message { role: *role, text }).collect()
+        self.given.iter().map(|(role, text)| Message::new(*role, text)).collect()
     }
 
     /// The tokens of the parts, each cut alone, one after the other.
@@ -163,11 +165,12 @@ pub fn tokens_of(
     tokenizer: &Tokenizer<'_, '_>,
     messages: &[Message<'_>],
 ) -> Result<Vec<u32>, ConversationRefusal> {
-    let longest = messages.iter().map(|message| message.text.len()).max().unwrap_or(0);
+    let longest = messages.iter().map(|message| message.text().len()).max().unwrap_or(0);
     let mut working = vec![FILL; TEMPLATE.working_len(longest).unwrap()];
-    let count = TEMPLATE.write(tokenizer, messages, &mut working, &mut [])?;
+    let talk = Conversation::new(messages);
+    let count = TEMPLATE.write(tokenizer, &talk, &mut working, &mut [])?;
     let mut tokens = vec![FILL; count];
-    assert_eq!(TEMPLATE.write(tokenizer, messages, &mut working, &mut tokens), Ok(count));
+    assert_eq!(TEMPLATE.write(tokenizer, &talk, &mut working, &mut tokens), Ok(count));
     Ok(tokens)
 }
 

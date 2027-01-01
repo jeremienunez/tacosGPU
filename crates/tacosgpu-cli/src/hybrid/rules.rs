@@ -16,7 +16,9 @@ pub(crate) fn held(
     resolved: &Resolved<'_>,
     gguf: &Gguf<'_, '_>,
 ) -> std::result::Result<(), Stop> {
-    if resolved.switch("chat") && ChatTemplate::read(gguf).is_err() {
+    // A model that thinks stays closed until the command gives its thinking apart.
+    let open = |gguf| ChatTemplate::read(gguf).is_ok_and(|template| !template.thinks());
+    if resolved.switch("chat") && !open(gguf) {
         return Err(Stop::Refused(CLOSED.into()));
     }
     if settings.given("activation-group") && resolved.text("activation") != Some(INT8) {

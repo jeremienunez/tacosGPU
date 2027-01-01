@@ -128,20 +128,20 @@ Fonctionnalité: Un texte à travers le modèle
     Et les octets du token 10331 redonnent « Blue », et rien n'attend
     Et deux textes du relevé du tokenizer dont des tokens partagent un caractère ressortent entiers, token par token, sans qu'un caractère soit jamais coupé : 18 des 29 tokens de « pictures » et 18 des 24 de « letters-beyond-the-first-plane » ne sont pas des caractères entiers, 3 octets au plus attendent, et un caractère s'y étale sur 3 tokens
 
-  @planned @bdd_x11_hybrid_template
+  @implemented @bdd_x11_hybrid_template
   Scénario: Ouvrir la conversation seulement si le gabarit concorde
     Étant donné des conversations avec et sans message système, à plusieurs tours, avec des marqueurs tapés par l'utilisateur
     Quand j'applique le gabarit du fichier hybride
     Alors les identifiants sont ceux du programme de référence
     Et un seul écart garde le mode conversation fermé
 
-  @planned @bdd_x12_thinking_as_the_template
+  @implemented @bdd_x12_thinking_as_the_template
   Scénario: Ouvrir ou fermer la réflexion comme le gabarit
     Étant donné un fichier hybride et des conversations d'un et de plusieurs tours
     Quand je demande la réflexion, quand je la refuse, puis sans rien choisir
     Alors les identifiants sont chaque fois ceux du programme de référence
 
-  @planned @bdd_x13_thinking_apart_from_answer
+  @implemented @bdd_x13_thinking_apart_from_answer
   Scénario: Séparer la réflexion de la réponse
     Étant donné des suites de tokens où la réflexion finit, est coupée par le quota, ou est vide
     Quand le moteur rend le texte, puis écrit le tour suivant

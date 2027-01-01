@@ -4,7 +4,7 @@ use crate::{context_row, row, Model, Result, NO_ROOM};
 use std::fs::File;
 use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
-use tacosgpu_core::{ChatTemplate, Markers, Message, Resolved, Role, Tokenizer};
+use tacosgpu_core::{ChatTemplate, Conversation, Markers, Message, Resolved, Role, Tokenizer};
 
 pub enum Mode {
     Plain,
@@ -90,17 +90,16 @@ impl Model<'_, '_> {
                     None => String::new(),
                 };
                 let user = text_in(source, limit - system.len(), context_row)?;
-                let messages = [
-                    Message { role: Role::System, text: &system },
-                    Message { role: Role::User, text: &user },
-                ];
+                let messages =
+                    [Message::new(Role::System, &system), Message::new(Role::User, &user)];
                 let first = usize::from(system.is_empty());
+                let talk = Conversation::new(&messages[first..]);
                 let width =
                     template.working_len(system.len().max(user.len())).ok_or("text too long")?;
                 let mut working = row(width)?;
                 self.encode(|ids| {
                     template
-                        .write(&self.tokenizer, &messages[first..], &mut working, ids)
+                        .write(&self.tokenizer, &talk, &mut working, ids)
                         .map_err(|_| "cannot encode conversation")
                 })
             }

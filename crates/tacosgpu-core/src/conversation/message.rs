@@ -1,4 +1,5 @@
-//! A message of a conversation: who says it, and its text.
+//! A message of a conversation: who says it, its text, and the thinking that
+//! came before it; and the conversation that the messages make.
 
 /// Who a message comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,10 +23,51 @@ impl Role {
     }
 }
 
-/// One message. Its text is taken as it is: nothing is trimmed, and no
-/// marker written in it is read as a token.
+/// One message. No marker written in it is read as a token.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Message<'a> {
-    pub role: Role,
-    pub text: &'a str,
+    role: Role,
+    text: &'a str,
+    thinking: &'a str,
+}
+
+impl<'a> Message<'a> {
+    /// A message that carries no thinking.
+    pub const fn new(role: Role, text: &'a str) -> Self {
+        Self { role, text, thinking: "" }
+    }
+
+    /// An answer that the model gave, and what it thought before it: nothing
+    /// if the text is empty.
+    pub const fn answer(thinking: &'a str, text: &'a str) -> Self {
+        Self { role: Role::Assistant, text, thinking }
+    }
+
+    pub const fn role(&self) -> Role {
+        self.role
+    }
+
+    pub const fn text(&self) -> &'a str {
+        self.text
+    }
+
+    /// What the model thought before this answer; empty for any other message.
+    pub const fn thinking(&self) -> &'a str {
+        self.thinking
+    }
+}
+
+/// The messages of a conversation, and whether the next answer thinks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Conversation<'a> {
+    pub messages: &'a [Message<'a>],
+    /// Asked, refused, or not chosen: the template then decides by itself.
+    pub think: Option<bool>,
+}
+
+impl<'a> Conversation<'a> {
+    /// A conversation that says nothing of the thinking.
+    pub const fn new(messages: &'a [Message<'a>]) -> Self {
+        Self { messages, think: None }
+    }
 }
