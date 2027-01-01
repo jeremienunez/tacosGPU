@@ -2,9 +2,13 @@
 
 run_id: s7-site-hybrids
 
+- TG-013 · [The chat reads a question by batches](runs/s7-site-hybrids/01-scope.md#a-prompt-read-by-batches)
+  on `feature/tg-013-site-batches`, from `main` at `c3e2aea1`. The validation gate is open: no answer was
+  compared on a real card. Next: the same question with and without batches.
+
 - TG-013 · [The larger models offered on a phone](runs/s7-site-hybrids/01-scope.md#on-a-phone)
-  on `feature/tg-013-site-phone`, from `main` at `9e0ee857`: a phone follows the limits that the page reads,
-  as a computer does. The validation gate is open: no real phone yet. Next: the trial of the owner.
+  in `main` at `c3e2aea1` by pull request 103: a phone follows the limits that the page reads, as a computer
+  does. The owner saw the 9B answer on one. Next: the 2B and the 4B there.
 
 - TG-013 · [Reading a prompt by batches](runs/s7-hybrid-engine/03-validation.md#reading-a-prompt-by-batches)
   in `main` at `9e0ee857` by pull request 101: a setting, `batch`, sends several known tokens of a

@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-013 · The home page reads a question by batches
+
+- On `feature/tg-013-site-batches`: [scope](icm/runs/s7-site-hybrids/01-scope.md#a-prompt-read-by-batches),
+  [checks](icm/runs/s7-site-hybrids/03-validation.md#a-prompt-read-by-batches).
+- The chat gives `batch` for the 2B, the 4B and the 9B, 8 tokens at a time, where the browser has what it needs.
+- Not proved: no real file was read by batches by this code, on any card. The owner chose to try it online. To
+  go back, take `batch` out of `web/site/chat/engine.mjs`.
+- The 9B opened and answered on the phone of the owner, on the page before this change.
+- Next: the same question with and without batches, on a real card, then W76 to W78 in Chrome.
+
 ## 2027-01-01 — TG-013 · The home page offers the larger models on a phone
 
 - On `feature/tg-013-site-phone`: [scope](icm/runs/s7-site-hybrids/01-scope.md#on-a-phone),

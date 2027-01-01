@@ -382,3 +382,12 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Alors chaque modèle que ses limites permettent peut y être choisi
     Et un modèle que personne n'a contrôlé sur un téléphone le dit, avec la mémoire qu'il demande
     Et une limite qui le ferme sur un ordinateur le ferme aussi, avec la même raison
+
+  @planned @bdd_w144_site_reads_by_batches @navigateur
+  Scénario: Lire une question par paquets dans la conversation du site
+    Étant donné un modèle hybride ouvert sur une carte graphique
+    Et un navigateur dont les shaders multiplient des octets groupés
+    Quand je pose une question
+    Alors la page la fait lire par autant de tokens à la fois qu'un envoi en tient
+    Et la réponse est celle de la même question lue un token à la fois
+    Et sans cette fonction du navigateur, ou pour le 1.7B, chaque token est lu seul

@@ -55,7 +55,20 @@ On `feature/tg-013-site-phone`. The gate of this part is open.
 | Check | Result |
 | :--- | :--- |
 | W141 under Node: the three models offered on a phone with their warning, closed by the same limits as on a computer | Not run on the desk computer, at the word of the owner. The hosted checks of the pull request run it |
-| A real phone | Not run. The owner tries it once the page is online |
+| A real phone, by the owner, on the page online | The 9B opened in Chrome, thought, and answered whole: 744 tokens in the conversation, and the page stayed open. One session. The 2B and the 4B are not told yet |
 
 Not known: how long a text a phone holds, and whether it closes the page rather than refuse when it has
 no more room. The table above records the page as it was before, when a phone opened the 1.7B alone.
+
+## A prompt read by batches
+
+On `feature/tg-013-site-batches`. The gate of this part is open: the owner chose to put it online first and to
+try it there.
+
+| Check | Result |
+| :--- | :--- |
+| W144 under Node: what the page asks of the engine, for each model, with and without the feature of the browser | Not run on the desk computer. The hosted checks of the pull request run it |
+| The same answer with and without batches, on a real file | Not run, on any card |
+| The proofs W76 to W78 in Chrome | Not run, as [the fifth slice](../s7-hybrid-engine/03-validation.md#left-open-by-the-fifth-slice) says |
+
+If an answer is wrong or a model no longer opens, taking `batch` out of the page brings the former reading back.

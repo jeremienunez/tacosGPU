@@ -161,6 +161,25 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
   }
 });
 
+test("W144 · the prompt of a hybrid is read by batches where the browser can, and there alone", async () => {
+  const { Engine, PLAN } = await load("chat/engine.mjs");
+  const { files } = await load("files.mjs");
+  const language = new Set(["packed_4x8_integer_dot_product"]);
+  const given = async (id, path, features) => {
+    let asked;
+    const start = async (_file, { context, settings }) => ((asked = settings), { backend: path, context, thinks: true, dispose() {} });
+    await new Engine(new Blob(["model"]), files[id], path, start, features).open();
+    return asked;
+  };
+  for (const id of ["2b", "4b", "9b"]) {
+    assert.deepEqual(await given(id, "webgpu", language), { ...PLAN, batch: PLAN.steps }, id);
+    for (const without of [new Set(), undefined]) assert.deepEqual(await given(id, "webgpu", without), PLAN, id);
+  }
+  // The engine refuses it for the 1.7B, and a processor has no batch.
+  assert.deepEqual(await given("1.7b", "webgpu", language), PLAN);
+  assert.deepEqual(await given("1.7b", "simd", language), { "kv-format": PLAN["kv-format"] });
+});
+
 test("W115 · every path opens the context of the file, once, and a refusal is the answer", async () => {
   const { Engine } = await load("chat/engine.mjs");
   const { files } = await load("files.mjs");
