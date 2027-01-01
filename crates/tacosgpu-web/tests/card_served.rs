@@ -71,6 +71,10 @@ fn the_card_answers_one_request_after_the_other() {
     module.load(&Paper::by(PIECE, &bytes)).unwrap();
     assert_eq!(module.declared_context(), Some(declared("context") as u64));
     assert!(module.takes(bytes.len() as u64) && !module.takes(bytes.len() as u64 + 1));
+    // The row of its requests came with its context, and the page takes it once.
+    let row = module.row();
+    assert!(row.is_empty() && row.capacity() >= module.request_bytes());
+    assert_eq!(module.row().capacity(), 0);
     for prompt in [&b"a"[..], b"a longer text", b"b"] {
         let heard = Heard::all();
         assert_eq!(module.answer(&text(prompt, 9), &heard), Ok(Stop::Limit));
@@ -81,9 +85,19 @@ fn the_card_answers_one_request_after_the_other() {
         let card = format!(r#""card":{{"bytes":{held},"tokens":{},"chosen":9,"#, prompt.len() + 8);
         assert!(account.contains(&card), "{account}");
     }
-    // A page that wants no more ends its request, and the next one has its usual answer.
-    let refused = module.answer(&text(b"a", 20), &Heard::until(2)).unwrap_err();
-    assert_eq!(refused.code, Failure::Cancelled);
+    // The card is asked nothing by a request that the context cannot hold: its account does not
+    // give what the one before asked. Found by the inspection of the executor.
+    let long = vec![b'a'; declared("context") + 1];
+    let end = module.answer(&text(&long, 9), &Heard::all());
+    assert_eq!(end.as_ref().unwrap_err().code, Failure::InvalidPrompt);
+    let account = module.account().unwrap().ended(&text(&long, 9), &end);
+    let nothing = r#""tokens":0,"chosen":0,"calls":0,"submissions":0,"readBack":0}"#;
+    assert!(account.contains(nothing), "{account}");
+    // A page that wants no more ends its request, and the next one has its usual answer. The card
+    // had chosen four tokens at once: those that follow the second are not given.
+    let few = Heard::until(2);
+    let refused = module.answer(&text(b"a", 20), &few).unwrap_err();
+    assert_eq!((refused.code, few.ids.take()), (Failure::Cancelled, chain(b"a", 2)));
     let heard = Heard::all();
     assert_eq!(module.answer(&text(b"a", 9), &heard), Ok(Stop::Limit));
     assert_eq!(heard.ids.take(), chain(b"a", 9));

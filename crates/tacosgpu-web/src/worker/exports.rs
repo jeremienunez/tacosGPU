@@ -90,10 +90,7 @@ pub extern "C" fn choose(bytes: usize) -> u32 {
 pub extern "C" fn load(size: u64) -> u32 {
     word(|Worker { model, input }| {
         model.load(&Given(size))?;
-        // The row of the longest request comes with its context: no request lacks it later.
-        input.clear();
-        let taken = input.try_reserve_exact(model.request_bytes());
-        taken.map_err(|_| Refusal::about("context", Failure::InsufficientMemory))?;
+        *input = model.row();
         Ok(0)
     })
 }

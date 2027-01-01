@@ -63,9 +63,15 @@ impl<C: Card> OnCard<C> {
         &self.plan
     }
 
-    /// What the text asked of the card so far.
+    /// What was asked of the card since the text started, or since `recount`.
     pub fn tally(&self) -> Tally {
         self.tally
+    }
+
+    /// Count from nothing again. A request may be refused before its text starts: what the text
+    /// before asked of the card is not its own.
+    pub fn recount(&mut self) {
+        self.tally = Tally::default();
     }
 
     /// Write weights.
@@ -83,7 +89,7 @@ impl<C: Card> OnCard<C> {
         self.card.clear(&self.taken.pieces.all());
         self.start(&[0], 1, &|| false)?;
         self.next(&mut Vec::new())?;
-        self.tally = Tally::default();
+        self.recount();
         Ok(())
     }
 
@@ -128,7 +134,8 @@ impl<C: Card> OnCard<C> {
         }
         let text = self.taken.each(&self.plan).filter(|(buffer, _)| buffer.part.remembers());
         self.card.clear(&text.map(|(_, id)| id).collect::<Vec<_>>());
-        (self.place, self.left, self.tally) = (0, 0, Tally::default());
+        (self.place, self.left) = (0, 0);
+        self.recount();
         Ok(())
     }
 }

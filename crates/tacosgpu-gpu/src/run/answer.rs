@@ -105,14 +105,25 @@ impl<'e> Answer<'e> {
         Ok(GenerationStep::Token(token))
     }
 
-    /// The next token that the executor chose, once its answer was checked whole.
+    /// The next token that the executor chose, unless nobody wants it any more.
     fn token(&mut self) -> Result<u32, Trouble> {
-        if let Some(token) = self.ahead.pop_front() {
-            return Ok(token);
+        self.wanted()?;
+        if self.ahead.is_empty() {
+            self.ask()?;
+            self.wanted()?;
         }
-        if (self.cancelled)() {
-            return Err(Error::Cancelled.into());
+        self.ahead.pop_front().ok_or(Trouble::Answer)
+    }
+
+    fn wanted(&self) -> Result<(), Trouble> {
+        match (self.cancelled)() {
+            true => Err(Error::Cancelled.into()),
+            false => Ok(()),
         }
+    }
+
+    /// Have the executor choose the next tokens, and check its answer whole.
+    fn ask(&mut self) -> Result<(), Trouble> {
         let mut tokens = Vec::new();
         self.executor.next(&mut tokens)?;
         let vocabulary = self.executor.vocabulary();
@@ -122,7 +133,7 @@ impl<'e> Answer<'e> {
         };
         self.unseen = unseen;
         self.ahead.extend(tokens);
-        self.ahead.pop_front().ok_or(Trouble::Answer)
+        Ok(())
     }
 }
 

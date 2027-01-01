@@ -215,11 +215,16 @@ try {
       maxNewTokens: 64, signal: controller.signal,
       onToken(t) { seen.push(t.id); controller.abort(); },
     }).catch(e => e.code);
-    const next = await engine.generate(text, { maxNewTokens: 1 });
+    const next = await engine.generate(text, { maxNewTokens: 2 });
+    // A request that the context cannot hold asks nothing of the card.
+    const long = await engine.generate(" a".repeat(513)).catch(({ code, account }) =>
+      ({ code, asked: account.card.calls, blocks: account.blocks.every(one => one === "card") }));
     engine.dispose();
-    return { first: seen[0], error, next: next.text };
+    return { seen, error, next: next.text.slice(0, 1), tokens: next.tokens, long };
   }, [prompt("one-token"), whole]);
-  assert.deepEqual(abort, { first: 25, error: "Cancelled", next: ":" });
+  // The card had chosen more than one token when it heard: none of them is given.
+  assert.deepEqual(abort, { seen: [25], error: "Cancelled", next: ":", tokens: 2,
+    long: { code: "InvalidPrompt", asked: 0, blocks: true } });
   console.log("offline generation, device loss, budget refusal and abort passed");
 } finally {
   await browser.close();

@@ -59,9 +59,11 @@ fn the_room_of_the_longest_token_is_counted_with_the_context() {
         assert_eq!(short.err(), Some(Failure::InsufficientMemory));
         bytes
     };
-    // A letter more takes its byte, and the three of a character that replaces it in the text.
-    assert_eq!(bytes(FORMER + 1) - bytes(FORMER), 4);
-    assert_eq!(bytes(4 * FORMER) - bytes(FORMER), 4 * 3 * FORMER);
+    // A letter more takes its byte, the three of a character that replaces it in the text, and
+    // one for each token of the longest request.
+    let letter = 4 + CONTEXT;
+    assert_eq!(bytes(FORMER + 1) - bytes(FORMER), letter);
+    assert_eq!(bytes(4 * FORMER) - bytes(FORMER), letter * 3 * FORMER);
 }
 
 #[test]

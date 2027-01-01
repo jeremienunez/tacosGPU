@@ -25,6 +25,11 @@ impl Rows {
         self.desk.request_bytes()
     }
 
+    /// The row that the requests are laid in. It is given once.
+    pub fn row(&mut self) -> Vec<u8> {
+        self.desk.row()
+    }
+
     /// Answer one request: this context bounds the prompt and what is added to it, and nothing
     /// else does. A token is given once the cache has it.
     pub fn answer(&mut self, asked: &Asked<'_>, page: &dyn Listener) -> Result<Stop, Refusal> {
@@ -51,8 +56,8 @@ impl Bonsai {
         Ok((layout, bytes))
     }
 
-    /// Bytes of the rows of `context`: its tokens, the row of its session, and
-    /// the longest token of the file with its text.
+    /// Bytes of the rows of `context`: its tokens, the row of its session, the longest token of
+    /// the file with its text, and the longest request.
     pub fn context_bytes(&self, context: usize) -> Result<usize, Failure> {
         Ok(self.room(context)?.1)
     }

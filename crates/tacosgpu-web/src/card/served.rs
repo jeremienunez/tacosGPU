@@ -85,6 +85,10 @@ impl<A: Adapter> Served for Graphics<A> {
         self.model.as_ref().map_or(0, |opened| opened.desk.request_bytes())
     }
 
+    fn row(&mut self) -> Vec<u8> {
+        self.model.as_mut().map(|opened| opened.desk.row()).unwrap_or_default()
+    }
+
     fn account(&self) -> Option<&Account> {
         self.model.as_ref().map(|opened| &opened.account)
     }
@@ -92,6 +96,7 @@ impl<A: Adapter> Served for Graphics<A> {
     fn answer(&mut self, asked: &Asked<'_>, page: &dyn Listener) -> Result<Stop, Refusal> {
         let opened = self.model.as_mut().ok_or(Failure::InvalidModel)?;
         let Opened { desk, card, account, .. } = opened;
+        card.recount();
         let end = desk.answer(card, asked, page);
         // A plan whose bytes cannot be counted was refused before the model.
         account.asked(OfCard { bytes: card.plan().whole().unwrap_or(0), tally: card.tally() });

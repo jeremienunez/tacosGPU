@@ -69,6 +69,10 @@ impl Served for Processor {
         self.model.as_ref().map_or(0, |(_, rows, _)| rows.request_bytes())
     }
 
+    fn row(&mut self) -> Vec<u8> {
+        self.model.as_mut().map(|(_, rows, _)| rows.row()).unwrap_or_default()
+    }
+
     fn account(&self) -> Option<&Account> {
         self.model.as_ref().map(|(.., account)| account)
     }

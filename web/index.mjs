@@ -78,6 +78,8 @@ export async function loadBonsai(file, { backend, context, settings, signal } = 
   if (!(file instanceof Blob)) throw new BonsaiError("InvalidModel");
   if (!["auto", "scalar", "webgpu"].includes(backend)) throw new BonsaiError("BackendUnavailable", { setting: "backend" });
   if (context !== undefined && !count(context)) throw new BonsaiError("InvalidContext", { setting: "context" });
+  // The context has its own option, whatever computes: among the settings it would be lost in silence.
+  if (settings?.context !== undefined) throw new BonsaiError("InvalidSetting", { setting: "context" });
   let worker;
   try {
     worker = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
@@ -104,15 +106,21 @@ export async function loadBonsai(file, { backend, context, settings, signal } = 
     finish(null, error, why);
   }
   // A module that waits for a card hears the page, and stops there: the model stays open. One
-  // that computes by itself hears nothing before it ends, and its worker ends instead.
+  // that computes by itself hears nothing before it ends, and its worker ends instead. What was
+  // already on its way is nobody's: a request that was given up gives no token and no answer.
   function cancel() {
-    if (selected?.backend === "webgpu") worker.postMessage({ type: "cancel" });
-    else close("Cancelled");
+    if (selected?.backend !== "webgpu") return close("Cancelled");
+    pending.cancelled = true;
+    worker.postMessage({ type: "cancel" });
   }
 
   worker.onerror = worker.onmessageerror = () => close("BackendUnavailable");
   worker.onmessage = ({ data }) => {
     if (closed || !pending) return;
+    if (pending.cancelled && data.type !== "error") {
+      if (data.type === "done") finish(null, "Cancelled", data);
+      return;
+    }
     switch (data.type) {
       case "ready":
         finish(data);

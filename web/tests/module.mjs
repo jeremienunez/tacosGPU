@@ -161,8 +161,10 @@ test("automatic fallback, and a file that the engine reads at its places", async
   const held = Uint8Array.from({ length: 40 }, (_, at) => at + 1);
   const file = new Paper(far + 2, (start, end) => start < far ? held.slice(start, end) : Uint8Array.of(98, 99));
   const counts = [];
+  let later;
   const { fetched, posted, memory } = await reading(t, file, (read, size, memory) => {
     assert.equal(size, BigInt(far + 2));
+    later = () => read(0n, 1, 16);
     counts.push(read(0n, 1, 16));
     // The memory of the module may grow, and move, between two pieces.
     const before = new Uint8Array(memory.buffer);
@@ -181,6 +183,8 @@ test("automatic fallback, and a file that the engine reads at its places", async
   expected.set(held, 1);
   expected.set([98, 99], 100);
   assert.deepEqual(new Uint8Array(memory.buffer), expected);
+  // Once the engine has read it, the page holds the file no more.
+  assert.equal(later(), 0);
 });
 
 test("a file that cannot be read any more is refused with this reason", async t => {

@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { answering, AUTO, CARD, dir, engine, jspi, loadBonsai, refusal, SizedBlob, withCard,
+import { answering, AUTO, CARD, dir, engine, jspi, loadBonsai, noWorker, refusal, SizedBlob, withCard,
   worker } from "./stand-in.mjs";
 
 const { find, CardFailure } = await import(pathToFileURL(dir + "/gpu/find-card.mjs"));
@@ -149,6 +149,108 @@ test("each answer, and each refusal of a request, brings what held for it", asyn
   const model = await loadBonsai(new SizedBlob(), AUTO);
   assert.deepEqual((await model.generate("a")).account, held);
   assert.equal(page.length, 2);
+});
+
+// What follows was found by the inspection of the executor: each of these faults went unseen.
+test("a card that fails to be found, and a module that is missing, are no reason to stand in", async t => {
+  jspi(t);
+  for (const broken of ["find", "webgpu.wasm"]) {
+    const file = small();
+    const { seen, exports } = engine(file);
+    const find = () => { if (broken === "find") throw new Error("a fault of the page"); return given; };
+    const { posted, fetched, send } = await worker(t, exports, await withCard(t, find));
+    if (broken !== "find") t.mock.method(globalThis, "fetch", async url => {
+      fetched.push(url.pathname.split("/").at(-1));
+      return new Response(null, { status: 404 });
+    });
+    await send({ type: "load", file, ...CARD });
+    assert.deepEqual(posted, [{ type: "error", code: "BackendUnavailable" }], broken);
+    assert.deepEqual([fetched, seen.contexts], [broken === "find" ? [] : ["webgpu.wasm"], []]);
+  }
+});
+
+test("a worker whose engine broke answers nothing more, and a refusal keeps no reason of another", async t => {
+  const file = small();
+  const told = new TextEncoder().encode(JSON.stringify({ code: "InvalidPrompt", says: "too long" }));
+  const REFUSED = 3;
+  const ends = [() => (exports.page.refused(0, told.length), REFUSED), () => REFUSED,
+    () => { throw Error("broken"); }];
+  const { exports } = engine(file, { status: () => {
+    new Uint8Array(exports.memory.buffer).set(told);
+    return ends.shift()();
+  } });
+  const { posted, send } = await worker(t, exports);
+  await send({ type: "load", file, ...AUTO });
+  posted.length = 0;
+  for (let count = 0; count < 4; count++) await send(asked);
+  assert.deepEqual(posted, [{ type: "error", code: "InvalidPrompt", says: "too long" },
+    { type: "error", code: "GenerationFailed" }, { type: "error", code: "GenerationFailed" },
+    { type: "error", code: "Busy" }]);
+});
+
+// A page whose worker says nothing by itself: the test answers for it.
+function silent(t) {
+  const made = { sent: [], ended: false };
+  globalThis.Worker = class {
+    constructor() { made.says = data => this.onmessage({ data }); }
+    postMessage(message) { made.sent.push(message.type); }
+    terminate() { made.ended = true; }
+  };
+  t.after(() => { delete globalThis.Worker; });
+  return made;
+}
+
+test("nothing of a request that was given up reaches the page, not even its answer", async t => {
+  const page = silent(t);
+  const opening = loadBonsai(new SizedBlob(), CARD);
+  page.says({ type: "ready", backend: "webgpu", context: 8, room: 8 });
+  const model = await opening;
+  const account = { settings: [], blocks: ["card"] };
+  const ends = [{ type: "error", code: "Cancelled", account }, { type: "done", stop: "limit", tail: "", account }];
+  for (const end of ends) {
+    const giving = new AbortController();
+    const seen = [];
+    const made = model.generate("a", { signal: giving.signal, onPrefill: count => seen.push(count),
+      onToken: ({ id }) => { seen.push(id); giving.abort(); } });
+    page.says({ type: "prefill", tokens: 1 });
+    // The card had chosen these four at once.
+    for (const id of [5, 6, 7, 8]) page.says({ type: "token", id, text: "b" });
+    page.says(end);
+    await assert.rejects(made, e => refusal("Cancelled")(e) && (assert.deepEqual(e.account, account), true));
+    assert.deepEqual([seen, model.closed, page.ended], [[1, 5], false, false]);
+  }
+  // The next one has its whole answer. A signal that comes after it stops no other request.
+  const late = new AbortController();
+  const seen = [];
+  const made = model.generate("a", { signal: late.signal, onToken: ({ text }) => seen.push(text) });
+  page.says({ type: "token", id: 5, text: "b" });
+  page.says({ type: "token", id: 6, text: "" });
+  page.says({ type: "done", stop: "eos", tail: "c" });
+  assert.deepEqual({ ...await made, seen }, { text: "bc", tokens: 2, stop: "eos", account: undefined, seen: ["b", ""] });
+  page.sent.length = 0;
+  const other = model.generate("a");
+  late.abort();
+  page.says({ type: "done", stop: "eos", tail: "d" });
+  assert.equal((await other).text, "d");
+  assert.deepEqual(page.sent, ["generate"]);
+});
+
+test("a page that gives up while the model opens ends its worker, and hears of a card that it lacks", async t => {
+  const page = silent(t);
+  const giving = new AbortController();
+  const opening = loadBonsai(new SizedBlob(), { ...CARD, signal: giving.signal });
+  giving.abort();
+  await assert.rejects(opening, refusal("Cancelled"));
+  assert.deepEqual([page.ended, page.sent], [true, ["load"]]);
+  answering(t, { fallback: "NoJSPI" });
+  assert.equal((await loadBonsai(new SizedBlob(), CARD)).fallback, "NoJSPI");
+});
+
+test("a context among the settings is refused by its name, not lost in silence", async t => {
+  noWorker(t);
+  for (const more of [AUTO, CARD])
+    await assert.rejects(loadBonsai(new SizedBlob(), { ...more, settings: { ...more.settings, context: 512 } }),
+      refusal("InvalidSetting", "context"));
 });
 
 // A browser whose demands for a card are answered one after the other.

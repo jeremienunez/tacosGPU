@@ -27,8 +27,8 @@ impl Room {
         let token = book.tokenizer.longest_token();
         let text = TextOut::row_len(token)?;
         let ids = context.checked_mul(size_of::<u32>())?;
-        let bytes = ids.checked_add(token)?.checked_add(text)?;
         let request = token.checked_add(HEADER)?.max(ID).checked_mul(context)?;
+        let bytes = ids.checked_add(token)?.checked_add(text)?.checked_add(request)?;
         Some(Self { token, text, request, bytes })
     }
 }
@@ -45,6 +45,8 @@ pub struct Desk {
     token: Vec<u8>,
     text: Vec<u8>,
     request: usize,
+    /// Where the longest request is laid, until the page takes it.
+    row: Vec<u8>,
 }
 
 impl Desk {
@@ -64,7 +66,10 @@ impl Desk {
     ) -> Result<Self, Failure> {
         let room = Room::of(book, context).ok_or(Failure::InsufficientMemory)?;
         let Room { token, text, request, .. } = room;
-        Ok(Self { book, stops, ids: row(context)?, token: row(token)?, text: row(text)?, request })
+        let (ids, token, text) = (row(context)?, row(token)?, row(text)?);
+        let mut row = Vec::new();
+        row.try_reserve_exact(request).map_err(|_| Failure::InsufficientMemory)?;
+        Ok(Self { book, stops, ids, token, text, request, row })
     }
 
     /// The tokens that the prompt and its answer may have together.
@@ -75,6 +80,11 @@ impl Desk {
     /// The bytes that a request may have.
     pub fn request_bytes(&self) -> usize {
         self.request
+    }
+
+    /// The empty row that the requests are laid in, with room for the longest. It is given once.
+    pub fn row(&mut self) -> Vec<u8> {
+        core::mem::take(&mut self.row)
     }
 
     /// Have `executor` answer one request, and give its text to the page as it comes. Refused
@@ -97,7 +107,7 @@ impl Desk {
         asked: &Asked<'_>,
         page: &dyn Listener,
     ) -> Result<Stop, Refusal> {
-        let Self { book, stops, ids, token, text, request } = self;
+        let Self { book, stops, ids, token, text, request, .. } = self;
         prompt::check_bytes(asked.bytes.len(), *request, ids.len())?;
         // A quota past what this machine counts is past any context too.
         let quota = asked.quota.unwrap_or(u64::MAX);

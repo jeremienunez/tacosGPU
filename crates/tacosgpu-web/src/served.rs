@@ -48,6 +48,10 @@ pub trait Served {
     /// is a model.
     fn request_bytes(&self) -> usize;
 
+    /// The empty row that its requests are laid in, with room for the longest. It is taken with
+    /// the context, before the weights are read: no request lacks it later. It is given once.
+    fn row(&mut self) -> Vec<u8>;
+
     /// What holds for the model, to join to each result. None before there is a model.
     fn account(&self) -> Option<&Account>;
 
