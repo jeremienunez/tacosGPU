@@ -2,7 +2,7 @@
 use super::common::Common;
 use super::tables::{table, Enter, Ready};
 use crate::kernel::{Gate, Row, Steps, Table};
-use crate::plan::{Draft, Part, PlanRefusal, Stage};
+use crate::plan::{Draft, PlanRefusal, Stage};
 
 /// A feed-forward layer: two rows, one opens the other, then one row back.
 pub struct FeedForward {
@@ -28,8 +28,8 @@ impl FeedForward {
             gate: table(draft, own, "ffn_gate.weight", [wide, inside])?,
             up: table(draft, own, "ffn_up.weight", [wide, inside])?,
             down: table(draft, own, "ffn_down.weight", [inside, wide])?,
-            gates: draft.shared(Part::Working, "gates", &[inside])?,
-            opened: draft.shared(Part::Working, "up", &[inside])?,
+            gates: draft.per_token("gates", &[inside])?,
+            opened: draft.per_token("up", &[inside])?,
         })
     }
 }

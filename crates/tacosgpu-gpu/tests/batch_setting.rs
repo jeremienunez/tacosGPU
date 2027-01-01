@@ -74,6 +74,12 @@ fn bdd_w136_batch_brought_to_submission() {
         // The plan of a batch of one submission, but for what was asked of it.
         let submission = planned(Some(SUBMISSION));
         assert_eq!(parts(&long), parts(&submission), "{name}");
+        // Its rows are those of a submission, not of the batch that was asked.
+        let hidden = |plan: &Plan| {
+            let hidden = plan.buffers().iter().find(|buffer| buffer.name == "hidden");
+            hidden.expect("the row of the token").bytes
+        };
+        assert_eq!(hidden(&long), SUBMISSION * hidden(&planned(None)), "{name}");
         // Under a submission, the batch is the one that was asked.
         assert_eq!(planned(Some(3)).batch(), 3, "{name}");
         assert_eq!(planned(None).batch(), 1, "{name}");

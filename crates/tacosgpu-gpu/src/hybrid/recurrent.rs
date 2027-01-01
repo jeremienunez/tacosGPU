@@ -62,12 +62,12 @@ impl Recurrent {
                 &[taps.saturating_sub(1), projected],
             )?,
             memory: draft.row(Part::Memories, own, "recurrent", &[heads, state, state])?,
-            projected: draft.shared(Part::Working, "projected", &[projected])?,
-            gates: draft.shared(Part::Working, "gates", &[inner])?,
-            convolved: draft.shared(Part::Working, "convolved", &[projected])?,
-            rates: draft.shared(Part::Working, "rates", &[Rates::values(heads)])?,
-            reads: draft.shared(Part::Working, "reads", &[inner])?,
-            mixed: draft.shared(Part::Working, "mixed", &[inner])?,
+            projected: draft.per_token("projected", &[projected])?,
+            gates: draft.per_token("gates", &[inner])?,
+            convolved: draft.per_token("convolved", &[projected])?,
+            rates: draft.per_token("rates", &[Rates::values(heads)])?,
+            reads: draft.per_token("reads", &[inner])?,
+            mixed: draft.per_token("mixed", &[inner])?,
         })
     }
 }

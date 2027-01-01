@@ -47,8 +47,8 @@ impl Ready {
     pub fn new(draft: &mut Draft, common: &Common, width: u64) -> Result<Self, PlanRefusal> {
         Ok(Self {
             signs: signs(draft, width)?,
-            turned: draft.shared(Part::Working, "turned", &[width])?,
-            packed: draft.shared(Part::Working, "packed", &[Pack::words(width)])?,
+            turned: draft.per_token("turned", &[width])?,
+            packed: draft.per_token("packed", &[Pack::words(width)])?,
             text: common.text,
             block: common.figures.fold,
         })

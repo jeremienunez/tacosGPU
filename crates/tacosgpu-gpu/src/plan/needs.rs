@@ -21,7 +21,7 @@ impl Needs {
         let mut needs = Self::default();
         let told = |at: usize| draft.fills.told(at, &draft.buffers[at]);
         for (at, buffer) in draft.buffers.iter().enumerate() {
-            let setting = buffer.part.setting();
+            let setting = buffer.part.told(draft.batch());
             needs.at_least(Limit::BufferSize, buffer.bytes, || told(at), setting);
         }
         for pipeline in &draft.pipelines {
@@ -44,7 +44,8 @@ impl Needs {
                     Held::Zone { buffer, zone } => (buffer, draft.buffers[buffer].zones.get(zone)),
                     Held::Piece { .. } => continue,
                 };
-                let (buffer, setting) = (&draft.buffers[at], draft.buffers[at].part.setting());
+                let buffer = &draft.buffers[at];
+                let setting = buffer.part.told(draft.batch());
                 let bytes = zone.map_or(buffer.bytes, |zone| zone.bytes);
                 let name = || zone.map_or_else(|| told(at), |zone| zone.name.clone());
                 needs.at_least(Limit::BindingSize, bytes, name, setting);

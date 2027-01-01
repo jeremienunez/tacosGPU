@@ -72,7 +72,12 @@ impl Model for Hybrid<'_> {
             draft.block(&steps)?;
         }
         let choice = Choice::new(draft, &common, start.tokens())?;
-        draft.end(&choice.steps(), &Skip::new(&common).steps())
+        draft.end(&choice.steps(), &Skip::new(&common).steps())?;
+        // A batch is laid after all else: the kernels of one token keep their places.
+        if draft.batch() > 1 {
+            draft.lay_batch()?;
+        }
+        Ok(())
     }
 
     fn vocabulary(&self) -> u64 {

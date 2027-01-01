@@ -7,6 +7,7 @@ mod pinned_models;
 mod plan_record;
 
 use pinned_models::{card, choices, with, INT8};
+use plan_record::DENSE;
 use std::collections::BTreeMap;
 use tacosgpu_core::{Activation, KvStorage};
 use tacosgpu_gpu::{
@@ -145,6 +146,17 @@ fn bdd_w129_plan_stable() {
                             }
                         }
                     }
+                }
+                // Where the blocks are computed changes all that a plan holds, and only a plan
+                // with a batch holds the row of one. The first family reads one token at a time.
+                if name != DENSE {
+                    let together = Choices { batch: Some(2), ..base.clone() };
+                    let mut away = together.clone();
+                    away.homes.fill(Home::Processor);
+                    let [together, away] =
+                        [together, away].map(|one| Plan::new(model, &one, &offer).unwrap());
+                    let found = seen.entry(Setting::PLACEMENT.name).or_default();
+                    found.extend(differences(&together, &away));
                 }
             });
         }
