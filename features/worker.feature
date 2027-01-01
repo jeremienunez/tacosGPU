@@ -97,6 +97,13 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors chaque position est exacte
     Et un modèle hors de portée est refusé avant la lecture des poids, avec la raison
 
+  @implemented @bdd_w48_file_changes @navigateur
+  Scénario: Refuser un fichier qui change pendant sa lecture
+    Étant donné un chargement en cours
+    Quand le fichier devient plus court, plus long ou illisible
+    Alors le chargement s'arrête avec la raison et rien n'est gardé sur le GPU
+    Et le bon fichier se charge ensuite sans recharger la page
+
   @implemented @bdd_w52_worker_decides
   Scénario: Décider de l'arrêt dans le worker Rust
     Étant donné un exécutant simulé qui rend des suites de tokens connues
