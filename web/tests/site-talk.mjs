@@ -353,61 +353,101 @@ test("W37 · a page loaded again starts on the site, and the keyboard keeps its 
   assert.equal(style["--view"], "460px");
 });
 
-// The chat of the page on a fake one: its view and its full screen do nothing, its engine answers
-// what `answer` gives for the messages that it gets.
+// The chat of the page on a fake one. Its reasoning asks for a thought and a short answer, its
+// engine answers what `answer` gives for the messages and the options that it gets, and the
+// view tells in `seen` what it was told. The clock is still: only the tests move it.
 async function chat(t, answer) {
   const { get } = desk(t);
+  const clock = { now: 0 };
+  t.mock.method(performance, "now", () => clock.now);
   const { Chat } = await load("chat/chat.mjs");
   const { Dialogue } = await load("chat/dialogue.mjs");
-  const asked = [];
-  const view = { attach() {}, clear() {}, show() {}, engine() {}, rings: { fit() {} } };
+  const [asked, seen] = [[], []];
+  const view = {
+    attach() {}, clear: () => seen.push("clear"), engine: () => seen.push("engine"), rings: { fit() {} },
+    show: ({ offsets, done }) => done && seen.push(`show ${offsets.join(" ")}`.trim()),
+  };
   const engine = {
     can: { context: 512 }, model: {},
-    async open() {},
+    // Opening the engine takes a second: it is no part of the time of the answer.
+    async open() { clock.now += 1000; },
     async generate(messages, options) {
-      asked.push(messages);
+      asked.push([messages, options]);
       return answer(messages, options);
     },
   };
+  get("arch").focus = () => seen.push("rest");
   const own = Object.assign(Object.create(Chat.prototype), {
     view, engine, model: { name: "Bonsai 1.7B", bytes: 248302272 }, kept: true, stop: null,
-    dialogue: new Dialogue(), full: { open() {}, on: false }, reasoning: { request: () => ({}) },
-    async fetch() {},
+    dialogue: new Dialogue(), full: { open() {}, on: false },
+    reasoning: { request: () => ({ system: "Brief.", think: true }) },
+    async fetch() { seen.push("fetch"); },
   });
   own.state("ready");
-  return { own, get, asked, log: get("log"), field: get("message") };
+  return { own, get, asked, seen, clock, log: get("log"), field: get("message") };
+}
+
+// What stands in the note of the last exchange, and whether it offers to ask again.
+function last(log) {
+  const [acts, note] = log.children.at(-1).children.at(-1).children;
+  return { note: note.textContent, again: !acts.children[1].hidden, words: log.children.at(-1).children[3].textContent };
 }
 
 test("W29 · a question goes from the field to its answer, and a refused one comes back", async (t) => {
   let code = null;
-  const { own, get, log, field } = await chat(t, (_messages, { onToken }) => {
-    if (code) throw Object.assign(new Error(code), { code });
+  const { own, get, log, field, asked, seen, clock } = await chat(t, (_messages, { onToken }) => {
+    clock.now += 5;
     onToken({ id: 1, text: "Blue", part: "answer" });
+    // Refused after its first token: what it wrote leaves no figure behind it.
+    if (code) throw Object.assign(new Error(code), { code });
     return { text: "Blue", thinking: "", tokens: 1, stop: "eos" };
   });
   field.value = "What colour is the sky?";
   await own.send(field.value);
-  assert.equal(log.childElementCount, 1);
-  assert.equal(log.children[0].textContent.includes("Blue"), true);
-  assert.deepEqual([field.value, get("console").dataset.state, get("console").dataset.talked], ["", "ready", "yes"]);
+  // What the choice of the menu brings goes to the engine, with a way to stop it.
+  const [messages, options] = asked.at(-1);
+  assert.deepEqual(messages.map(({ role, text }) => [role, text]), [["system", "Brief."], ["user", "What colour is the sky?"]]);
+  assert.deepEqual([options.think, options.signal instanceof AbortSignal], [true, true]);
+  assert.deepEqual([log.childElementCount, last(log).words, field.value, get("console").dataset.state], [1, "Blue", "", "ready"]);
+  assert.equal(get("console").dataset.talked, "yes");
+  // The time of the engine is not that of the answer, and what it opened is shown again.
+  assert.deepEqual(seen, ["engine", "show 5", "engine", "rest"]);
 
-  // Refused: the exchange leaves the log and its words go back to the field.
+  // Refused: the exchange leaves the log, its words go back to the field, its figures go.
   code = "DeviceLost";
+  seen.length = 0;
   await own.send("And the grass?", "a draft that stays");
-  assert.equal(log.childElementCount, 1);
-  assert.equal(field.value, "a draft that stays");
+  assert.deepEqual([log.childElementCount, field.value, get("console").dataset.state], [1, "a draft that stays", "ready"]);
   assert.match(get("trouble").textContent, /graphics card stopped answering/);
-  assert.equal(get("console").dataset.state, "ready");
+  assert.equal(get("console").dataset.talked, "yes");
+  assert.deepEqual(seen, ["engine", "clear", "show", "engine", "rest"]);
   await own.send("And the sea?");
   assert.equal(field.value, "And the sea?");
+  // The next answer clears what was said of the last one, and nothing was fetched.
+  code = null;
+  seen.length = 0;
+  await own.send("And the sea?");
+  assert.deepEqual([get("trouble").textContent, seen.includes("fetch"), log.childElementCount], ["", false, 2]);
 
   // Nothing goes out while an answer is being written, nor without words.
-  const before = log.childElementCount;
   get("console").dataset.state = "busy";
   await own.send("Wait.");
   get("console").dataset.state = "ready";
   await own.send("");
-  assert.equal(log.childElementCount, before);
+  assert.equal(log.childElementCount, 2);
+});
+
+test("W29 · a stopped answer stays, says that it is out of the context, and can be asked again", async (t) => {
+  const { own, log, field } = await chat(t, (_messages, { onToken, signal }) => {
+    onToken({ id: 1, text: "Blue", part: "answer" });
+    // The reader presses Stop: only an engine that hears it ends there.
+    own.stop.abort();
+    if (signal?.aborted) throw Object.assign(new Error("Cancelled"), { code: "Cancelled" });
+    return { text: "Blue sky", thinking: "", tokens: 2, stop: "eos" };
+  });
+  await own.send("What colour is the sky?");
+  assert.deepEqual(last(log), { note: "Stopped, left out of the context", again: true, words: "Blue" });
+  assert.deepEqual([own.dialogue.turns, field.value], [[], ""]);
 });
 
 test("W29 · the first question comes back when the model does not come", async (t) => {
@@ -415,4 +455,169 @@ test("W29 · the first question comes back when the model does not come", async 
   own.state("empty");
   await own.send("Say hello.");
   assert.deepEqual([log.childElementCount, field.value, get("console").dataset.talked, asked.length], [0, "Say hello.", "", 0]);
+});
+
+// The next tests describe what the chat does with a model that thinks. They are written first:
+// each one fails until the part of the chat that it names is there.
+const todo = "the code follows";
+
+test("W36 · Think first asks a model that thinks for its thought, and the other modes refuse it", { todo }, async (t) => {
+  const { get } = desk(t);
+  const { Reasoning, lengths, modes, ready, request } = await load("chat/reasoning.mjs");
+  const [plain, thinking] = [{ context: 512, think: false }, { context: 512, think: true }];
+  assert.deepEqual(modes.map(({ name }) => name), ["Direct", "Step by step", "Think first"]);
+  assert.deepEqual(lengths.map(({ name }) => name), ["Full", "One sentence"]);
+  // A model that does not think is asked nothing about it.
+  assert.deepEqual(request({ mode: "direct", length: "full" }, plain), {});
+  assert.deepEqual(request({ mode: "think", length: "full" }, plain), {});
+  assert.match(request({ mode: "steps", length: "full" }, plain).system, /step by step/);
+  assert.match(request({ mode: "direct", length: "short" }, plain).system, /one sentence/);
+  assert.match(request({ mode: "steps", length: "short" }, plain).system, /step by step.*one sentence/);
+  // One that does: Think first asks for the thought, the others refuse it. No budget of the page.
+  assert.deepEqual(request({ mode: "think", length: "full" }, thinking), { think: true });
+  assert.deepEqual(request({ mode: "direct", length: "full" }, thinking), { think: false });
+  assert.deepEqual([request({ mode: "steps", length: "short" }, thinking).think, request({ mode: "think", length: "short" }, thinking).think], [false, true]);
+  assert.deepEqual(modes.map((mode) => ready(mode, plain)), [true, true, false]);
+  assert.deepEqual(modes.map((mode) => ready(mode, thinking)), [true, true, true]);
+  // The menu offers the choice to the models that have it, and says why to the others.
+  const reasoning = new Reasoning();
+  const rows = () => get("mode-list").children.map((row) => [row.children[0].value, row.children[0].disabled, row.textContent]);
+  reasoning.look(thinking);
+  assert.deepEqual(rows().map(([id, closed]) => [id, closed]), [["direct", false], ["steps", false], ["think", false]]);
+  reasoning.mode = "think";
+  // Another model from the menu, one that does not think: the mode goes back to Direct.
+  reasoning.look(plain);
+  assert.equal(reasoning.mode, "direct");
+  assert.deepEqual([rows()[2][1], rows()[2][2]], [true, "Think firstThis model does not think apart"]);
+});
+
+test("W140 · the thought is written apart with its count, and folds when the answer begins", { todo }, async (t) => {
+  const { frames } = desk(t);
+  const { Turn } = await load("chat/turn.mjs");
+  const { Writing } = await load("chat/writing.mjs");
+  const turn = new Turn("What do I pay?");
+  const writing = new Writing(turn, { show() {} });
+  const { onToken } = writing.hooks();
+  const draw = () => frames.splice(0).forEach((frame) => frame());
+  const think = (text) => onToken({ id: 1, text, part: "thinking" });
+  const say = (text) => onToken({ id: 2, text, part: "answer" });
+  think("Four pens");
+  think(", so 12.");
+  draw();
+  assert.deepEqual([turn.thought.hidden, turn.thought.open, turn.summary.textContent, turn.thinking.textContent],
+    [false, true, "Thinking, 2 tokens", "Four pens, so 12."]);
+  assert.equal(turn.words.hidden, true);
+  // Closed by the reader while it is written, it stays closed: nothing opens it again.
+  turn.thought.open = false;
+  think("");
+  draw();
+  assert.deepEqual([turn.thought.open, turn.summary.textContent], [false, "Thinking, 3 tokens"]);
+  turn.thought.open = true;
+  // The answer begins: the thought folds with its last words, and a token without text does not.
+  say("");
+  assert.equal(turn.thought.open, true);
+  think(" Done.");
+  say("You pay 22.");
+  draw();
+  assert.deepEqual([turn.thought.open, turn.thinking.textContent], [false, "Four pens, so 12. Done."]);
+  assert.match(turn.summary.textContent, /^Thought for [\d.]+ s$/);
+  assert.equal(turn.words.dataset.said, "You pay 22.");
+  // The reader opens it to read it: what comes after leaves it open, whole.
+  turn.thought.open = true;
+  say(" In all.");
+  draw();
+  writing.settle("Four pens, so 12. Done.");
+  assert.deepEqual([turn.thought.open, turn.thinking.textContent], [true, "Four pens, so 12. Done."]);
+});
+
+test("W140 · cut or stopped while thinking, the page says so and shows no empty answer", { todo }, async (t) => {
+  let stop;
+  const { own, log } = await chat(t, (_messages, { onToken }) => {
+    onToken({ id: 1, text: "Four", part: "thinking" });
+    onToken({ id: 2, text: " pens", part: "thinking" });
+    if (stop === "Cancelled") throw Object.assign(new Error(stop), { code: stop });
+    return { text: "", thinking: "Four pens", tokens: 2, stop };
+  });
+  own.engine.can = { context: 512, think: true };
+  const seen = async (end, question) => {
+    stop = end;
+    await own.send(question);
+    const [, thought, , words, , after] = log.children.at(-1).children;
+    const [acts, note] = after.children;
+    const [copy, again] = acts.children;
+    assert.deepEqual([thought.hidden, thought.open, thought.children[0].textContent, thought.children[1].textContent],
+      [false, true, "Thought, 2 tokens", "Four pens"], end);
+    assert.deepEqual([words.hidden, copy.hidden, note.hidden], [true, true, false], end);
+    return [note.textContent, again.hidden];
+  };
+  assert.deepEqual(await seen("context", "a"), ["cut at 2 tokens, at the end of the context, while it was still thinking", true]);
+  assert.deepEqual(await seen("Cancelled", "b"), ["Stopped while it was thinking, left out of the context", false]);
+  assert.match((await seen("eos", "c"))[0], /the model ended without an answer/);
+});
+
+// A model that thinks, behind a template that takes past thoughts away unless it `keeps` them. It
+// counts one token a word, five around a message and seven to begin an answer.
+function thinker({ context = 512, thought = 0, long = 0, keeps = false } = {}) {
+  return {
+    can: { context, think: true }, thought, long, asked: [],
+    async open() {},
+    async generate(turns, { onPrefill, onToken }) {
+      const size = ({ text, thinking = "" }) => [text, keeps ? thinking : ""].join(" ").split(" ").filter(Boolean).length + 5;
+      const input = turns.reduce((sum, turn) => sum + size(turn), 7);
+      this.asked.push({ messages: turns.length, input });
+      if (input > context) throw Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt", setting: "context" });
+      onPrefill?.(input);
+      const tokens = Math.min(this.thought + this.long, context - input);
+      const spent = Math.min(this.thought, tokens);
+      for (let n = 0; n < tokens; n++) onToken?.({ id: n, text: "word ", part: n < spent ? "thinking" : "answer" });
+      const stop = tokens === this.thought + this.long ? "eos" : "context";
+      return { text: words(tokens - spent), thinking: words(spent), tokens, stop };
+    },
+  };
+}
+
+test("W140 · a thought goes back with its answer, and only to a model that thinks", { todo }, async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const asked = [];
+  const answers = [["22", "Four pens, so 12."], ["23", ""], ["24", ""]];
+  const engine = (think, refusal) => ({
+    can: { context: 512, think }, async open() {},
+    async generate(turns, options) {
+      asked.push([turns, options.think]);
+      if (refusal) throw Object.assign(new Error(refusal.code), refusal);
+      const [text, thinking] = answers.shift();
+      return { text, thinking, tokens: 1, stop: "eos" };
+    },
+  });
+  const talk = new Dialogue();
+  await talk.ask(engine(true), "one", {}, { think: true });
+  await talk.ask(engine(true), "two", {}, { think: false });
+  const first = { role: "assistant", text: "22", thinking: "Four pens, so 12." };
+  const [one, two] = [{ role: "user", text: "one" }, { role: "user", text: "two" }];
+  assert.deepEqual(asked.at(-1), [[one, first, two], false]);
+  // Another model from the menu, one that does not think: it refuses a thought, and gets none.
+  await talk.ask(engine(false), "three");
+  assert.deepEqual(asked.at(-1), [[one, { role: "assistant", text: "22" }, two, { role: "assistant", text: "23" },
+    { role: "user", text: "three" }], undefined]);
+  assert.equal(talk.turns[1].thinking, "Four pens, so 12.", "back to a model that thinks, they are still there");
+  // A refusal of the choice is no matter of length: nothing leaves the conversation for it.
+  const count = asked.length;
+  await assert.rejects(talk.ask(engine(false, { code: "InvalidPrompt", setting: "think" }), "four", {}, { think: true }), { setting: "think" });
+  assert.equal(asked.length, count + 1);
+});
+
+test("W140 · the tokens of a thought that the template takes away do not fill the context", { todo }, async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const [engine, talk] = [thinker({ thought: 100, long: 20 }), new Dialogue()];
+  const ask = () => talk.ask(engine, words(20), {}, { think: true });
+  // Eight questions in a context of 512: each leaves its question and its answer, not its thought.
+  for (let n = 1; n <= 8; n++) {
+    const done = await ask();
+    assert.deepEqual([done.dropped, done.tokens, done.stop], [0, 120, "eos"], `number ${n}`);
+    // What the page counts for the conversation is what the next question will hold: 20 tokens of
+    // the answer, and what the prompt of this one had.
+    const held = talk.taken.reduce((sum, { size }) => sum + size, 0);
+    assert.equal(held, engine.asked.at(-1).input + 20, `number ${n}`);
+  }
+  assert.equal((await ask()).dropped, 1);
 });

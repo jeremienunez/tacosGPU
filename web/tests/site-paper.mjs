@@ -48,7 +48,7 @@ export function desk(t) {
   const frames = [];
   const names = ["document", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame"];
   Object.assign(globalThis, {
-    document: { createElement: node, getElementById: get },
+    document: { createElement: node, getElementById: get, addEventListener() {} },
     getComputedStyle: () => ({ getPropertyValue: () => "64" }),
     requestAnimationFrame: (draw) => frames.push(draw),
     cancelAnimationFrame: () => {},

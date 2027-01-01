@@ -244,10 +244,20 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Alors un message système demande les étapes, et la conversation gardée ne le contient pas
     Quand je choisis One sentence
     Alors un message système demande une seule phrase
-    Et Think first reste fermé, avec sa raison, tant que le moteur ne l'annonce pas
-    Quand le moteur l'annonce
-    Alors la demande porte un budget de réflexion
-    Et la réflexion s'écrit à part, puis se replie avec sa durée quand la réponse commence
+    Et Think first reste fermé, avec sa raison, pour un modèle qui ne réfléchit pas
+    Quand le modèle sait réfléchir
+    Alors Think first demande la réflexion et les autres modes la refusent, sans budget
+    Et la réflexion s'écrit à part avec son nombre de tokens, puis se replie avec sa durée quand la réponse commence
+    Et une réponse coupée ou arrêtée pendant la réflexion le dit, sans rester vide et muette
+    Quand je passe à un modèle qui ne réfléchit pas
+    Alors il relit la conversation sans les réflexions passées
+
+  @planned @bdd_w140_site_shows_thinking_apart @navigateur
+  Scénario: Montrer la réflexion à part de la réponse
+    Étant donné un modèle hybride ouvert sur le site
+    Quand le visiteur pose plusieurs questions, avec la réflexion puis sans
+    Alors la réflexion se lit à part de la réponse
+    Et la page ne propose ce choix qu'aux modèles qui l'ont
 
   @planned @bdd_w37_full_screen
   Scénario: Écrire en plein écran, puis revenir au site
