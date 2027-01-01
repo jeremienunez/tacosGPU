@@ -34,18 +34,19 @@ test("W36 · the system message goes with each question and stays out of the con
   const asked = [];
   const engine = {
     room: 9,
-    can: { context: 512, maxNewTokens: 64 },
+    can: { context: 512 },
+    async open() {},
     async generate(turns, options) {
-      asked.push([turns.map(({ role, text }) => `${role}: ${text}`), options.think, options.maxNewTokens]);
+      asked.push([turns.map(({ role, text }) => `${role}: ${text}`), options.think]);
       if (turns.length > this.room) throw refused;
       return { text: "22", tokens: 1, stop: "eos" };
     },
   };
   const talk = new Dialogue();
   await talk.ask(engine, "one", {}, { system: "Think step by step." });
-  assert.deepEqual(asked.at(-1), [["system: Think step by step.", "user: one"], undefined, 64]);
+  assert.deepEqual(asked.at(-1), [["system: Think step by step.", "user: one"], undefined]);
   await talk.ask(engine, "two", {}, { think: { budget: 32 } });
-  assert.deepEqual(asked.at(-1), [["user: one", "assistant: 22", "user: two"], { budget: 32 }, 64]);
+  assert.deepEqual(asked.at(-1), [["user: one", "assistant: 22", "user: two"], { budget: 32 }]);
   assert.deepEqual(talk.turns.map(({ role }) => role), ["user", "assistant", "user", "assistant"]);
   // A full window drops exchanges, never the system message.
   engine.room = 2;
@@ -55,28 +56,136 @@ test("W36 · the system message goes with each question and stays out of the con
   await assert.rejects(talk.ask(engine, "four", {}, { system: "Brief." }), { code: "InvalidPrompt" });
 });
 
-test("W36 · the page takes what the engine announces, and today's limits without it", async () => {
+test("W36 · the page takes what the engine announces, and the context that it holds", async () => {
   const { Engine, NOW } = await load("chat/engine.mjs");
   let closed = 0;
   let code = "Unsupported";
-  const start = (can) => async () => ({
-    backend: "simd", ...(can && { can }),
+  const start = (can, held) => async (_file, { context }) => ({
+    backend: "simd", context: held ?? context, ...(can && { can }),
     dispose() { closed++; },
     async generate() { throw Object.assign(new Error(code), { code }); },
   });
   const plain = new Engine(new Blob(["x"]), "simd", start());
+  // What the page asks for until an engine is open: a context, and no quota.
+  assert.deepEqual([plain.can, NOW], [NOW, { context: 512 }]);
+  await plain.open();
   assert.deepEqual(plain.can, NOW);
-  assert.deepEqual([NOW.context, NOW.maxNewTokens, NOW.think], [512, 128, undefined]);
-  const next = new Engine(new Blob(["x"]), "simd", start({ maxNewTokens: 512, think: { budget: [16, 256] } }));
+  // The module that is open says what it holds, and the page follows it.
+  const larger = new Engine(new Blob(["x"]), "simd", start(undefined, 2048));
+  await larger.open();
+  assert.deepEqual(larger.can, { context: 2048 });
+  const next = new Engine(new Blob(["x"]), "simd", start({ think: { budget: [16, 256] } }));
   await next.open();
-  assert.deepEqual(next.can, { context: 512, maxNewTokens: 512, think: { budget: [16, 256] } });
+  assert.deepEqual(next.can, { context: 512, think: { budget: [16, 256] } });
   // A refused request leaves the worker open. Any other failure has closed it.
   await assert.rejects(next.generate([], {}), { code: "Unsupported" });
   assert.equal(closed, 0);
   code = "GPUError";
   await assert.rejects(next.generate([], {}), { code: "GPUError" });
   assert.equal(closed, 1);
-  assert.equal(next.can.maxNewTokens, 512, "what it announced holds until it opens again");
+  assert.deepEqual(next.can.think, { budget: [16, 256] }, "what it announced holds until it opens again");
+});
+
+// An engine that counts one token for each word, and adds those of a chat template: five around
+// a message, seven to begin an answer, two less once that answer is in the conversation. It
+// refuses as the real one does: when the question and its quota don't fit the context.
+const refusal = () => Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });
+const words = (count) => Array(count).fill("word").join(" ");
+function counted(backend, { context = 512 } = {}) {
+  return {
+    backend, can: { context }, long: 0, asked: [], opened: 0,
+    async open() { this.opened++; },
+    async generate(turns, { maxNewTokens, onPrefill }) {
+      const input = turns.reduce((sum, { text }) => sum + text.split(" ").length + 5, 7);
+      this.asked.push({ messages: turns.length, input, maxNewTokens });
+      if (input + maxNewTokens > context) throw refusal();
+      onPrefill?.(input);
+      const tokens = Math.min(this.long, maxNewTokens);
+      return { text: words(tokens), tokens, stop: this.long > maxNewTokens ? "limit" : "eos" };
+    },
+  };
+}
+
+test("W107 · an answer runs to the end of its text or of the context", async () => {
+  const { Dialogue, notes } = await load("chat/dialogue.mjs");
+  const said = (done) => notes(done).filter(Boolean);
+  // A text that ends by itself is whole, far past the quota that the page had.
+  for (const backend of ["webgpu", "simd", "scalar"]) {
+    const engine = counted(backend);
+    engine.long = 400;
+    const done = await new Dialogue().ask(engine, words(20));
+    assert.deepEqual([done.tokens, done.stop], [400, "eos"], backend);
+    assert.deepEqual(said(done), []);
+  }
+  // One that does not end has the whole room on a graphics card: 512 less the 32 of the question.
+  const card = counted("webgpu");
+  card.long = 9999;
+  const cut = await new Dialogue().ask(card, words(20));
+  assert.deepEqual([cut.tokens, cut.left], [480, 0]);
+  assert.deepEqual(said(cut), ["cut at 480 tokens, at the end of the context"]);
+  // On the processor a refusal has a cost: few of them, and the answer misses fewer tokens
+  // than the question takes. The page says how many.
+  for (const length of [1, 20, 60, 200, 400, 490]) {
+    const engine = counted("simd");
+    engine.long = 9999;
+    const done = await new Dialogue().ask(engine, words(length));
+    const room = 512 - (length + 12);
+    assert.equal(done.left, room - done.tokens);
+    assert.ok(done.left < length + 12 && done.tokens >= room / 2, `${done.tokens} of ${room} for a question of ${length}`);
+    assert.ok(engine.asked.length <= 17, `${engine.asked.length} requests`);
+    assert.deepEqual(said(done), [`cut at ${done.tokens} tokens, ${done.left ? `${done.left} before` : "at"} the end of the context`]);
+  }
+});
+
+test("W107 · the oldest exchanges leave for an answer as long as the longest, the last one stays", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  for (const backend of ["webgpu", "simd"]) {
+    const engine = counted(backend);
+    const talk = new Dialogue();
+    const next = async (long, question = words(20)) => {
+      engine.long = long;
+      engine.asked = [];
+      const done = await talk.ask(engine, question);
+      return [done.dropped, engine.asked.at(-1).messages, done.tokens];
+    };
+    assert.deepEqual(await next(100), [0, 1, 100], backend);
+    assert.deepEqual(await next(60), [0, 3, 60], backend);
+    assert.deepEqual(await next(100), [0, 5, 100], backend);
+    // 352 tokens of conversation and 32 of question leave room for an answer of 100.
+    assert.deepEqual(await next(10), [0, 7, 10], backend);
+    // Forty more do not. The oldest exchange goes, the two others stay.
+    const [dropped, messages] = await next(100, words(60));
+    assert.deepEqual([dropped, messages], [1, 7], backend);
+    // The exchange that leaves takes its tokens with it: what is kept is never asked for in vain.
+    if (backend === "simd") assert.ok(engine.asked.length <= 9, `${engine.asked.length} requests`);
+  }
+  // After an answer that fills the context almost whole, what was just said stays in the
+  // conversation, whatever room is left.
+  for (const backend of ["webgpu", "simd"]) {
+    const engine = counted(backend);
+    const talk = new Dialogue();
+    engine.long = 400;
+    await talk.ask(engine, words(20));
+    const done = await talk.ask(engine, words(20));
+    assert.deepEqual([done.dropped, engine.asked.at(-1).messages], [0, 3], backend);
+    assert.ok(done.tokens > 0 && done.tokens <= 50, `${done.tokens} tokens`);
+    // Beside a question that leaves no room at all, it goes too.
+    const last = await talk.ask(engine, words(450));
+    assert.deepEqual([last.dropped, engine.asked.at(-1).messages], [2, 1], backend);
+    const before = structuredClone(talk.turns);
+    await assert.rejects(talk.ask(engine, words(600)), { code: "InvalidPrompt" });
+    assert.deepEqual(talk.turns, before);
+  }
+});
+
+test("W107 · the time to the first word holds every request that the question took", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const engine = counted("simd");
+  engine.long = 5;
+  const heard = [];
+  await new Dialogue().ask(engine, words(60), { onReady: () => heard.push("ready"), onPrefill: (tokens) => heard.push(tokens) });
+  assert.ok(engine.asked.length > 1);
+  assert.deepEqual([heard, engine.opened], [["ready", 72], 1]);
 });
 
 test("W38 · lists and bold are read from Markdown, the rest stays text", async () => {
