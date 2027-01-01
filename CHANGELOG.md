@@ -31,10 +31,12 @@ Workspace version: `0.1.0` (development; no release asserted).
   on a card.
 - `check_literals.py` watches the crate and its shaders: a number outside a named constant fails,
   and so does a constant without its reason in `scripts/model_constants.py`.
-- Open: the real hybrid files are to run again on a card, since the shaders of the norm, of the
-  choice and of the row of a token changed. The two small ones did, and gave their recorded
-  choices. How the keys and values follow a text (W108) is decided apart. The page reads the
-  constants of `resident.rs` until the next slice.
+- On an NVIDIA card, a native program kept outside the repository ran these shaders with the
+  executor of the next slice. The real 2B, 4B and 9B files chose 48 tokens of 48 like their
+  reference after a prompt of 600, and the 1.7B 4 of 4 after 2,593. No browser ran them.
+- Open: how the keys and values follow a text (W108) is decided apart. The page reads the constants
+  of `resident.rs` until the next slice. 28 planted faults pass the tests, 26 of them in numbers of
+  the shaders: the [record](icm/runs/s7-hybrid-engine/03-validation.md#left-open) lists them.
 - Next: the code that follows the plan on a card, with the five shaders that only the 1.7B calls,
   then the page that uses it.
 

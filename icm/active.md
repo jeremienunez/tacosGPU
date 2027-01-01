@@ -7,8 +7,9 @@ run_id: s7-hybrid-engine
   that bring a model of any size to a graphics card. From the file, the settings and the limits of
   the card, the engine counts every buffer, every kernel, every call and every limit to ask for,
   before anything is created. No kernel belongs to a model. Nothing in the repository runs the plan
-  yet. Open: the real hybrid files are to run again on a card, since three shaders changed; the
-  small ones did. Next: the code that follows the plan on a card, and the page that uses it.
+  yet; a program kept outside it ran the real 2B, 4B and 9B files and the 1.7B on a card, with the
+  tokens of their references. The validation gate is passed. Next: the code that follows the plan
+  on a card, and the page that uses it.
 
 - TG-013 · [The web module answers from the file](runs/s7-file-capacities/03-validation.md)
   in `main` at `6b6651d` by pull request 87, whose hosted checks passed, on `main` too: the next
@@ -345,4 +346,4 @@ run_id: s7-hybrid-engine
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: run the real hybrid files on a card again, for the three shaders that changed, then follow the plan on a card from the page.
+Next action: review the pull request of the plan, then follow the plan on a card, and from the page.
