@@ -134,6 +134,13 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors il donne les réglages résolus, leur origine, l'emplacement des blocs et la raison de l'arrêt
     Et il ne donne ni le prompt ni un chemin de fichier
 
+  @implemented @bdd_w55_requests_in_turn @navigateur
+  Scénario: Enchaîner des demandes sans contamination
+    Étant donné un moteur chargé
+    Quand je joue une demande seule, puis après une plus longue, une plus courte, une annulée et une refusée
+    Alors ses tokens et ses scores sont identiques au bit à chaque fois
+    Et une demande lancée pendant une autre reçoit « occupé » sans la perturber
+
   @implemented @bdd_w111_web_no_hidden_bound
   Scénario: Ne laisser aucune borne dans le budget ni dans la requête
     Étant donné le backend WebGPU et un contexte que la carte tient
