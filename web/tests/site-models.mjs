@@ -192,6 +192,7 @@ test("W106 · the page types none of these figures", async () => {
     for (const [product] of code.matchAll(/\b\d+(?: \* \d+)+\b/g))
       assert.ok(!values.includes(product.split(" * ").reduce((all, factor) => all * factor, 1)), `${name} types ${product}`);
     for (const [hit] of code.matchAll(/\bcontext: \d+/g)) asked.push(`${name}, ${hit}`);
+    assert.doesNotMatch(code, /resolve\/[0-9a-f]{40}/, `${name} types a pinned address`);
   }
   // The context that the chat asks for is a setting of the page, written at one place.
   assert.deepEqual(asked, [`chat/engine.mjs, context: ${NOW.context}`]);

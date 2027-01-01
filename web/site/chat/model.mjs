@@ -1,11 +1,11 @@
-// The model file: from the browser's own storage, from its publisher, or from
-// the disk. The worker checks its SHA-256 before use, whatever the source.
+// The file of a model: from the browser's own storage, from its publisher, or from
+// the disk. The worker checks its SHA-256 before use, whatever the source. Each model
+// keeps its own file, at its pinned address.
 import { files } from "../files.mjs";
 import { MIB } from "../machine.mjs";
 
+// The weight of the first model, which the sentences of troubles.mjs name.
 export const SIZE = files["1.7b"].bytes;
-export const ADDRESS =
-  "https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/resolve/210a9e99f79cb184909d49595906526eb2b3dd9a/Bonsai-1.7B-Q1_0.gguf";
 const STORE = "tacosgpu-model";
 
 async function store() {
@@ -17,57 +17,80 @@ async function store() {
   }
 }
 
-export async function kept() {
-  return Boolean(await (await store())?.match(ADDRESS));
+// The storage of the browser, unless it says that it has no room for so many bytes.
+async function room(bytes) {
+  const { quota, usage } = (await globalThis.navigator?.storage?.estimate?.()) ?? {};
+  return quota - usage < bytes ? undefined : store();
 }
 
-export async function saved() {
-  const answer = await (await store())?.match(ADDRESS);
+export async function kept(model) {
+  return Boolean(await (await store())?.match(model.address));
+}
+
+export async function saved(model) {
+  const answer = await (await store())?.match(model.address);
   const file = await answer?.blob();
-  return file?.size === SIZE ? file : null;
+  return file?.size === model.bytes ? file : null;
 }
 
-export async function forget() {
-  await globalThis.caches?.delete(STORE);
+export async function forget(model) {
+  await (await store())?.delete(model.address);
 }
 
-// The file in memory. `onProgress` gets the size so far and the last bytes.
-export async function download(onProgress, signal) {
-  const answer = await fetch(ADDRESS, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+// What the publisher sends, counted as it comes: a file of more or fewer bytes than the model
+// is refused. `failed` tells a download that broke from a browser that would not keep it.
+async function fetched(model, onProgress, signal) {
+  const answer = await fetch(model.address, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
   if (!answer.ok || !answer.body) throw new Error("Unavailable");
   const reader = answer.body.getReader();
-  const parts = [];
+  const from = { failed: false };
   let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > SIZE) {
-      await reader.cancel();
-      throw new Error("Unavailable");
+  from.stream = new ReadableStream({
+    async pull(out) {
+      try {
+        const { done, value } = await reader.read();
+        size += value?.length ?? 0;
+        if (size > model.bytes || (done && size < model.bytes)) throw new Error("Unavailable");
+        if (done) return out.close();
+        onProgress(size, value);
+        out.enqueue(value);
+      } catch (error) {
+        from.failed = true;
+        reader.cancel().catch(() => {});
+        out.error(error);
+      }
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+  return from;
+}
+
+// The file, written into the browser's storage as it comes. In memory only when the browser
+// will not keep it. What is incomplete, too long or stopped is not kept.
+export async function download(model, onProgress, signal) {
+  const cache = await room(model.bytes);
+  if (cache) {
+    const from = await fetched(model, onProgress, signal);
+    try {
+      await cache.put(model.address, new Response(from.stream));
+      return await (await cache.match(model.address)).blob();
+    } catch (error) {
+      await cache.delete(model.address);
+      if (from.failed || signal?.aborted) throw error;
     }
-    parts.push(value);
-    onProgress(size, value);
   }
-  if (size !== SIZE) throw new Error("Unavailable");
-  const file = new Blob(parts, { type: "application/octet-stream" });
-  try {
-    await (await store())?.put(ADDRESS, new Response(file));
-  } catch {
-    // Not enough room to keep it: this visit still has the file.
-  }
-  return file;
+  return new Response((await fetched(model, onProgress, signal)).stream).blob();
 }
 
 // The kept file, or a download that tells each new MiB of it.
-export async function obtain(onStep, signal) {
-  const file = await saved();
+export async function obtain(model, onStep, signal) {
+  const file = await saved(model);
   if (file) return file;
   let shown = 0;
-  return download((size, piece) => {
+  return download(model, (size, piece) => {
     const mib = Math.floor(size / MIB);
     if (mib === shown) return;
     shown = mib;
-    onStep(mib, size / SIZE, piece);
+    onStep(mib, size / model.bytes, piece);
   }, signal);
 }

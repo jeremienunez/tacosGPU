@@ -55,13 +55,14 @@ test("W22 · the wall spells the README, and its mark follows the shape it is gi
 
 test("W23 · 128 signs share the file, and take bits that have just arrived", async (t) => {
   const { SIGNS, lit, places, up } = await load("chat/loader.mjs");
-  const { SIZE, download } = await load("chat/model.mjs");
+  const { download } = await load("chat/model.mjs");
+  const { files } = await load("files.mjs");
   const { MIB } = await load("machine.mjs");
   const all = places();
   assert.equal(SIGNS, 128);
   assert.equal(all.length, SIGNS);
   assert.deepEqual(Array.from({ length: 8 }, (_, ring) => all.filter((sign) => sign.ring === ring).length), [2, 6, 10, 14, 18, 22, 26, 30]);
-  assert.equal((SIZE / SIGNS / MIB).toFixed(2), "1.85");
+  assert.equal((files["1.7b"].bytes / SIGNS / MIB).toFixed(2), "1.85");
   // The same room for each sign, from the middle outwards.
   const reach = all.map(({ x, y }) => Math.hypot(x, y));
   for (let n = 1; n < SIGNS; n++) assert.ok(reach[n] >= reach[n - 1] - 1e-6);
@@ -73,7 +74,7 @@ test("W23 · 128 signs share the file, and take bits that have just arrived", as
   assert.deepEqual(Array.from({ length: 16 }, (_, n) => Number(up(piece, n))), [0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0]);
   t.mock.method(globalThis, "fetch", async () => new Response(piece));
   const seen = [];
-  await assert.rejects(download((size, bytes) => seen.push([size, ...bytes])));
+  await assert.rejects(download(files["1.7b"], (size, bytes) => seen.push([size, ...bytes])));
   assert.deepEqual(seen, [[2, ...piece]]);
 });
 

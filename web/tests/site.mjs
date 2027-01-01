@@ -200,29 +200,75 @@ test("W20 · Auto picks the largest model that surely fits, the menu closes what
   assert.ok(models.find((model) => model.id === chosen({ memory: 32 }, models)).engine);
 });
 
-test("W15 · a download is refused unless it has the exact size, and a kept file needs no network", async (t) => {
-  const { SIZE, download, kept, saved } = await load("chat/model.mjs");
-  const seen = [];
+test("W15 · a download is counted as it comes, and a file that the browser keeps needs no network", async (t) => {
+  const { download, forget, kept, obtain, saved } = await load("chat/model.mjs");
+  const model = { address: "https://huggingface.co/prism-ml/any/resolve/0/any.gguf", bytes: 12 };
+  const other = { ...model, address: "https://huggingface.co/prism-ml/any/resolve/0/other.gguf" };
+  const asked = [];
+  let body = "too short";
   t.mock.method(globalThis, "fetch", async (address, options) => {
-    assert.match(address, /^https:\/\/huggingface\.co\/prism-ml\//);
-    assert.equal(options.credentials, "omit");
-    return new Response("too short");
+    asked.push(address);
+    assert.deepEqual([options.credentials, options.referrerPolicy], ["omit", "no-referrer"]);
+    return new Response(body);
   });
-  await assert.rejects(download((size) => seen.push(size)), { message: "Unavailable" });
-  assert.deepEqual(seen, [9]);
-  assert.equal(await kept(), false);
-  const file = { size: SIZE };
-  globalThis.caches = { open: async () => ({ match: async () => ({ blob: async () => file }) }) };
+  // With no storage in the browser, the file is counted in memory.
+  const seen = [];
+  await assert.rejects(download(model, (size) => seen.push(size)), { message: "Unavailable" });
+  assert.deepEqual([seen, await kept(model)], [[9], false]);
+  body = "more than the file has";
+  await assert.rejects(download(model, () => {}), { message: "Unavailable" });
+  // A browser that keeps files takes this one as it comes, whole or not at all.
+  const held = new Map();
+  let refuses = false;
+  let written = 0;
+  globalThis.caches = { open: async () => ({
+    match: async (address) => held.has(address) ? new Response(held.get(address)) : undefined,
+    put: async (address, answer) => {
+      written++;
+      const file = await answer.blob();
+      if (refuses) throw new Error("QuotaExceededError");
+      held.set(address, file);
+    },
+    delete: async (address) => held.delete(address),
+  }) };
   t.after(() => delete globalThis.caches);
-  assert.equal(await saved(), file);
-  file.size = 4;
-  assert.equal(await saved(), null);
+  for (const wrong of ["too short", "more than the file has"]) {
+    body = wrong;
+    asked.length = 0;
+    await assert.rejects(download(model, () => {}), wrong);
+    assert.deepEqual([asked.length, held.size], [1, 0], "nothing is kept, and nothing asked again");
+  }
+  body = "twelve bytes";
+  asked.length = 0;
+  assert.equal(await (await download(model, () => {})).text(), body);
+  assert.equal(await (await obtain(model, () => {})).text(), body);
+  assert.deepEqual([asked.length, await kept(model), held.size], [1, true, 1]);
+  // Each model keeps its own file, and forgetting one leaves the others.
+  await download(other, () => {});
+  await forget(model);
+  assert.deepEqual([await kept(model), await kept(other)], [false, true]);
+  held.set(model.address, new Blob(["half"]));
+  assert.equal(await saved(model), null, "a file of another length is not the model");
+  // A browser that refuses to keep still gets the file, in memory.
+  held.clear();
+  refuses = true;
+  asked.length = 0;
+  assert.equal(await (await download(model, () => {})).text(), body);
+  assert.deepEqual([asked.length, held.size], [2, 0]);
+  // When the browser says that it has no room, it is not asked to write.
+  Object.defineProperty(globalThis.navigator, "storage", { configurable: true, value: { estimate: async () => ({ quota: 100, usage: 95 }) } });
+  t.after(() => delete globalThis.navigator.storage);
+  asked.length = 0;
+  written = 0;
+  assert.equal(await (await download(model, () => {})).text(), body);
+  assert.deepEqual([asked.length, written], [1, 0]);
 });
 
-test("W11 · the page downloads the file that the project pins", async () => {
-  const { ADDRESS, SIZE } = await load("chat/model.mjs");
+test("W11 · the page downloads the files that the project pins", async () => {
+  const { files } = await load("files.mjs");
   const script = await readFile(new URL("../../scripts/fetch_pinned_model.sh", import.meta.url), "utf8");
   const revision = script.match(/weights_revision=(\w+)/)[1];
-  assert.equal(ADDRESS, `https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/resolve/${revision}/Bonsai-1.7B-Q1_0.gguf`);
-  assert.ok(script.includes(`Bonsai-1.7B-Q1_0.gguf ${SIZE}`));
+  // The address of the 1.7B is the one the page used before: a file already kept is not asked again.
+  assert.equal(files["1.7b"].address, `https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/resolve/${revision}/Bonsai-1.7B-Q1_0.gguf`);
+  assert.ok(script.includes(`Bonsai-1.7B-Q1_0.gguf ${files["1.7b"].bytes}`));
 });

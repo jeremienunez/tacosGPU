@@ -64,7 +64,7 @@ export function bind(chat) {
     if (file) chat.open(file);
   };
   get("forget").onclick = async () => {
-    await forget();
+    await forget(chat.model);
     chat.reset();
     await chat.look();
   };

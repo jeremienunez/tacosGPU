@@ -94,24 +94,29 @@ export class Chat {
     tell(this);
   }
 
-  // The browser may hold the file from an earlier visit.
+  // The browser may hold the file of the model from an earlier visit.
   async look() {
-    this.kept = await kept();
-    get("get").textContent = this.kept ? "Open the saved model" : `Load ${this.model.name}, ${weight(this.model.bytes)}`;
-    get("forget").hidden = !this.kept;
+    const model = this.model;
+    const held = await kept(model);
+    // Another model was chosen meanwhile: its own look writes the button.
+    if (model !== this.model) return;
+    this.kept = held;
+    get("get").textContent = held ? "Open the saved model" : `Load ${model.name}, ${weight(model.bytes)}`;
+    get("forget").hidden = !held;
     this.reasoning.look(this.can());
     tell(this);
   }
 
   async fetch() {
+    const model = this.model;
     const stop = (this.stop = new AbortController());
     this.trouble();
     this.state("loading", "Downloading");
-    this.view.progress(0, 0, this.model);
+    this.view.progress(0, 0, model);
     try {
-      const file = await obtain((mib, share, piece) => {
-        this.view.progress(share, mib, this.model, piece);
-        get("status").textContent = `Hugging Face, prism-ml: ${mib} of ${weight(this.model.bytes)}`;
+      const file = await obtain(model, (mib, share, piece) => {
+        this.view.progress(share, mib, model, piece);
+        get("status").textContent = `Hugging Face, prism-ml: ${mib} of ${weight(model.bytes)}`;
       }, stop.signal);
       await this.look();
       await this.open(file);

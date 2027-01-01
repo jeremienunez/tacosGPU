@@ -26,8 +26,8 @@ test("W30 · the folder holds the page and no model", async () => {
   }
   // The smallest model weighs 237 MiB. The page has to stay far from it.
   assert.ok(total > 0 && total < 2 * 1048576, `${total} bytes`);
-  const { ADDRESS } = await import(pathToFileURL(`${site}/chat/model.mjs`));
-  assert.equal(new URL(ADDRESS).host, "huggingface.co");
+  const { files } = await import(pathToFileURL(`${site}/files.mjs`));
+  for (const { address } of Object.values(files)) assert.equal(new URL(address).host, "huggingface.co");
 });
 
 // GitHub Pages names the type of a file from its extension. Without one, the
@@ -48,10 +48,10 @@ test("W34 · the README opens the page online", async () => {
   const before = text.slice(0, text.indexOf("```sh"));
   const link = before.indexOf(`(https://${owner}.github.io/${name}/)`);
   assert.ok(link > 0, "no link to the page before the first command");
-  // The weight said there is the one of the file that the page downloads.
-  const { SIZE } = await import(pathToFileURL(`${site}/chat/model.mjs`));
+  // The weight said there is the one of the file that the page downloads first.
+  const { files } = await import(pathToFileURL(`${site}/files.mjs`));
   const said = before.slice(link, before.indexOf("\n\n", link));
-  assert.match(said, new RegExp(`${(SIZE / 1048576).toFixed(1)} MiB`));
+  assert.match(said, new RegExp(`${(files["1.7b"].bytes / 1048576).toFixed(1)} MiB`));
   assert.match(said, /Hugging Face/);
   assert.match(said, /stay on your device/);
 });
