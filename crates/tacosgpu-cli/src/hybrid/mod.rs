@@ -19,7 +19,7 @@ pub(crate) mod run;
 use crate::arguments::Asked;
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
-use crate::{engine, stream, trace, Admitted, Mode, PlanError, Result};
+use crate::{stream, trace, Admitted, Mode, PlanError, Result};
 use run::HybridPrepared;
 use std::io::{Read, Write};
 use std::path::Path;
@@ -125,8 +125,9 @@ fn settle<'a>(
     // A plan is not counted, and no weight is read, for a rule that cannot run.
     let rule = activation(&resolved)?;
     rule.fits(&configuration).map_err(|_| NO_GROUP)?;
+    // Every thread that the machine offers: any count gives the same tokens.
     let offered = usize::try_from(limits.threads).unwrap_or(usize::MAX);
-    let threads = options.threads.unwrap_or(offered.min(engine::MAX_THREADS));
+    let threads = options.threads.unwrap_or(offered);
     if options.settings {
         trace::write(log, &resolved, settings, threads)?;
     }
