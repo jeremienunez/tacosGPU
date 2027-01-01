@@ -3,6 +3,7 @@
 //! - admitted lists the hybrid files that the command takes.
 //! - arguments reads the options into a request for settings.
 //! - command runs one command and gives its exit code.
+//! - dense is the command on the 1.7B file.
 //! - hybrid opens an admitted hybrid file, plans its memory and runs it.
 //! - trace writes the settings of a request.
 //! - usage is the text of the help.
@@ -18,6 +19,7 @@ mod admitted;
 mod arguments;
 mod budget;
 mod command;
+mod dense;
 mod engine;
 mod hybrid;
 mod input;

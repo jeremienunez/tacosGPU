@@ -55,6 +55,7 @@ ACCEPTED = {
 JOINED = {
     "crates/tacosgpu-cli/src/arguments.rs": {},
     "crates/tacosgpu-cli/src/command.rs": {},
+    "crates/tacosgpu-cli/src/dense.rs": {},
     "crates/tacosgpu-cli/src/budget.rs": {
         "DIRECTORY": "length of the directory of the admitted file: its identity",
         "PREFIX_SHA": "SHA-256 of that directory: its identity",
