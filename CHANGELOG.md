@@ -56,7 +56,7 @@ Workspace version: `0.1.0` (development; no release asserted).
   refused by their name. `Limits` has one more field, `hybrid`; `Standing::Count` and
   `Standing::Choice` are gone.
 - `check_literals.py` refuses a default written beside the name of a setting anywhere else. It
-  lists the 12 that the web module, the card, the site and the standalone page still hold, with
+  lists the 10 that the web module, the card, the site and the standalone page still hold, with
   the slice that removes each.
 - Next: on `feature/tg-013-file-capacities`, count the places of the directory and the longest
   piece of the vocabulary in the file, in place of `PLACES` and `PIECE`, and let the web module
