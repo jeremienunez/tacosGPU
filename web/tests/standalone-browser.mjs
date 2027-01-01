@@ -172,27 +172,39 @@ try {
       assert.ok((await text("note")).includes(label));
       console.log("Adaptive full-context replay", last.attention_mode, last.shared_steps);
     }
-    const closed = worker.waitForEvent("close");
+    // A request given up leaves the model on the card: the next one needs no loading.
     await page.click("#run");
     await page.click("#cancel");
-    await closed;
+    await page.locator("#cancel").waitFor({ state: "hidden" });
     assert.equal(await text("status"), "Arrêt demandé");
     assert.ok(await page.isHidden("#results"));
     assert.equal(await text("rate"), "—");
-    console.log("15 and 128 input tokens, 128 IDs each, exports correct, worker closed after abort");
+    assert.equal(page.workers()[0], worker);
+    await page.click("#hello");
+    await run();
+    assert.equal(await text("output"), ":");
+    assert.equal(JSON.parse(await download("json")).model_load_ms, null);
+    console.log("15 and 128 input tokens, 128 IDs each, exports correct, same worker after an abort");
+
+    // A budget under the plan is refused with its figures: the processor does not stand in.
+    await page.selectOption("#budget", "134217728");
+    await page.click("#hello");
+    await page.click("#run");
+    await page.locator("#cancel").waitFor({ state: "hidden" });
+    assert.equal(await text("status"), "Erreur");
+    assert.match(await text("note"), /gpu-budget-bytes.*360846312.*134217728/);
+    assert.ok(await page.isHidden("#results"));
+    console.log("a budget under the plan is refused, and nothing stands in");
+  } else {
+    assert.match(backend, /^WASM/);
+    assert.match(one.backend, /^(scalar|simd)$/);
+    assert.equal(one.gpu_reserved_bytes, null);
+    assert.equal(one.attention_mode, undefined);
+    assert.equal(one.activation_dtype, "float");
+    console.log("without a card the processor stood in");
   }
 
-  await page.selectOption("#budget", "134217728");
-  await page.click("#hello");
-  await run();
-  assert.match(await text("engine"), /^WASM/);
-  assert.equal(await text("output"), ":");
-  const cpu = JSON.parse(await download("json"));
-  assert.match(cpu.backend, /^(scalar|simd)$/);
-  assert.equal(cpu.gpu_reserved_bytes, null);
-  assert.equal(cpu.attention_mode, undefined);
-  assert.equal(cpu.activation_dtype, "f32");
-  assert.ok(cpu.model_load_ms > 0);
+  await page.selectOption("#budget", "402653184");
   await page.fill("#prompt", "1 ".repeat(512));
   await page.click("#run");
   await page.locator("#cancel").waitFor({ state: "hidden" });
@@ -200,7 +212,7 @@ try {
   assert.ok(await page.isHidden("#results"));
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
-  console.log("CPU fallback succeeded with no network or companion files");
+  console.log("a prompt longer than the context is refused; no network, no companion file");
 } finally {
   await browser.close();
 }

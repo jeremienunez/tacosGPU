@@ -1,12 +1,15 @@
 // Public API and worker ownership. index.d.mts describes the module.
 // worker.mjs owns the local file import, WASM instance and streaming ABI.
-// `setting` names the setting that a refusal is about, when it is about one.
+// `setting` names the setting that a refusal is about, when it is about one, and `says` is the
+// reason in the words of the engine, with its figures. `account` is what held for the request.
 export class BonsaiError extends Error {
-  constructor(code, setting) {
+  constructor(code, { setting, says, account } = {}) {
     super(code);
     this.name = "BonsaiError";
     this.code = code;
     if (setting) this.setting = setting;
+    if (says) this.says = says;
+    if (account) this.account = account;
   }
 }
 
@@ -63,20 +66,18 @@ function records(messages, room) {
 }
 
 const count = (value) => Number.isInteger(value) && value > 0;
-const word = (value) => count(value) && value <= 0xffffffff;
+// These refusals leave the model open: the request alone has no answer.
+const open = ["InvalidPrompt", "Cancelled"];
 
 // The module writes no default. What the file says is asked of nobody: without `context`, it is
 // the length that the file declares, and the engine holds that bound, not this page. What the
-// file does not say, the way to compute and its precision, is given here or refused by its name.
-export async function loadBonsai(file, { backend, context, gpuBudgetBytes, precision, signal } = {}) {
+// file does not say, the way to compute and the plan of a card, is given here or refused by its
+// name: `settings` goes to the engine as it is.
+export async function loadBonsai(file, { backend, context, settings, signal } = {}) {
   checkSignal(signal);
-  if (!(file instanceof Blob) || file.size !== 248302272) throw new BonsaiError("InvalidModel");
-  if (!["auto", "scalar", "webgpu"].includes(backend)) throw new BonsaiError("BackendUnavailable", "backend");
-  if (context !== undefined && !word(context)) throw new BonsaiError("InvalidContext", "context");
-  if (backend === "webgpu") {
-    if (!["int8", "f32"].includes(precision)) throw new BonsaiError("InvalidPrecision", "precision");
-    if (!word(gpuBudgetBytes)) throw new BonsaiError("InvalidBudget", "gpuBudgetBytes");
-  }
+  if (!(file instanceof Blob)) throw new BonsaiError("InvalidModel");
+  if (!["auto", "scalar", "webgpu"].includes(backend)) throw new BonsaiError("BackendUnavailable", { setting: "backend" });
+  if (context !== undefined && !count(context)) throw new BonsaiError("InvalidContext", { setting: "context" });
   let worker;
   try {
     worker = new Worker(new URL("./worker.mjs", import.meta.url), { type: "module" });
@@ -85,24 +86,28 @@ export async function loadBonsai(file, { backend, context, gpuBudgetBytes, preci
   }
   let pending;
   let closed = false;
+  let selected;
 
-  function finish(value, error, setting) {
+  function finish(value, error, why) {
     const current = pending;
     if (!current) return;
     pending = undefined;
     current.signal?.removeEventListener("abort", cancel);
-    if (error) current.reject(new BonsaiError(error, setting));
+    if (error) current.reject(new BonsaiError(error, why));
     else current.resolve(value);
   }
 
-  function close(error, setting) {
+  function close(error, why) {
     if (closed) return;
     closed = true;
     worker.terminate();
-    finish(null, error, setting);
+    finish(null, error, why);
   }
+  // A module that waits for a card hears the page, and stops there: the model stays open. One
+  // that computes by itself hears nothing before it ends, and its worker ends instead.
   function cancel() {
-    close("Cancelled");
+    if (selected?.backend === "webgpu") worker.postMessage({ type: "cancel" });
+    else close("Cancelled");
   }
 
   worker.onerror = worker.onmessageerror = () => close("BackendUnavailable");
@@ -130,11 +135,11 @@ export async function loadBonsai(file, { backend, context, gpuBudgetBytes, preci
         break;
       case "done":
         finish({ text: pending.text + data.tail, tokens: pending.count, stop: data.stop,
-          ...(data.gpu && { gpu: data.gpu }) });
+          account: data.account });
         break;
       case "error":
-        if (data.code === "InvalidPrompt") finish(null, data.code);
-        else close(data.code, data.setting);
+        if (open.includes(data.code)) finish(null, data.code, data);
+        else close(data.code, data);
         break;
       default:
         close("GenerationFailed");
@@ -153,22 +158,26 @@ export async function loadBonsai(file, { backend, context, gpuBudgetBytes, preci
     });
   }
 
-  const selected = await send({ type: "load", file, backend, context, gpuBudgetBytes, precision }, signal);
+  selected = await send({ type: "load", file, backend, context, settings }, signal);
   return {
     backend: selected.backend,
     context: selected.context,
     ...(selected.fallback && { fallback: selected.fallback }),
+    get closed() {
+      return closed;
+    },
     // Without `maxNewTokens` the generation goes to the end of the text or of the context. A
     // quota larger than the room is no fault: `stop` says which end came first.
     async generate(prompt, { maxNewTokens, signal, onToken, onPrefill } = {}) {
       if (closed) throw new BonsaiError("Disposed");
       if (pending) throw new BonsaiError("Busy");
       checkSignal(signal);
-      const chat = Array.isArray(prompt);
-      if (!chat && (typeof prompt !== "string" || !prompt.length)) throw new BonsaiError("InvalidPrompt");
-      if (maxNewTokens !== undefined && !count(maxNewTokens)) throw new BonsaiError("InvalidPrompt", "maxNewTokens");
-      const input = chat ? records(prompt, selected.room) : encoded([prompt], 0, selected.room).bytes;
-      return send({ type: "generate", input, chat, limit: maxNewTokens }, signal, onToken, onPrefill);
+      const kind = Array.isArray(prompt) ? "chat" : typeof prompt === "string" ? "text" : "ids";
+      if (kind === "ids" && !(prompt instanceof Uint32Array)) throw invalid();
+      if (maxNewTokens !== undefined && !count(maxNewTokens)) throw new BonsaiError("InvalidPrompt", { setting: "maxNewTokens" });
+      const input = kind === "chat" ? records(prompt, selected.room)
+        : encoded([kind === "ids" ? prompt.join() : prompt], 0, selected.room).bytes;
+      return send({ type: "generate", input, kind, limit: maxNewTokens }, signal, onToken, onPrefill);
     },
     dispose() {
       close("Disposed");

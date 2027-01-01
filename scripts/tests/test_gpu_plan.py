@@ -14,7 +14,7 @@ from gpu_dense import PAGE, ZONE  # noqa: E402
 from gpu_hybrid import rounded  # noqa: E402
 
 RECORD = SCRIPTS.parent / "fixtures" / "hybrid" / "gpu_plan.tsv"
-# The plan of the 1.7B before this record: crates/tacosgpu-web/src/resident.rs.
+# The first plan of the 1.7B, before this record: crates/tacosgpu-web/tests/resident.rs keeps it.
 BEFORE = {"arena": 786_432, "turns": 262_144, "gains": 495_616, "reader": 36,
           "tables": 241_861_536, "keys and values": 117_440_512, "whole": 360_846_312}
 

@@ -32,10 +32,6 @@ ALLOWED = {
     },
     "crates/tacosgpu-cli/src/model.rs": {"SIZE": LENGTH, "DIGEST": DIGEST, "NOT_PINNED": WORDS},
     "crates/tacosgpu-web/src/card/host.rs": {"REASON": "bytes of a driver's message that are kept"},
-    "crates/tacosgpu-web/src/device.rs": {
-        "QUOTA": "first bit of the quota in the word of a request",
-        "CHAT": "bit that tells a conversation in the same word",
-    },
     "crates/tacosgpu-web/src/file/admitted.rs": {
         "DENSE": "length and SHA-256 of an admitted file: its identity",
         "HYBRID": "lengths and SHA-256 of the admitted hybrid files: their identity",

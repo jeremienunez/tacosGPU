@@ -63,6 +63,8 @@ test("W36 · the page takes what the engine announces, and the context that it h
   let code = "Unsupported";
   const start = (can, held) => async (_file, { context }) => ({
     backend: "simd", context: held ?? context, ...(can && { can }),
+    // A refused request leaves the engine there. A card that fails does not.
+    get closed() { return code === "GPUError"; },
     dispose() { closed++; },
     async generate() { throw Object.assign(new Error(code), { code }); },
   });
@@ -78,7 +80,7 @@ test("W36 · the page takes what the engine announces, and the context that it h
   const next = new Engine(new Blob(["x"]), "simd", start({ think: { budget: [16, 256] } }));
   await next.open();
   assert.deepEqual(next.can, { context: 512, think: { budget: [16, 256] } });
-  // A refused request leaves the worker open. Any other failure has closed it.
+  // The page opens another one only when the engine says that it is gone.
   await assert.rejects(next.generate([], {}), { code: "Unsupported" });
   assert.equal(closed, 0);
   code = "GPUError";

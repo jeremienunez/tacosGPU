@@ -2,8 +2,8 @@
 
 Computed from the figures of its configuration record alone. Its norms and the choice of a
 token are the kernels of the hybrids. Its others follow the format of its weights, one sign
-each, and its keys, laid by stripes. At 512 places the sizes are those of the plan that
-crates/tacosgpu-web/src/resident.rs froze. The lines: fixtures/hybrid/GPU_PLAN.md.
+each, and its keys, laid by stripes. At 512 places the sizes are those of the first
+plan of the browser, which crates/tacosgpu-web/tests/resident.rs keeps. The lines: fixtures/hybrid/GPU_PLAN.md.
 Shares no code with the engine. Needs Python 3.9 and nothing else.
 """
 from gpu_hybrid import (AFTER, BEFORE, CHOICE, KEPT, LANES, MIDDLE, SCORES, WORD, common, groups,

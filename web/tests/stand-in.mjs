@@ -8,11 +8,10 @@ import { pathToFileURL } from "node:url";
 
 export const dir = resolve(process.argv[2] ?? "artifacts/web");
 export const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
-// The ways to compute, with all that each asks of its caller beside the context; then the
-// context that the kernels of the device hold.
+// The ways to compute, with all that each asks of its caller beside the context.
 export const AUTO = { backend: "auto" };
-export const DEVICE = { backend: "webgpu", precision: "int8", gpuBudgetBytes: 2 ** 32 - 1 };
-export const KERNELS = 512;
+export const CARD = { backend: "webgpu", settings: { activation: "int8", "activation-group": 32,
+  "kv-format": "f32", "kv-home": "card", placement: "card", steps: 8, lanes: 16 } };
 
 // A file of the length of the pinned one, without its bytes.
 export class SizedBlob extends Blob {
@@ -66,16 +65,16 @@ export async function worker(t, exports, from = dir) {
 
 // The worker alone: what it posts, and how a message reaches it.
 export async function started(t, posted, from = dir) {
-  globalThis.self = { postMessage: message => posted.push(message) };
+  globalThis.self = { navigator: {}, postMessage: message => posted.push(message) };
   t.after(() => { delete globalThis.self; });
   await import(pathToFileURL(from + "/worker.mjs").href + "?case=" + cases++);
   return data => self.onmessage({ data });
 }
 
 // An engine without a model. Its file declares `declared` tokens; `refused` is why it takes no
-// context, and `status` how each of its generations ends.
-export function engine(file, { declared = 32768, refused, status = () => 0 } = {}) {
-  const seen = { contexts: [], quotas: [] };
+// context, `status` how each of its generations ends, and `takes` whether it serves that file.
+export function engine(file, { declared = 32768, refused, status = () => 0, takes = true } = {}) {
+  const seen = { lines: [], contexts: [], quotas: [] };
   const memory = { buffer: new ArrayBuffer(2 ** 16) };
   const run = (bytes, quota) => (seen.quotas.push(quota), status());
   // Say why, where the page reads it, before the export returns.
@@ -91,7 +90,8 @@ export function engine(file, { declared = 32768, refused, status = () => 0 } = {
     // The settings come before the file, a line for each one that the page gives.
     choose: bytes => {
       const lines = new TextDecoder().decode(new Uint8Array(memory.buffer, 1, bytes));
-      given = lines && Number(/^context=([0-9]+)\n$/.exec(lines)[1]);
+      seen.lines.push(lines);
+      given = Number(/^context=([0-9]+)$/m.exec(lines)?.[1]);
       return 0;
     },
     load: size => {
@@ -103,8 +103,7 @@ export function engine(file, { declared = 32768, refused, status = () => 0 } = {
     // What one request may send is counted by the engine from its context.
     request_bytes: () => seen.contexts.at(-1) * 3,
     generate: run, chat: run,
-    // What the kernels of the device hold, as every binary of the build says it.
-    device_admits: context => (context === KERNELS ? 0 : 7),
+    takes: size => takes && size === BigInt(file.size),
   };
   return { seen, exports };
 }
@@ -115,25 +114,29 @@ export const OUTSIDE = { word: 6, code: "InvalidContext", setting: "context" };
 // The quota of a request that gives none.
 export const NONE = 2n ** 64n - 1n;
 
-// The worker of the build in a folder where `globalThis.standIn` prepares the device.
-export async function withDevice(t, prepare) {
+// The worker of the build in a folder where `find` answers for the graphics card of the browser.
+export async function withCard(t, find) {
   const stage = await mkdtemp(join(tmpdir(), "tacosgpu-worker-"));
   t.after(() => rm(stage, { recursive: true }));
   await mkdir(join(stage, "gpu"));
   await copyFile(dir + "/worker.mjs", join(stage, "worker.mjs"));
-  await writeFile(join(stage, "gpu", "generation.mjs"),
-    "export const prepare = (...given) => globalThis.standIn(...given);\n");
-  globalThis.standIn = prepare;
+  await writeFile(join(stage, "gpu", "find-card.mjs"), "export class CardFailure extends Error {}\n" +
+    "export const find = async gpu => globalThis.standIn(CardFailure, gpu);\n");
+  globalThis.standIn = find;
   t.after(() => { delete globalThis.standIn; });
   return stage;
 }
 
-// A runtime without JSPI.
-export function withoutJSPI(t) {
-  const before = Object.getOwnPropertyDescriptor(WebAssembly, "Suspending");
-  Object.defineProperty(WebAssembly, "Suspending", { value: undefined, configurable: true });
-  t.after(() => {
-    if (before) Object.defineProperty(WebAssembly, "Suspending", before);
-    else delete WebAssembly.Suspending;
-  });
+// A runtime with JSPI, or without: Node has none by default. An export that suspends answers later.
+export function jspi(t, there = true) {
+  const values = there ? { Suspending: function (call) { return call; },
+    promising: call => async (...given) => call(...given) } : { Suspending: undefined, promising: undefined };
+  for (const [name, value] of Object.entries(values)) {
+    const before = Object.getOwnPropertyDescriptor(WebAssembly, name);
+    Object.defineProperty(WebAssembly, name, { value, configurable: true });
+    t.after(() => {
+      if (before) Object.defineProperty(WebAssembly, name, before);
+      else delete WebAssembly[name];
+    });
+  }
 }

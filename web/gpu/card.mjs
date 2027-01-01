@@ -6,14 +6,17 @@
 // What a demand that waits for the card answers. From NO_ROOM on, the card has no room for a
 // buffer: what is added to it is the place of that buffer among those that were asked for.
 const DONE = 0, LOST = 1, REFUSED = 2, NO_ROOM = 3;
-const WATCHED = ["internal", "out-of-memory", "validation"];
+// The last one is read first: a card without room also refuses what needed that room.
+const WATCHED = ["internal", "validation", "out-of-memory"];
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const encoder = new TextEncoder();
 
+// It is opened once: after a refusal, another one is found, for another module.
 export class BrowserCard {
   #adapter;
   #device;
   #lost = false;
+  #closed = false;
   #said = "";
   #buffers = [];
   #kernels = [];
@@ -21,9 +24,7 @@ export class BrowserCard {
   // The submissions whose words are on their way, by the buffer that receives them.
   #flights = new Map();
 
-  constructor(adapter) {
-    this.#adapter = adapter;
-  }
+  constructor(adapter) { this.#adapter = adapter; }
 
   // What the module of the engine imports under the name `card`. `memory` gives its memory, asked
   // again at each call: a module that grows leaves the old one.
@@ -59,13 +60,14 @@ export class BrowserCard {
   }
 
   // Give back all that was taken. The card is not lost then: nobody waits for it any more.
+  // A demand that waits at that time is answered as by a card that is lost.
   close() {
+    this.#closed = true;
     this.#device?.destroy();
-    this.#device = undefined;
   }
 
   #refuse(error) {
-    this.#said = String(error?.message ?? error);
+    this.#said = error?.message ? `${error.constructor.name}: ${error.message}` : String(error);
     return REFUSED;
   }
 
@@ -82,9 +84,9 @@ export class BrowserCard {
     const ends = await Promise.allSettled([done, ...errors]);
     const wrong = ends.slice(1).find(({ value }) => value)?.value ??
       ends.find(({ status }) => status === "rejected")?.reason;
-    // A card that is lost breaks what waits for it, and says that it is lost a moment later.
+    // A card that is lost breaks what waits for it, and says so a moment later.
     if (wrong && !this.#lost) await new Promise((resolve) => setTimeout(resolve));
-    if (this.#lost) return LOST;
+    if (this.#lost || this.#closed) return LOST;
     return wrong ? this.#refuse(wrong) : DONE;
   }
 
@@ -96,6 +98,9 @@ export class BrowserCard {
       return this.#refuse(error);
     }
     this.#device.lost.then(() => { this.#lost = true; });
+    // Closed while the browser was opening it: nobody else can give this card back.
+    if (this.#closed) this.close();
+    if (this.#closed) return LOST;
     this.#watch();
     return DONE;
   }

@@ -31,6 +31,11 @@ impl Start {
         &self.0
     }
 
+    /// The same, for who keeps it.
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.0
+    }
+
     /// What it says of the whole.
     pub fn directory(&self) -> Directory<'_> {
         Directory::of(&self.0)

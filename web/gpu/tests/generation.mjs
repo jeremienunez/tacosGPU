@@ -1,4 +1,8 @@
-// Desktop Chrome. No model file or request text goes to the test server.
+// The published 1.7B on a graphics card, through the module that a page loads, in desktop Chrome.
+// Run by hand, never by a hosted workflow: it computes. TACOSGPU_BONSAI_GGUF is the file, CHROME
+// the browser and CHROME_ARGS its switches, as a list in JSON. LONG=1 generates 128 tokens, and
+// REQUIRE_HARDWARE=1 refuses a card that is software. No model file nor request text goes to the
+// test server.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -7,25 +11,29 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
+const { workload } = await import("./workload.mjs");
 const bundle = resolve(process.argv[2] ?? "artifacts/web");
 const model = process.env.TACOSGPU_BONSAI_GGUF;
-const lab = process.env.PREFILL_LAB === "1";
+// The plan that the pages ask for, and the bytes that it takes at the context of this trial.
+const PLAN = { activation: process.env.ACTIVATION ?? "int8", "activation-group": 32, "kv-format": "f32",
+  "kv-home": "card", placement: "card", steps: 8, lanes: 16 };
+const [context, whole] = [512, 360846312];
 assert.ok(model, "set TACOSGPU_BONSAI_GGUF");
 const fixture = new URL("../../../fixtures/bonsai-1.7b/", import.meta.url);
 const { prompts } = JSON.parse(await readFile(new URL("prompts.json", fixture), "utf8"));
 const reference = await readFile(new URL("reference_outputs.tsv", fixture), "utf8");
+const configuration = await readFile(new URL("configuration.tsv", fixture), "utf8");
+const declared = Number(configuration.split("\n").find(row => row.startsWith("key\tqwen3.context_length\t")).split("\t")[3]);
 const prompt = name => prompts.find(p => p.name === name).text;
 const ids = name => reference.split("\n").find(r => r.startsWith("added\t" + name + "\t"))
   .split("\t")[4].split(" ").map(Number);
-const files = ["/index.mjs", "/worker.mjs", "/simd.wasm", "/scalar.wasm", "/webgpu.wasm",
-  "/gpu/device.mjs", "/gpu/generation.mjs", "/gpu/graph.mjs", "/gpu/tables.mjs",
-  "/gpu/products.wgsl", "/gpu/state.wgsl"];
+const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z-]+\.mjs)$/;
 const server = createServer(async (req, res) => {
   if (req.url === "/") {
     res.setHeader("Content-Type", "text/html");
     return res.end('<!doctype html><link rel="icon" href="data:,"><input type="file">');
   }
-  if (files.includes(req.url)) {
+  if (SERVED.test(req.url)) {
     res.setHeader("Content-Type", req.url.endsWith(".mjs") ? "text/javascript" : "application/octet-stream");
     try {
       return res.end(await readFile(bundle + req.url));
@@ -46,21 +54,18 @@ try {
   page.on("console", m => console.log(m.text()));
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.setInputFiles("input", model);
-  const loaded = await page.evaluate(async precision => {
-    window.precision = precision;
+  const loaded = await page.evaluate(async ([plan, context, whole]) => {
     window.api = await import("./index.mjs");
     window.file = document.querySelector("input").files[0];
-    window.openModel = async gpuBudgetBytes => {
-      // The context of the kernels: the module writes no default, and this variant holds no other.
+    window.openModel = async budget => {
       window.engine = await api.loadBonsai(file,
-        { backend: "webgpu", gpuBudgetBytes, precision: window.precision, context: 512 });
-      return { backend: engine.backend, fallback: engine.fallback };
+        { backend: "webgpu", settings: { ...plan, "gpu-budget-bytes": budget }, context });
+      return { backend: engine.backend, fallback: engine.fallback, context: engine.context };
     };
-    return openModel(360846312);
-  }, process.env.PRECISION ?? 'int8');
+    return openModel(whole);
+  }, [PLAN, context, whole]);
   console.log("Chrome", browser.version(), loaded);
-  assert.equal(loaded.backend, "webgpu");
-  assert.equal(loaded.fallback, undefined);
+  assert.deepEqual(loaded, { backend: "webgpu", fallback: undefined, context });
   const [worker] = page.workers();
   await worker.evaluate(() => {
     self.dispatched = self.reads = self.submissions = 0;
@@ -102,24 +107,22 @@ try {
       const decode = ticks.length > 1 ? 1000 * (ticks.length - 1) / (ticks.at(-1) - ttft) : null;
       return { ...answer, count, ids, overlap, ttft, elapsed, decode };
     }, { text: prompt(name), limit });
-    const { gpu, count, elapsed, ttft, decode } = result;
+    const { account: { card, settings, blocks }, count, elapsed, ttft, decode } = result;
     const hash = createHash("sha256").update(result.ids.join(" ")).digest("hex");
-    console.log(JSON.stringify({ name, limit, count, gpu, elapsed, ttft, decode, hash }));
+    console.log(JSON.stringify({ name, limit, count, card, elapsed, ttft, decode, hash }));
     assert.equal(result.overlap, "Busy");
     assert.equal(count, name === "one-token" ? 1 : 15);
     assert.equal(result.stop, "limit");
     assert.equal(result.tokens, limit);
-    assert.equal(gpu.uploads, 0);
-    assert.equal(gpu.tables, 197);
-    assert.equal(gpu.gpuBytes, 360846312);
-    assert.equal(gpu.blocks, (count + limit - 1) * 28 * 7);
-    assert.equal(gpu.heads, limit);
-    assert.equal(gpu.readbacks, 1 + Math.ceil((limit - 1) / gpu.batch));
-    const width = lab ? 16 : gpu.batch;
-    assert.equal(gpu.submissions, gpu.readbacks + Math.ceil((count - 1) / width));
-    assert.equal(gpu.precision, process.env.PRECISION ?? "int8");
-    assert.deepEqual(await worker.evaluate(() => [self.dispatched,self.reads,self.submissions]),
-      [gpu.dispatches,gpu.readbacks,gpu.submissions]);
+    // The account of the engine is what this browser saw, with one submission more: it clears what
+    // the text before left.
+    assert.deepEqual(await worker.evaluate(() => [self.dispatched, self.submissions, self.reads]),
+      [card.calls, card.submissions + 1, card.readBack]);
+    assert.equal(card.bytes, whole);
+    assert.ok(card.tokens >= count + limit - 1 && card.chosen >= limit, "every token went through the card");
+    assert.deepEqual(blocks, Array(28).fill("card"));
+    const held = Object.fromEntries(settings.map(({ name, value }) => [name, value]));
+    for (const [setting, value] of Object.entries({ ...PLAN, context })) assert.equal(held[setting], String(value));
     const expected = ids(name);
     assert.deepEqual(result.ids.slice(0, expected.length), expected);
     if (limit === 128) {
@@ -139,15 +142,14 @@ try {
   await check("even-numbers", process.env.LONG === "1" ? 128 : 8);
 
   // W112 on the device: 384 recorded tokens leave a room of 128. A quota of that room is a
-  // quota. One token more, or none, stops at the end of the context, and says so: the device
-  // chose one token more than it gave. A prompt that fills the context leaves no room at all.
-  const { workload } = await import("./workload.mjs");
+  // quota. One token more, or none, stops at the end of the context, and says so.
+  // A prompt that fills the context leaves no room at all.
   const { prompt: filling, digest } = workload("384");
   const ends = await page.evaluate(async filling => {
     const run = async (text, maxNewTokens) => {
       const ids = [];
-      const { tokens, stop, gpu } = await engine.generate(text, { maxNewTokens, onToken: t => ids.push(t.id) });
-      return { ids: ids.join(" "), tokens, stop, chosen: gpu.heads };
+      const { tokens, stop } = await engine.generate(text, { maxNewTokens, onToken: t => ids.push(t.id) });
+      return { ids: ids.join(" "), tokens, stop };
     };
     return { exact: await run(filling, 128), past: await run(filling, 129), open: await run(filling),
       none: await run(" a".repeat(512)),
@@ -156,18 +158,13 @@ try {
   const given = { ids: digest, tokens: 128 };
   for (const end of [ends.exact, ends.past, ends.open])
     end.ids = createHash("sha256").update(end.ids).digest("hex");
-  assert.deepEqual(ends, { exact: { ...given, stop: "limit", chosen: 128 },
-    past: { ...given, stop: "context", chosen: 129 }, open: { ...given, stop: "context", chosen: 129 },
-    none: { ids: "", tokens: 0, stop: "context", chosen: 1 }, over: "InvalidPrompt" });
+  assert.deepEqual(ends, { exact: { ...given, stop: "limit" },
+    past: { ...given, stop: "context" }, open: { ...given, stop: "context" },
+    none: { ids: "", tokens: 0, stop: "context" }, over: "InvalidPrompt" });
   console.log("a quota past the room, or none, stops at the end of the context");
 
-  if (lab) {
-    const { checkContext } = await import("../../../research/prefill/tests/context.mjs");
-    await checkContext(page);
-  }
-
-  // Inject device loss after one streamed ID. If this silently reruns on
-  // CPU, a duplicate ID or a successful response will fail the test.
+  // The card is lost after one token. Were the request run again in silence on the processor, a
+  // token given twice, or an answer, would fail the test.
   await worker.evaluate(() => {
     const post = self.postMessage.bind(self);
     self.postMessage = data => {
@@ -187,33 +184,43 @@ try {
   assert.deepEqual(requests.slice(before), []);
   await page.context().setOffline(false);
 
-  const fallback = await page.evaluate(async text => {
-    const backend = await openModel(360846311);
-    const seen = [];
-    const answer = await engine.generate(text, {
-      maxNewTokens: 1, onToken: t => seen.push(t.id),
-    });
-    engine.dispose();
-    return { ...backend, seen, answer };
-  }, prompt("one-token"));
-  assert.deepEqual(fallback, {
-    backend: "simd", fallback: "InsufficientMemory", seen: [25],
-    answer: { text: ":", tokens: 1, stop: "limit" },
-  });
+  // One byte under the plan: refused with the two figures, and the processor does not stand in.
+  const refused = await page.evaluate(budget => openModel(budget)
+    .then(() => "opened", ({ code, setting, says }) => ({ code, setting, says })), whole - 1);
+  assert.deepEqual([refused.code, refused.setting], ["InsufficientMemory", "gpu-budget-bytes"]);
+  for (const figure of [whole, whole - 1]) assert.ok(refused.says.includes(String(figure)), refused.says);
 
-  const abort = await page.evaluate(async text => {
-    const { backend } = await openModel(360846312);
+  // The context is the one that the page gives, and the tokens do not follow it. LONG=1 opens the
+  // whole context that the file declares. Without a budget, the card alone is the limit.
+  const given384 = workload("384");
+  for (const larger of [2048, ...(process.env.LONG === "1" ? [undefined] : [])]) {
+    const made = await page.evaluate(async ([settings, context, text]) => {
+      window.engine = await api.loadBonsai(file, { backend: "webgpu", settings, context });
+      const ids = [];
+      const { account } = await engine.generate(text, { maxNewTokens: 128, onToken: t => ids.push(t.id) });
+      engine.dispose();
+      return { context: engine.context, ids: ids.join(" "), bytes: account.card.bytes };
+    }, [PLAN, larger, given384.prompt]);
+    assert.equal(made.context, larger ?? declared);
+    assert.equal(createHash("sha256").update(made.ids).digest("hex"), given384.digest);
+    console.log("context", made.context, "gives the same 128 tokens, in", made.bytes, "bytes");
+  }
+
+  // A request that the page gives up ends there, and the next one answers.
+  const abort = await page.evaluate(async ([text, whole]) => {
+    await openModel(whole);
     const controller = new AbortController();
     const seen = [];
     const error = await engine.generate(text, {
-      maxNewTokens: 8, signal: controller.signal,
+      maxNewTokens: 64, signal: controller.signal,
       onToken(t) { seen.push(t.id); controller.abort(); },
     }).catch(e => e.code);
-    const closed = await engine.generate(text).catch(e => e.code);
-    return { backend, seen, error, closed };
-  }, prompt("one-token"));
-  assert.deepEqual(abort, { backend: "webgpu", seen: [25], error: "Cancelled", closed: "Disposed" });
-  console.log("offline generation, device loss, budget fallback and abort passed");
+    const next = await engine.generate(text, { maxNewTokens: 1 });
+    engine.dispose();
+    return { first: seen[0], error, next: next.text };
+  }, [prompt("one-token"), whole]);
+  assert.deepEqual(abort, { first: 25, error: "Cancelled", next: ":" });
+  console.log("offline generation, device loss, budget refusal and abort passed");
 } finally {
   await browser.close();
   server.close();

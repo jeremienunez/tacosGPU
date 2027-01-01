@@ -23,13 +23,14 @@ ROW = re.compile(r'\brow\(\s*"([a-z-]+)",\s*SettingKind::(\w+)')
 WATCHED = ("crates/tacosgpu-core/src", "crates/tacosgpu-cli/src", "crates/tacosgpu-web/src",
            "crates/tacosgpu-gpu/src", "web/index.mjs", "web/worker.mjs", "web/gpu", "web/site",
            "web/standalone")
-# What the web module asks for besides the table, and how a page names its controls.
-WEB = {"backend": "Choice", "precision": "Choice", "gpu-budget": "Count", "gpu-budget-bytes": "Count"}
+# What the web module asks for besides the table, and how a page names its controls. `steps` and
+# `lanes` are words of every kernel too: they are not looked for.
+WEB = {"backend": "Choice", "gpu-budget": "Count", "gpu-budget-bytes": "Count",
+       "kv-format": "Choice", "kv-home": "Choice", "placement": "Choice"}
 CONTROLS = ("quota", "budget")
 
-CARD = "the kernels hold one context until their plan is counted from the file"
-SITE = "the site asks for these: the engine holds no longer context on a card yet"
-PAGE = "the standalone page asks for these: the engine holds no longer context on a card yet"
+SITE = "the site asks for these, until it opens the context of the file"
+PAGE = "the standalone page asks for these"
 SHOWN = "no default: what a page shows, which no request reads"
 # (file, what is written in it): what removes it, or why it is no default.
 KNOWN = {
@@ -37,15 +38,17 @@ KNOWN = {
         "no default: the scalar engine counts its one thread",
     ("crates/tacosgpu-cli/src/hybrid/mod.rs", "threads: thread::available_parallelism().map_or(1"):
         "no default: one thread, on a system that cannot say how many it offers",
-    ("crates/tacosgpu-web/src/resident.rs", "CONTEXT: usize = 512"): CARD,
     ("web/site/chat/engine.mjs", "GPU_BUDGET = 402653184"): SITE,
     ("web/site/chat/engine.mjs", "context: 512"): SITE,
+    ("web/site/chat/engine.mjs", 'activation-group": 32'): SITE,
     ("web/site/page.mjs", "threads ?? 1"): SHOWN,
-    ("web/standalone/measurements.mjs", 'precision ?? "f32"'): SHOWN,
+    ("web/standalone/measurements.mjs", 'activation") ?? "float"'): SHOWN,
+    ("web/standalone/measurements.mjs", 'kv-format") ?? "f32"'): SHOWN,
     ("web/standalone/page.html", '<select id="quota"'): PAGE,
     ("web/standalone/page.html", '<select id="budget"'): PAGE,
-    ("web/standalone/page.html", '<select id="precision"'): PAGE,
+    ("web/standalone/page.html", '<select id="activation"'): PAGE,
     ("web/standalone/page.mjs", "CONTEXT = 512"): PAGE,
+    ("web/standalone/page.mjs", 'activation-group": 32'): PAGE,
 }
 
 COUNT = r"(?<![\w.])(?!0+(?![\d._]))\d[\d_]*(?:\.\d+)?"  # not the end of a name, as in u64

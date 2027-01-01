@@ -8,5 +8,4 @@ mod generator;
 
 pub use book::{Book, Family};
 pub use desk::{Desk, Room};
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 pub(crate) use generator::{Generator, Steps};

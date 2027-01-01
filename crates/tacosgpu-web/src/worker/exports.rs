@@ -3,14 +3,19 @@
 //! that row and has it answered.
 //!
 //! Each gives one word: an end, or the kind of a refusal, whose reason the page has just heard.
-use super::page::{refuse, Given, Page};
+//! On a graphics card `load` and the requests suspend the module while they wait for the card:
+//! the page enters it again only once they have answered.
+use super::page::{ended, refuse, Given, Page};
 use crate::prompt::Input;
 use crate::served::{Asked, Served};
 use crate::{Failure, Refusal};
 use std::cell::RefCell;
 
 /// What computes the tokens of this module.
+#[cfg(not(feature = "webgpu"))]
 type Model = crate::processor::Processor;
+#[cfg(feature = "webgpu")]
+type Model = crate::card::Graphics<crate::card::Found>;
 
 #[derive(Default)]
 struct Worker {
@@ -42,8 +47,13 @@ fn word(act: impl FnOnce(&mut Worker) -> Result<u32, Refusal>) -> u32 {
 fn ask(input: Input, bytes: usize, quota: u64) -> u32 {
     let quota = (quota != u64::MAX).then_some(quota);
     word(|worker| {
-        let bytes = written(&worker.input, bytes)?;
-        Ok(worker.model.answer(&Asked { input, bytes, quota }, &Page)? as u32)
+        let asked = Asked { input, bytes: written(&worker.input, bytes)?, quota };
+        let end = worker.model.answer(&asked, &Page);
+        // What held for the model goes with each result, whatever the end.
+        if let Some(account) = worker.model.account() {
+            ended(&account.ended(&asked, &end));
+        }
+        Ok(end? as u32)
     })
 }
 
@@ -60,6 +70,12 @@ pub extern "C" fn prompt_buffer(bytes: usize) -> usize {
         input.resize(bytes, 0);
         input.as_mut_ptr() as usize
     })
+}
+
+/// Whether this module serves a published file of `size` bytes.
+#[no_mangle]
+pub extern "C" fn takes(size: u64) -> bool {
+    WORKER.with(|worker| worker.borrow().model.takes(size))
 }
 
 /// Take the settings of the model, lines `name=value` in the row lent. 0, or a refusal.
@@ -106,10 +122,8 @@ pub extern "C" fn chat(bytes: usize, quota: u64) -> u32 {
     ask(Input::Chat, bytes, quota)
 }
 
-/// What the WebGPU of the 1.7B answers for `context`, from the same rule: 0 when its kernels
-/// hold it. The host asks before this module stands in for a device that was
-/// asked by name and could not serve, whatever kept it away.
+/// Continue the tokens whose numbers are in the row lent.
 #[no_mangle]
-pub extern "C" fn device_admits(context: usize) -> u32 {
-    crate::resident::admit(context).map_or_else(|error| error as u32, |()| 0)
+pub extern "C" fn ids(bytes: usize, quota: u64) -> u32 {
+    ask(Input::Ids, bytes, quota)
 }

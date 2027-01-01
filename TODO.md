@@ -96,6 +96,9 @@ satisfying its final acceptance criteria.
   reference, on a GPU path; the WebGPU variant, which holds 512 tokens until a page follows that
   plan; keys and values that follow the text on a card (W108); in the browser, rows past the
   2 GiB of 32-bit WebAssembly, which stop the context at 9,359 tokens.
+- [ ] TG-012 — the [files of the former page](docs/WEBGPU.md#files-of-the-former-page) serve the
+  prefill laboratory alone. Left to the owner: move the five to `research/prefill`, which alone
+  reads them, or leave them in `web/gpu`.
 - [ ] TG-013 — [the other engines in the bench](icm/runs/s7-competitor-baseline/01-scope.md):
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
   witness each answer a short trial on the desk computer and on the phone. The findings of the

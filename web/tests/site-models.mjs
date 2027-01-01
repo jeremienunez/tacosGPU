@@ -20,7 +20,9 @@ const english = (value) => value.toLocaleString("en");
 const admitted = [...(await text("crates/tacosgpu-cli/src/admitted.rs"))
   .matchAll(/name: "Ternary-(.+)-PTQ1_0\.gguf",\s+size: ([\d_]+),\s+directory: ([\d_]+),/g)]
   .map(([, name, size, directory]) => ({ name: name.replaceAll("-", " "), bytes: whole(size), directory: whole(directory) }));
-const here = whole((await text("web/index.mjs")).match(/file\.size !== (\d+)/)[1]);
+// The file that the processor serves, in the list of the module.
+const files = await text("crates/tacosgpu-web/src/file/admitted.rs");
+const here = whole(files.match(/DENSE: Admitted = [^}]*?size: ([\d_]+)/)[1].replaceAll("_", ""));
 
 test("W105 · each file that the engine admits is listed once, with what runs it today", async () => {
   const { fit, models, pick } = await load("models.mjs");
@@ -72,27 +74,30 @@ test("W106 · the figures of each model are those of its file", async () => {
   for (const [id, figures] of Object.entries(files)) assert.deepEqual({ id, ...figures }, { id, ...(await recorded(id)) });
 });
 
-// The page takes the plan of a graphics card from a table of the documentation. Nothing else
-// ties that table to the code: the binary that the page serves is asked for the same figure.
-test("W106 · the engine of the page confirms its plan and the context of the chat", async () => {
+// The page takes the plan of a graphics card from a table of the documentation, and the test of
+// the plan, in Rust, holds the engine to the same total. The binaries that the page serves are
+// asked which files they take.
+test("W106 · the plan shown is the one of the engine, and its files are those of the page", async () => {
   const { files, plan } = await load("files.mjs");
   const { NOW } = await load("chat/engine.mjs");
   const [table] = (await text("docs/WEBGPU_GENERATION.md")).split("| Device buffers | Bytes |")[1].split("\n\n");
   const buffers = [...table.matchAll(/^\| ([^|]+) \| ([\d,]+) \|$/gm)].filter(([, name]) => name !== "Total");
   assert.equal(buffers.reduce((sum, [, , bytes]) => sum + whole(bytes), 0), plan);
   assert.equal(whole(buffers.find(([, name]) => name.startsWith("Keys and values"))[2]), NOW.context * files["1.7b"].slot);
+  const engine = await text("crates/tacosgpu-web/tests/resident.rs");
+  assert.equal(whole(engine.match(/const WHOLE: u64 = ([\d_]+);/)[1]), plan);
   const [card, processor] = await Promise.all(["webgpu", "simd"].map(async (name) => {
     const module = await WebAssembly.compile(await readFile(`${site}/engine/${name}.wasm`));
-    const env = Object.fromEntries(WebAssembly.Module.imports(module).map((item) => [item.name, () => assert.fail("nothing was asked")]));
-    env.read = () => 0;
-    return (await WebAssembly.instantiate(module, { env })).exports;
+    const given = {};
+    for (const item of WebAssembly.Module.imports(module)) (given[item.module] ??= {})[item.name] = () => assert.fail("nothing was asked");
+    return (await WebAssembly.instantiate(module, given)).exports;
   }));
-  assert.equal(card.gpu_bytes(), plan);
-  // It asks for the first bytes of a file of this length, which do not come here, and of no other.
-  const { bytes } = files["1.7b"];
-  assert.deepEqual([bytes - 1, bytes, bytes + 1].map((size) => card.load(BigInt(size))), [2, 9, 2]);
-  // What the worker asks before it takes a context: zero, the kernels of a card hold it.
-  assert.equal(processor.device_admits(NOW.context), 0);
+  for (const [id, { bytes }] of Object.entries(files)) {
+    for (const size of [bytes - 1, bytes, bytes + 1]) {
+      assert.equal(card.takes(BigInt(size)), Number(size === bytes), id);
+      assert.equal(processor.takes(BigInt(size)), Number(size === bytes && bytes === here), id);
+    }
+  }
 });
 
 test("W106 · a record that changes is followed, and one that contradicts itself is refused", async (t) => {

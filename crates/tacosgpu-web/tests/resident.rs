@@ -1,71 +1,107 @@
-use tacosgpu_core::setting;
-use tacosgpu_web::resident::{
-    admit, fits, passes, ARENA_BYTES, BATCH, CONTEXT, GAINS, GPU_BYTES, HEAD_BYTES, KV_BYTES,
-    TURNS, WEIGHT_BYTES,
-};
-use tacosgpu_web::Failure;
+//! What a card is asked for the 1.7B: the plan counted from its file, for the settings that a page
+//! writes. The name of this file is older than the plan: ci.yml runs it by that name.
+#[path = "../../tacosgpu-gpu/tests/support/pinned_models.rs"]
+#[allow(dead_code)]
+mod pinned_models;
+#[path = "../../tacosgpu-gpu/tests/support/plan_record.rs"]
+#[allow(dead_code)]
+mod plan_record;
+#[path = "../../tacosgpu-gpu/tests/support/strict_card.rs"]
+mod strict_card;
+
+use pinned_models::{card, card_with, dense, with};
+use plan_record::DENSE;
+use strict_card::{Script, StrictAdapter};
+use tacosgpu_core::{setting, Gguf, GgufLimits, Limits, ModelConfiguration};
+use tacosgpu_gpu::{open, Choices, Dense, Limit, Model, Offer, Plan, Trouble};
+use tacosgpu_web::settings::{Backend, Settings};
+use tacosgpu_web::{Failure, Refusal};
+
+/// The context that the first kernels held, and the bytes of their buffers.
+const FIRST: u64 = 512;
+const WHOLE: u64 = 360_846_312;
+/// The table of the tokens, which one binding holds, and the groups that its product asks for.
+const HEAD: u64 = 43_680_672;
+const GROUPS: u64 = 512;
+/// The bytes of one place in the keys and values of a block, and the places of a short piece.
+const PLACE: u64 = 8192;
+const SHORT: u64 = 8192;
+
+/// The bytes that the card is asked for, or why it is asked for nothing.
+fn asked(context: u64, budget: Option<u64>, offer: &Offer) -> Result<u64, Refusal> {
+    let directory = dense::directory(dense::PINNED);
+    let (bytes, limits) = (directory.bytes(), GgufLimits::default());
+    let mut index = vec![0; directory.pairs.len() + directory.tensors.len()];
+    let gguf = Gguf::parse_directory(&bytes, &limits, &mut index).expect("its directory");
+    let model = Dense::new(&ModelConfiguration::read(&gguf).expect("its figures"));
+    let choices = chosen(&model, context, budget)?;
+    match Plan::new(&model, &choices, offer) {
+        Ok(plan) => Ok(plan.whole().expect("its bytes")),
+        Err(refused) => {
+            // The card refuses for the same reason, and nothing was created on it.
+            let adapter = StrictAdapter::new(offer.clone(), Script::default());
+            let seen = adapter.seen.clone();
+            let trouble = open(&model, &choices, &gguf, adapter).err().expect("the same refusal");
+            assert_eq!(trouble, Trouble::Plan(refused));
+            assert!(seen.borrow().waits.is_empty() && seen.borrow().buffers.is_empty());
+            Err(trouble.into())
+        }
+    }
+}
+
+/// The settings as a page writes them, under what the file declares.
+fn chosen(model: &Dense, context: u64, budget: Option<u64>) -> Result<Choices, Refusal> {
+    let budget = budget.map_or(String::new(), |bytes| format!("gpu-budget-bytes={bytes}\n"));
+    let lines = format!(
+        "context={context}\nactivation=int8\nactivation-group=32\nkv-format=f32\nkv-home=card\n\
+         placement=card\nsteps=8\nlanes=16\n{budget}"
+    );
+    let file = Limits { context: model.context(), ..Limits::unknown() };
+    let settled = Settings::read(lines.as_bytes(), Backend::Card)?.settle("1.7b.gguf", file)?;
+    settled.choices(model.blocks())
+}
 
 #[test]
 fn bdd_w08_resident_bonsai() {
-    // Independent tensor inventory from the pinned reader.
-    let directory = include_str!("../../../fixtures/bonsai-1.7b/reference_directory.tsv");
-    let (mut count, mut payload, mut input, mut output) = (0, 0, 0, 0);
-    for line in directory.lines().filter(|s| s.starts_with("tensor\t")) {
-        let fields: Vec<_> = line.split('\t').collect();
-        if fields[2] == "Q1_0" {
-            let (cols, rows) = fields[3].split_once('x').unwrap();
-            input = input.max(cols.parse::<u32>().unwrap() * 4);
-            output = output.max(rows.parse::<u32>().unwrap() * 4);
-            payload += fields[5].parse::<u32>().unwrap();
-            count += 1;
-        }
-    }
-    assert_eq!((count, payload), (197, 241_861_536));
-    assert_eq!(WEIGHT_BYTES, payload);
-    assert_eq!((input, output), (24576, 606676));
-    assert_eq!(KV_BYTES, 117_440_512);
-    assert_eq!(GAINS, 123_904);
-    assert_eq!(TURNS, 65_536);
+    // One copy of its 197 tables, with everything that its first 512 places need.
+    assert_eq!(asked(FIRST, Some(WHOLE), &card()), Ok(WHOLE));
+    let refused = asked(FIRST, Some(WHOLE - 1), &card()).unwrap_err();
     assert_eq!(
-        GPU_BYTES,
-        payload + KV_BYTES + ARENA_BYTES + 4 * (GAINS + TURNS + 2 * (BATCH + 1)) as u32
+        (refused.code, refused.setting),
+        (Failure::InsufficientMemory, Some("gpu-budget-bytes"))
     );
-    assert!(fits(HEAD_BYTES, 512, GPU_BYTES));
-    assert!(!fits(HEAD_BYTES - 1, 512, GPU_BYTES));
-    assert!(!fits(HEAD_BYTES, 511, GPU_BYTES));
-    assert!(!fits(HEAD_BYTES, 512, GPU_BYTES - 1));
+    // A card that cannot bind the table of the tokens, or that runs too few groups, is refused.
+    for (limit, least) in [(Limit::BindingSize, HEAD), (Limit::GroupsOnAxis, GROUPS)] {
+        assert_eq!(asked(FIRST, None, &card_with(&[(limit, Some(least))])), Ok(WHOLE));
+        let refused = asked(FIRST, None, &card_with(&[(limit, Some(least - 1))])).unwrap_err();
+        assert_eq!(refused.code, Failure::DeviceLimits, "{refused}");
+    }
 }
 
 #[test]
 fn bdd_w96_webgpu_waits() {
-    // The kernels and the tables of the device hold one context: it is admitted.
-    assert_eq!(admit(CONTEXT), Ok(()));
-    assert_eq!(KV_BYTES as usize % CONTEXT, 0);
-    // Every other one is refused with its own reason, the offered ones included:
-    // the answer is never another context, nor a backend that would take it.
-    let offered = setting("context").unwrap().offered.iter().map(|&count| count as usize);
-    let others = [0, 1, CONTEXT - 1, CONTEXT + 1, usize::MAX].into_iter().chain(offered);
-    let mut refused = 0;
-    for context in others.filter(|&context| context != CONTEXT) {
-        assert_eq!(admit(context), Err(Failure::UnsupportedContext), "{context}");
-        refused += 1;
+    // A card that offers what the standard promises, and not one byte more, holds them all.
+    let card = Offer::new(|limit| Some(limit.guaranteed()), &[]);
+    let offered = setting("context").expect("the setting").offered;
+    let longest = with(DENSE, |model| model.context());
+    for context in [1, FIRST - 1, FIRST, FIRST + 1, longest].into_iter().chain(offered.to_vec()) {
+        let bytes = asked(context, None, &card).unwrap_or_else(|why| panic!("{context}: {why}"));
+        // Under a budget, the same card is asked for the same bytes, or for nothing: it is never
+        // another context that is opened.
+        assert_eq!(asked(context, Some(bytes), &card), Ok(bytes), "{context}");
+        let refused = asked(context, Some(bytes - 1), &card).unwrap_err();
+        assert_eq!(refused.setting, Some("gpu-budget-bytes"), "{context}");
     }
-    assert!(refused > 5, "an offered context other than the one of the kernels is tried");
-}
-
-#[test]
-fn a_quota_past_the_room_asks_for_one_token_more_than_it() {
-    // The stop of the engine itself: crates/tacosgpu-web/tests/generation_end.rs. A token given
-    // takes a place of the cache, and the one chosen when none is left tells how the text ends.
-    for prompt in [1, 2, CONTEXT - 1, CONTEXT] {
-        let room = CONTEXT - prompt;
-        for quota in 1..=room {
-            assert_eq!(passes(prompt, quota), quota, "{prompt} {quota}");
-        }
-        for quota in [room + 1, room + 2, CONTEXT + 1, usize::MAX] {
-            assert_eq!(passes(prompt, quota), room + 1, "{prompt} {quota}");
-        }
+    // One that binds less at once holds them all too: the keys and values are cut into more
+    // pieces, and the size of a piece bounds no context.
+    let piece = Some(SHORT * PLACE);
+    let small = card_with(&[(Limit::BufferSize, piece), (Limit::BindingSize, piece)]);
+    for context in [SHORT, SHORT + 1, longest] {
+        assert_eq!(asked(context, None, &small), asked(context, None, &card), "{context}");
     }
-    // No pass reads a place that the cache does not have.
-    assert!((1..=CONTEXT).all(|prompt| prompt + passes(prompt, usize::MAX) - 2 < CONTEXT));
+    // No card is asked for a context that the file does not declare.
+    for context in [0, longest + 1] {
+        let refused = asked(context, None, &card).unwrap_err();
+        assert_eq!((refused.code, refused.setting), (Failure::InvalidContext, Some("context")));
+    }
 }

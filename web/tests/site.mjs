@@ -112,7 +112,7 @@ test("W13 · figures come from the times of the tokens", async () => {
 });
 
 test("W14 · the engine opens on the picked path and again after a stop", async () => {
-  const { Engine, GPU_BUDGET, NOW } = await load("chat/engine.mjs");
+  const { Engine, GPU_BUDGET, NOW, PLAN } = await load("chat/engine.mjs");
   const { files, plan } = await load("files.mjs");
   const opened = [];
   let stop = true;
@@ -122,10 +122,11 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
     return {
       backend,
       context: options.context,
+      closed: stop,
       dispose() {},
       async generate() {
         if (stop) throw Object.assign(new Error("Cancelled"), { code: "Cancelled" });
-        return { text: "ok", ...(backend === "webgpu" && { gpu: { gpuBytes: 360000000 } }) };
+        return { text: "ok", account: backend === "webgpu" ? { card: { bytes: 360000000 } } : {} };
       },
     };
   };
@@ -135,11 +136,10 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
   stop = false;
   await engine.generate([], {});
   await engine.generate([], {});
-  // The engine writes no default: the page gives its path, its precision and its context at
-  // each opening.
-  const given = ["webgpu", "int8", GPU_BUDGET, NOW.context];
-  assert.deepEqual(opened.map(({ backend, precision, gpuBudgetBytes, context }) =>
-    [backend, precision, gpuBudgetBytes, context]), [given, given]);
+  // The engine writes no default: the page gives its path, its plan and its context at each opening.
+  const given = ["webgpu", PLAN, NOW.context];
+  assert.deepEqual(opened.map(({ backend, settings, context }) => [backend, settings, context]), [given, given]);
+  assert.equal(PLAN["gpu-budget-bytes"], GPU_BUDGET);
   assert.deepEqual(engine.memory(), { bytes: 360000000, budget: GPU_BUDGET });
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";

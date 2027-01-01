@@ -5,7 +5,7 @@ On `feature/tg-013-execution-plan`, stacked on `feature/tg-013-file-capacities`.
 is counted from the file.
 
 Today the card serves one file at one context. 28 blocks, 512 places, a vocabulary and the size
-of every buffer are written in [resident.rs](../../../crates/tacosgpu-web/src/resident.rs), in
+of every buffer are written in [resident.rs](https://github.com/jeremienunez/tacosGPU/blob/1b22feeeac234d86c6550b3bb0c6e2fb8c99f9e5/crates/tacosgpu-web/src/resident.rs), in
 the page and in the shaders. The hybrid files run on a card only in the
 [prototype](../../../research/hybrid/engine/), which the engine does not use.
 

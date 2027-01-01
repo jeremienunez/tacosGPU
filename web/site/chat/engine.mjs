@@ -1,18 +1,19 @@
 // The engine as the page uses it: it opens on the path picked for the device,
-// and opens again by itself after a stop, because a stop ends the worker.
+// and opens again by itself after a stop that ended the worker.
 import { loadBonsai } from "../engine/index.mjs";
 import { files, plan } from "../files.mjs";
 
-// The graphics memory that this page lets the engine take. The engine asks for a bound.
+// The graphics memory that this page lets the engine take: a choice of the page, like the plan of
+// the card. The engine writes none of them, and refuses by its name what it needs and nobody gives.
 export const GPU_BUDGET = 402653184;
+export const PLAN = { activation: "int8", "activation-group": 32, "kv-format": "f32", "kv-home": "card",
+  placement: "card", steps: 8, lanes: 16, "gpu-budget-bytes": GPU_BUDGET };
 
-// The context that this page asks for, since the engine writes no default of its own. The
-// kernels of a graphics card hold this one and no other, until they hold the one that the file
-// declares. Nothing else of the page writes it. Once the engine is open, `can` has the context
-// that it holds and whatever else it announces, like think: { budget: [least, most] }.
+// The context that this page asks for, until it opens the one that the file declares: the engine
+// holds any that the file, the card and the budget allow. Nothing else of the page writes it. Once
+// the engine is open, `can` has the context that it holds and whatever else it announces, like
+// think: { budget: [least, most] }.
 export const NOW = { context: 512 };
-// The worker is still open after these: the request alone was refused.
-const REFUSED = ["InvalidPrompt", "Unsupported"];
 
 export class Engine {
   constructor(file, path, load = loadBonsai) {
@@ -22,7 +23,7 @@ export class Engine {
   async open(signal) {
     if (this.model) return this.model;
     const start = performance.now();
-    const options = this.path === "webgpu" ? { backend: "webgpu", precision: "int8", gpuBudgetBytes: GPU_BUDGET }
+    const options = this.path === "webgpu" ? { backend: "webgpu", settings: PLAN }
       : { backend: this.path === "scalar" ? "scalar" : "auto" };
     this.model = await this.load(this.file, { ...options, context: NOW.context, signal });
     this.loadMs = performance.now() - start;
@@ -36,11 +37,11 @@ export class Engine {
     const model = await this.open(options.signal);
     try {
       const answer = await model.generate(prompt, options);
-      this.gpuBytes = answer.gpu?.gpuBytes ?? this.gpuBytes;
+      this.gpuBytes = answer.account?.card?.bytes ?? this.gpuBytes;
       return answer;
     } catch (error) {
-      // Every other failure has closed the worker.
-      if (!REFUSED.includes(error.code)) this.close();
+      // The request alone may be refused: its engine is still there for the next one.
+      if (model.closed) this.close();
       throw error;
     }
   }
@@ -51,7 +52,7 @@ export class Engine {
   }
 
   // Bytes held for the model. On a graphics card: the plan, then the buffers that
-  // the engine reports, under a budget. Otherwise the file and the cache of its
+  // the engine says it holds, under a budget. Otherwise the file and the cache of its
   // context, in ordinary memory and with no budget.
   memory() {
     return this.backend === "webgpu" ? { bytes: this.gpuBytes, budget: GPU_BUDGET }

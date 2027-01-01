@@ -4,7 +4,7 @@ use super::served::Asked;
 use super::settings::{home, Backend, Settled, Stated};
 use super::{Refusal, Stop};
 use std::fmt::Write;
-use tacosgpu_gpu::Home;
+use tacosgpu_gpu::{Home, Tally};
 
 /// What held for a model while it answered: its settings, who gave each one, and where each of
 /// its blocks is computed.
@@ -13,17 +13,32 @@ pub struct Account {
     /// The quota that holds when a request gives none.
     quota: Stated,
     blocks: Vec<Home>,
+    card: Option<OfCard>,
+}
+
+/// What a card holds for the model, and what the last request asked of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OfCard {
+    /// The bytes of its buffers.
+    pub bytes: u64,
+    /// What it was asked to compute.
+    pub tally: Tally,
 }
 
 impl Account {
     /// The account of a model whose blocks have these homes.
     pub fn of(backend: Backend, settled: &Settled, homes: &[Home]) -> Self {
         let (settings, quota) = (settled.stated(backend), settled.quota());
-        Self { settings, quota, blocks: homes.to_vec() }
+        Self { settings, quota, blocks: homes.to_vec(), card: None }
     }
 
-    /// The account of a request, whatever its end: the settings, the homes, then `stop`, or what
-    /// `refused` says.
+    /// Keep what the last request asked of the card.
+    pub fn asked(&mut self, card: OfCard) {
+        self.card = Some(card);
+    }
+
+    /// The account of a request, whatever its end: the settings, the homes, the card when there is
+    /// one, then `stop`, or what `refused` says.
     pub fn ended(&self, asked: &Asked<'_>, end: &Result<Stop, Refusal>) -> String {
         let quota = asked.quota.map(|quota| self.quota.given(quota));
         let settings = self.settings.iter().chain([quota.as_ref().unwrap_or(&self.quota)]);
@@ -34,7 +49,8 @@ impl Account {
             Err(refusal) => fields(refusal),
         };
         let (settings, blocks) = (settings.join(","), blocks.join(","));
-        format!(r#"{{"settings":[{settings}],"blocks":[{blocks}],{end}}}"#)
+        let card = self.card.as_ref().map_or_else(String::new, of_card);
+        format!(r#"{{"settings":[{settings}],"blocks":[{blocks}],{card}{end}}}"#)
     }
 }
 
@@ -58,6 +74,13 @@ fn fields(refusal: &Refusal) -> String {
     let setting = refusal.setting.map_or_else(none, quoted);
     let (code, says) = (quoted(refusal.code.name()), quoted(&refusal.says));
     format!(r#""code":{code},"setting":{setting},"says":{says}"#)
+}
+
+fn of_card(OfCard { bytes, tally }: &OfCard) -> String {
+    let Tally { tokens, chosen, calls, submissions, read_back } = tally;
+    format!(
+        r#""card":{{"bytes":{bytes},"tokens":{tokens},"chosen":{chosen},"calls":{calls},"submissions":{submissions},"readBack":{read_back}}},"#
+    )
 }
 
 fn stated(one: &Stated) -> String {

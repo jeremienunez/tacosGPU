@@ -16,6 +16,8 @@ pub enum Family {
 
 /// What a file says of itself, read once for every request.
 pub struct Book {
+    /// The start of the file, as it came.
+    pub start: &'static [u8],
     /// Where each tensor is, and the values of the file.
     pub gguf: Gguf<'static, 'static>,
     /// Its vocabulary.
@@ -42,7 +44,7 @@ impl Book {
         let dense = ModelConfiguration::read(&gguf).map(Family::Dense);
         let family = dense.or_else(|_| HybridConfiguration::read(&gguf).map(Family::Hybrid));
         let family = family.map_err(|_| Failure::InvalidModel)?;
-        Ok(Box::leak(Box::new(Self { gguf, tokenizer, family })))
+        Ok(Box::leak(Box::new(Self { start: bytes, gguf, tokenizer, family })))
     }
 
     /// The model, as a card plans it.

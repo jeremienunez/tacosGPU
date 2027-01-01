@@ -9,30 +9,23 @@
 //! - model holds the 1.7B file, and reads its directory, its vocabulary and its length.
 //! - prompt reads a text or a conversation and writes its tokens.
 //! - account writes for the page why a request has no answer.
-//! - resident plans device buffers for the optional WebGPU variant.
-//! - device lends the model and accepts batches of GPU-selected IDs.
 //! - worker owns the memory exposed only to the companion JavaScript module.
 #![deny(unsafe_code)]
 
 pub mod account;
 pub mod answer;
 pub mod card;
-#[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
-mod device;
 pub mod file;
 mod model;
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 pub mod processor;
 pub mod prompt;
 mod refusal;
-pub mod resident;
 pub mod served;
 pub mod settings;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod worker;
 
 pub use model::Bonsai;
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 pub use processor::Rows;
 pub use refusal::{Failure, Refusal};
 

@@ -48,16 +48,4 @@ impl Bonsai {
     pub fn limits(&self) -> Limits {
         self.book.limits()
     }
-
-    /// Give `run` the directory of the file and its vocabulary.
-    #[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
-    pub(super) fn read<T>(
-        &self,
-        run: impl FnOnce(
-            &tacosgpu_core::Gguf<'_, '_>,
-            &tacosgpu_core::Tokenizer<'_, '_>,
-        ) -> Result<T, Failure>,
-    ) -> Result<T, Failure> {
-        run(&self.book.gguf, &self.book.tokenizer)
-    }
 }

@@ -59,7 +59,7 @@ CAPACITIES = [
     ("crates/tacosgpu-cli/src/output.rs", "const PIECE: usize = 512;"),
     ("crates/tacosgpu-web/src/lib.rs", "const PLACES: usize = 512;"),
     ("crates/tacosgpu-web/src/processor/session.rs", "const PIECE: usize = 512;"),
-    ("crates/tacosgpu-web/src/device.rs", "const PIECE: usize = 512;"),
+    ("crates/tacosgpu-web/src/card/served.rs", "const PIECE: usize = 512;"),
 ]
 
 # One default planted in each place that answers for no setting: (file, line, what the check
@@ -101,7 +101,7 @@ DEFAULTS = [
      "context === undefined ? 2048"),
     (WORKER, "const length = (asked) => asked.context == null ? WINDOW : asked.context;",
      "context == null ? WINDOW"),
-    ("web/index.mjs", 'const fill = (asked) => { asked.precision ??= "int8"; };', 'precision ??= "int8"'),
+    ("web/index.mjs", 'const fill = (asked) => { asked.activation ??= "int8"; };', 'activation ??= "int8"'),
     ("web/site/page.mjs", 'const length = new URLSearchParams(location.search).get("context") ?? "2048";',
      'context") ?? "2048"'),
     ("web/site/index.html", '<main data-context="2048"></main>', 'data-context="2048"'),
@@ -274,11 +274,11 @@ def bdd_n11_no_default_outside_config():
         assert not passed and f"  {fault}" in diagnostic.splitlines(), (fault, diagnostic)
         place.write_text(kept, encoding="utf-8")
     # A default that the check knows, and that its slice has removed, leaves the list too.
-    name, known = "crates/tacosgpu-web/src/resident.rs", "CONTEXT: usize = 512"
+    name, known = "web/standalone/page.mjs", "CONTEXT = 512"
     place = root / name
     kept = place.read_text(encoding="utf-8")
     assert kept.count(known) == 1
-    place.write_text(kept.replace(known, "CONTEXT: usize = 0"), encoding="utf-8")
+    place.write_text(kept.replace(known, "CONTEXT = 0"), encoding="utf-8")
     passed, diagnostic = judged(root)
     assert not passed and f"written there no more: {name}: {known}" in diagnostic, diagnostic
 

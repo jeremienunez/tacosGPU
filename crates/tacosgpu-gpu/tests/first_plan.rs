@@ -11,7 +11,7 @@ use plan_record::{lines, DENSE};
 use tacosgpu_core::setting;
 use tacosgpu_gpu::{Choices, Limit, Offer, Part, Plan, PlanRefusal, Setting};
 
-/// What the first plan held, as crates/tacosgpu-web/tests/resident.rs froze it: the context of
+/// What the first plan held, as crates/tacosgpu-web/tests/resident.rs keeps it: the context of
 /// its kernels, then the bytes of each part.
 const CONTEXT: u64 = 512;
 const TABLES: u64 = 241_861_536;

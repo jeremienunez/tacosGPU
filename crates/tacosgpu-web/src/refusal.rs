@@ -15,8 +15,6 @@ pub enum Failure {
     GenerationFailed,
     /// The context is not from 1 to the length that the file declares.
     InvalidContext,
-    /// The backend holds another context, and only that one.
-    UnsupportedContext,
     /// The file ended before its last byte, or could not be read any more.
     ModelCut = Stop::Context as u32 + 1,
     /// A position in the file passes what this machine counts.
@@ -42,7 +40,6 @@ impl Failure {
             Self::InsufficientMemory => "InsufficientMemory",
             Self::GenerationFailed => "GenerationFailed",
             Self::InvalidContext => "InvalidContext",
-            Self::UnsupportedContext => "UnsupportedContext",
             Self::ModelCut => "ModelCut",
             Self::ModelTooLarge => "ModelTooLarge",
             Self::InvalidSetting => "InvalidSetting",
@@ -88,7 +85,6 @@ impl From<Failure> for Refusal {
             Failure::InsufficientMemory => "the machine has no room for it",
             Failure::GenerationFailed => "the computation failed",
             Failure::InvalidContext => "the context is outside what the file declares",
-            Failure::UnsupportedContext => "the kernels hold another context",
             Failure::ModelCut => "the file ended, or changed, while it was read",
             Failure::ModelTooLarge => "the file is larger than what this machine addresses",
             Failure::InvalidSetting => "a setting has a value that is not taken",

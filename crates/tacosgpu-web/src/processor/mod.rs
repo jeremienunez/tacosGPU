@@ -36,6 +36,10 @@ impl Default for Processor {
 }
 
 impl Served for Processor {
+    fn takes(&self, size: u64) -> bool {
+        self.list.iter().any(|file| file.size == size)
+    }
+
     fn choose(&mut self, settings: &[u8]) -> Result<(), Refusal> {
         self.settings = Settings::read(settings, Backend::Processor)?;
         Ok(())

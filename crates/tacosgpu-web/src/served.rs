@@ -30,7 +30,10 @@ pub struct Asked<'r> {
 }
 
 /// A model that a module opens and serves.
-pub trait Served: Default {
+pub trait Served {
+    /// Whether one of the published files that it serves has this length.
+    fn takes(&self, size: u64) -> bool;
+
     /// Take the settings that the page gives, as lines `name=value`: its file comes next.
     fn choose(&mut self, settings: &[u8]) -> Result<(), Refusal>;
 

@@ -240,3 +240,14 @@ each call is given is in [gpu_binds.py](../scripts/gpu_binds.py). The
 [page of the record](../fixtures/hybrid/GPU_PLAN.md) explains its lines and its names.
 
 These are sizes and counts. None of them is a measure of speed.
+
+### Files of the former page
+
+Before this plan, other files computed the 1.7B in a page: `generation.mjs`, `graph.mjs`,
+`tables.mjs`, `products.wgsl` and `state.wgsl`, in [web/gpu/](../web/gpu). No page loads them any
+more. The [prefill laboratory](../research/prefill/README.md) builds its own graphs by rewriting
+them, so they stay there and [build_web.sh](../scripts/build_web.sh) still copies them, with the
+`device.mjs` that they and the projection above share. Its tests without a browser run as before.
+Its programs that open a browser also need the worker and the module of that time: they are
+replayed from the commit
+[`1b22fee`](https://github.com/jeremienunez/tacosGPU/tree/1b22feeeac234d86c6550b3bb0c6e2fb8c99f9e5).

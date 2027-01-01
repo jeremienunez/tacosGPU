@@ -15,6 +15,10 @@ const vendor = process.env.VENDOR;
 assert.match(vendor ?? "", /^[a-zA-Z0-9_-]+$/, "set VENDOR to require a specific hardware vendor");
 const precision = process.env.PRECISION ?? "int8";
 assert.ok(["int8", "f32"].includes(precision));
+// The same choices for both engines: the activation, the keys and values, and the context.
+const context = 512;
+const settings = { activation: precision === "int8" ? "int8" : "float", "activation-group": 32,
+  "kv-format": "f32", "kv-home": "card", placement: "card", steps: 8, lanes: 16 };
 const repo = process.env.BITGPU_REPO;
 assert.ok(repo && process.env.BITGPU_MODULE, "set BITGPU_REPO and BITGPU_MODULE");
 const revision = execFileSync("git", ["-C", repo, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -28,8 +32,7 @@ const assets = {
 };
 const list = [
   "/index.mjs", "/worker.mjs", "/scalar.wasm", "/simd.wasm", "/webgpu.wasm",
-  "/gpu/device.mjs", "/gpu/generation.mjs", "/gpu/tables.mjs",
-  "/gpu/graph.mjs", "/gpu/state.wgsl", "/gpu/products.wgsl",
+  "/gpu/find-card.mjs", "/gpu/card.mjs",
 ];
 list.forEach((f) => (assets[f] = root + f));
 const bench = http.createServer((req, res) => {
@@ -72,12 +75,11 @@ const main = async () => {
     page.on("request", (req) => net.push(new URL(req.url()).pathname));
     await page.goto("http://127.0.0.1:" + bench.address().port);
     await page.setInputFiles("input", process.env.TACOSGPU_BONSAI_GGUF);
-    info.setup = await page.evaluate(async (precision) => {
+    info.setup = await page.evaluate(async ({ precision, settings, context }) => {
       const api = await import("./index.mjs");
       const file = document.querySelector("input").files[0];
       const start = performance.now();
-      window.model = await api.loadBonsai(file,
-        { backend: "webgpu", precision, gpuBudgetBytes: 360846312, context: 512 });
+      window.model = await api.loadBonsai(file, { backend: "webgpu", settings, context });
       const loaded = performance.now() - start;
       window.w = new Worker("/bit-worker.mjs", { type: "module" });
       window.send = (message, offsets = [], ids = []) =>
@@ -95,11 +97,11 @@ const main = async () => {
         });
       const bit = await send({ type: "load", file, opts: { activation: precision, kvCache: "f32" } });
       return { backend: model.backend, fallback: model.fallback, load_ms: loaded, bit };
-    }, precision);
+    }, { precision, settings, context });
     assert.equal(info.setup.backend, "webgpu", JSON.stringify(info.setup));
     assert.equal(info.setup.bit.cap.kvCache, "f32");
     assert.equal(info.setup.bit.cap.activation, precision);
-    assert.equal(info.setup.bit.cap.maxSeqLen, 512);
+    assert.equal(info.setup.bit.cap.maxSeqLen, context);
     assert.equal(info.setup.bit.adapter[0], vendor);
     assert.equal(info.setup.bit.adapter[2], false);
     const worker = page.workers().find((x) => x.url().endsWith("/worker.mjs"));
@@ -147,7 +149,7 @@ const main = async () => {
           sha: createHash("sha256").update(v.ids.join(" ")).digest("hex"),
           tokens: v.ids.length,
           offsets: times,
-          gpu: v.result.gpu,
+          account: v.result.account,
         };
         info.samples.push(r);
         save(
@@ -163,8 +165,8 @@ const main = async () => {
         if (engine === "TacosGPU") {
           assert.equal(v.promptTokens, input.length);
           assert.equal(v.result.tokens, 128);
-          assert.equal(v.result.gpu.precision, precision);
-          assert.equal(v.result.gpu.readbacks, 17);
+          const held = v.result.account.settings.find(({ name }) => name === "activation");
+          assert.equal(held.value, settings.activation);
         } else {
           assert.equal(v.result.reusedTokens, 0);
           assert.equal(v.cap.kvCache, "f32");

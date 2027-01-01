@@ -10,6 +10,8 @@ const limit = process.env.TACOSGPU_WEB_MEMORY_BYTES && Number(process.env.TACOSG
 const PAGE = 65536;
 // The length of the published file.
 const FILE = 248302272n;
+// Those of the hybrid files.
+const HYBRID = [429183456n, 949549920n, 1997486976n, 5993834848n];
 
 // The limits that the binary declares for its memory: [pages at start, most pages or undefined].
 function declared(bytes) {
@@ -39,9 +41,15 @@ for (const name of ["simd", "scalar", "webgpu"]) {
   test(name + " module, memory without a ceiling of ours and unopened state", async () => {
     const bytes = await readFile(dir + "/" + name + ".wasm");
     const unexpected = () => assert.fail("output without a model");
-    const callbacks = ["fragment", "prefill", "read"];
-    callbacks.push(...(name === "webgpu" ? ["next", "request"] : ["refused"]));
-    const env = Object.fromEntries(callbacks.sort().map(key => [key, unexpected]));
+    const names = {
+      env: ["cancelled", "ended", "fragment", "prefill", "read", "refused"],
+      // The card alone computes for that variant, and nothing else is asked of the page.
+      ...(name === "webgpu" && { card: ["clear", "close", "compile", "has", "limit", "open", "read",
+        "ready", "says", "settle", "submit", "take", "write"] }),
+    };
+    const given = Object.fromEntries(Object.entries(names).map(([from, calls]) =>
+      [from, Object.fromEntries(calls.map(key => [key, unexpected]))]));
+    const { env } = given;
     // A file whose first reading gives five bytes, and the next one none.
     const asked = [];
     env.read = (start, offset, size) => (asked.push([start, size]), asked.length === 1 ? 5 : 0);
@@ -49,80 +57,67 @@ for (const name of ["simd", "scalar", "webgpu"]) {
     const refusals = [];
     env.refused = (offset, size) => refusals.push(JSON.parse(new TextDecoder().decode(
       new Uint8Array(instance.exports.memory.buffer, offset >>> 0, size))));
-    const { instance, module } = await WebAssembly.instantiate(bytes, { env });
+    const { instance, module } = await WebAssembly.instantiate(bytes, given);
     const wasm = instance.exports;
     assert.equal(wasm.simd(), Number(name === "simd"));
+    const wanted = Object.entries(names).flatMap(([from, calls]) => calls.map(key => [from, key, "function"]));
     const imports = WebAssembly.Module.imports(module);
-    assert.deepEqual(imports.map(i => [i.module, i.name, i.kind]).sort(),
-      callbacks.map(key => ["env", key, "function"]));
+    assert.deepEqual(imports.map(i => [i.module, i.name, i.kind]).sort(), wanted.sort());
     // Every expected callback must be required, never a linker stub.
-    for (const omitted of callbacks) {
+    for (const [from, omitted] of wanted) {
       await assert.rejects(WebAssembly.instantiate(module, {
-        env: { ...env, [omitted]: undefined },
+        ...given, [from]: { ...given[from], [omitted]: undefined },
       }), WebAssembly.LinkError);
     }
-    if (name === "webgpu") {
-      assert.equal(wasm.gpu_bytes(), 360846312);
-      assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes()), 1);
-      assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes() - 1), 0);
-    }
+    // One set of exports, whatever computes: the page enters them all in the same way.
+    assert.deepEqual(Object.keys(wasm).filter(key => typeof wasm[key] === "function").sort(), ["chat",
+      "choose", "declared_context", "generate", "ids", "load", "prompt_buffer", "request_bytes", "simd", "takes"]);
+    // The processor serves the 1.7B alone, and a card every published file.
+    for (const size of HYBRID) assert.equal(Boolean(wasm.takes(size)), name === "webgpu", String(size));
+    assert.deepEqual([wasm.takes(FILE), wasm.takes(FILE + 1n)].map(Boolean), [true, false]);
     assert.ok(wasm.memory.buffer instanceof ArrayBuffer);
     const pages = wasm.memory.buffer.byteLength / PAGE;
     // Built without a setting, the module writes no ceiling: its memory may grow as far as
     // the machine lets it, and the context chosen is what asks for it.
     assert.deepEqual(declared(bytes), [pages, limit && limit / PAGE]);
     if (limit) assert.throws(() => wasm.memory.grow(limit / PAGE + 1 - pages), RangeError);
-    // The module writes no default: it exports none.
-    // Without a model the processor has no file to bound a context; the device answers
-    // from its kernels, which hold 512 tokens.
-    assert.deepEqual(Object.keys(wasm).filter(key => key.startsWith("default")), []);
-    // Nor has a module without a model any length that a file declares.
+    // The module writes no default, and without a model it has no length that a file declares.
     assert.equal(wasm.declared_context(), 0);
-    if (name === "webgpu") {
-      assert.equal(wasm.choose_context(512), 0);
-      for (const other of [0, 1, 511, 513, 1024, 8192, 32768, 2 ** 32 - 1]) {
-        assert.equal(wasm.choose_context(other), 7);
-      }
-    } else {
-      // A setting is taken, or refused by its name, before the file is given.
-      const chosen = lines => {
-        const at = wasm.prompt_buffer(lines.length) >>> 0;
-        new Uint8Array(wasm.memory.buffer, at, lines.length).set(new TextEncoder().encode(lines));
-        return [wasm.choose(lines.length), refusals.splice(0).map(({ code, setting }) => [code, setting])];
-      };
-      assert.deepEqual(chosen("window=1\n"), [11, [["InvalidSetting", null]]]);
-      assert.deepEqual(chosen("context=1e3\n"), [11, [["InvalidSetting", "context"]]]);
-      assert.deepEqual(chosen("context=512\n"), [0, []]);
-    }
+    // A setting is taken, or refused by its name, before the file is given.
+    const chosen = lines => {
+      const at = wasm.prompt_buffer(lines.length) >>> 0;
+      new Uint8Array(wasm.memory.buffer, at, lines.length).set(new TextEncoder().encode(lines));
+      return [wasm.choose(lines.length), refusals.splice(0).map(({ code, setting }) => [code, setting])];
+    };
+    assert.deepEqual(chosen("window=1\n"), [11, [["InvalidSetting", null]]]);
+    assert.deepEqual(chosen("context=1e3\n"), [11, [["InvalidSetting", "context"]]]);
+    assert.deepEqual(chosen("context=512\n"), [0, []]);
     // Nothing is read of a file that is not as long as the published one.
     for (const size of [0n, 4n, FILE - 1n, FILE + 1n, 2n ** 32n + FILE, 2n ** 64n - 1n]) {
       assert.equal(wasm.load(size), 2, String(size));
     }
     assert.deepEqual(asked, []);
     // That one is asked for piece by piece, each from where the bytes that came end. It is cut
-    // here, and there is no model. A memory that has no place for it refuses it before.
-    const room = !limit || limit > FILE;
+    // here, and there is no model. The processor keeps the file in the memory of the module, which
+    // refuses it before when it has no place for it. A card takes each piece as it comes.
+    const room = name === "webgpu" || !limit || limit > FILE;
     assert.equal(wasm.load(FILE), room ? 9 : 4);
-    assert.deepEqual(asked, room ? [[0n, 2 ** 20], [5n, 2 ** 20]] : []);
+    // A card reads the start of the file in one row, and asks for what is left of it.
+    const next = name === "webgpu" ? 2 ** 20 - 5 : 2 ** 20;
+    assert.deepEqual(asked, room ? [[0n, 2 ** 20], [5n, next]] : []);
     assert.equal(wasm.declared_context(), 0);
     // Nothing may be sent before a context is chosen.
     assert.equal(wasm.request_bytes(), 0);
-    if (name === "webgpu") {
-      assert.equal(wasm.gpu_batch(), 8);
-      assert.equal(wasm.serve(), 2);
-      assert.equal(wasm.generate, undefined);
-    } else {
-      assert.notEqual(wasm.prompt_buffer(10), 0);
-      refusals.length = 0;
-      assert.deepEqual([wasm.generate(10, 1n), wasm.chat(10, 1n)], [2, 2]);
-      // Each refusal was said before its export returned.
-      assert.deepEqual(refusals.map(reason => reason.code), ["InvalidModel", "InvalidModel"]);
-    }
+    assert.notEqual(wasm.prompt_buffer(10), 0);
+    refusals.length = 0;
+    for (const kind of ["generate", "chat", "ids"]) assert.equal(wasm[kind](10, 1n), 2);
+    // Each refusal was said before its export returned.
+    assert.deepEqual(refusals.map(reason => reason.code), Array(3).fill("InvalidModel"));
   });
 }
 
 test("refuse invalid file and signal before creating a worker", async () => {
-  await assert.rejects(loadBonsai(new Blob(["GGUF"])), e =>
+  await assert.rejects(loadBonsai("model.gguf"), e =>
     e instanceof BonsaiError && e.code === "InvalidModel");
   await assert.rejects(loadBonsai(new Blob(), { signal: AbortSignal.abort() }), { code: "Cancelled" });
   await assert.rejects(loadBonsai(new Blob(), { signal: {} }), TypeError);
@@ -139,7 +134,7 @@ async function reading(t, file, load) {
   });
   t.mock.method(WebAssembly, "validate", () => false);
   t.mock.method(WebAssembly, "instantiate", async (bytes, { env }) => ({ instance: { exports: {
-    memory, simd: () => 0, load: size => load(env.read, size, memory),
+    memory, simd: () => 0, load: size => load(env.read, size, memory, env.refused),
     prompt_buffer: () => 1, choose: () => 0, request_bytes: () => 512,
   } } }));
   // Node reads no blob while it waits: here a piece holds its bytes.
@@ -194,23 +189,14 @@ test("a file that cannot be read any more is refused with this reason", async t 
     return new Uint8Array(16);
   });
   const counts = [];
-  const { posted } = await reading(t, file, read => {
+  const { posted } = await reading(t, file, (read, size, memory, refused) => {
     counts.push(read(0n, 0, 16), read(16n, 16, 16));
+    const told = new TextEncoder().encode('{"code":"ModelCut","setting":null,"says":"16 of 40"}');
+    new Uint8Array(memory.buffer).set(told);
+    refused(0, told.length);
     return 9;
   });
-  assert.deepEqual([counts, posted], [[16, 0], [{ type: "error", code: "ModelCut" }]]);
-});
-
-test("no JSPI declines the optional backend before any module download", async t => {
-  const descriptor = Object.getOwnPropertyDescriptor(WebAssembly, "Suspending");
-  Object.defineProperty(WebAssembly, "Suspending", { value: undefined, configurable: true });
-  t.after(() => {
-    if (descriptor) Object.defineProperty(WebAssembly, "Suspending", descriptor);
-    else delete WebAssembly.Suspending;
-  });
-  t.mock.method(globalThis, "fetch", () => assert.fail("unexpected fetch"));
-  const { prepare } = await import(pathToFileURL(dir + "/gpu/generation.mjs"));
-  await assert.rejects(prepare({}, 360846312, "int8"), { message: "NoJSPI" });
+  assert.deepEqual([counts, posted], [[16, 0], [{ type: "error", code: "ModelCut", says: "16 of 40" }]]);
 });
 
 test("a conversation reaches the worker as records, and a bad one never does", async t => {
@@ -234,7 +220,7 @@ test("a conversation reaches the worker as records, and a bad one never does", a
   await model.generate("a", quota);
   const [, chat, text] = sent;
   assert.deepEqual([...chat.input], [0, 3, 0, 0, 0, 72, 0xc3, 0xa9, 1, 1, 0, 0, 0, 97]);
-  assert.deepEqual([chat.chat, text.chat, [...text.input]], [true, false, [97]]);
+  assert.deepEqual([chat.kind, text.kind, [...text.input]], ["chat", "text", [97]]);
   const bad = [[], [{ role: "tool", text: "a" }], [{ role: "user" }], [null]];
   for (const turns of bad) {
     await assert.rejects(model.generate(turns, quota), e => e.code === "InvalidPrompt" && !e.setting);
@@ -253,3 +239,5 @@ await import("./context.mjs");
 await import("./file-answers.mjs");
 // The bytes of a request: bounded by the page before it copies or sends them.
 await import("./request.mjs");
+// A graphics card: who finds it, what the engine is told, and when the processor stands in.
+await import("./card.mjs");

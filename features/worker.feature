@@ -34,13 +34,14 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Et aucun contexte plus petit n'est pris à la place
     Et le module construit sans réglage n'écrit aucun plafond de mémoire : seule la machine refuse
 
+  # Son nom date d'avant le plan calculé, que le WebGPU du 1.7B attendait. Il ne change pas.
   @implemented @bdd_w96_webgpu_waits
-  Scénario: Dire que le WebGPU du 1.7B attend son plan calculé
-    Étant donné le backend WebGPU du 1.7B avant les nœuds GPU
-    Quand je demande un autre contexte que celui de ses noyaux
-    Alors la création est refusée avec la raison
+  Scénario: Ne refuser au WebGPU du 1.7B que ce que son plan refuse
+    Étant donné le fichier 1.7B et une carte qui n'offre que ce que la norme garantit
+    Quand je demande un contexte, de 1 à celui que le fichier déclare
+    Alors il est admis, qu'il soit ou non celui des anciens noyaux
+    Et un budget d'un octet de moins le refuse avant toute création, avec la raison et le nom du réglage
     Et rien ne bascule vers le CPU ni vers un autre contexte
-    Et ce refus passe avant toute raison de repli : quand le WebGPU ne peut pas servir, le CPU ne prend sa place qu'au contexte de ses noyaux
 
   @planned @bdd_w99_page_encodes_within_capacity
   Scénario: Ne pas encoder au-delà de ce que le moteur prend

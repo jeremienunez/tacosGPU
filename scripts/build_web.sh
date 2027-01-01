@@ -31,5 +31,8 @@ for name in scalar simd webgpu; do
 done
 cp web/index.mjs web/index.d.mts web/worker.mjs "$dest/"
 mkdir -p "$dest/gpu"
+cp web/gpu/find-card.mjs web/gpu/card.mjs "$dest/gpu/"
+# The page loads these two alone. The others ran the 1.7B before the plan: research/prefill
+# rewrites them to build its graphs, and reads them here.
 cp web/gpu/device.mjs web/gpu/graph.mjs web/gpu/tables.mjs web/gpu/state.wgsl web/gpu/products.wgsl web/gpu/generation.mjs "$dest/gpu/"
 cp LICENSE THIRD_PARTY_NOTICES "$dest/"
