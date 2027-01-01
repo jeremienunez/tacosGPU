@@ -134,6 +134,9 @@ test("W106 · the page types none of these figures", async () => {
     assert.deepEqual(code.match(/\d[\d.,]*(?: |&nbsp;)?(?:[KMG]i?B|tokens|slots)\b/g) ?? [], [], name);
     for (const value of values)
       for (const form of [String(value), english(value), english(value).replaceAll(",", "_")]) assert.ok(!code.includes(form), `${name} types ${form}`);
+    // A product is a figure too: it is how the page used to write the cache of a token.
+    for (const [product] of code.matchAll(/\b\d+(?: \* \d+)+\b/g))
+      assert.ok(!values.includes(product.split(" * ").reduce((all, factor) => all * factor, 1)), `${name} types ${product}`);
     for (const [hit] of code.matchAll(/\bcontext: \d+/g)) asked.push(`${name}, ${hit}`);
   }
   // The context that the chat asks for is a setting of the page, written at one place.
