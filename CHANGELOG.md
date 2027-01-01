@@ -37,6 +37,90 @@ Workspace version: `0.1.0` (development; no release asserted).
 - Next: the 16-bit cache of our engine in the entries of the campaign, then the corrected bench on
   the phone, before any campaign.
 
+## 2027-01-01 — TG-013 · The web module answers from the file, and no capacity is written
+
+- On `feature/tg-013-file-capacities`, stacked on `feature/tg-013-default-config`:
+  [scope](icm/runs/s7-file-capacities/01-scope.md),
+  [implementation](icm/runs/s7-file-capacities/02-implementation.md),
+  [checks](icm/runs/s7-file-capacities/03-validation.md).
+- **The API of the web module changes.** `loadBonsai` asks for `backend`, and on a graphics card
+  for `precision` beside `gpuBudgetBytes`: a missing one is refused by its name. `context` and
+  `maxNewTokens` may be left out: the context is then the one that the file declares, and the text
+  goes to its end or to that of the context. A quota past the room is taken, and `stop` has a third
+  answer, `context`. Only a prompt that is too long is refused (W06, W94, W112, W113).
+- **No path of a browser holds the 32,768 tokens of the 1.7B file yet**: a graphics card holds 512,
+  and the processor 9,359 in 32-bit WebAssembly. Without a context, the creation of the module is
+  refused with that reason, and no smaller context is taken.
+- **The capacities of the reader.** `PLACES` and `PIECE`, written at 512, are gone. The places of
+  the directory and the bytes of the longest token are counted in the file, on the command line and
+  in the web module (N12). `check_literals.py` watches both crates whole: each constant that holds
+  a number has its reason in `scripts/model_constants.py` (N08).
+- The site, the standalone page, the bench and the tests in a browser give what the module asks for.
+- **The home page of [#81](https://github.com/jeremienunez/tacosGPU/pull/81) is in this branch**,
+  and goes into `main` first. Its chat found the room of an answer by asking for less at each
+  refusal, which the module no longer gives. It now gives no quota, asks once, and lets the oldest
+  exchange leave before it asks. A cut is said with the number of tokens (W107).
+- Next: count the plan of the graphics card from the model file, for any context, in
+  `crates/tacosgpu-gpu`.
+
+## 2027-01-01 — TG-013 · The model file gives the context and the generation
+
+- On `feature/tg-013-default-config` from `6ac0dc3`: [scope](icm/runs/s7-default-config/01-scope.md),
+  [implementation](icm/runs/s7-default-config/02-implementation.md),
+  [checks](icm/runs/s7-default-config/03-validation.md). The owner's rule: no default in the
+  engine, and the context, the generation and the KV cache are those of the GGUF file.
+- **Command line.** Without `--context`, the context is the length that the file declares:
+  32,768 tokens for the 1.7B, 262,144 for the hybrid files. Without `--max-new-tokens`, the
+  generation goes to the end of the text or of that context. What no model file says, the
+  activation rule of a hybrid file and its group, stands in `default.settings`. The trace says
+  who gave each value (N09, N10, N11, N13).
+- **Memory.** The room of the whole context is asked for at once and its memory is taken as the
+  text fills it (M16). A context that the budget or the machine does not hold is refused with the
+  reason, and no smaller one is taken. Limit: a system that granted more than it has may still
+  stop the program on the way.
+- **A default changes.** A hybrid file without `--threads` takes every thread of the machine; it
+  took four at most. The tokens are the same at every count. No measurement says which count is
+  the fastest. The 1.7B file keeps its own rule: up to four on ARM64, one elsewhere.
+- **Rust callers.** On a hybrid file, a request gives the activation rule and its group or is
+  refused by their name. `Limits` has one more field, `hybrid`; `Standing::Count` and
+  `Standing::Choice` are gone.
+- `check_literals.py` refuses a default written beside the name of a setting anywhere else. It
+  lists the 10 that the web module, the card, the site and the standalone page still hold, with
+  the slice that removes each.
+- Next: on `feature/tg-013-file-capacities`, count the places of the directory and the longest
+  piece of the vocabulary in the file, in place of `PLACES` and `PIECE`, and let the web module
+  answer from the file as the command line does.
+
+## 2027-01-01 — TG-010 · The home page says what each file of the engine is
+
+- The owner looked at the page online and asked for the other models, and for the generation, the
+  memory and the KV cache as they are. Then: nothing is typed, the GGUF file says it. On
+  `feature/tg-010-site-models` from `6ac0dc3`, no line of the web module or of a crate,
+  [record](icm/runs/s4-home-page-models/04-delivery.md).
+- **Models.** The 2B enters the list. The 1.7B runs in the page. The 2B, 4B, 9B and 27B are
+  "command line only, for now" and stay closed there (W105).
+- **Figures.** The build reads the records written from the headers of the files and gives the page
+  one data file, which is not in Git. The sentences, the picture of the plan and the memory of the
+  processor path follow it. The test reads the records another way and asks the engine of the page
+  for its plan (W106). The figures of the desktop study, computed by other kernels, leave the page.
+  A record that changes alone now starts the workflows that test the page and put it online.
+- **Generation.** Our quota of 128 tokens is gone. An answer runs to the end of its text or of the
+  context, and a cut says how far from the end it was. The oldest exchange leaves when the room
+  would cut an answer as long as those of the conversation. So does an answer that the context cut,
+  when there is no room for another as long: kept, it left 9 tokens to the next one (W107).
+- The chat still holds the context of the WebGPU kernels, and the page says so beside what the file
+  allows. [The places that change](icm/runs/s4-home-page-models/02-implementation.md#when-the-chat-takes-the-context-of-the-open-file)
+  once the kernels hold more are listed.
+- Checked: 57 tests under Node, 20 changes made on purpose that each fail, the whole visit in Chrome
+  with the model that the page downloads, and the same real questions on the processor and on an
+  NVIDIA card. The hosted checks of [#81](https://github.com/jeremienunez/tacosGPU/pull/81) pass.
+  No physical phone.
+- Open: a refusal of the engine gives no count of the prompt, so the page finds the room that is left
+  by asking for less each time. On the processor the engine reads the whole conversation again for
+  each question: after a long answer, the next first word waits for it.
+- Next: the owner's review of the page, then the context of the open file in the chat, after the
+  kernels.
+
 ## 2026-12-31 — TG-017 · Check the observations behind conjectures
 
 - Follow-up to [#79](https://github.com/jeremienunez/tacosGPU/pull/79) for the feature of

@@ -5,7 +5,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
   Scénario: Refuser une commande ou une entrée invalide avant toute génération
     Étant donné une commande de génération locale
     Quand je lance le programme avec une commande incorrecte ou une entrée invalide
-    Alors une option inconnue, répétée, manquante ou un entier hors limites donne le code 2
+    Alors une option inconnue ou répétée, un modèle qui n'est pas nommé ou un entier hors limites donne le code 2
     Et un modèle absent ou tronqué ou un texte vide, trop long ou non UTF-8 donne le code 1
     Et dans chaque cas la sortie standard reste vide et le diagnostic ne reproduit pas le texte
 
@@ -135,7 +135,8 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Étant donné les commandes du 1.7B relevées avant ce nœud
     Quand je les rejoue
     Alors les sorties et les codes sont les mêmes, octet pour octet
-    Et seul le refus de la borne du contexte change : il cite la valeur du fichier
+    Et le refus de la borne du contexte cite la valeur du fichier
+    Et un contexte ou un quota qui n'est pas donné n'est plus refusé : le fichier répond
 
   # Preuve attendue sur un chemin GPU : un contexte aussi long ne se calcule pas sur le
   # processeur seul. La référence de llama.cpp est dans fixtures/bonsai-1.7b/long_reference.tsv.

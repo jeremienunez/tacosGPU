@@ -1,7 +1,7 @@
 // The loader. 128 signs, as many as the weights of a block, in a half disc of
 // eight rings: 2, 6, 10 and up to 30, so each sign has the same room and stands
-// for 1.85 MiB of the file. They light from the middle, and each takes a bit of
-// the bytes that brought it. Once the engine is ready they fold into the mark.
+// for the same share of the file. They light from the middle, and each takes a bit
+// of the bytes that brought it. Once the engine is ready they fold into the mark.
 import { CELL, bytes } from "../pictures/signs.mjs";
 
 const RINGS = 8;

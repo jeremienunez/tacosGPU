@@ -3,6 +3,8 @@
 //! - admitted lists the hybrid files that the command takes.
 //! - arguments reads the options into a request for settings.
 //! - command runs one command and gives its exit code.
+//! - dense is the command on the 1.7B file.
+//! - defaults answers for the settings that a command does not give.
 //! - hybrid opens an admitted hybrid file, plans its memory and runs it.
 //! - trace writes the settings of a request.
 //! - usage is the text of the help.
@@ -18,6 +20,8 @@ mod admitted;
 mod arguments;
 mod budget;
 mod command;
+mod defaults;
+mod dense;
 mod engine;
 mod hybrid;
 mod input;
@@ -39,12 +43,55 @@ pub use output::stream;
 pub use request::{Completion, Prepared};
 pub use usage::USAGE;
 
+use std::sync::{Mutex, PoisonError};
+use tacosgpu_core::ModelRefusal;
+
 /// Diagnostics use static messages so they cannot quote private input.
 pub type Result<T> = std::result::Result<T, &'static str>;
 
+/// What a context is told when this machine has not its room, or cannot even count it.
+const NO_ROOM: &str = "cannot allocate the memory of this context: give a smaller --context";
+
+/// Held from the first request of a row to the second: another row would take the room that
+/// the first one gives back.
+static ASKING: Mutex<()> = Mutex::new(());
+
+/// A row of zeros. Its room is asked for first, and given back: a room that the machine
+/// refuses is an error here, where the second request would stop the process. The system
+/// gives that one its pages as they are written, so a row takes what is written in it.
 fn row<T: Default + Copy>(count: usize) -> Result<Vec<T>> {
-    let mut values = Vec::new();
-    values.try_reserve_exact(count).map_err(|_| "cannot allocate working memory")?;
-    values.resize(count, T::default());
-    Ok(values)
+    let _alone = ASKING.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut room = Vec::<T>::new();
+    room.try_reserve_exact(count).map_err(|_| "cannot allocate working memory")?;
+    // Nothing uses this room: without this, the compiler may ask for none.
+    drop(std::hint::black_box(room));
+    Ok(vec![T::default(); count])
+}
+
+/// A row whose length follows the context: its refusal names the setting to give.
+fn context_row<T: Default + Copy>(count: usize) -> Result<Vec<T>> {
+    row(count).map_err(|_| NO_ROOM)
+}
+
+/// Why a model gives no length at a context: this machine cannot count it, or `other`.
+fn at_context(refusal: ModelRefusal, other: &'static str) -> &'static str {
+    match refusal {
+        ModelRefusal::SizeOverflow => NO_ROOM,
+        _ => other,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A machine of 64 bits counts every context that a file can declare: no command reaches
+    /// this answer there. One of 32 bits gives it for the whole context of each admitted file.
+    #[test]
+    fn only_a_length_that_cannot_be_counted_names_the_context() {
+        const OTHER: &str = "invalid session layout";
+        assert_eq!(at_context(ModelRefusal::SizeOverflow, OTHER), NO_ROOM);
+        let outside = ModelRefusal::ContextOutOfRange { requested: 2, trained: 1 };
+        assert_eq!(at_context(outside, OTHER), OTHER);
+    }
 }

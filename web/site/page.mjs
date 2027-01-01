@@ -8,8 +8,9 @@
 // - machine.mjs: what the device offers and the path to ask the engine for.
 // - copy.mjs: a text to the clipboard, or selected. nodes.mjs: one node.
 // - models.mjs: the models of the menu, and the one that Auto picks.
-// - build.mjs: puts the page, the engine, the fonts and words.mjs, the text of
-//   the README, in one folder.
+// - build.mjs: puts the page, the engine and the fonts in one folder, with two files
+//   that it writes: words.mjs, the text of the README, and files.mjs, what the files of
+//   the models say, read by records.mjs. It writes these figures in the sentences too.
 //
 // The page is a caller of the public API, web/index.mjs, and of nothing under it.
 import { Chat } from "./chat/chat.mjs";
@@ -45,9 +46,11 @@ async function machine(chat) {
   });
   get("here").style.setProperty("--row", picked);
   get("path").classList.toggle("settled", picked > 0);
+  // Its weights and state, then what one more token of context takes.
   get("models").replaceChildren(...models.map((model) => {
     const row = document.createElement("div");
-    row.append(item("dt", "", model.name), item("dd", "", size(model.plan)), item("dd", "", fit(model, found).why));
+    row.append(item("dt", "", model.name), item("dd", "", size(model.weights + model.state)),
+      item("dd", "", fit(model, found).why), item("dd", "", `+ ${size(model.slot)} a token`));
     return row;
   }));
   new Picker({ onModel: (model) => chat.use(model), onPath: (way) => chat.route(way) }).look(found);

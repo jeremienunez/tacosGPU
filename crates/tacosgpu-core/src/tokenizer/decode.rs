@@ -5,6 +5,14 @@ use super::refusal::TokenizerRefusal;
 use super::vocabulary::Tokenizer;
 
 impl Tokenizer<'_, '_> {
+    /// Bytes of the longest token: a row of this length holds any of them.
+    pub fn longest_token(&self) -> usize {
+        // Every number under the count is a token, and an empty row asks for its length alone.
+        let count = u32::try_from(self.token_count()).unwrap_or(u32::MAX);
+        let lengths = (0..count).filter_map(|token| self.token_bytes(token, &mut []).ok());
+        lengths.max().unwrap_or(0)
+    }
+
     /// Write the bytes of `token` in `bytes` and give their count.
     ///
     /// An ordinary token gives the bytes that its stored text stands for;

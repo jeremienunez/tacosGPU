@@ -29,7 +29,7 @@ async function page(t, room) {
     terminate() {}
   };
   t.after(() => { delete globalThis.Worker; });
-  const model = await loadBonsai(new SizedBlob(), { context: 8192 });
+  const model = await loadBonsai(new SizedBlob(), { backend: "auto", context: 8192 });
   const taken = [];
   const { encode, encodeInto } = TextEncoder.prototype;
   t.mock.method(TextEncoder.prototype, "encode", function (text) {

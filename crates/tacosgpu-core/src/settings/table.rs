@@ -1,11 +1,11 @@
 //! The one table of the settings of the engine, and what its settings forbid or
 //! need of one another.
-use super::kinds::{Bound, Setting, SettingKind, Standing, Value};
+use super::kinds::{Bound, Setting, SettingKind, Standing};
 
 /// The number of settings in the table.
 pub const SETTINGS_LEN: usize = 14;
-/// The name of `max-new-tokens`.
-pub(super) const MAX_NEW_TOKENS: &str = "max-new-tokens";
+/// The name of `context`.
+pub(super) const CONTEXT: &str = "context";
 /// The name of `memory-plan`.
 pub(super) const MEMORY_PLAN: &str = "memory-plan";
 /// Build one table row.
@@ -34,7 +34,7 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
     row(
         "context",
         SettingKind::Count,
-        Standing::Required,
+        Standing::File,
         Bound::Fixed(1),
         Bound::Context,
         &[512, 1024, 2048, 4096, 8192],
@@ -43,7 +43,7 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
     row(
         "max-new-tokens",
         SettingKind::Count,
-        Standing::Required,
+        Standing::Context,
         Bound::Fixed(0),
         Bound::Machine,
         &[16, 64, 256],
@@ -133,7 +133,7 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
     row(
         "activation",
         SettingKind::Choice(&["float", "int8"]),
-        Standing::Choice("float"),
+        Standing::RequiredByHybrid,
         Bound::Fixed(0),
         Bound::Fixed(0),
         &[],
@@ -142,7 +142,7 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
     row(
         "activation-group",
         SettingKind::Count,
-        Standing::Count(32),
+        Standing::RequiredByHybrid,
         Bound::Fixed(1),
         Bound::Width,
         &[32],
@@ -153,7 +153,7 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
 pub static CONTRADICTIONS: [(&str, &str); 6] = [
     (MEMORY_PLAN, "chat"),
     (MEMORY_PLAN, "trace-ids"),
-    (MEMORY_PLAN, MAX_NEW_TOKENS),
+    (MEMORY_PLAN, "max-new-tokens"),
     (MEMORY_PLAN, "ignore-end-of-text"),
     (MEMORY_PLAN, "prompt-ids"),
     ("prompt-ids", "chat"),
@@ -167,13 +167,4 @@ pub fn setting(name: &str) -> Option<&'static Setting> {
 /// Find the place of a setting by name.
 pub(super) fn position(name: &str) -> Option<usize> {
     SETTINGS.iter().position(|setting| setting.name == name)
-}
-/// The value that a standing gives when the setting is not given.
-pub(super) fn standing_value<'a>(standing: Standing) -> Option<Value<'a>> {
-    match standing {
-        Standing::Off => Some(Value::Switch(false)),
-        Standing::Count(count) => Some(Value::Count(count)),
-        Standing::Choice(text) => Some(Value::Text(text)),
-        Standing::Required | Standing::Absent => None,
-    }
 }

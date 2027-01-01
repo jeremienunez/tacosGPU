@@ -253,6 +253,9 @@ fn bdd_d06_token_back_to_bytes() {
             assert_eq!(long, [&bytes[..], &[0xA5; 3]].concat(), "token {token}");
         }
 
+        // The longest of them is what a row that holds any token must have.
+        assert_eq!(Some(tokenizer.longest_token()), stated.iter().map(Vec::len).max());
+
         // Et un numéro hors du vocabulaire est refusé, et rien n'est écrit
         for token in [331, 332, u32::MAX] {
             let mut bytes = [0xA5; 4];

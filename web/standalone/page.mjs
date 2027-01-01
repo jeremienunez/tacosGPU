@@ -17,9 +17,10 @@ const status = (text, state) => {
   document.body.dataset.state = state;
 };
 const names = { webgpu: "WebGPU + WASM", simd: "WASM SIMD", scalar: "WASM scalaire" };
+const ends = { limit: "Quota atteint", eos: "Fin de séquence", context: "Contexte plein" };
 const errors = {
   InvalidModel: "Vérifie le fichier GGUF et son empreinte.",
-  InvalidPrompt: "Le prompt et les nouveaux tokens doivent tenir dans 512 positions.",
+  InvalidPrompt: `Le prompt doit tenir dans ${CONTEXT} positions.`,
   Cancelled: "Génération arrêtée. Un nouveau chargement aura lieu à la prochaine requête.",
   InvalidBudget: "Budget GPU invalide.",
   DeviceLost: "Le périphérique GPU a été perdu. Relance la génération pour repartir à zéro.",
@@ -184,7 +185,7 @@ get("run").onclick = async () => {
       show("reads", number(g.readbacks));
       show("usage", number(g.gpuBytes / 1048576, 2) + " Mio");
     }
-    status(result.stop === "limit" ? "Quota atteint" : "Fin de séquence", "ok");
+    status(ends[result.stop], "ok");
   } catch (e) {
     if (frame !== undefined) cancelAnimationFrame(frame);
     release();

@@ -1,9 +1,9 @@
 //! The context of the web module on the pinned file: given when the module is
 //! created, bounded by the length that the file declares, refused when the
-//! memory granted does not hold its rows. The module writes no default.
+//! memory granted does not hold its rows. It alone bounds a generation.
 use tacosgpu_core::{setting, Gguf, GgufLimits, Standing, Tokenizer};
 use tacosgpu_web::prompt::{Input, HEADER};
-use tacosgpu_web::{Bonsai, Failure, Rows, Stop};
+use tacosgpu_web::{check_request, Bonsai, Failure, Rows, Stop};
 
 const NEEDS: &str = "path to the pinned file";
 /// The public chat-with-system case of fixtures/bonsai-1.7b: one token, then the end.
@@ -26,13 +26,12 @@ fn pinned() -> Bonsai {
 /// Bytes of the longest token of the pinned vocabulary, read in the file.
 fn longest_token() -> usize {
     let file = file();
-    let mut places = [0; 512];
-    let gguf = Gguf::parse(&file, &GgufLimits::default(), &mut places).unwrap();
+    let limits = GgufLimits::default();
+    let mut places = vec![0; Gguf::places(&file, &limits).unwrap()];
+    let gguf = Gguf::parse(&file, &limits, &mut places).unwrap();
     let sizes = Tokenizer::rows(&gguf).unwrap();
     let (mut index, mut building) = (vec![0; sizes.index], vec![0; sizes.building]);
-    let tokenizer = Tokenizer::read(&gguf, &mut index, &mut building).unwrap();
-    let count = u32::try_from(tokenizer.token_count()).unwrap();
-    (0..count).map(|id| tokenizer.token_bytes(id, &mut []).unwrap()).max().unwrap()
+    Tokenizer::read(&gguf, &mut index, &mut building).unwrap().longest_token()
 }
 
 /// The contexts that the table of the settings offers, in its order.
@@ -70,10 +69,10 @@ fn bdd_w94_web_context_chosen() {
     let model = pinned();
     let given = (Ok(Stop::Eos), vec![ANSWER.0], ANSWER.1.to_string());
     let unseen = |_: Option<u32>, _: &str| panic!("no fragment expected");
-    // The table of the settings gives neither setting a default, and the module adds none:
-    // the caller gives a context and a quota. Here a missing one is a zero, and is refused.
-    for name in ["context", "max-new-tokens"] {
-        assert_eq!(setting(name).unwrap().standing, Standing::Required, "{name}");
+    // The table of the settings writes no value for either setting: it says who answers when
+    // nobody gives one. A zero is a value, and is refused.
+    for (name, standing) in [("context", Standing::File), ("max-new-tokens", Standing::Context)] {
+        assert_eq!(setting(name).unwrap().standing, standing, "{name}");
     }
     assert_eq!(model.rows(0, None).err(), Some(Failure::InvalidContext));
     let contexts = offered();
@@ -92,22 +91,22 @@ fn bdd_w94_web_context_chosen() {
         model.generate(&mut rows, CONTINUED.0, 1, |id, piece| ids.push((id, piece.to_string())));
     let (id, text) = (CONTINUED.1, CONTINUED.2.to_string());
     assert_eq!((stop, ids), (Ok(Stop::Limit), vec![(Some(id), text), (None, String::new())]));
-    // Any quota is taken while it fits: the context alone bounds it.
-    assert_eq!(answer(&model, &mut rows, QUOTA + 1), given);
-    // A quota that this context cannot hold is refused before any token.
-    let refused = model.run(&mut rows, &records(&ASKED), Input::Chat, first, unseen);
-    assert_eq!(refused, Err(Failure::InvalidPrompt));
+    // A quota past the room that the prompt leaves changes nothing to the answer.
+    assert_eq!(answer(&model, &mut rows, usize::MAX), given);
+    // A prompt longer than this context is refused before any token, and the larger one admits
+    // it: web/tests/context-browser.mjs reads one there, this test would take minutes.
+    let long = " ".repeat(longest_token()).repeat(first + 1);
+    assert_eq!(model.generate(&mut rows, &long, 1, unseen), Err(Failure::InvalidPrompt));
+    assert_eq!(check_request(long.len(), first + 1, 1, larger), Ok(()));
     // What one request may send follows the context and the file: for each token, the
     // longest one of the vocabulary and the header of a record. No count of bytes is written.
     let each = longest_token() + HEADER;
     assert_eq!(rows.request_bytes(), first * each);
 
-    // The larger context takes that request, and is the only bound of its own.
+    // The larger context gives the same answer.
     let mut rows = model.rows(larger, None).unwrap();
     assert_eq!(rows.context(), larger);
-    assert_eq!(answer(&model, &mut rows, first), given);
-    let refused = model.generate(&mut rows, CONTINUED.0, larger, unseen);
-    assert_eq!(refused, Err(Failure::InvalidPrompt));
+    assert_eq!(answer(&model, &mut rows, usize::MAX), given);
     // Its requests grow with it. One byte more than its tokens could ever write is refused.
     assert_eq!(rows.request_bytes(), larger * each);
     let over = " ".repeat(larger * each + 1);

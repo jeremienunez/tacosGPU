@@ -1,6 +1,20 @@
 # Active work item
 
-run_id: s7-conjecture-inputs
+run_id: s7-file-capacities
+
+- TG-013 · [The web module answers from the file](runs/s7-file-capacities/03-validation.md)
+  on `feature/tg-013-file-capacities`, stacked on the branch of the item below: the next slice of
+  the values read in the file. The module takes the context that the file declares and goes to the
+  end of the text or of that context; it asks its caller for what no file says. The places of the
+  directory and the longest token are counted in the file. The home page of #81 is in it, and its
+  chat follows the three ends of a generation. Next: the plan of the graphics card counted from
+  the file, for any context.
+
+- TG-013 · [The model file gives the context and the generation](runs/s7-default-config/03-validation.md)
+  on `feature/tg-013-default-config` from `6ac0dc3`: the next slice of the values read in the
+  file. The command line takes the context that the file declares, and generates to the end of
+  the text or of that context. Its other defaults stand in one file, and the memory of a context
+  is taken as the text fills it. Checked on the desk computer, with the real files.
 
 - TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
   Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.
@@ -53,6 +67,13 @@ run_id: s7-conjecture-inputs
   [What a verdict may rest on](runs/s7-conjecture-evidence/03-validation.md) is corrected on
   `correction/tg-013-competitor-baseline/pr-72-03`, pull request 79.
   Next: the owner ranks the tests that the tree leaves open.
+
+- TG-010 · [What the home page says of the models, of memory and of generation](runs/s4-home-page-models/04-delivery.md)
+  on `feature/tg-010-site-models` from `6ac0dc3`, open as
+  [#81](https://github.com/jeremienunez/tacosGPU/pull/81). The five files with what runs each
+  one today, figures taken from the records of the files, answers that run to the end of the
+  context, seen in Chrome on the processor and on a graphics card. Next: the owner's review, then
+  the chat takes the context of the open file, once the kernels hold it.
 
 - TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
   on `feature/tg-010-figures` from `bc3056c`, local only.
@@ -307,4 +328,4 @@ run_id: s7-conjecture-inputs
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: bring the WebGPU prototype into `research/hybrid/engine` unchanged and replay its requests as a witness.
+Next action: in `crates/tacosgpu-gpu`, count the plan of the graphics card from the model file, for any context.

@@ -25,6 +25,14 @@ pub fn fits(binding: u32, groups: u32, budget: u32) -> bool {
     binding >= HEAD_BYTES && groups >= 512 && budget >= GPU_BYTES
 }
 
+/// The tokens that the device chooses for a request, after a prompt that fits
+/// the context. A token that is given takes a place of the cache. A quota past
+/// the room asks for one token more than it: it is not given, it tells whether
+/// the text ends where the context does.
+pub fn passes(prompt: usize, limit: usize) -> usize {
+    limit.min(CONTEXT.saturating_sub(prompt) + 1)
+}
+
 /// The WebGPU variant serves the context of its kernels. Any other is refused
 /// with its reason: no other context and no other backend stands in.
 pub fn admit(context: usize) -> Result<(), Failure> {

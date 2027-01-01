@@ -130,8 +130,8 @@ fn bdd_n06_set_syntax() {
     let quiet = run(&model.list, &rest, &input);
     let off = run(&model.list, &with(&rest, &[SET, format!("trace-ids={OFF}").as_str()]), &input);
     assert_eq!((off.code, &off.out), (DONE, &quiet.out));
-    let (default, given) = ("setting trace-ids default off", "setting trace-ids given off");
-    assert_eq!(off.log, quiet.log.replace(default, given));
+    let (absent, given) = ("setting trace-ids absent off", "setting trace-ids given off");
+    assert_eq!(off.log, quiet.log.replace(absent, given));
     assert_ne!(off.log, quiet.log);
 }
 

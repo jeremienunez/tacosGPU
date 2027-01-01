@@ -3,19 +3,22 @@ export type FailureCode = "InvalidModel" | "InvalidPrompt" | "InsufficientMemory
   "ConsumerError" | "GPUError" | "DeviceLost" | "InvalidBudget" | "InvalidPrecision" |
   "InvalidContext" | "UnsupportedContext";
 
+/** The settings that a refusal names. */
+export type Setting = "backend" | "context" | "precision" | "gpuBudgetBytes" | "maxNewTokens";
+
 export class BonsaiError extends Error {
   readonly code: FailureCode;
   /** The setting that the refusal is about, when it is about one. */
-  readonly setting?: "context" | "maxNewTokens";
-  constructor(code: FailureCode, setting?: "context" | "maxNewTokens");
+  readonly setting?: Setting;
+  constructor(code: FailureCode, setting?: Setting);
 }
 
 export interface GenerationOptions {
   /**
-   * New tokens at most, given with each request: the module writes no default. With the
-   * prompt it must fit the context, its only bound.
+   * New tokens at most. Without it, the generation goes to the end of the text or of the
+   * context. A quota larger than the room is no fault: `stop` says which end came first.
    */
-  maxNewTokens: number;
+  maxNewTokens?: number;
   signal?: AbortSignal;
   onPrefill?: (promptTokens: number) => void;
   onToken?: (token: { id: number; text: string }) => void;
@@ -44,37 +47,43 @@ export interface Generation {
   gpu?: GpuReport;
   text: string;
   tokens: number;
-  stop: "eos" | "limit";
+  /** The end of the text, the quota, or the end of the context: the one that came first. */
+  stop: "eos" | "limit" | "context";
 }
 
 export interface Bonsai {
   readonly backend: "scalar" | "simd" | "webgpu";
-  /** The context that the module was created with. */
+  /** The context that was given, or the length that the model file declares. */
   readonly context: number;
   readonly fallback?: "NoJSPI" | "InsufficientMemory" | "DeviceLimits" |
     "DeviceLost" | "GPUError" | "BackendUnavailable";
-  /** Continue a text, or answer a conversation whose last message is not from the assistant. */
-  generate(prompt: string | readonly Message[], options: GenerationOptions): Promise<Generation>;
+  /**
+   * Continue a text, or answer a conversation whose last message is not from the assistant.
+   * Only a prompt longer than the context is refused, with `InvalidPrompt`.
+   */
+  generate(prompt: string | readonly Message[], options?: GenerationOptions): Promise<Generation>;
   dispose(): void;
 }
 
 /**
- * `context` is given once, here: any length from 1 to the one that the model file declares.
- * The module writes no default. A missing context, or one outside the file, is refused with
- * `InvalidContext`; one that the memory of the module does not hold with `InsufficientMemory`.
- * Both name the setting, and no smaller context is taken instead.
+ * The module writes no default. `backend` says how to compute, which no file says: without it
+ * the creation is refused with `BackendUnavailable`. `context` is given once, here, from 1 to
+ * the length that the model file declares; without it, it is that length. A context outside
+ * the file is refused with `InvalidContext`, one that the memory of the module does not hold
+ * with `InsufficientMemory`. A refusal names its setting, and no smaller context is taken.
  */
 export function loadBonsai(
   file: Blob,
-  options: { backend?: "auto" | "scalar"; context: number; signal?: AbortSignal }
+  options: { backend: "auto" | "scalar"; context?: number; signal?: AbortSignal }
 ): Promise<Bonsai & { readonly backend: "scalar" | "simd" }>;
 
 /**
- * The WebGPU variant holds the context of its kernels, 512: any other is refused with
- * `UnsupportedContext`, and neither the processor nor another context stands in.
+ * The WebGPU variant also asks for its precision and for the bytes that the device may take.
+ * It holds the context of its kernels, 512: any other, given or declared by the file, is
+ * refused with `UnsupportedContext`, and neither the processor nor another context stands in.
  */
 export function loadBonsai(
   file: Blob,
-  options: { backend: "webgpu"; gpuBudgetBytes: number; context: number;
-    precision?: "int8" | "f32"; signal?: AbortSignal }
+  options: { backend: "webgpu"; precision: "int8" | "f32"; gpuBudgetBytes: number;
+    context?: number; signal?: AbortSignal }
 ): Promise<Bonsai>;
