@@ -31,11 +31,12 @@ in place of 4, and give the bytes of before with `--threads 4`.
 
 | Check | Result |
 | :--- | :--- |
-| `cargo test --workspace --locked --offline`, also with Rust 1.81.0 | 217 pass, 38 ignored |
+| `cargo test --workspace --locked --offline`, also with Rust 1.81.0 | 218 pass, 38 ignored |
 | formatting, both linters, the release and WebAssembly builds, the size limits, the suites under WASI | pass |
 | on the 1.7B file: `dense_reads`, `file_bound`, `allocation`, `dense_unchanged`, `pinned`, the web suites | pass |
 | on the 2B, 4B, 9B and 27B files: the 8 tokens of the reference | 8 of 8 for each |
 | the Python checks of the repository, `git diff --check`, the tests of the page | pass |
+| 15 faults planted one at a time in a copy | 14 fail a test or the build; the other changes nothing with this compiler |
 
 Not run here: ARM64 and the other hosted checks; a phone; the speed of a hybrid file on every
 thread; a text that fills a long context, which is for a graphics card.
