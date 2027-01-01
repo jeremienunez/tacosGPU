@@ -10,7 +10,8 @@ use tacosgpu_core::{
 };
 
 /// The limits of a small run: the model and the machine as the caller says.
-const LIMITS: Limits = Limits { context: 2048, threads: 4, width: 1536, machine: u64::MAX };
+const LIMITS: Limits =
+    Limits { context: 2048, threads: 4, width: 1536, machine: u64::MAX, hybrid: true };
 
 /// The limits of another model, on another machine.
 const LARGER: Limits = Limits { context: 4096, threads: 8, width: 2048, ..LIMITS };
@@ -71,8 +72,8 @@ fn forbidden(name: &str, named: &[&str]) -> bool {
 /// Whether a request built for the named settings gives `s`: it is named, or
 /// it is required and no named setting forbids it.
 fn is_given(s: &Setting, named: &[&str]) -> bool {
-    named.contains(&s.name)
-        || (matches!(&s.standing, Standing::Required) && !forbidden(s.name, named))
+    let required = matches!(&s.standing, Standing::Required | Standing::RequiredByHybrid);
+    named.contains(&s.name) || (required && !forbidden(s.name, named))
 }
 
 /// A value that `s` takes, and that the limits of the test allow.
@@ -525,6 +526,17 @@ fn bdd_n11_no_default_outside_config() {
     }
     // Et le contrôle « rien en dur » échoue si un défaut est planté dans le cœur, le worker,
     // le module web ou une page : scripts/tests/test_literals.py
+
+    // A model that is not hybrid is not asked for the settings of the hybrid ones, and
+    // they stay absent: no value stands for them either.
+    let hybrid = |s: &&Setting| matches!(&s.standing, Standing::RequiredByHybrid);
+    let names: Vec<&str> = SETTINGS.iter().filter(hybrid).map(|s| s.name).collect();
+    assert!(!names.is_empty());
+    let other = Limits { hybrid: false, ..LIMITS };
+    let resolved = without(&names).resolve(&other).expect("no hybrid setting is asked for");
+    for name in names {
+        assert_eq!(value_of(&resolved, name), None, "{name}");
+    }
 }
 
 #[test]

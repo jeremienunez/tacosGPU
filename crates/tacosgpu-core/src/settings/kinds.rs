@@ -12,11 +12,14 @@ pub struct Limits {
     pub width: u64,
     /// Machine limit.
     pub machine: u64,
+    /// Whether the model is a hybrid one: it asks for settings that no other takes.
+    pub hybrid: bool,
 }
 impl Limits {
-    /// Every field is `u64::MAX`: the model is not known yet.
+    /// Every bound is `u64::MAX`: the model is not known yet.
     pub const fn unknown() -> Self {
-        Self { context: u64::MAX, threads: u64::MAX, width: u64::MAX, machine: u64::MAX }
+        let none = u64::MAX;
+        Self { context: none, threads: none, width: none, machine: none, hybrid: false }
     }
 }
 /// One value of a setting. `Text` also holds a choice.
@@ -55,19 +58,22 @@ pub enum Bound {
     /// The machine limit.
     Machine,
 }
-/// What holds when a setting is not given.
+/// What holds when a setting is not given. No value is written here: the model file
+/// answers, or the caller does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Standing {
     /// The setting must be given.
     Required,
+    /// The setting must be given for a hybrid model, which alone takes it.
+    RequiredByHybrid,
+    /// The length of context that the model file declares.
+    File,
+    /// The context of the request: the output goes to its end, or to the one of the text.
+    Context,
     /// No value; the setting stays absent.
     Absent,
     /// A switch that is off.
     Off,
-    /// A count with this value.
-    Count(u64),
-    /// A choice with this text.
-    Choice(&'static str),
 }
 /// One setting of the engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

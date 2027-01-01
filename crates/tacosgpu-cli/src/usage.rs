@@ -1,8 +1,8 @@
 //! The text of the help: what the command prints for `--help`, and after a refusal.
 pub const USAGE: &str = concat!(
     "\
-Usage: tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--threads T] [--memory-budget-bytes B] [--set NAME=VALUE]...
-       tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-bytes B] [--trace-settings] [--set NAME=VALUE]...
+Usage: tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--threads T] [--memory-budget-bytes B] [--set NAME=VALUE]...
+       tacosgpu --model PATH [--context N] --memory-plan [--threads T] [--memory-budget-bytes B] [--trace-settings] [--set NAME=VALUE]...
 Read one UTF-8 prompt from stdin to EOF and write what the model adds to it.
 PATH is an admitted file, held to its size and its SHA-256:
   Bonsai-1.7B-Q1_0.gguf
@@ -10,8 +10,8 @@ PATH is an admitted file, held to its size and its SHA-256:
   Ternary-Bonsai-2-4B-PTQ1_0.gguf
   Ternary-Bonsai-2-9B-PTQ1_0.gguf
   Ternary-Bonsai-2.5-27B-PTQ1_0.gguf
-N is the prompt and output capacity: 1 to the context length that the file declares.
-K is the output quota (0 or more).
+--context N is the room of the prompt and the output: 1 to the context length that the file declares. Without it, that whole length.
+--max-new-tokens K is the output quota (0 or more). Without it, to the end of the text or of the context.
 --chat formats one user message and an optional system message. 1.7B file only: the template of the hybrid files is not proven yet.
 --prompt-ids reads the prompt as token IDs, separated by white space or commas.
 --ignore-end-of-text goes on after an end-of-text token, which is then given as any other. Hybrid files only.

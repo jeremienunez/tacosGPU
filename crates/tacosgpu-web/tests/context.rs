@@ -70,10 +70,11 @@ fn bdd_w94_web_context_chosen() {
     let model = pinned();
     let given = (Ok(Stop::Eos), vec![ANSWER.0], ANSWER.1.to_string());
     let unseen = |_: Option<u32>, _: &str| panic!("no fragment expected");
-    // The table of the settings gives neither setting a default, and the module adds none:
-    // the caller gives a context and a quota. Here a missing one is a zero, and is refused.
-    for name in ["context", "max-new-tokens"] {
-        assert_eq!(setting(name).unwrap().standing, Standing::Required, "{name}");
+    // The table of the settings writes no value for either setting: it says who answers.
+    // The module does not ask the file yet, so its caller gives both. Here a missing one is
+    // a zero, and is refused.
+    for (name, standing) in [("context", Standing::File), ("max-new-tokens", Standing::Context)] {
+        assert_eq!(setting(name).unwrap().standing, standing, "{name}");
     }
     assert_eq!(model.rows(0, None).err(), Some(Failure::InvalidContext));
     let contexts = offered();

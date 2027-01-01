@@ -1,16 +1,16 @@
 //! The settings of a request, written for whoever keeps its result.
 use crate::{defaults::Settings, Result};
 use std::io::Write;
-use tacosgpu_core::{Resolved, Value};
+use tacosgpu_core::{Resolved, Standing, Value};
 
 /// The name of the setting whose value the engine may choose.
 const THREADS: &str = "threads";
 
 /// One line for each setting of the table, in its order: `setting`, the name,
 /// where the value comes from, then the value. `given`: the command. `config`: its
-/// default configuration. `absent`: nobody, so a switch is off and the rest has no
-/// value. `default`: only `threads`, counted on the machine. A path is written as it
-/// was given.
+/// default configuration. `file`: the model file. `context`: the context of this
+/// request. `absent`: nobody, so a switch is off and the rest has no value. `default`:
+/// only `threads`, counted on the machine. A path is written as it was given.
 pub(crate) fn write(
     log: &mut impl Write,
     resolved: &Resolved<'_>,
@@ -19,10 +19,12 @@ pub(crate) fn write(
 ) -> Result<()> {
     for (setting, value) in resolved.each() {
         let name = setting.name;
-        let origin = match name {
+        let origin = match (setting.standing, value) {
             _ if settings.given(name) => "given",
             _ if resolved.given(name) => "config",
-            THREADS => "default",
+            _ if name == THREADS => "default",
+            (Standing::File, Some(_)) => "file",
+            (Standing::Context, Some(_)) => "context",
             _ => "absent",
         };
         let written = match (value, settings.path(name)) {

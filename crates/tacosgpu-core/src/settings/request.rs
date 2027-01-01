@@ -4,7 +4,7 @@ use super::kinds::{Limits, Setting, SettingKind, Standing, Value};
 use super::refusal::SettingRefusal;
 use super::resolved::Resolved;
 use super::table::{
-    position, CONTRADICTIONS, MAX_NEW_TOKENS, MEMORY_PLAN, REQUIREMENTS, SETTINGS, SETTINGS_LEN,
+    position, CONTEXT, CONTRADICTIONS, MEMORY_PLAN, REQUIREMENTS, SETTINGS, SETTINGS_LEN,
 };
 
 /// A set of requested settings, by place in `SETTINGS`.
@@ -127,6 +127,10 @@ impl<'a> Request<'a> {
     /// in the order of the table, a required setting that is absent or a
     /// count outside its bounds.
     ///
+    /// A setting that is not given takes what the table says to hold then: the
+    /// context that the model file declares, the output to its end. Until the
+    /// file is read both are absent, and no number stands for them.
+    ///
     /// An absent count whose two bounds are known is refused with them
     /// (`OutOfBounds`): they say what to give. Nothing is corrected.
     pub fn resolve(&self, limits: &Limits) -> Result<Resolved<'a>, SettingRefusal> {
@@ -140,14 +144,16 @@ impl<'a> Request<'a> {
                 return Err(SettingRefusal::Requires { name, needs });
             }
         }
-        for (index, setting) in SETTINGS.iter().enumerate() {
+        let mut values = self.values;
+        for (value, setting) in values.iter_mut().zip(&SETTINGS) {
             let name = setting.name;
             let (low, high) = setting.bounds(limits);
-            match self.at(index) {
-                Some(Value::Count(count)) if !(low..=high).contains(&count) => {
+            *value = value.or_else(|| self.standing(setting, limits));
+            match value {
+                Some(Value::Count(count)) if !(low..=high).contains(count) => {
                     return Err(SettingRefusal::OutOfBounds { name, low, high });
                 }
-                None if self.required(setting) => {
+                None if required(setting, limits) => {
                     let bounded = matches!(setting.kind, SettingKind::Count) && high != u64::MAX;
                     return Err(match bounded {
                         true => SettingRefusal::OutOfBounds { name, low, high },
@@ -157,13 +163,33 @@ impl<'a> Request<'a> {
                 _ => {}
             }
         }
-        Ok(Resolved::of(self.values))
+        Ok(Resolved::of(values, self.values.map(|value| value.is_some())))
     }
 
-    /// The quota of tokens is not asked of a request for the memory plan.
-    fn required(&self, setting: &Setting) -> bool {
-        matches!(setting.standing, Standing::Required)
-            && !(setting.name == MAX_NEW_TOKENS && self.active(MEMORY_PLAN))
+    /// What holds for a setting that the request does not give.
+    fn standing(&self, setting: &Setting, limits: &Limits) -> Option<Value<'a>> {
+        match setting.standing {
+            Standing::Off => Some(Value::Switch(false)),
+            Standing::File => declared(limits),
+            // A memory plan generates nothing.
+            Standing::Context if self.active(MEMORY_PLAN) => None,
+            Standing::Context => self.value(CONTEXT).or_else(|| declared(limits)),
+            Standing::Required | Standing::RequiredByHybrid | Standing::Absent => None,
+        }
+    }
+}
+
+/// The length that the model file declares; none until the file is read.
+fn declared(limits: &Limits) -> Option<Value<'static>> {
+    (limits.context != u64::MAX).then_some(Value::Count(limits.context))
+}
+
+/// Whether the caller must give this setting under these limits.
+fn required(setting: &Setting, limits: &Limits) -> bool {
+    match setting.standing {
+        Standing::Required => true,
+        Standing::RequiredByHybrid => limits.hybrid,
+        _ => false,
     }
 }
 

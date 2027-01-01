@@ -1,6 +1,6 @@
 //! The settings of a request once it is accepted.
 use super::kinds::{Setting, Value};
-use super::table::{position, standing_value, SETTINGS, SETTINGS_LEN};
+use super::table::{position, SETTINGS, SETTINGS_LEN};
 
 /// Settings after resolution, by place in `SETTINGS`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,19 +12,15 @@ impl<'a> Resolved<'a> {
     fn at(&self, index: usize) -> Option<Value<'a>> {
         self.values.get(index).copied().flatten()
     }
-    /// The values of an accepted request; a setting that it did not give takes
-    /// its standing value, or stays absent.
-    pub(super) fn of(mut values: [Option<Value<'a>>; SETTINGS_LEN]) -> Self {
-        let given = values.map(|value| value.is_some());
-        for (value, setting) in values.iter_mut().zip(&SETTINGS) {
-            if value.is_none() {
-                *value = standing_value(setting.standing);
-            }
-        }
+    /// The values of an accepted request, and which of them it gave.
+    pub(super) fn of(
+        values: [Option<Value<'a>>; SETTINGS_LEN],
+        given: [bool; SETTINGS_LEN],
+    ) -> Self {
         Self { values, given }
     }
 
-    /// Count of a setting, if given or standing.
+    /// Count of a setting, if it has one.
     pub fn count(&self, name: &str) -> Option<u64> {
         let index = position(name)?;
         match self.at(index)? {
@@ -52,8 +48,8 @@ impl<'a> Resolved<'a> {
         SETTINGS.iter().enumerate().map(move |(index, setting)| (setting, self.at(index)))
     }
 
-    /// Whether the request gave this setting: if not, its value is the
-    /// standing one of the table, or it is absent.
+    /// Whether the request gave this setting: if not, its value is what the
+    /// table says to hold then, or it is absent.
     pub fn given(&self, name: &str) -> bool {
         position(name).and_then(|index| self.given.get(index).copied()).unwrap_or(false)
     }

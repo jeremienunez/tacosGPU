@@ -6,11 +6,12 @@
 //! - run holds the rows of a generation and gives its steps.
 //!
 //! In this order: a budget that cannot hold the file is refused, before the
-//! file is opened; the directory is read, and the settings are held to the
-//! bounds that the model and the machine give, the activation rule to the
-//! widths of the model; the plan is counted and held to the budget; only then
-//! are the weights read, the prompt read, and the tokens computed. A plan is counted from a directory that is not held to a
-//! SHA-256: only a generation proves that a file is the admitted one.
+//! file is opened; the directory is read, and gives the context that the command
+//! does not; the settings are held to the bounds of the model and of the machine,
+//! the activation rule to the widths of the model; the plan is counted and held to
+//! the budget; only then are the weights read, the prompt read, and the tokens
+//! computed. A plan is counted from a directory that is not held to a SHA-256:
+//! only a generation proves that a file is the admitted one.
 pub(crate) mod open;
 mod plan;
 pub(crate) mod run;
@@ -48,6 +49,7 @@ fn machine() -> Limits {
     Limits {
         threads: thread::available_parallelism().map_or(1, usize::from) as u64,
         machine: usize::MAX as u64,
+        hybrid: true,
         ..Limits::unknown()
     }
 }
