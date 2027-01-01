@@ -1,0 +1,100 @@
+//! What a plan refuses, word for word.
+#[path = "support/other_files.rs"]
+mod other_files;
+#[path = "support/pinned_models.rs"]
+#[allow(dead_code)]
+mod pinned_models;
+#[path = "support/plan_record.rs"]
+#[allow(dead_code)]
+mod plan_record;
+
+use other_files::{with_dense, with_hybrid, Changed};
+use pinned_models::hybrid::{A, B};
+use pinned_models::{card, card_with, choices, with};
+use plan_record::DENSE;
+use tacosgpu_core::{Activation, KvStorage};
+use tacosgpu_gpu::{Choices, Home, Limit, Model, Offer, Plan};
+
+/// The refusals of the test below, in its order: the setting to change when one is the cause,
+/// what is wrong, and what would be taken. Bytes are named, a count is not.
+const TOLD: &str = "\
+context: 0 is not from 1 to the 32768 that the file declares
+context: 32769 is not from 1 to the 32768 that the file declares
+steps: the kernels of the card take one token or more
+kv-format: the kernels of the card take f32
+kv-home: the kernels of the card take keys and values that live on the card
+activation-group: the kernels of the card take 32 values to a scale
+lanes: the kernels of the card take 4 or 16 lanes to a row
+placement: it must say where each of the 28 blocks is computed, and says it for 27
+placement: block 3 is on the processor and others are on the card
+timed: the card has no timestamp-query
+gpu-budget-bytes: the whole context takes 360846312 bytes, and the budget is 360846311 bytes
+activation: the kernels of the card take int8 for a ternary file
+the values of a head of attention: 96, and the kernels of the card need a power of two
+the values of a head of attention: 512, and the kernels of the card need 256 or less
+the taps of the convolution: 1, and the kernels of the card need 2 or more
+the values that a table takes: 384, and the kernels of the card need a multiple of 256
+token_embd.weight:signs needs 32832 bytes of maxBufferSize, and the card offers 32768 bytes
+shortlist needs 2048 bytes of maxComputeWorkgroupStorageSize, and the card offers 2047 bytes
+unfold needs 256 of maxComputeInvocationsPerWorkgroup, and the card offers 128
+unfold needs 256 of maxComputeInvocationsPerWorkgroup, and the card does not tell what it offers
+context: shares needs 2097168 bytes of maxBufferSize, and the card offers 1048576 bytes
+context: the size of shares cannot be counted
+a piece of the keys and values needs 131072 bytes of maxBufferSize, and the card offers 131071 bytes
+";
+
+/// The refusal of a model on this card, once its choices are changed.
+fn told(model: &dyn Model, card: &Offer, change: fn(&mut Choices)) -> String {
+    let mut choices = choices(model, 1);
+    change(&mut choices);
+    Plan::new(model, &choices, card).expect_err("a refusal").to_string()
+}
+
+#[test]
+fn a_refusal_says_what_is_wrong_and_what_would_be_taken() {
+    let changes: [fn(&mut Choices); 11] = [
+        |one| one.context = 0,
+        |one| one.context = 32_769,
+        |one| one.steps = 0,
+        |one| one.kv_format = KvStorage::F16,
+        |one| one.kv_home = Home::Processor,
+        |one| one.activation = Activation::Int8 { group: 64 },
+        |one| one.lanes = 8,
+        |one| one.homes.truncate(27),
+        |one| one.homes[3] = Home::Processor,
+        |one| one.timed = true,
+        // The plan that the 1.7B had first, and one byte less.
+        |one| (one.context, one.budget) = (512, Some(360_846_311)),
+    ];
+    let mut all = with(DENSE, |model| changes.map(|change| told(model, &card(), change)).to_vec());
+    all.push(with("a", |model| told(model, &card(), |one| one.activation = Activation::Float)));
+    // A size of the file that no kernel takes.
+    let sizes: [Changed<'_>; 3] = [
+        &[("attention.key_length", 96)],
+        &[("attention.key_length", 512), ("attention.head_count", 2)],
+        &[("ssm.conv_kernel", 1)],
+    ];
+    all.extend(sizes.map(|size| with_hybrid(A, size, |model| told(model, &card(), |_| ()))));
+    all.push(with_dense(&[], |model| told(model, &card(), |_| ())));
+    // What a card does not offer: bytes, a count, then a limit that it does not tell.
+    let limits = [
+        (Limit::BufferSize, Some(32_768)),
+        (Limit::GroupMemory, Some(2_047)),
+        (Limit::GroupLanes, Some(128)),
+        (Limit::GroupLanes, None),
+    ];
+    let limited = |model: &dyn Model| limits.map(|one| told(model, &card_with(&[one]), |_| ()));
+    all.extend(with_hybrid(A, &[("tokens", 513)], limited));
+    // What follows a setting: too much for the card, then past the bits of a shader.
+    let offer = card_with(&[(Limit::BufferSize, Some(1 << 20))]);
+    let long: [fn(&mut Choices); 2] = [|one| one.context = 1 << 18, |one| one.context = 1 << 31];
+    let followed = |model: &dyn Model| long.map(|change| told(model, &offer, change));
+    all.extend(with_hybrid(B, &[("context_length", 1 << 31)], followed));
+    // A card too small for one step of places, where they take more than any table.
+    let offer = card_with(&[(Limit::BufferSize, Some(131_071))]);
+    let heads = [("attention.head_count", 8), ("attention.head_count_kv", 8)];
+    all.push(with_dense(&heads, |model| told(model, &offer, |_| ())));
+
+    let wanted: Vec<&str> = TOLD.lines().collect();
+    assert_eq!(all, wanted);
+}

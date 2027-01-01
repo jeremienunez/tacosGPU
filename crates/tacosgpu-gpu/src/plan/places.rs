@@ -18,8 +18,8 @@ pub struct Place {
 }
 
 impl Place {
-    /// What a refusal calls the keys and values.
-    pub const NAME: &'static str = "the keys and values of a block";
+    /// What a refusal calls what it counts of them.
+    pub const NAME: &'static str = "a piece of the keys and values";
 }
 
 /// What the keys and values of a plan take, and how far they go.

@@ -107,21 +107,25 @@ impl fmt::Display for PlanRefusal {
                 write!(f, "{requested} is not from 1 to the {declared} that the file declares")
             }
             Self::Value { takes, .. } => write!(f, "the kernels of the card take {takes}"),
-            Self::Homes { given, blocks } => write!(f, "{given} homes for {blocks} blocks"),
+            Self::Homes { given, blocks } => {
+                write!(f, "it must say where each of the {blocks} blocks is computed, and ")?;
+                write!(f, "says it for {given}")
+            }
             Self::Mixed { block } => {
                 write!(f, "block {block} is on the processor and others are on the card")
             }
             Self::Shape(misfit) => misfit.fmt(f),
             Self::Limit { limit, by, needed, offered, .. } => {
-                write!(f, "{by} needs {needed} of {}, and the card ", limit.name())?;
+                let (name, unit) = (limit.name(), limit.unit());
+                write!(f, "{by} needs {needed}{unit} of {name}, and the card ")?;
                 match offered {
-                    Some(offered) => write!(f, "offers {offered}"),
+                    Some(offered) => write!(f, "offers {offered}{unit}"),
                     None => f.write_str("does not tell what it offers"),
                 }
             }
             Self::Feature { feature, .. } => write!(f, "the card has no {}", feature.name()),
             Self::Budget { needed, given } => {
-                write!(f, "the whole context takes {needed} bytes, and the budget is {given}")
+                write!(f, "the whole context takes {needed} bytes, and the budget is {given} bytes")
             }
             Self::SizeOverflow { by, .. } => write!(f, "the size of {by} cannot be counted"),
         }

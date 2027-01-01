@@ -56,6 +56,16 @@ impl Limit {
     pub const fn guaranteed(self) -> u64 {
         STANDARD[self as usize].1
     }
+
+    /// What follows one of its values in a sentence: bytes, or nothing for a count.
+    pub const fn unit(self) -> &'static str {
+        match self {
+            Self::BufferSize | Self::BindingSize | Self::GroupMemory | Self::OffsetAlignment => {
+                " bytes"
+            }
+            Self::Bindings | Self::GroupLanes | Self::LanesOnAxis | Self::GroupsOnAxis => "",
+        }
+    }
 }
 
 /// What some cards do and others do not. No kernel needs one of these.

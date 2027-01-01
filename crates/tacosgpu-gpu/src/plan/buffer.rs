@@ -55,8 +55,9 @@ pub struct Zone {
 /// One buffer to create.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Buffer {
-    /// The name of a tensor without its block, or of a row. A ternary table takes two buffers,
-    /// `:signs` and `:scales`.
+    /// The name of a row, or of a tensor without its block. A ternary table takes two buffers,
+    /// `:signs` and `:scales`. The tables of the first family have names of their own: one may
+    /// hold several tensors.
     pub name: String,
     /// What it is for.
     pub part: Part,
@@ -72,13 +73,13 @@ pub struct Buffer {
 }
 
 impl Buffer {
-    /// Its name with its block, as the file writes it.
+    /// Its name with its block, as a file writes those of its tensors.
     pub fn full_name(&self) -> String {
         full_name(self.block, &self.name)
     }
 }
 
-/// The name of a row with its block, as the file writes it.
+/// The name of a row with its block, as a file writes those of its tensors.
 pub fn full_name(block: Option<usize>, name: &str) -> String {
     match block {
         Some(block) => format!("blk.{block}.{name}"),
