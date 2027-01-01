@@ -6,9 +6,14 @@
 // MODEL is the file, REQUESTS the list of {input, limit}, and OUTPUT the file that receives the
 // tokens, which stays out of Git. ANSWERS names what to compare with, as a JSON object from a
 // name to a file whose `outputs` hold the tokens in the order of the run. The first request is
-// played PLAYS times, then each other once. CONTEXT, CHROME and CHROME_ARGS as elsewhere. It
-// prints places and counts, never a token. Equal or not, every answer is compared; the exit code
-// says only whether the run itself held.
+// played PLAYS times, then each other once. CONTEXT, CHROME and CHROME_ARGS as elsewhere.
+//
+// Two engines that compute right may part where two tokens have almost the same score: it is a
+// near tie, and the text after it says nothing more. The reference tells them: its `steps` hold,
+// for each answer and each place, the two best tokens and the logarithms of their chances. MARGINS
+// is a file that gives the same for a few places, as "row:place" to {candidates, margin}. A gap that
+// is no near tie, or whose margin nobody gives, is to explain, and the run fails. It prints places,
+// counts and margins, never a token.
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -27,6 +32,12 @@ const order = [...Array(plays).fill(0), ...requests.keys()].filter((row, at) => 
 const PLAN = { activation: "int8", "activation-group": 32, "kv-format": "f32", "kv-home": "card",
   placement: "card", steps: 8, lanes: 16 };
 const context = process.env.CONTEXT === "file" ? undefined : Number(process.env.CONTEXT ?? 512);
+const margins = process.env.MARGINS ? await read(process.env.MARGINS) : {};
+// Two tokens whose logarithms are closer than this are nearly tied.
+const NEAR = 0.05;
+// The context that the former kernels held, whatever the file declared.
+const FORMER = 512;
+const passed = (id) => console.log("passed", id);
 const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z-]+\.mjs)$/;
 
 const server = createServer(async (request, response) => {
@@ -47,6 +58,16 @@ function gap(mine, theirs) {
   return at < 0 && mine.length !== theirs.length ? mine.length : at;
 }
 
+// Whether the token chosen where the reference chose another was nearly as good for it: one of its
+// two best, and as close as NEAR.
+function tied(token, known) {
+  if (!known) return { near: false, says: "nobody gives the margin" };
+  const { candidates, margin } = Array.isArray(known)
+    ? { candidates: known.map(([id]) => id), margin: known[0][1] - known[1][1] } : known;
+  const near = candidates.includes(token) && margin < NEAR;
+  return { near, says: `${near ? "near tie" : "to explain"}, margin ${margin.toFixed(4)}` };
+}
+
 // What the run says: the same tokens each time the first request is played, and where each answer
 // leaves the ones that were recorded.
 async function judge(outputs) {
@@ -58,15 +79,28 @@ async function judge(outputs) {
     long.length ? middle(long.map(({ times }) => 127000 / (times.at(-1) - times[0]))).toFixed(1) : "none", "tok/s");
   const first = new Set(outputs.filter(({ idx }) => idx === 0).map(({ tokens }) => tokens.join(" ")));
   assert.equal(first.size, 1, "the first request gives the same tokens each time");
+  let open = 0;
   for (const [name, path] of answers) {
-    const expected = (await read(path)).outputs.map(({ tokens, output }) => tokens ?? output);
+    const expected = (await read(path)).outputs;
     assert.equal(expected.length, outputs.length, name);
     const gaps = outputs.flatMap(({ idx, tokens }, row) => {
-      const place = gap(tokens, expected[row]);
-      return place < 0 ? [] : [`row ${row} (request ${idx}) at ${place} of ${expected[row].length}`];
+      const theirs = expected[row].tokens ?? expected[row].output;
+      const place = gap(tokens, theirs);
+      if (place < 0) return [];
+      const told = tied(tokens[place], expected[row].steps?.[place] ?? margins[`${row}:${place}`]);
+      if (!told.near) open++;
+      return [`row ${row} (request ${idx}) at ${place} of ${theirs.length}: ${told.says}`];
     });
     console.log(name + ":", outputs.length - gaps.length, "of", outputs.length, "the same", gaps.join("; "));
   }
+  assert.equal(open, 0, "gaps to explain");
+  if (!answers.length) return;
+  const ends = outputs.map(({ idx, tokens }) => requests[idx].input.length + tokens.length);
+  if (ends.every((end) => end <= FORMER)) return passed("bdd_w57_same_as_witness");
+  // Before the former context, after it, far after it, and up to the last place of this one.
+  assert.ok(ends.some((end) => end < FORMER) && ends.some((end) => end > FORMER && end < 2 * FORMER));
+  assert.ok(ends.some((end) => end > 4 * FORMER) && ends.includes(context), ends.join());
+  passed("bdd_w60_long_requests");
 }
 
 try {

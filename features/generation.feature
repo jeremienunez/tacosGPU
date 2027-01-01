@@ -59,6 +59,13 @@ Fonctionnalité: Génération déterministe en mémoire bornée
 
   # Sur une carte : comme le processeur, à chaque contexte
 
+  @implemented @bdd_w57_same_as_witness @navigateur
+  Scénario: Rendre les sorties du témoin
+    Étant donné chaque requête du corpus de contrôle et le témoin rejoué dans le même navigateur
+    Quand le worker Rust génère
+    Alors les tokens sont les mêmes
+    Et les scores des cas de contrôle sont identiques au bit, sinon l'écart est mesuré et jugé en classe 2
+
   @planned @bdd_w58_small_models_states
   Scénario: Comparer le GPU au CPU, état par état
     Étant donné les petits modèles et la même règle d'activation des deux côtés
@@ -71,6 +78,14 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Étant donné une requête qui tient dans le plus petit contexte proposé
     Quand je la génère avec chaque contexte proposé que le GPU accorde
     Alors les scores sont identiques au bit d'un contexte à l'autre
+
+  @implemented @bdd_w60_long_requests @navigateur
+  Scénario: Dépasser l'ancien contexte sans rien casser
+    Étant donné des requêtes qui finissent juste avant, juste après et loin après le contexte que les anciens noyaux tenaient
+    Et une requête qui remplit exactement le contexte choisi
+    Quand je les génère
+    Alors chaque suite est celle de la référence CUDA, ou son premier écart est classé
+    Et aucune écriture ne dépasse la dernière position
 
   @planned @bdd_w61_ties
   Scénario: Départager les égalités comme le CPU
