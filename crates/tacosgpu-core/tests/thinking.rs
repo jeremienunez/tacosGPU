@@ -24,7 +24,7 @@ use std::path::PathBuf;
 use support::vocabulary::directory::text;
 use support::{bytes_of_tokens, fingerprint, with_tokenizer, Vocabulary, FILL};
 use tacosgpu_core::{
-    ChatTemplate, Conversation, ConversationRefusal, Gguf, GgufError, GgufLimits, Message,
+    ChatTemplate, Conversation, ConversationRefusal, Gguf, GgufError, GgufLimits, Markers, Message,
     ReplyOut, ReplyPart, Role, TextOut, Tokenizer, TokenizerRefusal,
 };
 use thinking_record::{tokens_of, Made, Record, LAYOUTS, PUBLISHED, SMALL, VOCABULARY, WAYS};
@@ -36,9 +36,9 @@ const TURN_END: u32 = 2;
 const THINK: u32 = 7;
 const THINK_END: u32 = 8;
 /// The conversation that the engine refuses with every template, though llama.cpp goes on with
-/// the last answer, and the one that the template of the 2B, 4B and 9B files would cut.
+/// the last answer, and the one where the model writes the markers itself.
 const GOES_ON: &str = "answer-last";
-const CUT: &str = "answer-closes-think";
+const ABOUT_MARKERS: &str = "asked-about-think-blocks";
 
 /// What the engine says where the template gives a reason of its own.
 fn refusal_of(reason: &str) -> ConversationRefusal {
@@ -58,7 +58,6 @@ fn wanted(
 ) -> Result<Vec<u32>, ConversationRefusal> {
     match (record.made(layout, name, way), name) {
         (_, GOES_ON) => Err(ConversationRefusal::AnswerLast),
-        (_, CUT) if layout == "bonsai-2" => Err(ConversationRefusal::AnswerThinks { message: 1 }),
         (Made::Refused(reason), _) => Err(refusal_of(reason)),
         (Made::Tokens(tokens), _) => Ok(tokens),
     }
@@ -86,7 +85,7 @@ fn held(
 fn bdd_x11_hybrid_template() {
     // Étant donné des conversations avec et sans message système, à plusieurs tours, avec des marqueurs tapés par l'utilisateur
     let record = Record::read(SMALL);
-    assert_eq!(record.talks.len(), 59);
+    assert_eq!(record.talks.len(), 60);
     let count = |holds: &dyn Fn(&thinking_record::Talk) -> bool| {
         record.talks.iter().filter(|talk| holds(talk)).count()
     };
@@ -106,8 +105,7 @@ fn bdd_x11_hybrid_template() {
         for layout in LAYOUTS {
             // Alors les identifiants sont ceux du programme de référence
             let (written, refused) = held(&record, tokenizer, layout, WAYS[0]);
-            let cut = usize::from(layout.0 == "bonsai-2");
-            assert_eq!((written, refused), (54 - cut, 5 + cut), "{}", layout.0);
+            assert_eq!((written, refused), (55, 5), "{}", layout.0);
         }
     });
 
@@ -144,7 +142,7 @@ fn bdd_x12_thinking_as_the_template() {
             for way in WAYS {
                 // Alors les identifiants sont chaque fois ceux du programme de référence
                 let (written, _) = held(&record, tokenizer, (name, template), way);
-                assert!(written >= 53, "{name} {}", way.0);
+                assert_eq!(written, 55, "{name} {}", way.0);
             }
             // What ends the prompt: a think block left open, or an empty one.
             let messages = [Message::new(Role::User, "Hello")];
@@ -166,9 +164,13 @@ fn bdd_x12_thinking_as_the_template() {
         assert_eq!(asked(Some(true)), Err(ConversationRefusal::NoThinking));
         assert_eq!(asked(Some(false)), asked(None));
         assert!(asked(None).is_ok());
-        let carried = [messages[0], Message::answer("a", "b"), messages[0]];
-        let talk = Conversation::new(&carried);
-        assert_eq!(tokens_of(first, tokenizer, &talk), Err(ConversationRefusal::NoThinking));
+        // What another model thought is left out, as its template leaves it out.
+        let after = |thinking| {
+            let messages = [messages[0], Message::answer(thinking, "a</think>b"), messages[0]];
+            tokens_of(first, tokenizer, &Conversation::new(&messages))
+        };
+        assert!(after("").is_ok());
+        assert_eq!(after("a"), after(""));
     });
 }
 
@@ -223,16 +225,8 @@ fn bdd_x13_thinking_apart_from_answer() {
                 let reply = template.reply(tokenizer, None).unwrap();
                 let found = given(tokenizer, reply, tokens);
 
-                // Alors chaque morceau dit s'il est réflexion ou réponse, et aucun marqueur n'y paraît
+                // Alors chaque morceau dit s'il est réflexion ou réponse, et le marqueur qui finit la réflexion n'y paraît pas
                 assert_eq!((&found.thinking[..], &found.answer[..]), (thinking, answer), "{name}");
-                let marked = |(_, text): &(ReplyPart, String)| {
-                    ["<think>", "</think>", "<|im_"].iter().any(|marker| text.contains(marker))
-                };
-                assert!(!found.pieces.iter().any(marked), "{name}");
-                let order: Vec<_> = found.pieces.iter().map(|(part, _)| *part).collect();
-                assert!(order
-                    .windows(2)
-                    .all(|two| two != [ReplyPart::Answer, ReplyPart::Thinking]));
 
                 // Et la réflexion passée est gardée ou retirée comme le fait le gabarit
                 let mut messages = record.talk(next).messages();
@@ -245,7 +239,54 @@ fn bdd_x13_thinking_apart_from_answer() {
                 assert_eq!(kept, usize::from(name == "bonsai-2.5"), "{name} {next}");
             }
 
-            // Each token alone: the piece that it gives, empty for a marker and for the line ends
+            // Et après lui tout est de la réponse : les balises que le modèle écrit lui-même sont du texte
+            let own = [106, THINK, 107, THINK_END, 265, 108, THINK, 109, THINK_END, 265, TURN, 110];
+            let after = "c<think>d</think>\n\n<|im_start|>e";
+            let whole = format!("a<think>b</think>\n\n{after}");
+            for (think, thinking, answer) in
+                [(None, "a<think>b", after), (Some(false), "", &whole[..])]
+            {
+                let found = given(tokenizer, template.reply(tokenizer, think).unwrap(), &own);
+                assert_eq!((&found.thinking[..], &found.answer[..]), (thinking, answer), "{name}");
+            }
+
+            // Et demandée à plusieurs tours de suite, elle s'ouvre à la fin de chaque prompt, et chaque réponse a la sienne
+            let talk = record.talk(ABOUT_MARKERS).messages();
+            let mut heard: Vec<Given> = Vec::new();
+            let prompt = |heard: &[Given]| {
+                // The questions, and between them the answers as they came back.
+                let messages: Vec<_> = (0..=2 * heard.len())
+                    .map(|place| match heard.get(place / 2) {
+                        Some(given) if place % 2 == 1 => {
+                            Message::answer(&given.thinking, &given.answer)
+                        }
+                        _ => talk[place],
+                    })
+                    .collect();
+                let talk = Conversation { messages: &messages, think: Some(true) };
+                let tokens = tokens_of(template, tokenizer, &talk).unwrap();
+                assert!(tokens.ends_with(&[THINK, 19]), "{name}");
+                tokens
+            };
+            for answer in talk.iter().filter(|message| message.role() == Role::Assistant) {
+                prompt(&heard);
+                let text = format!("{}</think>\n\n{}", answer.thinking(), answer.text());
+                let mut tokens = vec![FILL; text.len()];
+                let mut working = vec![FILL; Tokenizer::working_len(text.len()).unwrap()];
+                let count =
+                    tokenizer.encode(&text, Markers::AsTokens, &mut working, &mut tokens).unwrap();
+                let reply = template.reply(tokenizer, Some(true)).unwrap();
+                let found = given(tokenizer, reply, &tokens[..count]);
+                assert_eq!(
+                    (&found.thinking[..], &found.answer[..]),
+                    (answer.thinking(), answer.text())
+                );
+                heard.push(found);
+            }
+            assert_eq!(heard.len(), 2);
+            assert_eq!(Ok(prompt(&heard)), wanted(&record, name, ABOUT_MARKERS, "on"), "{name}");
+
+            // Each token alone: the piece that it gives, empty for the marker and for the line ends
             // of the layout, and a character cut by the marker stays in the thinking.
             let reply = template.reply(tokenizer, Some(true)).unwrap();
             let halved = [204, THINK_END, 19, 265, 19, 106, 265, 107, 204];
@@ -263,10 +304,6 @@ fn bdd_x13_thinking_apart_from_answer() {
             let reply = template.reply(tokenizer, Some(false)).unwrap();
             let found = given(tokenizer, reply, &[265, 281]);
             assert_eq!((&found.thinking[..], &found.answer[..]), ("", "\n\nHello"), "{name}");
-            // A model that opens a block by itself is heard, and a turn that it opens is no text.
-            let reply = template.reply(tokenizer, Some(false)).unwrap();
-            let found = given(tokenizer, reply, &[106, THINK, 107, THINK_END, TURN, 265, 108]);
-            assert_eq!((&found.thinking[..], &found.answer[..]), ("b", "ac"), "{name}");
         }
 
         // The 1.7B, and a text that is no conversation: the bytes of the tokens, markers included.

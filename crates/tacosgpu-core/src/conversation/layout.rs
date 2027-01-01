@@ -15,9 +15,6 @@ pub(super) struct Layout {
     /// Whether the conversation must hold a question, and take a system
     /// message in the first place alone.
     pub(super) ordered: bool,
-    /// Whether an answer given without its thinking loses what stands before
-    /// a `</think>` that it holds.
-    pub(super) cuts_answers: bool,
     /// The sentence that leads the system turn, unless the thinking is
     /// refused. With one, a system turn that would be empty is not written.
     pub(super) instruction: Option<&'static str>,
@@ -28,7 +25,8 @@ pub(super) struct Layout {
 /// What a template writes of the thinking that an earlier answer carries.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum PastThinking {
-    /// It has no thinking: the answer opens with an empty think block.
+    /// It has no thinking: the answer opens with an empty think block, and
+    /// what another model thought is not written.
     Absent,
     /// A think block for the answers after the last question, and nothing
     /// for those before it.
@@ -60,7 +58,6 @@ pub(super) const PINNED_BONSAI: Layout = Layout {
     trims: false,
     joins: false,
     ordered: false,
-    cuts_answers: true,
     instruction: None,
     past: PastThinking::Absent,
 };
@@ -75,7 +72,6 @@ pub(super) const TERNARY_BONSAI_2: Layout = Layout {
     trims: true,
     joins: true,
     ordered: true,
-    cuts_answers: true,
     instruction: None,
     past: PastThinking::SinceQuestion,
 };
@@ -91,7 +87,6 @@ pub(super) const TERNARY_BONSAI_2_5: Layout = Layout {
     trims: true,
     joins: true,
     ordered: true,
-    cuts_answers: false,
     instruction: Some(
         "Reasoning effort is set to xhigh. Please think carefully through the task, validate key \
          assumptions, consider plausible alternatives, and prioritize correctness, consistency, \

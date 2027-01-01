@@ -92,17 +92,20 @@ The template writes the word `system` itself for a system message in the first p
 and takes every other role from its message. The engine reads each role as a word of
 text. The tokens are the same.
 
-The template has two cases that it writes otherwise, and the engine refuses both rather
-than write another text than the one it was given:
+An answer has two fields, its text and what the model thought before it, which may be empty.
+The engine always gives both, and writes what the template writes of them. An answer that
+holds `</think>` is then text like any other: the template cuts at that marker only an answer
+that comes without the second field. This template leaves out what was thought before the last
+question. It has one exception, which the engine does not follow: a question written as the
+answer of a tool, `<tool_response>` to `</tool_response>`, counts for none, and the template
+writes the thinking of the answer before it. The engine leaves it out there too.
 
-- **An answer in the last place.** The template then gives it a think block of its own
-  and drops its first new lines. `AnswerLast`.
-- **An answer that holds `</think>`.** The template keeps only what follows it:
-  `a</think>b` is written `b`. `AnswerThinks`, with the place of the message.
+One case is refused rather than written otherwise than it was given: an answer in the last
+place. The template then gives it a think block of its own and drops its first new lines.
+`AnswerLast`.
 
-A conversation with no message is refused too, `NoMessage`. The tools, the role of a
-tool and an answer with its thinking apart have branches in the template: the engine
-does not offer them.
+A conversation with no message is refused too, `NoMessage`. The tools and the role of a
+tool have branches in the template: the engine does not offer them.
 
 ## How the text is read
 
@@ -243,7 +246,7 @@ written before all have passed:
 | `EndToken` | the end token of the vocabulary is not `<\|im_end\|>` |
 | `NoMessage` | no message |
 | `AnswerLast` | the last message is an answer |
-| `AnswerThinks` | an answer holds `</think>`, with the place of the first such message |
+| `NoThinking` | the thinking is asked, and the template has none |
 | `SizeOverflow` | more bytes than a row of tokens can have tokens |
 
 Then, at work: `Tokenizer`, with what the tokenizer said of a piece; `SizeOverflow`
@@ -311,9 +314,9 @@ TACOSGPU_BONSAI_GGUF=/path/Bonsai-1.7B-Q1_0.gguf \
 ```
 
 It finds that the template of the file is recognised; that 27 conversations of the record
-give the tokens of llama.cpp, part by part; that the 4 in which a user-defined marker is
+give the tokens of llama.cpp, part by part; that the 5 in which a user-defined marker is
 typed give no token of a marker but those of the template, and the text back; and that
-the two conversations which the template writes otherwise are refused.
+the conversation which the template writes otherwise is refused.
 
 Then the whole way. The conversation `chat-with-system`, given as two messages, gives the
 33 tokens of the reference run. These go through the 28 blocks in a [cache](SESSION.md). The

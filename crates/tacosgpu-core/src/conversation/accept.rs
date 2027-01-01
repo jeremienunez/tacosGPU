@@ -47,20 +47,11 @@ pub(super) fn last_question(
     let Some(last) = messages.last() else {
         return Err(ConversationRefusal::NoMessage);
     };
-    let carried = messages.iter().any(|message| !message.thinking().is_empty());
-    if !layout.thinks() && (conversation.think == Some(true) || carried) {
+    if !layout.thinks() && conversation.think == Some(true) {
         return Err(ConversationRefusal::NoThinking);
     }
     if last.role() == Role::Assistant {
         return Err(ConversationRefusal::AnswerLast);
-    }
-    let cut = messages.iter().position(|message| {
-        message.role() == Role::Assistant
-            && message.thinking().is_empty()
-            && message.text().contains(MARKERS[Mark::ThinkEnd as usize])
-    });
-    if let Some(message) = cut.filter(|_| layout.cuts_answers) {
-        return Err(ConversationRefusal::AnswerThinks { message });
     }
     if !layout.ordered {
         return Ok(0);

@@ -69,7 +69,7 @@ export interface GenerationOptions {
   onPrefill?: (promptTokens: number) => void;
   /**
    * Each token, with the whole characters that it ends: none while a character waits for its
-   * end, and none for a marker of the chat template. `part` says what they belong to.
+   * end, and none for the marker that ends the thinking. `part` says what they belong to.
    */
   onToken?: (token: { id: number; text: string; part: "thinking" | "answer" }) => void;
 }
@@ -79,8 +79,8 @@ export type Message = { role: "system" | "user"; text: string } | {
   role: "assistant";
   text: string;
   /**
-   * What the model thought before this answer, as `Generation` gives it. The chat template keeps
-   * it or leaves it out. A model that cannot think refuses any.
+   * What the model thought before this answer, as `Generation` gives it: empty when it did not.
+   * The chat template keeps it or leaves it out.
    */
   thinking?: string;
 };

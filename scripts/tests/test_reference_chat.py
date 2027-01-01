@@ -290,8 +290,8 @@ with TemporaryDirectory() as temporary:
                     failures.append(f"{what}: not refused with `{words}`: {stopped}")
 
 # The two committed records, held against the conversations they were written from.
-ALTERED = ["answer-last", "answer-closes-think"]
-TYPED = ["typed-think", "typed-tool-call", "answer-opens-think", "tool-response-question"]
+ALTERED = ["answer-last"]
+TYPED = ["typed-think", "typed-tool-call", "answer-opens-think", "tool-response-question", "answer-closes-think"]
 OTHER_WHOLE = ["new-line-first", "only-new-lines", "answer-with-new-lines", "looks-like-a-turn",
                "typed-end-of-text", "typed-in-system", "typed-in-answer"]
 MARKERS = [b"<tool_call>", b"</tool_call>", b"<tool_response>", b"</tool_response>", b"<think>", b"</think>"]

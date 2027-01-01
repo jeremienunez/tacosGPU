@@ -159,12 +159,7 @@ fn the_module_writes_the_recorded_conversations() {
         let book = book(template);
         assert!(book.thinks());
         let (thought, plain) = ((&thought[..], "Hello.\n", "thé"), (&plain[..], "", "Hello user"));
-        let cut = usize::from(name == "bonsai-2");
-        assert_eq!(
-            held(&record, (name, book), thought, plain),
-            (3 * (54 - cut), 3 * (5 + cut)),
-            "{name}"
-        );
+        assert_eq!(held(&record, (name, book), thought, plain), (3 * 55, 3 * 5), "{name}");
     }
 }
 
@@ -196,7 +191,7 @@ fn the_published_files_open_their_conversation() {
         let (thought, plain) = ((&thought[..], "Hello", "Hello"), (&[hello][..], "", "Hello"));
         let (written, refused) = held(&record, (file[2], book), thought, plain);
         println!("held\t{}\t{written} written, {refused} refused", file[0]);
-        assert!(written >= 3 * 53, "{}", file[0]);
+        assert_eq!((written, refused), (3 * 55, 3 * 5), "{}", file[0]);
     }
 }
 
@@ -253,20 +248,21 @@ fn a_past_thinking_that_is_left_out_has_no_bound() {
 }
 
 /// The template of the 1.7B has no thinking: asking for it is refused by the name of the setting,
-/// and refusing it changes nothing.
+/// refusing it changes nothing, and what another model thought before is left out.
 #[test]
 fn a_model_that_does_not_think_refuses_to_be_asked() {
     let book = book(ChatTemplate::PinnedBonsai);
     assert!(!book.thinks());
     let mut desk = desk(book);
     let asks = [Message::new(Role::User, "Hello")];
-    let carries = [asks[0], Message::answer("a", "b"), asks[0]];
+    let after = |thinking| [asks[0], Message::answer(thinking, "a</think>b"), asks[0]];
     let mut given = Vec::new();
     for (messages, think, setting) in [
         (&asks[..], None, Ok(())),
         (&asks, Some(false), Ok(())),
         (&asks, Some(true), Err(Some("think"))),
-        (&carries, None, Err(None)),
+        (&after(""), None, Ok(())),
+        (&after("a"), None, Ok(())),
     ] {
         let bytes = records(messages);
         let asked = Asked { input: Input::Chat(think), bytes: &bytes, quota: Some(3) };
@@ -288,5 +284,12 @@ fn a_model_that_does_not_think_refuses_to_be_asked() {
             }
         }
     }
-    assert_eq!(given[0], given[1]);
+    assert_eq!((&given[0], &given[2]), (&given[1], &given[3]));
+}
+
+/// The number by which the page says what it chose of the thinking.
+#[test]
+fn the_choice_of_the_page_is_read() {
+    let read = [0, 1, 2].map(Input::chat);
+    assert_eq!(read, [None, Some(true), Some(false)].map(Input::Chat));
 }

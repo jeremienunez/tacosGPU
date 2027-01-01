@@ -30,6 +30,14 @@ pub enum Input {
     Ids,
 }
 
+impl Input {
+    /// A conversation, with the choice that the page writes as a number: 0 when it does not choose
+    /// whether the model thinks first, 1 when it asks for it, 2 when it refuses it.
+    pub fn chat(think: u32) -> Self {
+        Self::Chat((think != 0).then_some(think == 1))
+    }
+}
+
 /// A request that is not taken, with the setting that another value of lifts it.
 fn refused(setting: Option<&'static str>, says: impl Into<String>) -> Refusal {
     Refusal { code: Failure::InvalidPrompt, setting, says: says.into() }
@@ -155,9 +163,8 @@ fn conversation(
     match template.write(tokenizer, &Conversation { messages: &messages, think }, &mut work, ids) {
         Ok(tokens) | Err(ConversationRefusal::TokensTooShort { tokens }) => Ok(tokens),
         Err(refusal) => {
-            // A model that does not think was asked to, or was given an answer that did.
-            let asked = refusal == ConversationRefusal::NoThinking && think == Some(true);
-            Err(refused(asked.then_some("think"), refusal.to_string()))
+            let asked = (refusal == ConversationRefusal::NoThinking).then_some("think");
+            Err(refused(asked, refusal.to_string()))
         }
     }
 }

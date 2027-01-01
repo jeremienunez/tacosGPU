@@ -10,7 +10,7 @@ compute the fingerprint of a chat template. None of them was written by the engi
 | `small_conversations.json` | 31 conversations for this vocabulary, each with what it is there for | hand |
 | `small_tokens.tsv` | the text that the pinned chat template writes for each of them, part by part, and its tokens, read three ways | [reference_chat.py](../../scripts/reference_chat.py), from the program [reference_chat](../../reference/reference_chat.cpp), built with llama.cpp |
 | `thinking_vocabulary.tsv` | a vocabulary of 292 tokens and 27 merges, cut as the hybrid files cut, made for conversations with thinking | hand, from the lines of `small_vocabulary.tsv` |
-| `thinking_conversations.json` | 59 conversations, each with what it is there for; an answer may carry its thinking | hand |
+| `thinking_conversations.json` | 60 conversations, each with what it is there for; an answer may carry its thinking | hand |
 | `thinking_tokens.tsv` | the tokens that the two chat templates of the hybrid files give for each of them with this vocabulary, with the thinking asked, refused and not chosen | [reference_thinking.py](../../scripts/reference_thinking.py), from the program [reference_chat](../../reference/reference_chat.cpp), built with the llama.cpp of the hybrid files |
 | `fingerprints.tsv` | the SHA-256 of 205 messages | [text_fingerprints.py](../../scripts/text_fingerprints.py), from the `hashlib` of Python |
 
@@ -96,13 +96,15 @@ does not write a second copy of a 248 MB file.
 What the record shows, and what the test of the script holds:
 
 - The parts that come from a message are the roles and the texts as they were given, in
-  their order, for 29 conversations of 31. A system message in the first place has its
+  their order, for 30 conversations of 31. A system message in the first place has its
   role written by the template. An earlier answer keeps the new lines at its edges.
-- The other two are `answer-last` and `answer-closes-think`: the template writes
-  another text than the one it was given. The engine refuses both conversations.
+- The other one is `answer-last`: the template writes another text than the one it was
+  given. The engine refuses it.
+- Each answer is given to the template with its thinking, empty here. An answer that holds
+  `</think>` is then written whole.
 - Seven conversations have other tokens whole than part by part: a text that begins
   with a new line, and a control marker typed by a person.
-- Four have other tokens for `text` than part by part: each holds a user-defined
+- Five have other tokens for `text` than part by part: each holds a user-defined
   marker in the text of a message.
 
 A text with no byte and a list with no token are written `-`. A fingerprint is the
@@ -141,7 +143,7 @@ python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
 ## Conversations with thinking
 
 The chat templates of the hybrid files open a think block, and may write the thinking of an
-earlier answer again. Two records hold what llama.cpp makes of the same 59 conversations:
+earlier answer again. Two records hold what llama.cpp makes of the same 60 conversations:
 `thinking_tokens.tsv` with the small vocabulary below, and
 [conversation_tokens.tsv](../hybrid/conversation_tokens.tsv) with the vocabulary of the four
 published files. The script reads the chat template in each model file, and no weight.

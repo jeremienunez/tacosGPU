@@ -37,8 +37,9 @@ impl<'a> Message<'a> {
         Self { role, text, thinking: "" }
     }
 
-    /// An answer that the model gave, and what it thought before it: nothing
-    /// if the text is empty.
+    /// An answer that the model gave, and apart from it what it thought
+    /// before: an empty text if it did not think. A marker written in either
+    /// is text.
     pub const fn answer(thinking: &'a str, text: &'a str) -> Self {
         Self { role: Role::Assistant, text, thinking }
     }

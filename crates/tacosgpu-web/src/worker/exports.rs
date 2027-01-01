@@ -119,12 +119,10 @@ pub extern "C" fn generate(bytes: usize, quota: u64) -> u32 {
     ask(Input::Text, bytes, quota)
 }
 
-/// Answer the conversation whose records are in the row lent. `think` is 0 when the page does not
-/// choose whether the model thinks first, 1 when it asks for it and 2 when it refuses it.
+/// Answer the conversation whose records are in the row lent. `Input::chat` reads `think`.
 #[no_mangle]
 pub extern "C" fn chat(bytes: usize, quota: u64, think: u32) -> u32 {
-    let think = (think != 0).then_some(think == 1);
-    ask(Input::Chat(think), bytes, quota)
+    ask(Input::chat(think), bytes, quota)
 }
 
 /// Continue the tokens whose numbers are in the row lent.

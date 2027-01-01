@@ -48,13 +48,16 @@ test("what the model thought goes back in a record before its answer", async t =
   const [, thought, ...others] = sent.map(({ input }) => input && records(input));
   assert.deepEqual(thought, [[0, "Brief."], [1, "Sky?"], [3, "It is day.\n"], [2, "Bleu é"], [1, "Why?"]]);
   for (const plain of others) assert.deepEqual(plain, [[0, "Brief."], [1, "Sky?"], [2, "Bleu é"], [1, "Why?"]]);
+  // An answer that the quota stopped before its first word still has its thinking.
+  await model.generate([...turns, { role: "assistant", text: "", thinking: "It is" }, { role: "user", text: "Why?" }]);
+  assert.deepEqual(records(sent[4].input), [[1, "Sky?"], [3, "It is"], [2, ""], [1, "Why?"]]);
   // A thinking is a text, and of the model alone.
   for (const bad of [{ role: "user", text: "a", thinking: "b" }, { role: "system", text: "a", thinking: "b" },
     { role: "assistant", text: "a", thinking: 1 }, { role: "assistant", text: "a", thinking: null },
     { role: "thinking", text: "a" }]) {
     await assert.rejects(model.generate([...turns, bad, ...turns]), refusal("InvalidPrompt"));
   }
-  assert.equal(sent.length, 4);
+  assert.equal(sent.length, 5);
 });
 
 test("the worker tells the engine the choice, and nothing when there is none", async t => {

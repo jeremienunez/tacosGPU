@@ -27,6 +27,8 @@
 #include "common.h"
 #include "llama.h"
 
+#include <nlohmann/json.hpp>
+
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -142,13 +144,21 @@ int main(int argc, char ** argv) {
         if (think != 0) {
             inputs.enable_thinking = think == 1;
         }
+        // The runtime leaves an empty thinking out of what it gives the template. Each answer has
+        // its two fields here: the messages are also given as the template reads them.
+        nlohmann::ordered_json messages = nlohmann::ordered_json::array();
         for (uint32_t at = 0; at < count; at++) {
             common_chat_msg message;
             message.role              = read_text();
             message.content           = read_text();
             message.reasoning_content = read_text();
             inputs.messages.push_back(message);
+            messages.push_back({ { "role", message.role }, { "content", message.content } });
+            if (message.role == "assistant") {
+                messages.back()["reasoning_content"] = message.reasoning_content;
+            }
         }
+        inputs.chat_template_kwargs["messages"] = messages.dump();
         common_chat_prompt prompt;
         try {
             prompt = common_chat_templates_apply(templates.get(), inputs).prompt;
