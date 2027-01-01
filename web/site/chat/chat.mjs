@@ -11,7 +11,7 @@
 // - writing.mjs: an answer on its way. turn.mjs: one exchange on screen.
 // - markdown.mjs: its lists and bold. weaves.mjs: its last bytes in signs.
 // - troubles.mjs: failures in words.
-import { Dialogue } from "./dialogue.mjs";
+import { Dialogue, notes } from "./dialogue.mjs";
 import { Engine, NOW } from "./engine.mjs";
 import { bind, fill, gates, rest, tell } from "./controls.mjs";
 import { Turn, lift } from "./turn.mjs";
@@ -174,8 +174,7 @@ export class Chat {
           this.view.engine(this.engine);
         },
       }, order);
-      turn.end(done.said.trim(), [done.stop === "limit" && `cut at ${this.can().maxNewTokens} tokens`,
-        done.dropped > 0 && "the oldest messages were dropped to make room"]);
+      turn.end(done.said.trim(), notes(done));
     } catch (error) {
       if (error.code === "Cancelled") turn.stop(writing.text);
       else {

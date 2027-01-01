@@ -156,8 +156,10 @@ test("W107 · the oldest exchanges leave for an answer as long as the longest, t
     // Forty more do not. The oldest exchange goes, the two others stay.
     const [dropped, messages] = await next(100, words(60));
     assert.deepEqual([dropped, messages], [1, 7], backend);
-    // The exchange that leaves takes its tokens with it: what is kept is never asked for in vain.
-    if (backend === "simd") assert.ok(engine.asked.length <= 9, `${engine.asked.length} requests`);
+    // What each exchange takes is known, and leaves with it. Only the question is not: no request
+    // goes past the context by more than the question and what the template adds.
+    for (const { input, maxNewTokens } of engine.asked)
+      assert.ok(input + maxNewTokens <= 512 + 60 + 12, `${backend}: ${input} + ${maxNewTokens}`);
   }
   // After an answer that fills the context almost whole, what was just said stays in the
   // conversation, whatever room is left.

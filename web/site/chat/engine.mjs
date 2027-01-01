@@ -2,17 +2,15 @@
 // and opens again by itself after a stop, because a stop ends the worker.
 import { loadBonsai } from "../engine/index.mjs";
 import { files, plan } from "../files.mjs";
-import { LIMIT } from "./dialogue.mjs";
 
 // The graphics memory that this page lets the engine take. The engine asks for a bound.
 export const GPU_BUDGET = 402653184;
 
-// What this page asks of the engine, which writes no default of its own: the context given
-// when it is created, and the quota given with each request. The kernels of a graphics card
-// hold this context and no other, until they hold the one that the file declares. Nothing
-// else of the page writes it. An engine that does more says so in `can`: maxNewTokens,
-// and think: { budget: [least, most] }.
-export const NOW = { context: 512, maxNewTokens: LIMIT };
+// The context that this page asks for, since the engine writes no default of its own. The
+// kernels of a graphics card hold this one and no other, until they hold the one that the file
+// declares. Nothing else of the page writes it. Once the engine is open, `can` has the context
+// that it holds and whatever else it announces, like think: { budget: [least, most] }.
+export const NOW = { context: 512 };
 // The worker is still open after these: the request alone was refused.
 const REFUSED = ["InvalidPrompt", "Unsupported"];
 
@@ -30,13 +28,12 @@ export class Engine {
     this.loadMs = performance.now() - start;
     // The engine may have fallen back: what follows describes the path it opened.
     this.backend = this.model.backend;
-    this.can = { ...NOW, context: this.model.context, ...this.model.can };
+    this.can = { context: this.model.context, ...this.model.can };
     return this.model;
   }
 
   async generate(prompt, options) {
     const model = await this.open(options.signal);
-    options.onReady?.();
     try {
       const answer = await model.generate(prompt, options);
       this.gpuBytes = answer.gpu?.gpuBytes ?? this.gpuBytes;
