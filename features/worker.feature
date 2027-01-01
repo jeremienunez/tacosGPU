@@ -104,6 +104,13 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors le chargement s'arrête avec la raison et rien n'est gardé sur le GPU
     Et le bon fichier se charge ensuite sans recharger la page
 
+  @implemented @bdd_w51_backend_reason @navigateur
+  Scénario: Dire quel chemin est ouvert et pourquoi
+    Étant donné un navigateur sans WebGPU, sans suspension du WebAssembly, ou dont la seule carte est émulée par logiciel
+    Quand je charge un modèle hybride en demandant le GPU
+    Alors le worker rend la raison précise
+    Et il n'annonce jamais le GPU pour un calcul fait ailleurs
+
   @implemented @bdd_w52_worker_decides
   Scénario: Décider de l'arrêt dans le worker Rust
     Étant donné un exécutant simulé qui rend des suites de tokens connues
