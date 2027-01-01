@@ -1,22 +1,22 @@
 // The engine as the page uses it: it opens on the path picked for the device,
 // and opens again by itself after a stop, because a stop ends the worker.
 import { loadBonsai } from "../engine/index.mjs";
-import { LIMIT } from "./dialogue.mjs";
+import { files, plan } from "../files.mjs";
 
-// 384 MiB, and the 344.1 MiB that the engine plans for this model in INT8.
+// The graphics memory that this page lets the engine take. The engine asks for a bound.
 export const GPU_BUDGET = 402653184;
-export const GPU_PLAN = 360846312;
 
-// What this page asks of the engine, which writes no default of its own: the context given
-// when it is created, and the quota given with each request. An engine that does more
-// says so in `can`: maxNewTokens, context, and think: { budget: [least, most] }.
-export const NOW = { context: 512, maxNewTokens: LIMIT };
+// The context that this page asks for, since the engine writes no default of its own. The
+// kernels of a graphics card hold this one and no other, until they hold the one that the file
+// declares. Nothing else of the page writes it. Once the engine is open, `can` has the context
+// that it holds and whatever else it announces, like think: { budget: [least, most] }.
+export const NOW = { context: 512 };
 // The worker is still open after these: the request alone was refused.
 const REFUSED = ["InvalidPrompt", "Unsupported"];
 
 export class Engine {
   constructor(file, path, load = loadBonsai) {
-    Object.assign(this, { file, path, load, model: null, loadMs: null, gpuBytes: GPU_PLAN, can: NOW });
+    Object.assign(this, { file, path, load, model: null, loadMs: null, gpuBytes: plan, can: NOW });
   }
 
   async open(signal) {
@@ -28,13 +28,12 @@ export class Engine {
     this.loadMs = performance.now() - start;
     // The engine may have fallen back: what follows describes the path it opened.
     this.backend = this.model.backend;
-    this.can = { ...NOW, ...this.model.can };
+    this.can = { context: this.model.context, ...this.model.can };
     return this.model;
   }
 
   async generate(prompt, options) {
     const model = await this.open(options.signal);
-    options.onReady?.();
     try {
       const answer = await model.generate(prompt, options);
       this.gpuBytes = answer.gpu?.gpuBytes ?? this.gpuBytes;
@@ -52,10 +51,10 @@ export class Engine {
   }
 
   // Bytes held for the model. On a graphics card: the plan, then the buffers that
-  // the engine reports, under a budget. Otherwise the file and a cache of 224 KiB
-  // for each slot, in ordinary memory and with no budget.
+  // the engine reports, under a budget. Otherwise the file and the cache of its
+  // context, in ordinary memory and with no budget.
   memory() {
     return this.backend === "webgpu" ? { bytes: this.gpuBytes, budget: GPU_BUDGET }
-      : { bytes: this.file.size + this.can.context * 224 * 1024, budget: null };
+      : { bytes: this.file.size + this.can.context * files["1.7b"].slot, budget: null };
   }
 }

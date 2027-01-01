@@ -108,7 +108,7 @@ test("W29 · Try again is offered after a stop alone", async (t) => {
   assert.deepEqual(offered(turn), [], "nothing while the answer is on its way");
   turn.end("1, 2, 3");
   assert.deepEqual(offered(turn), ["Copy"]);
-  turn.end("1, 2, 3", ["cut at 128 tokens"]);
+  turn.end("1, 2, 3", ["cut at 480 tokens, at the end of the context"]);
   assert.deepEqual(offered(turn), ["Copy"], "a greedy sampler would repeat it");
   turn.stop("1, 2");
   assert.deepEqual(offered(turn), ["Copy", "Try again"]);
