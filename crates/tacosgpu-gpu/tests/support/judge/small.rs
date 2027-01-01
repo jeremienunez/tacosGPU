@@ -29,7 +29,18 @@ impl<'m, M: Machine> Small<'m, M> {
         model: &dyn Model,
         choices: &Choices,
     ) -> Self {
-        Self::seen(machine, file, model, choices, Seen::default())
+        Self::narrow(machine, file, model, choices, None)
+    }
+
+    /// The same, on a card whose bindings see no more than `binding` bytes.
+    pub fn narrow(
+        machine: &'m M,
+        file: (&Gguf<'_, '_>, &[u8]),
+        model: &dyn Model,
+        choices: &Choices,
+        binding: Option<u64>,
+    ) -> Self {
+        Self::seen(machine, file, model, choices, Seen::default().narrow(binding))
     }
 
     /// The same, on a card that runs its calls one at a time and keeps what each one leaves.
@@ -38,9 +49,11 @@ impl<'m, M: Machine> Small<'m, M> {
         file: (&Gguf<'_, '_>, &[u8]),
         model: &dyn Model,
         choices: &Choices,
+        binding: Option<u64>,
     ) -> Self {
         let read = |buffer, start, words: &mut [u32]| machine.words(buffer, start, words);
-        Self::seen(machine, file, model, choices, Seen::one_at_a_time(Box::new(read)))
+        let seen = Seen::one_at_a_time(Box::new(read)).narrow(binding);
+        Self::seen(machine, file, model, choices, seen)
     }
 
     fn seen(

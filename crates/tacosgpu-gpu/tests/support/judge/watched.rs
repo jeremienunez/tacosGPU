@@ -21,12 +21,19 @@ pub struct Seen<'m> {
     reader: Option<Reader<'m>>,
     /// The calls that ran since they were last asked for.
     pub calls: RefCell<Vec<Left>>,
+    /// The bytes of the largest binding that it offers, when that is less than what it has.
+    binding: Option<u64>,
 }
 
 impl<'m> Seen<'m> {
     /// Run the calls one at a time, and read with `reader` what each one left.
     pub fn one_at_a_time(reader: Reader<'m>) -> Self {
         Self { reader: Some(reader), ..Self::default() }
+    }
+
+    /// The same, on a card whose bindings see no more than this many bytes.
+    pub fn narrow(self, binding: Option<u64>) -> Self {
+        Self { binding, ..self }
     }
 }
 
@@ -64,7 +71,14 @@ impl<'m, A: Adapter> Adapter for Watched<'m, A> {
     type Card = Watched<'m, A::Card>;
 
     fn offer(&self) -> Offer {
-        self.under.offer()
+        let whole = self.under.offer();
+        let Some(binding) = self.seen.binding else { return whole };
+        let features = Feature::ALL.into_iter().filter(|&feature| whole.has(feature));
+        let narrow = |limit| match limit {
+            Limit::BindingSize => whole.limit(limit).map(|bytes| bytes.min(binding)),
+            _ => whole.limit(limit),
+        };
+        Offer::new(narrow, &features.collect::<Vec<_>>())
     }
 
     fn open(self, limits: &[(Limit, u64)], features: &[Feature]) -> Result<Self::Card, CardFault> {

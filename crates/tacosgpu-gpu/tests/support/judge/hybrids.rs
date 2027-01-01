@@ -73,19 +73,29 @@ pub fn as_recorded<M: Machine>(machine: &M, name: &str) {
 /// Every row that the kernels leave for the small hybrid `name`, block by block and token by
 /// token, against the processor: its text, then what follows to the end of the context.
 pub fn beside_the_processor<M: Machine>(machine: &M, name: &str) {
-    let (.., record) =
-        hybrid::RECORDS.into_iter().find(|(model, ..)| *model == name).expect("a record");
-    let (text, bytes) = (hybrid::tokens(record, "text"), small_files::file(name));
-    small_files::with(name, &bytes, |gguf, model| {
+    beside(machine, (name, &small_files::file(name)), CONTEXT, None);
+}
+
+/// The same for a file of this model, in a context of `context` places. The bindings of the card
+/// see no more than `binding` bytes: its keys and values then take several pieces.
+pub fn beside<M: Machine>(
+    machine: &M,
+    (name, bytes): (&str, &[u8]),
+    context: u64,
+    binding: Option<u64>,
+) {
+    let text = text(name);
+    small_files::with(name, bytes, |gguf, model| {
         let weights = HybridWeights::read(gguf).expect("its weights");
-        let choices = Choices { steps: 1, ..small_files::choices(model, CONTEXT) };
-        let mut small = Small::one_at_a_time(machine, (gguf, &bytes), model, &choices);
+        let choices = Choices { steps: 1, ..small_files::choices(model, context) };
+        let mut small = Small::one_at_a_time(machine, (gguf, bytes), model, &choices, binding);
         small.calls();
         let (written, _) = small.answer(&text, usize::MAX);
         let whole = [&text[..], &written].concat();
         let follow = Follow::new(&small, bound("states", "scaled"), bound("near_tie", "within"));
-        let piece = small.plan().places().most as usize;
-        let mut steps = Steps::new(follow, &weights, [CONTEXT as usize, piece]);
+        let places = small.plan().places();
+        let pieces = places.whole.div_ceil(places.most);
+        let mut steps = Steps::new(follow, &weights, [context as usize, places.most as usize]);
         let done = whole.iter().enumerate().try_for_each(|(place, &token)| {
             let (best, follows) = (steps.token(token)?, whole.get(place + 1));
             match (best, follows) {
@@ -95,7 +105,18 @@ pub fn beside_the_processor<M: Machine>(machine: &M, name: &str) {
                 _ => Ok(()),
             }
         });
-        let name = format!("{name}, {} tokens read, {} written", text.len(), written.len());
+        let name = format!(
+            "{name}, {} tokens read, {} written, pieces: {pieces}",
+            text.len(),
+            written.len()
+        );
         steps.follow.verdict(machine, &name, done);
     });
+}
+
+/// The text of the record of the small hybrid `name`.
+pub fn text(name: &str) -> Vec<u32> {
+    let mut records = hybrid::RECORDS.into_iter();
+    let (.., record) = records.find(|(model, ..)| *model == name).expect("a record");
+    hybrid::tokens(record, "text")
 }

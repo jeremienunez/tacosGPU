@@ -9,8 +9,10 @@
 //! - `follow` looks at the calls of a card one after the other, and names the first wrong one.
 //! - `hybrids` holds the two small hybrids to the record of their states, then to the processor.
 //!   `hybrid_steps` is that processor, kernel by kernel.
+//! - `contexts` holds a text in several pieces: nothing changes.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
+mod contexts;
 mod first_family;
 mod first_steps;
 mod follow;
@@ -27,6 +29,7 @@ mod watched;
 
 pub use machine::Machine;
 
+use small_files::DENSE;
 use tacosgpu_core::Activation;
 
 /// A proof: its name, and what it does. It says a wrong line when it fails, or panics.
@@ -43,5 +46,8 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("small-dense-int8", |machine| {
             first_family::as_computed(machine, Activation::Int8 { group: 32 })
         }),
+        ("pieces-of-a", |machine| contexts::in_pieces(machine, "a")),
+        ("pieces-of-b", |machine| contexts::in_pieces(machine, "b")),
+        ("pieces-of-dense", |machine| contexts::in_pieces(machine, DENSE)),
     ]
 }

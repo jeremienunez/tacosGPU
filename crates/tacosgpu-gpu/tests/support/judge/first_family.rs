@@ -22,15 +22,15 @@ const MANY: u64 = 16;
 const ROWS: f64 = 1e-5;
 
 /// A prompt of this length, drawn.
-fn prompt(length: usize, vocabulary: usize) -> Vec<u32> {
+pub fn prompt(length: usize, vocabulary: usize) -> Vec<u32> {
     (0..length).map(|n| ((n * n * 31 + 7 * length + 5 * n) % vocabulary) as u32).collect()
 }
 
 /// Take the processor through the text that `small` has just computed: `prompt`, then the tokens
 /// `written`. Says whether every kernel is right, or the first one that is not.
-fn beside<M: Machine>(
+pub fn beside<M: Machine>(
     (machine, small, name): (&M, &Small<'_, M>, &str),
-    weights: &ModelWeights<'_, '_>,
+    (weights, context): (&ModelWeights<'_, '_>, usize),
     activation: Activation,
     (prompt, written): (&[u32], &[u32]),
 ) {
@@ -39,13 +39,13 @@ fn beside<M: Machine>(
     let follow = Follow::new(small, ROWS, bound("near_tie", "within"));
     let (text, piece) = ([prompt, written].concat(), small.plan().places().most as usize);
     let mut steps = Steps::new(follow, weights, activation, &text, piece);
-    let mut cache = vec![0.0; configuration.cache_len(CONTEXT).expect("a cache")];
+    let mut cache = vec![0.0; configuration.cache_len(context).expect("a cache")];
     let mut state = vec![0.0; shape.embedding];
-    let mut work = vec![0.0; configuration.block_working_len(CONTEXT).expect("a working row")];
+    let mut work = vec![0.0; configuration.block_working_len(context).expect("a working row")];
     let rows = (&mut cache[..], &mut state[..], &mut work[..]);
     // The last token that was chosen goes through no block, unless it took the last place: the
     // card then looks for one more, and has no room for it.
-    let gone = if text.len() == CONTEXT { text.len() } else { text.len() - 1 };
+    let gone = if text.len() == context { text.len() } else { text.len() - 1 };
     let stopped = Greedy::new_with(weights, &text[..gone], 0, 0, rows, &mut steps).err();
     let Steps { follow, wrong, .. } = steps;
     let name = format!("{name}, {} tokens read, {} written", prompt.len(), written.len());
@@ -62,13 +62,14 @@ pub fn as_computed<M: Machine>(machine: &M, activation: Activation) {
         let file = (gguf, &bytes[..]);
         let of =
             |steps| Choices { steps, activation, ..small_files::choices(model, CONTEXT as u64) };
-        let mut small = Small::one_at_a_time(machine, file, model, &of(1));
+        let mut small = Small::one_at_a_time(machine, file, model, &of(1), None);
         let mut known = Vec::new();
         for length in PROMPTS {
             let prompt = prompt(length, vocabulary);
             small.calls();
             let (written, _) = small.answer(&prompt, WRITTEN);
-            beside((machine, &small, &name), &weights, activation, (&prompt, &written));
+            let weights = (&weights, CONTEXT);
+            beside((machine, &small, &name), weights, activation, (&prompt, &written));
             known.push((prompt, written));
         }
         // The same kernels, submitted together as the product does: the same tokens, and the
