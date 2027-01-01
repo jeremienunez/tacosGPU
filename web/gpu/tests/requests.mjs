@@ -52,10 +52,13 @@ const server = createServer(async (request, response) => {
 await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const browser = await chromium.launch({ executablePath: CHROME, args: JSON.parse(process.env.CHROME_ARGS ?? "[]") });
 
-// The first place where two rows differ. A shorter one differs at its end.
-function gap(mine, theirs) {
+// The first place where an answer leaves the recorded one. A shorter one leaves it at its end. The
+// page does not give the token that ends a text, and a reference that stopped by itself, before
+// its limit, has it in last.
+function gap({ tokens: mine, stop }, theirs, limit) {
   const at = mine.findIndex((token, place) => token !== theirs[place]);
-  return at < 0 && mine.length !== theirs.length ? mine.length : at;
+  const ended = stop === "eos" && theirs.length < limit && theirs.length === mine.length + 1;
+  return at < 0 && mine.length !== theirs.length && !ended ? mine.length : at;
 }
 
 // Whether the token chosen where the reference chose another was nearly as good for it: one of its
@@ -83,9 +86,10 @@ async function judge(outputs) {
   for (const [name, path] of answers) {
     const expected = (await read(path)).outputs;
     assert.equal(expected.length, outputs.length, name);
-    const gaps = outputs.flatMap(({ idx, tokens }, row) => {
+    const gaps = outputs.flatMap((output, row) => {
+      const { idx, tokens } = output;
       const theirs = expected[row].tokens ?? expected[row].output;
-      const place = gap(tokens, theirs);
+      const place = gap(output, theirs, requests[idx].limit);
       if (place < 0) return [];
       const told = tied(tokens[place], expected[row].steps?.[place] ?? margins[`${row}:${place}`]);
       if (!told.near) open++;
