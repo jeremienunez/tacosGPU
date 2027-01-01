@@ -15,7 +15,8 @@ export async function ask(chat, text, draft = "") {
   fill(draft);
   chat.full.open();
   chat.talk(true);
-  const turn = new Turn(text);
+  chat.turn?.tuck();
+  const turn = (chat.turn = new Turn(text));
   chat.place();
   if (state() === "empty") await chat.fetch();
   if (state() !== "ready") return giveBack(chat, turn, draft || text);

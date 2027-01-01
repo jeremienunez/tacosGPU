@@ -37,7 +37,9 @@
   border-top: 0; border-radius: 0 0 var(--round) var(--round);
 }
 .thought[open] summary::before { transform: scaleY(-1); }
-.thought p { max-width: var(--measure-answer); white-space: pre-line; }
+.thought p { max-width: var(--measure-answer); white-space: pre-line; overflow-wrap: anywhere; }
+/* A model can think long: its count stays in sight while the thought is read under it. */
+.thought[open] summary { position: sticky; top: 0; z-index: 1; width: auto; background: var(--surface); }
 .hem { max-width: var(--measure-answer); margin-top: var(--space-4); }
 .hem svg { width: 100%; }
 .after {

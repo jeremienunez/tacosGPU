@@ -465,11 +465,71 @@ test("W36 · Think first asks a model that thinks for its thought, and the other
   const rows = () => get("mode-list").children.map((row) => [row.children[0].value, row.children[0].disabled, row.textContent]);
   reasoning.look(thinking);
   assert.deepEqual(rows().map(([id, closed]) => [id, closed]), [["direct", false], ["steps", false], ["think", false]]);
-  reasoning.mode = "think";
-  // Another model from the menu, one that does not think: the mode goes back to Direct.
+  const shown = () => [get("mode-list").children.map((row) => row.children[0].checked), get("mode-name").textContent];
+  get("mode-menu").onchange({ target: { name: "mode", value: "think" } });
+  // Another model from the menu, one that does not think: Direct stands in place of the choice.
   reasoning.look(plain);
-  assert.equal(reasoning.mode, "direct");
+  assert.deepEqual([...shown(), reasoning.request(plain)], [[true, false, false], "Direct", {}]);
   assert.deepEqual([rows()[2][1], rows()[2][2]], [true, "Think firstThis model does not think before it answers"]);
+  // The choice was kept: it is back with a model that thinks.
+  reasoning.look(thinking);
+  assert.deepEqual([...shown(), reasoning.request(thinking)], [[false, false, true], "Think first", { think: true }]);
+});
+
+test("W36 · Think first holds from question to question, until the visitor takes it off", async (t) => {
+  let fails = null;
+  const { own, get, asked, log } = await chat(t, (_messages, { think, onToken }) => {
+    if (think) onToken({ id: 1, text: "Hm.", part: "thinking" });
+    const code = fails;
+    fails = null;
+    if (code) throw Object.assign(new Error(code), { code });
+    onToken({ id: 2, text: "Yes.", part: "answer" });
+    return { text: "Yes.", thinking: think ? "Hm." : "", tokens: think ? 2 : 1, stop: "eos" };
+  });
+  const { Reasoning } = await load("chat/reasoning.mjs");
+  const [plain, thinking] = [{ context: 512, think: false }, { context: 512, think: true }];
+  own.reasoning = new Reasoning();
+  const use = (can) => {
+    own.engine.can = can;
+    own.reasoning.look(can);
+  };
+  const pick = (value) => get("mode-menu").onchange({ target: { name: "mode", value } });
+  // What each exchange shows of its thought: its words and whether it is open, or nothing.
+  const thoughts = () => log.children.map(({ children: [, thought] }) =>
+    (thought.hidden ? null : [thought.children[1].textContent, thought.open]));
+  const said = () => asked.at(-1)[1].think;
+
+  use(thinking);
+  pick("think");
+  for (const question of ["one", "two", "three"]) await own.send(question);
+  assert.deepEqual(asked.map(([, { think }]) => think), [true, true, true]);
+  assert.deepEqual(thoughts(), [["Hm.", false], ["Hm.", false], ["Hm.", false]]);
+  // Taken off: the model is told not to, and no thought is shown.
+  pick("direct");
+  await own.send("four");
+  assert.deepEqual([said(), thoughts().at(-1)], [false, null]);
+
+  // Chosen again, it holds through a new conversation, a stop, an error and another model.
+  pick("think");
+  own.fresh();
+  await own.send("five");
+  assert.equal(said(), true);
+  fails = "Cancelled";
+  await own.send("six");
+  // The thought that was stopped stays open, until the next question.
+  assert.deepEqual(thoughts().at(-1), ["Hm.", true]);
+  await own.send("seven");
+  assert.deepEqual([said(), thoughts().slice(-2)], [true, [["Hm.", false], ["Hm.", false]]]);
+  fails = "DeviceLost";
+  await own.send("eight");
+  await own.send("nine");
+  assert.equal(said(), true);
+  use(plain);
+  await own.send("ten");
+  assert.deepEqual([said(), asked.at(-1)[0].some(({ role }) => role === "system")], [undefined, false]);
+  use(thinking);
+  await own.send("eleven");
+  assert.deepEqual([said(), thoughts().at(-1)], [true, ["Hm.", false]]);
 });
 
 test("W140 · the thought is written apart with its count, and folds when the answer begins", async (t) => {

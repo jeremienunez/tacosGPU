@@ -95,6 +95,11 @@ export class Turn {
     this.summary.textContent = `Thought for ${(ms / SECOND).toFixed(1)} s`;
   }
 
+  // An older exchange: its thought is folded, one press away.
+  tuck() {
+    this.thought.open = false;
+  }
+
   // The thought once more, whole, when the answer is over.
   rewrite(text) {
     this.thinking.textContent = text;

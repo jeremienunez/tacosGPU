@@ -249,14 +249,18 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Alors Think first demande la réflexion et les autres modes la refusent, sans budget
     Et la réflexion s'écrit à part avec son nombre de tokens, puis se replie avec sa durée quand la réponse commence
     Et une réponse coupée ou arrêtée pendant la réflexion le dit, sans rester vide et muette
+    Et Think first reste choisi d'une question à l'autre, jusqu'à ce que je le retire
+    Et il reste choisi après une nouvelle conversation, un Stop, une erreur et un moteur rouvert
     Quand je passe à un modèle qui ne réfléchit pas
     Alors il relit la conversation sans les réflexions passées
+    Et mon choix revient avec un modèle qui réfléchit
 
   @planned @bdd_w140_site_shows_thinking_apart @navigateur
   Scénario: Montrer la réflexion à part de la réponse
     Étant donné un modèle hybride ouvert sur le site
-    Quand le visiteur pose plusieurs questions, avec la réflexion puis sans
-    Alors la réflexion se lit à part de la réponse
+    Quand le visiteur pose plusieurs questions de suite avec la réflexion, puis sans
+    Alors chaque réponse a sa réflexion tant que le mode est activé, et aucune ensuite
+    Et la réflexion se lit à part de la réponse, repliée pour les tours d'avant
     Et la page ne propose ce choix qu'aux modèles qui l'ont
 
   @planned @bdd_w37_full_screen
