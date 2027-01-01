@@ -134,3 +134,16 @@ Fonctionnalité: Un texte à travers le modèle
     Quand j'applique le gabarit du fichier hybride
     Alors les identifiants sont ceux du programme de référence
     Et un seul écart garde le mode conversation fermé
+
+  @planned @bdd_x12_thinking_as_the_template
+  Scénario: Ouvrir ou fermer la réflexion comme le gabarit
+    Étant donné un fichier hybride et des conversations d'un et de plusieurs tours
+    Quand je demande la réflexion, quand je la refuse, puis sans rien choisir
+    Alors les identifiants sont chaque fois ceux du programme de référence
+
+  @planned @bdd_x13_thinking_apart_from_answer
+  Scénario: Séparer la réflexion de la réponse
+    Étant donné des suites de tokens où la réflexion finit, est coupée par le quota, ou est vide
+    Quand le moteur rend le texte, puis écrit le tour suivant
+    Alors chaque morceau dit s'il est réflexion ou réponse, et aucun marqueur n'y paraît
+    Et la réflexion passée est gardée ou retirée comme le fait le gabarit
