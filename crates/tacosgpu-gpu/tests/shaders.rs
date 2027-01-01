@@ -11,7 +11,6 @@ use plan_record::{lines, DENSE, HYBRIDS};
 use shader::Entry;
 use std::collections::BTreeMap;
 use std::path::Path;
-use tacosgpu_gpu::batch_proofs::Kernel as _;
 
 /// The entries of a batch, which no plan calls yet: they are held to their objects instead of
 /// the record.
