@@ -31,6 +31,7 @@ placement: block 3 is on the processor and others are on the card
 timed: the card has no timestamp-query
 gpu-budget-bytes: the whole context takes 360846312 bytes, and the budget is 360846311 bytes
 activation: the kernels of the card take int8 for a ternary file
+lanes: the kernels of the card take 16 lanes to a row
 the values of a head of attention: 96, and the kernels of the card need a power of two
 the values of a head of attention: 512, and the kernels of the card need 256 or less
 the taps of the convolution: 1, and the kernels of the card need 2 or more
@@ -75,7 +76,9 @@ fn a_refusal_says_what_is_wrong_and_what_would_be_taken() {
         |one| (one.context, one.budget) = (512, Some(360_846_311)),
     ];
     let mut all = with(DENSE, |model| changes.map(|change| told(model, &card(), change)).to_vec());
-    all.push(with("a", |model| told(model, &card(), |one| one.activation = Activation::Float)));
+    let ternary: [fn(&mut Choices); 2] =
+        [|one| one.activation = Activation::Float, |one| one.lanes = 4];
+    all.extend(with("a", |model| ternary.map(|change| told(model, &card(), change))));
     // A size of the file that no kernel takes.
     let sizes: [Changed<'_>; 3] = [
         &[("attention.key_length", 96)],
@@ -147,11 +150,12 @@ fn a_value_without_a_kernel_is_refused_by_its_setting() {
         (|one| one.lanes = 8, Setting::LANES, LANES),
         (|one| one.lanes = 32, Setting::LANES, LANES),
     ];
-    let hybrid: [Untaken; 1] = [(
-        |one| one.activation = Activation::Float,
-        Setting::ACTIVATION,
-        "int8 for a ternary file",
-    )];
+    let float: fn(&mut Choices) = |one| one.activation = Activation::Float;
+    let hybrid: [Untaken; 3] = [
+        (float, Setting::ACTIVATION, "int8 for a ternary file"),
+        (|one| one.lanes = 4, Setting::LANES, "16 lanes to a row"),
+        (|one| one.lanes = 32, Setting::LANES, "16 lanes to a row"),
+    ];
     for (name, own) in [(DENSE, &dense[..]), ("a", &hybrid[..]), ("b", &hybrid[..])] {
         with(name, |model| {
             for &(change, setting, takes) in all.iter().chain(own) {
@@ -161,5 +165,33 @@ fn a_value_without_a_kernel_is_refused_by_its_setting() {
                 assert_eq!(Plan::new(model, &other, &card()), Err(wanted), "{name}");
             }
         });
+    }
+}
+
+/// Small files of the first family where one table is the largest buffer: what changes, the
+/// tensors that it holds, its bytes.
+const TENSORS: [(Changed<'_>, &str, u64); 3] = [
+    (&[("tokens", 4_096), FOUR], "token_embd.weight", 147_456),
+    (&[("feed_forward_length", 2_048), FOUR], "blk.0.ffn_gate.weight and 1 more", 147_456),
+    (
+        &[("attention.head_count", 32), ("attention.head_count_kv", 1), ("context_length", 64)],
+        "blk.0.attn_q.weight and 2 more",
+        78_336,
+    ),
+];
+
+/// The heads of a file whose tables are larger than its rows.
+const FOUR: (&str, u32) = ("attention.head_count", 4);
+
+/// A buffer that holds several tensors is told by their names in the file: nobody outside the
+/// plan knows its own.
+#[test]
+fn a_refusal_names_the_tensors_of_the_file() {
+    for (file, by, needed) in TENSORS {
+        let offered = needed - 1;
+        let card = card_with(&[(Limit::BufferSize, Some(offered))]);
+        let refusal = with_dense(file, |model| told(model, &card, |_| ()));
+        let limit = format!("{needed} bytes of maxBufferSize, and the card offers {offered} bytes");
+        assert_eq!(refusal, format!("{by} needs {limit}"));
     }
 }

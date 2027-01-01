@@ -54,7 +54,7 @@ impl Setting {
     pub const PLACEMENT: Self = Self { name: "placement", touches: &Self::EVERYTHING };
     /// The most bytes of all the buffers together.
     pub const BUDGET: Self = Self { name: "gpu-budget-bytes", touches: &[] };
-    /// The lanes that share one row of a binary table.
+    /// The lanes that share one row of a table.
     pub const LANES: Self = Self { name: "lanes", touches: &[Pipelines, Work, Limits] };
     /// Whether every buffer that changes is bound as written.
     pub const SEPARATE: Self = Self { name: "separate", touches: &[Pipelines] };

@@ -14,7 +14,7 @@ ARCHITECTURE, SHARING = PROFILE + "architecture-sessions.csv", PROFILE + "sharin
 CALIBRATION, ONE_WORKER = PROFILE + "calibration.csv", PROFILE + "one-worker.csv"
 SELECTION, PAIRS = PROFILE + "selection.csv", PROFILE + "impact-pairs.csv"
 DECODE, PREFILL = "research/prefill/decode.csv", "research/prefill/oneplus.csv"
-WITNESS = "research/hybrid/engine/EXACTITUDE.md"
+WITNESS, EXECUTOR = "research/hybrid/engine/EXACTITUDE.md", "research/hybrid/engine/EXECUTOR.md"
 FIRST, SECOND, SELECTED, CONTROL = (f"research/edge/data/{name}.json" for name in (
     "probe512", "probe512_holdout", "refine", "holdout"))
 TIERS = [f"research/horizonkv/data/{name}.json" for name in ("selection", "holdout")]
@@ -118,6 +118,12 @@ def twice_as_fast(path, **where):
             cells(path, {**where, "engine": "BitGPU"}, decode_tps="100")]
 
 
+def parted(*lines):
+    """The 9B of the executor with these first gaps, each a line of its table, and its equal rows counted again."""
+    return page(EXECUTOR, ("| 52 of 56 | 56 of 56 |", f"| 52 of 56 | {56 - len(lines)} of 56 |"),
+                ("No gap: the 56 rows are equal.", "\n".join(lines)))
+
+
 PERFECT = ([512, 512], [0.0, 0.0])
 FASTER = [cells(RTX, {}, decode_tps_fixed_vs_BitGPU_pct="30"), cells(ARCHITECTURE, {}, decode_tps_vs_BitGPU_pct="30"),
           cells(SHARING, {}, decode_tps_vs_BitGPU_pct="30"), cells(CALIBRATION, {}, decode_tps_delta_pct="30"),
@@ -143,6 +149,8 @@ RED = {
     "X4b": ("refuted", cells(FLOORS, {"method": "panel4", "threads": "8", "regime": "hot"}, rel_rms_vs_scalar="1.0e-7")),
     "X4d": ("refuted", cells(AGAIN, {"method": "panel4", "threads": "8", "regime": "hot"}, rel_rms_vs_scalar="1.0e-7")),
     "X4e": ("refuted", page(FIRST_BLOCK, ("All 32 replays", "31 of 32 replays"))),
+    "X6b": ("refuted", parted("| 11 | 105 | 2 | 7 | 9 | 0.0900 | 7 | 9 |", "| 12 | 38 | 19 | 7 | 9 | 0.0500 | 7 | 9 |")),
+    "X6c": ("refuted", page(EXECUTOR, ("| 38 | 0 | int8 | 16 |", "| 38 | 0 | int8 | 18 |"))),
     "W1": ("refuted", cells(CALIBRATION, {"device": "intel", "version": "final"}, decode_tps_delta_pct="-3")),
     "W3a": ("refuted", cells(SHARING, {"device": "oneplus"}, decode_tps_vs_BitGPU_pct="10"),
             cells(CALIBRATION, {"device": "oneplus", "version": "final"}, decode_tps_delta_pct="10")),
@@ -171,6 +179,8 @@ HEALED = {
     "X3a": ("standing", page(WITNESS, *((f"| {margin} | the reference | **to explain** |", "| 0.0201 | the reference | near tie |")
                                         for margin in ("0.0901", "0.0630", "0.1062")))),
     "X3d": ("standing", page(WITNESS, ("| 0.0092 | the witness | near tie |", "| 0.2092 | the reference | **to explain** |"))),
+    "X6a": ("standing", page(EXECUTOR, ("| 242020 | 24111 | 0.0850 |", "| 242020 | 24111 | 0.0450 |"),
+                             ("| 16 | 18 | 0.0656 |", "| 16 | 18 | 0.0456 |"))),
     "W2": ("standing", *FASTER),
     "W3c": ("standing", *twice_as_fast(DECODE, campaign="paired")),
     # Without the loss on two GPUs, the third that the sentence names is still not measured.
@@ -207,7 +217,7 @@ CANNOT_TURN_RED = {}
 # Files that a check reads for the protocol and not for a measure: how many rounds a series has, which machine
 # a file comes from, what a near tie is, whether two sessions were paired. Without them it stops: Unreadable.
 PROTOCOL = {
-    **{name: ("research/hybrid/engine/settings.json",) for name in ("X3a", "X3b", "X3c", "X3d")},
+    **{name: ("research/hybrid/engine/settings.json",) for name in ("X3a", "X3b", "X3c", "X3d", "X6a", "X6b", "X6c")},
     **{name: ("research/prefill/RTX.fr.md",) for name in ("X2a", "X2b")},
     **{name: ("research/edge/README.md",) for name in ("N1", "N2", "N3", "N4")},
     "H3": (SCALING,),

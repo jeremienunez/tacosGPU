@@ -4,7 +4,8 @@ import { measurements, samples, csv } from "../standalone/measurements.mjs";
 
 const options = {
   backend: "webgpu", context: 512, maxNewTokens: 128, loadMs: 200, prefillStart: 10, input: 15,
-  gpu: { gpuBytes: 360846312, precision: "int8", batch: 8 },
+  account: { card: { bytes: 360846312 }, settings: [{ name: "steps", origin: "given", value: "8" },
+    { name: "activation", origin: "given", value: "int8" }, { name: "kv-format", origin: "given", value: "f16" }] },
   offsets: [40, ...Array(8).fill(80), 100], stop: "eos", totalMs: 150,
   modelSha: "a".repeat(64), runtimeSha: "b".repeat(64), gitSha: "c".repeat(40),
 };
@@ -26,15 +27,15 @@ test("page latency excludes load, prefill starts after setup, decode spans N-1 i
   assert.equal(r.stop, "eos");
   assert.equal(r.gpu_reserved_bytes, 360846312);
   assert.equal(r.rss_peak_bytes, null);
-  assert.equal(r.activation_dtype, "int8");
+  assert.deepEqual([r.activation_dtype, r.kv_dtype, r.gpu_batch], ["int8", "f16", 8]);
   assert.deepEqual(samples(r), [[9, 200], [10, 150]]);
 });
 
 test("no fabricated first token, rate or GPU memory on WASM and early EOS", () => {
-  const base = { ...options, backend: "simd", fallback: "DeviceLimits", gpu: undefined, loadMs: null };
+  const base = { ...options, backend: "simd", fallback: "SoftwareCard", account: { settings: [] }, loadMs: null };
   const eos = measurements({ ...base, offsets: [] });
-  assert.equal(eos.fallback, "DeviceLimits");
-  assert.equal(eos.activation_dtype, "f32");
+  assert.equal(eos.fallback, "SoftwareCard");
+  assert.deepEqual([eos.activation_dtype, eos.kv_dtype, eos.gpu_batch], ["float", "f32", null]);
   assert.equal(eos.gpu_reserved_bytes, null);
   assert.equal(eos.model_load_ms, null);
   assert.equal(eos.context_used, 15);
@@ -64,7 +65,7 @@ test("complete context and final partial group contribute exactly once", () => {
 test("JSON and CSV carry only performance data and retain unrounded values", () => {
   const secret = "PRIVATE_CONTENT";
   const r = measurements({ ...options, text: secret, prompt: secret, filename: secret, ids: [secret],
-    gpu: { ...options.gpu, extra: secret } });
+    account: { ...options.account, extra: secret } });
   assert.doesNotMatch(JSON.stringify(r), /PRIVATE_CONTENT/);
   const lines = csv(r).split("\r\n");
   assert.equal(lines.length, 3);
@@ -80,7 +81,7 @@ test("the optional page reports a fixed architecture decision without calibratio
   const note = {};
   globalThis.document = { getElementById: () => note };
   t.after(() => { delete globalThis.document; });
-  const gpu = { ...options.gpu, attentionMode: "architecture", heads: 10, sharedSteps: 10, extraPipelineMs: 2 };
+  const gpu = { attentionMode: "architecture", heads: 10, sharedSteps: 10, extraPipelineMs: 2 };
   const report = reportAttention({ ...options, gpu });
   assert.equal(report.attention_mode, "architecture");
   assert.equal(report.shared_steps, 10);

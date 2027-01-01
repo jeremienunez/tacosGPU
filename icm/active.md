@@ -2,8 +2,15 @@
 
 run_id: s7-hybrid-engine
 
+- TG-013 · [The same code follows the plan on a card](runs/s7-hybrid-engine/03-validation.md#the-kernels-and-the-page)
+  on `feature/tg-013-card-executor`, from the item below: the second slice. The web module of a
+  card follows the plan for every published file, and the plan written by hand is gone. The trials
+  in Chrome, the proofs on an NVIDIA card, the short trial of the bench and the hosted commands run
+  here pass. The validation gate is open on one point, left to the owner: two gaps of the 4B whose
+  cause is not proved. Next: the keys and values that follow the text.
+
 - TG-013 · [The plan of a model on a graphics card](runs/s7-hybrid-engine/03-validation.md)
-  on `feature/tg-013-execution-plan`, from the branch of the item below: the first of three slices
+  in `main` at `27a3447` by pull request 90, whose hosted checks passed: the first of three slices
   that bring a model of any size to a graphics card. From the file, the settings and the limits of
   the card, the engine counts every buffer, every kernel, every call and every limit to ask for,
   before anything is created. No kernel belongs to a model. Nothing in the repository runs the plan

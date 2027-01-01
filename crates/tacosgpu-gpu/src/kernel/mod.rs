@@ -7,6 +7,9 @@
 //!
 //! No kernel belongs to a model. Those of `binary` serve any table of one sign for each weight,
 //! those of `striped` any keys laid by stripes; the others take ternary tables, or neither.
+#[macro_use]
+mod shader;
+
 mod activations;
 mod attention;
 pub mod binary;
@@ -16,6 +19,8 @@ mod embedding;
 mod fit;
 mod gate;
 mod heads;
+#[cfg(test)]
+mod lengths;
 mod look;
 mod norm;
 mod pipeline;
@@ -30,6 +35,7 @@ pub mod striped;
 mod table;
 #[cfg(test)]
 mod tests;
+mod words;
 
 pub use activations::Pack;
 pub use attention::{Mix, Score, Share, Whole};
@@ -48,8 +54,10 @@ pub use rates::Rates;
 pub use recurrence::Recurrence;
 pub use rotation::{Turn, Way};
 pub use row::{Access, Binding, Held, Row, WORD};
+pub use shader::Shader;
 pub use step::{Attention, Step, Steps};
 pub use table::Table;
+pub use words::Words;
 
 /// One computation of a card, with the rows that it works on.
 pub trait Kernel {

@@ -101,8 +101,9 @@ fn a_binary_table_takes_its_row_in_its_form() {
             let plan = Plan::new(model, &choices, &card()).unwrap();
             let entry = |call: &Call| plan.pipelines()[call.pipeline].entry;
             let calls: Vec<_> = plan.token(|_| 1, true).iter().map(entry).collect();
-            let binary = |entry: &Entry, name| *entry == Entry { file: "binary/product", name };
-            let tables = calls.iter().filter(|entry| entry.file == "binary/product").count();
+            let binary =
+                |entry: &Entry, name| (entry.shader.file, entry.name) == ("binary/product", name);
+            let tables = calls.iter().filter(|entry| entry.shader.file == "binary/product").count();
             let taken = |pair: &&[Entry]| pair[0].name == form && binary(&pair[1], table);
             assert_eq!(calls.windows(2).filter(taken).count(), tables, "{form}");
             assert_eq!(tables, 4 * model.blocks() + 1, "{form}");

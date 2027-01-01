@@ -1,7 +1,7 @@
 //! The queries and the keys of an attention block, turned to the position of their token.
-use super::{Binding, Constant, Entry, Held, Kernel, Misfit, Row, Rule, WORD};
+use super::{Binding, Constant, Entry, Held, Kernel, Misfit, Row, Rule, Shader, WORD};
 
-const FILE: &str = "positions";
+const SHADER: Shader = shader!("positions");
 
 /// What the queries and the keys of a block have in common.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -46,7 +46,7 @@ pub struct Queries {
 
 impl Kernel for Queries {
     fn entry(&self) -> Entry {
-        Entry { file: FILE, name: "queries" }
+        SHADER.entry("queries")
     }
 
     fn lanes(&self) -> u64 {
@@ -108,7 +108,7 @@ impl Keys {
 
 impl Kernel for Keys {
     fn entry(&self) -> Entry {
-        Entry { file: FILE, name: "keys" }
+        SHADER.entry("keys")
     }
 
     fn lanes(&self) -> u64 {

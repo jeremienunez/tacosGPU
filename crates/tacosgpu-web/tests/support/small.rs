@@ -6,16 +6,26 @@
 //! The last one ends a text. No merge joins them: a text is cut into its bytes.
 #![allow(dead_code)]
 
+#[path = "heard.rs"]
+pub mod heard;
+#[path = "paper.rs"]
+pub mod paper;
 #[path = "../../../tacosgpu-core/tests/support/weights_record.rs"]
 mod weights;
 
-use tacosgpu_core::sha256;
-use tacosgpu_web::{Bonsai, Failure, Rows, Stop};
+use heard::{answer, Gave};
+use paper::{published, Paper};
+use tacosgpu_web::file::PIECE;
+use tacosgpu_web::prompt::Input;
+use tacosgpu_web::{Bonsai, Failure, Rows};
 use weights::record::directory::{integers, text, texts, u32_value, value, Q1_ID};
 use weights::{payload, ModelFile};
 
 const TABLE: &str = "token_embd.weight";
 const CONTEXT: &str = "qwen3.context_length";
+const HEADS: &str = "qwen3.attention.head_count";
+/// The tables that are as wide as all the heads of a block together.
+const OF_HEADS: [&str; 2] = ["attn_q.weight", "attn_output.weight"];
 /// Every byte, then enough other tokens for the model to choose among them.
 const TOKENS: usize = 600;
 /// The width of the model, and a block of its table: a scale on two bytes, then 128 signs.
@@ -39,6 +49,12 @@ fn letter(byte: u8) -> char {
     char::from_u32(point).expect("a character")
 }
 
+/// A vocabulary of `count` tokens that the tokenizer reads, as the head of this file says.
+pub fn vocabulary(count: usize) -> Vec<String> {
+    let token = |id: usize| u8::try_from(id).map_or(id.to_string(), |byte| letter(byte).into());
+    (0..count).map(token).collect()
+}
+
 /// The model before it is written: what a test may change.
 pub struct Small {
     file: ModelFile,
@@ -54,9 +70,20 @@ impl Small {
         let mut table = payload(&format!("bytes:{bytes}:9e3779b9"));
         table.chunks_exact_mut(BLOCK).for_each(|block| block[..2].copy_from_slice(&SCALE));
         *file.payload(TABLE) = table;
-        let tokens = (0..TOKENS)
-            .map(|id| u8::try_from(id).map_or(id.to_string(), |byte| letter(byte).to_string()));
-        Self { file, tokens: tokens.collect(), end: TOKENS - 1 }
+        Self { file, tokens: vocabulary(TOKENS), end: TOKENS - 1 }
+    }
+
+    /// The same with four heads in place of six: those tables are as wide as the model, as the
+    /// kernels of a card want them. They keep the start of their weights.
+    pub fn square(mut self) -> Self {
+        self.file.directory.set(HEADS, u32_value(4));
+        let tensors = self.file.directory.tensors.iter().map(|tensor| tensor.name.clone());
+        let wide = |name: &String| OF_HEADS.iter().any(|end| name.ends_with(end));
+        for name in tensors.filter(wide).collect::<Vec<_>>() {
+            self.file.directory.reshape(&name, Q1_ID, &[WIDTH as u64; 2]);
+            self.file.payload(&name).truncate(WIDTH * WIDTH / WEIGHTS * BLOCK);
+        }
+        self
     }
 
     /// The length of context that the file declares.
@@ -117,19 +144,11 @@ impl Small {
     /// The model as the web module admits it: by the SHA-256 of its bytes.
     pub fn admitted(&self) -> Result<Bonsai, Failure> {
         let bytes = self.bytes();
-        let digest = sha256(&bytes);
-        Bonsai::admitted(bytes, &digest)
+        Bonsai::admitted(&Paper::by(PIECE, &bytes), &[published(&bytes)])
     }
 }
 
-/// What a request gave: why it stopped, its tokens and its text.
-pub type Gave = (Result<Stop, Failure>, Vec<u32>, String);
-
-pub fn continued(model: &Bonsai, rows: &mut Rows, prompt: &str, quota: usize) -> Gave {
-    let (mut ids, mut text) = (Vec::new(), String::new());
-    let stop = model.generate(rows, prompt, quota, |id, piece| {
-        ids.extend(id);
-        text.push_str(piece);
-    });
-    (stop, ids, text)
+/// Ask for what follows a text, in the rows of a context.
+pub fn continued(rows: &mut Rows, prompt: &str, quota: usize) -> Gave {
+    answer(rows, (Input::Text, prompt.as_bytes()), quota)
 }

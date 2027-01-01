@@ -1,9 +1,10 @@
 //! A plan while it is written: each buffer and each kernel once, in the order of their use.
 use super::buffer::full_name;
 use super::sizes::{bytes, rounded, word, words, Overflow};
-use super::{Buffer, Call, Part, Place, PlanRefusal, Work};
+use super::{Buffer, Call, Fills, Part, Place, PlanRefusal, Work};
 use crate::card::{Limit, Offer};
 use crate::kernel::{Constant, Held, Kernel, Pipeline, Row, Step, Steps, WORD};
+use crate::weights::Spot;
 
 /// The buffers, the kernels and the calls written so far. A model and its stages ask it for
 /// their rows, then give it their kernels.
@@ -18,6 +19,10 @@ pub struct Draft {
     pub(super) place: Option<Place>,
     /// Whether every buffer that changes is bound as written, whatever the caller chose.
     pub(super) written: bool,
+    /// What the weights are filled with.
+    pub(super) fills: Fills,
+    /// Where the words of the text start.
+    pub(super) words: Option<Spot>,
 }
 
 impl Draft {
@@ -31,6 +36,24 @@ impl Draft {
             keepers: Vec::new(),
             place: None,
             written: false,
+            fills: Fills::default(),
+            words: None,
+        }
+    }
+
+    /// This row holds the words of the text.
+    pub fn words(&mut self, text: Row) {
+        self.words = Some(self.spot(text));
+    }
+
+    /// The first byte of a row that the plan counts.
+    pub fn spot(&self, row: Row) -> Spot {
+        match row.into() {
+            Held::Buffer(buffer) => Spot { buffer, start: 0 },
+            Held::Zone { buffer, zone } => {
+                Spot { buffer, start: self.buffers[buffer].zones[zone].start }
+            }
+            Held::Piece { .. } => unreachable!("no row stands for a piece of the keys and values"),
         }
     }
 

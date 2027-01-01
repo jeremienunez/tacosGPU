@@ -1,4 +1,4 @@
-import { BonsaiError, loadBonsai, type Generation, type Setting } from "../index.mjs";
+import { BonsaiError, loadBonsai, type CardSettings, type Generation, type Setting } from "../index.mjs";
 
 // The file gives the context, and the generation goes to the end of the text or of it.
 async function example(file: File, signal: AbortSignal): Promise<Generation> {
@@ -18,8 +18,11 @@ async function example(file: File, signal: AbortSignal): Promise<Generation> {
 
 // Every setting given, on each way to compute.
 void loadBonsai(new Blob(), { backend: "scalar", context: 1024 });
-void loadBonsai(new Blob(), { backend: "webgpu", gpuBudgetBytes: 360846312, precision: "int8", context: 512 });
-void loadBonsai(new Blob(), { backend: "webgpu", gpuBudgetBytes: 360846312, precision: "f32" });
+const plan: CardSettings = { activation: "int8", "activation-group": 32, "kv-format": "f32",
+  "kv-home": "card", placement: "card", steps: 16, lanes: 4, separate: false, timed: false };
+void loadBonsai(new Blob(), { backend: "webgpu", settings: { ...plan, "gpu-budget-bytes": 360846312 }, context: 512 });
+// Without a budget, the card alone is the limit.
+void loadBonsai(new Blob(), { backend: "webgpu", settings: plan });
 // @ts-expect-error Remote paths cannot stand in for local files.
 void loadBonsai("model.gguf", { backend: "auto" });
 // @ts-expect-error A context is a number of tokens.
@@ -29,10 +32,12 @@ void loadBonsai(new Blob(), { backend: "auto", context: "512" });
 void loadBonsai(new Blob());
 // @ts-expect-error The way to compute is given by the caller.
 void loadBonsai(new Blob(), { context: 1024 });
-// @ts-expect-error A WebGPU request needs an explicit device budget.
-void loadBonsai(new Blob(), { backend: "webgpu", precision: "int8", context: 512 });
-// @ts-expect-error A WebGPU request needs an explicit precision.
-void loadBonsai(new Blob(), { backend: "webgpu", gpuBudgetBytes: 360846312, context: 512 });
+// @ts-expect-error A card follows a plan, which nobody writes in the place of the caller.
+void loadBonsai(new Blob(), { backend: "webgpu", context: 512 });
+// @ts-expect-error An activation is one of the two that the engine has.
+void loadBonsai(new Blob(), { backend: "webgpu", settings: { ...plan, activation: "int4" } });
+// @ts-expect-error A budget is a number of bytes, under the name of the engine.
+void loadBonsai(new Blob(), { backend: "webgpu", settings: { ...plan, gpuBudgetBytes: 360846312 } });
 
 async function quota(file: File): Promise<void> {
   const model = await loadBonsai(file, { backend: "auto", context: 1024 });
@@ -41,8 +46,10 @@ async function quota(file: File): Promise<void> {
   // @ts-expect-error A quota is a number of tokens.
   await model.generate("Hello", { maxNewTokens: "8" });
   const end: "eos" | "limit" | "context" = made.stop;
-  const refused: Setting | undefined = new BonsaiError("InvalidPrompt", "maxNewTokens").setting;
-  void [end, refused];
+  const refused: Setting | undefined = new BonsaiError("InvalidPrompt", { setting: "maxNewTokens" }).setting;
+  const bytes: number | undefined = made.account.card?.bytes;
+  const says: string | undefined = new BonsaiError("DeviceLimits", { says: "context: 8193" }).says;
+  void [end, refused, bytes, says];
 }
 void quota;
 void example;

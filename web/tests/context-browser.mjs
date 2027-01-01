@@ -32,9 +32,12 @@ const tokens = 513;
 const added = 4;
 // Contexts that the ceiling of 512 MiB of the build refused before: each is created now.
 const beyond = [2048, 4096, 8192];
+// What a page asks of a card. This browser is started without one.
+const PLAN = { activation: "int8", "activation-group": 32, "kv-format": "f32", "kv-home": "card",
+  placement: "card", steps: 8, lanes: 16 };
 // A context that the list of even numbers fills in a few tokens.
 const small = 32;
-const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z]+\.(mjs|wgsl))$/;
+const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z-]+\.mjs)$/;
 
 // Without a quota, the command line too goes to the end of the text or of the context.
 function commandLine(context, text, quota) {
@@ -60,7 +63,7 @@ const server = createServer(async (req, res) => {
   }
   if (SERVED.test(req.url)) {
     res.setHeader("Cache-Control", "no-store");
-    const kind = { mjs: "text/javascript", wasm: "application/wasm", wgsl: "text/plain" };
+    const kind = { mjs: "text/javascript", wasm: "application/wasm" };
     res.setHeader("Content-Type", kind[req.url.split(".").at(-1)]);
     try {
       return res.end(await readFile(bundle + req.url));
@@ -129,22 +132,21 @@ try {
 
   // W113: past the file, the setting. Without a context, it is the length of the file, whole:
   // the F32 rows of this model pass the address space of 32-bit WebAssembly there, a limit of
-  // the machine and not a number of ours. The device holds the context of its kernels, and the
-  // processor does not stand in for another. Each refusal names the setting, and leaves no
-  // module behind.
-  const refusals = await page.evaluate(async declared => {
+  // the machine and not a number of ours. The processor that stands in for a card refuses it
+  // too. Each refusal names the setting, and leaves no module behind.
+  const refusals = await page.evaluate(async ([declared, settings]) => {
     const auto = { backend: "auto" };
-    const device = { backend: "webgpu", precision: "int8", gpuBudgetBytes: 2 ** 32 - 1 };
+    const device = { backend: "webgpu", settings };
     const given = {};
     for (const [name, options] of Object.entries({ past: { ...auto, context: declared + 1 },
       whole: { ...auto, context: declared }, file: auto, device })) {
       given[name] = await refusal(api.loadBonsai(file, options));
     }
     return given;
-  }, declared);
+  }, [declared, PLAN]);
   const held = ["InsufficientMemory", "context"];
   assert.deepEqual(refusals, { past: ["InvalidContext", "context"], whole: held, file: held,
-    device: ["UnsupportedContext", "context"] });
+    device: held });
   await noWorker(page);
   console.log("refused by name:", JSON.stringify(refusals));
 
@@ -200,16 +202,20 @@ try {
   await page.evaluate(() => engine.dispose());
   await noWorker(page);
 
-  // The WebGPU variant holds the context of its kernels: another one is refused before any
-  // device is asked for, and neither module of the processor is fetched in its place.
+  // Asked for a card where there is none, the processor stands in at the context given, and says
+  // why. The module of the card is not fetched.
   const before = requests.length;
-  const device = await page.evaluate(() => refusal(api.loadBonsai(file,
-    { backend: "webgpu", precision: "int8", gpuBudgetBytes: 2 ** 32 - 1, context: 1024 })));
-  assert.deepEqual(device, ["UnsupportedContext", "context"]);
+  const device = await page.evaluate(async settings => {
+    const engine = await api.loadBonsai(file, { backend: "webgpu", settings, context: 1024 });
+    engine.dispose();
+    return [engine.backend, engine.fallback, engine.context];
+  }, PLAN);
+  assert.ok(["BackendUnavailable", "SoftwareCard"].includes(device[1]), device[1]);
+  assert.deepEqual([device[0], device[2]], ["simd", 1024]);
   const fetched = requests.slice(before).filter(path => path.endsWith(".wasm"));
-  assert.deepEqual(fetched, ["/webgpu.wasm"]);
+  assert.deepEqual(fetched, ["/simd.wasm"]);
   await noWorker(page);
-  console.log("WebGPU with another context refused, nothing stood in");
+  console.log("WebGPU without a card: the processor stood in, and said why");
 } finally {
   await browser.close();
   server.close();

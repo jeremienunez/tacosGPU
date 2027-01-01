@@ -47,7 +47,7 @@ impl Kernel for Product {
             Form::Planes => "product",
             Form::Sums => "product_of_sums",
         };
-        Entry { file: "binary/product", name }
+        shader!("binary/product").entry(name)
     }
 
     fn name(&self) -> String {

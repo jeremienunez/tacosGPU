@@ -16,8 +16,12 @@ pub struct Table {
 impl Table {
     /// The values of one block.
     pub const BLOCK: u64 = 128;
-    /// The bytes of one block, its signs and its scale.
-    pub const BYTES: u64 = 18;
+    /// The bytes of the signs of one block, and of its scale.
+    pub const SIGNS: u64 = 16;
+    /// The bytes of its scale.
+    pub const SCALE: u64 = 2;
+    /// The bytes of one block.
+    pub const BYTES: u64 = Self::SIGNS + Self::SCALE;
     /// The kernels read four words at once: a table that ended short of four would lose its
     /// last scales.
     pub const READ: u64 = 16;

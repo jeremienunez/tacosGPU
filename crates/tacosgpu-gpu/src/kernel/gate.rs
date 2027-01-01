@@ -13,7 +13,7 @@ pub struct Gate {
 
 impl Kernel for Gate {
     fn entry(&self) -> Entry {
-        Entry::named("gate")
+        shader!("gate").entry("gate")
     }
 
     fn lanes(&self) -> u64 {

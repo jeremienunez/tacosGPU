@@ -6,7 +6,7 @@ module. Both binaries use the same Rust tokenizer, greedy sampler,
 ordered products and streamed UTF-8 output. The browser chooses CPU
 placement. No WebGPU, SharedArrayBuffer, multithreading or native CLI
 is required. An explicit [WebGPU option](WEBGPU_GENERATION.md) loads a separate
-binary for a device-resident decoder. The [mobile and GPU scenarios](../features/roadmap.feature)
+binary that computes on the graphics card, for the 1.7B and for the hybrid files. The [mobile and GPU scenarios](../features/roadmap.feature)
 are still open.
 
 See the [device matrix](DEVICES.md) for desktop and
@@ -27,10 +27,12 @@ token count and press **Générer**. The browser reads the file locally.
 No server, Python installation or internet connection is needed to run it.
 
 The page explicitly requests [WebGPU](WEBGPU_GENERATION.md) and displays
-the selected backend. A rejected budget or unavailable device can select
-WASM. Cancelling an active request closes the worker. The next generation
-loads a new worker from the same page. Its GPU budget covers explicit
-device buffers only. No weights or user prompts are included in the build.
+the selected backend. Without a usable card the processor stands in, and the
+page says why. A budget that is too small, or anything that the card refuses,
+is a refusal with its reason. On the card, cancelling a request keeps the model
+open. On the processor it closes the worker, and the next generation loads a
+new one. The GPU budget covers explicit device buffers only. No weights or
+user prompts are included in the build.
 
 The **Licence MIT et crédits** section contains the project license and
 upstream notices. The hosted module build copies `LICENSE` and
@@ -62,9 +64,10 @@ the optional hardware settings and tested configurations.
 [web/site](../web/site) is the project's home page. A visitor gets the model,
 talks to it and reads the speed, the first token, the context and the memory
 of each answer, three of them as rings around the console. [machine.mjs](../web/site/machine.mjs) looks at the device
-and picks WebGPU, WASM SIMD or scalar WASM. The worker still falls back by
-itself if the graphics card refuses. Only Bonsai 1.7B runs there: the web
-module takes its file and no other.
+and picks WebGPU, WASM SIMD or scalar WASM. The worker falls back by itself
+only when there is no card for it. A card that refuses the model is a refusal.
+Only Bonsai 1.7B runs in this page. The module of a card takes the four hybrid
+files too, but this page does not offer them yet.
 
 The [model menu](../web/site/models.mjs) lists every file that the engine
 admits, with what runs it today: the 1.7B in the page, the 2B, 4B, 9B and 27B
@@ -83,13 +86,15 @@ file for the page: the bytes of each model, the context that it declares, its
 weights, its state, the KV cache of one token and its largest table. The plan
 of a graphics card comes from the table of its
 [device buffers](WEBGPU_GENERATION.md#device-graph-and-memory). The
-[test](../web/tests/site-models.mjs) reads the same records another way, asks
-the engine of the page for its plan, and fails when a record has changed since
-the build.
+[test](../web/tests/site-models.mjs) reads the same records another way, holds
+the plan to the total that the tests of the engine expect, asks the modules of
+the page which files they take, and fails when a record has changed since the
+build.
 
-The chat asks for the context that the [kernels of a graphics card](#context)
-hold, not yet for the one that the file declares, and the page says both. Only
-[engine.mjs](../web/site/chat/engine.mjs) writes that number. The page gives no
+The chat asks for a [context](#context) of 512 tokens, not yet for the one
+that the file declares, and the page says both. Only
+[engine.mjs](../web/site/chat/engine.mjs) writes that number, with the settings
+of the plan and a budget of 384 MiB for the graphics card. The page gives no
 quota: an answer [ends](#how-a-generation-ends) with its text or with the
 context, and the line under it says when the context cut it, and after how many
 tokens.
@@ -123,8 +128,8 @@ The console stands in front of [the README in signs](../web/site/pictures/wall.m
 with the mark around it. It waits low until the first answer. While the model
 arrives, [128 signs](../web/site/chat/loader.mjs) light with the bytes
 received, and the mark lights with them. Nothing gives a percentage while the
-worker checks the SHA-256, since it reports none. Titles are in Gabarito and
-text in Figtree, both served by the page.
+worker reads the file and checks it, since it reports none. Titles are in Gabarito
+and text in Figtree, both served by the page.
 The [box](../web/site/chat/box.css) holds what a visitor sets before asking: the
 message, the model, the reasoning, then Ask. A question is an arch on the right
 and its answer the text of the sheet, with its last bytes
@@ -242,16 +247,17 @@ the [context](#context) of the module with the answer. `InvalidPrompt` says that
 they pass it alone; an answer that [stops with `context`](#how-a-generation-ends)
 says that it is full.
 
-The [declarations](../web/index.d.mts) describe the public API.
+The [declarations](../web/index.d.mts) describe the public API. A request is a
+text, a conversation or the numbers of its tokens, in a `Uint32Array`.
 `backend` says how to compute, and no file says it: the caller always gives it.
-`"auto"` and `"scalar"` run on the processor, `"webgpu"` on the
-[graphics card](WEBGPU_GENERATION.md). Use `"scalar"` for a controlled fallback.
-In automatic mode, a small validation probe selects one module. A missing or
-corrupt build fails explicitly. Only a positive SIMD probe enables
-the vector path. [Four rows](../crates/tacosgpu-core/src/q1_panel.rs)
-share an input. Every column contributes an F32 product per row
-to a pair of F64 vectors, in order. A scalar tail handles uneven
-row counts.
+`"auto"` and `"scalar"` run on the processor, which serves the 1.7B alone.
+`"webgpu"` runs on the [graphics card](WEBGPU_GENERATION.md), which serves
+every published file. Use `"scalar"` for a controlled fallback. In automatic
+mode, a small validation probe selects one module. A missing or corrupt build
+fails explicitly. Only a positive SIMD probe enables the vector path.
+[Four rows](../crates/tacosgpu-core/src/q1_panel.rs) share an input. Every
+column contributes an F32 product per row to a pair of F64 vectors, in order.
+A scalar tail handles uneven row counts.
 
 ## Context
 
@@ -271,43 +277,41 @@ The module writes no value of its own. As on the [command
 line](CLI.md#settings), the model file answers for what nobody gives: without
 `context`, it is the length that the file declares, and without `maxNewTokens` a
 generation goes to the end of the text or of that context. What no file says,
-the caller gives: `backend`, and on a graphics card `precision` and
-`gpuBudgetBytes`.
+the caller gives: `backend`, and on a graphics card the `settings` of the plan.
+The budget of the card, `gpu-budget-bytes`, is optional.
 
-No path of a browser holds the 32,768 tokens of the pinned file today, as the
-next paragraphs say: without a context, its creation is refused. Give the one
-that the page needs.
+The card, the budget or the memory of the module may not hold the length that
+the file declares. The creation is then refused: give the context that the page
+needs. Today the card holds all the places of the context from the opening.
 
-The refusals name their setting in `error.setting`, and no smaller context is
-taken instead.
+A refusal names its setting in `error.setting`, when one is the cause, and gives
+its reason in `error.says`. No smaller context is taken instead.
 
-| `error.code` | `error.setting` | When |
-| --- | --- | --- |
-| `BackendUnavailable` | `backend` | no way to compute is given |
-| `InvalidPrecision` | `precision` | the graphics card is asked for without it |
-| `InvalidBudget` | `gpuBudgetBytes` | the graphics card is asked for without it |
-| `InvalidContext` | `context` | it is outside 1 to the length that the file declares |
-| `InsufficientMemory` | `context` | the machine cannot hold the rows of that context |
-| `UnsupportedContext` | `context` | the kernels of the graphics card do not hold that context |
-| `InvalidPrompt` | `maxNewTokens` | the quota is not a count of tokens |
+| `error.code` | When |
+| --- | --- |
+| `BackendUnavailable` | no way to compute is given, or the modules cannot start, or the browser gives no card for a file that the processor does not serve |
+| `NoJSPI`, `SoftwareCard` | no usable card, for a file that the processor does not serve |
+| `InvalidSetting` | a setting that is missing, unknown, given twice or of a value that is not taken |
+| `InvalidContext` | the context is outside 1 to the length that the file declares |
+| `InsufficientMemory` | the machine, the card or the budget has no room |
+| `DeviceLimits` | the card offers less than the model asks of it |
+| `DeviceLost`, `GPUError` | the card is lost, or it failed |
+| `InvalidModel` | not a published file that the module takes: its length or its digest is not the published one |
+| `ModelCut` | the file ended, changed or could not be read any more |
+| `ModelTooLarge` | a position in the file passes what the machine addresses |
+| `InvalidPrompt` | the request cannot be read, or the context cannot hold it |
+| `GenerationFailed` | the computation failed, for one with a score that is infinite or no number |
+| `Cancelled` | the caller aborted |
+| `Busy`, `Disposed`, `ConsumerError` | one request at a time, a closed model, a callback that threw |
 
-The rows of a context are F32: 229,376 bytes for each token with the pinned
-file. The processor path runs in 32-bit WebAssembly, where one row holds less
-than 2 GiB. Measured on the pinned file on 2026-12-31, without any generation:
+The rows of a context on the processor are F32: 229,376 bytes for each token
+with the 1.7B file. That path runs in 32-bit WebAssembly, where one row holds
+less than 2 GiB. Measured on the 1.7B on 2026-12-31, without any generation:
 a module is created up to 9,359 tokens, with 2,403,598,336 bytes of linear
-memory, and 9,360 is refused. The 32,768 tokens of the file would take 7.5 GB.
-That limit is the one of the address space, not a number written here. Rows in
-several pieces, a lighter cache, a 64-bit module or a cache held by the
-graphics card would move it. None is built.
-
-The WebGPU variant holds the context of its kernels, 512 tokens, until its
-plan is computed from the file. It refuses any other, given or declared by the
-file, with `UnsupportedContext`, by the name of the setting, and neither the
-processor nor another context stands in. That refusal comes before every reason
-to fall back. When the device cannot serve, without JSPI or without its files,
-the processor takes its place at the context of the kernels only. Before it
-stands in, the worker asks its module what the device holds; the three binaries
-of a build give one answer.
+memory, and 9,360 is refused. The 32,768 tokens of the file would take 7.5 GB
+there. That limit is the one of the address space, not a number written here.
+On the [graphics card](WEBGPU_GENERATION.md), the same 32,768 tokens take
+7,778,276,328 bytes of buffers: an NVIDIA RTX 5070 Ti Laptop opened them.
 
 ## How a generation ends
 
@@ -328,14 +332,18 @@ or `eos` when the model ends there.
 ## Lifecycle
 
 - `loadBonsai` reads a Blob or File. Worker JavaScript and one WASM
-  binary must be available on load. The size is checked before the
-  model allocation and Rust verifies SHA-256 before parsing.
-- Generation uses the loaded bytes without network access. Rust
-  rebuilds its borrowed GGUF views and tokenizer for each call and
-  releases the buffers of its tokenizer on return. The worker keeps the
-  verified model, the rows of its context, the row of a request and its
-  WASM high-water memory until disposal. Reuse an idle model for
-  independent requests.
+  binary must be available on load. The length is checked before
+  anything is read. Rust counts the SHA-256 while the file comes: there
+  is no model before the last byte, nor with another digest.
+- A file has refusals of its own, which name no setting. `InvalidModel`:
+  its length or its digest is not the published one. `ModelCut`: it
+  ended, changed or could not be read any more before its last byte.
+  `ModelTooLarge`: a position in it passes what the machine addresses.
+- Generation needs no network access. Rust reads the vocabulary once for
+  each module. The worker keeps the verified model, the rows of its context,
+  the row of a request and its WASM high-water memory until disposal. On a
+  graphics card the weights stay on the card, not in the module. Reuse an idle
+  model for independent requests.
 - `onPrefill` receives the prompt count after validation and allocation,
   just before evaluation. `onToken` receives each generated ID and
   newly complete characters. The final string includes a replacement
@@ -345,9 +353,11 @@ or `eos` when the model ends there.
   aborted before generation rejects with `Cancelled` without starting.
   Use synchronous callbacks. A callback that throws terminates the
   worker with `ConsumerError`.
-- Aborting an active load or request calls `Worker.terminate()` on
-  the page and rejects with `Cancelled`. The closed model returns
-  `Disposed` on further calls. `dispose()` closes it explicitly.
+- Aborting an active load calls `Worker.terminate()` on the page and
+  rejects with `Cancelled`. So does aborting a request on the processor. On a
+  graphics card an aborted request rejects with `Cancelled`, gives no more
+  tokens, and leaves the model open. A closed model returns `Disposed` on
+  further calls. `dispose()` closes it explicitly.
   Fatal worker errors also require a fresh load. Restart can require
   network access to reload the runtime. No offline cache is installed.
 
@@ -365,12 +375,14 @@ that count to the page when the module is ready. The page refuses a request that
 cannot fit before it copies or sends anything, and encodes the others in one
 buffer that never passes the count.
 
-The worker copies the 248,302,272-byte local file in sequential slices
-of at most 1 MiB into one Rust-owned buffer. A File can be backed by
-disk. Browser internals, garbage collection and the storage backing a
+Rust asks the worker for the bytes of the local file in order, in pieces of at
+most 1 MiB. On the processor it keeps them in one buffer, 248,302,272 bytes for
+the 1.7B. On a graphics card it keeps the directory, and each piece goes to the
+card as it comes. A File can be backed by disk. Browser internals, garbage collection and the storage backing a
 user-created Blob are outside this count. The input is transferred once
 to the worker and copied into the Rust request row. The rows of the context
-are taken once, when the module is created. The F32 KV cache is the largest:
+are taken once, when the module is created. On the processor the F32 KV cache
+is the largest:
 112 MiB at 512 tokens.
 
 The build writes no ceiling on linear memory: a module grows to what its
@@ -417,7 +429,8 @@ report `BackendUnavailable`.
   `node web/tests/context-browser.mjs artifacts/web`. It asks for a module
   without a way to compute and without a context, creates the module
   at 32, 512, 2,048, 4,096 and 8,192 tokens, at the length of the
-  file and past it, and asks the WebGPU variant for another context. At 32
+  file and past it. Its browser has no card: asked for one, the processor
+  stands in and says why. At 32
   tokens it goes to the end of the context, without a quota and with one past
   the room. It asks a module of 1,024 for 136 tokens. With `LONG=1`, it also
   sends it a request of 65,664 bytes and 513 tokens. It compares the tokens of
@@ -428,9 +441,11 @@ report `BackendUnavailable`.
   `node web/tests/without-jspi-browser.mjs artifacts/web`. No switch of
   Chrome 159 takes JSPI away, so the test serves the worker of the build with
   one line in front, which removes the two entries of JSPI from the runtime
-  of that worker. At 1,024 tokens, or without a context, the creation is
-  refused by the name of the setting; at 512 the processor stands in and gives
-  the recorded answer.
+  of that worker. At 1,024 tokens the processor then stands in, says `NoJSPI`
+  and gives the recorded answer. Without a context, the creation is refused by
+  the name of the setting.
+- The trials of a [graphics card](WEBGPU_GENERATION.md#desktop-checks-and-reproduction)
+  and of [its proofs](WEBGPU.md#the-proofs-on-a-card) run by hand too.
 - Use `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts`
   to check the declaration example. The SDK needs no JS package at runtime.
 

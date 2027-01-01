@@ -4,21 +4,39 @@ use super::arena::Arena;
 use super::common::Common;
 use crate::kernel::binary::{Form, Goal, Pack, Product, Table};
 use crate::kernel::{Norm, Row, Steps};
-use crate::plan::sizes::product;
-use crate::plan::{full_name, Choices, Draft, Part, PlanRefusal, Setting};
+use crate::plan::sizes::{product, sum, Overflow};
+use crate::plan::{full_name, named, Choices, Draft, Part, PlanRefusal, Setting};
+use crate::weights::BINARY;
 use tacosgpu_core::Activation;
 
-/// A binary table of the file. Its buffer holds the tensors that a row goes through together.
+/// A binary table of `columns` values. One buffer holds the tensors `parts` of the file that a
+/// row goes through together: the name of each, and the values that it gives.
 pub fn table(
     draft: &mut Draft,
     block: Option<usize>,
     name: &str,
-    [columns, rows]: [u64; 2],
+    columns: u64,
+    parts: &[(&str, u64)],
 ) -> Result<Table, PlanRefusal> {
     let part = Part::Weights;
-    let used = product(&[columns / Table::BLOCK, rows, Table::BYTES]);
-    let used = used.map_err(|over| over.of(full_name(block, name), part.setting()))?;
-    Ok(Table { columns, rows, held: draft.buffer(part, block, name, used, Table::READ)? })
+    let past = |over: Overflow| {
+        let first = parts.first().map_or(name, |&(tensor, _)| tensor);
+        over.of(named(&full_name(block, first), parts.len().saturating_sub(1)), part.setting())
+    };
+    let (wide, rows) = (columns / Table::BLOCK, sum(parts.iter().map(|&(_, rows)| rows)));
+    let blocks = rows.and_then(|rows| product(&[wide, rows])).map_err(past)?;
+    let used = product(&[blocks, Table::BYTES]).map_err(past)?;
+    let held = draft.buffer(part, block, name, used, Table::READ)?;
+    // The signs of every block, then every scale.
+    let mut signs = draft.spot(held);
+    let mut scales = signs.after(blocks * Table::SIGNS);
+    for &(tensor, rows) in parts {
+        let blocks = wide * rows;
+        draft.land(block, tensor, (&BINARY, blocks * Table::BLOCK), vec![signs, scales]);
+        signs = signs.after(blocks * Table::SIGNS);
+        scales = scales.after(blocks * Table::SCALE);
+    }
+    Ok(Table { columns, rows: blocks / wide.max(1), held })
 }
 
 /// The way of a row to the tables: brought to the form that they take, then multiplied.
@@ -78,7 +96,7 @@ impl Enter {
         let wide = figures.embedding;
         let norm = Norm {
             row: arena.hidden,
-            gain: draft.zone(gains, block, name, &[wide])?,
+            gain: draft.weight_zone(gains, block, name, &[wide])?,
             into: arena.input.first(wide),
             epsilon: figures.epsilon,
             text: arena.tokens,

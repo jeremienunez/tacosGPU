@@ -9,7 +9,7 @@ Rust changes `5261a44`, `25e4cf6`, `2700863` and `718409e` prepared the browser 
 - The [web crate](../../../crates/tacosgpu-web/src/lib.rs) owns a single
   verified model, reparses the metadata and rebuilds all borrowed views
   for each request. This avoids self-references and lifetime extensions.
-  The [ABI](../../../crates/tacosgpu-web/src/worker.rs) exports bounded
+  The [ABI](https://github.com/jeremienunez/tacosGPU/blob/1b22feeeac234d86c6550b3bb0c6e2fb8c99f9e5/crates/tacosgpu-web/src/worker.rs) exports bounded
   offsets and calls two synchronous imports for prefill and text.
   Neither import stores a pointer. No third-party Rust or JS runtime.
 - The [client](../../../web/index.mjs) owns cancellation, busy checks

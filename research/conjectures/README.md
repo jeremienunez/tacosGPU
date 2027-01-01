@@ -154,6 +154,7 @@ Never change the rule after a run. A rule that turns out badly chosen is replace
 | [checks/__init__.py](checks/__init__.py) | test registry and the @check decorator; imports the branch files. |
 | [checks/exactness.py](checks/exactness.py) | tests that tokens match the references. |
 | [checks/witness.py](checks/witness.py) | tests the WebGPU witness of the 4B and the 9B, read in the tables of its page. |
+| [checks/executor.py](checks/executor.py) | tests the WebGPU executor of the engine on the 4B and the 9B, read in the tables of its page. |
 | [checks/paired.py](checks/paired.py) | the paired series against BitGPU that the browser tests share. |
 | [checks/browser_speed.py](checks/browser_speed.py) | tests WebGPU against BitGPU. |
 | [checks/browser_levers.py](checks/browser_levers.py) | tests KV sharing, calibration and fused passes. |

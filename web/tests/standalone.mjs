@@ -60,7 +60,7 @@ test("blob worker resolves all five embedded assets locally and preserves each b
   const context = { Response, URL, atob, TextDecoder, self: {} };
   runInNewContext(source, context);
   assert.equal(typeof context.self.onmessage, "function");
-  for (const name of ["scalar.wasm", "simd.wasm", "webgpu.wasm", "gpu/products.wgsl", "gpu/state.wgsl"]) {
+  for (const name of ["scalar.wasm", "simd.wasm", "webgpu.wasm"]) {
     const url = new URL(name.split("/").at(-1), "offline://tacosgpu/");
     const response = context.readAsset(url);
     const bytes = Buffer.from(await response.arrayBuffer());

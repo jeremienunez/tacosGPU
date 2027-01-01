@@ -11,15 +11,15 @@ mod figures;
 mod recurrent;
 mod tables;
 
-use crate::kernel::Pack;
-use crate::plan::{Choices, Draft, Model, PlanRefusal, Setting, Stage};
+use crate::kernel::{Pack, Product};
+use crate::plan::{Choices, Draft, Model, PlanRefusal, Setting, Stage, Turns};
 use attention::Attention;
 use common::Common;
 use ends::{Choice, Skip, Start};
 use feed_forward::FeedForward;
 use figures::Figures;
 use recurrent::Recurrent;
-use tacosgpu_core::{Activation, BlockKind, HybridConfiguration};
+use tacosgpu_core::{fold_f32, Activation, BlockKind, Error, HybridConfiguration, TextPositions};
 
 /// A hybrid model, as its file declares it.
 pub struct Hybrid<'a> {
@@ -74,10 +74,37 @@ impl Model for Hybrid<'_> {
         let choice = Choice::new(draft, &common, start.tokens())?;
         draft.end(&choice.steps(), &Skip::new(&common).steps())
     }
+
+    fn vocabulary(&self) -> u64 {
+        self.figures.vocabulary
+    }
+
+    fn turns(&self) -> Box<dyn Turns> {
+        Box::new(self.file.positions())
+    }
+
+    /// The signs that turn the rows of one width.
+    fn made(&self, values: u64) -> Vec<f32> {
+        // A group of one value makes no sum: a row of ones comes back as its signs.
+        let mut ones = vec![1.0; values as usize];
+        let signs = self.file.rotation().signs(ones.len());
+        fold_f32(&mut ones, signs, 1).expect("whole groups, and one sign for each value");
+        ones
+    }
 }
 
-/// Refuse the rules of activation that the ternary kernels do not have, by their settings.
+impl Turns for TextPositions {
+    fn write(&self, place: u32, row: &mut [f32]) -> Result<(), Error> {
+        self.write_table(place, row)
+    }
+}
+
+/// Refuse what the ternary kernels do not have, by its setting.
 fn admit(choices: &Choices) -> Result<(), PlanRefusal> {
+    if choices.lanes != Product::SHARING {
+        let takes = format!("{} lanes to a row", Product::SHARING);
+        return Err(PlanRefusal::value(Setting::LANES, takes));
+    }
     match choices.activation {
         Activation::Int8 { group } if group as u64 == Pack::GROUP => Ok(()),
         Activation::Int8 { .. } => {

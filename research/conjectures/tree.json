@@ -9,15 +9,16 @@
       "statement": "TacosGPU rend les tokens de ses références, décode plus vite que BitGPU et tient dans une mémoire bornée, sur petit ARM comme dans le navigateur.",
       "reviewed": {
         "against": [
+          "X",
           "W",
           "N",
           "M",
           "H",
           "B"
         ],
-        "why": "W ne promet que le décodage, avec le profil retenu pour chaque GPU : W5 montre des premiers tokens plus tardifs. La phrase dit donc « décode plus vite ». Les corrections de N, M, H et B précisent des formes, des textes et des plans de mesure que T ne nomme pas.",
+        "why": "W ne promet que le décodage, avec le profil retenu pour chaque GPU : W5 montre des premiers tokens plus tardifs. La phrase dit donc « décode plus vite ». Les corrections de N, M, H et B précisent des formes, des textes et des plans de mesure que T ne nomme pas. X nomme une exception, l'exécutant WebGPU sur le 4B de Ternary Bonsai 2 ; T ne nomme ni modèle ni chemin, et cette exception se lit dans X.",
         "before": "TacosGPU rend les tokens de ses références, plus vite que BitGPU et dans une mémoire bornée, sur petit ARM comme dans le navigateur.",
-        "sha256": "e0dddd629918220ff7ed6ad88e2b015498f9066f61ce99452dc4fbe52e803fef"
+        "sha256": "824b42e65930ca77c49210a7d92aa104f86988439e456d6375dd3b349a3a43db"
       }
     },
     {
@@ -27,14 +28,15 @@
       "check": null,
       "bears": true,
       "revised_by": null,
-      "statement": "Le moteur rend les mêmes tokens que ses références.",
+      "statement": "Le moteur rend les mêmes tokens que ses références, sauf dans son exécutant WebGPU sur le 4B de Ternary Bonsai 2, qui s'écarte du runtime CUDA sur quatre lignes sur 56.",
       "reviewed": {
         "against": [
           "X2",
           "X3"
         ],
-        "why": "Les deux phrases corrigées portaient trop loin sur un réglage écarté et sur le témoin du laboratoire, qui ne sont pas le moteur. La phrase parle du moteur ; X4c et X5 restent à éprouver.",
-        "sha256": "17a79bb1ecb9f5269d8776a7049633c8285090144d2c7dff90d298db870e127f"
+        "why": "Les phrases corrigées de X2 et de X3 portaient sur un réglage écarté et sur le témoin du laboratoire, qui ne sont pas le moteur. X6 parle du moteur : son exécutant WebGPU s'écarte du runtime CUDA sur le 4B, et la phrase le dit maintenant. X4c et X5 restent à éprouver.",
+        "before": "Le moteur rend les mêmes tokens que ses références.",
+        "sha256": "1fe343bd6ada03f6e44f16512fb941a2a159633bf705f2f47c08a248751b7275"
       }
     },
     {
@@ -499,6 +501,89 @@
         "kind": "exact"
       },
       "next_test": "Lancer les oracles du dépôt avec --check sur leurs jeux de référence : operator_oracle.py, position_oracle.py et attention_oracle.py, sous scripts/. La CI hébergée les lance déjà à chaque poussée : l'arbre ne lit pas leur résultat, faute d'un relevé consigné."
+    },
+    {
+      "id": "X6",
+      "parent": "X",
+      "kind": "all",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur Ternary Bonsai 2, l'exécutant WebGPU du moteur rend les tokens du runtime CUDA sur les 56 lignes du 9B. Sur le 4B, il s'en écarte sur quatre lignes : deux sont des quasi-égalités (marge sous 0,05) ; aux deux autres, le chemin processeur exact du moteur prend le token du runtime CUDA.",
+      "reviewed": {
+        "against": [
+          "X6a"
+        ],
+        "why": "X6a : sur le 4B, deux lignes sur 56 s'écartent du runtime CUDA au-delà de 0,05. La phrase compte donc les quatre écarts et ne dit du processeur que ce que X6c éprouve, à ces deux places.",
+        "sha256": "0f1dd2cb67ab82edd1a37ed1e96d4640e1266b81abe402c5c19e92b1b843fdda"
+      }
+    },
+    {
+      "id": "X6a",
+      "parent": "X6",
+      "kind": "leaf",
+      "check": "exactness.executor_4b",
+      "bears": false,
+      "revised_by": "X6c",
+      "statement": "Sur la RTX 5070 Ti Laptop, l'exécutant WebGPU du moteur rend les tokens du runtime CUDA sur les 56 lignes du 4B, sauf là où les deux premiers candidats sont à moins de 0,05.",
+      "forbids": "Un premier écart au runtime CUDA dont la marge atteint 0,05, ou dont un choix n'est pas l'un des deux premiers candidats, sur au moins deux des 56 lignes du 4B.",
+      "threshold": "near_tie = 0,05 dans settings.json, écrit avant la mesure",
+      "evidence": {
+        "kind": "independent"
+      },
+      "needs": [
+        {
+          "row": "0..55"
+        }
+      ],
+      "lesson": "On cesse de croire que l'exécutant du 4B ne s'écarte du runtime CUDA que sur des quasi-égalités sous 0,05. Deux écarts sur 56 lignes ont des marges de 0,0656 et 0,0850. À ces deux places, le chemin processeur exact prend le token du runtime CUDA sous int8 comme sous float : la règle int8 ne suffit donc pas à les expliquer, et leur cause reste à trouver."
+    },
+    {
+      "id": "X6b",
+      "parent": "X6",
+      "kind": "leaf",
+      "check": "exactness.executor_9b",
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur la RTX 5070 Ti Laptop, l'exécutant WebGPU du moteur rend les tokens du runtime CUDA sur les 56 lignes du 9B, sauf là où les deux premiers candidats sont à moins de 0,05.",
+      "forbids": "Un premier écart au runtime CUDA dont la marge atteint 0,05, ou dont un choix n'est pas l'un des deux premiers candidats, sur au moins deux des 56 lignes du 9B.",
+      "threshold": "near_tie = 0,05 dans settings.json, écrit avant la mesure",
+      "evidence": {
+        "kind": "independent"
+      },
+      "needs": [
+        {
+          "row": "0..55"
+        }
+      ],
+      "next_test": "Sur la RTX 5070 Ti Laptop, rejouer les 56 lignes du 9B avec l'exécutant dans un autre navigateur ou avec un autre pilote, en trois sessions et en alternant l'ordre des lignes. Comparer chaque ligne au runtime CUDA et mesurer la marge des deux premiers candidats à chaque écart ; le test échoue si deux lignes s'en écartent avec une marge d'au moins 0,05."
+    },
+    {
+      "id": "X6c",
+      "parent": "X6",
+      "kind": "leaf",
+      "check": "exactness.processor_keeps_cuda",
+      "bears": true,
+      "revised_by": null,
+      "statement": "Aux deux places du 4B où l'exécutant WebGPU s'écarte du runtime CUDA avec une marge supérieure à 0,05, le chemin processeur exact du moteur prend le token du runtime CUDA, sous la règle int8 comme sous la règle float.",
+      "forbids": "À une seule de ces deux places, sous une seule des deux règles, un autre token que celui du runtime CUDA : le compte est exact.",
+      "threshold": "exact : token du runtime CUDA",
+      "evidence": {
+        "kind": "exact"
+      },
+      "needs": [
+        {
+          "row": [
+            "11",
+            "38"
+          ],
+          "rule": [
+            "int8",
+            "float"
+          ]
+        }
+      ],
+      "next_test": "Sur le 4B, à ces deux places et après le même préfixe, lire les scores de la carte et ceux du processeur sous la règle int8, en deux sessions. Comparer la marge des deux premiers candidats des deux côtés ; le test échoue si le processeur ne prend pas le token du runtime CUDA."
     },
     {
       "id": "W",

@@ -3,3 +3,9 @@ pass
 The scenarios are those of the plan that the owner approved on 2027-01-01. Each refusal has its
 name, the expected values come from a reference written apart, and what the slice leaves to the
 next one is said.
+
+Second slice, 2027-01-01, written after its first commits. Its content is older than they are: what
+is kept to, the scenarios and the proofs on a card are those of the plan that the owner approved
+that day, before any of this code. What is left out is named: how the keys and values follow a
+text, the native program, the phone, any speed. One sentence of the first slice is corrected: the
+constants of `resident.rs` leave with the page, not with the first commit.

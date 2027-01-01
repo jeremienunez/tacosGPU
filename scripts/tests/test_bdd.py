@@ -1,4 +1,4 @@
-"""Check one-to-one binding across the core and command test binaries."""
+"""Check one-to-one binding across the core and command test binaries, and the browser scripts."""
 import shutil
 import subprocess
 import sys
@@ -35,3 +35,23 @@ with TemporaryDirectory() as work:
     check(root)
     cli.write_text(cli.read_text() + core.read_text())
     check(root, "Rust test defined more than once: ['bdd_first']")
+    cli.write_text('#[test]\nfn bdd_second() {}\n')
+    # A scenario that a browser proves has one script, and no Rust test. What a package brings
+    # along proves nothing of ours.
+    with (root / "features/test.feature").open("a", encoding="utf-8") as feature:
+        feature.write("@implemented @bdd_page @navigateur\nScénario: page\n")
+    page, other = root / "web/gpu/tests/page.mjs", root / "web/tests/other.mjs"
+    package = root / "web/site/node_modules/one/tests/page.mjs"
+    for file in (page, other, package):
+        file.parent.mkdir(parents=True)
+    package.write_text('passed("bdd_page");\n')
+    check(root, "bdd_page")
+    page.write_text('passed("bdd_page");\n')
+    check(root)
+    other.write_text('passed("bdd_page");\n')
+    check(root, "browser script defined more than once: ['bdd_page']")
+    other.write_text('passed("bdd_first");\n')
+    check(root, "bdd_first")
+    other.unlink()
+    cli.write_text(cli.read_text() + "#[test]\nfn bdd_page() {}\n")
+    check(root, "bdd_page")

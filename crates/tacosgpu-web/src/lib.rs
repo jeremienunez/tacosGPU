@@ -1,41 +1,33 @@
 //! Single-threaded backend for one dedicated worker.
-//! - model admits the file and reads its directory, its vocabulary and its length.
-//! - context counts and takes the rows of the context of the module.
-//! - generation runs the existing tokenizer, greedy session and text decoder.
+//! - refusal says why a model is not opened, or why a request has no answer.
+//! - file reads the model file piece by piece, and says whether the whole of it is the right one.
+//! - settings reads what the page sets for a model, and says what holds for its file.
+//! - served is what a module does for its page, whatever computes.
+//! - answer has one request answered, whatever computes its tokens.
+//! - processor serves the 1.7B file on the processor.
+//! - card takes a model to a graphics card, whatever drives it.
+//! - model holds the 1.7B file, and reads its directory, its vocabulary and its length.
 //! - prompt reads a text or a conversation and writes its tokens.
-//! - resident plans device buffers for the optional WebGPU variant.
-//! - device lends the model and accepts batches of GPU-selected IDs.
+//! - account writes for the page why a request has no answer.
 //! - worker owns the memory exposed only to the companion JavaScript module.
 #![deny(unsafe_code)]
 
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
-mod context;
-#[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
-mod device;
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
-mod generation;
+pub mod account;
+pub mod answer;
+pub mod card;
+pub mod file;
 mod model;
+pub mod processor;
 pub mod prompt;
-pub mod resident;
+mod refusal;
+pub mod served;
+pub mod settings;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod worker;
 
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
-pub use context::Rows;
-pub use model::{Bonsai, MODEL_BYTES};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum Failure {
-    InvalidModel = 2,
-    InvalidPrompt,
-    InsufficientMemory,
-    GenerationFailed,
-    /// The context is not from 1 to the length that the file declares.
-    InvalidContext,
-    /// The backend holds another context, and only that one.
-    UnsupportedContext,
-}
+pub use model::Bonsai;
+pub use processor::Rows;
+pub use refusal::{Failure, Refusal};
 
 /// Why a generation ended: the first of these that came.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

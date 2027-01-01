@@ -3,7 +3,7 @@ use crate::kernel::{along, Binding, Entry, Kernel, Misfit, Row, Rule, WORD};
 
 const LANES: u64 = 64;
 /// The values that one lane takes, and the sums that they give.
-const TOGETHER: u64 = 4;
+pub(in crate::kernel) const TOGETHER: u64 = 4;
 const SUMS: u64 = 8;
 
 /// What a binary table takes of a row.
@@ -44,7 +44,7 @@ impl Kernel for Pack {
             Form::Planes => "pack",
             Form::Sums => "sums",
         };
-        Entry { file: "binary/activations", name }
+        shader!("binary/activations").entry(name)
     }
 
     fn lanes(&self) -> u64 {

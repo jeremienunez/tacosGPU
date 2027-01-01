@@ -30,6 +30,12 @@ const SIGN_AT = 31u;
 // Under this power of two between a value and the largest one, a step is null.
 const FARTHEST = 8u;
 
+// Raises the fault of the text: the place of the token, plus one. The fault of an earlier token
+// stays. The lanes that find one in the same call all write the same word.
+fn raise_fault() {
+  if (atomicLoad(&tokens.fault) == 0u) { atomicStore(&tokens.fault, tokens.place + 1u); }
+}
+
 // The whole number that the bits hold, and its power of two: one less than stored when it is
 // not normal.
 fn exponent_of(bits: u32) -> u32 { return max(bits >> POWER_AT, 1u); }
@@ -71,7 +77,7 @@ fn pack(@builtin(global_invocation_id) id: vec3u) {
   var peak = 0u;
   for (var i = 0u; i < SHARED; i++) { peak = max(peak, row[first + i] & MAGNITUDE); }
   if (peak >= INFINITE) {
-    atomicStore(&tokens.fault, 1u);
+    raise_fault();
     peak = 0u;
   }
   var planes: array<u32, PLANES>;

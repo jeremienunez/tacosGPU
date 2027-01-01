@@ -1,5 +1,6 @@
 //! A recurrent block: it remembers the text in one size, however long it is.
 use super::common::Common;
+use super::figures::Figures;
 use super::tables::{table, Enter, Ready};
 use crate::kernel::{Convolution, Heads, Rates, Recurrence, Row, Steps, Table};
 use crate::plan::{Draft, Part, PlanRefusal, Stage};
@@ -7,7 +8,9 @@ use crate::plan::{Draft, Part, PlanRefusal, Stage};
 /// The mixer of a recurrent block: a projection of the token, convolved with the last ones,
 /// then written in a memory and read there.
 pub struct Recurrent {
-    common: Common,
+    figures: Figures,
+    hidden: Row,
+    normed: Row,
     enter: Enter,
     inner: Ready,
     projection: Table,
@@ -36,20 +39,22 @@ impl Recurrent {
         let figures = common.figures;
         let (wide, inner, projected) = (figures.embedding, figures.inner, figures.projected);
         let (state, heads, taps) = (figures.state, figures.value_heads, figures.taps);
-        let (own, weights) = (Some(block), Part::Weights);
+        let own = Some(block);
         Ok(Self {
-            common: *common,
+            figures,
+            hidden: common.hidden,
+            normed: common.normed,
             enter: Enter::new(draft, common, own, "attn_norm.weight")?,
             inner: Ready::new(draft, common, inner)?,
             projection: table(draft, own, "attn_qkv.weight", [wide, projected])?,
             gate: table(draft, own, "attn_gate.weight", [wide, inner])?,
             output: table(draft, own, "ssm_out.weight", [inner, wide])?,
-            keep: draft.row(weights, own, "ssm_alpha.weight", &[wide, heads])?,
-            write: draft.row(weights, own, "ssm_beta.weight", &[wide, heads])?,
-            speed: draft.row(weights, own, "ssm_a", &[heads])?,
-            shift: draft.row(weights, own, "ssm_dt.bias", &[heads])?,
-            taps: draft.row(weights, own, "ssm_conv1d.weight", &[taps, projected])?,
-            gain: draft.row(weights, own, "ssm_norm.weight", &[state])?,
+            keep: draft.weight(own, "ssm_alpha.weight", &[wide, heads])?,
+            write: draft.weight(own, "ssm_beta.weight", &[wide, heads])?,
+            speed: draft.weight(own, "ssm_a", &[heads])?,
+            shift: draft.weight(own, "ssm_dt.bias", &[heads])?,
+            taps: draft.weight(own, "ssm_conv1d.weight", &[taps, projected])?,
+            gain: draft.weight(own, "ssm_norm.weight", &[state])?,
             last: draft.row(
                 Part::Memories,
                 own,
@@ -71,7 +76,7 @@ impl Stage for Recurrent {
     fn steps(&self) -> Steps {
         let Self { keep, write, speed, shift, taps, gain, last, memory, .. } = *self;
         let Self { projected, gates, convolved, rates, reads, mixed, .. } = *self;
-        let Common { figures, hidden, normed, .. } = self.common;
+        let Self { figures, hidden, normed, .. } = *self;
         let (state, key_heads, epsilon) = (figures.state, figures.key_heads, figures.epsilon);
         let (grouped, count) = (figures.grouped, figures.taps);
         let mut steps = self.enter.steps();

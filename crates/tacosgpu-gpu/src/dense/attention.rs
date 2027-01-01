@@ -30,22 +30,25 @@ impl Attention {
         let kv = draft.keep(block, Place { bytes, step: STRIPE });
         let (text, projected) = (arena.tokens, arena.projected);
         let (shares, into) = (arena.shares, arena.input.first(mixed));
+        let keys = figures.keys();
+        let projected_by =
+            [("attn_q.weight", mixed), ("attn_k.weight", keys), ("attn_v.weight", keys)];
         Ok(Self {
             common: *common,
             enter: Enter::new(draft, common, own, "attn_norm.weight")?,
-            projection: table(draft, own, "qkv", [wide, figures.projected()])?,
+            projection: table(draft, own, "qkv", wide, &projected_by)?,
             positions: Positions {
                 text,
                 projected,
-                query_gain: draft.zone(gains, own, "attn_q_norm.weight", &[values])?,
-                key_gain: draft.zone(gains, own, "attn_k_norm.weight", &[values])?,
+                query_gain: draft.weight_zone(gains, own, "attn_q_norm.weight", &[values])?,
+                key_gain: draft.weight_zone(gains, own, "attn_k_norm.weight", &[values])?,
                 turns,
                 kv,
                 heads,
                 epsilon,
             },
             look: Look { text, projected, kv, shares, into, heads, context, scale },
-            output: table(draft, own, "out", [mixed, wide])?,
+            output: table(draft, own, "out", mixed, &[("attn_output.weight", wide)])?,
         })
     }
 }

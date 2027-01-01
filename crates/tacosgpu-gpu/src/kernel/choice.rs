@@ -1,10 +1,10 @@
 //! The next token: the highest score, and the smallest token when several have it.
-use super::{along, Binding, Constant, Entry, Kernel, Row, WORD};
+use super::{along, Binding, Constant, Entry, Kernel, Row, Shader, WORD};
 
-const FILE: &str = "choice";
+const SHADER: Shader = shader!("choice");
 const LANES: u64 = 256;
 /// The scores that one group of the first choice compares.
-const TOGETHER: u64 = 512;
+pub(super) const TOGETHER: u64 = 512;
 /// A candidate: the bits of its score, then its token.
 const CANDIDATE: u64 = 2;
 
@@ -27,7 +27,7 @@ impl Shortlist {
 
 impl Kernel for Shortlist {
     fn entry(&self) -> Entry {
-        Entry { file: FILE, name: "shortlist" }
+        SHADER.entry("shortlist")
     }
 
     fn lanes(&self) -> u64 {
@@ -65,7 +65,7 @@ pub struct Winner {
 
 impl Kernel for Winner {
     fn entry(&self) -> Entry {
-        Entry { file: FILE, name: "winner" }
+        SHADER.entry("winner")
     }
 
     fn lanes(&self) -> u64 {
@@ -93,7 +93,7 @@ pub struct Next {
 
 impl Kernel for Next {
     fn entry(&self) -> Entry {
-        Entry { file: FILE, name: "next" }
+        SHADER.entry("next")
     }
 
     fn lanes(&self) -> u64 {

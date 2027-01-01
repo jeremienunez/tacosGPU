@@ -9,10 +9,11 @@ mod plan_record;
 #[allow(dead_code)]
 mod shader;
 
-use pinned_models::{card, choices, hybrids, models, with};
+use pinned_models::{card, choices, models, with};
+use plan_record::DENSE;
 use std::collections::BTreeMap;
 use std::path::Path;
-use tacosgpu_gpu::{Access, Call, Constant, Held, Limit, Plan};
+use tacosgpu_gpu::{Access, Call, Choices, Constant, Held, Limit, Plan};
 
 /// Gives `check` the plan of each model, for the whole context of its file.
 fn each(models: impl IntoIterator<Item = &'static str>, check: impl Fn(&str, &Plan)) {
@@ -78,18 +79,45 @@ fn a_call_is_given_one_thing_for_each_binding_and_nothing_twice() {
 #[test]
 fn bdd_w131_shader_constants() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("kernels");
-    each(hybrids(), |model, plan| {
+    let apart = |name| {
+        with(name, |model| {
+            let choices = Choices { separate: true, ..choices(model, model.context()) };
+            Plan::new(model, &choices, &card()).expect("its plan")
+        })
+    };
+    for name in models() {
+        // Bound as written, a shader changes nowhere else: its lines are as many, and its text
+        // comes back once the accesses do.
+        for kernel in apart(name).pipelines() {
+            let (own, text) = (kernel.source(), kernel.entry.shader.text);
+            let bound = shader::entries(&own)[kernel.entry.name].bindings.clone();
+            let slots = kernel.slots.iter().map(|one| (one.binding, one.access == Access::Write));
+            assert_eq!(bound, slots.collect(), "{name}: {}", kernel.name);
+            let plain = |text: &str| text.replace("<storage, read_write>", "<storage, read>");
+            assert_eq!(plain(&own), plain(text), "{name}: {}", kernel.name);
+        }
+    }
+    each(models(), |model, plan| {
         for kernel in plan.pipelines() {
             let (name, file) =
-                (&kernel.name, folder.join(kernel.entry.file).with_extension("wgsl"));
+                (&kernel.name, folder.join(kernel.entry.shader.file).with_extension("wgsl"));
             let source = std::fs::read_to_string(&file).unwrap_or_else(|_| panic!("no {file:?}"));
+            assert_eq!(source, kernel.entry.shader.text, "{model}: {name} carries another text");
             let entries = shader::entries(&source);
             let entry = entries.get(kernel.entry.name);
             let entry =
                 entry.unwrap_or_else(|| panic!("{model}: {file:?} has no entry for {name}"));
             let slots =
                 kernel.slots.iter().map(|slot| (slot.binding, slot.access == Access::Write));
-            assert_eq!(slots.collect::<BTreeMap<_, _>>(), entry.bindings, "{model}: {name}");
+            let mut slots = slots.collect::<BTreeMap<_, _>>();
+            if model == DENSE {
+                // All that changes is bound as written there, even where the shader only reads:
+                // `bdd_w126_no_alias` holds the plan to that.
+                for (binding, written) in &mut slots {
+                    *written &= entry.bindings.get(binding) == Some(&true);
+                }
+            }
+            assert_eq!(slots, entry.bindings, "{model}: {name}");
             let sort = |value: &Constant| match value {
                 Constant::Count(_) => "u32",
                 Constant::Float(_) => "f32",
@@ -100,6 +128,11 @@ fn bdd_w131_shader_constants() {
             assert_eq!(given.collect::<BTreeMap<_, _>>(), open.collect(), "{model}: {name}");
             let valued = entry.constants.iter().find(|(_, (_, valued))| *valued);
             assert_eq!(valued, None, "{model}: {name}, a constant has a value in the shader");
+            // What a card compiles says how the plan binds each thing, whatever the caller chose.
+            let compiled = shader::entries(&kernel.source());
+            let bound = kernel.slots.iter().map(|one| (one.binding, one.access == Access::Write));
+            let bound = bound.collect::<BTreeMap<_, _>>();
+            assert_eq!(compiled[kernel.entry.name].bindings, bound, "{model}: {name}");
             let value = |name: &str| {
                 kernel.constants.iter().find_map(|(other, value)| match value {
                     Constant::Count(count) if *other == name => Some(*count),

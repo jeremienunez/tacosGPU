@@ -16,11 +16,12 @@ assert.ok(model, "set TACOSGPU_BONSAI_GGUF");
 const fixture = new URL("../../fixtures/bonsai-1.7b/", import.meta.url);
 const { conversations } = JSON.parse(await readFile(new URL("conversations.json", fixture), "utf8"));
 const asked = conversations.find(c => c.name === "chat-with-system").messages;
-// The context of the kernels of the device, and another one that the processor would hold.
-const kernels = 512;
-const other = 1024;
+const context = 1024;
+// What the page asks of a card.
+const PLAN = { activation: "int8", "activation-group": 32, "kv-format": "f32", "kv-home": "card",
+  placement: "card", steps: 8, lanes: 16 };
 const WITHOUT = "delete WebAssembly.Suspending; delete WebAssembly.promising;\n";
-const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z]+\.(mjs|wgsl))$/;
+const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z-]+\.mjs)$/;
 
 const server = createServer(async (req, res) => {
   if (req.url === "/") {
@@ -29,7 +30,7 @@ const server = createServer(async (req, res) => {
   }
   if (SERVED.test(req.url)) {
     res.setHeader("Cache-Control", "no-store");
-    const kind = { mjs: "text/javascript", wasm: "application/wasm", wgsl: "text/plain" };
+    const kind = { mjs: "text/javascript", wasm: "application/wasm" };
     res.setHeader("Content-Type", kind[req.url.split(".").at(-1)]);
     try {
       const bytes = await readFile(bundle + req.url);
@@ -62,35 +63,32 @@ try {
   assert.deepEqual(entries, ["undefined", "undefined"]);
   const binaries = from => requests.slice(from).filter(path => path.endsWith(".wasm"));
 
-  // Another context than the one of the kernels: refused by the name of the setting. The
-  // processor does not stand in, and the module of the device is not downloaded.
-  let before = requests.length;
-  // So is the length that the file declares, when nobody gives a context.
-  const asDevice = { backend: "webgpu", precision: "int8", gpuBudgetBytes: 2 ** 32 - 1 };
-  const refused = await page.evaluate(([options, other]) => Promise.all(
-    [{ ...options, context: other }, options].map(given => api.loadBonsai(file, given)
-      .then(engine => ["created", engine.backend, engine.fallback], e => [e.code, e.setting]))),
-    [asDevice, other]);
-  assert.deepEqual(refused, Array(2).fill(["UnsupportedContext", "context"]));
-  assert.ok(!binaries(before).includes("/webgpu.wasm"));
+  // Without JSPI there is no card for the engine: the processor stands in for the file that it
+  // serves, at the context asked, says why, and gives the recorded answer. The module of the card
+  // is not downloaded.
+  const before = requests.length;
+  const fallen = await page.evaluate(async ([asked, settings, context]) => {
+    const engine = await api.loadBonsai(file, { backend: "webgpu", settings, context });
+    const { text, tokens, stop, account } = await engine.generate(asked, { maxNewTokens: 4 });
+    engine.dispose();
+    return { backend: engine.backend, fallback: engine.fallback, context: engine.context,
+      answer: { text, tokens, stop }, blocks: new Set(account.blocks).size, card: account.card };
+  }, [asked, PLAN, context]);
+  assert.deepEqual(fallen, { backend: "simd", fallback: "NoJSPI", context,
+    answer: { text: "Blue", tokens: 1, stop: "eos" }, blocks: 1, card: undefined });
+  assert.deepEqual(binaries(before), ["/simd.wasm"]);
+  console.log("WebGPU by name without JSPI: the processor stood in, and said why");
+
+  // The length that the file declares passes the memory of the processor: refused by the name of
+  // the setting, and no smaller context is taken.
+  const refused = await page.evaluate(settings => api.loadBonsai(file, { backend: "webgpu", settings })
+    .then(engine => ["created", engine.context], e => [e.code, e.setting]), PLAN);
+  assert.deepEqual(refused, ["InsufficientMemory", "context"]);
   for (let tries = 0; tries < 100 && page.workers().length; tries++) {
     await new Promise(done => setTimeout(done, 50));
   }
   assert.equal(page.workers().length, 0);
-  console.log("WebGPU by name without JSPI, another context or none: refused, nothing stood in");
-
-  // The context of the kernels: the processor stands in, says why, and gives the recorded answer.
-  before = requests.length;
-  const fallen = await page.evaluate(async ([asked, options]) => {
-    const engine = await api.loadBonsai(file, options);
-    const answer = await engine.generate(asked, { maxNewTokens: 4 });
-    engine.dispose();
-    return { backend: engine.backend, fallback: engine.fallback, context: engine.context, answer };
-  }, [asked, { ...asDevice, context: kernels }]);
-  assert.deepEqual(fallen, { backend: "simd", fallback: "NoJSPI", context: kernels,
-    answer: { text: "Blue", tokens: 1, stop: "eos" } });
-  assert.deepEqual(binaries(before), ["/simd.wasm"]);
-  console.log("WebGPU by name without JSPI, the context of its kernels: the processor stood in");
+  console.log("the whole context of the file there: refused, nothing smaller stood in");
 } finally {
   await browser.close();
   server.close();

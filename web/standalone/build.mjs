@@ -14,9 +14,9 @@ const source = resolve(process.argv[2] ?? join(root, "artifacts/web"));
 const output = resolve(process.argv[3] ?? join(root, "artifacts/TacosGPU.html"));
 const hash = (text) => createHash("sha256").update(text).digest("base64");
 
-// Only these five resources have a meaning in the worker's virtual URL
-// space. At build time the GPU and CPU modules share this flat base.
-const files = ["scalar.wasm", "simd.wasm", "webgpu.wasm", "gpu/state.wgsl", "gpu/products.wgsl"];
+// Only these three resources have a meaning in the worker's virtual URL space: a module holds the
+// text of its kernels.
+const files = ["scalar.wasm", "simd.wasm", "webgpu.wasm"];
 const assets = {};
 for (const name of files) {
   const bytes = await readFile(join(source, name));

@@ -4,6 +4,7 @@ use super::common::Common;
 use crate::kernel::{Norm, Pack, Product, Row, Steps, Table, Turn, Way, WORD};
 use crate::plan::sizes::{product, Overflow};
 use crate::plan::{full_name, Draft, Part, PlanRefusal};
+use crate::weights::TERNARY;
 
 /// A ternary table of the file: its two planes of signs, then its scales.
 pub fn table(
@@ -13,18 +14,22 @@ pub fn table(
     [columns, rows]: [u64; 2],
 ) -> Result<Table, PlanRefusal> {
     let past = |over: Overflow| over.of(full_name(block, name), Part::Weights.setting());
-    let blocks = product(&[columns, rows]).map_err(past)? / Table::BLOCK;
+    let values = product(&[columns, rows]).map_err(past)?;
+    let mut spots = Vec::new();
     let mut plane = |kind: &str, bytes: u64| {
-        let used = product(&[blocks, bytes]).map_err(past)?;
-        draft.buffer(Part::Weights, block, format!("{name}:{kind}"), used, WORD)
+        let used = product(&[values / Table::BLOCK, bytes]).map_err(past)?;
+        let row = draft.buffer(Part::Weights, block, format!("{name}:{kind}"), used, WORD)?;
+        spots.push(draft.spot(row));
+        Ok::<_, PlanRefusal>(row)
     };
     let (signs, scales) = (plane("signs", Table::SIGNS)?, plane("scales", Table::SCALE)?);
+    draft.land(block, name, (&TERNARY, values), spots);
     Ok(Table { columns, rows, signs, scales })
 }
 
-/// The signs that turn the rows of one width.
+/// The signs that turn the rows of one width: `Hybrid::made` gives them.
 pub fn signs(draft: &mut Draft, width: u64) -> Result<Row, PlanRefusal> {
-    draft.shared(Part::Weights, format!("rotation:{width}"), &[width])
+    draft.made(&format!("rotation:{width}"), width)
 }
 
 /// The way of the rows of one width to the tables that read them: turned, then rounded.
@@ -90,7 +95,7 @@ impl Enter {
     ) -> Result<Self, PlanRefusal> {
         let Common { figures, hidden, normed, .. } = *common;
         Ok(Self {
-            gain: draft.row(Part::Weights, block, name, &[figures.embedding])?,
+            gain: draft.weight(block, name, &[figures.embedding])?,
             hidden,
             normed,
             epsilon: figures.epsilon,

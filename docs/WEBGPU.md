@@ -9,7 +9,7 @@ tile and supplies the existing scalar projection when requested or
 when GPU execution fails.
 
 This API runs an isolated projection. For end-to-end inference see
-[greedy Bonsai with WebGPU projections](WEBGPU_GENERATION.md).
+[generation on the graphics card](WEBGPU_GENERATION.md).
 
 ## Build and run
 
@@ -129,21 +129,20 @@ directory of the file, the settings and the limits that the card offers, the pla
 - every call of a token, in order, with its groups and what each binding receives;
 - each limit to ask of the card, with the value that is needed and no more.
 
-The [pinned 1.7B](MODEL.md) and the [hybrid files](HYBRID.md) go through the same plan. Nothing
-runs it yet: the code that follows a plan on a card comes with the next slice, and so do five
-shaders that only the 1.7B calls. Until then a page opens the 1.7B alone, at 512 tokens, with
-[shaders of its own](WEBGPU_GENERATION.md).
+The [pinned 1.7B](MODEL.md) and the [hybrid files](HYBRID.md) go through the same plan, and the
+same code [follows it on a card](#a-plan-followed-on-a-card). The web module of a card uses that
+code for [every published file](WEBGPU_GENERATION.md). Its pages open the 1.7B alone today.
 
 Nothing is created for a plan that is refused, and nothing smaller takes its place:
 
 | Refused | The refusal names |
 | --- | --- |
 | a context that is null, or longer than the one that the file declares | the setting `context` and both lengths |
-| a value of a setting that has no kernel, such as `float` for a hybrid file, groups of other than 32 activations, or keys and values of 16 bits | the setting and what the kernels take |
+| a value of a setting that has no kernel, such as `float` or other than 16 `lanes` for a hybrid file, groups of other than 32 activations, or keys and values of 16 bits | the setting and what the kernels take |
 | a list of homes that is not one for each block | the setting `placement` and both counts |
 | a block on the processor beside others on the card | the setting `placement` and the first of these blocks |
 | a dimension of the file that the kernels do not take | the dimension, its value and what it must be |
-| a limit that the card does not tell, or that is too low | the limit, what needs the most of it (a buffer, a row of a shared one, or a kernel), both values, and the setting that the buffer follows |
+| a limit that the card does not tell, or that is too low | the limit, what needs the most of it, both values, and the setting that it follows. What needs it is a kernel, a row of a shared buffer, or a buffer, told by the tensors of the file that it holds: `blk.0.ffn_gate.weight and 1 more` |
 | the time of each pass, on a card that does not take it | the setting `timed` and the function that is missing |
 | a size past 64 bits, or a figure past the 32 bits of a shader | the buffer, the row or the kernel, and the setting that the buffer follows |
 | a budget that does not hold the whole context asked for | the setting `gpu-budget-bytes` and both totals |
@@ -164,7 +163,9 @@ whole buffer.
 A card follows the use of a buffer as a whole. It refuses a call that receives two zones of one
 buffer, one to read only and the other to write. So the plan of the 1.7B binds as written every
 buffer that changes. For a hybrid the caller decides, with the setting `separate`: some cards
-give stale values when a buffer that was bound to be read only is then written.
+give stale values when a buffer that was bound to be read only is then written. A card also wants
+the shader to say the same: in the text that it compiles, the bindings that the plan binds as
+written are declared so.
 
 ### How it is built, and where to add
 
@@ -175,8 +176,10 @@ all of them to the same contract.
 | --- | --- |
 | a [kernel](../crates/tacosgpu-gpu/src/kernel/mod.rs) | its shader, its constants, its groups, its bindings and the sizes that it takes |
 | a [stage](../crates/tacosgpu-gpu/src/plan/model.rs) | the weights and the memories of one part of a block, and the order of its kernels |
-| a [model](../crates/tacosgpu-gpu/src/plan/model.rs) | its figures, and the order of its stages |
+| a [model](../crates/tacosgpu-gpu/src/plan/model.rs) | its figures, the order of its stages, and the values that its file does not hold: the angles of its places, the signs of its rotation |
+| a [format](../crates/tacosgpu-gpu/src/weights/mod.rs) | how a file stores the values of a tensor, and what they become on a card |
 | the [plan](../crates/tacosgpu-gpu/src/plan/mod.rs) | how to count, compare with a card and refuse: no model, no browser, no driver |
+| [what follows a plan](../crates/tacosgpu-gpu/src/run/mod.rs) | how to ask a card for what the plan says, and where a text stops: no size, no model |
 
 **No kernel belongs to a model.** A kernel is one computation. The stage that runs it gives it
 its rows, with their sizes, and it knows nothing else of the model. Which kernels a model can use
@@ -201,11 +204,12 @@ file, what comes before and after the blocks, each stage, and the way of a row t
 | another model of a family | nothing: its figures come from its file, and a size that no kernel takes is refused by its name | nothing |
 | a computation | its shader in `kernels/`, its type in `src/kernel/` | the two lines of [kernel/mod.rs](../crates/tacosgpu-gpu/src/kernel/mod.rs) that name it, and the stage that runs it |
 | another shader for the tables of a family | the same | the same two lines, and the `tables.rs` of the family, which alone picks the kernels that bring a row to a table and multiply it |
-| a format of weights | a folder in `kernels/` and one in `src/kernel/`, as `binary`: its table, and the kernels that read the row of a token, bring a row to the table and multiply it | the line of `kernel/mod.rs` that names the folder, then the family that uses it: `tables.rs`, `ends.rs`, which picks the kernel of the row of a token, and the other files that use the types of the format. Before them, the [types of tensors](../crates/tacosgpu-core/src/gguf/tensor_type.rs) that the core reads |
+| a format of weights | a folder in `kernels/` and one in `src/kernel/`, as `binary`: its table, and the kernels that read the row of a token, bring a row to the table and multiply it. In `src/weights/`, a type that is a `Format`: what a block of the file becomes on the card | the line of `kernel/mod.rs` that names the folder and the two lines of [weights/mod.rs](../crates/tacosgpu-gpu/src/weights/mod.rs) that name the type, then the family that uses it: `tables.rs`, which also says which tensor fills each table, `ends.rs`, which picks the kernel of the row of a token, and the other files that use the types of the format. Before them, the [types of tensors](../crates/tacosgpu-core/src/gguf/tensor_type.rs) that the core reads |
 | a kind of block | a type that is a `Stage`, in `src/hybrid/` | three lines of [hybrid/mod.rs](../crates/tacosgpu-gpu/src/hybrid/mod.rs): its file, its type and its kind. Before them, the files of the [core](../crates/tacosgpu-core/src/hybrid/shape.rs) that name `BlockKind`: they read such a block, size it and compute it |
-| a family of models | a type that is a `Model`, in a folder of its own | the two lines of [lib.rs](../crates/tacosgpu-gpu/src/lib.rs) that name it |
+| a family of models | a type that is a `Model`, in a folder of its own, and one that is a `Turns`: the angles of its places. `Model::made` gives the other rows that its stages ask the engine to compute | the two lines of [lib.rs](../crates/tacosgpu-gpu/src/lib.rs) that name it |
 | a setting | a field of `Choices`, a constant of `Setting` and its place in `Setting::ALL` | the file that follows it |
-| a way to keep keys and values | the kernels that write and read them | [places.rs](../crates/tacosgpu-gpu/src/plan/places.rs), which alone counts them, and the stage of the attention |
+| a way to keep keys and values | the kernels that write and read them | [places.rs](../crates/tacosgpu-gpu/src/plan/places.rs), which alone counts them, [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs), which alone holds them, and the stage of the attention |
+| what drives a card, as a browser or a native driver | a type that is an `Adapter`, and the `Card` that it opens | nothing: the plan and the code that follows it are the same |
 
 A computation, a format, a kind of block or a family also changes what a plan holds, so the
 reference below must say it too: the kernels, their calls and what each call is given, in the
@@ -217,8 +221,9 @@ as their lanes or the block of a format, is listed with its reason in
 [model_constants.py](../scripts/model_constants.py). One that is not listed fails the
 [check of numbers](../scripts/check_literals.py).
 
-The stages do not receive the choices of the caller. The `common.rs` of their family reads them,
-and keeps those that its stages follow: another one is one more field there.
+The stages find the choices of the caller in the `common.rs` of their family. Those of a hybrid
+receive them whole. Those of the 1.7B receive the context, and the way of a row to its tables:
+another choice is one more field there.
 
 ### Where the expected values come from
 
@@ -240,3 +245,193 @@ each call is given is in [gpu_binds.py](../scripts/gpu_binds.py). The
 [page of the record](../fixtures/hybrid/GPU_PLAN.md) explains its lines and its names.
 
 These are sizes and counts. None of them is a measure of speed.
+
+### Files of the former page
+
+Before this plan, other files computed the 1.7B in a page: `generation.mjs`, `graph.mjs`,
+`tables.mjs`, `products.wgsl` and `state.wgsl`, in [web/gpu/](../web/gpu). No page loads them any
+more. The [prefill laboratory](../research/prefill/README.md) builds its own graphs by rewriting
+them, so they stay there and [build_web.sh](../scripts/build_web.sh) still copies them, with the
+`device.mjs` that they and the projection above share. Its tests without a browser run as before.
+Its programs that open a browser also need the worker and the module of that time: they are
+replayed from the commit
+[`1b22fee`](https://github.com/jeremienunez/tacosGPU/tree/1b22feeeac234d86c6550b3bb0c6e2fb8c99f9e5).
+
+## A plan followed on a card
+
+One piece of code, [src/run/](../crates/tacosgpu-gpu/src/run/mod.rs), follows the plan of any
+model on any card. It chooses nothing: every size, every order and every place is in the plan. It
+asks a card for a few things only. Whatever answers them can drive the card: a browser, a native
+driver, or the simulated card of the tests.
+
+| Asked of | What |
+| --- | --- |
+| an `Adapter` | what the card offers, then the card itself, opened with the limits and the functions that the plan needs and no others |
+| its `Memory` | every buffer at once or none, writes, zeros in whole buffers, and to wait until all is done |
+| its `Kernels` | to compile each kernel once, and to hold lists of calls ready to be run again |
+| its `Queue` | to run lists one after the other, and to bring a few words back |
+
+A card does things in the order that they are asked. A demand that does not wait for the card
+tells no fault: the next one that waits tells it.
+[port.rs](../crates/tacosgpu-gpu/src/run/port.rs) is the whole agreement.
+
+Two cards answer these demands in this repository. That of the tests is simulated, and computes
+nothing. It holds the bytes that it is given, and fails the test when a demand breaks one of the
+rules of WebGPU that it knows: a limit that was not asked for, a part that passes its buffer, a
+buffer read and written in one call. The other is [that of a browser](#the-card-of-a-browser).
+
+### Opening a model
+
+The plan is counted from the offer of the card, and a refusal stops there. The card is then
+opened, and compiles the kernels from the shaders that the build put in the program. Every buffer
+is taken at once, those of the whole context included. When one has no room, the refusal says
+what it holds, its bytes, those of the whole plan, and the setting that makes it smaller when there
+is one. The card is closed and gives back what it took.
+
+The engine computes a few rows itself: the signs of the rotation of a hybrid, and the angles that
+mark the places of a text. The plan only counts them. They are computed once the card has given
+their buffers, so a file that announces an absurd size is refused at no cost. The 1.7B keeps the
+angles of the whole context on the card. A hybrid receives those of each submission.
+
+### Laying the file
+
+A model file may be larger than the memory of the program, so it is never held whole. Its bytes
+come in order, cut anywhere, and go to the card as they come. At most 1.25 MiB wait outside the
+card, whatever the length of the file. Each [format](../crates/tacosgpu-gpu/src/weights/mod.rs)
+says what a block of the file becomes:
+
+| Type in the file | One block | On the card |
+| --- | --- | --- |
+| `F32` | a value | the same value |
+| [`Q1_0`](FORMAT.md#interleaved-ggml-q1_0-payload) | a scale and 128 signs | the signs, and the scales apart |
+| [`PTQ1_0`](HYBRID.md#a-ternary-block) | 128 values among -1, 0 and 1, and their scale | two bits for each value, and the scales apart |
+
+A missing byte refuses the file for good, and so does a tensor whose type or size is not what the
+plan reads. Nothing gives a token before `finish`, which the caller asks for once it has checked
+the whole file against its published digest. `finish` writes every buffer of a text and computes
+one token for nothing. Some systems grant memory that they do not have: it is missed there, and
+not in the first answer.
+
+### The tokens of a text
+
+The card receives the prompt, chooses each token of the answer and gives it to the next one by
+itself. A submission is the calls of up to `steps` tokens:
+
+| Tokens | How they go | What comes back |
+| --- | --- | --- |
+| the prompt but its last token | four submissions, then the code waits for the card. Before each of them it asks whether the text is still wanted | nothing |
+| the last token of the prompt | alone, so that the answer starts soon | the first token of the answer |
+| those of the answer | two submissions under way at a time, so that the card does not wait for the host | the tokens chosen |
+
+One word comes back with the tokens: it says whether a score was infinite or no number. The scores
+stay on the card. A new text waits for what the last one left under way and drops it, then puts
+zeros in every buffer that remembers.
+
+The keys and values stand in pieces, whose sizes the plan gives, and a submission stays in one
+piece. Only [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs) knows how they are held. Today
+they are taken for the whole context when the model is opened.
+
+### Where a text stops
+
+The engine decides it, not the card and not the page, in
+[answer.rs](../crates/tacosgpu-gpu/src/run/answer.rs). For each token, in this order:
+
+1. the quota of the request is spent: the text stops;
+2. the token is one of those that end a text: it stops, and the token is not given;
+3. the context has no place left for the token: it stops, and says that the context is full;
+4. otherwise the token is given.
+
+It is the rule of the [sessions on the processor](GENERATION.md#what-stops-a-session), and the
+tests compare the two. A request is refused before the card hears of it when its prompt is empty
+or longer than the context, or when a token is out of the vocabulary. What computes the tokens
+stands behind an interface, `Executor`, which reads a prompt and gives the next tokens. The tests
+put a list of tokens in its place.
+
+### When something fails
+
+No token is ever computed elsewhere instead. Each [fault](../crates/tacosgpu-gpu/src/run/trouble.rs)
+has a name, and gives the setting to change when one is the cause.
+
+| Fault | What happened | After it |
+| --- | --- | --- |
+| `Plan` | the plan is refused | nothing was created |
+| `Memory` | a buffer has no room on the card | the card gave back what it took |
+| `Tensor`, `Cut` | the file has not the tensor that the plan reads, or bytes are missing | the model is not opened |
+| `Refused`, `Lost` | the driver refused a demand, in its own words, or the card is lost | the card is asked nothing more |
+| `NotFinite` | a score was infinite or no number | the text ends without that token, and the engine can start another. The page closes its model |
+| `Request` | the request is refused, or the text is no longer wanted | another can start |
+| `Answer` | what computes the tokens gave none, too many, or one out of the vocabulary | the text ends |
+
+### The card of a browser
+
+Two files answer these demands with WebGPU, for the WebAssembly module of the page.
+[find-card.mjs](../web/gpu/find-card.mjs) says which card serves, or why none does:
+
+| Code | Why |
+| --- | --- |
+| `NoJSPI` | the browser cannot suspend a WebAssembly module while it waits for the card, a function called JSPI |
+| `BackendUnavailable` | the browser gives no card, asked twice: one that has just started may find it late |
+| `SoftwareCard` | the processor imitates the card: its speed would pass for that of a card |
+
+[card.mjs](../web/gpu/card.mjs) drives the card. It knows no model, no size and no kernel: it
+creates the buffers, compiles the kernels and submits the calls that it is told, by their numbers.
+The limits, the buffers, the kernels and the calls held ready are told once, as
+[JSON](../crates/tacosgpu-web/src/card/demand.rs). What each token asks goes by
+[numbers](../crates/tacosgpu-web/src/card/host.rs) alone. Nothing enters the module while it is
+suspended.
+
+Buffers are taken one after the other. At the first that has no room, all those of the demand are
+given back, and the answer says which one it was. What the driver says of a fault comes back in
+its own words with the next demand that waits. A card that is lost is told as lost, whatever the
+driver says.
+
+### The proofs on a card
+
+A simulated card computes nothing. So one judge holds a real card to the processor, with the small
+models of the tests: the two hybrids, and one of the family of the 1.7B, whose activations are
+rounded to 8 bits or not. It lives beside the tests, in
+[judge/](../crates/tacosgpu-gpu/tests/support/judge/mod.rs), and the product has none of it.
+
+- The hybrids give the choices, the scores and the memories of their
+  [record](../fixtures/hybrid/README.md), then go to the end of their context, at one and at sixteen
+  tokens for each submission.
+- The calls then run one at a time. After each one, the rows that the kernel leaves are compared
+  with those of the processor at the same stage. The first kernel out of bounds is named, with its
+  token and its block.
+- A value almost half way between two steps of 8 bits may be rounded on either side. The judge reads
+  on the card which side it took, and refuses it when it was not that near.
+- A text held in several pieces, then in larger contexts, gives the same as in one piece.
+- One kernel alone is run on chosen values: equal scores, scores that are not finite, the
+  rounding to 8 bits and a ternary table.
+- The memory of the card is refused at each step, and the card is lost at each demand. The model
+  does not open, or the request ends once with the reason.
+- The processor of the web module answers requests on a small file, then a card answers them. The
+  tokens, the text and the end are the same.
+
+[card-browser.mjs](../web/tests/card-browser.mjs) runs them in Chrome, on the
+[card of a browser](#the-card-of-a-browser), and says which card computed. It is run by hand, and no
+hosted workflow starts it:
+
+```sh
+cargo build --release --locked --offline --target wasm32-unknown-unknown \
+  -p tacosgpu-web --example card_proof
+CHROME=/path/to/chrome node web/tests/card-browser.mjs \
+  target/wasm32-unknown-unknown/release/examples/card_proof.wasm
+```
+
+`FAULT="a text => another"` plants a fault in the shaders: the run then succeeds only when every proof
+that it runs sees the fault. `SOFTWARE=1` takes a card that the processor imitates, to settle a proof:
+it proves nothing of a real one.
+
+On 2027-01-01, in Chrome 159 on an NVIDIA RTX 5070 Ti Laptop, by Vulkan:
+
+| Small model | Compared | Largest gap | Bound |
+| --- | --- | --- | --- |
+| the two hybrids, against their record | 6 choices, their scores, the memories | 2.6 × 10⁻⁷ | the record's |
+| the two hybrids, call by call | 2,919 calls each, 2,545 and 2,513 rows | 5.8 × 10⁻⁶ | 10⁻⁴ |
+| the family of the 1.7B, call by call, rounded and not, nine lengths of prompt | 22,080 calls, 24,306 rows | 2.8 × 10⁻⁶ | 10⁻⁵ |
+
+A gap is a part of the largest value of its row. Each of the 14 faults planted in these three
+comparisons was seen by one proof at least. One, in the heads of the attention, changes nothing for
+the second hybrid, and the first one sees it. These runs say nothing of a whole model, of a phone, or
+of a speed.

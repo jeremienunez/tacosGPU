@@ -7,20 +7,24 @@ export function decodeRate(offsets, count = offsets.length) {
   return rate(count - 1, offsets[count - 1] - offsets[0]);
 }
 
+// What held for a setting of the engine, by its name.
+const held = (account, name) => account?.settings.find((one) => one.name === name)?.value ?? null;
+
 // Only counts, timings and known runtime metadata cross the export boundary.
 export function measurements({
-  modelSha, runtimeSha, gitSha, backend, fallback, gpu, context, maxNewTokens, loadMs,
+  modelSha, runtimeSha, gitSha, backend, fallback, account, context, maxNewTokens, loadMs,
   input, prefillStart, offsets, stop, totalMs,
 }) {
   const prefill = offsets[0] - prefillStart;
+  const steps = held(account, "steps");
   return {
     model_sha: modelSha,
     runtime_sha: runtimeSha,
     git_sha: gitSha,
     backend,
     fallback: fallback ?? null,
-    activation_dtype: gpu?.precision ?? "f32",
-    kv_dtype: "f32",
+    activation_dtype: held(account, "activation") ?? "float",
+    kv_dtype: held(account, "kv-format") ?? "f32",
     sampling: "greedy",
     context,
     context_used: input + offsets.length,
@@ -34,10 +38,10 @@ export function measurements({
     prefill_ms: prefill > 0 ? prefill : null,
     prefill_tps: rate(input, prefill),
     decode_tps: decodeRate(offsets),
-    gpu_reserved_bytes: gpu?.gpuBytes ?? null,
+    gpu_reserved_bytes: account?.card?.bytes ?? null,
     rss_peak_bytes: null,
     gpu_alloc_peak_bytes: null,
-    gpu_batch: gpu?.batch ?? null,
+    gpu_batch: steps && Number(steps),
     token_offsets_ms: offsets,
   };
 }

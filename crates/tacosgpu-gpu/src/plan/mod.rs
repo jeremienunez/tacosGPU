@@ -7,6 +7,7 @@
 mod buffer;
 mod choices;
 mod draft;
+mod fills;
 mod model;
 mod needs;
 mod places;
@@ -23,7 +24,8 @@ mod work;
 pub use buffer::{full_name, Buffer, Part, Zone};
 pub use choices::{Choices, Home};
 pub use draft::Draft;
-pub use model::{Model, Stage};
+pub use fills::{named, Fills, Made};
+pub use model::{Model, Stage, Turns};
 pub use places::{Place, Places};
 pub use refusal::PlanRefusal;
 pub use rewrites::Rewrite;
@@ -33,6 +35,7 @@ pub use work::{Call, Work};
 
 use crate::card::{Feature, Limit, Offer};
 use crate::kernel::Pipeline;
+use crate::weights::Spot;
 use needs::Needs;
 use sizes::{product, sum};
 
@@ -42,10 +45,12 @@ const READERS: usize = 2;
 /// An accepted plan. Nothing in it can be changed: another choice is another plan.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan {
-    homes: Vec<Home>,
+    choices: Choices,
     buffers: Vec<Buffer>,
     pipelines: Vec<Pipeline>,
     work: Work,
+    fills: Fills,
+    words: Option<Spot>,
     places: Places,
     limits: Vec<(Limit, u64)>,
     features: Vec<Feature>,
@@ -75,14 +80,15 @@ impl Plan {
         let mut needs = Needs::of(&draft);
         places.ask(&mut needs)?;
         let limits = needs.met_by(offer)?;
-        let Draft { buffers, pipelines, work, written, .. } = draft;
-        let homes = choices.homes.clone();
-        let mut plan = Self { homes, buffers, pipelines, work, places, limits, features };
-        if choices.separate || written {
+        let Draft { buffers, pipelines, work, fills, words, written, .. } = draft;
+        let choices = choices.clone();
+        let mut plan =
+            Self { choices, buffers, pipelines, work, fills, words, places, limits, features };
+        if plan.choices.separate || written {
             plan.separate();
         }
         let needed = plan.whole()?;
-        match choices.budget {
+        match plan.choices.budget {
             Some(given) if needed > given => Err(PlanRefusal::Budget { needed, given }),
             _ => Ok(plan),
         }
@@ -91,19 +97,26 @@ impl Plan {
     /// The plan of a model that stays on the processor: nothing is asked of the card.
     fn without_card(choices: &Choices) -> Self {
         Self {
-            homes: choices.homes.clone(),
+            choices: choices.clone(),
             buffers: Vec::new(),
             pipelines: Vec::new(),
             work: Work::default(),
+            fills: Fills::default(),
+            words: None,
             places: Places::default(),
             limits: Vec::new(),
             features: Vec::new(),
         }
     }
 
+    /// The choices that it was counted for.
+    pub fn choices(&self) -> &Choices {
+        &self.choices
+    }
+
     /// Where each block is computed, in their order.
     pub fn homes(&self) -> &[Home] {
-        &self.homes
+        &self.choices.homes
     }
 
     /// Every buffer but the keys and values of the text.
@@ -119,6 +132,17 @@ impl Plan {
     /// The calls of a token.
     pub fn work(&self) -> &Work {
         &self.work
+    }
+
+    /// What the weights are filled with.
+    pub fn fills(&self) -> &Fills {
+        &self.fills
+    }
+
+    /// Where the row that holds the words of the text starts. `Words` says where
+    /// each word is.
+    pub fn words(&self) -> Option<Spot> {
+        self.words
     }
 
     /// What the keys and values of a text take.

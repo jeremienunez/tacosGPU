@@ -98,7 +98,7 @@ fn bdd_w118_binding_limits() {
         let accepted = plan(bytes).unwrap_or_else(|refusal| panic!("{refusal}"));
         let table = accepted.buffers().iter().find(|one| one.name == "head").unwrap();
         assert_eq!((table.used, table.bytes), (used, bytes));
-        let (limit, by) = (Limit::BufferSize, "head".to_owned());
+        let (limit, by) = (Limit::BufferSize, "token_embd.weight".to_owned());
         let (needed, offered) = (bytes, Some(bytes - 1));
         let wanted = PlanRefusal::Limit { limit, by, setting: None, needed, offered };
         assert_eq!(plan(bytes - 1), Err(wanted));

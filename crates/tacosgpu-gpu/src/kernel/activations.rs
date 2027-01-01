@@ -27,7 +27,7 @@ impl Pack {
 
 impl Kernel for Pack {
     fn entry(&self) -> Entry {
-        Entry { file: "activations", name: "pack" }
+        shader!("activations").entry("pack")
     }
 
     fn name(&self) -> String {

@@ -2,10 +2,12 @@ import { loadBonsai } from "tacosgpu";
 import { decodeRate, measurements } from "./measurements.mjs";
 import { clearReport, showReport } from "./report.mjs";
 import { addBoundaryPreset, reportAttention } from "./attention.mjs";
+import { troubles } from "./troubles.mjs";
 
-// The context that this page asks of the engine, which writes no default of its own. The
-// WebGPU variant holds the context of its kernels and refuses any other.
+// The context that this page asks of the engine, and its plan for a graphics card. The engine writes
+// no default of its own.
 const CONTEXT = 512;
+const PLAN = { "activation-group": 32, "kv-format": "f32", "kv-home": "card", placement: "card", steps: 8, lanes: 16 };
 const get = (id) => document.getElementById(id);
 const show = (id, text) => {
   get(id).textContent = text;
@@ -18,18 +20,7 @@ const status = (text, state) => {
 };
 const names = { webgpu: "WebGPU + WASM", simd: "WASM SIMD", scalar: "WASM scalaire" };
 const ends = { limit: "Quota atteint", eos: "Fin de séquence", context: "Contexte plein" };
-const errors = {
-  InvalidModel: "Vérifie le fichier GGUF et son empreinte.",
-  InvalidPrompt: `Le prompt doit tenir dans ${CONTEXT} positions.`,
-  Cancelled: "Génération arrêtée. Un nouveau chargement aura lieu à la prochaine requête.",
-  InvalidBudget: "Budget GPU invalide.",
-  DeviceLost: "Le périphérique GPU a été perdu. Relance la génération pour repartir à zéro.",
-  GPUError: "Calcul GPU interrompu. Aucune reprise automatique après émission de tokens.",
-  InsufficientMemory: "Mémoire insuffisante pour ce modèle.",
-  NoJSPI: "Le navigateur ne permet pas de suspendre WebAssembly.",
-  DeviceLimits: "Les limites de cet adaptateur sont insuffisantes.",
-  BackendUnavailable: "WebGPU est indisponible sur ce navigateur.",
-};
+const errors = troubles(CONTEXT);
 let engine, controller, file;
 function release() {
   engine?.dispose();
@@ -41,7 +32,7 @@ function clearResults() {
   get("progress").value = 0;
   show("count", "0 token");
   show("input", "");
-  for (const id of ["rate", "latency", "blocks", "heads", "usage", "dispatch", "reads", "total"])
+  for (const id of ["rate", "latency", "tokens", "heads", "usage", "dispatch", "reads", "total"])
     show(id, "—");
 }
 function reset() {
@@ -56,7 +47,7 @@ function busy(on) {
   get("run").hidden = on;
   get("cancel").hidden = !on;
   get("run").disabled = !file || !get("prompt").value;
-  for (const id of ["open", "budget", "precision", "quota", "prompt", "sequence", "hello", "fr"])
+  for (const id of ["open", "budget", "activation", "quota", "prompt", "sequence", "hello", "fr"])
     get(id).disabled = on;
 }
 if (ADAPTIVE_DEMO) addBoundaryPreset(BOUNDARY_PROMPT, busy);
@@ -85,7 +76,7 @@ function selectFile(selected) {
   }
 }
 get("budget").onchange = reset;
-get("precision").onchange = reset;
+get("activation").onchange = reset;
 get("prompt").oninput = () => busy(false);
 for (const [id, prompt, n] of [
   ["sequence", "2, 4, 6, 8, 10,", 128],
@@ -132,8 +123,7 @@ get("run").onclick = async () => {
       engine = await loadBonsai(file, {
         backend: "webgpu",
         context: CONTEXT,
-        gpuBudgetBytes: +get("budget").value,
-        precision: get("precision").value,
+        settings: { ...PLAN, activation: get("activation").value, "gpu-budget-bytes": +get("budget").value },
         signal,
       });
       loadMs = performance.now() - loading;
@@ -173,26 +163,27 @@ get("run").onclick = async () => {
     paint();
     show("total", sec(totalMs));
     showReport((ADAPTIVE_DEMO ? reportAttention : measurements)({
-      ...BUILD_INFO, backend: engine.backend, fallback: engine.fallback, gpu: result.gpu,
+      ...BUILD_INFO, backend: engine.backend, fallback: engine.fallback, account: result.account,
       context: engine.context,
       maxNewTokens, loadMs, input, prefillStart, offsets, stop: result.stop, totalMs,
     }));
-    if (result.gpu) {
-      const g = result.gpu;
-      show("blocks", number(g.blocks));
-      show("heads", number(g.heads));
-      show("dispatch", number(g.dispatches));
-      show("reads", number(g.readbacks));
-      show("usage", number(g.gpuBytes / 1048576, 2) + " Mio");
+    if (result.account.card) {
+      const card = result.account.card;
+      show("tokens", number(card.tokens));
+      show("heads", number(card.chosen));
+      show("dispatch", number(card.calls));
+      show("reads", number(card.readBack));
+      show("usage", number(card.bytes / 1048576, 2) + " Mio");
     }
     status(ends[result.stop], "ok");
   } catch (e) {
     if (frame !== undefined) cancelAnimationFrame(frame);
-    release();
+    if (!engine || engine.closed) release();
     clearResults();
-    show("engine", "En attente");
+    show("engine", engine ? names[engine.backend] : "En attente");
     status(e.code === "Cancelled" ? "Arrêt demandé" : "Erreur", "error");
-    show("note", errors[e.code] || "Le moteur n’a pas pu terminer la requête.");
+    show("note", (errors[e.code] || "Le moteur n’a pas pu terminer la requête.") +
+      (e.says ? ` (${e.setting ? e.setting + " : " : ""}${e.says})` : ""));
   } finally {
     controller = undefined;
     busy(false);

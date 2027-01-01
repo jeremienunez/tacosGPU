@@ -15,7 +15,7 @@ REPLAYED = re.compile(r"^\| Two replays, .* \| same tokens on (\d+) of (\d+) row
 FIRST_PLAYS = 8      # rows 0 to 7 play the first request again: eight repeats, one request
 
 
-def _near_tie():
+def near_tie():
     """The margin under which a gap is a near tie; without one, no gap could be judged."""
     limit = document(SETTINGS)["near_tie"]
     if not limit > 0:
@@ -23,18 +23,22 @@ def _near_tie():
     return limit
 
 
-def _pair(pattern, model):
-    """The "n of m" of a model in one line of the page."""
-    line, index = pattern.search(page(WITNESS)), 2 * MODELS.index(model)
+def pair(path, pattern, model):
+    """The "n of m" of a model in one line of a page."""
+    line, index = pattern.search(page(path)), 2 * MODELS.index(model)
     return tuple(map(int, line.groups()[index:index + 2])) if line else (0, 0)
+
+
+def numbered(path, title, fields):
+    """The lines that start with a number in the table under one title of a page."""
+    section = re.search(rf"^### {title}\n(.*?)(?=^##|\Z)", page(path), re.M | re.S)
+    lines = [line for line in (section.group(1) if section else "").splitlines() if re.match(r"\| *\d", line)]
+    return [dict(zip(fields, (cell.strip() for cell in line.strip("|").split("|")))) for line in lines]
 
 
 def _gaps(model, against):
     """The first gaps of a model against one reference, row by row."""
-    section = re.search(rf"^### {model}\n(.*?)(?=^##|\Z)", page(WITNESS), re.M | re.S)
-    lines = [line for line in (section.group(1) if section else "").splitlines() if re.match(r"\| *\d", line)]
-    table = [dict(zip(FIELDS, (cell.strip() for cell in line.strip("|").split("|")))) for line in lines]
-    return {int(gap["row"]): gap for gap in table if gap["against"] == against}
+    return {int(gap["row"]): gap for gap in numbered(WITNESS, model, FIELDS) if gap["against"] == against}
 
 
 def _explained(gap, limit):
@@ -42,16 +46,16 @@ def _explained(gap, limit):
     return float(gap["margin"]) < limit and gap["class"] == "near tie"
 
 
-def _request(row):
+def request(row):
     return max(0, row - FIRST_PLAYS + 1)
 
 
 def _against_cuda(model):
     """Every row of a model against CUDA. The page lists the gaps and counts the equal rows: both must add up."""
-    limit, gaps, (equal, total) = _near_tie(), _gaps(model, "CUDA"), _pair(EQUAL, model)
+    limit, gaps, (equal, total) = near_tie(), _gaps(model, "CUDA"), pair(WITNESS, EQUAL, model)
     listed = range(total) if equal + len(gaps) == total else sorted(gaps)
     readings = [reading(row in gaps and not _explained(gaps[row], limit), device="nvidia",
-                        session=f"requête {_request(row)}", row=row) for row in listed]
+                        session=f"requête {request(row)}", row=row) for row in listed]
     return limit, gaps, total, readings
 
 
@@ -80,7 +84,7 @@ def witness_9b():
 
 @check("exactness.gap_9b_is_a_defect")
 def gap_9b_is_a_defect():
-    limit, gap, (same, total) = _near_tie(), _gaps("9B", "BitGPU").get(8), _pair(REPLAYED, "9B")
+    limit, gap, (same, total) = near_tie(), _gaps("9B", "BitGPU").get(8), pair(WITNESS, REPLAYED, "9B")
     # A near tie where the witness takes the reference's best candidate is what a defect forbids.
     replays = (1, 2) if total and same == total else (1,)
     readings = [reading(_explained(gap, limit) and gap["best"] == "the witness", device="nvidia",
@@ -100,10 +104,10 @@ def _takes_the_best(gap, rule):
 
 @check("exactness.engine_takes_first_candidate")
 def engine_takes_first_candidate():
-    limit = _near_tie()
+    limit = near_tie()
     gaps = {row: gap for row, gap in _gaps("4B", "CUDA").items() if not _explained(gap, limit)}
     followed = [gap for gap in gaps.values() if not gap["int8"].startswith("left")]
-    readings = [reading(not _takes_the_best(gap, "float"), device="desk", session=f"requête {_request(row)}", row=row)
+    readings = [reading(not _takes_the_best(gap, "float"), device="desk", session=f"requête {request(row)}", row=row)
                 for row, gap in gaps.items()]
     return found(readings, lambda: f"{sum(_takes_the_best(gap, 'float') for gap in gaps.values())} lignes sur {len(gaps)} "
                  f"sous la règle float ; sous int8, {sum(_takes_the_best(gap, 'int8') for gap in followed)} sur "

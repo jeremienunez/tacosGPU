@@ -56,14 +56,14 @@
               ><select id="budget">
                 <option value="402653184" selected>384 Mio</option>
                 <option value="360846312">Minimum exact</option>
-                <option value="134217728">128 Mio · repli</option>
+                <option value="134217728">128 Mio · refusé</option>
               </select>
             </div>
           </div>
-          <label class="gap" for="precision">Activations WebGPU</label>
-          <select id="precision">
+          <label class="gap" for="activation">Activations WebGPU</label>
+          <select id="activation">
             <option value="int8">INT8 · calcul par plans de bits</option>
-            <option value="f32">F32 · précision flottante</option>
+            <option value="float">Flottant · précision flottante</option>
           </select>
           <button type="button" class="action" disabled id="run">Générer</button>
           <button type="button" class="action stop" id="cancel" hidden>Arrêter</button>
@@ -93,8 +93,8 @@
               <dd id="total">—</dd>
             </div>
             <div>
-              <dt>Projections des blocs</dt>
-              <dd id="blocks">—</dd>
+              <dt>Tokens passés par le modèle</dt>
+              <dd id="tokens">—</dd>
             </div>
             <div>
               <dt>Projections de sortie</dt>

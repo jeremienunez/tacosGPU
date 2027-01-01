@@ -11,23 +11,24 @@ mod feed_forward;
 mod figures;
 mod tables;
 
-use crate::plan::{Choices, Draft, Model, PlanRefusal, Stage};
+use crate::plan::{Choices, Draft, Model, PlanRefusal, Stage, Turns};
 use attention::Attention;
 use common::Common;
 use ends::{tokens, Choice, Skip, Start};
 use feed_forward::FeedForward;
 use figures::Figures;
-use tacosgpu_core::ModelConfiguration;
+use tacosgpu_core::{Error, ModelConfiguration, RotaryPositions};
 
 /// A model of the first family, as its file declares it.
 pub struct Dense {
     figures: Figures,
+    positions: RotaryPositions,
 }
 
 impl Dense {
     /// The model of a configuration that was read from a file.
     pub fn new(file: &ModelConfiguration) -> Self {
-        Self { figures: Figures::of(file) }
+        Self { figures: Figures::of(file), positions: file.positions() }
     }
 }
 
@@ -53,5 +54,19 @@ impl Model for Dense {
         }
         let choice = Choice::new(draft, &common, tokens)?;
         draft.end(&choice.steps(), &Skip { text: common.arena.tokens }.steps())
+    }
+
+    fn vocabulary(&self) -> u64 {
+        self.figures.vocabulary
+    }
+
+    fn turns(&self) -> Box<dyn Turns> {
+        Box::new(self.positions)
+    }
+}
+
+impl Turns for RotaryPositions {
+    fn write(&self, place: u32, row: &mut [f32]) -> Result<(), Error> {
+        self.write_table(place, row)
     }
 }

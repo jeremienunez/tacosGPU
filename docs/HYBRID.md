@@ -9,8 +9,8 @@ says what `tacosgpu-core` does with these files: it [reads them](#what-the-engin
 [token by token](#a-session), and is held to the reference runtime on
 [the real files](#the-real-files). The core computes on the processor, one token at a
 time, and the [command line](CLI.md#hybrid-files) generates text with these files.
-**Nothing here is a speed, and no GPU path of this repository computes this graph
-yet.**
+On a graphics card, [another crate](WEBGPU.md#a-plan-followed-on-a-card) computes the
+same graph, from a plan that it counts in the file. **Nothing here is a speed.**
 
 | Script | What it does |
 |---|---|

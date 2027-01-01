@@ -6,9 +6,12 @@ use crate::plan::{Draft, Part, PlanRefusal, Stage};
 
 /// The row of the token, from the table of the tokens to the plain basis.
 pub struct Start {
-    common: Common,
+    text: Row,
     tokens: Table,
+    stored: Row,
     signs: Row,
+    hidden: Row,
+    block: u64,
 }
 
 impl Start {
@@ -16,9 +19,12 @@ impl Start {
     pub fn new(draft: &mut Draft, common: &Common) -> Result<Self, PlanRefusal> {
         let (wide, vocabulary) = (common.figures.embedding, common.figures.vocabulary);
         Ok(Self {
-            common: *common,
+            text: common.text,
             tokens: table(draft, None, "token_embd.weight", [wide, vocabulary])?,
+            stored: common.normed,
             signs: signs(draft, wide)?,
+            hidden: common.hidden,
+            block: common.figures.fold,
         })
     }
 
@@ -30,12 +36,10 @@ impl Start {
 
 impl Stage for Start {
     fn steps(&self) -> Steps {
-        let Self { common, tokens, signs } = *self;
-        let Common { text, hidden, normed, .. } = common;
-        let (way, block) = (Way::Unfold, common.figures.fold);
+        let Self { text, tokens, stored, signs, hidden, block } = *self;
         vec![
-            Embedding { text, table: tokens, into: normed }.into(),
-            Turn { way, row: normed, signs, into: hidden, block }.into(),
+            Embedding { text, table: tokens, into: stored }.into(),
+            Turn { way: Way::Unfold, row: stored, signs, into: hidden, block }.into(),
         ]
     }
 }

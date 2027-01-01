@@ -3,9 +3,9 @@
 - `eae0698` adds [Q1Matrix::packed_bytes](../../../crates/tacosgpu-core/src/q1.rs)
   and checks that even a stripe returns the exact borrowed range. No core
   allocation or unsafe code. W08 first failed to compile due to the absent
-  resident module. `41b037e` adds the [plan](../../../crates/tacosgpu-web/src/resident.rs),
+  resident module. `41b037e` adds the [plan](https://github.com/jeremienunez/tacosGPU/blob/1b22feeeac234d86c6550b3bb0c6e2fb8c99f9e5/crates/tacosgpu-web/src/resident.rs),
   checks it against the reference directory, and enables a separate
-  [WASM projection strategy](../../../crates/tacosgpu-web/src/device.rs).
+  [WASM projection strategy](https://github.com/jeremienunez/tacosGPU/blob/1b22feeeac234d86c6550b3bb0c6e2fb8c99f9e5/crates/tacosgpu-web/src/device.rs).
   Its host call lends exactly one matrix, input and mutable result. The
   worker rejects overlap and never calls into WASM during a suspension.
 - `49b0366` builds an opt-in module with a third required import.

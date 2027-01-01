@@ -236,7 +236,7 @@ def backends_told():
     assert cached == {"bitgpu-web": "f32", ENTRY: engines.trial.UNCONFIRMED}
     # A page that refuses the point in its own words is told apart from a page that fails.
     for name, said, refusal in (("bitgpu-web", "memory-budget", "memory-budget"), ("bitgpu-web", "binding-limit", "binding-limit"),
-                                (ENTRY, "UnsupportedContext: context 4", "UnsupportedContext: context 4"),
+                                (ENTRY, "DeviceLimits: context 4", "DeviceLimits: context 4"),
                                 (ENTRY, "InsufficientMemory: context 4", "InsufficientMemory: context 4"),
                                 (ENTRY, "GenerationFailed", None), ("bitgpu-web", "the worker failed", None)):
         output = json.dumps({"error": f"Unavailable: the page failed: {said}"})

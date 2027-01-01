@@ -32,7 +32,7 @@ impl Rates {
 
 impl Kernel for Rates {
     fn entry(&self) -> Entry {
-        Entry::named("rates")
+        shader!("rates").entry("rates")
     }
 
     fn lanes(&self) -> u64 {

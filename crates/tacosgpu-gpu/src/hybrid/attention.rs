@@ -4,11 +4,11 @@ use super::tables::{table, Enter, Ready};
 use crate::kernel::{Head, Keys, Look, Queries, Row, Step, Steps, Table, WORD};
 use crate::kernel::{Mix, Score, Share, Whole};
 use crate::plan::sizes::{product, Overflow};
-use crate::plan::{Draft, Part, Place, PlanRefusal, Stage};
+use crate::plan::{Choices, Draft, Part, Place, PlanRefusal, Stage};
 
 /// The mixer of a block of attention.
 pub struct Attention {
-    common: Common,
+    hidden: Row,
     enter: Enter,
     ready: Ready,
     query_table: Table,
@@ -29,25 +29,26 @@ impl Attention {
         let past = |name: &'static str| move |over: Overflow| over.of(name, None);
         let mixed = product(&[heads, head]).map_err(past("mixed"))?;
         let kept = product(&[key_heads, head]).map_err(past("key"))?;
-        let (own, weights) = (Some(block), Part::Weights);
+        let own = Some(block);
         // The keys of a token, then its values, as 32-bit floats: one place follows another.
         let bytes = product(&[2, kept, WORD]).map_err(past(Place::NAME))?;
         let kv = draft.keep(block, Place { bytes, step: 1 });
-        let turns = draft.shared(Part::Sent, "turns", &[common.steps, rotary])?;
+        let Choices { context, steps, .. } = *common.choices;
         let text = common.text;
+        let turns = draft.shared(Part::Sent, "turns", &[steps, rotary])?;
         Ok(Self {
-            common: *common,
+            hidden: common.hidden,
             enter: Enter::new(draft, common, own, "attn_norm.weight")?,
             ready: Ready::new(draft, common, mixed)?,
             query_table: table(draft, own, "attn_q.weight", [wide, figures.query_rows])?,
             key_table: table(draft, own, "attn_k.weight", [wide, kept])?,
             value_table: table(draft, own, "attn_v.weight", [wide, kept])?,
             output: table(draft, own, "attn_output.weight", [mixed, wide])?,
-            query_gain: draft.row(weights, own, "attn_q_norm.weight", &[head])?,
+            query_gain: draft.weight(own, "attn_q_norm.weight", &[head])?,
             keys: Keys {
                 text,
                 keys: draft.shared(Part::Working, "key", &[kept])?,
-                gain: draft.row(weights, own, "attn_k_norm.weight", &[head])?,
+                gain: draft.weight(own, "attn_k_norm.weight", &[head])?,
                 turns,
                 values: draft.shared(Part::Working, "value", &[kept])?,
                 kv,
@@ -58,11 +59,11 @@ impl Attention {
                 query: draft.shared(Part::Working, "query", &[mixed])?,
                 projected: draft.shared(Part::Working, "projected", &[figures.query_rows])?,
                 kv,
-                shares: draft.shared(Part::Text, "shares", &Look::shares(heads, common.context))?,
+                shares: draft.shared(Part::Text, "shares", &Look::shares(heads, context))?,
                 into: draft.shared(Part::Working, "mixed", &[mixed])?,
                 head,
                 key_heads,
-                context: common.context,
+                context,
                 scale: figures.scale,
             },
         })
@@ -83,7 +84,7 @@ impl Stage for Attention {
             Step::attention(Whole(*look), Score(*look), Share(*look), Mix(*look)),
         ]);
         steps.extend(ready.take(into));
-        steps.push(ready.added(self.output, self.common.hidden).into());
+        steps.push(ready.added(self.output, self.hidden).into());
         steps
     }
 }

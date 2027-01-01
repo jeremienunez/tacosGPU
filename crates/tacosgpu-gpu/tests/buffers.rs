@@ -118,7 +118,10 @@ fn bdd_w123_alignment() {
 fn held_to_the_byte(model: &dyn Model, plan: &Plan) -> u64 {
     let needed: u64 = plan.buffers().iter().map(|one| one.bytes).sum::<u64>()
         + plan.places().whole * plan.places().bytes * plan.places().blocks.len() as u64;
-    assert_eq!(whole(model, Some(needed)).as_ref(), Ok(plan));
+    let held = whole(model, Some(needed)).unwrap_or_else(|refusal| panic!("{refusal}"));
+    assert_eq!(held.choices().budget, Some(needed));
+    assert_eq!((held.buffers(), held.pipelines()), (plan.buffers(), plan.pipelines()));
+    assert_eq!((held.work(), held.limits()), (plan.work(), plan.limits()));
     let given = needed - 1;
     let refused = whole(model, Some(given)).unwrap_err();
     assert_eq!(refused, PlanRefusal::Budget { needed, given });

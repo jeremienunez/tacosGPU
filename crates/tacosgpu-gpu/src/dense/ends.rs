@@ -8,7 +8,8 @@ use crate::plan::{Draft, PlanRefusal, Stage};
 
 /// The table of the tokens, which also gives the scores.
 pub fn tokens(draft: &mut Draft, common: &Common) -> Result<Table, PlanRefusal> {
-    table(draft, None, "head", [common.figures.embedding, common.figures.vocabulary])
+    let parts = [("token_embd.weight", common.figures.vocabulary)];
+    table(draft, None, "head", common.figures.embedding, &parts)
 }
 
 /// The row of the token.

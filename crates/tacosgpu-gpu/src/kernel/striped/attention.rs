@@ -56,7 +56,7 @@ impl Kernel for Part {
             Work::Share => "share",
             Work::Mix => "mix",
         };
-        Entry { file: "striped/attention", name }
+        shader!("striped/attention").entry(name)
     }
 
     fn lanes(&self) -> u64 {

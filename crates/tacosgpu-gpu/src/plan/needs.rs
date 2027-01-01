@@ -19,34 +19,35 @@ impl Needs {
     /// What the buffers, the kernels and the calls of a draft need.
     pub(super) fn of(draft: &Draft) -> Self {
         let mut needs = Self::default();
-        for buffer in &draft.buffers {
-            let (name, setting) = (buffer.full_name(), buffer.part.setting());
-            needs.at_least(Limit::BufferSize, buffer.bytes, &name, setting);
+        let told = |at: usize| draft.fills.told(at, &draft.buffers[at]);
+        for (at, buffer) in draft.buffers.iter().enumerate() {
+            let setting = buffer.part.setting();
+            needs.at_least(Limit::BufferSize, buffer.bytes, || told(at), setting);
         }
         for pipeline in &draft.pipelines {
-            let bindings = pipeline.slots.len() as u64;
-            needs.at_least(Limit::Bindings, bindings, &pipeline.name, None);
-            needs.at_least(Limit::GroupMemory, pipeline.memory, &pipeline.name, None);
-            needs.at_least(Limit::GroupLanes, pipeline.lanes, &pipeline.name, None);
-            needs.at_least(Limit::LanesOnAxis, pipeline.lanes, &pipeline.name, None);
+            for (limit, value) in [
+                (Limit::Bindings, pipeline.slots.len() as u64),
+                (Limit::GroupMemory, pipeline.memory),
+                (Limit::GroupLanes, pipeline.lanes),
+                (Limit::LanesOnAxis, pipeline.lanes),
+            ] {
+                needs.at_least(limit, value, || pipeline.name.clone(), None);
+            }
         }
         for call in draft.work.calls() {
-            let name = &draft.pipelines[call.pipeline].name;
+            let name = || draft.pipelines[call.pipeline].name.clone();
             let groups = call.groups.into_iter().max().map_or(0, u64::from);
             needs.at_least(Limit::GroupsOnAxis, groups, name, None);
             for held in &call.held {
-                let (buffer, name, bytes) = match *held {
-                    Held::Buffer(buffer) => {
-                        let buffer = &draft.buffers[buffer];
-                        (buffer, buffer.full_name(), buffer.bytes)
-                    }
-                    Held::Zone { buffer, zone } => {
-                        let buffer = &draft.buffers[buffer];
-                        (buffer, buffer.zones[zone].name.clone(), buffer.zones[zone].bytes)
-                    }
+                let (at, zone) = match *held {
+                    Held::Buffer(buffer) => (buffer, None),
+                    Held::Zone { buffer, zone } => (buffer, draft.buffers[buffer].zones.get(zone)),
                     Held::Piece { .. } => continue,
                 };
-                needs.at_least(Limit::BindingSize, bytes, &name, buffer.part.setting());
+                let (buffer, setting) = (&draft.buffers[at], draft.buffers[at].part.setting());
+                let bytes = zone.map_or(buffer.bytes, |zone| zone.bytes);
+                let name = || zone.map_or_else(|| told(at), |zone| zone.name.clone());
+                needs.at_least(Limit::BindingSize, bytes, name, setting);
             }
         }
         needs
@@ -57,12 +58,12 @@ impl Needs {
         &mut self,
         limit: Limit,
         value: u64,
-        by: &str,
+        by: impl FnOnce() -> String,
         setting: Option<Setting>,
     ) {
         let need = &mut self.0[limit as usize];
         if need.as_ref().map_or(true, |need| need.value < value) {
-            *need = Some(Need { value, by: by.to_owned(), setting });
+            *need = Some(Need { value, by: by(), setting });
         }
     }
 

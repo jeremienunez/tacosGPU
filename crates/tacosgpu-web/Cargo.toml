@@ -12,6 +12,12 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 tacosgpu-core = { path = "../tacosgpu-core" }
+tacosgpu-gpu = { path = "../tacosgpu-gpu" }
 
 [features]
 webgpu = []
+
+# The proofs of a card in a page. The product has none of it.
+[[example]]
+name = "card_proof"
+crate-type = ["cdylib"]

@@ -1,7 +1,7 @@
 //! What a plan does with kernels that no file asks of it yet. Those of real files are tried in
 //! `tests/`, from outside the crate.
 use super::*;
-use crate::kernel::{Binding, Constant, Entry, Gate, Held, Kernel, Row, Steps};
+use crate::kernel::{Binding, Constant, Entry, Gate, Held, Kernel, Row, Shader, Steps};
 use tacosgpu_core::{Activation, KvStorage};
 
 /// A model of one block, which runs the kernels that a test gives it.
@@ -19,6 +19,14 @@ impl<F: Fn(&mut Draft) -> Steps> Model for OneBlock<F> {
     fn lay(&self, _: &Choices, draft: &mut Draft) -> Result<(), PlanRefusal> {
         let steps = (self.0)(draft);
         draft.block(&steps)
+    }
+
+    fn vocabulary(&self) -> u64 {
+        1
+    }
+
+    fn turns(&self) -> Box<dyn Turns> {
+        unreachable!("no text goes through this model")
     }
 }
 
@@ -63,7 +71,7 @@ struct Lanes(u64);
 
 impl Kernel for Lanes {
     fn entry(&self) -> Entry {
-        Entry::named("gate")
+        Shader { file: "gate", text: "" }.entry("gate")
     }
 
     fn lanes(&self) -> u64 {
@@ -94,4 +102,17 @@ fn a_count_past_the_bits_of_a_shader_is_refused_by_its_kernel() {
     let refused = plan(|_| vec![Gate { gates: row(0), up: row(1) }.into()]);
     let wanted = PlanRefusal::SizeOverflow { by: "gate".to_owned(), setting: None };
     assert_eq!(refused, Err(wanted));
+}
+
+/// A plan counts the rows that the engine computes, and computes none: a file may declare one of
+/// gigabytes, and its refusal costs nothing. This model has no row to give.
+#[test]
+fn a_plan_computes_no_row() {
+    const VALUES: u64 = 1 << 30;
+    let plan = plan(|draft| {
+        let ones = draft.made("ones", VALUES).expect("a row");
+        vec![Gate { gates: ones, up: ones }.into()]
+    });
+    let plan = plan.unwrap_or_else(|refusal| panic!("{refusal}"));
+    assert_eq!(plan.fills().made, [Made { buffer: 0, values: VALUES }]);
 }

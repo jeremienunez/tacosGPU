@@ -56,3 +56,60 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Quand je compare ces rangées
     Alors une longueur incorrecte, un score non fini ou une seule erreur excessive est refusé
     Et une quasi-égalité reste distinguée d'un changement de premier choix net
+
+  # Sur une carte : comme le processeur, à chaque contexte
+
+  @implemented @bdd_w57_same_as_witness @navigateur
+  Scénario: Rendre les sorties du témoin
+    Étant donné chaque requête du corpus de contrôle et le témoin rejoué dans le même navigateur
+    Quand le worker Rust génère
+    Alors les tokens sont les mêmes
+    Et les scores des cas de contrôle sont identiques au bit, sinon l'écart est mesuré et jugé en classe 2
+
+  @implemented @bdd_w58_small_models_states @navigateur
+  Scénario: Comparer le GPU au CPU, état par état
+    Étant donné les petits modèles et la même règle d'activation des deux côtés
+    Quand leurs textes traversent tous les blocs
+    Alors après chaque bloc et chaque token, chaque état du GPU est celui du CPU à la tolérance nommée
+    Et l'essai nomme le premier bloc et le premier noyau hors tolérance
+
+  @implemented @bdd_w59_same_scores_any_context @navigateur
+  Scénario: Donner les mêmes scores à chaque contexte sur le GPU
+    Étant donné une requête qui tient dans le plus petit contexte proposé
+    Quand je la génère avec chaque contexte proposé que le GPU accorde
+    Alors les scores sont identiques au bit d'un contexte à l'autre
+
+  @implemented @bdd_w60_long_requests @navigateur
+  Scénario: Dépasser l'ancien contexte sans rien casser
+    Étant donné des requêtes qui finissent juste avant, juste après et loin après le contexte que les anciens noyaux tenaient
+    Et une requête qui remplit exactement le contexte choisi
+    Quand je les génère
+    Alors chaque suite est celle de la référence CUDA, ou son premier écart est classé
+    Et aucune écriture ne dépasse la dernière position
+
+  @implemented @bdd_w66_dense_web_unchanged @navigateur
+  Scénario: Garder le chemin WebGPU du 1.7B
+    Étant donné les relevés du 1.7B dans le navigateur avant ce run
+    Quand je rejoue ses requêtes, ses refus et ses replis
+    Alors les identifiants, les raisons, la mémoire du contexte entier et le nombre d'appels GPU sont ceux du relevé
+
+  @implemented @bdd_w98_dense_kernels_context @navigateur
+  Scénario: Garder les sorties WebGPU du 1.7B et ouvrir son contexte
+    Étant donné les noyaux du 1.7B, qui reçoivent leurs dimensions du plan
+    Quand je génère au contexte que ses anciens noyaux tenaient, puis au contexte que son fichier déclare
+    Alors au premier les sorties sont celles d'avant
+    Et au second les tokens sont ceux du chemin CPU, ou l'écart est classé par sa marge
+
+  @implemented @bdd_w61_ties @navigateur
+  Scénario: Départager les égalités comme le CPU
+    Étant donné des scores égaux dans un même groupe, dans deux groupes et aux deux bouts du vocabulaire, et des zéros de signes contraires
+    Quand le GPU choisit le token
+    Alors il rend le plus petit identifiant, comme le CPU
+    Et des scores tous négatifs donnent bien le plus grand d'entre eux
+
+  @implemented @bdd_w62_nonfinite @navigateur
+  Scénario: Ne jamais choisir parmi des scores non finis
+    Étant donné un NaN ou un infini placé dans un score, puis dans un état récurrent
+    Quand le GPU calcule le token suivant
+    Alors la génération s'arrête avec une erreur
+    Et aucun token n'est remis à partir de ces valeurs
