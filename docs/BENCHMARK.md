@@ -82,9 +82,10 @@ Keep results local. A capacity rehearsal alone cannot close A01.
   and teardown. `load_and_request_tps` also includes model load. The
   exported lab binaries retain their original packet format.
 
-- `--context` defaults to 512 (maximum 2048). `--max-new-tokens` defaults to
-  128 (1–256). Require room for the whole prompt plus quota. The CLI remains
-  free to stop at a full context. The benchmark refuses that truncated workload.
+- `--context` defaults to 512 and `--max-new-tokens` to 128. Nothing here bounds
+  them: the model file gives the longest context, and the worker refuses a longer
+  one. Require room for the whole prompt plus quota. The CLI remains free to stop
+  at a full context. The benchmark refuses that truncated workload.
 - One monotonic clock on the target. `load_ms` covers file read, pin check,
   GGUF, tokenizer, weights and session allocation. Build, transfer and input
   transport are outside the clock. `file_cache_bytes_before` is read on Linux

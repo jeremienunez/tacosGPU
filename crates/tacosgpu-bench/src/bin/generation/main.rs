@@ -15,12 +15,13 @@ use tacosgpu_bench::timing::{ms, rate, timing};
 use tacosgpu_cli::{read_text, with_model, Mode, Result};
 use tacosgpu_core::GenerationStep;
 
-fn number(arg: Option<std::ffi::OsString>, max: usize) -> Result<usize> {
+/// A count of one or more. Nothing here bounds a context: the model file does.
+fn number(arg: Option<std::ffi::OsString>) -> Result<usize> {
     arg.as_deref()
         .and_then(|v| v.to_str())
         .filter(|s| s.bytes().all(|c| c.is_ascii_digit()))
         .and_then(|v| v.parse().ok())
-        .filter(|n| (1..=max).contains(n))
+        .filter(|n| *n > 0)
         .ok_or("invalid context or token quota")
 }
 
@@ -32,7 +33,7 @@ fn run() -> Result<()> {
     let mut args = env::args_os().skip(1).peekable();
     let threads = if args.peek().is_some_and(|s| s == "--threads") {
         args.next();
-        let n = number(args.next(), 4).map_err(|_| "expected --threads 1..=4")?;
+        let n = number(args.next()).ok().filter(|n| *n <= 4).ok_or("expected --threads 1..=4")?;
         if args.peek().is_some_and(|s| s == "--threads") {
             return Err("duplicate --threads");
         }
@@ -41,8 +42,8 @@ fn run() -> Result<()> {
         None
     };
     let path = PathBuf::from(args.next().ok_or("missing model")?);
-    let context = number(args.next(), 2048)?;
-    let limit = number(args.next(), 256)?;
+    let context = number(args.next())?;
+    let limit = number(args.next())?;
     let mode = args.next().map_or(Mode::Plain, |p| Mode::Chat(Some(p.into())));
     if args.next().is_some() || limit >= context {
         return Err("expected MODEL CONTEXT LIMIT [SYSTEM_FILE] with room for input");
@@ -52,8 +53,9 @@ fn run() -> Result<()> {
         return Err("4 GB process limit is not active");
     }
     let text = read_text(io::stdin().lock(), 65536)?;
-    let mut ids = Vec::with_capacity(limit);
-    let mut offsets = Vec::with_capacity(limit);
+    let (mut ids, mut offsets) = (Vec::new(), Vec::new());
+    let room = ids.try_reserve_exact(limit).and_then(|()| offsets.try_reserve_exact(limit));
+    room.map_err(|_| "cannot hold the tokens of this quota")?;
     let mut trace = io::stderr().lock();
     let start = Instant::now();
     with_model(&path, context, |model| {

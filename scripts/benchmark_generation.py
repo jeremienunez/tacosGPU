@@ -64,9 +64,9 @@ def measure(base, phase, index, reference, command, sample):
 
 def run(args):
     reference = case(args.prompt_id)
-    if not (1 <= args.context <= 2048 and 1 <= args.max_new_tokens <= 256
-            and len(reference.prompt) + args.max_new_tokens <= args.context):
-        raise ValueError("need context 1..2048 with room for prompt and 1..256 IDs")
+    # Nothing here bounds a context: the model file does, when the worker opens it.
+    if args.max_new_tokens < 1 or len(reference.prompt) + args.max_new_tokens > args.context:
+        raise ValueError("need a context with room for the prompt and one ID or more")
     if not args.model.is_file() or args.model.stat().st_size != reference.model_bytes:
         raise ValueError("expected pinned model file")
     if args.adb and args.cold_file:
