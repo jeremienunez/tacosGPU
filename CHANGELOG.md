@@ -13,7 +13,7 @@ Workspace version: `0.1.0` (development; no release asserted).
 - The owner looked at the page online and asked for the other models, and for the generation, the
   memory and the KV cache as they are. Then: nothing is typed, the GGUF file says it. On
   `feature/tg-010-site-models` from `6ac0dc3`, no line of the web module or of a crate,
-  [record](icm/runs/s4-home-page-models/03-validation.md).
+  [record](icm/runs/s4-home-page-models/04-delivery.md).
 - **Models.** The 2B enters the list. The 1.7B runs in the page. The 2B, 4B, 9B and 27B are
   "command line only, for now" and stay closed there (W105).
 - **Figures.** The build reads the records written from the headers of the files and gives the page
@@ -30,7 +30,8 @@ Workspace version: `0.1.0` (development; no release asserted).
   once the kernels hold more are listed.
 - Checked: 57 tests under Node, 20 changes made on purpose that each fail, the whole visit in Chrome
   with the model that the page downloads, and the same real questions on the processor and on an
-  NVIDIA card. No physical phone, and no hosted run: nothing is pushed yet.
+  NVIDIA card. The hosted checks of [#81](https://github.com/jeremienunez/tacosGPU/pull/81) pass.
+  No physical phone.
 - Open: a refusal of the engine gives no count of the prompt, so the page finds the room that is left
   by asking for less each time. On the processor the engine reads the whole conversation again for
   each question: after a long answer, the next first word waits for it.
