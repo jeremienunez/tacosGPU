@@ -52,7 +52,7 @@ test("without a context the worker takes the length that the file declares", asy
   const { posted, send } = await worker(t, exports);
   await send({ type: "load", file, ...AUTO });
   assert.deepEqual(posted.splice(0),
-    [{ type: "ready", backend: "scalar", context: DECLARED, room: DECLARED * 3 }]);
+    [{ type: "ready", backend: "scalar", context: DECLARED, room: DECLARED * 3, thinks: false }]);
   assert.deepEqual(seen.contexts, [DECLARED]);
 });
 
@@ -80,7 +80,8 @@ test("the engine reads each quota as it is given, and none as the largest number
   // No context is as long as what 64 bits do not hold.
   for (const limit of [undefined, 2 ** 64, 2 ** 100]) await send(asked(limit));
   assert.deepEqual(seen.quotas.splice(0), [NONE, NONE, NONE]);
-  assert.deepEqual(posted.splice(0), Array(9).fill({ type: "done", stop: "context", tail: "", account: undefined }));
+  assert.deepEqual(posted.splice(0),
+    Array(9).fill({ type: "done", stop: "context", tail: "", part: "answer", account: undefined }));
   // What is no count of tokens never reaches the engine.
   posted.length = 0;
   for (const limit of [0, -1, 1.5, NaN, "8", null]) await send(asked(limit));

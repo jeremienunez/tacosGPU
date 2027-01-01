@@ -2,6 +2,7 @@
 #![allow(dead_code)]
 
 use std::cell::{Cell, RefCell};
+use tacosgpu_core::{ReplyPart, ReplyPiece};
 use tacosgpu_web::prompt::Input;
 use tacosgpu_web::served::{Asked, Listener};
 use tacosgpu_web::{Failure, Rows, Stop};
@@ -9,10 +10,11 @@ use tacosgpu_web::{Failure, Rows, Stop};
 pub struct Heard {
     /// The tokens of each prompt that was taken.
     pub prompts: RefCell<Vec<usize>>,
-    /// The tokens given, and their text with what was left of it at the end: whole, then as
-    /// each fragment brought it.
+    /// The tokens given, and the text of the answer with what was left of it at the end; what
+    /// came as thinking; then the text that each fragment brought, whatever it belongs to.
     pub ids: RefCell<Vec<u32>>,
     pub text: RefCell<String>,
+    pub thinking: RefCell<String>,
     pub pieces: RefCell<Vec<String>>,
     /// How many times a text was ended.
     pub ends: Cell<usize>,
@@ -26,8 +28,8 @@ impl Heard {
     }
 
     pub fn until(most: usize) -> Self {
-        let (prompts, ids, text, pieces) = Default::default();
-        Self { prompts, ids, text, pieces, ends: Cell::new(0), most }
+        let (prompts, ids, text, thinking, pieces) = Default::default();
+        Self { prompts, ids, text, thinking, pieces, ends: Cell::new(0), most }
     }
 }
 
@@ -36,9 +38,13 @@ impl Listener for Heard {
         self.prompts.borrow_mut().push(tokens);
     }
 
-    fn fragment(&self, token: Option<u32>, text: &str) {
+    fn fragment(&self, token: Option<u32>, ReplyPiece { part, text }: ReplyPiece<'_>) {
         self.ids.borrow_mut().extend(token);
-        self.text.borrow_mut().push_str(text);
+        let whole = match part {
+            ReplyPart::Thinking => &self.thinking,
+            ReplyPart::Answer => &self.text,
+        };
+        whole.borrow_mut().push_str(text);
         self.pieces.borrow_mut().push(text.to_owned());
         self.ends.set(self.ends.get() + usize::from(token.is_none()));
     }

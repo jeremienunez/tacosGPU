@@ -14,7 +14,8 @@ pub struct Room {
     text: usize,
     /// The bytes that a request may have: for each token of the context, the longest of the
     /// vocabulary and the header of a record, or the digits of a number. No request that fits
-    /// the context is longer, and no count of bytes is written.
+    /// the context is longer, save for what the model thought and its template leaves out, which
+    /// is not counted in it. No count of bytes is written.
     request: usize,
     /// What the rows take together.
     pub bytes: usize,
@@ -109,17 +110,17 @@ impl Desk {
         page: &dyn Listener,
     ) -> Result<Stop, Refusal> {
         let Self { book, stops, ids, token, text, request, .. } = self;
-        prompt::check_bytes(asked.bytes.len(), *request, ids.len())?;
+        let given = (asked.bytes, asked.input);
+        prompt::check_bytes(given, *request, ids.len())?;
         // A quota past what this machine counts is past any context too.
         let quota = asked.quota.unwrap_or(u64::MAX);
         let limit = usize::try_from(quota).unwrap_or(usize::MAX);
-        let given = (asked.bytes, asked.input);
-        let count = prompt::encode(&book.gguf, &book.tokenizer, given, limit, ids)?;
+        let count = prompt::encode(book.template, &book.tokenizer, given, limit, ids)?;
+        let mut output = prompt::reply(book.template, &book.tokenizer, asked.input)?;
         page.prefill(count);
         let cancelled = || page.cancelled();
         let asked = GreedyRequest { prompt: &ids[..count], stops, limit };
         let mut next = generator.begin(&asked, &cancelled)?;
-        let mut output = TextOut::new();
         let stop = loop {
             let id = match next() {
                 Ok(GenerationStep::Token(id)) => id,
@@ -130,7 +131,7 @@ impl Desk {
                 Err(trouble) => return Err(trouble.into()),
             };
             let bytes = book.tokenizer.token_bytes(id, token).map_err(|_| Failure::InvalidModel)?;
-            let whole = output.push(&token[..bytes], text);
+            let whole = output.push(id, &token[..bytes], text);
             page.fragment(Some(id), whole.map_err(|_| Failure::GenerationFailed)?);
         };
         page.fragment(None, output.end());

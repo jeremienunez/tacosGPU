@@ -27,7 +27,7 @@ export interface CardSettings {
 }
 
 /** The settings that a refusal names. */
-export type Setting = "backend" | "context" | "maxNewTokens" | keyof CardSettings;
+export type Setting = "backend" | "context" | "maxNewTokens" | "think" | keyof CardSettings;
 
 /** What held for one request, whatever its end. It holds neither the prompt nor the file. */
 export interface Account {
@@ -60,18 +60,37 @@ export interface GenerationOptions {
    */
   maxNewTokens?: number;
   signal?: AbortSignal;
+  /**
+   * Whether the model thinks before it answers a conversation. Without it, the chat template of
+   * the file decides: the models that can think do. Asked of a model that cannot, or given with
+   * a prompt that is no conversation, it is refused with `InvalidPrompt`, and the refusal names it.
+   */
+  think?: boolean;
   onPrefill?: (promptTokens: number) => void;
-  onToken?: (token: { id: number; text: string }) => void;
+  /**
+   * Each token, with the whole characters that it ends: none while a character waits for its
+   * end, and none for a marker of the chat template. `part` says what they belong to.
+   */
+  onToken?: (token: { id: number; text: string; part: "thinking" | "answer" }) => void;
 }
 
 /** One turn. Markers typed in a text stay ordinary text. */
-export interface Message {
-  role: "system" | "user" | "assistant";
+export type Message = { role: "system" | "user"; text: string } | {
+  role: "assistant";
   text: string;
-}
+  /**
+   * What the model thought before this answer, as `Generation` gives it. The chat template keeps
+   * it or leaves it out. A model that cannot think refuses any.
+   */
+  thinking?: string;
+};
 
 export interface Generation {
+  /** The answer alone: empty when the end came while the model was thinking. */
   text: string;
+  /** What the model thought before it. Empty when it did not. */
+  thinking: string;
+  /** The tokens of both. */
   tokens: number;
   /**
    * The end of the text, the quota, a graphics card without memory for more, or the end of the
@@ -85,6 +104,8 @@ export interface Bonsai {
   readonly backend: "scalar" | "simd" | "webgpu";
   /** The context that was given, or the length that the model file declares. */
   readonly context: number;
+  /** Whether the chat template of the file lets the model think before it answers. */
+  readonly thinks: boolean;
   /**
    * Why the processor computes when a graphics card was asked for: this browser has none for the
    * engine. It never stands in for a card that refuses the model.

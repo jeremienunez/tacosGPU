@@ -96,12 +96,13 @@ try {
   // context: the text ends first. Only the prompt longer than the context is refused.
   const standing = await page.evaluate(async ([asked, long]) => {
     const engine = await api.loadBonsai(file, { backend: "auto", context: 512 });
-    const answers = [await engine.generate(asked), await engine.generate(asked, { maxNewTokens: 600 })];
+    const answer = ({ account, ...rest }) => rest;
+    const answers = [answer(await engine.generate(asked)), answer(await engine.generate(asked, { maxNewTokens: 600 }))];
     const refused = await engine.generate(long).catch(e => e.code);
     engine.dispose();
     return { context: engine.context, backend: engine.backend, answers, refused };
   }, [asked, long]);
-  const blue = { text: "Blue", tokens: 1, stop: "eos" };
+  const blue = { text: "Blue", thinking: "", tokens: 1, stop: "eos" };
   assert.deepEqual(standing, { context: 512, backend: "simd", answers: [blue, blue], refused: "InvalidPrompt" });
   console.log("at 512: no quota, then one of 600, both end with the text; the long prompt is refused");
 

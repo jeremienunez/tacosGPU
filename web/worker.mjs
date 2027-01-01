@@ -8,6 +8,7 @@ const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 let wasm;
 // How an export is called: one that waits for a graphics card suspends the module.
 let enter;
+// What was left of a character at the end of a text, and the part that it belongs to.
 let tail;
 // The file, only while the engine reads it.
 let source;
@@ -37,10 +38,10 @@ const said = (offset, length) => decoder.decode(new Uint8Array(wasm.memory.buffe
 // What the engine asks of its page, whatever computes.
 const env = {
   prefill: (tokens) => self.postMessage({ type: "prefill", tokens }),
-  fragment(id, offset, length) {
-    const text = said(offset, length);
-    if (id < 0) tail = text;
-    else self.postMessage({ type: "token", id, text });
+  fragment(id, offset, length, thinking) {
+    const [text, part] = [said(offset, length), thinking ? "thinking" : "answer"];
+    if (id < 0) tail = { tail: text, part };
+    else self.postMessage({ type: "token", id, text, part });
   },
   // Lay the bytes of the file from `start` on at `offset`, and say how many there are. The engine
   // waits for them: it asks for each piece at its place, and never for the whole file. None means
@@ -143,24 +144,30 @@ async function load({ file, backend, context, settings }) {
   if (status !== 0) return refuse("InvalidModel");
   room = wasm.request_bytes() >>> 0;
   state = "ready";
-  self.postMessage({ type: "ready", ...opened, room, context: context ?? wasm.declared_context() >>> 0 });
+  self.postMessage({ type: "ready", ...opened, room, thinks: Boolean(wasm.thinks()),
+    context: context ?? wasm.declared_context() >>> 0 });
 }
 
 // A quota as the engine reads it, on 64 bits. Their largest number is none at all, and stands
 // for those that they do not hold: no context is that long.
 const quota = (limit) => (limit === undefined || limit >= 2 ** 64 ? 2n ** 64n - 1n : BigInt(limit));
 
-async function generate({ input, limit, kind }) {
+// Whether the model thinks first, as the engine reads it: nothing said, asked, refused.
+const thinks = (think) => (think === undefined ? 0 : think ? 1 : 2);
+
+async function generate({ input, limit, kind, think }) {
   // The bytes of a request are bounded by what the engine counted for its context, and by
   // nothing written here. The page has checked them; the module is not entered on its word alone.
-  if (!(input instanceof Uint8Array) || input.length === 0 || input.length > room ||
+  // The engine counts those of a conversation: its template may leave a thinking out.
+  if (!(input instanceof Uint8Array) || input.length === 0 || (kind !== "chat" && input.length > room) ||
       !counted(limit) || !Object.hasOwn(inputs, kind)) return fail("InvalidPrompt");
-  tail = "";
+  tail = { tail: "", part: "answer" };
   account = undefined;
   stopped = false;
-  const stop = stops[await enter(wasm[inputs[kind]])(lay(input), quota(limit))];
+  const more = kind === "chat" ? [thinks(think)] : [];
+  const stop = stops[await enter(wasm[inputs[kind]])(lay(input), quota(limit), ...more)];
   if (!stop) return refuse("GenerationFailed");
-  self.postMessage({ type: "done", stop, tail, account });
+  self.postMessage({ type: "done", stop, ...tail, account });
 }
 
 let state = "empty";

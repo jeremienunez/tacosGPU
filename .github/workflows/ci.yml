@@ -191,7 +191,7 @@ jobs:
           cargo test --locked --offline -p tacosgpu-web --target wasm32-wasip1
           --test worker --test resident --test directory --test file --test refusal --test file_answers
           --test served --test card_settings --test card_served --test answer --test admitted
-          --test account --test no_hidden_bound
+          --test account --test no_hidden_bound --test conversation
       # The cut of a text into pieces, measured with each table under Node.
       - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --target wasm32-wasip1
       - run: >-

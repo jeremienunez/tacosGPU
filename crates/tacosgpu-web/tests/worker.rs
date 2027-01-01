@@ -44,7 +44,16 @@ fn bdd_w09_messages() {
         let whole = [5, 5 + 5 + marker.len(), 5 + 5 + marker.len() + 9].contains(&cut);
         assert_eq!(messages(&bytes[..cut]).is_ok(), whole, "{cut}");
     }
-    assert_eq!(messages(&records(&[(3, b"tool")])), bad);
+    assert_eq!(messages(&records(&[(4, b"tool")])), bad);
+    // What the model thought is a record of its own, and goes with the answer right after it.
+    let thought = records(&[(1, b"Sky?"), (3, b"Blue.\n"), (2, b"Blue"), (1, b"Why?")]);
+    let answer = Message::answer("Blue.\n", "Blue");
+    let wanted = [message(Role::User, "Sky?"), answer, message(Role::User, "Why?")];
+    assert_eq!(messages(&thought).unwrap(), wanted);
+    for next in [0, 1, 3] {
+        assert_eq!(messages(&records(&[(3, b"a"), (next, b"b"), (2, b"c")])), bad, "{next}");
+    }
+    assert_eq!(messages(&records(&[(1, b"a"), (3, b"b")])), bad);
     assert_eq!(messages(&records(&[(1, b"\xff")])), bad);
     assert_eq!(messages(&[1, 255, 255, 255, 255, b'a']), bad);
     // No count of messages is written: the bound of before, one more, and many more are read.
@@ -106,10 +115,10 @@ fn pinned_conversation() {
     // The public chat-with-system case of fixtures/bonsai-1.7b, as for L04.
     let first: [(u8, &[u8]); 2] =
         [(0, b"You answer in one word."), (1, b"What colour is the sky on a clear day?")];
-    let given = answer(&mut rows, (Input::Chat, &records(&first)), 128);
+    let given = answer(&mut rows, (Input::Chat(None), &records(&first)), 128);
     assert_eq!(given, (Ok(Stop::Eos), vec![10331], "Blue".to_owned()));
     // An answer in the last place has no opening to write.
     let last = records(&[first[0], first[1], (2, b"Blue")]);
-    let refused = answer(&mut rows, (Input::Chat, &last), 1);
+    let refused = answer(&mut rows, (Input::Chat(None), &last), 1);
     assert_eq!(refused, (Err(Failure::InvalidPrompt), vec![], String::new()));
 }

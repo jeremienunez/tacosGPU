@@ -65,6 +65,10 @@ impl Served for Processor {
         Some(model.limits().context)
     }
 
+    fn thinks(&self) -> bool {
+        self.model.as_ref().is_some_and(|(model, ..)| model.book.thinks())
+    }
+
     fn request_bytes(&self) -> usize {
         self.model.as_ref().map_or(0, |(_, rows, _)| rows.request_bytes())
     }

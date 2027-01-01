@@ -241,6 +241,25 @@ await model.generate([
 ], { maxNewTokens: 32 });
 ```
 
+The hybrid models can think before they answer, and `model.thinks` says so.
+`think: true` asks for it and `think: false` refuses it. Without `think` the
+[chat template](TEXT.md) of the file decides, and these models do think. What they
+write comes apart from the answer, also when the quota cuts it, with no marker:
+
+```js
+const { text, thinking } = await model.generate(turns, {
+  think: true,
+  onToken({ text, part }) {
+    (part === "thinking" ? thoughts : output).append(text);
+  },
+});
+turns.push({ role: "assistant", text, thinking }, { role: "user", text: "Why?" });
+```
+
+Give the `thinking` back with its answer: the template keeps it or leaves it
+out, as its model was trained. The 1.7B does not think. It refuses
+`think: true` with `error.setting` `"think"`, and a message that carries a `thinking`.
+
 The last message must not come from the assistant. The engine keeps no
 state between calls, so send the earlier turns again each time. They share
 the [context](#context) of the module with the answer. `InvalidPrompt` says that

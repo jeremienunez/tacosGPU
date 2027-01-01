@@ -59,7 +59,7 @@ fn records(given: &[(u8, &[u8])]) -> Vec<u8> {
 
 /// Ask the conversation with a quota.
 fn conversed(rows: &mut Rows, quota: usize) -> Gave {
-    answer(rows, (Input::Chat, &records(&ASKED)), quota)
+    answer(rows, (Input::Chat(None), &records(&ASKED)), quota)
 }
 
 /// Ask for the text that follows another.
