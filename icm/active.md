@@ -3,7 +3,7 @@
 run_id: s4-readme-progress
 
 - TG-010 · [The README says what runs today](runs/s4-readme-progress/02-implementation.md)
-  on `feature/tg-010-readme-progress` from `c3e2aea`, local only.
+  on `feature/tg-010-readme-progress` from `3337aff`, local only.
 
 - TG-013 · [The chat reads a question by batches](runs/s7-site-hybrids/01-scope.md#a-prompt-read-by-batches)
   on `feature/tg-013-site-batches`, from `main` at `c3e2aea1`. The validation gate is open: no answer was

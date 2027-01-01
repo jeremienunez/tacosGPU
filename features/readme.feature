@@ -69,3 +69,18 @@ Fonctionnalité: Un README qui suit le dépôt
     Étant donné le mur de signes au bas du README
     Quand je lis ses signes, arche pour 1 et bol pour 0
     Alors ils épellent la phrase du projet, et le mur mène à la page en ligne
+
+  @planned @bdd_rd11_nunu
+  Scénario: Voir les signes n u n u sautiller sur les étapes
+    Étant donné la bannière du Quick start, avec quatre arches et un signe sur chacune
+    Quand elle joue
+    Alors les signes n, u, n, u sautillent l'un après l'autre et se retournent, un n devient un u
+    Et ils se reposent plus longtemps qu'ils ne bougent
+    Et avec un mouvement réduit ils restent posés et se lisent n u n u
+    Et les quatre arches portent les titres des étapes du README, dans le même ordre
+
+  @planned @bdd_rd12_stages
+  Scénario: Lire l'avancement de chaque étape
+    Étant donné les tâches pondérées de TODO.md
+    Quand une tâche se termine et que je lance l'écriture
+    Alors les points de son étape changent dans la Roadmap du README
