@@ -8,6 +8,15 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The types of the web module are checked on every pull request
+
+- On `correction/tg-013-kv-follows-text/pr-92`, from `main`:
+  [what failed, and the check](icm/runs/s7-hybrid-engine/03-validation.md#corrected-after-the-merge).
+- The example that uses the types still expected three ends of a generation, without `memory`. The
+  module was right: nothing that runs changes.
+- The check of the types was a command to run by hand. `npm test` of the offline page now begins with
+  it, so the hosted checks run it. TypeScript is pinned beside the builder of that page; no page takes it.
+
 ## 2027-01-01 — TG-013 · The engine on a graphics card, without a browser
 
 - On `feature/tg-013-native-card`, from the slice below:

@@ -469,8 +469,12 @@ report `BackendUnavailable`.
   the name of the setting.
 - The trials of a [graphics card](WEBGPU_GENERATION.md#desktop-checks-and-reproduction)
   and of [its proofs](WEBGPU.md#the-proofs-on-a-card) run by hand too.
-- Use `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts`
-  to check the declaration example. The SDK needs no JS package at runtime.
+- After `npm ci --prefix web/standalone --ignore-scripts`, run
+  `npm run types --prefix web/standalone`. It checks the types that the modules declare, by the
+  examples that use them: [the web module](../web/tests/api.mts) and
+  [the projection on a card](../web/gpu/tests/api.mts). `npm test` of the same folder begins with it,
+  so the hosted checks run it on every pull request.
+  The SDK needs no JS package at runtime.
 
 ## Local performance report
 
