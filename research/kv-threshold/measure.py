@@ -17,6 +17,7 @@ AT_ONCE, THREADS = 192, 128
 FIELDS = ("same", "loss", "lead", "surprise_reference", "surprise")
 SOURCE = """
 #define THREADS 128
+#define LOWEST -3.402823466e38f
 #define EACH(i) for (int i = threadIdx.x; i < width; i += THREADS)
 struct Top { float first, second; int place; };
 
@@ -28,7 +29,7 @@ __device__ void keep(Top& top, float value, int place) {
 }
 
 __device__ Top highest(const float* row, int width, Top* part) {
-    Top top = {-INFINITY, -INFINITY, width};
+    Top top = {LOWEST, LOWEST, width};
     EACH(i) keep(top, row[i], i);
     part[threadIdx.x] = top;
     __syncthreads();
@@ -60,8 +61,8 @@ extern "C" __global__ void compare(const float* known, const float* found, const
     line[0] = a.place == b.place;
     line[1] = gap / whole - log(whole) + log(other);
     line[2] = (1 - exp((double)a.second - a.first)) / whole;
-    line[3] = next < 0 ? NAN : log(whole) - ((double)x[next] - a.first);
-    line[4] = next < 0 ? NAN : log(other) - ((double)y[next] - b.first);
+    line[3] = next < 0 ? nan("") : log(whole) - ((double)x[next] - a.first);
+    line[4] = next < 0 ? nan("") : log(other) - ((double)y[next] - b.first);
 }"""
 
 
