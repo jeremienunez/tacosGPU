@@ -123,9 +123,9 @@ test("W36 · a thought is written apart, and folds when the answer begins", asyn
   const { Turn } = await load("chat/turn.mjs");
   const turn = new Turn("What do I pay?");
   assert.equal(turn.thought.hidden, true, "no thought, no place for one");
-  turn.think("Four pens, so 12.", 5, 96);
+  turn.think("Four pens, so 12.", 5);
   assert.deepEqual([turn.thought.hidden, turn.thought.open, turn.thinking.textContent], [false, true, "Four pens, so 12."]);
-  assert.equal(turn.summary.textContent, "Thinking, 5 of 96 tokens");
+  assert.equal(turn.summary.textContent, "Thinking, 5 tokens");
   assert.equal(turn.wait.hidden, true);
   turn.fold(840);
   assert.deepEqual([turn.thought.open, turn.summary.textContent], [false, "Thought for 0.8 s"]);

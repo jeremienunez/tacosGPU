@@ -2,7 +2,6 @@
 // context under the message box, and three of them as rings. In the dome, the
 // model on its way.
 import { figures } from "./dialogue.mjs";
-import { NOW } from "./engine.mjs";
 import { MIB, names } from "../machine.mjs";
 import { size } from "../models.mjs";
 
@@ -23,17 +22,17 @@ export const time = (ms) =>
   ms === null ? DASH : ms < SECOND ? `${count(ms)} ms` : `${count(ms / SECOND, 2)} s`;
 const rate = (value, digits) => count(value, value !== null && value < TEN ? 2 : digits);
 
-// Memory in words and as a share. Only a graphics card has a budget to fill:
-// on the CPU path the figure is ordinary memory and its ring stays empty.
-export function memory({ bytes: held, budget }) {
+// Memory in words and as a share. A graphics card has a whole to fill: what the whole
+// context would take. On the processor the figure is ordinary memory and its ring stays empty.
+export function memory({ bytes: held, whole }) {
   const mib = count(held / MIB);
-  return budget ? { value: `${mib} / ${count(budget / MIB)}`, name: "MiB VRAM", share: held / budget }
-    : { value: mib, name: "MiB RAM, estimated", share: null };
+  return whole ? { value: `${mib} / ${count(whole / MIB)}`, name: "MiB VRAM", share: held / whole }
+    : { value: mib, name: "MiB RAM", share: null };
 }
 
 export class Figures {
   constructor({ rings, loader, wall }) {
-    Object.assign(this, { rings, loader, wall, shown: "", held: null, room: null, context: NOW.context, used: 0, grown: {} });
+    Object.assign(this, { rings, loader, wall, shown: "", held: null, room: null, context: null, used: 0, grown: {} });
     this.clear();
   }
 
@@ -98,7 +97,7 @@ export class Figures {
     get("first").textContent = time(first);
     get("reading").textContent = rate(reading, 0);
     if (written || run.done) this.load("idle");
-    this.rings.set([(this.held ?? 0) / SCALE, this.used / this.context, this.room?.share ?? null]);
+    this.rings.set([(this.held ?? 0) / SCALE, this.context ? this.used / this.context : 0, this.room?.share ?? null]);
   }
 
   // What the engine reports once it is open: the path, the memory, the start.

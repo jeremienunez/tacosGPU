@@ -73,7 +73,7 @@ export async function everySize(page, shot) {
   // folded, a long one, and a failure under it.
   await page.evaluate(async () => {
     const { Turn } = await import("/chat/turn.mjs");
-    const widest = { speed: "118.72", first: "12.86 s", reading: "1,343", used: "512 of 512 tokens", reserved: "344 / 384",
+    const widest = { speed: "118.72", first: "12.86 s", reading: "1,343", used: "262,144 of 262,144 tokens", reserved: "18,747 / 18,747",
       backend: "WASM SIMD, WebGPU refused: BackendUnavailable, ready in 12.63 s" };
     for (const [id, text] of Object.entries(widest)) document.getElementById(id).textContent = text;
     new Turn("My name is Ada. Remember it, and tell me what a graphics card does for a language model.").end("Hello Ada.");

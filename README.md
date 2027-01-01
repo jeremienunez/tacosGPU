@@ -262,11 +262,12 @@ fails, run the download command again.
 
 The command line takes the [Bonsai 1.7B Q1_0](docs/MODEL.md) and four
 [hybrid files](docs/CLI.md#hybrid-files), Ternary-Bonsai-2 2B, 4B and 9B and
-Ternary-Bonsai-2.5 27B. TacosGPU computes them on the CPU, one token at a
-time. No GPU path computes them yet, and no speed is claimed. They take
-plain text, or a [conversation](docs/CLI.md#hold-a-conversation-of-several-turns) with
-`--chat`, and they can think before they answer. From the checkout,
-fetch the smallest one and run it.
+Ternary-Bonsai-2.5 27B. It computes them on the CPU, one token at a time,
+and takes plain text, or a [conversation](docs/CLI.md#hold-a-conversation-of-several-turns)
+with `--chat`, where they can think before they answer. The
+[home page](docs/WEB.md#home-page) runs the 2B, the 4B and the 9B on a graphics
+card, with the same conversation. No speed is claimed for them. From the
+checkout, fetch the smallest one and run it.
 
 ```sh
 bash scripts/fetch_hybrid_model.sh 2b "$HOME/tacosgpu-models"
@@ -278,9 +279,8 @@ printf '%s' '2, 4, 6, 8, 10,' | target/release/tacosgpu \
 It prints ` 12, 14,`, like the 1.7B. On one prompt per file, the engine is
 [compared with the reference runtime](docs/HYBRID.md#what-was-measured) over 48 tokens.
 
-The [page online](https://jeremienunez.github.io/tacosGPU/) runs <!--facts models.run-->Bonsai 1.7B<!--/facts-->.
-In its menu, <!--facts models.wait-->Bonsai 2 2B, Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts--> do
-not run there yet.
+The [page online](https://jeremienunez.github.io/tacosGPU/) runs <!--facts models.run-->Bonsai 1.7B, Bonsai 2 2B, Bonsai 2 4B and Bonsai 2 9B<!--/facts-->,
+the larger ones on a graphics card. Still closed in its menu: <!--facts models.wait-->Bonsai 2.5 27B<!--/facts-->.
 The [4B, 9B and 27B measurements](research/scaling/README.md) used
 external inference engines on desktop.
 

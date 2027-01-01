@@ -40,6 +40,11 @@ export interface Account {
    * the whole context, and what this request asked of it.
    */
   card?: { bytes: number; whole: number; tokens: number; chosen: number; calls: number; submissions: number; readBack: number };
+  /**
+   * On a processor: the bytes of memory that the module holds, its weights included. It grows with
+   * the longest text, and never shrinks.
+   */
+  memory?: number;
 }
 
 export class BonsaiError extends Error {
@@ -93,8 +98,8 @@ export interface Generation {
   /** The tokens of both. */
   tokens: number;
   /**
-   * The end of the text, the quota, a graphics card without memory for more, or the end of the
-   * context: the one that came first.
+   * The end of the text, the quota, a card or a module without memory for more, or the end of
+   * the context: the one that came first.
    */
   stop: "eos" | "limit" | "memory" | "context";
   account: Account;
@@ -126,8 +131,9 @@ export interface Bonsai {
  * The module writes no default. `backend` says how to compute, which no file says: without it
  * the creation is refused with `BackendUnavailable`. `context` is given once, here, from 1 to
  * the length that the model file declares; without it, it is that length. A context outside
- * the file is refused with `InvalidContext`, one that the memory of the module does not hold
- * with `InsufficientMemory`. A refusal names its setting, and no smaller context is taken.
+ * the file is refused with `InvalidContext`, one that the card or its budget does not hold with
+ * `InsufficientMemory`. A refusal names its setting, and no smaller context is taken. On a
+ * processor a text takes its memory as it goes on, and `stop` says when there is no more.
  * The processor serves the 1.7B file alone.
  */
 export function loadBonsai(

@@ -61,43 +61,45 @@ the optional hardware settings and tested configurations.
 
 ## Home page
 
-[web/site](../web/site) is the project's home page. A visitor gets the model,
+[web/site](../web/site) is the project's home page. A visitor gets a model,
 talks to it and reads the speed, the first token, the context and the memory
 of each answer, three of them as rings around the console. [machine.mjs](../web/site/machine.mjs) looks at the device
 and picks WebGPU, WASM SIMD or scalar WASM. The worker falls back by itself
 only when there is no card for it. A card that refuses the model is a refusal.
-Only Bonsai 1.7B runs in this page. The module of a card takes the four hybrid
-files too, but this page does not offer them yet.
 
 The [model menu](../web/site/models.mjs) lists every file that the engine
-admits, with what runs it today: the 1.7B in the page, the 2B, 4B, 9B and 27B
-with the [command line](CLI.md#hybrid-files), on the processor. The menu closes
-what the page or the device cannot open, with the reason. Auto has one model
-to take for now, and says so. Its rule is ready for a second one: the largest
-model that surely fits, with its largest table under the limits of the adapter,
-and its weights and state within a quarter of the memory that the browser
-reports. A phone, a data saver or an unknown memory keeps the smallest. The
-visitor can choose another.
+admits, and closes what the page or the device cannot open, with the reason.
+
+| Model | In the page |
+| --- | --- |
+| Bonsai 1.7B | Opens on every device, on a graphics card or on the processor |
+| Bonsai 2 2B, 4B and 9B | Open on the graphics card of a computer, in a browser with WebGPU and JSPI, such as Chrome |
+| Bonsai 2.5 27B | Closed. The [command line](CLI.md#hybrid-files) runs it, on the processor |
+
+No browser tells how much memory of a card is free. So the menu says what the
+card must have free, and the engine has the last word: it refuses by the name of
+what is missing. Auto takes the 1.7B, the one that opens everywhere. On a phone
+the larger three stay closed, since nobody has checked them in the page there.
 
 Nobody types a figure of a model in the page.
 [records.mjs](../web/site/records.mjs) reads the records of the repository,
 written from the headers of the GGUF files, and the build writes them in one
-file for the page: the bytes of each model, the context that it declares, its
-weights, its state, the KV cache of one token and its largest table. The plan
-of a graphics card comes from the table of its
-[device buffers](WEBGPU_GENERATION.md#device-graph-and-memory). The
-[test](../web/tests/site-models.mjs) reads the same records another way, holds
-the plan to the total that the tests of the engine expect, asks the modules of
-the page which files they take, and fails when a record has changed since the
-build.
+file for the page: the address and the bytes of each model, the context that it
+declares, whether it thinks, the KV cache of one token, its largest table, and
+what its [plan](WEBGPU_GENERATION.md#device-graph-and-memory) takes on a card,
+at the opening and with the whole context. The
+[test](../web/tests/site-models.mjs) reads the same records another way, and
+fails when a record has changed since the build.
 
-The chat asks for a [context](#context) of 512 tokens, not yet for the one
-that the file declares, and the page says both. Only
-[engine.mjs](../web/site/chat/engine.mjs) writes that number, with the settings
-of the plan and a budget of 384 MiB for the graphics card. The page gives no
-quota: an answer [ends](#how-a-generation-ends) with its text or with the
-context, and the line under it says when the context cut it, and after how many
-tokens.
+The chat opens the [context](#context) that the file declares: 32,768 tokens for
+the 1.7B, on a card or on the processor, and 262,144 for the three others, on a
+card. The memory follows the text, so opening does not take the whole of it. On
+the processor the address space of the module ends a text of the 1.7B near
+9,359 tokens, and the page says so then. The page gives no quota and no budget of bytes. Only
+[engine.mjs](../web/site/chat/engine.mjs) writes how a card computes: 8-bit
+activations, a cache in 32-bit floats. An answer [ends](#how-a-generation-ends)
+with its text, with the context or with the memory. The line under it says what
+cut it, and after how many tokens.
 
 [The conversation](../web/site/chat/dialogue.mjs) makes the room before it asks.
 It keeps what each exchange takes, as the engine counted it. The oldest one leaves
@@ -146,25 +148,27 @@ saved model.
 
 [Step by step and One sentence](../web/site/chat/reasoning.mjs) are system
 messages, sent with each question and kept out of the conversation. Think first
-is closed: the chat template shuts the thought before the answer. Copy takes the
+is open for the 2B, the 4B and the 9B, and the model then thinks before each
+answer until the visitor takes it off. The [thought](../web/site/chat/turn.mjs)
+is written apart with the count of its tokens, and folds when the answer begins.
+Nothing shortens a thought but Stop: more than 3,000 tokens were seen. Copy takes the
 last answer as the model wrote it. After a stop, Try again sends the same
 question in a new exchange. A finished answer does not offer it: the sampler is
 greedy, and [gave the same words](../icm/runs/s4-home-page-acts/03-validation.md).
 
 ### What an engine can announce
 
-The page counts up to the `context` of the module that is open. A model that
-does more carries `can`, and [engine.mjs](../web/site/chat/engine.mjs) reads it.
-None of it is in the public API yet.
+The page goes by what the [public API](#build-and-use) says of the module that is
+open. [engine.mjs](../web/site/chat/engine.mjs) reads it.
 
 | Announced | The page then |
 | --- | --- |
-| `can.think: { budget: [least, most] }` | Opens Think first and passes `think: { budget }` to `generate` |
-| `onToken({ id, text, part: "thought" })` | Writes it apart, then folds it at the first token without this part |
-| Error code `Unsupported` | Gives the question back and keeps the worker open |
+| `context` | Counts the conversation up to it |
+| `thinks` | Opens Think first, and passes `think` with each question |
+| `part: "thinking"` on a token | Writes it apart, then folds it at the first token of the answer |
+| `account.card` or `account.memory` after an answer | Shows the bytes that the engine holds |
 
-Before a model is loaded, the menu goes by its row in
-[models.mjs](../web/site/models.mjs): `engine` opens it, `can` says the same as above.
+Before a model is loaded, the page goes by the records of its file.
 
 Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
 theme and layout, then components. A test refuses a value written elsewhere.
@@ -282,7 +286,7 @@ A scalar tail handles uneven row counts.
 ## Context
 
 The context is the number of tokens that a module holds: a prompt and what is
-added to it share it. It is taken once, when the module is created.
+added to it share it. It is given once, when the module is created.
 
 ```js
 const model = await loadBonsai(file, { backend: "auto", context: 4096 });
@@ -300,11 +304,12 @@ generation goes to the end of the text or of that context. What no file says,
 the caller gives: `backend`, and on a graphics card the `settings` of the plan.
 The budget of the card, `gpu-budget-bytes`, is optional.
 
-The card, the budget or the memory of the module may not hold the length that
-the file declares. The creation is then refused: give the context that the page
-needs. On a graphics card the keys and values [follow the
-text](WEBGPU.md#the-keys-and-values-that-follow-a-text): one that has no room
-for them later ends the answer, and `stop` says [`memory`](#how-a-generation-ends).
+The card or its budget may not hold what that length needs at the opening. The
+creation is then refused: give the context that the page needs. The keys and
+values follow the text, on a [graphics
+card](WEBGPU.md#the-keys-and-values-that-follow-a-text) and on a processor: a
+machine that has no room for them later ends the answer, and `stop` says
+[`memory`](#how-a-generation-ends).
 
 A refusal names its setting in `error.setting`, when one is the cause, and gives
 its reason in `error.says`. No smaller context is taken instead.
@@ -326,12 +331,17 @@ its reason in `error.says`. No smaller context is taken instead.
 | `Cancelled` | the caller aborted |
 | `Busy`, `Disposed`, `ConsumerError` | one request at a time, a closed model, a callback that threw |
 
-The rows of a context on the processor are F32: 229,376 bytes for each token
-with the 1.7B file. That path runs in 32-bit WebAssembly, where one row holds
-less than 2 GiB. Measured on the 1.7B on 2026-12-31, without any generation:
-a module is created up to 9,359 tokens, with 2,403,598,336 bytes of linear
-memory, and 9,360 is refused. The 32,768 tokens of the file would take 7.5 GB
-there. That limit is the one of the address space, not a number written here.
+The keys and values on the processor are F32: 229,376 bytes for each token
+with the 1.7B file. None is taken at the opening. A text takes places for its
+prompt and for as many tokens again, then twice as many each time that they are
+full: what it holds is copied to the longer row. A machine that has no room for
+twice as many is asked for less, down to one token, before the answer ends. The
+places stay for the next request, and `account.memory` gives the bytes that the
+module holds. That path runs in 32-bit WebAssembly, where one row holds less
+than 2 GiB: 9,359 tokens of this file at most, and the 32,768 that it declares
+would take 7.5 GB. That limit is the one of the address space, not a number
+written here. A text may stop before it, where the old row and the longer one
+have no room together.
 On the [graphics card](WEBGPU_GENERATION.md), the same 32,768 tokens take
 7,778,276,328 bytes of buffers: an NVIDIA RTX 5070 Ti Laptop opened them.
 
@@ -343,7 +353,7 @@ On the [graphics card](WEBGPU_GENERATION.md), the same 32,768 tokens take
 | --- | --- |
 | `eos` | the model ended its text |
 | `limit` | the quota of `maxNewTokens` is given whole |
-| `memory` | the graphics card has no memory for the keys and values of one token more |
+| `memory` | the card, or the module on a processor, has no memory for the keys and values of one token more |
 | `context` | the model chose another token, and the context has no place for it |
 
 A quota larger than the room that the prompt leaves is no fault: the text goes to
@@ -403,16 +413,16 @@ most 1 MiB. On the processor it keeps them in one buffer, 248,302,272 bytes for
 the 1.7B. On a graphics card it keeps the directory, and each piece goes to the
 card as it comes. A File can be backed by disk. Browser internals, garbage collection and the storage backing a
 user-created Blob are outside this count. The input is transferred once
-to the worker and copied into the Rust request row. The rows of the context
-are taken once, when the module is created. On the processor the F32 KV cache
-is the largest:
-112 MiB at 512 tokens.
+to the worker and copied into the Rust request row. On the processor the F32 KV
+cache is the largest row, and it [grows with the text](#context): 112 MiB for
+512 tokens.
 
 The build writes no ceiling on linear memory: a module grows to what its
 context asks. To cap a build, give `TACOSGPU_WEB_MEMORY_BYTES` a positive
 decimal byte count aligned to a 65,536-byte page, up to the wasm32 address
-space. The linker also checks its minimum image size. A context whose rows
-pass the cap is then refused with `InsufficientMemory`.
+space. The linker also checks its minimum image size. A prompt whose places
+pass the cap is then refused with `InsufficientMemory`, and an answer that
+reaches it ends with `memory`.
 
 ```sh
 TACOSGPU_WEB_MEMORY_BYTES=402653184 scripts/build_web.sh artifacts/web-384
@@ -469,8 +479,12 @@ report `BackendUnavailable`.
   the name of the setting.
 - The trials of a [graphics card](WEBGPU_GENERATION.md#desktop-checks-and-reproduction)
   and of [its proofs](WEBGPU.md#the-proofs-on-a-card) run by hand too.
-- Use `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts`
-  to check the declaration example. The SDK needs no JS package at runtime.
+- After `npm ci --prefix web/standalone --ignore-scripts`, run
+  `npm run types --prefix web/standalone`. It checks the types that the modules declare, by the
+  examples that use them: [the web module](../web/tests/api.mts) and
+  [the projection on a card](../web/gpu/tests/api.mts). `npm test` of the same folder begins with it,
+  so the hosted checks run it on every pull request.
+  The SDK needs no JS package at runtime.
 
 ## Local performance report
 

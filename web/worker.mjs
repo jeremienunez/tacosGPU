@@ -59,7 +59,8 @@ const env = {
   refused: (offset, length) => void (reason = JSON.parse(said(offset, length))),
   ended(offset, length) {
     const { settings, blocks, card } = JSON.parse(said(offset, length));
-    account = { settings, blocks, ...(card && { card }) };
+    // What a processor holds is the memory of the module, which never shrinks.
+    account = { settings, blocks, ...(card ? { card } : { memory: wasm.memory.buffer.byteLength }) };
   },
   cancelled: () => stopped,
 };
@@ -137,8 +138,8 @@ async function load({ file, backend, context, settings }) {
   const given = opened.backend === "webgpu" ? { ...settings, context } : { context };
   if (wasm.choose(lay(lines(given))) !== 0) return refuse("InvalidSetting");
   source = file;
-  // The memory of the context is taken with the file, or there is no model: a context outside the
-  // file or past the memory is refused by its name.
+  // A context outside the file is refused by its name, and so is one whose requests have no room.
+  // The places of a text are taken as it goes on.
   const status = await enter(wasm.load)(size);
   source = undefined;
   if (status !== 0) return refuse("InvalidModel");

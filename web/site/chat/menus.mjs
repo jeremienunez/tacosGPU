@@ -15,7 +15,8 @@ export function shut(back = false) {
   return true;
 }
 
-export function menu(button, panel) {
+// `opened` is told each time the menu opens.
+export function menu(button, panel, opened) {
   if (!all.length) {
     document.addEventListener("pointerdown", ({ target }) => {
       if (!all.some((one) => one.panel.contains(target) || one.button.contains(target))) shut();
@@ -29,6 +30,7 @@ export function menu(button, panel) {
     panel.hidden = false;
     button.setAttribute("aria-expanded", "true");
     panel.querySelector(":checked")?.focus({ preventScroll: true });
+    opened?.();
   };
   panel.onkeydown = (event) => {
     if (event.key === "Enter" && event.target.type === "radio") shut(true);

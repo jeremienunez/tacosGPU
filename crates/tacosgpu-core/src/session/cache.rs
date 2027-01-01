@@ -72,6 +72,41 @@ impl<'r> KvCache<'r> {
         Ok(Self { blocks: shape.blocks, key, context, tokens: 0, keys, values })
     }
 
+    /// Take back `row`, in which a cache of the same context held `tokens` tokens: the text goes
+    /// on after them. The caller answers for what the row holds, and nothing of it is read here.
+    ///
+    /// Refused as [Self::new] does, and with `InvalidLength` for more tokens than the row has
+    /// places.
+    pub fn resume(
+        configuration: &ModelConfiguration,
+        row: &'r mut [f32],
+        tokens: usize,
+    ) -> Result<Self, Error> {
+        let empty = Self::new(configuration, row)?;
+        if tokens > empty.context {
+            return Err(Error::InvalidLength);
+        }
+        Ok(Self { tokens, ..empty })
+    }
+
+    /// Write the tokens that this cache holds in `other`, which then holds them and no more: a
+    /// text that needs a longer row goes on there.
+    ///
+    /// Refused with `InvalidLength`, and nothing written: a cache of another model, or one with
+    /// fewer places than there are tokens.
+    pub fn copy_to(&self, other: &mut KvCache<'_>) -> Result<(), Error> {
+        if !other.fits(self.blocks, self.key) || other.context < self.tokens {
+            return Err(Error::InvalidLength);
+        }
+        other.tokens = self.tokens;
+        for block in 0..self.blocks {
+            let (from, to) = (self.held(block), other.held(block));
+            other.keys[to.clone()].copy_from_slice(&self.keys[from.clone()]);
+            other.values[to].copy_from_slice(&self.values[from]);
+        }
+        Ok(())
+    }
+
     /// How many tokens the cache can hold.
     pub const fn context(&self) -> usize {
         self.context

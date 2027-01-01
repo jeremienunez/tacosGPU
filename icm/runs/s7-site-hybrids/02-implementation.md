@@ -1,0 +1,26 @@
+# What the page gains with the hybrid models
+
+| Part | What it holds |
+| :--- | :--- |
+| [models.mjs](../../../web/site/models.mjs) | `fit`: what a device can open, with the reason; `pick`: what Auto takes |
+| [records.mjs](../../../web/site/records.mjs) | the address, the digest, the thinking and the plan of each file, from the records of the repository |
+| [model.mjs](../../../web/site/chat/model.mjs) | one kept file for each model, written as it comes and read again before it is used |
+| [engine.mjs](../../../web/site/chat/engine.mjs) | the context of the file on every path, how a card computes, and the memory that the engine counted |
+| [reasoning.mjs](../../../web/site/chat/reasoning.mjs), [turn.mjs](../../../web/site/chat/turn.mjs) | Think first, kept from question to question, and the thought apart from its answer |
+| [troubles.mjs](../../../web/site/chat/troubles.mjs) | the sentence of each refusal, with the words of the engine |
+| [places.rs](../../../crates/tacosgpu-web/src/processor/places.rs), [session.rs](../../../crates/tacosgpu-web/src/processor/session.rs) | the places of a text on the processor, and how many more to ask for |
+| [cache.rs](../../../crates/tacosgpu-core/src/session/cache.rs), [greedy.rs](../../../crates/tacosgpu-core/src/session/greedy.rs) | a cache copied to a longer row, and a generation that goes on in it |
+
+Three choices:
+
+- **No half context.** The page asked for the context of the file, then for half of it at each refusal,
+  and read the file again each time. The engine now takes the places of the text, and the page asks
+  once.
+- **Places are doubled.** A text takes the places of its prompt and as many again, then twice as many
+  each time. The copies of a whole answer stay below its length. When the machine has no room for twice
+  as many, what is over what the text needs is halved, down to one token.
+- **The model of a local file is known by its size.** The five files have five sizes, and the digest
+  has the last word.
+
+[The guide](../../../docs/WEB.md#home-page) says what a visitor finds, and
+[its section on the context](../../../docs/WEB.md#context) how the memory follows the text.

@@ -129,11 +129,11 @@ test("a request that is stopped leaves the model of a card open, and ends the on
 
 test("each answer, and each refusal of a request, brings what held for it", async t => {
   const file = small();
-  const held = { settings: [{ name: "context", origin: "file", value: "1024" }], blocks: ["processor"] };
+  const said = { settings: [{ name: "context", origin: "file", value: "1024" }], blocks: ["processor"] };
   const ends = [0, 3, 0];
   const { exports } = engine(file, { status: () => {
     const word = ends.shift();
-    const told = new TextEncoder().encode(JSON.stringify({ ...held, stop: "limit" }));
+    const told = new TextEncoder().encode(JSON.stringify({ ...said, stop: "limit" }));
     new Uint8Array(exports.memory.buffer).set(told);
     if (ends.length) exports.page.ended(0, told.length);
     return word;
@@ -142,6 +142,8 @@ test("each answer, and each refusal of a request, brings what held for it", asyn
   await send({ type: "load", file, ...AUTO });
   posted.length = 0;
   for (let count = 0; count < 3; count++) await send(asked);
+  // On a processor the worker adds the memory of the module.
+  const held = { ...said, memory: exports.memory.buffer.byteLength };
   // Nothing is left of the request before when the engine says nothing.
   assert.deepEqual(posted.map(({ type, account }) => [type, account]),
     [["done", held], ["error", held], ["done", undefined]]);

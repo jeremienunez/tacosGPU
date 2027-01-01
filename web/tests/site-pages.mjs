@@ -26,8 +26,8 @@ test("W30 · the folder holds the page and no model", async () => {
   }
   // The smallest model weighs 237 MiB. The page has to stay far from it.
   assert.ok(total > 0 && total < 2 * 1048576, `${total} bytes`);
-  const { ADDRESS } = await import(pathToFileURL(`${site}/chat/model.mjs`));
-  assert.equal(new URL(ADDRESS).host, "huggingface.co");
+  const { files } = await import(pathToFileURL(`${site}/files.mjs`));
+  for (const { address } of Object.values(files)) assert.equal(new URL(address).host, "huggingface.co");
 });
 
 // GitHub Pages names the type of a file from its extension. Without one, the
@@ -48,12 +48,30 @@ test("W34 · the README opens the page online", async () => {
   const before = text.slice(0, text.indexOf("```sh"));
   const link = before.indexOf(`(https://${owner}.github.io/${name}/)`);
   assert.ok(link > 0, "no link to the page before the first command");
-  // The weight said there is the one of the file that the page downloads.
-  const { SIZE } = await import(pathToFileURL(`${site}/chat/model.mjs`));
+  // The weight said there is the one of the file that the page downloads first.
+  const { files } = await import(pathToFileURL(`${site}/files.mjs`));
   const said = before.slice(link, before.indexOf("\n\n", link));
-  assert.match(said, new RegExp(`${(SIZE / 1048576).toFixed(1)} MiB`));
+  assert.match(said, new RegExp(`${(files["1.7b"].bytes / 1048576).toFixed(1)} MiB`));
   assert.match(said, /Hugging Face/);
   assert.match(said, /stay on your device/);
+});
+
+// The engine of the page is tacosgpu-web and the crates of the workspace that it takes, with the
+// versions that Cargo names. The tests also read the files that the command line admits.
+test("W106 · a change of the engine builds the page again", async () => {
+  const crates = ["tacosgpu-web"];
+  for (const crate of crates) {
+    const manifest = await readFile(join(root, `crates/${crate}/Cargo.toml`), "utf8");
+    for (const [, next] of manifest.matchAll(/path = "\.\.\/([\w-]+)"/g)) if (!crates.includes(next)) crates.push(next);
+  }
+  const built = [...crates.map((crate) => `crates/${crate}/src/lib.rs`), "Cargo.toml", "Cargo.lock", "crates/tacosgpu-cli/src/admitted.rs"];
+  for (const [name, event] of [["site", "push"], ["site", "pull_request"], ["pages", "push"]]) {
+    const workflow = await readFile(join(root, `.github/workflows/${name}.yml`), "utf8");
+    const [, list] = workflow.match(new RegExp(`^  ${event}:\n(?:    .+\n)*?    paths:\n((?:      - .+\n)+)`, "m"));
+    const paths = list.trim().split("\n").map((line) => line.replace(/^ *- /, ""));
+    const starts = (file) => paths.some((path) => (path.endsWith("/**") ? file.startsWith(path.slice(0, -2)) : file === path));
+    assert.deepEqual(built.filter((file) => !starts(file)), [], `${name}.yml, ${event}`);
+  }
 });
 
 test("W30 · only main puts the tested folder online", async () => {
