@@ -12,3 +12,6 @@ first slice. The trials in Chrome, the proofs on a card, the short trial of the 
 run of the hosted checks pass, and the differences from the approved text are written. The point:
 two gaps of the 4B pass under a bound that was measured after they were seen, and their cause is not
 proved. The owner decides on it with the merge.
+
+Third slice, 2027-01-01: its gate is not passed. The proofs on a card are recorded. Still missing:
+the whole replay at the head of the slice, the short trial of the bench, and the hosted checks.

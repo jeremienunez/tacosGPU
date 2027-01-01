@@ -38,3 +38,21 @@ The validation gate of this slice is open on one point, two gaps of the 4B, as
 this one, makes the keys and values follow the text (W108). The merge is the owner's.
 
 Next task: the keys and values that follow the text.
+
+## The keys and values that follow a text
+
+Branch `feature/tg-013-kv-follows-text` starts from the branch of the second slice. The
+[scope](01-scope.md#the-keys-and-values-that-follow-a-text), the
+[implementation](02-implementation.md#the-keys-and-values-that-follow-a-text) and the
+[validation](03-validation.md#the-keys-and-values-that-follow-a-text) are written after its commits.
+The guides of the graphics card, of generation on it and of the web module, the table of the
+scenarios, the backlog and the changelog say the same.
+
+For a page, three things change. A model opens without the memory of its whole context. An answer may
+end with `stop: "memory"`, with its tokens kept. In the account, `card.bytes` is what the card holds
+when the request ends, and `card.whole` is new.
+
+The validation gate of this slice is open, as
+[03-validation.md](03-validation.md#left-open-by-the-third-slice) says. The merge is the owner's.
+
+Next task: close what the validation leaves open.

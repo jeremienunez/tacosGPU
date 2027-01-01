@@ -9,3 +9,8 @@ several pieces, and says no more of them.
 Second slice, 2027-01-01: one piece of code follows the plan, the web module of a card uses it, and
 the plan written by hand is gone. Each scenario entered a feature file before its code, W65 apart,
 which entered with its proof.
+
+Third slice, 2027-01-01: W108 was written before this code, in the first slice. W109 entered its
+feature file with its proof, after the code that it holds. `check_bdd.py`, `check_layout.py`,
+`check_literals.py` and `git diff --check` pass. The Rust tests at the head of the slice are left to
+the validation.

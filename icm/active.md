@@ -2,6 +2,13 @@
 
 run_id: s7-hybrid-engine
 
+- TG-013 · [The keys and values that follow a text](runs/s7-hybrid-engine/03-validation.md#the-keys-and-values-that-follow-a-text)
+  on `feature/tg-013-kv-follows-text`, from the branch of the item below: the third slice. The card
+  takes the places of a text as it goes on, and not those of the whole context at the opening. The
+  proofs on an NVIDIA card pass. The validation gate is not passed: the whole replay at the head of
+  the slice, the short trial of the bench and the hosted checks are missing. Next: close what the
+  validation leaves open.
+
 - TG-013 · [The same code follows the plan on a card](runs/s7-hybrid-engine/03-validation.md#the-kernels-and-the-page)
   on `feature/tg-013-card-executor`, from the item below: the second slice. The web module of a
   card follows the plan for every published file, and the plan written by hand is gone. The trials

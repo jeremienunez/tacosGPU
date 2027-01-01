@@ -111,3 +111,31 @@ file is laid, how tokens are computed and what each fault leaves behind.
 | A file that the plan did not fit was refused after the card was opened. | It is refused before. |
 | The tokens chosen before a place with a value that is not finite were lost. | They are given, then the text stops. |
 | A request that was given up could still hand over a token or an answer. | Nothing of it is given. |
+
+## The keys and values that follow a text
+
+The third slice, on `feature/tg-013-kv-follows-text`. The plan came first, with its Python reference,
+then the code that follows it, the web module, and the proofs on a card.
+
+| Where | What |
+| :--- | :--- |
+| `crates/tacosgpu-gpu/src/plan/` | `growth.rs` gives the places that a text starts with, those of each growth, and what each block adds and copies. `totals.rs` gives the bytes of the card for any count of places. |
+| `crates/tacosgpu-gpu/src/run/` | `growing.rs` takes the new pieces and joins them. `pieces.rs` holds them, block by block. `on_card/text.rs` asks for places before the submission that needs them, and ends the text when there are none. |
+| `crates/tacosgpu-web/src/` | The end `memory`. In the account, `card.bytes` is what the card holds now, and `card.whole` what the whole context would take. |
+| `web/gpu/card-buffers.mjs` | The buffers of a browser: taken, copied, given back. |
+| `web/site/chat/dialogue.mjs` | A full card is treated as a full context: the oldest exchanges leave, and the page says why the answer stopped. |
+| `scripts/gpu_room.py` | The reference of each step, for the pinned models. |
+
+[The guide](../../../docs/WEBGPU.md#the-keys-and-values-that-follow-a-text) says when the places come,
+and what happens when memory is missing.
+
+Choices made on the way:
+
+- **Pieces are joined.** A token then sees as few pieces as the whole context has. Without room for
+  the copy they stay apart, and the text goes on.
+- **Two blocks may hold a text in other pieces**, when one had room for its copy and the next one
+  had not. A submission ends where the first piece of any block ends.
+- **The places stay** from one text to the next, until the model is closed.
+
+No dependency is added. The only unsafe code is three more calls from the web module to the card of
+the page, and one in the program of the proofs.

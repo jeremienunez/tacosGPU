@@ -8,6 +8,23 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The keys and values of a text take their places as it goes on
+
+- On `feature/tg-013-kv-follows-text`, from the branch of the entry below:
+  [scope](icm/runs/s7-hybrid-engine/01-scope.md#the-keys-and-values-that-follow-a-text),
+  [checks](icm/runs/s7-hybrid-engine/03-validation.md#the-keys-and-values-that-follow-a-text).
+- A model opens with the places of one token. A text takes those of its prompt, then twice as many
+  each time, [up to the whole context](docs/WEBGPU.md#the-keys-and-values-that-follow-a-text). No
+  kernel and no other buffer changes.
+- A card without memory for the next token ends the answer with `stop: "memory"`. Its tokens are kept
+  and the model stays open. A budget still counts the whole context.
+- In Chrome on an NVIDIA card, the small models give the same scores to the bit as with all their
+  places from the start (W109). The 1.7B holds 302,126,056 bytes after 143 tokens, where its context
+  of 512 takes 360,846,312.
+- Open: the whole replay at the head of the slice, the short trial of the bench and the hosted
+  checks. The validation gate is not passed.
+- Next: close what the validation leaves open.
+
 ## 2027-01-01 — TG-013 · The same code follows the plan of a model on a card
 
 - On `feature/tg-013-card-executor`, from

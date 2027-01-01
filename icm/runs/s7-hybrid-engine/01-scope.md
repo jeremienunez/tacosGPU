@@ -77,3 +77,27 @@ its record, and `check_bdd.py` holds the link. On a graphics card:
 
 Outside: how the keys and values are stored and how they follow a text (W108 to W110), which is
 decided apart; the native program on a card; the phone; any speed.
+
+## The keys and values that follow a text
+
+The third slice, on `feature/tg-013-kv-follows-text`, stacked on the branch of the second. Both
+slices before it left this out. The phone comes after it.
+
+| Given | Kept to |
+| :--- | :--- |
+| a model that opens | the card takes the places of a first token, whatever the context |
+| a text that goes on | the places of its prompt, then twice as many each time that it is about to need more, up to the whole context. They come before the submission that needs them |
+| a growth | every block has its new places, or none has. The card never holds the keys and values twice |
+| what is computed | no kernel, no constant and no other buffer changes. The tokens and the scores are the same, to the bit |
+| a budget of the card | it counts the whole context, and holds at every instant |
+| a card without room for more | fewer places, down to the next one. Then the tokens already chosen are given and the text ends with `memory`. The model stays open |
+| a prompt whose places have no room | refused as `InsufficientMemory`, with the setting `context` |
+
+Acceptance: [W108](../../../features/gpu.feature) against a Python reference that shares no code with
+the engine, [W109](../../../features/generation.feature) on a graphics card, and
+[W49 and W50](../../../features/worker.feature) again, while a text takes its places too. The real
+1.7B gives its recorded tokens with the submissions that it had, and the real 4B and 9B answer the
+recorded requests as before. `web/worker.mjs` changes, so the short trial of the
+[bench](../../../research/hybrid/bench/README.md) is asked for again.
+
+Outside: keys and values in fewer than 32 bits, the native program on a card, the phone, any speed.

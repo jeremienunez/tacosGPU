@@ -9,3 +9,7 @@ is kept to, the scenarios and the proofs on a card are those of the plan that th
 that day, before any of this code. What is left out is named: how the keys and values follow a
 text, the native program, the phone, any speed. One sentence of the first slice is corrected: the
 constants of `resident.rs` leave with the page, not with the first commit.
+
+Third slice, 2027-01-01, written after its commits. W108 stood in a feature file since the first
+slice. What is left out is named: keys and values in fewer than 32 bits, the native program, the
+phone, any speed.
