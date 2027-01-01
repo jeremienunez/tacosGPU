@@ -119,6 +119,12 @@ them, keeps them as the reason, and does not launch that server again.
 The [correction](02-implementation.md#correction-after-the-inspection-of-pull-request-83) at `db26b34`.
 Nothing in this section is a measure.
 
+The second slice is in `main` as `bd36ea4` since 2027-01-01, by
+[#83](https://github.com/jeremienunez/tacosGPU/pull/83), with this correction, which
+[#85](https://github.com/jeremienunez/tacosGPU/pull/85) had merged into it. The
+[hosted checks](https://github.com/jeremienunez/tacosGPU/actions/runs/53155884458) passed
+there. The gate of this record stays failed: no campaign has run to its end.
+
 | Command | Result |
 | :--- | :--- |
 | the 38 scenarios of the bench, in four parts | pass; 3 more are proved by other suites |
