@@ -9,6 +9,7 @@ use crate::kernel::WORD;
 use crate::plan::{Part, Plan};
 use crate::weights::Spot;
 
+mod batch;
 mod text;
 
 /// What a text asked of the card.

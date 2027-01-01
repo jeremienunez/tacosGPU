@@ -3,7 +3,7 @@
 //! Those that work by place are the kernels of one token: the second axis of their groups is the
 //! rank of the token. Each object here takes the object of one token, on the rows of the first
 //! one, and adds what the batch changes. `Follows` says how each computation follows the number
-//! of tokens. A plan lists the calls of a batch: nothing submits them yet.
+//! of tokens. A plan lists the calls of a batch.
 mod convolution;
 mod follows;
 mod next;
