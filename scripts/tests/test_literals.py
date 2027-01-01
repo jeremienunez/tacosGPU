@@ -1,4 +1,6 @@
-"""The check of hard-coded numbers: every way to write one, what is allowed, what is watched."""
+"""The check of hard-coded numbers: every way to write one, what is allowed, what is watched.
+It also refuses a default written for a setting, wherever it is planted."""
+import atexit
 import importlib.util
 import pathlib
 import shutil
@@ -55,6 +57,8 @@ ACCEPTED = {
 JOINED = {
     "crates/tacosgpu-cli/src/arguments.rs": {},
     "crates/tacosgpu-cli/src/command.rs": {},
+    "crates/tacosgpu-cli/src/defaults.rs": {},
+    "crates/tacosgpu-cli/src/dense.rs": {},
     "crates/tacosgpu-cli/src/budget.rs": {
         "DIRECTORY": "length of the directory of the admitted file: its identity",
         "PREFIX_SHA": "SHA-256 of that directory: its identity",
@@ -81,6 +85,72 @@ JOINED = {
 PLANTED = "\nfn planted() -> usize {\n    2048\n}\n"
 PLANTED_LINE, OLD_BOUND = 3, "2048"
 
+# One default planted in each place that answers for no setting: (file, line, what the check
+# says of it). The table of the core gives the names; the web module adds its own.
+CORE, WORKER = "crates/tacosgpu-core/src/settings/request.rs", "web/worker.mjs"
+COMMAND = "crates/tacosgpu-cli/src/command.rs"
+DEFAULTS = [
+    (CORE, "const DEFAULT_CONTEXT: u64 = 2048;", "DEFAULT_CONTEXT: u64 = 2048"),
+    (CORE, 'fn rule() -> Standing { Standing::Choice("float") }', 'Standing::Choice("float")'),
+    (COMMAND, 'fn quota(asked: &Resolved<\'_>) -> u64 { asked.count("max-new-tokens").unwrap_or(256) }',
+     'max-new-tokens").unwrap_or(256)'),
+    ("crates/tacosgpu-web/src/lib.rs", "pub const MAX_NEW_TOKENS: usize = 128;",
+     "MAX_NEW_TOKENS: usize = 128"),
+    (WORKER, "const rule = ({ activation = \"float\" }) => activation;", 'activation = "float"'),
+    (WORKER, "const asked = { activationGroup: 32 };", "activationGroup: 32"),
+    ("web/index.mjs", "const length = (asked) => asked.context ?? 2048;", "context ?? 2048"),
+    ("web/gpu/generation.mjs", "const count = (threads) => threads || 4;", "threads || 4"),
+    ("web/site/page.mjs", "const ASKED = { maxNewTokens: 128 };", "maxNewTokens: 128"),
+    ("web/site/index.html", '<select id="context"><option>512</option></select>',
+     '<select id="context"'),
+    ("web/standalone/page.html", '<input name="threads" value="4">', '<input name="threads" value="4"'),
+    # The other ways to write one that the review of the check found unseen.
+    (COMMAND, 'fn length(asked: &Resolved<\'_>) -> u64 { asked.count("context").map_or(WINDOW, |n| n) }',
+     'context").map_or(WINDOW'),
+    (COMMAND, 'fn rule(asked: &Resolved<\'_>) -> &str { asked.text("activation").unwrap_or_else(|| "float") }',
+     'activation").unwrap_or_else(|| "float")'),
+    (COMMAND, "fn count(options: &Options) -> usize { options.threads.unwrap_or(all().min(engine::MAX_THREADS)) }",
+     "threads.unwrap_or(all().min(engine::MAX_THREADS))"),
+    (COMMAND, 'fn length(asked: &Asked) -> u64 { match asked.count("context") { Some(n) => n, None => WINDOW } }',
+     'context") { Some(n) => n, None => WINDOW'),
+    (COMMAND, 'fn fill(asked: &mut Request<\'_>) { let _ = asked.set("context", Value::Count(WINDOW)); }',
+     'set("context", Value::Count(WINDOW'),
+    (COMMAND, 'fn fill(asked: &mut Request<\'_>) { let _ = asked.give("activation", Some("float")); }',
+     'give("activation", Some("float"'),
+    (COMMAND, "fn asked() -> Options { Options { context: WINDOW, ..Options::none() } }", "context: WINDOW"),
+    (WORKER, "const fill = (asked) => { asked.context ??= 2048; };", "context ??= 2048"),
+    (WORKER, "const fill = (asked) => { asked.maxNewTokens ||= 128; };", "maxNewTokens ||= 128"),
+    (WORKER, "const length = (asked) => asked.context === undefined ? 2048 : asked.context;",
+     "context === undefined ? 2048"),
+    (WORKER, "const length = (asked) => asked.context == null ? WINDOW : asked.context;",
+     "context == null ? WINDOW"),
+    ("web/index.mjs", 'const fill = (asked) => { asked.precision ??= "int8"; };', 'precision ??= "int8"'),
+    ("web/site/page.mjs", 'const length = new URLSearchParams(location.search).get("context") ?? "2048";',
+     'context") ?? "2048"'),
+    ("web/site/index.html", '<main data-context="2048"></main>', 'data-context="2048"'),
+    ("web/standalone/page.html", '<input type="number" value="4" id="threads">',
+     '<input type="number" value="4"'),
+    ("web/standalone/page.html", "<input id='threads' value='4'>", "<input id='threads' value='4'"),
+]
+# Lines that answer for nobody, in both languages.
+NO_DEFAULT = {
+    CORE: ["// context = 512", "fn same(context: u64) -> bool { context == 8 || 8 <= context }",
+           "fn open() -> Limits { Limits { context: u64::MAX, ..Limits::unknown() } }",
+           'fn none(asked: &Resolved<\'_>) -> u64 { asked.count("context").unwrap_or(0) }',
+           'const QUOTA: &str = "max-new-tokens";',
+           "fn all(asked: Option<u64>, threads: u64) -> u64 { asked.map_or(threads, |count| count) }",
+           "fn most(context: Option<u64>) -> u64 { context.unwrap_or(u64::MAX).max(EIGHT) }",
+           'fn given(asked: &Asked) -> bool { match asked.count("context") { Some(_) => true, None => false } }',
+           'fn fill(asked: &mut Request<\'_>, file: u64) { let _ = asked.set("context", Value::Count(file)); }',
+           "fn same(context: usize) -> Options { Options { context, threads: 0 } }"],
+    WORKER: ["// context ?? 512", "const same = (context) => context === 512 || context <= 4096;",
+             "const given = (asked) => ({ context: asked.context, threads: 0 });",
+             "const fill = (asked, file) => { asked.context ??= file.context; };",
+             "const length = (asked, file) => asked.context === undefined ? file.context : asked.context;"],
+}
+COPIED = ("crates", "web", "scripts")
+LEFT_OUT = shutil.ignore_patterns("tests", "node_modules", "target", "__pycache__")
+
 
 def constants(source):
     """Each named constant of a Rust file: its name and its whole declaration."""
@@ -100,25 +170,36 @@ def tree(files):
     return root
 
 
+def copied():
+    """The code of the repository in a folder of its own, removed when the tests end."""
+    root = pathlib.Path(tempfile.mkdtemp())
+    atexit.register(shutil.rmtree, root, ignore_errors=True)
+    for part in COPIED:
+        shutil.copytree(literals.ROOT / part, root / part, ignore=LEFT_OUT)
+    return root
+
+
+def judged(root):
+    """What the command itself says of that code: whether it passes, and its diagnostic."""
+    run = [sys.executable, "-B", str(root / "scripts" / SCRIPT.name)]
+    gave = subprocess.run(run, capture_output=True, text=True)
+    return gave.returncode == 0, gave.stderr
+
+
 def bdd_e27_literals_seen():
     for name, source, line, written in REFUSED:
         count, faults = literals.check(tree({name: source}), WATCHED, {})
         assert (count, faults) == (1, [f"watched/{name}:{line}: {written}"]), (name, faults)
     count, faults = literals.check(tree(ACCEPTED), WATCHED, {})
     assert faults == [] and count == len(ACCEPTED) - 1, faults  # the settings file is not code
-    root = tree({})  # the command itself fails and names the file, the line and the value
-    shutil.copytree(SCRIPT.parent, root / "scripts", ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    root = copied()  # the command itself fails and names the file, the line and the value
     bench = root / literals.WATCHED[0]
     bench.mkdir(parents=True)
-    for name in literals.EXEMPT:  # an exempted file is expected where it is named
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text("")
     (bench / "new.py").write_text("LIMIT = 512\n")
-    run = [sys.executable, str(root / "scripts" / SCRIPT.name)]
-    assert subprocess.run(run, capture_output=True, text=True).returncode == 0
+    assert judged(root) == (True, ""), judged(root)
     (bench / "new.py").write_text("\nlimit = 512\n")
-    failed = subprocess.run(run, capture_output=True, text=True)
-    assert failed.returncode != 0 and f"{literals.WATCHED[0]}/new.py:2: 512" in failed.stderr, failed.stderr
+    passed, diagnostic = judged(root)
+    assert not passed and f"{literals.WATCHED[0]}/new.py:2: 512" in diagnostic, diagnostic
 
 
 def bdd_e28_literals_coverage():
@@ -153,9 +234,35 @@ def bdd_n08_no_model_value():
         assert literals.check(root, (name,), {}) == (1, [f"{name}:{line}: {OLD_BOUND}"]), name
 
 
+def bdd_n11_no_default_outside_config():
+    root = copied()
+    assert judged(root) == (True, ""), judged(root)
+    for name, lines in NO_DEFAULT.items():
+        place = root / name
+        kept = place.read_text(encoding="utf-8")
+        place.write_text(kept + "\n".join(lines) + "\n", encoding="utf-8")
+        assert judged(root) == (True, ""), judged(root)
+        place.write_text(kept, encoding="utf-8")
+    for name, line, said in DEFAULTS:  # each one fails the check, which names it
+        place = root / name
+        kept = place.read_text(encoding="utf-8")
+        place.write_text(kept + line + "\n", encoding="utf-8")
+        passed, diagnostic = judged(root)
+        fault = f"{name}:{kept.count(chr(10)) + 1}: {said}"
+        assert not passed and f"  {fault}" in diagnostic.splitlines(), (fault, diagnostic)
+        place.write_text(kept, encoding="utf-8")
+    # A default that the check knows, and that its slice has removed, leaves the list too.
+    place = root / "web/index.mjs"
+    kept = place.read_text(encoding="utf-8")
+    place.write_text(kept.replace('precision = "int8"', "precision"), encoding="utf-8")
+    passed, diagnostic = judged(root)
+    assert not passed and 'web/index.mjs: precision = "int8"' in diagnostic, diagnostic
+
+
 if __name__ == "__main__":
     for name, test in sorted(globals().items()):
         if name.startswith("bdd_"):
             test()
-    print("Literals check: every way to write a number is seen, new files are watched, and the "
-          "1.7B command and web module hold no value of its model.")
+    print("Literals check: every way to write a number is seen, new files are watched, the "
+          "1.7B command and web module hold no value of its model, and a default planted in the "
+          "core, the command line, the web module or a page is named.")

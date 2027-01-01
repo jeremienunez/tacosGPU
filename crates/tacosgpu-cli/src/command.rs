@@ -1,24 +1,19 @@
 //! One command, from its options to its exit code. The file says which path
 //! runs: a file that has the length of an admitted hybrid file goes to hybrid,
-//! any other to the loader of the 1.7B file, with the bounds, the messages and
-//! the exit codes that it always had.
-use crate::arguments::{parse, Asked};
-use crate::budget::{hold_file, Directory};
+//! any other to dense, the loader of the 1.7B file, with the bounds, the messages
+//! and the exit codes that it always had.
+use crate::arguments::parse;
 use crate::usage::USAGE;
-use crate::{engine, hybrid, model, trace, Admitted, Mode, NativePlan, PlanError};
+use crate::{dense, hybrid, model, Admitted, NativePlan, PlanError};
 use std::ffi::OsString;
 use std::io::{Read, Write};
-use std::path::Path;
-use tacosgpu_core::Resolved;
-use tacosgpu_core::SettingRefusal::{self, Missing, OutOfBounds};
+use tacosgpu_core::{Resolved, SettingRefusal};
 
 const SUCCESS: u8 = 0;
 const FAILURE: u8 = 1;
 /// The exit code of a command refused for its options: the usage follows.
 const REFUSED: u8 = 2;
 pub(crate) const MODEL: &str = "model";
-/// The settings that only a hybrid file takes.
-const HYBRID_ONLY: [&str; 3] = ["ignore-end-of-text", "activation", "activation-group"];
 
 /// Why a command stops before its end.
 pub(crate) enum Stop {
@@ -91,8 +86,8 @@ pub fn command(
         Ok(None) => writeln!(out, "{USAGE}").map_err(|_| Stop::Quiet),
         Ok(Some(asked)) => {
             match asked.path(MODEL).and_then(|path| model::hybrid_entry(path, admitted)) {
-                Some(entry) => hybrid::command(&asked, entry, input, &mut out, &mut log),
-                None => dense(&asked, input, &mut out, &mut log),
+                Some(entry) => hybrid::command(asked, entry, input, &mut out, &mut log),
+                None => dense::command(asked, input, &mut out, &mut log),
             }
         }
         Err(stop) => Err(stop),
@@ -144,57 +139,4 @@ pub(crate) fn write_plan(
         m.margin
     )
     .map_err(|_| Stop::Quiet)
-}
-
-/// The 1.7B file, and any file that is no admitted hybrid one. The settings, then a
-/// budget that cannot hold the file, are judged before it is opened. Its directory is
-/// then read once, for the length of context that it declares and for the plan. A file
-/// that cannot say that length is refused by the plan or by the generation.
-fn dense(
-    asked: &Asked<'_>,
-    input: impl Read,
-    out: &mut impl Write,
-    log: &mut impl Write,
-) -> Result<(), Stop> {
-    let path = asked.path(MODEL).ok_or("missing --model");
-    let read = || path.and_then(Directory::open);
-    let resolved = match asked.request.resolve(&model::OPEN) {
-        // This refusal quotes the bound of the file: it is read to say it.
-        Err(Missing { name: "context" } | OutOfBounds { name: "context", .. }) => {
-            asked.request.resolve(&Directory::limits(&read()))?
-        }
-        resolved => resolved?,
-    };
-    if let Some(name) = HYBRID_ONLY.iter().find(|name| resolved.given(name)) {
-        return Err(Stop::Refused(format!("--{name}: needs a hybrid model file")));
-    }
-    let options = Options::of(&resolved);
-    let threads = engine::threads(options.threads)?;
-    let directory = hold_file(options.budget).map(|()| read());
-    if let Ok(directory) = &directory {
-        asked.request.resolve(&Directory::limits(directory))?;
-    }
-    if options.settings {
-        trace::write(log, &resolved, asked, threads)?;
-    }
-    // The directory ends with the plan: the loader takes the whole file.
-    if let (true, directory) = (options.plan || options.budget.is_some(), directory?) {
-        let plan = NativePlan::of(&directory?, options.context, threads, options.budget)?;
-        if options.plan {
-            return write_plan(out, options.context, &plan);
-        }
-    }
-    let mode = match resolved.switch("chat") {
-        true => Mode::Chat(asked.path("system-file").map(Path::to_path_buf)),
-        false => Mode::Plain,
-    };
-    model::with_dense(path?, options.context, |model| {
-        let prompt = match options.ids {
-            true => model.prompt_ids(input)?,
-            false => model.prompt(input, mode)?,
-        };
-        // The admitted count of threads is kept even if the CPU set changes.
-        model.generate_with_threads(&prompt, options.limit, options.trace, out, log, Some(threads))
-    })?;
-    Ok(())
 }

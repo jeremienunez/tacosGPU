@@ -17,6 +17,7 @@ use file::record::directory::{texts, Directory};
 use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tacosgpu_cli::{command, index_len, Admitted};
 use tacosgpu_core::{sha256, Gguf, GgufLimits};
@@ -31,6 +32,12 @@ pub const FAILED: u8 = 1;
 pub const REFUSED: u8 = 2;
 /// The trained context of both small models.
 pub const CONTEXT: &str = "32";
+
+/// What says to a test that it runs in the process of little room.
+const HELD: &str = "TACOSGPU_TEST_HELD";
+/// The room that the system grants to that process, in KiB: it holds a few small requests, and
+/// nothing near the longest context that a file can declare.
+const GRANTED: &str = "4000000";
 
 static WRITTEN: AtomicUsize = AtomicUsize::new(0);
 
@@ -160,4 +167,23 @@ pub fn gave(path: &PathBuf, list: &[Admitted], options: &[&str], input: &str) ->
     let (mut out, mut log) = (Vec::new(), Vec::new());
     let code = command(&args, list, input.as_bytes(), &mut out, &mut log);
     Gave { code, out: String::from_utf8(out).unwrap(), log: String::from_utf8(log).unwrap() }
+}
+
+/// Whether this test is in the process of little room. If not, it runs there first, alone, and
+/// must pass: the caller then has nothing left to do.
+///
+/// A system may grant any room, and a program that writes the whole of it would take the
+/// memory of the machine. In a process that is granted little, a refusal is the same
+/// everywhere, and a fault costs nothing.
+pub fn in_little_room(test: &str) -> bool {
+    if std::env::var_os(HELD).is_some() {
+        return true;
+    }
+    let mut shell = Command::new("sh");
+    shell.args(["-c", "ulimit -v \"$0\" && exec \"$@\"", GRANTED]);
+    shell.arg(std::env::current_exe().expect("this program")).args(["--exact", test]);
+    let held = shell.env(HELD, "1").output().expect("a shell");
+    let [said, failed] = [&held.stdout, &held.stderr].map(|text| String::from_utf8_lossy(text));
+    assert!(held.status.success() && said.contains(" 1 passed"), "{said}{failed}");
+    false
 }

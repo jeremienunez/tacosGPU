@@ -19,6 +19,7 @@ use tacosgpu_core::{Error, Projection, ProjectionKind, Q1Matrix};
 pub(super) use ternary::with_ternary;
 pub use ternary::Ternary;
 
+/// The most threads on the 1.7B file. A hybrid file takes those of the machine.
 pub(crate) const MAX_THREADS: usize = 4;
 const HELPERS: usize = MAX_THREADS - 1;
 

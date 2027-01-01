@@ -1,6 +1,6 @@
 //! One checked arena for the caller. Each run borrows it afresh, while
 //! helpers own their transfer buffers only until the run returns.
-use crate::{engine, row, EngineStats, Result};
+use crate::{at_context, context_row, engine, EngineStats, Result};
 use tacosgpu_core::{
     Error, GenerationStep, Greedy, ModelConfiguration, ModelWeights, SessionLayout,
 };
@@ -37,8 +37,8 @@ impl<'a, 'i> Prepared<'a, 'i> {
         threads: usize,
     ) -> Result<Self> {
         let layout = SessionLayout::new(&weights.configuration(), context)
-            .map_err(|_| "invalid session layout")?;
-        Ok(Self { weights, eos, threads, layout, arena: row(layout.values())? })
+            .map_err(|refusal| at_context(refusal, "invalid session layout"))?;
+        Ok(Self { weights, eos, threads, layout, arena: context_row(layout.values())? })
     }
 
     /// The KV cache, hidden state, block scratch and scores in this request.

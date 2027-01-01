@@ -85,9 +85,11 @@ satisfying its final acceptance criteria.
   17 hosted checks on the result. The rest of that review is corrected and merged there
   too: [the page](icm/runs/s7-request-capacity/03-validation.md) by pull request 76,
   [the command line](icm/runs/s7-budget-before-opening/03-validation.md) by 77, the bench by 78
-  and the tree of conjectures by 79. Open: the merge of pull request 73 into `main`,
-  which is the owner's; a default configuration of the command line, the only place where the
-  owner wants defaults; the capacities `PLACES` and `PIECE`, which can be counted in the
+  and the tree of conjectures by 79. Pull request 73 is in `main`, as `6ac0dc3`. On
+  `feature/tg-013-default-config`,
+  [the model file gives the context and the generation](icm/runs/s7-default-config/03-validation.md)
+  of the command line, whose other defaults stand in one file. Open: the same rule in the web
+  module; the capacities `PLACES` and `PIECE`, which can be counted in the
   file; a generation past 2,048 positions compared with the reference,
   on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from
   the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the context

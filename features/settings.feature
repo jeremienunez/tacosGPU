@@ -1,18 +1,20 @@
 # language: fr
 Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l'API et dans le worker
-  Chaque réglage est décrit une fois : son nom, son type, sa valeur par défaut, ses
-  bornes et les valeurs proposées. La ligne de commande, l'API Rust et le worker
-  lisent cette table. Un réglage fautif est refusé par son nom, avant l'ouverture du
-  modèle, et aucune valeur n'est corrigée en silence. La borne haute du contexte est
+  Chaque réglage est décrit une fois : son nom, son type, ce qui vaut quand il n'est pas
+  donné, ses bornes et les valeurs proposées. La ligne de commande, l'API Rust et le
+  worker lisent cette table. Un réglage fautif est refusé par son nom, avant l'ouverture
+  du modèle, et aucune valeur n'est corrigée en silence. La borne haute du contexte est
   la longueur que le fichier du modèle déclare : elle seule attend son répertoire.
+  Aucun défaut n'est écrit dans le moteur. Le fichier du modèle donne le contexte et la
+  génération ; la config de la ligne de commande donne le reste.
 
   @implemented @bdd_n01_one_table
   Scénario: Tenir chaque réglage dans une seule table
     Étant donné la table des réglages du moteur
     Quand je la compare à la ligne de commande, à l'API et au worker
-    Alors chaque réglage y a un nom, un type, un défaut, des bornes et des valeurs proposées
+    Alors chaque réglage y a un nom, un type, ce qui vaut quand il n'est pas donné, des bornes et des valeurs proposées
     Et les trois entrées emploient ce nom
-    Et le défaut et chaque valeur proposée respectent les bornes
+    Et chaque valeur proposée respecte les bornes
 
   @implemented @bdd_n02_refusal_names
   Scénario: Refuser chaque réglage fautif par son nom
@@ -62,3 +64,33 @@ Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l
     Quand le contrôle « rien en dur » les lit
     Alors aucune longueur de contexte, aucun nombre de blocs et aucune largeur n'y est écrit hors d'une constante de format
     Et un nombre planté dans l'un d'eux fait échouer le contrôle, qui le nomme
+
+  @implemented @bdd_n09_defaults_from_cli_config
+  Scénario: Prendre les défauts dans la config de la ligne de commande
+    Étant donné la config par défaut de la ligne de commande
+    Quand je lance une commande sans donner un réglage qu'elle porte
+    Alors la commande prend la valeur de la config
+    Et la trace des réglages dit que la valeur vient de la config par défaut
+
+  @implemented @bdd_n10_option_before_config
+  Scénario: Faire passer une option devant la config par défaut
+    Étant donné un réglage que la config par défaut porte
+    Quand je le donne par son option, puis par --set
+    Alors la valeur donnée est prise dans les deux cas
+    Et la trace dit d'où elle vient
+
+  # Le défaut planté est éprouvé par scripts/tests/test_literals.py.
+  @implemented @bdd_n11_no_default_outside_config
+  Scénario: Refuser un défaut ailleurs que dans la config
+    Étant donné la table des réglages du cœur
+    Quand un appelant de l'API ne donne pas un réglage exigé
+    Alors il est refusé par son nom avant tout calcul
+    Et le contrôle « rien en dur » échoue si un défaut est planté dans le cœur, le worker, le module web ou une page
+
+  @implemented @bdd_n13_file_gives_context
+  Scénario: Prendre le contexte et la génération dans le fichier du modèle
+    Étant donné un fichier admis et la longueur de contexte qu'il déclare
+    Quand je lance une commande sans donner ni contexte ni quota
+    Alors le contexte est la longueur que le fichier déclare, et la génération va jusqu'à la fin du texte ou de ce contexte
+    Et la trace des réglages dit d'où vient chacun des deux
+    Et un contexte que le budget ne tient pas est refusé avec la raison, sans qu'un plus petit soit pris

@@ -19,12 +19,13 @@ pub(crate) const PLACES: usize = 512;
 const NOT_PINNED: &str = "model does not match the pinned Bonsai SHA-256";
 /// What the settings of a request on the 1.7B file may be before its file is
 /// read: the threads that its command always had, and a context that only
-/// the file bounds. The width is asked of no setting of this file.
+/// the file says. The width is asked of no setting of this file.
 pub(crate) const OPEN: Limits = Limits {
     context: u64::MAX,
     threads: engine::MAX_THREADS as u64,
     width: u64::MAX,
     machine: usize::MAX as u64,
+    hybrid: false,
 };
 
 pub struct Model<'a, 'i> {
@@ -78,7 +79,7 @@ pub(crate) fn with_dense<T>(
     run: impl FnOnce(&Model<'_, '_>) -> Result<T>,
 ) -> Result<T> {
     let file = open(path)?;
-    let bytes = bounded(file, SIZE)?;
+    let bytes = bounded(file, SIZE, row)?;
     if bytes.len() != SIZE || sha256(&bytes) != DIGEST {
         return Err(NOT_PINNED);
     }
