@@ -87,6 +87,19 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Alors chaque suite est celle de la référence CUDA, ou son premier écart est classé
     Et aucune écriture ne dépasse la dernière position
 
+  @implemented @bdd_w66_dense_web_unchanged @navigateur
+  Scénario: Garder le chemin WebGPU du 1.7B
+    Étant donné les relevés du 1.7B dans le navigateur avant ce run
+    Quand je rejoue ses requêtes, ses refus et ses replis
+    Alors les identifiants, les raisons, la mémoire du contexte entier et le nombre d'appels GPU sont ceux du relevé
+
+  @implemented @bdd_w98_dense_kernels_context @navigateur
+  Scénario: Garder les sorties WebGPU du 1.7B et ouvrir son contexte
+    Étant donné les noyaux du 1.7B, qui reçoivent leurs dimensions du plan
+    Quand je génère au contexte que ses anciens noyaux tenaient, puis au contexte que son fichier déclare
+    Alors au premier les sorties sont celles d'avant
+    Et au second les tokens sont ceux du chemin CPU, ou l'écart est classé par sa marge
+
   @planned @bdd_w61_ties
   Scénario: Départager les égalités comme le CPU
     Étant donné des scores égaux dans un même groupe, dans deux groupes et aux deux bouts du vocabulaire, et des zéros de signes contraires

@@ -24,6 +24,7 @@ const { prompts } = JSON.parse(await readFile(new URL("prompts.json", fixture), 
 const reference = await readFile(new URL("reference_outputs.tsv", fixture), "utf8");
 const configuration = await readFile(new URL("configuration.tsv", fixture), "utf8");
 const declared = Number(configuration.split("\n").find(row => row.startsWith("key\tqwen3.context_length\t")).split("\t")[3]);
+const passed = id => console.log("passed", id);
 const prompt = name => prompts.find(p => p.name === name).text;
 const ids = name => reference.split("\n").find(r => r.startsWith("added\t" + name + "\t"))
   .split("\t")[4].split(" ").map(Number);
@@ -127,6 +128,8 @@ try {
     assert.deepEqual(result.ids.slice(0, expected.length), expected);
     if (limit === 128) {
       assert.equal(hash, "d6f46f8f28b04ec1a2182411c6926b472549b3971d2224483e340c8532a3b8b4");
+      // What the former record of this request holds: docs/WEBGPU_GENERATION.md.
+      assert.deepEqual([card.submissions, card.readBack], [19, 17]);
     } else assert.equal(result.text, limit === 1 ? ":" : " 12, 14,");
   }
 
@@ -226,6 +229,11 @@ try {
   assert.deepEqual(abort, { seen: [25], error: "Cancelled", next: ":", tokens: 2,
     long: { code: "InvalidPrompt", asked: 0, blocks: true } });
   console.log("offline generation, device loss, budget refusal and abort passed");
+  // The record is for activations of 8 bits, and holds 128 tokens.
+  if (process.env.LONG === "1" && PLAN.activation === "int8") {
+    passed("bdd_w66_dense_web_unchanged");
+    passed("bdd_w98_dense_kernels_context");
+  }
 } finally {
   await browser.close();
   server.close();
