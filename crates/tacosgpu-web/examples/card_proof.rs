@@ -1,0 +1,61 @@
+//! The proofs of a card, in a page: web/tests/card-browser.mjs serves and runs them.
+//!
+//! The card is the one of the product, web/gpu/card.mjs and what drives it. What the proofs ask
+//! beside it is imported under the name `page`. Nothing here belongs to the product, and the
+//! other targets have none of it.
+#![cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+
+#[path = "../../tacosgpu-gpu/tests/support/judge/mod.rs"]
+mod judge;
+
+use judge::Machine;
+use tacosgpu_gpu::BufferId;
+use tacosgpu_web::card::Found;
+
+#[link(wasm_import_module = "page")]
+extern "C" {
+    /// The imports under the name `card` are another card from now on.
+    fn another();
+    fn words(buffer: u32, start: u64, words: *mut u32, count: usize);
+    fn say(right: bool, line: *const u8, size: usize);
+}
+
+/// The page, which finds a card and reads its buffers.
+struct Page;
+
+impl Machine for Page {
+    type Adapter = Found;
+
+    fn adapter(&self) -> Found {
+        // SAFETY: nothing is lent.
+        unsafe { another() }
+        Found
+    }
+
+    fn words(&self, buffer: BufferId, start: u64, row: &mut [u32]) {
+        // SAFETY: the import writes `row.len()` words there before it gives back control. The
+        // module is suspended meanwhile, and nothing else reads this row.
+        unsafe { words(buffer.0, start, row.as_mut_ptr(), row.len()) }
+    }
+
+    fn say(&self, right: bool, line: &str) {
+        // SAFETY: the import reads this live text during its call.
+        unsafe { say(right, line.as_ptr(), line.len()) }
+    }
+}
+
+/// Say the name of each proof, a line for each.
+#[no_mangle]
+pub extern "C" fn names() {
+    for (name, _) in judge::proofs::<Page>() {
+        Page.say(true, name);
+    }
+}
+
+/// Run the proof at this place among the names. A panic is a wrong line, then a trap.
+#[no_mangle]
+pub extern "C" fn prove(at: usize) {
+    std::panic::set_hook(Box::new(|told| Page.say(false, &told.to_string())));
+    let (_, proof) = judge::proofs::<Page>()[at];
+    proof(&Page);
+}
