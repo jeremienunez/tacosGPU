@@ -1,0 +1,308 @@
+# What reading known tokens by batches asks of a card, beyond the plan of one token.
+# Written by scripts/gpu_batch.py: do not edit by hand.
+# The lines and their fields are described in fixtures/hybrid/GPU_BATCH.md.
+settings	batches=2,8,32	tokens=2,7,8,9,32	steps=32	alignment=256
+needs	language=packed_4x8_integer_dot_product
+host	2	count=4@0	place=16@256+256x2	bytes=528
+host	8	count=4@0	place=16@256+256x8	bytes=2064
+host	32	count=4@0	place=16@256+256x32	bytes=8208
+refused	1.7b	2	why=family
+refused	1.7b	8	why=family
+refused	1.7b	32	why=family
+kernel	a	pack_bytes:128	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=128	BATCH=batch
+kernel	a	pack_bytes:256	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=256	BATCH=batch
+kernel	a	pack_bytes:384	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=384	BATCH=batch
+kernel	a	batch_product:256x256	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=256	ADD=0	BATCH=batch
+kernel	a	batch_product:256x128	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=128	ADD=0	BATCH=batch
+kernel	a	batch_product:128x256+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=256	ADD=1	BATCH=batch
+kernel	a	batch_product:256x64	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=64	ADD=0	BATCH=batch
+kernel	a	batch_product:256x384	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=384	ADD=0	BATCH=batch
+kernel	a	batch_product:384x256+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=384	ROWS=256	ADD=1	BATCH=batch
+kernel	a	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=256	TAPS=4
+kernel	a	batch_recurrence	entry=batch_recurrence	lanes=16	memory=256	bindings=5	STATE=16	KEY_HEADS=4	SCALE=3e800000	EPSILON=358637bd	VALUE_HEADS=8	PROJECTED=256	BATCH=batch
+kernel	a	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
+slices	a	query=512	projected=1024	key=256	value=256	mixed=512
+binds	a	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:256,2:hidden
+binds	a	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:256,2:turned pack_bytes:256=0:turned,1:packed,2:tokens batch_product:256x256=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected,4:batch:count batch_product:256x128=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates,4:batch:count rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates batch_convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved,4:batch:count batch_recurrence=0:convolved,1:rates,2:recurrent,3:reads,4:batch:count heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:128,2:turned pack_bytes:128=0:turned,1:packed,2:tokens batch_product:128x256+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden,4:batch:count
+binds	a	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:256,2:turned pack_bytes:256=0:turned,1:packed,2:tokens batch_product:256x256=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected,4:batch:count batch_product:256x64=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key,4:batch:count batch_product:256x64=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value,4:batch:count [queries=0:batch:place[t],1:projected[t],2:attn_q_norm.weight,3:turns,4:query[t] keys=0:batch:place[t],1:key[t],2:attn_k_norm.weight,3:turns,5:value[t],6:kv attention=0:batch:place[t],1:query[t],2:projected[t],3:kv,4:shares,5:mixed[t]] fold=0:mixed,1:rotation:128,2:turned pack_bytes:128=0:turned,1:packed,2:tokens batch_product:128x256+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden,4:batch:count
+binds	a	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:256,2:turned pack_bytes:256=0:turned,1:packed,2:tokens batch_product:256x384=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates,4:batch:count batch_product:256x384=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up,4:batch:count gate=0:gates,1:up fold=0:gates,1:rotation:384,2:turned pack_bytes:384=0:turned,1:packed,2:tokens batch_product:384x256+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden,4:batch:count
+binds	a	end	batch_next=0:tokens,1:batch:count
+binds	a	pieces	[score=0:batch:place[t],1:query[t],3:kv,4:shares share=0:batch:place[t],4:shares mix=0:batch:place[t],2:projected[t],3:kv,4:shares,5:mixed[t]]
+calls	a	2	start	embedding@2x2 unfold@2x2
+calls	a	2	recurrent	norm@1x2 fold@2x2 pack_bytes:256@1x2 batch_product:256x256@32 batch_product:256x128@16 rates@8x2 batch_convolution@2 batch_recurrence@8 heads@8x2 fold@1x2 pack_bytes:128@1x2 batch_product:128x256+@32
+calls	a	2	attention	norm@1x2 fold@2x2 pack_bytes:256@1x2 batch_product:256x256@32 batch_product:256x64@8 batch_product:256x64@8 [queries@4 keys@2 attention@4]x2 fold@1x2 pack_bytes:128@1x2 batch_product:128x256+@32
+calls	a	2	feed_forward	norm@1x2 fold@2x2 pack_bytes:256@1x2 batch_product:256x384@48 batch_product:256x384@48 gate@3x2 fold@3x2 pack_bytes:384@1x2 batch_product:384x256+@32
+calls	a	2	end	batch_next@1
+calls	a	7	start	embedding@2x7 unfold@2x7
+calls	a	7	recurrent	norm@1x7 fold@2x7 pack_bytes:256@1x7 batch_product:256x256@32 batch_product:256x128@16 rates@8x7 batch_convolution@2 batch_recurrence@8 heads@8x7 fold@1x7 pack_bytes:128@1x7 batch_product:128x256+@32
+calls	a	7	attention	norm@1x7 fold@2x7 pack_bytes:256@1x7 batch_product:256x256@32 batch_product:256x64@8 batch_product:256x64@8 [queries@4 keys@2 attention@4]x7 fold@1x7 pack_bytes:128@1x7 batch_product:128x256+@32
+calls	a	7	feed_forward	norm@1x7 fold@2x7 pack_bytes:256@1x7 batch_product:256x384@48 batch_product:256x384@48 gate@3x7 fold@3x7 pack_bytes:384@1x7 batch_product:384x256+@32
+calls	a	7	end	batch_next@1
+calls	a	8	start	embedding@2x8 unfold@2x8
+calls	a	8	recurrent	norm@1x8 fold@2x8 pack_bytes:256@1x8 batch_product:256x256@32 batch_product:256x128@16 rates@8x8 batch_convolution@2 batch_recurrence@8 heads@8x8 fold@1x8 pack_bytes:128@1x8 batch_product:128x256+@32
+calls	a	8	attention	norm@1x8 fold@2x8 pack_bytes:256@1x8 batch_product:256x256@32 batch_product:256x64@8 batch_product:256x64@8 [queries@4 keys@2 attention@4]x8 fold@1x8 pack_bytes:128@1x8 batch_product:128x256+@32
+calls	a	8	feed_forward	norm@1x8 fold@2x8 pack_bytes:256@1x8 batch_product:256x384@48 batch_product:256x384@48 gate@3x8 fold@3x8 pack_bytes:384@1x8 batch_product:384x256+@32
+calls	a	8	end	batch_next@1
+calls	a	9	start	embedding@2x9 unfold@2x9
+calls	a	9	recurrent	norm@1x9 fold@2x9 pack_bytes:256@1x9 batch_product:256x256@64 batch_product:256x128@32 rates@8x9 batch_convolution@2 batch_recurrence@8 heads@8x9 fold@1x9 pack_bytes:128@1x9 batch_product:128x256+@64
+calls	a	9	attention	norm@1x9 fold@2x9 pack_bytes:256@1x9 batch_product:256x256@64 batch_product:256x64@16 batch_product:256x64@16 [queries@4 keys@2 attention@4]x9 fold@1x9 pack_bytes:128@1x9 batch_product:128x256+@64
+calls	a	9	feed_forward	norm@1x9 fold@2x9 pack_bytes:256@1x9 batch_product:256x384@96 batch_product:256x384@96 gate@3x9 fold@3x9 pack_bytes:384@1x9 batch_product:384x256+@64
+calls	a	9	end	batch_next@1
+calls	a	32	start	embedding@2x32 unfold@2x32
+calls	a	32	recurrent	norm@1x32 fold@2x32 pack_bytes:256@1x32 batch_product:256x256@128 batch_product:256x128@64 rates@8x32 batch_convolution@2 batch_recurrence@8 heads@8x32 fold@1x32 pack_bytes:128@1x32 batch_product:128x256+@128
+calls	a	32	attention	norm@1x32 fold@2x32 pack_bytes:256@1x32 batch_product:256x256@128 batch_product:256x64@32 batch_product:256x64@32 [queries@4 keys@2 attention@4]x32 fold@1x32 pack_bytes:128@1x32 batch_product:128x256+@128
+calls	a	32	feed_forward	norm@1x32 fold@2x32 pack_bytes:256@1x32 batch_product:256x384@192 batch_product:256x384@192 gate@3x32 fold@3x32 pack_bytes:384@1x32 batch_product:384x256+@128
+calls	a	32	end	batch_next@1
+grows	a	2	extra=11776	hidden=2048	normed=2048	turned=3072	packed=864	projected=2048	gates=3072	up=3072	convolved=2048	rates=128	reads=1024	mixed=1024	query=1024	key=512	value=512
+limits	a	2	binding=32768	groups=64	lanes=256	memory=4096	bindings=6
+grows	a	8	extra=80800	hidden=8192	normed=8192	turned=12288	packed=3456	projected=8192	gates=12288	up=12288	convolved=8192	rates=512	reads=4096	mixed=4096	query=4096	key=2048	value=2048
+limits	a	8	binding=32768	groups=64	lanes=256	memory=4096	bindings=6
+grows	a	32	extra=356896	hidden=32768	normed=32768	turned=49152	packed=13824	projected=32768	gates=49152	up=49152	convolved=32768	rates=2048	reads=16384	mixed=16384	query=16384	key=8192	value=8192
+limits	a	32	binding=49152	groups=192	lanes=256	memory=4096	bindings=6
+kernel	b	pack_bytes:128	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=128	BATCH=batch
+kernel	b	pack_bytes:256	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=256	BATCH=batch
+kernel	b	batch_product:128x384	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=384	ADD=0	BATCH=batch
+kernel	b	batch_product:128x128	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=128	ADD=0	BATCH=batch
+kernel	b	batch_product:128x128+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=128	ADD=1	BATCH=batch
+kernel	b	batch_product:128x256	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=256	ADD=0	BATCH=batch
+kernel	b	batch_product:256x128+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=128	ADD=1	BATCH=batch
+kernel	b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=384	TAPS=4
+kernel	b	batch_recurrence	entry=batch_recurrence	lanes=16	memory=256	bindings=5	STATE=16	KEY_HEADS=8	SCALE=3e800000	EPSILON=358637bd	VALUE_HEADS=8	PROJECTED=384	BATCH=batch
+kernel	b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
+slices	b	query=512	projected=1024	key=512	value=512	mixed=512
+binds	b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:128,2:hidden
+binds	b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:128,2:turned pack_bytes:128=0:turned,1:packed,2:tokens batch_product:128x384=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected,4:batch:count batch_product:128x128=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates,4:batch:count rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates batch_convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved,4:batch:count batch_recurrence=0:convolved,1:rates,2:recurrent,3:reads,4:batch:count heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:128,2:turned pack_bytes:128=0:turned,1:packed,2:tokens batch_product:128x128+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden,4:batch:count
+binds	b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:128,2:turned pack_bytes:128=0:turned,1:packed,2:tokens batch_product:128x256=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected,4:batch:count batch_product:128x128=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key,4:batch:count batch_product:128x128=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value,4:batch:count [queries=0:batch:place[t],1:projected[t],2:attn_q_norm.weight,3:turns,4:query[t] keys=0:batch:place[t],1:key[t],2:attn_k_norm.weight,3:turns,5:value[t],6:kv attention=0:batch:place[t],1:query[t],2:projected[t],3:kv,4:shares,5:mixed[t]] fold=0:mixed,1:rotation:128,2:turned pack_bytes:128=0:turned,1:packed,2:tokens batch_product:128x128+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden,4:batch:count
+binds	b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:128,2:turned pack_bytes:128=0:turned,1:packed,2:tokens batch_product:128x256=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates,4:batch:count batch_product:128x256=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up,4:batch:count gate=0:gates,1:up fold=0:gates,1:rotation:256,2:turned pack_bytes:256=0:turned,1:packed,2:tokens batch_product:256x128+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden,4:batch:count
+binds	b	end	batch_next=0:tokens,1:batch:count
+binds	b	pieces	[score=0:batch:place[t],1:query[t],3:kv,4:shares share=0:batch:place[t],4:shares mix=0:batch:place[t],2:projected[t],3:kv,4:shares,5:mixed[t]]
+calls	b	2	start	embedding@1x2 unfold@1x2
+calls	b	2	recurrent	norm@1x2 fold@1x2 pack_bytes:128@1x2 batch_product:128x384@48 batch_product:128x128@16 rates@8x2 batch_convolution@3 batch_recurrence@8 heads@8x2 fold@1x2 pack_bytes:128@1x2 batch_product:128x128+@16
+calls	b	2	attention	norm@1x2 fold@1x2 pack_bytes:128@1x2 batch_product:128x256@32 batch_product:128x128@16 batch_product:128x128@16 [queries@2 keys@2 attention@2]x2 fold@1x2 pack_bytes:128@1x2 batch_product:128x128+@16
+calls	b	2	feed_forward	norm@1x2 fold@1x2 pack_bytes:128@1x2 batch_product:128x256@32 batch_product:128x256@32 gate@2x2 fold@2x2 pack_bytes:256@1x2 batch_product:256x128+@16
+calls	b	2	end	batch_next@1
+calls	b	7	start	embedding@1x7 unfold@1x7
+calls	b	7	recurrent	norm@1x7 fold@1x7 pack_bytes:128@1x7 batch_product:128x384@48 batch_product:128x128@16 rates@8x7 batch_convolution@3 batch_recurrence@8 heads@8x7 fold@1x7 pack_bytes:128@1x7 batch_product:128x128+@16
+calls	b	7	attention	norm@1x7 fold@1x7 pack_bytes:128@1x7 batch_product:128x256@32 batch_product:128x128@16 batch_product:128x128@16 [queries@2 keys@2 attention@2]x7 fold@1x7 pack_bytes:128@1x7 batch_product:128x128+@16
+calls	b	7	feed_forward	norm@1x7 fold@1x7 pack_bytes:128@1x7 batch_product:128x256@32 batch_product:128x256@32 gate@2x7 fold@2x7 pack_bytes:256@1x7 batch_product:256x128+@16
+calls	b	7	end	batch_next@1
+calls	b	8	start	embedding@1x8 unfold@1x8
+calls	b	8	recurrent	norm@1x8 fold@1x8 pack_bytes:128@1x8 batch_product:128x384@48 batch_product:128x128@16 rates@8x8 batch_convolution@3 batch_recurrence@8 heads@8x8 fold@1x8 pack_bytes:128@1x8 batch_product:128x128+@16
+calls	b	8	attention	norm@1x8 fold@1x8 pack_bytes:128@1x8 batch_product:128x256@32 batch_product:128x128@16 batch_product:128x128@16 [queries@2 keys@2 attention@2]x8 fold@1x8 pack_bytes:128@1x8 batch_product:128x128+@16
+calls	b	8	feed_forward	norm@1x8 fold@1x8 pack_bytes:128@1x8 batch_product:128x256@32 batch_product:128x256@32 gate@2x8 fold@2x8 pack_bytes:256@1x8 batch_product:256x128+@16
+calls	b	8	end	batch_next@1
+calls	b	9	start	embedding@1x9 unfold@1x9
+calls	b	9	recurrent	norm@1x9 fold@1x9 pack_bytes:128@1x9 batch_product:128x384@96 batch_product:128x128@32 rates@8x9 batch_convolution@3 batch_recurrence@8 heads@8x9 fold@1x9 pack_bytes:128@1x9 batch_product:128x128+@32
+calls	b	9	attention	norm@1x9 fold@1x9 pack_bytes:128@1x9 batch_product:128x256@64 batch_product:128x128@32 batch_product:128x128@32 [queries@2 keys@2 attention@2]x9 fold@1x9 pack_bytes:128@1x9 batch_product:128x128+@32
+calls	b	9	feed_forward	norm@1x9 fold@1x9 pack_bytes:128@1x9 batch_product:128x256@64 batch_product:128x256@64 gate@2x9 fold@2x9 pack_bytes:256@1x9 batch_product:256x128+@32
+calls	b	9	end	batch_next@1
+calls	b	32	start	embedding@1x32 unfold@1x32
+calls	b	32	recurrent	norm@1x32 fold@1x32 pack_bytes:128@1x32 batch_product:128x384@192 batch_product:128x128@64 rates@8x32 batch_convolution@3 batch_recurrence@8 heads@8x32 fold@1x32 pack_bytes:128@1x32 batch_product:128x128+@64
+calls	b	32	attention	norm@1x32 fold@1x32 pack_bytes:128@1x32 batch_product:128x256@128 batch_product:128x128@64 batch_product:128x128@64 [queries@2 keys@2 attention@2]x32 fold@1x32 pack_bytes:128@1x32 batch_product:128x128+@64
+calls	b	32	feed_forward	norm@1x32 fold@1x32 pack_bytes:128@1x32 batch_product:128x256@128 batch_product:128x256@128 gate@2x32 fold@2x32 pack_bytes:256@1x32 batch_product:256x128+@64
+calls	b	32	end	batch_next@1
+grows	b	2	extra=10608	hidden=1024	normed=1024	turned=2048	packed=576	projected=3072	gates=2048	up=2048	convolved=3072	rates=128	reads=1024	mixed=1024	query=1024	key=1024	value=1024
+limits	b	2	binding=12288	groups=48	lanes=256	memory=4096	bindings=6
+grows	b	8	extra=72624	hidden=4096	normed=4096	turned=8192	packed=2304	projected=12288	gates=8192	up=8192	convolved=12288	rates=512	reads=4096	mixed=4096	query=4096	key=4096	value=4096
+limits	b	8	binding=12288	groups=48	lanes=256	memory=4096	bindings=6
+grows	b	32	extra=320688	hidden=16384	normed=16384	turned=32768	packed=9216	projected=49152	gates=32768	up=32768	convolved=49152	rates=2048	reads=16384	mixed=16384	query=16384	key=16384	value=16384
+limits	b	32	binding=49152	groups=192	lanes=256	memory=4096	bindings=6
+kernel	2b	pack_bytes:2048	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=2048	BATCH=batch
+kernel	2b	pack_bytes:6144	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=6144	BATCH=batch
+kernel	2b	batch_product:2048x6144	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=6144	ADD=0	BATCH=batch
+kernel	2b	batch_product:2048x2048	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=2048	ADD=0	BATCH=batch
+kernel	2b	batch_product:2048x2048+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=2048	ADD=1	BATCH=batch
+kernel	2b	batch_product:2048x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=4096	ADD=0	BATCH=batch
+kernel	2b	batch_product:2048x512	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=512	ADD=0	BATCH=batch
+kernel	2b	batch_product:6144x2048+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=6144	ROWS=2048	ADD=1	BATCH=batch
+kernel	2b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=6144	TAPS=4
+kernel	2b	batch_recurrence	entry=batch_recurrence	lanes=128	memory=2048	bindings=5	STATE=128	KEY_HEADS=16	SCALE=3db504f3	EPSILON=358637bd	VALUE_HEADS=16	PROJECTED=6144	BATCH=batch
+kernel	2b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
+slices	2b	query=8192	projected=16384	key=2048	value=2048	mixed=8192
+binds	2b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:2048,2:hidden
+binds	2b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2048,2:turned pack_bytes:2048=0:turned,1:packed,2:tokens batch_product:2048x6144=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected,4:batch:count batch_product:2048x2048=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates,4:batch:count rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates batch_convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved,4:batch:count batch_recurrence=0:convolved,1:rates,2:recurrent,3:reads,4:batch:count heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:2048,2:turned pack_bytes:2048=0:turned,1:packed,2:tokens batch_product:2048x2048+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden,4:batch:count
+binds	2b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2048,2:turned pack_bytes:2048=0:turned,1:packed,2:tokens batch_product:2048x4096=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected,4:batch:count batch_product:2048x512=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key,4:batch:count batch_product:2048x512=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value,4:batch:count [queries=0:batch:place[t],1:projected[t],2:attn_q_norm.weight,3:turns,4:query[t] keys=0:batch:place[t],1:key[t],2:attn_k_norm.weight,3:turns,5:value[t],6:kv attention=0:batch:place[t],1:query[t],2:projected[t],3:kv,4:shares,5:mixed[t]] fold=0:mixed,1:rotation:2048,2:turned pack_bytes:2048=0:turned,1:packed,2:tokens batch_product:2048x2048+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden,4:batch:count
+binds	2b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2048,2:turned pack_bytes:2048=0:turned,1:packed,2:tokens batch_product:2048x6144=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates,4:batch:count batch_product:2048x6144=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up,4:batch:count gate=0:gates,1:up fold=0:gates,1:rotation:6144,2:turned pack_bytes:6144=0:turned,1:packed,2:tokens batch_product:6144x2048+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden,4:batch:count
+binds	2b	end	batch_next=0:tokens,1:batch:count
+binds	2b	pieces	[score=0:batch:place[t],1:query[t],3:kv,4:shares share=0:batch:place[t],4:shares mix=0:batch:place[t],2:projected[t],3:kv,4:shares,5:mixed[t]]
+calls	2b	2	start	embedding@16x2 unfold@4x2
+calls	2b	2	recurrent	norm@1x2 fold@4x2 pack_bytes:2048@4x2 batch_product:2048x6144@768 batch_product:2048x2048@256 rates@16x2 batch_convolution@48 batch_recurrence@16 heads@16x2 fold@4x2 pack_bytes:2048@4x2 batch_product:2048x2048+@256
+calls	2b	2	attention	norm@1x2 fold@4x2 pack_bytes:2048@4x2 batch_product:2048x4096@512 batch_product:2048x512@64 batch_product:2048x512@64 [queries@8 keys@2 attention@8]x2 fold@4x2 pack_bytes:2048@4x2 batch_product:2048x2048+@256
+calls	2b	2	feed_forward	norm@1x2 fold@4x2 pack_bytes:2048@4x2 batch_product:2048x6144@768 batch_product:2048x6144@768 gate@48x2 fold@12x2 pack_bytes:6144@12x2 batch_product:6144x2048+@256
+calls	2b	2	end	batch_next@1
+calls	2b	7	start	embedding@16x7 unfold@4x7
+calls	2b	7	recurrent	norm@1x7 fold@4x7 pack_bytes:2048@4x7 batch_product:2048x6144@768 batch_product:2048x2048@256 rates@16x7 batch_convolution@48 batch_recurrence@16 heads@16x7 fold@4x7 pack_bytes:2048@4x7 batch_product:2048x2048+@256
+calls	2b	7	attention	norm@1x7 fold@4x7 pack_bytes:2048@4x7 batch_product:2048x4096@512 batch_product:2048x512@64 batch_product:2048x512@64 [queries@8 keys@2 attention@8]x7 fold@4x7 pack_bytes:2048@4x7 batch_product:2048x2048+@256
+calls	2b	7	feed_forward	norm@1x7 fold@4x7 pack_bytes:2048@4x7 batch_product:2048x6144@768 batch_product:2048x6144@768 gate@48x7 fold@12x7 pack_bytes:6144@12x7 batch_product:6144x2048+@256
+calls	2b	7	end	batch_next@1
+calls	2b	8	start	embedding@16x8 unfold@4x8
+calls	2b	8	recurrent	norm@1x8 fold@4x8 pack_bytes:2048@4x8 batch_product:2048x6144@768 batch_product:2048x2048@256 rates@16x8 batch_convolution@48 batch_recurrence@16 heads@16x8 fold@4x8 pack_bytes:2048@4x8 batch_product:2048x2048+@256
+calls	2b	8	attention	norm@1x8 fold@4x8 pack_bytes:2048@4x8 batch_product:2048x4096@512 batch_product:2048x512@64 batch_product:2048x512@64 [queries@8 keys@2 attention@8]x8 fold@4x8 pack_bytes:2048@4x8 batch_product:2048x2048+@256
+calls	2b	8	feed_forward	norm@1x8 fold@4x8 pack_bytes:2048@4x8 batch_product:2048x6144@768 batch_product:2048x6144@768 gate@48x8 fold@12x8 pack_bytes:6144@12x8 batch_product:6144x2048+@256
+calls	2b	8	end	batch_next@1
+calls	2b	9	start	embedding@16x9 unfold@4x9
+calls	2b	9	recurrent	norm@1x9 fold@4x9 pack_bytes:2048@4x9 batch_product:2048x6144@1536 batch_product:2048x2048@512 rates@16x9 batch_convolution@48 batch_recurrence@16 heads@16x9 fold@4x9 pack_bytes:2048@4x9 batch_product:2048x2048+@512
+calls	2b	9	attention	norm@1x9 fold@4x9 pack_bytes:2048@4x9 batch_product:2048x4096@1024 batch_product:2048x512@128 batch_product:2048x512@128 [queries@8 keys@2 attention@8]x9 fold@4x9 pack_bytes:2048@4x9 batch_product:2048x2048+@512
+calls	2b	9	feed_forward	norm@1x9 fold@4x9 pack_bytes:2048@4x9 batch_product:2048x6144@1536 batch_product:2048x6144@1536 gate@48x9 fold@12x9 pack_bytes:6144@12x9 batch_product:6144x2048+@512
+calls	2b	9	end	batch_next@1
+calls	2b	32	start	embedding@16x32 unfold@4x32
+calls	2b	32	recurrent	norm@1x32 fold@4x32 pack_bytes:2048@4x32 batch_product:2048x6144@3072 batch_product:2048x2048@1024 rates@16x32 batch_convolution@48 batch_recurrence@16 heads@16x32 fold@4x32 pack_bytes:2048@4x32 batch_product:2048x2048+@1024
+calls	2b	32	attention	norm@1x32 fold@4x32 pack_bytes:2048@4x32 batch_product:2048x4096@2048 batch_product:2048x512@256 batch_product:2048x512@256 [queries@8 keys@2 attention@8]x32 fold@4x32 pack_bytes:2048@4x32 batch_product:2048x2048+@1024
+calls	2b	32	feed_forward	norm@1x32 fold@4x32 pack_bytes:2048@4x32 batch_product:2048x6144@3072 batch_product:2048x6144@3072 gate@48x32 fold@12x32 pack_bytes:6144@12x32 batch_product:6144x2048+@1024
+calls	2b	32	end	batch_next@1
+grows	2b	2	extra=175504	hidden=16384	normed=16384	turned=49152	packed=13824	projected=49152	gates=49152	up=49152	convolved=49152	rates=256	reads=16384	mixed=16384	query=16384	key=4096	value=4096
+limits	2b	2	binding=127139840	groups=31040	lanes=256	memory=4096	bindings=6
+grows	2b	8	extra=1226896	hidden=65536	normed=65536	turned=196608	packed=55296	projected=196608	gates=196608	up=196608	convolved=196608	rates=1024	reads=65536	mixed=65536	query=65536	key=16384	value=16384
+limits	2b	8	binding=127139840	groups=31040	lanes=256	memory=4096	bindings=6
+grows	2b	32	extra=5432464	hidden=262144	normed=262144	turned=786432	packed=221184	projected=786432	gates=786432	up=786432	convolved=786432	rates=4096	reads=262144	mixed=262144	query=262144	key=65536	value=65536
+limits	2b	32	binding=127139840	groups=31040	lanes=256	memory=4096	bindings=6
+kernel	4b	pack_bytes:2560	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=2560	BATCH=batch
+kernel	4b	pack_bytes:4096	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=4096	BATCH=batch
+kernel	4b	pack_bytes:9216	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=9216	BATCH=batch
+kernel	4b	batch_product:2560x8192	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=8192	ADD=0	BATCH=batch
+kernel	4b	batch_product:2560x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=4096	ADD=0	BATCH=batch
+kernel	4b	batch_product:4096x2560+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=2560	ADD=1	BATCH=batch
+kernel	4b	batch_product:2560x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=1024	ADD=0	BATCH=batch
+kernel	4b	batch_product:2560x9216	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=9216	ADD=0	BATCH=batch
+kernel	4b	batch_product:9216x2560+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=9216	ROWS=2560	ADD=1	BATCH=batch
+kernel	4b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=8192	TAPS=4
+kernel	4b	batch_recurrence	entry=batch_recurrence	lanes=128	memory=2048	bindings=5	STATE=128	KEY_HEADS=16	SCALE=3db504f3	EPSILON=358637bd	VALUE_HEADS=32	PROJECTED=8192	BATCH=batch
+kernel	4b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
+slices	4b	query=16384	projected=32768	key=4096	value=4096	mixed=16384
+binds	4b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:2560,2:hidden
+binds	4b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2560,2:turned pack_bytes:2560=0:turned,1:packed,2:tokens batch_product:2560x8192=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected,4:batch:count batch_product:2560x4096=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates,4:batch:count rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates batch_convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved,4:batch:count batch_recurrence=0:convolved,1:rates,2:recurrent,3:reads,4:batch:count heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:4096,2:turned pack_bytes:4096=0:turned,1:packed,2:tokens batch_product:4096x2560+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden,4:batch:count
+binds	4b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2560,2:turned pack_bytes:2560=0:turned,1:packed,2:tokens batch_product:2560x8192=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected,4:batch:count batch_product:2560x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key,4:batch:count batch_product:2560x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value,4:batch:count [queries=0:batch:place[t],1:projected[t],2:attn_q_norm.weight,3:turns,4:query[t] keys=0:batch:place[t],1:key[t],2:attn_k_norm.weight,3:turns,5:value[t],6:kv attention=0:batch:place[t],1:query[t],2:projected[t],3:kv,4:shares,5:mixed[t]] fold=0:mixed,1:rotation:4096,2:turned pack_bytes:4096=0:turned,1:packed,2:tokens batch_product:4096x2560+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden,4:batch:count
+binds	4b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2560,2:turned pack_bytes:2560=0:turned,1:packed,2:tokens batch_product:2560x9216=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates,4:batch:count batch_product:2560x9216=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up,4:batch:count gate=0:gates,1:up fold=0:gates,1:rotation:9216,2:turned pack_bytes:9216=0:turned,1:packed,2:tokens batch_product:9216x2560+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden,4:batch:count
+binds	4b	end	batch_next=0:tokens,1:batch:count
+binds	4b	pieces	[score=0:batch:place[t],1:query[t],3:kv,4:shares share=0:batch:place[t],4:shares mix=0:batch:place[t],2:projected[t],3:kv,4:shares,5:mixed[t]]
+calls	4b	2	start	embedding@20x2 unfold@5x2
+calls	4b	2	recurrent	norm@1x2 fold@5x2 pack_bytes:2560@5x2 batch_product:2560x8192@1024 batch_product:2560x4096@512 rates@32x2 batch_convolution@64 batch_recurrence@32 heads@32x2 fold@8x2 pack_bytes:4096@8x2 batch_product:4096x2560+@320
+calls	4b	2	attention	norm@1x2 fold@5x2 pack_bytes:2560@5x2 batch_product:2560x8192@1024 batch_product:2560x1024@128 batch_product:2560x1024@128 [queries@16 keys@4 attention@16]x2 fold@8x2 pack_bytes:4096@8x2 batch_product:4096x2560+@320
+calls	4b	2	feed_forward	norm@1x2 fold@5x2 pack_bytes:2560@5x2 batch_product:2560x9216@1152 batch_product:2560x9216@1152 gate@72x2 fold@18x2 pack_bytes:9216@18x2 batch_product:9216x2560+@320
+calls	4b	2	end	batch_next@1
+calls	4b	7	start	embedding@20x7 unfold@5x7
+calls	4b	7	recurrent	norm@1x7 fold@5x7 pack_bytes:2560@5x7 batch_product:2560x8192@1024 batch_product:2560x4096@512 rates@32x7 batch_convolution@64 batch_recurrence@32 heads@32x7 fold@8x7 pack_bytes:4096@8x7 batch_product:4096x2560+@320
+calls	4b	7	attention	norm@1x7 fold@5x7 pack_bytes:2560@5x7 batch_product:2560x8192@1024 batch_product:2560x1024@128 batch_product:2560x1024@128 [queries@16 keys@4 attention@16]x7 fold@8x7 pack_bytes:4096@8x7 batch_product:4096x2560+@320
+calls	4b	7	feed_forward	norm@1x7 fold@5x7 pack_bytes:2560@5x7 batch_product:2560x9216@1152 batch_product:2560x9216@1152 gate@72x7 fold@18x7 pack_bytes:9216@18x7 batch_product:9216x2560+@320
+calls	4b	7	end	batch_next@1
+calls	4b	8	start	embedding@20x8 unfold@5x8
+calls	4b	8	recurrent	norm@1x8 fold@5x8 pack_bytes:2560@5x8 batch_product:2560x8192@1024 batch_product:2560x4096@512 rates@32x8 batch_convolution@64 batch_recurrence@32 heads@32x8 fold@8x8 pack_bytes:4096@8x8 batch_product:4096x2560+@320
+calls	4b	8	attention	norm@1x8 fold@5x8 pack_bytes:2560@5x8 batch_product:2560x8192@1024 batch_product:2560x1024@128 batch_product:2560x1024@128 [queries@16 keys@4 attention@16]x8 fold@8x8 pack_bytes:4096@8x8 batch_product:4096x2560+@320
+calls	4b	8	feed_forward	norm@1x8 fold@5x8 pack_bytes:2560@5x8 batch_product:2560x9216@1152 batch_product:2560x9216@1152 gate@72x8 fold@18x8 pack_bytes:9216@18x8 batch_product:9216x2560+@320
+calls	4b	8	end	batch_next@1
+calls	4b	9	start	embedding@20x9 unfold@5x9
+calls	4b	9	recurrent	norm@1x9 fold@5x9 pack_bytes:2560@5x9 batch_product:2560x8192@2048 batch_product:2560x4096@1024 rates@32x9 batch_convolution@64 batch_recurrence@32 heads@32x9 fold@8x9 pack_bytes:4096@8x9 batch_product:4096x2560+@640
+calls	4b	9	attention	norm@1x9 fold@5x9 pack_bytes:2560@5x9 batch_product:2560x8192@2048 batch_product:2560x1024@256 batch_product:2560x1024@256 [queries@16 keys@4 attention@16]x9 fold@8x9 pack_bytes:4096@8x9 batch_product:4096x2560+@640
+calls	4b	9	feed_forward	norm@1x9 fold@5x9 pack_bytes:2560@5x9 batch_product:2560x9216@2304 batch_product:2560x9216@2304 gate@72x9 fold@18x9 pack_bytes:9216@18x9 batch_product:9216x2560+@640
+calls	4b	9	end	batch_next@1
+calls	4b	32	start	embedding@20x32 unfold@5x32
+calls	4b	32	recurrent	norm@1x32 fold@5x32 pack_bytes:2560@5x32 batch_product:2560x8192@4096 batch_product:2560x4096@2048 rates@32x32 batch_convolution@64 batch_recurrence@32 heads@32x32 fold@8x32 pack_bytes:4096@8x32 batch_product:4096x2560+@1280
+calls	4b	32	attention	norm@1x32 fold@5x32 pack_bytes:2560@5x32 batch_product:2560x8192@4096 batch_product:2560x1024@512 batch_product:2560x1024@512 [queries@16 keys@4 attention@16]x32 fold@8x32 pack_bytes:4096@8x32 batch_product:4096x2560+@1280
+calls	4b	32	feed_forward	norm@1x32 fold@5x32 pack_bytes:2560@5x32 batch_product:2560x9216@4608 batch_product:2560x9216@4608 gate@72x32 fold@18x32 pack_bytes:9216@18x32 batch_product:9216x2560+@1280
+calls	4b	32	end	batch_next@1
+grows	4b	2	extra=265104	hidden=20480	normed=20480	turned=73728	packed=20736	projected=65536	gates=73728	up=73728	convolved=65536	rates=512	reads=32768	mixed=32768	query=32768	key=8192	value=8192
+limits	4b	2	binding=158924800	groups=31040	lanes=256	memory=4096	bindings=6
+grows	4b	8	extra=1854096	hidden=81920	normed=81920	turned=294912	packed=82944	projected=262144	gates=294912	up=294912	convolved=262144	rates=2048	reads=131072	mixed=131072	query=131072	key=32768	value=32768
+limits	4b	8	binding=158924800	groups=31040	lanes=256	memory=4096	bindings=6
+grows	4b	32	extra=8210064	hidden=327680	normed=327680	turned=1179648	packed=331776	projected=1048576	gates=1179648	up=1179648	convolved=1048576	rates=8192	reads=524288	mixed=524288	query=524288	key=131072	value=131072
+limits	4b	32	binding=158924800	groups=31040	lanes=256	memory=4096	bindings=6
+kernel	9b	pack_bytes:4096	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=4096	BATCH=batch
+kernel	9b	pack_bytes:12288	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=12288	BATCH=batch
+kernel	9b	batch_product:4096x8192	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=8192	ADD=0	BATCH=batch
+kernel	9b	batch_product:4096x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=4096	ADD=0	BATCH=batch
+kernel	9b	batch_product:4096x4096+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=4096	ADD=1	BATCH=batch
+kernel	9b	batch_product:4096x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=1024	ADD=0	BATCH=batch
+kernel	9b	batch_product:4096x12288	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=12288	ADD=0	BATCH=batch
+kernel	9b	batch_product:12288x4096+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=12288	ROWS=4096	ADD=1	BATCH=batch
+kernel	9b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=8192	TAPS=4
+kernel	9b	batch_recurrence	entry=batch_recurrence	lanes=128	memory=2048	bindings=5	STATE=128	KEY_HEADS=16	SCALE=3db504f3	EPSILON=358637bd	VALUE_HEADS=32	PROJECTED=8192	BATCH=batch
+kernel	9b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
+slices	9b	query=16384	projected=32768	key=4096	value=4096	mixed=16384
+binds	9b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:4096,2:hidden
+binds	9b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:4096,2:turned pack_bytes:4096=0:turned,1:packed,2:tokens batch_product:4096x8192=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected,4:batch:count batch_product:4096x4096=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates,4:batch:count rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates batch_convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved,4:batch:count batch_recurrence=0:convolved,1:rates,2:recurrent,3:reads,4:batch:count heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:4096,2:turned pack_bytes:4096=0:turned,1:packed,2:tokens batch_product:4096x4096+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden,4:batch:count
+binds	9b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:4096,2:turned pack_bytes:4096=0:turned,1:packed,2:tokens batch_product:4096x8192=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected,4:batch:count batch_product:4096x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key,4:batch:count batch_product:4096x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value,4:batch:count [queries=0:batch:place[t],1:projected[t],2:attn_q_norm.weight,3:turns,4:query[t] keys=0:batch:place[t],1:key[t],2:attn_k_norm.weight,3:turns,5:value[t],6:kv attention=0:batch:place[t],1:query[t],2:projected[t],3:kv,4:shares,5:mixed[t]] fold=0:mixed,1:rotation:4096,2:turned pack_bytes:4096=0:turned,1:packed,2:tokens batch_product:4096x4096+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden,4:batch:count
+binds	9b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:4096,2:turned pack_bytes:4096=0:turned,1:packed,2:tokens batch_product:4096x12288=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates,4:batch:count batch_product:4096x12288=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up,4:batch:count gate=0:gates,1:up fold=0:gates,1:rotation:12288,2:turned pack_bytes:12288=0:turned,1:packed,2:tokens batch_product:12288x4096+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden,4:batch:count
+binds	9b	end	batch_next=0:tokens,1:batch:count
+binds	9b	pieces	[score=0:batch:place[t],1:query[t],3:kv,4:shares share=0:batch:place[t],4:shares mix=0:batch:place[t],2:projected[t],3:kv,4:shares,5:mixed[t]]
+calls	9b	2	start	embedding@32x2 unfold@1x2
+calls	9b	2	recurrent	norm@1x2 fold@1x2 pack_bytes:4096@8x2 batch_product:4096x8192@1024 batch_product:4096x4096@512 rates@32x2 batch_convolution@64 batch_recurrence@32 heads@32x2 fold@1x2 pack_bytes:4096@8x2 batch_product:4096x4096+@512
+calls	9b	2	attention	norm@1x2 fold@1x2 pack_bytes:4096@8x2 batch_product:4096x8192@1024 batch_product:4096x1024@128 batch_product:4096x1024@128 [queries@16 keys@4 attention@16]x2 fold@1x2 pack_bytes:4096@8x2 batch_product:4096x4096+@512
+calls	9b	2	feed_forward	norm@1x2 fold@1x2 pack_bytes:4096@8x2 batch_product:4096x12288@1536 batch_product:4096x12288@1536 gate@96x2 fold@3x2 pack_bytes:12288@24x2 batch_product:12288x4096+@512
+calls	9b	2	end	batch_next@1
+calls	9b	7	start	embedding@32x7 unfold@1x7
+calls	9b	7	recurrent	norm@1x7 fold@1x7 pack_bytes:4096@8x7 batch_product:4096x8192@1024 batch_product:4096x4096@512 rates@32x7 batch_convolution@64 batch_recurrence@32 heads@32x7 fold@1x7 pack_bytes:4096@8x7 batch_product:4096x4096+@512
+calls	9b	7	attention	norm@1x7 fold@1x7 pack_bytes:4096@8x7 batch_product:4096x8192@1024 batch_product:4096x1024@128 batch_product:4096x1024@128 [queries@16 keys@4 attention@16]x7 fold@1x7 pack_bytes:4096@8x7 batch_product:4096x4096+@512
+calls	9b	7	feed_forward	norm@1x7 fold@1x7 pack_bytes:4096@8x7 batch_product:4096x12288@1536 batch_product:4096x12288@1536 gate@96x7 fold@3x7 pack_bytes:12288@24x7 batch_product:12288x4096+@512
+calls	9b	7	end	batch_next@1
+calls	9b	8	start	embedding@32x8 unfold@1x8
+calls	9b	8	recurrent	norm@1x8 fold@1x8 pack_bytes:4096@8x8 batch_product:4096x8192@1024 batch_product:4096x4096@512 rates@32x8 batch_convolution@64 batch_recurrence@32 heads@32x8 fold@1x8 pack_bytes:4096@8x8 batch_product:4096x4096+@512
+calls	9b	8	attention	norm@1x8 fold@1x8 pack_bytes:4096@8x8 batch_product:4096x8192@1024 batch_product:4096x1024@128 batch_product:4096x1024@128 [queries@16 keys@4 attention@16]x8 fold@1x8 pack_bytes:4096@8x8 batch_product:4096x4096+@512
+calls	9b	8	feed_forward	norm@1x8 fold@1x8 pack_bytes:4096@8x8 batch_product:4096x12288@1536 batch_product:4096x12288@1536 gate@96x8 fold@3x8 pack_bytes:12288@24x8 batch_product:12288x4096+@512
+calls	9b	8	end	batch_next@1
+calls	9b	9	start	embedding@32x9 unfold@1x9
+calls	9b	9	recurrent	norm@1x9 fold@1x9 pack_bytes:4096@8x9 batch_product:4096x8192@2048 batch_product:4096x4096@1024 rates@32x9 batch_convolution@64 batch_recurrence@32 heads@32x9 fold@1x9 pack_bytes:4096@8x9 batch_product:4096x4096+@1024
+calls	9b	9	attention	norm@1x9 fold@1x9 pack_bytes:4096@8x9 batch_product:4096x8192@2048 batch_product:4096x1024@256 batch_product:4096x1024@256 [queries@16 keys@4 attention@16]x9 fold@1x9 pack_bytes:4096@8x9 batch_product:4096x4096+@1024
+calls	9b	9	feed_forward	norm@1x9 fold@1x9 pack_bytes:4096@8x9 batch_product:4096x12288@3072 batch_product:4096x12288@3072 gate@96x9 fold@3x9 pack_bytes:12288@24x9 batch_product:12288x4096+@1024
+calls	9b	9	end	batch_next@1
+calls	9b	32	start	embedding@32x32 unfold@1x32
+calls	9b	32	recurrent	norm@1x32 fold@1x32 pack_bytes:4096@8x32 batch_product:4096x8192@4096 batch_product:4096x4096@2048 rates@32x32 batch_convolution@64 batch_recurrence@32 heads@32x32 fold@1x32 pack_bytes:4096@8x32 batch_product:4096x4096+@2048
+calls	9b	32	attention	norm@1x32 fold@1x32 pack_bytes:4096@8x32 batch_product:4096x8192@4096 batch_product:4096x1024@512 batch_product:4096x1024@512 [queries@16 keys@4 attention@16]x32 fold@1x32 pack_bytes:4096@8x32 batch_product:4096x4096+@2048
+calls	9b	32	feed_forward	norm@1x32 fold@1x32 pack_bytes:4096@8x32 batch_product:4096x12288@6144 batch_product:4096x12288@6144 gate@96x32 fold@3x32 pack_bytes:12288@24x32 batch_product:12288x4096+@2048
+calls	9b	32	end	batch_next@1
+grows	9b	2	extra=317712	hidden=32768	normed=32768	turned=98304	packed=27648	projected=65536	gates=98304	up=98304	convolved=65536	rates=512	reads=32768	mixed=32768	query=32768	key=8192	value=8192
+limits	9b	2	binding=254279680	groups=31040	lanes=256	memory=16384	bindings=6
+grows	9b	8	extra=2222352	hidden=131072	normed=131072	turned=393216	packed=110592	projected=262144	gates=393216	up=393216	convolved=262144	rates=2048	reads=131072	mixed=131072	query=131072	key=32768	value=32768
+limits	9b	8	binding=254279680	groups=31040	lanes=256	memory=16384	bindings=6
+grows	9b	32	extra=9840912	hidden=524288	normed=524288	turned=1572864	packed=442368	projected=1048576	gates=1572864	up=1572864	convolved=1048576	rates=8192	reads=524288	mixed=524288	query=524288	key=131072	value=131072
+limits	9b	32	binding=254279680	groups=31040	lanes=256	memory=16384	bindings=6
+kernel	27b	pack_bytes:5120	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=5120	BATCH=batch
+kernel	27b	pack_bytes:6144	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=6144	BATCH=batch
+kernel	27b	pack_bytes:17408	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=17408	BATCH=batch
+kernel	27b	batch_product:5120x10240	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=10240	ADD=0	BATCH=batch
+kernel	27b	batch_product:5120x6144	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=6144	ADD=0	BATCH=batch
+kernel	27b	batch_product:6144x5120+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=6144	ROWS=5120	ADD=1	BATCH=batch
+kernel	27b	batch_product:5120x12288	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=12288	ADD=0	BATCH=batch
+kernel	27b	batch_product:5120x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=1024	ADD=0	BATCH=batch
+kernel	27b	batch_product:5120x17408	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=17408	ADD=0	BATCH=batch
+kernel	27b	batch_product:17408x5120+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=17408	ROWS=5120	ADD=1	BATCH=batch
+kernel	27b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=10240	TAPS=4
+kernel	27b	batch_recurrence	entry=batch_recurrence	lanes=128	memory=2048	bindings=5	STATE=128	KEY_HEADS=16	SCALE=3db504f3	EPSILON=358637bd	VALUE_HEADS=48	PROJECTED=10240	BATCH=batch
+kernel	27b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
+slices	27b	query=24576	projected=49152	key=4096	value=4096	mixed=24576
+binds	27b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:5120,2:hidden
+binds	27b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:5120,2:turned pack_bytes:5120=0:turned,1:packed,2:tokens batch_product:5120x10240=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected,4:batch:count batch_product:5120x6144=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates,4:batch:count rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates batch_convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved,4:batch:count batch_recurrence=0:convolved,1:rates,2:recurrent,3:reads,4:batch:count heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:6144,2:turned pack_bytes:6144=0:turned,1:packed,2:tokens batch_product:6144x5120+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden,4:batch:count
+binds	27b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:5120,2:turned pack_bytes:5120=0:turned,1:packed,2:tokens batch_product:5120x12288=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected,4:batch:count batch_product:5120x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key,4:batch:count batch_product:5120x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value,4:batch:count [queries=0:batch:place[t],1:projected[t],2:attn_q_norm.weight,3:turns,4:query[t] keys=0:batch:place[t],1:key[t],2:attn_k_norm.weight,3:turns,5:value[t],6:kv attention=0:batch:place[t],1:query[t],2:projected[t],3:kv,4:shares,5:mixed[t]] fold=0:mixed,1:rotation:6144,2:turned pack_bytes:6144=0:turned,1:packed,2:tokens batch_product:6144x5120+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden,4:batch:count
+binds	27b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:5120,2:turned pack_bytes:5120=0:turned,1:packed,2:tokens batch_product:5120x17408=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates,4:batch:count batch_product:5120x17408=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up,4:batch:count gate=0:gates,1:up fold=0:gates,1:rotation:17408,2:turned pack_bytes:17408=0:turned,1:packed,2:tokens batch_product:17408x5120+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden,4:batch:count
+binds	27b	end	batch_next=0:tokens,1:batch:count
+binds	27b	pieces	[score=0:batch:place[t],1:query[t],3:kv,4:shares share=0:batch:place[t],4:shares mix=0:batch:place[t],2:projected[t],3:kv,4:shares,5:mixed[t]]
+calls	27b	2	start	embedding@40x2 unfold@5x2
+calls	27b	2	recurrent	norm@1x2 fold@5x2 pack_bytes:5120@10x2 batch_product:5120x10240@1280 batch_product:5120x6144@768 rates@48x2 batch_convolution@80 batch_recurrence@48 heads@48x2 fold@6x2 pack_bytes:6144@12x2 batch_product:6144x5120+@640
+calls	27b	2	attention	norm@1x2 fold@5x2 pack_bytes:5120@10x2 batch_product:5120x12288@1536 batch_product:5120x1024@128 batch_product:5120x1024@128 [queries@24 keys@4 attention@24]x2 fold@6x2 pack_bytes:6144@12x2 batch_product:6144x5120+@640
+calls	27b	2	feed_forward	norm@1x2 fold@5x2 pack_bytes:5120@10x2 batch_product:5120x17408@2176 batch_product:5120x17408@2176 gate@136x2 fold@17x2 pack_bytes:17408@34x2 batch_product:17408x5120+@640
+calls	27b	2	end	batch_next@1
+calls	27b	7	start	embedding@40x7 unfold@5x7
+calls	27b	7	recurrent	norm@1x7 fold@5x7 pack_bytes:5120@10x7 batch_product:5120x10240@1280 batch_product:5120x6144@768 rates@48x7 batch_convolution@80 batch_recurrence@48 heads@48x7 fold@6x7 pack_bytes:6144@12x7 batch_product:6144x5120+@640
+calls	27b	7	attention	norm@1x7 fold@5x7 pack_bytes:5120@10x7 batch_product:5120x12288@1536 batch_product:5120x1024@128 batch_product:5120x1024@128 [queries@24 keys@4 attention@24]x7 fold@6x7 pack_bytes:6144@12x7 batch_product:6144x5120+@640
+calls	27b	7	feed_forward	norm@1x7 fold@5x7 pack_bytes:5120@10x7 batch_product:5120x17408@2176 batch_product:5120x17408@2176 gate@136x7 fold@17x7 pack_bytes:17408@34x7 batch_product:17408x5120+@640
+calls	27b	7	end	batch_next@1
+calls	27b	8	start	embedding@40x8 unfold@5x8
+calls	27b	8	recurrent	norm@1x8 fold@5x8 pack_bytes:5120@10x8 batch_product:5120x10240@1280 batch_product:5120x6144@768 rates@48x8 batch_convolution@80 batch_recurrence@48 heads@48x8 fold@6x8 pack_bytes:6144@12x8 batch_product:6144x5120+@640
+calls	27b	8	attention	norm@1x8 fold@5x8 pack_bytes:5120@10x8 batch_product:5120x12288@1536 batch_product:5120x1024@128 batch_product:5120x1024@128 [queries@24 keys@4 attention@24]x8 fold@6x8 pack_bytes:6144@12x8 batch_product:6144x5120+@640
+calls	27b	8	feed_forward	norm@1x8 fold@5x8 pack_bytes:5120@10x8 batch_product:5120x17408@2176 batch_product:5120x17408@2176 gate@136x8 fold@17x8 pack_bytes:17408@34x8 batch_product:17408x5120+@640
+calls	27b	8	end	batch_next@1
+calls	27b	9	start	embedding@40x9 unfold@5x9
+calls	27b	9	recurrent	norm@1x9 fold@5x9 pack_bytes:5120@10x9 batch_product:5120x10240@2560 batch_product:5120x6144@1536 rates@48x9 batch_convolution@80 batch_recurrence@48 heads@48x9 fold@6x9 pack_bytes:6144@12x9 batch_product:6144x5120+@1280
+calls	27b	9	attention	norm@1x9 fold@5x9 pack_bytes:5120@10x9 batch_product:5120x12288@3072 batch_product:5120x1024@256 batch_product:5120x1024@256 [queries@24 keys@4 attention@24]x9 fold@6x9 pack_bytes:6144@12x9 batch_product:6144x5120+@1280
+calls	27b	9	feed_forward	norm@1x9 fold@5x9 pack_bytes:5120@10x9 batch_product:5120x17408@4352 batch_product:5120x17408@4352 gate@136x9 fold@17x9 pack_bytes:17408@34x9 batch_product:17408x5120+@1280
+calls	27b	9	end	batch_next@1
+calls	27b	32	start	embedding@40x32 unfold@5x32
+calls	27b	32	recurrent	norm@1x32 fold@5x32 pack_bytes:5120@10x32 batch_product:5120x10240@5120 batch_product:5120x6144@3072 rates@48x32 batch_convolution@80 batch_recurrence@48 heads@48x32 fold@6x32 pack_bytes:6144@12x32 batch_product:6144x5120+@2560
+calls	27b	32	attention	norm@1x32 fold@5x32 pack_bytes:5120@10x32 batch_product:5120x12288@6144 batch_product:5120x1024@512 batch_product:5120x1024@512 [queries@24 keys@4 attention@24]x32 fold@6x32 pack_bytes:6144@12x32 batch_product:6144x5120+@2560
+calls	27b	32	feed_forward	norm@1x32 fold@5x32 pack_bytes:5120@10x32 batch_product:5120x17408@8704 batch_product:5120x17408@8704 gate@136x32 fold@17x32 pack_bytes:17408@34x32 batch_product:17408x5120+@2560
+calls	27b	32	end	batch_next@1
+grows	27b	2	extra=442384	hidden=40960	normed=40960	turned=139264	packed=39168	projected=98304	gates=139264	up=139264	convolved=81920	rates=768	reads=49152	mixed=49152	query=49152	key=8192	value=8192
+limits	27b	2	binding=317849600	groups=31040	lanes=256	memory=4096	bindings=6
+grows	27b	8	extra=3095056	hidden=163840	normed=163840	turned=557056	packed=156672	projected=393216	gates=557056	up=557056	convolved=327680	rates=3072	reads=196608	mixed=196608	query=196608	key=32768	value=32768
+limits	27b	8	binding=317849600	groups=31040	lanes=256	memory=4096	bindings=6
+grows	27b	32	extra=13705744	hidden=655360	normed=655360	turned=2228224	packed=626688	projected=1572864	gates=2228224	up=2228224	convolved=1310720	rates=12288	reads=786432	mixed=786432	query=786432	key=131072	value=131072
+limits	27b	32	binding=317849600	groups=31040	lanes=256	memory=4096	bindings=6
