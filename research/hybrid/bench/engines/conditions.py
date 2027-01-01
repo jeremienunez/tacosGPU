@@ -8,6 +8,7 @@ dynamic_context (no window to set)."""
 import collections
 
 import thermal
+from points import SIZES
 
 GAP = "{what}: asked {asked}, obtained {obtained}"
 SEPARATOR = "; "
@@ -46,7 +47,9 @@ def start(record):
 def gaps(record):
     """The gaps of one session, from its own record."""
     item, prompt, found = record["series"], record["prompt"], []
-    point = {name: setting(record, f"points.{item['point']}.{name}") for name in ("input", "output", "context")}
+    if prompt["sha256"] is None:  # refused before its prompt was cut: it held nothing
+        return found
+    point = record.get("point") or {name: setting(record, f"points.{item['point']}.{name}") for name in SIZES}
     own = declared(record, "own_prompt")
     if own:
         found.append(GAP.format(what="prompt", obtained=own,
@@ -69,13 +72,17 @@ def gaps(record):
 
 
 def across(records):
-    """{session: gap} among the series of one device and one point that share a vocabulary:
-    a prompt that is not the one most of them received."""
+    """{session: gap} among the series of one campaign, one device and one point that share a
+    vocabulary: a prompt that is not the one most of them received. The point whose sizes the
+    file of the model decides asks a prompt of each file: its own sizes are part of the group."""
     groups = collections.defaultdict(list)
     for record in records:
         item = record["series"]
+        if record["prompt"]["sha256"] is None:
+            continue
         vocabulary = setting(record, f"models.{item['model']}.vocabulary")
-        groups[item["device"], item["point"], vocabulary].append(record)
+        sizes = tuple((record.get("point") or {}).values())
+        groups[record.get("campaign"), item["device"], item["point"], vocabulary, sizes].append(record)
     found = {}
     for group in groups.values():
         asked = collections.Counter(record["prompt"]["sha256"] for record in group).most_common(1)[0][0]

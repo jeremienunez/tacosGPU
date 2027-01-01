@@ -1,6 +1,6 @@
 {
   "about": "Rehearsal campaign: two scripted engines on the scripted phone. Nothing here is a measurement.",
-  "prompt": {"text": "bench.feature"},
+  "prompt": {"text": "../../../docs/PO.md"},
   "models": {
     "modele-factice": {"vocabulary": "factice", "need_bytes": 1048576}
   },

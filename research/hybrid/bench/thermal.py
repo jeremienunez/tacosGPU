@@ -169,5 +169,6 @@ def free_memory(phone, device, need_bytes):
     if not readable(after):
         cause = "sensor unreadable: available_bytes"
     elif after < wanted:
-        cause = "not enough memory left after closing the background apps"
+        cause = (f"not enough memory left after closing the background apps: {after} bytes free, "
+                 f"{wanted} needed")
     return {"before_bytes": before, "after_bytes": after, "wanted_bytes": wanted, "cause": cause}

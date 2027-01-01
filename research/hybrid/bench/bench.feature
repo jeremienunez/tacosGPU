@@ -86,10 +86,10 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
 
   # Panne : une attente sans fin, ou une série lancée à chaud. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e10_cooldown
-  Scénario: Attendre le refroidissement, pas indéfiniment
-    Étant donné un téléphone au-dessus de la température de départ
+  Scénario: Attendre le départ que donne le téléphone, pas indéfiniment
+    Étant donné un téléphone dont le statut thermique n'est pas celui du départ
     Quand la campagne arrive à cette série
-    Alors elle attend, puis démarre dès que chaque capteur est sous son seuil de départ
+    Alors elle attend, puis démarre dès que le téléphone annonce ce statut, sans lire aucun seuil de température
     Et si la durée maximale d'attente est atteinte, la série est abandonnée, consignée sans mesure, et la campagne passe à la suite
 
   # Panne : un moteur natif qui continue à chauffer le téléphone après la perte d'adb. Sert D11, OP-9. Preuve : banc.
@@ -325,7 +325,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et le tableau écrit par un lancement et celui que l'on reconstruit de ses relevés sont identiques, contrôle compris
 
   # Panne : un contexte long mesuré sur CPU seul. Sert D12. Preuve : banc.
-  @planned @bdd_e45_load_points_on_gpu_only
+  @implemented @bdd_e45_load_points_on_gpu_only
   Scénario: Garder les points de charge pour les backends GPU
     Étant donné la campagne par défaut et ses points de charge
     Quand le banc déroule la liste des séries
@@ -333,7 +333,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et aucun backend CPU ne reçoit un point au-dessus de la frontière de contexte du CPU
 
   # Panne : un point de charge qui échoue sans dire pourquoi, ou un contexte réduit en silence. Sert D12, D16. Preuve : banc.
-  @planned @bdd_e46_load_refusal_on_the_line
+  @implemented @bdd_e46_load_refusal_on_the_line
   Scénario: Écrire le refus d'un point de charge sur sa ligne
     Étant donné le point dont le contexte est celui que le fichier déclare
     Quand un moteur ne sait pas régler son contexte, ou que la mémoire ne tient pas le point
@@ -341,7 +341,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et aucun contexte plus petit n'est mesuré à sa place
 
   # Panne : le plus gros modèle lancé sur le téléphone. Sert D11, D12. Preuve : banc.
-  @planned @bdd_e47_largest_model_on_desk_only
+  @implemented @bdd_e47_largest_model_on_desk_only
   Scénario: Garder le plus gros modèle pour le PC
     Étant donné l'entrée du plus gros modèle, pour llama.cpp
     Quand la campagne le demande sur le PC, puis sur le téléphone
@@ -349,7 +349,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et celle du téléphone est refusée avant tout lancement
 
   # Panne : deux moteurs comparés avec des KV de formats différents, sans que la ligne le dise. Sert D12, D19, OP-9. Preuve : banc.
-  @planned @bdd_e48_kv_format_on_the_line
+  @implemented @bdd_e48_kv_format_on_the_line
   Scénario: Écrire le format du KV sur chaque ligne
     Étant donné une campagne où un moteur tient son KV dans un format et le nôtre dans deux
     Quand le banc écrit les relevés, puis les réunit
@@ -357,7 +357,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et face à un moteur, la ligne du nôtre au même format est désignée
 
   # Panne : un gain annoncé sur une seule session, ou plus petit que ce que le banc sait distinguer. Sert D12, D20, OP-9. Preuve : banc.
-  @planned @bdd_e49_gain_needs_paired_sessions
+  @implemented @bdd_e49_gain_needs_paired_sessions
   Scénario: N'annoncer un gain que sur des sessions appariées
     Étant donné un plan écrit d'avance, avec un nombre minimal de sessions et un écart minimal
     Quand je compare deux séries qui ont moins de sessions, un ordre jamais alterné ou un écart plus petit

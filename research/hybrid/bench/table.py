@@ -5,12 +5,14 @@ import os
 import pathlib
 
 import campaign as campaigns
-from engines import conditions, control as controls, provenance, trial
+import compared
+from engines import conditions, control as controls, kv_format, provenance, trial
 from figures import SUMMARY, public
 
 IDENTITY = ("device_model", "browser", "version", "threads", "threads_from")
-COLUMNS = ("session", "status", "cause", "device", "engine", "backend", "asked_backend", "model", "point",
-           *IDENTITY, "model_version", "files_sha256", "prompt_sha256", "prompt_tokens", "prompt_gap",
+COLUMNS = ("session", "campaign", "status", "cause", "device", "engine", "backend", "asked_backend", "model",
+           "point", "kv", "asked_kv", "pair", "round", "ours", "gain", *IDENTITY, "model_version",
+           "files_sha256", "prompt_sha256", "prompt_tokens", "prompt_gap",
            "reduced", *SUMMARY, "first_token", "answers", "start", "end", "peaks", "memory_before", "memory_after",
            "gaps", "control", "changed", "fingerprint")
 
@@ -38,8 +40,9 @@ def row(record):
     memory = record.get("memory", {})
     answers = sorted({entry["answer"] for entry in record["passes"] if entry.get("answer")})
     line = {"session": record["session"], "status": record["status"],
-            "cause": record.get("cause", ""), **record["series"],
+            "campaign": record.get("campaign", ""), "cause": record.get("cause", ""), **record["series"],
             "backend": trial.observed(record), "asked_backend": record["series"]["backend"],
+            "kv": kv_format.told(record["passes"]), "asked_kv": record["series"].get("kv", ""),
             **{name: record["identity"].get(name, "") for name in IDENTITY},
             **provenance.told(record["identity"].get("files", {})),
             **{"prompt_" + name: value for name, value in record["prompt"].items()},
@@ -47,7 +50,7 @@ def row(record):
             "peaks": json.dumps(peaks, sort_keys=True), "answers": " | ".join(answers),
             "first_token": " | ".join(sorted({e["first_token"] for e in record["passes"] if e.get("first_token")})),
             "start": state(record["passes"][:1], "start"), "end": state(record["passes"][-1:], "end"),
-            "gaps": conditions.SEPARATOR.join(conditions.gaps(record)), "control": "",
+            "gaps": conditions.SEPARATOR.join(conditions.gaps(record)), "control": "", "ours": "", "gain": "",
             "memory_before": memory.get("before_bytes"), "memory_after": memory.get("after_bytes"),
             "changed": json.dumps(changed, sort_keys=True), "fingerprint": record["fingerprint"]}
     return {name: line.get(name) for name in COLUMNS}
@@ -62,8 +65,14 @@ def state(passes, name):
 def rows(records, corrections=(), control=None):
     """The table. A correction changes a label of the table, never a record, and is
     refused when its session is absent or does not hold the value it corrects. `control`
-    holds the published figures against which each engine's setup is judged."""
+    holds the published figures against which each engine's setup is judged. What a line may
+    be compared with is written on it: our line in the same format of cache, and the gain."""
     lines = {record["session"]: row(record) for record in records}
+    if len(lines) != len(records):
+        raise ValueError("two records bear the name of one session: gather them under different names")
+    for name, labels in (("ours", compared.designated(records)), ("gain", compared.gains(records))):
+        for session, label in labels.items():
+            lines[session][name] = label
     for session, gap in conditions.across(records).items():
         lines[session]["gaps"] = conditions.SEPARATOR.join(filter(None, (lines[session]["gaps"], gap)))
     for session, label in (controls.marks(records, control) if control else {}).items():

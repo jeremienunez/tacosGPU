@@ -2,6 +2,9 @@
 import json
 import math
 
+import pairs
+import points
+
 SEPARATOR = "."
 ANY = "*"
 TYPES = {"int": int, "number": (int, float), "bool": bool, "text": str, "list": list}
@@ -38,25 +41,42 @@ def fault_of(name, value, rule):
 
 def cross_checks(values):
     """Rules between settings. Each fault names every key involved."""
-    points, engines = values["points"], values["engines"]
-    for name, point in points.items():
-        if not {"input", "output", "context"} <= set(point):
-            yield f"points.{name}: needs input, output and context"
-        elif point["input"] + point["output"] > point["context"]:
-            yield f"points.{name}.input + points.{name}.output exceed points.{name}.context"
-    if values["series"]["anchor_point"] not in points:
+    yield from points.faults(values)
+    if values["series"]["anchor_point"] not in values["points"]:
         yield "series.anchor_point: not a declared point"
     for small, full in (("reduced_warmups", "warmups"), ("reduced_measures", "measures")):
         if values["series"][small] > values["series"][full]:
             yield f"series.{small}: larger than series.{full}"
-    for name, entry in engines.items():
-        missing = {"module", "devices", "backends", "best", "models"} - set(entry)
-        if missing:
-            yield f"engines.{name}: needs {', '.join(sorted(missing))}"
-            continue
-        if entry["best"] not in entry["backends"]:
-            yield f"engines.{name}.best: not in engines.{name}.backends"
-        for group, known in (("devices", values["devices"]), ("models", values["models"])):
-            for item in entry[group]:
-                if item not in known:
-                    yield f"engines.{name}.{group}: {item!r} is not declared in {group}"
+    for name, model in values["models"].items():
+        if model.get("stands_for", name) not in values["models"]:
+            yield f"models.{name}.stands_for: {model['stands_for']!r} is not declared in models"
+    wrong = [fault for name, entry in values["engines"].items() for fault in of_engine(values, name, entry)]
+    yield from wrong or pairs.faults(values)  # a pair is read on entries that hold
+
+
+def of_engine(values, name, entry):
+    """What is wrong in one engine entry, seen with the devices, the models and the formats."""
+    missing = {"module", "devices", "backends", "best", "models"} - set(entry)
+    if missing:
+        yield f"engines.{name}: needs {', '.join(sorted(missing))}"
+        return
+    if entry["best"] not in entry["backends"]:
+        yield f"engines.{name}.best: not in engines.{name}.backends"
+    for group in ("devices", "models", "backends"):
+        for item in entry[group]:
+            if item not in values[group]:
+                yield f"engines.{name}.{group}: {item!r} is not declared in {group}"
+    for model in entry["models"]:
+        kept = values["models"].get(model, {}).get("devices", entry["devices"])
+        for device in entry["devices"]:
+            if device not in kept:
+                yield f"engines.{name}: {model} is not measured on {device} (models.{model}.devices)"
+    told = entry.get("options", {}).get("kv_arguments", {})
+    for backend, formats in entry.get("kv", {}).items():
+        if backend not in entry["backends"]:
+            yield f"engines.{name}.kv.{backend}: not in engines.{name}.backends"
+        for kv in formats:
+            if kv not in values["kv_formats"]:
+                yield f"engines.{name}.kv.{backend}: {kv!r} is not declared in kv_formats"
+            elif len(formats) > 1 and kv not in told:  # else two lines would hold the same run
+                yield f"engines.{name}.options.kv_arguments: nothing asks the engine for {kv}"

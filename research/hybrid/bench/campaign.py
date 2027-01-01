@@ -3,11 +3,13 @@ import hashlib
 import json
 import pathlib
 
+import pairs
+import points
 from faults import SEPARATOR, cross_checks, fault_of, rule_for
 
 DEFAULTS = pathlib.Path(__file__).with_name("campaign.json")
 # Read by the campaign as a whole: changing one never changes what a series does.
-CAMPAIGN_LEVEL = ("about", "series.anchor_point", "series.rotate_engines")
+CAMPAIGN_LEVEL = ("about", "series.anchor_point", "series.rotate_engines", "series.processor_context_at_most")
 
 
 class Refused(Exception):
@@ -100,10 +102,12 @@ def load(overlay=None, sets=(), base=DEFAULTS):
 
 
 def series(campaign):
-    """Every requested combination once, in a fixed order. Within a device
-    the first engine changes from one point to the next."""
+    """Every requested combination once, in a fixed order, then the rounds of each pair: a
+    combination that a pair holds is measured there alone. Within a device the first engine
+    changes from one point to the next."""
     values, out = campaign.values, []
-    names = sorted(values["engines"])
+    names, planned = sorted(values["engines"]), pairs.rounds(values)
+    held = [pairs.combination(item) for item in planned]
     for device in values["devices"]:
         for index, point in enumerate(values["points"]):
             shift = index % len(names) if names and values["series"]["rotate_engines"] else 0
@@ -111,18 +115,20 @@ def series(campaign):
                 entry = values["engines"][engine]
                 if device not in entry["devices"]:
                     continue
-                for backend in entry["backends"]:
-                    if backend != entry["best"] and point != values["series"]["anchor_point"]:
-                        continue
-                    out += [{"device": device, "engine": engine, "backend": backend,
-                             "model": model, "point": point} for model in entry["models"]]
-    return out
+                out += [{"device": device, "engine": engine, "backend": backend, "model": model,
+                         "kv": kv, "point": point}
+                        for backend in entry["backends"] for kv in points.formats(entry, backend)
+                        if points.falls(values, device, entry, backend, kv, point) for model in entry["models"]]
+    return [item for item in out if item not in held] + planned
 
 
 def reads(item, campaign):
     """The settings one series reads, with their origin."""
     prefixes = [f"devices.{item['device']}.", f"points.{item['point']}.", "series.", "prompt.",
-                "server.", f"engines.{item['engine']}.", f"models.{item['model']}."]
+                "server.", f"engines.{item['engine']}.", f"models.{item['model']}.",
+                f"backends.{item['backend']}.", f"kv_formats.{item['kv']}."]
+    if item.get("pair"):  # its plan and its rule are part of it: neither changes once it is measured
+        prefixes += [f"pairs.{item['pair']}.", "gain."]
     if campaign.values["devices"][item["device"]]["kind"] == "phone":
         prefixes.append("thermal.")
     return {name: {"value": value, "origin": campaign.origins.get(name, "default")}

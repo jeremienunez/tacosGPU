@@ -14,10 +14,33 @@ the modules of the other runtimes and those of our engine as it is today.
 - **Real conditions on the phone.** The bench never stops a series because the phone is
   warm or throttled: it records the temperature and the Android thermal status of each
   pass, and marks a throttled pass. It stops only on the declared stops (`thermal.stop`).
-  Before each pass it waits until the phone is ready (`thermal.start`, `thermal.pass`), and
-  gives up after `thermal.wait_seconds`. By default a series starts under the thresholds of
-  a pass: a phone that is plugged in and idle does not come down to a colder one. A sensor that cannot be read is never taken for a
-  cold phone: nothing starts, and a running series stops.
+  The phone alone says when it is ready: before each pass the bench waits for the thermal
+  status of `thermal.start` and `thermal.pass`, and gives up after `thermal.wait_seconds`.
+  No temperature holds a series back, and a campaign cannot bring such a threshold back. A
+  status that cannot be read is never taken for a cold phone: nothing starts, and a running
+  series stops.
+- **Load goes to the graphics processors.** The points of load (`points.<name>.load`) fall
+  on the best graphics backend of each engine, and nowhere else. A processor alone never
+  receives a context above `series.processor_context_at_most`, whatever asks for it. One
+  point takes the whole context that the model file declares (`whole_context`): the bench
+  reads it in the header of the file, and no smaller one is measured in its place.
+- **A refusal has its line.** An engine that does not set its context is refused on every
+  point of load. A point whose model and cache do not fit in the free memory is refused with
+  both figures, and so is a point that the engine itself refuses, in its own words
+  (`engines.<name>.options.refusals`, a pattern taken from a real refusal). The same refusal
+  is written once, however many times the campaign is launched again.
+- **The cache is on the line.** An entry states the formats of its KV cache by backend
+  (`engines.<name>.kv`), and each format is a series of its own. `asked_kv` holds the format
+  stated, `kv` the one that the output proves (`options.kv_proof`), or `unconfirmed`. On the
+  line of another engine, `ours` names our session at the same point, on the same model and
+  in the same format, or says that there is none.
+- **A gain is a pair planned in advance.** `pairs.<name>` holds two sides, a point and a
+  leaf of the [tree of conjectures](../../conjectures/). The bench runs both sides in each
+  of `gain.sessions` rounds and changes the one that starts. The `gain` column announces a
+  gap only when every round is whole, the backends are proved, the gap keeps its sign and
+  its median reaches `gain.gap`; otherwise it says `inconclusive` and everything that is
+  missing. One session announces nothing. A rate is never held against one of another
+  launch directory: each line carries its `campaign`.
 - **Stated conditions.** A pass during which the screen locks or the charge is unplugged
   is discarded, with the cause. The browser in front is asked only of an engine that runs
   in the browser (`engines.<name>.browser`): a native engine has none.
@@ -107,6 +130,15 @@ python3 -m engines.threads --campaign engines/concurrents.json --set provenance.
 python3 table.py /path/outside/git/sessions table.csv --campaign engines/concurrents.json
 ```
 
+A pair is written in the campaign file before the launch. Both sides state the same format
+of cache, and the same model or one that stands for it (`models.<name>.stands_for`):
+
+```json
+"pairs": {"our-4b-against-theirs": {"device": "pc", "point": "court-128", "leaf": "B3",
+  "first":  {"engine": "ours", "backend": "webgpu", "model": "the-4b", "kv": "f32"},
+  "second": {"engine": "theirs", "backend": "webgpu", "model": "the-4b", "kv": "f32"}}}
+```
+
 Relaunching the same command resumes the campaign: a series that already has a complete
 session is not run again. A series is recognised by the fingerprint of its settings, the
 version and the SHA-256 of each file of its engine and of its model, its browser version and
@@ -129,11 +161,17 @@ device it stands for.
 | --- | --- |
 | `bench.feature` | The scenarios, written before the code. They name settings, never values. |
 | `campaign.json` | Default values and the bounds of every setting. |
-| `campaign.py` | Reads the campaign, applies `--set`, refuses faults, lists the series. |
+| `campaign.py` | Reads the campaign, applies `--set`, lists the series. |
+| `faults.py` | Every fault of a campaign, by the names of its settings. |
+| `points.py` | Which series each point falls on: the graphics processors, the processor, the formats of cache. |
+| `pairs.py` | The pairs planned in advance, their rounds, and what would keep them from comparing. |
 | `thermal.py` | Guards: sensors, waits, stops, what disturbs a pass, memory. |
-| `run.py` | Runs the series: sessions, passes, attempts, resume. |
+| `run.py` | Runs the series of a launch: what is done, what is refused, attempts, resume. |
+| `attempts.py` | One session: its passes, its record, the sizes and the memory of its point. |
+| `figures.py` | Rates and summaries of the passes, and what is public in them. |
 | `prompts.py` | Cuts one public text to the length of each point, per vocabulary. |
-| `table.py` | Rates, summaries, and the table without private data. |
+| `table.py` | The table without private data, rebuilt from the sessions. |
+| `compared.py` | What a line may be held against: our line in the same format, and the gain of a pair. |
 | `page.html`, `page.mjs` | The browser side: runs one pass per order, reports token times. |
 | `engines/` | One module per engine, plus the device, the leftovers, the local server and the plan of a series: its passes, the reduced series, the time left. |
 | `engines/factice.*` | The scripted engine, phone and rehearsal campaign. |
@@ -141,6 +179,8 @@ device it stands for.
 | `engines/trial.py` | The short trial: `prepared` or not, and the backend the output proves. |
 | `engines/threads.py` | The trial of each number of threads, and the number kept for a series. |
 | `engines/conditions.py` | The gaps between a series and its point, read from its record. |
+| `engines/gguf.py` | The context and the cache that a model file declares, from its header alone. |
+| `engines/kv_format.py` | The format of the cache that an output proves. |
 | `engines/control.py` | A setup judged against the figure its publisher gives. |
 | `engines/install.py` | Sends proved files to the phone, checks them there, takes them away. |
 | `engines/installed.py` | The list of what was installed, in the provenance record: the only things ever taken away. |
@@ -170,7 +210,7 @@ keeps fingerprints and lengths, never a prompt, an answer, a path or a device nu
 | `interrupted` | A declared stop, a blind sensor or a lost link during a pass. Tried again. |
 | `abandoned` | The phone was not ready in time, the series cannot fit `series.max_seconds`, or a pass reached it. Not tried again. |
 | `unmeasured` | The output of the engine cannot be trusted. |
-| `refused` | Not launched: memory, an unreadable sensor or browser version, a missing file. |
+| `refused` | Not measured: the point does not fit the engine or the memory, a sensor or a browser version is unreadable, a file is missing, or the other side of its pair was refused. Written once. |
 | `started` | The bench was cut during this session. The series starts again in a new one. |
 
 A series is tried up to `series.attempts` times in one launch. A refusal before any
@@ -180,7 +220,7 @@ generation is not an attempt.
 
 | Entry | Device and backends | How it is driven | What it cannot hold |
 | --- | --- | --- | --- |
-| `llama-cpp-*` | PC: CUDA, CPU. Phone: CPU, Vulkan | `llama-server`, one per series; prompt as token identifiers, cache off, each token timed on arrival | when the server holds tokens back until their text is whole, its own count and its own rate are kept, under the name of its definition |
+| `llama-cpp-*` | PC: CUDA, CPU, and the 27B on CUDA alone (`llama-cpp-pc-27b`). Phone: CPU, Vulkan | `llama-server`, one per series; prompt as token identifiers, cache off, each token timed on arrival | when the server holds tokens back until their text is whole, its own count and its own rate are kept, under the name of its definition |
 | `litert-lm-*` | PC: GPU (WebGPU on Vulkan), CPU. Phone: GPU (OpenCL), CPU | `litert_lm.cpp`, linked to the published library; its benchmark mode reads and produces exactly the counts asked | prompt content is the library's; rate is the library's own, first token included; on the phone's GPU the 9B file keeps one small graph of ten nodes on the processor |
 | `mnn-android` | Phone: OpenCL, CPU | `llm_bench -pg read,produced` | prompt is one repeated token; no context window to set; first token computed from the read rate |
 | `executorch-android*` | Phone: CPU | `llama_main`, one warm-up and one generation per process | context fixed by the model file; prompt is one repeated word |
@@ -196,7 +236,7 @@ unsaid. MLX Swift is not measured here: it runs on Apple hardware only.
 | `tacosgpu-pc`, `tacosgpu-android` | PC and phone: CPU | the `tacosgpu` command, one process per pass; prompt as token identifiers, each token stamped by the shell of the device as the command reports it | the first token counts the load of the model; the 1.7B takes one to four threads; its context goes up to the length that its file declares (2,048 tokens before this branch) |
 | `tacosgpu-web` | PC and phone, in the browser: WebGPU, WASM | the public web module behind `tacosgpu_web.mjs`; the page keeps the model for the series and times each token | the module takes text: the prompt is one word repeated, counted by the engine; it is created with the context of the point, up to the length that its file declares, and its line carries the context it took; in 32-bit WebAssembly its F32 rows stop at 9,359 tokens, and a longer point is refused by the memory; on WebGPU it holds the context of its kernels, 512, refuses a point of another context, and the tokens arrive by groups |
 
-| `bitgpu-web` | PC and phone, in the browser: WebGPU | the laboratory witness on the 4B: the lab runner of `research/hybrid/` loads the file with our importer and checks the context applied, BitGPU computes in a worker; prompt as token identifiers | a witness, not an engine of the product; the tokens arrive by groups; contexts above 512 only where its module accepts them |
+| `bitgpu-web` | PC and phone, in the browser: WebGPU | the laboratory witness on the 4B: the lab runner of `research/hybrid/` loads the file with our importer and checks the context applied, BitGPU computes in a worker; prompt as token identifiers | a witness, not an engine of the product; the tokens arrive by groups; it is asked for the context of the point and nothing smaller, and the memory that its entry gives it decides; its cache is F32 |
 
 The lines of our engine follow the same rules as the others. They describe the engine
 before the work of this branch, and nothing here is a gain.
@@ -287,12 +327,16 @@ bash research/hybrid/check.sh              # the lab, the page and the bench tog
 - The campaign started on both devices on 2026-12-31 and the owner stopped it before its
   end: the context of our engine was written in its code, and he wants the GPU engines
   measured under a larger load. None of its records is in the repository, and nothing
-  here is a result. The points of the campaign are to be set again first.
+  here is a result. The points were set again on 2027-01-01.
 - Those trials, and the numbers of threads chosen with them, were kept without the hashes of
   the files: the bench does not use them any more, and they are to be made again. The files
   already on the phone have no list: launch `engines.install` once before any `--remove`.
 - A trial launched while a model is not on the phone writes `not prepared` over an earlier
   `prepared` verdict of that series: keep every model installed, or try it again.
+- The campaign has its points of load, its rule for the cache and its rule for a gain, and
+  no series has run under them. The pairs are to be written with the entries of our engine
+  on the files that it will run on the graphics card.
+- Our command line does not print the format of its cache: its lines say `unconfirmed`.
 - The public text of the real campaign is not chosen. The other engines use the `counted`
   vocabulary, where only the length of the text matters; a comparison on the same model
   file should give both engines the same token identifiers, with a real vocabulary.

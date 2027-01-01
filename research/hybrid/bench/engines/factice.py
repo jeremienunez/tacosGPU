@@ -9,6 +9,8 @@ from . import LinkLost, Unreadable, provenance, threads, trial
 
 END = "end"
 MS = 1000.0
+COOL = {"skin_c": 30.0, "gpu_c": 40.0}  # temperatures of a phone at rest: read, never a condition
+ROOM = 1 << 40  # bytes that a phone at rest has free: every point fits, unless a test says else
 # Behaviour when the campaign entry says nothing. A list gives one value per pass.
 DEFAULTS = {"pass_seconds": 2.0, "first_token_seconds": 0.5, "fault": "", "fault_pass": -1,
             "own_definition": "", "context": 0, "version": "factice", "fresh_install": False,
@@ -169,9 +171,9 @@ class Scripted:
         self.removed.append([kind, value])
 
 
-def at_rest(campaign, device, need_bytes=0):
+def at_rest(campaign):
     """A phone state where every start condition holds and no stop is reached."""
-    thermal, state = campaign.values["thermal"], {}
+    thermal, state = campaign.values["thermal"], dict(COOL)
     edge = {"below": lambda limit: math.nextafter(limit, -math.inf),
             "above": lambda limit: math.nextafter(limit, math.inf),
             "at_most": lambda limit: limit, "at_least": lambda limit: limit}
@@ -182,8 +184,5 @@ def at_rest(campaign, device, need_bytes=0):
         for name, condition in thermal[group].items():
             how, limit = next(iter(condition.items()))
             state[name] = edge[how](limit)
-    need = max((model.get("need_bytes", 0) for model in campaign.values["models"].values()),
-               default=need_bytes)
-    margin = campaign.values["devices"][device]["memory_margin_bytes"]
-    state.update(available_bytes=need + margin, locked=False, plugged=True, foreground=True)
+    state.update(available_bytes=ROOM, locked=False, plugged=True, foreground=True)
     return state
