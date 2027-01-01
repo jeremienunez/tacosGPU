@@ -18,11 +18,13 @@ export async function prepare(job) {
   const answer = await fetch("weights", {cache: "no-store"});
   if (!answer.ok) throw Error("weights unavailable");
   const context = job.point.context;
+  const backend = options.asked[job.backend];
   try {
-    engine = await loadBonsai(await answer.blob(), {backend: options.asked[job.backend], context,
-      gpuBudgetBytes: options.gpu_budget_bytes, precision: options.precision});
+    // Only a graphics card follows the plan of these settings.
+    engine = await loadBonsai(await answer.blob(), {backend, context,
+      ...(backend === "webgpu" && {settings: options.settings})});
   } catch (error) {
-    // A refusal of the module names the setting it is about: the line of the series keeps it.
+    // A refusal of the engine names the setting it is about: the line of the series keeps it.
     throw error.setting ? Error(`${error.code}: ${error.setting} ${context}`) : error;
   }
   const fallback = engine.fallback ? ` fallback=${engine.fallback}` : "";
