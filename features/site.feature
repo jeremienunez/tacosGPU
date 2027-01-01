@@ -254,7 +254,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand je passe à un modèle qui ne réfléchit pas, puis reviens à un modèle qui réfléchit
     Alors mon choix revient
 
-  @planned @bdd_w140_site_shows_thinking_apart @navigateur
+  @implemented @bdd_w140_site_shows_thinking_apart @navigateur
   Scénario: Montrer la réflexion à part de la réponse
     Étant donné un modèle hybride ouvert sur le site
     Quand le visiteur pose plusieurs questions de suite avec la réflexion, puis sans
