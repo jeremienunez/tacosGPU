@@ -8,8 +8,8 @@ import { test } from "node:test";
 const root = new URL("../..", import.meta.url).pathname;
 const folder = "docs/assets/readme/banners";
 const TONES = ["light", "dark", "light-mobile", "dark-mobile"];
-const NAMES = ["answer", "dance", "door-rust", "door-speed", "door-start", "door-try", "family", "fight", "fold", "hero", "leapfrog", "measurements", "race", "steps", "tower", "unfolded", "wall"];
-const SCENES = ["dance", "fight", "leapfrog", "tower"];
+const NAMES = ["answer", "bounce", "bow", "copy", "dance", "door-rust", "door-speed", "door-start", "door-try", "family", "fight", "fold", "hero", "hide", "knock", "leapfrog", "measurements", "race", "squeeze", "steps", "tower", "unfolded", "wall"];
+const SCENES = ["bounce", "bow", "copy", "dance", "fight", "hide", "knock", "leapfrog", "squeeze", "tower"];
 const readme = await readFile(join(root, "README.md"), "utf8");
 const draw = (name, tone) => readFile(join(root, folder, name, `${tone}.svg`), "utf8");
 const every = async (look) => { for (const name of NAMES) for (const tone of TONES) look(await draw(name, tone), `${name}/${tone}`, name); };
@@ -181,8 +181,11 @@ test("RD11 · the signs n u n u hop on the steps of the quick start, then rest",
 });
 
 test("RD13 · n and u act between the sections, then rest", async () => {
+  const opened = [...readme.matchAll(/([\w-]+)\/light\.svg"[^>]*><\/picture>\n<\/p>\n\n## (.+)/g)].map(([, name, title]) => [title, name]);
+  const titles = [...readme.replace(/```[\s\S]*?```/g, "").matchAll(/^## (.+)/gm)].map(([, title]) => title);
+  assert.deepEqual(opened.map(([title]) => title), titles.filter((title) => !title.startsWith("Quick start")));
+  assert.deepEqual(opened.map(([, name]) => name).sort(), SCENES);
   for (const name of SCENES) {
-    assert.match(readme, new RegExp(`${name}/light\\.svg"[^>]*></picture>\\n</p>\\n\\n## `), `${name} opens a section`);
     for (const tone of TONES) {
       const svg = await draw(name, tone);
       const cast = rests(svg, `${name} ${tone}`);

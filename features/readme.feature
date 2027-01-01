@@ -81,9 +81,10 @@ Fonctionnalité: Un README qui suit le dépôt
 
   @planned @bdd_rd13_band
   Scénario: Voir n et u agir entre les sections
-    Étant donné les bannières posées entre deux sections, avec les signes n et u comme personnages
+    Étant donné une bannière avant chaque section, avec les signes n et u comme personnages
     Quand elles jouent
-    Alors n et u dansent, se battent, jouent à saute-mouton et montent une tour
+    Alors n et u dansent, se battent, rebondissent, se cachent, se serrent, montent une tour et saluent
+    Et aucune section ne s'ouvre sans eux, le Quick start avec ses quatre étapes
     Et chaque scène finit comme elle a commencé, puis se repose au moins quatre dixièmes du temps
     Et avec un mouvement réduit chaque signe garde sa pose de départ
     Et aucune scène ne porte de chiffre ni de texte à lire
