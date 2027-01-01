@@ -24,7 +24,8 @@ pub enum Touched {
 pub struct Setting {
     /// Its name, as the settings of the engine write theirs.
     pub name: &'static str,
-    /// What it may change. Nothing for a choice that has one accepted value.
+    /// What it changes, for one model or another. Nothing for a choice that has one accepted
+    /// value.
     pub touches: &'static [Touched],
 }
 
@@ -42,7 +43,7 @@ impl Setting {
         touches: &[Buffers(Part::Sent), Buffers(Part::Readers), Places, Limits],
     };
     /// What a table receives.
-    pub const ACTIVATION: Self = Self { name: "activation", touches: &[Pipelines, Work, Limits] };
+    pub const ACTIVATION: Self = Self { name: "activation", touches: &[Pipelines] };
     /// The values that share one scale under that rule.
     pub const ACTIVATION_GROUP: Self = Self { name: "activation-group", touches: &[] };
     /// How a key or a value is stored.
