@@ -84,7 +84,7 @@ async function surrounded(options) {
 async function another(software) {
   open = fresh();
   if (!software) return find({ requestAdapter: surrounded });
-  return new BrowserCard(await surrounded({}));
+  return new BrowserCard(await surrounded({}), navigator.gpu.wgslLanguageFeatures);
 }
 
 // The words of a buffer, from its byte `start` on.

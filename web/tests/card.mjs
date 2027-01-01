@@ -271,6 +271,22 @@ test("a card is asked for twice, and one that the processor imitates is none", a
   }
 });
 
+// The kernels of a batch need a function of the shader language, which the card does not have
+// among its own: the browser lists it apart.
+test("the module hears what the shader language of the browser has, and no from one without a list", async t => {
+  jspi(t);
+  const name = "packed_4x8_integer_dot_product";
+  const memory = new Uint8Array(64);
+  const size = new TextEncoder().encodeInto(name, memory).written;
+  const told = card => card.imports(() => memory.buffer).speaks(0, size);
+  for (const [language, heard] of [[new Set([name]), true], [new Set(["pointer_composite_access"]), false],
+    [new Set(), false], [undefined, false]]) {
+    assert.equal(told(new BrowserCard({}, language)), heard, String(language && [...language]));
+    // The one that is found has the list of its browser.
+    assert.equal(told(await find({ requestAdapter: async () => ({}), wgslLanguageFeatures: language })), heard);
+  }
+});
+
 // A card that the page closes while its module waits for it. Found by the review of the executor:
 // it was left open, or the module fell on a card that was no longer there.
 const LOST = 1;

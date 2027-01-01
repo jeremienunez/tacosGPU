@@ -15,6 +15,8 @@ const encoder = new TextEncoder();
 // It is opened once: after a refusal, another one is found, for another module.
 export class BrowserCard {
   #adapter;
+  // What the shader language of the browser has beyond the standard, when it tells.
+  #language;
   #device;
   #lost = false;
   #closed = false;
@@ -25,7 +27,10 @@ export class BrowserCard {
   // The submissions whose words are on their way, by the buffer that receives them.
   #flights = new Map();
 
-  constructor(adapter) { this.#adapter = adapter; }
+  constructor(adapter, language) {
+    this.#adapter = adapter;
+    this.#language = language;
+  }
 
   // What the module of the engine imports under the name `card`. `memory` gives its memory, asked
   // again at each call: a module that grows leaves the old one.
@@ -37,6 +42,8 @@ export class BrowserCard {
     return {
       limit: (start, size) => this.#adapter.limits[text(start, size)] ?? NaN,
       has: (start, size) => this.#adapter.features.has(text(start, size)),
+      // A browser that has no such list has none of them.
+      speaks: (start, size) => !!this.#language?.has(text(start, size)),
       open: waits((start, size) => this.#open(told(start, size))),
       take: waits((start, size) => this.#take(told(start, size))),
       write: (buffer, at, start, size) =>
