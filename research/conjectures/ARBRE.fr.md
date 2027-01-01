@@ -5,9 +5,9 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
 
 | Verdict des feuilles | Nombre |
 |---|---:|
-| ✗ réfutée | 21 |
+| ✗ réfutée | 22 |
 | ≈ contestée | 5 |
-| ✓ tient | 27 |
+| ✓ tient | 29 |
 | ? à éprouver | 20 |
 
 ✗ réfutée : les données consignées contiennent ce que la conjecture interdit, aussi souvent que sa preuve le demande : une fois pour un compte exact, dans deux observations indépendantes pour une mesure, autant de fois que sa règle le dit pour un essai. ≈ contestée : elles le contiennent moins souvent, ou par les répétitions d'une seule session, ou par une comparaison non appariée. ✓ tient : les données couvrent ce que le test demande, pouvaient la réfuter et ne l'ont pas fait. ? à éprouver : aucune donnée, ou pas assez, ne peut encore la réfuter. « Écartée » : la branche ne pèse pas sur son parent, dont la phrase est relue quand elle est réfutée ou contestée. « Appui » dit ce qui porte le verdict : une seule observation, plusieurs, ou plusieurs appareils. Une observation est ce que le dossier compte pour une : un lancement du navigateur, une campagne sur le téléphone, une requête, un texte.
@@ -126,6 +126,29 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Relevé : aucune donnée consignée ne peut encore la réfuter
       - Seuil : NFR-01 : tolérances absolues et relatives documentées par opérateur ; pas de NaN ni d'infini
       - Test suivant : Lancer les oracles du dépôt avec --check sur leurs jeux de référence : operator_oracle.py, position_oracle.py et attention_oracle.py, sous scripts/. La CI hébergée les lance déjà à chaque poussée : l'arbre ne lit pas leur résultat, faute d'un relevé consigné.
+    - ✓ **X6** · tient · toutes ses branches — Sur Ternary Bonsai 2, l'exécutant WebGPU du moteur rend les tokens du runtime CUDA sur les 56 lignes du 9B. Sur le 4B, il s'en écarte sur quatre lignes : deux sont des quasi-égalités (marge sous 0,05) ; aux deux autres, le chemin processeur exact du moteur prend le token du runtime CUDA.
+      - Phrase relue après X6a : X6a : sur le 4B, deux lignes sur 56 s'écartent du runtime CUDA au-delà de 0,05. La phrase compte donc les quatre écarts et ne dit du processeur que ce que X6c éprouve, à ces deux places.
+      - ✗ **X6a** · réfutée · écartée, remplacée par X6c — Sur la RTX 5070 Ti Laptop, l'exécutant WebGPU du moteur rend les tokens du runtime CUDA sur les 56 lignes du 4B, sauf là où les deux premiers candidats sont à moins de 0,05.
+        - Interdit : Un premier écart au runtime CUDA dont la marge atteint 0,05, ou dont un choix n'est pas l'un des deux premiers candidats, sur au moins deux des 56 lignes du 4B.
+        - Relevé : 4 écarts sur 56 lignes, dont 2 à expliquer, marges 0,0656 à 0,0850, pour une quasi-égalité sous 0,05
+        - Preuve : observations indépendantes, 2 contre sur 56, appui : répliqué
+        - Seuil : near_tie = 0,05 dans settings.json, écrit avant la mesure
+        - Données : [EXECUTOR.md](../../research/hybrid/engine/EXECUTOR.md), [settings.json](../../research/hybrid/engine/settings.json)
+        - Leçon : On cesse de croire que l'exécutant du 4B ne s'écarte du runtime CUDA que sur des quasi-égalités sous 0,05. Deux écarts sur 56 lignes ont des marges de 0,0656 et 0,0850. À ces deux places, le chemin processeur exact prend le token du runtime CUDA sous int8 comme sous float : la règle int8 ne suffit donc pas à les expliquer, et leur cause reste à trouver.
+      - ✓ **X6b** · tient — Sur la RTX 5070 Ti Laptop, l'exécutant WebGPU du moteur rend les tokens du runtime CUDA sur les 56 lignes du 9B, sauf là où les deux premiers candidats sont à moins de 0,05.
+        - Interdit : Un premier écart au runtime CUDA dont la marge atteint 0,05, ou dont un choix n'est pas l'un des deux premiers candidats, sur au moins deux des 56 lignes du 9B.
+        - Relevé : 0 écart sur 56 lignes
+        - Preuve : observations indépendantes, 0 contre sur 56, appui : répliqué
+        - Seuil : near_tie = 0,05 dans settings.json, écrit avant la mesure
+        - Données : [EXECUTOR.md](../../research/hybrid/engine/EXECUTOR.md), [settings.json](../../research/hybrid/engine/settings.json)
+        - Test suivant : Sur la RTX 5070 Ti Laptop, rejouer les 56 lignes du 9B avec l'exécutant dans un autre navigateur ou avec un autre pilote, en trois sessions et en alternant l'ordre des lignes. Comparer chaque ligne au runtime CUDA et mesurer la marge des deux premiers candidats à chaque écart ; le test échoue si deux lignes s'en écartent avec une marge d'au moins 0,05.
+      - ✓ **X6c** · tient — Aux deux places du 4B où l'exécutant WebGPU s'écarte du runtime CUDA avec une marge supérieure à 0,05, le chemin processeur exact du moteur prend le token du runtime CUDA, sous la règle int8 comme sous la règle float.
+        - Interdit : À une seule de ces deux places, sous une seule des deux règles, un autre token que celui du runtime CUDA : le compte est exact.
+        - Relevé : 4 choix du processeur sur 4 sont le token du runtime CUDA, à 2 places
+        - Preuve : compte exact, 0 contre sur 4, appui : répliqué
+        - Seuil : exact : token du runtime CUDA
+        - Données : [EXECUTOR.md](../../research/hybrid/engine/EXECUTOR.md), [settings.json](../../research/hybrid/engine/settings.json)
+        - Test suivant : Sur le 4B, à ces deux places et après le même préfixe, lire les scores de la carte et ceux du processeur sous la règle int8, en deux sessions. Comparer la marge des deux premiers candidats des deux côtés ; le test échoue si le processeur ne prend pas le token du runtime CUDA.
   - ≈ **W** · contestée · toutes ses branches — Dans le navigateur, avec le profil retenu pour chaque GPU, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.
     - Phrase relue après W2, W4, W5 : W4 : avec seize voies, l'Adreno 840 décode moins vite que BitGPU ; la phrase suppose donc le profil retenu pour chaque GPU. W2 et W5 ne la contredisent pas : elle ne promet ni +20 % dans chaque session, ni un premier token plus tôt.
     - Phrase d'avant : Dans le navigateur, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.

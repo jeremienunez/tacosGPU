@@ -19,8 +19,9 @@ import gate
 import records
 import tree
 from checks import REGISTRY
-from mutated_records import (BASELINE, CANNOT_TURN_RED, CONTROL, DECODE, FIRST, HEALED, PERFECT, PROTOCOL, RED, SECOND,
-                             SELECTED, TIERS, WITNESS, cells, empty, first_row, page, quality, table, write)
+from mutated_records import (BASELINE, CANNOT_TURN_RED, CONTROL, DECODE, EXECUTOR, FIRST, HEALED, PERFECT, PROTOCOL, RED,
+                             SECOND, SELECTED, TIERS, WITNESS, cells, empty, first_row, page, parted, quality, table,
+                             write)
 
 NODES = {node["id"]: node for node in tree.load() if node.get("check")}
 CONTRADICTED = ("refuted", "contested")
@@ -150,6 +151,32 @@ class MutationTest(unittest.TestCase):
         self.assertEqual((status["X3a"], status["X3c"]), ("refuted", "standing"))
         self.assertEqual(status["X3"], "contested")
         self.assertTrue(any("after X3a" in message for message in gate.unread(nodes, status)))
+
+    def test_x6b_a_wrong_record_of_the_executor_is_seen(self):
+        near = "| 12 | 38 | 19 | 7 | 9 | 0.0499 | 7 | 9 |"
+        far = "| 13 | 72 | 22 | 7 | 9 | 0.0500 | 7 | 9 |"          # the limit itself is no near tie
+        foreign = "| 14 | 40 | 22 | 7 | 9 | 0.0001 | 7 | 8 |"      # a token that is not one of the two candidates
+        turned = "| 15 | 73 | 44 | 7 | 9 | -0.2000 | 7 | 9 |"      # candidates given in the wrong order
+        for lines, status in (([near], "standing"), ([far], "contested"), ([near, far], "contested"),
+                              ([foreign, far], "refuted"), ([turned, far], "refuted"),
+                              # Rows 3 and 7 play one request: two gaps there are one observation.
+                              ([far.replace("| 13 |", "| 3 |"), far.replace("| 13 |", "| 7 |")], "contested")):
+            with self.subTest(gaps=lines):
+                self.assertEqual(self.on("X6b", parted(*lines)).status, status)
+
+    def test_x6_a_record_that_does_not_add_up_cannot_stand(self):
+        lost = page(EXECUTOR, ("| 52 of 56 | 56 of 56 |", "| 52 of 56 | 55 of 56 |"))
+        self.assertEqual(self.on("X6b", lost).status, "untested")
+        outside = parted("| 56 | 38 | 19 | 7 | 9 | 0.0900 | 7 | 9 |")       # the rows go from 0 to 55
+        self.assertNotEqual(self.on("X6b", outside).status, "standing")
+        with self.assertRaisesRegex(falsify.Unreadable, "X6a.*nan"):
+            self.on("X6a", page(EXECUTOR, ("| 0.0850 |", "| nan |")))
+
+    def test_x6c_reads_the_processor_only_where_the_executor_parts(self):
+        elsewhere = page(EXECUTOR, ("| 11 | 28 | int8 |", "| 11 | 27 | int8 |"))
+        result = self.on("X6c", elsewhere)
+        self.assertEqual(result.status, "untested")
+        self.assertIn("row=11 rule=int8", result.observed)
 
     def test_cj10_every_leaf_is_mutated_once_or_left_out_with_its_reason(self):
         self.assertEqual(sorted([*RED, *HEALED, *CANNOT_TURN_RED]), sorted(NODES))

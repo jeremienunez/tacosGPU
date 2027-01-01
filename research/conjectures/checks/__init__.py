@@ -5,6 +5,7 @@ what the conjecture forbids. It never returns a verdict: evidence.judge weighs t
 
     exactness       same tokens as the references
     witness         the WebGPU witness of the 4B and the 9B, read in the tables of its page
+    executor        the WebGPU executor of the engine on the same requests, read in the same way
     browser_speed   WebGPU against BitGPU
     browser_levers  KV sharing, calibration, fused passes
     native          processor kernels
@@ -27,5 +28,5 @@ def check(name):
     return bind
 
 
-from . import (browser_levers, browser_speed, exactness, horizonkv, hybrid,  # noqa: E402,F401
-               memory, method, native, phone, trials, witness)
+from . import (browser_levers, browser_speed, exactness, executor, horizonkv,  # noqa: E402,F401
+               hybrid, memory, method, native, phone, trials, witness)
