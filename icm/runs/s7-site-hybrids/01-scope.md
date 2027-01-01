@@ -38,3 +38,10 @@ Added on 2027-01-01 at the word of the owner, on `feature/tg-013-site-phone`. Th
 were closed on a phone until somebody checked them there. They now follow the limits that the page
 reads, as on a computer, and the menu says that nobody checked them on a phone yet. W141 changes its
 sentence and keeps its number. The trial on a real phone is the owner's.
+
+## A prompt read by batches
+
+Added on 2027-01-02 at the word of the owner, on `feature/tg-013-site-batches`. The engine can
+[read a prompt by batches](../../../docs/WEBGPU.md#a-prompt-read-by-batches), and no page asked for it. The
+chat now does for the 2B, the 4B and the 9B, with the 8 tokens that its submissions already hold.
+Acceptance: W144.

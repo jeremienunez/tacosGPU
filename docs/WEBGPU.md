@@ -345,7 +345,8 @@ one piece. Only [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs) knows how 
 ### A prompt read by batches
 
 The setting `batch` gives the most tokens of a prompt that go through a block together. Without it,
-each token goes alone: no page and no command gives it today, since no measure says which value serves.
+each token goes alone. The [home page](WEB.md#home-page) gives it the value of `steps` for a hybrid, in a
+browser that has what it needs. No command gives it, and no measure of this code says which value serves.
 
 | Point | Rule |
 | --- | --- |
