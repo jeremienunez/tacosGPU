@@ -9,7 +9,7 @@ mod arrival;
 mod digest;
 mod directory;
 
-pub use admitted::{Admitted, DENSE};
+pub use admitted::{Admitted, DENSE, HYBRID};
 pub use arrival::{Arrival, File, PIECE};
 pub use digest::Digest;
 pub use directory::{Directory, Start};

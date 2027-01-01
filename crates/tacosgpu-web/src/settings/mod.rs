@@ -10,6 +10,7 @@ mod lines;
 mod settled;
 
 pub use given::{Backend, Settings};
+pub(crate) use lines::count;
 pub use settled::Settled;
 
 use crate::{Failure, Refusal};

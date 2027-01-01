@@ -101,6 +101,13 @@ impl From<Failure> for Refusal {
     }
 }
 
+/// The kind alone, for who has no use of the reason.
+impl From<Refusal> for Failure {
+    fn from(refusal: Refusal) -> Self {
+        refusal.code
+    }
+}
+
 /// What the reader of a file refuses in its directory.
 impl From<GgufError> for Failure {
     fn from(error: GgufError) -> Self {

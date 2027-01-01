@@ -28,6 +28,11 @@ impl Settled {
         Ok(Self { resolved, plan, limits })
     }
 
+    /// Whether a text goes on past its end.
+    pub fn ignores_end(&self) -> bool {
+        self.resolved.switch("ignore-end-of-text")
+    }
+
     /// The places of the text, prompt and answer.
     pub fn context(&self) -> u64 {
         self.resolved.count("context").unwrap_or(self.limits.context)

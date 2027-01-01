@@ -43,7 +43,8 @@ impl File for Paper {
     }
 }
 
-/// These bytes, as a published file.
+/// These bytes, as a published file. Nothing here asks for the length of its directory.
 pub fn published(bytes: &[u8]) -> Admitted {
-    Admitted { name: "small.gguf", size: bytes.len() as u64, digest: sha256(bytes) }
+    let (size, digest) = (bytes.len() as u64, sha256(bytes));
+    Admitted { name: "small.gguf", size, directory: 0, digest }
 }

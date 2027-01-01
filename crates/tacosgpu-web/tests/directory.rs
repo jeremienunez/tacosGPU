@@ -66,7 +66,8 @@ fn hollow(written: &directory::Directory) -> (Hollow, Vec<(String, Stored)>) {
 
 /// Read the start of `file`. Every reading follows the one before it.
 fn started(file: &Hollow) -> Result<Start, Failure> {
-    let list = [Admitted { name: "large.gguf", size: file.size, digest: [0; Digest::BYTES] }];
+    let (size, directory) = (file.size, file.directory.len() as u64);
+    let list = [Admitted { name: "large.gguf", size, directory, digest: [0; Digest::BYTES] }];
     let mut arrival = Arrival::new(file, &list).expect("a file of this length");
     let start = Start::read(&mut arrival);
     let mut next = 0;

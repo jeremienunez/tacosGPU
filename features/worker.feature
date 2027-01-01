@@ -95,3 +95,19 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand le worker calcule les morceaux à lire et leur destination
     Alors chaque position est exacte
     Et un modèle hors de portée est refusé avant la lecture des poids, avec la raison
+
+  @implemented @bdd_w52_worker_decides
+  Scénario: Décider de l'arrêt dans le worker Rust
+    Étant donné un exécutant simulé qui rend des suites de tokens connues
+    Quand le worker mène une génération
+    Alors le quota, la fin de texte et le contexte plein arrêtent au même token que la session CPU
+    Et un caractère réparti sur plusieurs tokens sort entier
+    Et une réponse vide, trop longue ou hors du vocabulaire arrête avec une erreur, sans texte de plus
+
+  @implemented @bdd_w53_request_refused
+  Scénario: Refuser une demande avant le premier appel GPU
+    Étant donné un exécutant simulé et des réglages résolus
+    Quand je donne un texte vide, trop long ou non UTF-8, un identifiant hors du vocabulaire ou un quota nul
+    Alors la demande est refusée avec son motif et l'exécutant n'a rien reçu
+    Et la demande exactement à la limite est acceptée
+    Et la demande valide suivante donne sa sortie habituelle

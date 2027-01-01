@@ -90,10 +90,10 @@ fn pinned_plain_prompt() {
     let model = Bonsai::open(&Paper::by(PIECE, &std::fs::read(path).unwrap())).unwrap();
     let mut rows = model.rows(WINDOW, None).unwrap();
     // Public one-token case in fixtures/bonsai-1.7b/reference_outputs.tsv.
-    let given = answer(&model, &mut rows, (Input::Text, b"Hello"), 1);
+    let given = answer(&mut rows, (Input::Text, b"Hello"), 1);
     assert_eq!(given, (Ok(Stop::Limit), vec![25], ":".to_owned()));
     let long = "1 ".repeat(512);
-    let refused = answer(&model, &mut rows, (Input::Text, long.as_bytes()), 1);
+    let refused = answer(&mut rows, (Input::Text, long.as_bytes()), 1);
     assert_eq!(refused, (Err(Failure::InvalidPrompt), vec![], String::new()));
 }
 
@@ -106,10 +106,10 @@ fn pinned_conversation() {
     // The public chat-with-system case of fixtures/bonsai-1.7b, as for L04.
     let first: [(u8, &[u8]); 2] =
         [(0, b"You answer in one word."), (1, b"What colour is the sky on a clear day?")];
-    let given = answer(&model, &mut rows, (Input::Chat, &records(&first)), 128);
+    let given = answer(&mut rows, (Input::Chat, &records(&first)), 128);
     assert_eq!(given, (Ok(Stop::Eos), vec![10331], "Blue".to_owned()));
     // An answer in the last place has no opening to write.
     let last = records(&[first[0], first[1], (2, b"Blue")]);
-    let refused = answer(&model, &mut rows, (Input::Chat, &last), 1);
+    let refused = answer(&mut rows, (Input::Chat, &last), 1);
     assert_eq!(refused, (Err(Failure::InvalidPrompt), vec![], String::new()));
 }

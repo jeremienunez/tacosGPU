@@ -1,13 +1,14 @@
 //! The model file while it arrives: read piece by piece, its SHA-256 counted on the way, and no
 //! model before the whole of it was checked. The files are the small models of the engine, and the
 //! card is the one of tests/support/strict_card.rs in the GPU crate.
-#[path = "support/paper.rs"]
-mod paper;
+#[path = "support/small.rs"]
+mod small;
 #[path = "../../tacosgpu-gpu/tests/support/small_files.rs"]
 #[allow(dead_code)]
 mod small_files;
 
-use paper::{published, Paper};
+use small::paper::{published, Paper};
+use small::Small;
 use small_files::strict_card::{Seen, StrictCard};
 use small_files::{choices, file, offer, opened, script, with, DENSE, HYBRIDS};
 use tacosgpu_core::sha256;
@@ -49,35 +50,44 @@ fn counted(paper: &Paper, list: &[Admitted]) -> [u8; Digest::BYTES] {
     arrival.digest()
 }
 
+/// Read a file by pieces, as it was published, then with one byte changed in its first piece, in
+/// its last one or in one of the middle. `refused` reads it each time, and says why there is no
+/// model, if there is none.
+fn held_to_its_digest(
+    bytes: &[u8],
+    mut refused: impl FnMut(&Paper, &[Admitted]) -> Option<Failure>,
+) {
+    let (list, piece) = ([published(bytes)], bytes.len().div_ceil(5));
+    for place in [0, piece - 1, 2 * piece, 3 * piece - 1, 4 * piece, bytes.len() - 1] {
+        let mut other = bytes.to_vec();
+        other[place] ^= 1;
+        let paper = Paper::by(piece, &other);
+        assert_eq!(counted(&paper, &list), sha256(&other), "{place}");
+        assert_eq!(refused(&paper, &list), Some(Failure::InvalidModel), "{place}");
+    }
+    assert_eq!(refused(&Paper::by(piece, bytes), &list), None, "the published file");
+}
+
 #[test]
 fn bdd_w46_digest_first() {
+    // Étant donné un fichier dont un octet diffère dans le premier, le dernier ou un morceau du
+    // milieu
+    // Quand le worker l'importe par morceaux
+    // Alors l'empreinte calculée au fil de l'eau est celle du fichier entier
+    // Et le modèle n'est jamais annoncé prêt et aucun token ne sort : sur la carte, qui a pourtant
+    // reçu les poids, puis sur le processeur
     for (name, bytes) in files() {
-        let list = [published(&bytes)];
-        let piece = bytes.len().div_ceil(5);
-        // Étant donné un fichier dont un octet diffère dans le premier, le dernier ou un morceau du
-        // milieu
-        for place in [0, piece - 1, 2 * piece, 3 * piece - 1, 4 * piece, bytes.len() - 1] {
-            let mut other = bytes.clone();
-            other[place] ^= 1;
-            let paper = Paper::by(piece, &other);
-            // Alors l'empreinte calculée au fil de l'eau est celle du fichier entier
-            assert_eq!(counted(&paper, &list), sha256(&other), "{name}: {place}");
-            // Et le modèle n'est jamais annoncé prêt et aucun token ne sort : sur la carte, qui a
-            // pourtant reçu les poids, puis sur le processeur
-            let (refused, seen) = imported(name, &bytes, &paper, &list);
-            assert_eq!(refused.err().map(|one| one.code), Some(Failure::InvalidModel), "{name}");
+        held_to_its_digest(&bytes, |paper, list| {
+            let (ready, seen) = imported(name, &bytes, paper, list);
+            let refused = ready.as_ref().err().map(|refusal| refusal.code);
             let seen = seen.borrow();
-            assert!(seen.submissions.is_empty() && seen.closed, "{name}: {place}");
-            let held = Bonsai::admitted(&paper, &list);
-            assert_eq!(held.err(), Some(Failure::InvalidModel), "{name}: {place}");
-        }
-        // The published file is taken, by the same pieces.
-        let paper = Paper::by(piece, &bytes);
-        let (ready, seen) = imported(name, &bytes, &paper, &list);
-        ready.expect("a model on its card");
-        assert!(!seen.borrow().submissions.is_empty(), "{name}: one token for nothing");
-        assert!(Bonsai::admitted(&paper, &list).is_ok(), "{name}");
+            // One token for nothing proves the kernels of a model that is ready.
+            assert_eq!(seen.submissions.is_empty(), refused.is_some(), "{name}");
+            assert_eq!(seen.closed, refused.is_some(), "{name}");
+            refused
+        });
     }
+    held_to_its_digest(&Small::new().bytes(), |paper, list| Bonsai::admitted(paper, list).err());
 }
 
 #[test]
@@ -109,7 +119,10 @@ fn a_file_of_another_length_is_not_read() {
         assert!(paper.asked.borrow().is_empty(), "{length}");
     }
     // Two published files may share a list: the length chooses, and the digest proves.
-    for bytes in [&bytes[..], &bytes[1..]] {
+    let files = [Small::new().bytes(), Small::new().writing(300, "longer".to_owned()).bytes()];
+    let list = [published(&files[0]), published(&files[1])];
+    assert_ne!(list[0].size, list[1].size);
+    for bytes in &files {
         assert!(Bonsai::admitted(&Paper::by(PIECE, bytes), &list).is_ok());
     }
 }

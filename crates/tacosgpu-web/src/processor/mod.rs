@@ -1,10 +1,11 @@
 //! The 1.7B model on the processor.
 //! - context counts and takes the rows of its context.
-//! - generation runs the existing tokenizer, greedy session and text decoder.
+//! - session computes the tokens of a text.
 mod context;
-mod generation;
+mod session;
 
 pub use context::Rows;
+use session::Session;
 
 use super::file::{Admitted, File, DENSE};
 use super::served::{Asked, Listener, Served};
@@ -43,7 +44,7 @@ impl Served for Processor {
             return Err(Failure::InvalidModel.into());
         }
         let model = Bonsai::admitted(file, self.list)?;
-        let settled = self.settings.clone().settle(model.name(), model.limits()?)?;
+        let settled = self.settings.clone().settle(model.name(), model.limits())?;
         // A context past what this machine counts has no row either.
         let context = usize::try_from(settled.context()).unwrap_or(usize::MAX);
         let rows = model.rows(context, None).map_err(|code| Refusal::about("context", code))?;
@@ -53,7 +54,7 @@ impl Served for Processor {
 
     fn declared_context(&self) -> Option<u64> {
         let (model, _) = self.model.as_ref()?;
-        model.declared_context().ok().map(|context| context as u64)
+        Some(model.limits().context)
     }
 
     fn request_bytes(&self) -> usize {
@@ -61,7 +62,7 @@ impl Served for Processor {
     }
 
     fn answer(&mut self, asked: &Asked<'_>, page: &dyn Listener) -> Result<Stop, Refusal> {
-        let (model, rows) = self.model.as_mut().ok_or(Failure::InvalidModel)?;
-        model.answer(rows, asked, page)
+        let (_, rows) = self.model.as_mut().ok_or(Failure::InvalidModel)?;
+        rows.answer(asked, page)
     }
 }

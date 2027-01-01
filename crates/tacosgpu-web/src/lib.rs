@@ -3,6 +3,7 @@
 //! - file reads the model file piece by piece, and says whether the whole of it is the right one.
 //! - settings reads what the page sets for a model, and says what holds for its file.
 //! - served is what a module does for its page, whatever computes.
+//! - answer has one request answered, whatever computes its tokens.
 //! - processor serves the 1.7B file on the processor.
 //! - card takes a model to a graphics card, whatever drives it.
 //! - model holds the 1.7B file, and reads its directory, its vocabulary and its length.
@@ -14,6 +15,7 @@
 #![deny(unsafe_code)]
 
 pub mod account;
+pub mod answer;
 pub mod card;
 #[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
 mod device;

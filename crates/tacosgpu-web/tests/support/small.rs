@@ -46,6 +46,12 @@ fn letter(byte: u8) -> char {
     char::from_u32(point).expect("a character")
 }
 
+/// A vocabulary of `count` tokens that the tokenizer reads, as the head of this file says.
+pub fn vocabulary(count: usize) -> Vec<String> {
+    let token = |id: usize| u8::try_from(id).map_or(id.to_string(), |byte| letter(byte).into());
+    (0..count).map(token).collect()
+}
+
 /// The model before it is written: what a test may change.
 pub struct Small {
     file: ModelFile,
@@ -61,9 +67,7 @@ impl Small {
         let mut table = payload(&format!("bytes:{bytes}:9e3779b9"));
         table.chunks_exact_mut(BLOCK).for_each(|block| block[..2].copy_from_slice(&SCALE));
         *file.payload(TABLE) = table;
-        let tokens = (0..TOKENS)
-            .map(|id| u8::try_from(id).map_or(id.to_string(), |byte| letter(byte).to_string()));
-        Self { file, tokens: tokens.collect(), end: TOKENS - 1 }
+        Self { file, tokens: vocabulary(TOKENS), end: TOKENS - 1 }
     }
 
     /// The length of context that the file declares.
@@ -128,7 +132,7 @@ impl Small {
     }
 }
 
-/// Ask `model` to continue a text.
-pub fn continued(model: &Bonsai, rows: &mut Rows, prompt: &str, quota: usize) -> Gave {
-    answer(model, rows, (Input::Text, prompt.as_bytes()), quota)
+/// Ask for what follows a text, in the rows of a context.
+pub fn continued(rows: &mut Rows, prompt: &str, quota: usize) -> Gave {
+    answer(rows, (Input::Text, prompt.as_bytes()), quota)
 }

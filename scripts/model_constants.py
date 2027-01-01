@@ -38,6 +38,7 @@ ALLOWED = {
     },
     "crates/tacosgpu-web/src/file/admitted.rs": {
         "DENSE": "length and SHA-256 of an admitted file: its identity",
+        "HYBRID": "lengths and SHA-256 of the admitted hybrid files: their identity",
     },
     "crates/tacosgpu-web/src/file/arrival.rs": {"PIECE": "bytes of the file that are read at a time"},
 }

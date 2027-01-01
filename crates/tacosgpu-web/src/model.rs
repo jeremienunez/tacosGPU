@@ -1,15 +1,16 @@
-//! The admitted file, whole in the memory of the module, and what every path reads in it: its
-//! directory, its vocabulary and the length that it declares.
-use super::file::{Admitted, Arrival, Directory, File, DENSE};
+//! The admitted file, whole in the memory of the module.
+use super::answer::{Book, Family};
+use super::file::{Admitted, Arrival, File, DENSE};
 use super::{row, Failure};
-use tacosgpu_core::{Gguf, Limits, ModelConfiguration, Tokenizer};
+use tacosgpu_core::{Limits, ModelConfiguration};
 
 /// The whole file, in the memory of the module: the processor computes from it. It is immutable
 /// once it was admitted. A request borrows the rows of the context of its module, and reads
 /// nothing that an earlier one left there.
 pub struct Bonsai {
     name: &'static str,
-    bytes: Vec<u8>,
+    pub(super) book: &'static Book,
+    pub(super) configuration: ModelConfiguration,
 }
 
 impl Bonsai {
@@ -19,14 +20,17 @@ impl Bonsai {
     }
 
     /// Read a file of `list`. Each piece goes to its place as it comes, and its SHA-256 is counted
-    /// on the way: there is no model before the last byte was checked.
+    /// on the way: there is no model before the last byte was checked. The processor computes one
+    /// family, and refuses the file of another.
     pub fn admitted(file: &dyn File, list: &[Admitted]) -> Result<Self, Failure> {
         let mut arrival = Arrival::new(file, list)?;
         let size = usize::try_from(arrival.left()).map_err(|_| Failure::ModelTooLarge)?;
         let mut bytes = row(size)?;
         arrival.fill(&mut bytes)?;
         arrival.check()?;
-        Ok(Self { name: arrival.admitted().name, bytes })
+        let book = Book::keep(bytes)?;
+        let Family::Dense(configuration) = book.family else { return Err(Failure::InvalidModel) };
+        Ok(Self { name: arrival.admitted().name, book, configuration })
     }
 
     /// The name under which the file is published.
@@ -34,30 +38,26 @@ impl Bonsai {
         self.name
     }
 
-    /// Give `run` the directory of the file and its vocabulary.
-    pub(super) fn read<T>(
-        &self,
-        run: impl FnOnce(&Gguf<'_, '_>, &Tokenizer<'_, '_>) -> Result<T, Failure>,
-    ) -> Result<T, Failure> {
-        Directory::of(&self.bytes).with_vocabulary(run)
-    }
-
-    pub(super) fn configuration(&self) -> Result<ModelConfiguration, Failure> {
-        Directory::of(&self.bytes)
-            .with(|gguf| ModelConfiguration::read(gguf).map_err(|_| Failure::InvalidModel))
-    }
-
     /// The longest context that the file declares: the high bound of the
     /// setting, and the context of a module that is given none.
     pub fn declared_context(&self) -> Result<usize, Failure> {
-        Ok(self.configuration()?.shape().trained_context)
+        Ok(self.configuration.shape().trained_context)
     }
 
     /// What the file and this machine allow to the settings.
-    pub fn limits(&self) -> Result<Limits, Failure> {
-        let configuration = self.configuration()?;
-        let shape = configuration.shape();
-        let (context, width) = (shape.trained_context as u64, shape.embedding as u64);
-        Ok(Limits { context, width, machine: usize::MAX as u64, ..Limits::unknown() })
+    pub fn limits(&self) -> Limits {
+        self.book.limits()
+    }
+
+    /// Give `run` the directory of the file and its vocabulary.
+    #[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
+    pub(super) fn read<T>(
+        &self,
+        run: impl FnOnce(
+            &tacosgpu_core::Gguf<'_, '_>,
+            &tacosgpu_core::Tokenizer<'_, '_>,
+        ) -> Result<T, Failure>,
+    ) -> Result<T, Failure> {
+        run(&self.book.gguf, &self.book.tokenizer)
     }
 }

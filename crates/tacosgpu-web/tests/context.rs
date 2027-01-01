@@ -58,13 +58,13 @@ fn records(given: &[(u8, &[u8])]) -> Vec<u8> {
 }
 
 /// Ask the conversation with a quota.
-fn conversed(model: &Bonsai, rows: &mut Rows, quota: usize) -> Gave {
-    answer(model, rows, (Input::Chat, &records(&ASKED)), quota)
+fn conversed(rows: &mut Rows, quota: usize) -> Gave {
+    answer(rows, (Input::Chat, &records(&ASKED)), quota)
 }
 
 /// Ask for the text that follows another.
-fn continued(model: &Bonsai, rows: &mut Rows, text: &str, quota: usize) -> Gave {
-    answer(model, rows, (Input::Text, text.as_bytes()), quota)
+fn continued(rows: &mut Rows, text: &str, quota: usize) -> Gave {
+    answer(rows, (Input::Text, text.as_bytes()), quota)
 }
 
 #[ignore = "requires TACOSGPU_BONSAI_GGUF"]
@@ -86,18 +86,18 @@ fn bdd_w94_web_context_chosen() {
     // With the first context that the table offers, the module gives the recorded answer.
     let mut rows = model.rows(first, None).unwrap();
     assert_eq!(rows.context(), first);
-    assert_eq!(conversed(&model, &mut rows, 0), refused);
-    assert_eq!(conversed(&model, &mut rows, QUOTA), given);
+    assert_eq!(conversed(&mut rows, 0), refused);
+    assert_eq!(conversed(&mut rows, QUOTA), given);
     // The same rows serve the next request: nothing of the one before is read.
     let (text, id, next) = CONTINUED;
     let one = (Ok(Stop::Limit), vec![id], next.to_owned());
-    assert_eq!(continued(&model, &mut rows, text, 1), one);
+    assert_eq!(continued(&mut rows, text, 1), one);
     // A quota past the room that the prompt leaves changes nothing to the answer.
-    assert_eq!(conversed(&model, &mut rows, usize::MAX), given);
+    assert_eq!(conversed(&mut rows, usize::MAX), given);
     // A prompt longer than this context is refused before any token, and the larger one admits
     // it: web/tests/context-browser.mjs reads one there, this test would take minutes.
     let long = " ".repeat(longest_token()).repeat(first + 1);
-    assert_eq!(continued(&model, &mut rows, &long, 1), refused);
+    assert_eq!(continued(&mut rows, &long, 1), refused);
     assert_eq!(check_request(long.len(), first + 1, 1, larger), Ok(()));
     // What one request may send follows the context and the file: for each token, the
     // longest one of the vocabulary and the header of a record. No count of bytes is written.
@@ -107,11 +107,11 @@ fn bdd_w94_web_context_chosen() {
     // The larger context gives the same answer.
     let mut rows = model.rows(larger, None).unwrap();
     assert_eq!(rows.context(), larger);
-    assert_eq!(conversed(&model, &mut rows, usize::MAX), given);
+    assert_eq!(conversed(&mut rows, usize::MAX), given);
     // Its requests grow with it. One byte more than its tokens could ever write is refused.
     assert_eq!(rows.request_bytes(), larger * each);
     let over = " ".repeat(larger * each + 1);
-    assert_eq!(continued(&model, &mut rows, &over, 1), refused);
+    assert_eq!(continued(&mut rows, &over, 1), refused);
 }
 
 #[ignore = "requires TACOSGPU_BONSAI_GGUF"]

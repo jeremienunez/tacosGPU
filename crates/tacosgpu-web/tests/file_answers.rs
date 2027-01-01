@@ -23,7 +23,7 @@ fn bdd_n12_capacities_counted_in_file() {
     let asked = |model: Small| {
         let model = model.admitted()?;
         let mut rows = model.rows(CONTEXT, None)?;
-        let (stop, ids, text) = continued(&model, &mut rows, PROMPT, ANSWER.len());
+        let (stop, ids, text) = continued(&mut rows, PROMPT, ANSWER.len());
         stop.map(|stop| (stop, ids, text))
     };
     assert_eq!(asked(Small::new()), Ok((Stop::Limit, ANSWER.to_vec(), WRITTEN.to_owned())));

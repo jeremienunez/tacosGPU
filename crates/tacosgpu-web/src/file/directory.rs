@@ -2,7 +2,7 @@
 //! position that it gives is exact, or the file is refused before any weight is read.
 use super::{Arrival, PIECE};
 use crate::{row, Failure};
-use tacosgpu_core::{Gguf, GgufLimits, Tokenizer};
+use tacosgpu_core::{Gguf, GgufLimits};
 
 /// The start of a file: its whole directory, and the first bytes of its weights that came with it.
 pub struct Start(Vec<u8>);
@@ -56,20 +56,5 @@ impl<'b> Directory<'b> {
         let limits = GgufLimits::default();
         let mut index = row(Gguf::places(self.0, &limits).map_err(Failure::from)?)?;
         run(&Gguf::parse_directory(self.0, &limits, &mut index).map_err(Failure::from)?)
-    }
-
-    /// The same, with the vocabulary of the file.
-    pub fn with_vocabulary<T, E: From<Failure>>(
-        self,
-        run: impl FnOnce(&Gguf<'b, '_>, &Tokenizer<'_, '_>) -> Result<T, E>,
-    ) -> Result<T, E> {
-        self.with(|gguf| {
-            let bad = Failure::InvalidModel;
-            let rows = Tokenizer::rows(gguf).map_err(|_| bad)?;
-            let mut index = row(rows.index)?;
-            let mut building = row(rows.building)?;
-            let read = Tokenizer::read(gguf, &mut index, &mut building);
-            run(gguf, &read.map_err(|_| bad)?)
-        })
     }
 }
