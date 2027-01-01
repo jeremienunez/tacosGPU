@@ -229,7 +229,9 @@ W109 ran in Chrome 159.0.8154.112. No speed is recorded.
 
 | Check | Result |
 | :--- | :--- |
-| the whole replay at the head of the slice, W108 among its tests | @@REJEU |
+| the hosted commands that this slice can change, run on the same computer | pass: the workspace under Rust 1.100.1 and 1.81.0, 324 tests each, W108 among them; the analyzer, the Python checks and records, the three web modules, a build whose memory is capped, the offline page, the site, and the tests in WASI |
+| a short trial in the [bench](../../../research/hybrid/bench/README.md), 1.7B in Chrome | passes on the card and on the processor, with the same 8 tokens |
+| each of the eight first commits alone | builds, and passes the quick checks |
 | the record of the growth, compared by [its command](../../../docs/WEBGPU.md#where-the-expected-values-come-from), and `scripts/tests/test_gpu_room.py` | up to date, pass |
 | `check_icm.py`, `check_bdd.py`, `check_layout.py`, `check_literals.py`, `check_conjectures.py` | pass |
 
@@ -238,12 +240,12 @@ W109 ran in Chrome 159.0.8154.112. No speed is recorded.
 | Trial | Result |
 | :--- | :--- |
 | 1.7B at a context of 512, 128 tokens | the digest of the recorded tokens, with the 19 submissions and the 17 readings that it has when all the places are there. The card holds 302,126,056 bytes at the end, where the whole context takes 360,846,312 |
+| 1.7B at the 32,768 tokens of its file, 384 tokens read and 128 written | the recorded tokens. 438,244,328 bytes on the card, where the whole context takes 7,778,276,328 |
+| 4B at the 262,144 tokens of its file, four short requests | 4 of 4 like CUDA, 128 tokens each. At most 1,240,826,244 bytes, where the whole context takes 18,387,140,996 |
+| 9B at the 262,144 tokens of its file, the same four | 4 of 4 like CUDA. At most 2,511,265,540 bytes, where the whole context takes 19,657,580,292 |
 | 4B, the 56 requests and the long ones | 52 of 56, with the same four gaps as in the [slice before](#in-chrome), and 4 of 4 |
 | 9B, the 56 requests and the long ones | 56 of 56, and 6 of 6 |
-| the offline page and the site | @@PAGES_B |
-
-The two lines of the 4B and the 9B ran before the branch was moved onto the last commits of the slice
-before. They are to be run again.
+| the offline page and the site | their trials pass with the 1.7B on the card: the page alone on the disk, and the 29 scenarios of the site, one of which goes on to the processor |
 
 ### The proofs of the growth
 
@@ -264,9 +266,9 @@ run.
 
 ### Left open by the third slice
 
-- The whole replay at the head of the slice, the short trial of the bench and the hosted checks are
-  not recorded here. The gate waits for them.
-- The requests of the 4B and the 9B are to be run again at the head of the slice.
+- ARM64 is run by the hosted workflow alone.
+- On a real hybrid, no text was led past the memory of the card: the small models alone show that it
+  ends with `memory`, on a card made smaller for the proof.
 - Room that the driver finds missing after it has granted it ends the text as a fault of the card,
   not as `memory`. The model is then to be opened again.
 - While a block is copied, the card holds one piece of it more.

@@ -3,18 +3,18 @@
 run_id: s7-hybrid-engine
 
 - TG-013 · [The keys and values that follow a text](runs/s7-hybrid-engine/03-validation.md#the-keys-and-values-that-follow-a-text)
-  on `feature/tg-013-kv-follows-text`, from the branch of the item below: the third slice. The card
-  takes the places of a text as it goes on, and not those of the whole context at the opening. The
-  proofs on an NVIDIA card pass. The validation gate is not passed: the whole replay at the head of
-  the slice, the short trial of the bench and the hosted checks are missing. Next: close what the
-  validation leaves open.
+  on `feature/tg-013-kv-follows-text`, from the item below: the third slice. The card takes the
+  places of a text as it goes on, and not those of the whole context at the opening. The proofs on
+  an NVIDIA card, the real files at their whole context, the short trial of the bench and the hosted
+  commands run here pass. The validation gate is passed. Next: the same plan followed by a native
+  program on a card.
 
 - TG-013 · [The same code follows the plan on a card](runs/s7-hybrid-engine/03-validation.md#the-kernels-and-the-page)
-  on `feature/tg-013-card-executor`, from the item below: the second slice. The web module of a
+  in `main` at `426a1c7` by pull request 91: the second slice. The web module of a
   card follows the plan for every published file, and the plan written by hand is gone. The trials
   in Chrome, the proofs on an NVIDIA card, the short trial of the bench and the hosted commands run
-  here pass. The validation gate is open on one point, left to the owner: two gaps of the 4B whose
-  cause is not proved. Next: the keys and values that follow the text.
+  here pass. Left open and told in the pull request: two gaps of the 4B whose cause is not
+  proved. Next: the keys and values that follow the text.
 
 - TG-013 · [The plan of a model on a graphics card](runs/s7-hybrid-engine/03-validation.md)
   in `main` at `27a3447` by pull request 90, whose hosted checks passed: the first of three slices
