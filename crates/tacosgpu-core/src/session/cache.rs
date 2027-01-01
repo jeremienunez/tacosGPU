@@ -1,5 +1,6 @@
 //! `KvCache`: the keys and the values of the tokens of a text, cut in a row
 //! of the caller, and how long that row is for a context.
+use crate::kv::ExactBlock;
 use crate::{Error, KvStorage, ModelConfiguration, ModelRefusal};
 
 impl ModelConfiguration {
@@ -100,13 +101,13 @@ impl<'r> KvCache<'r> {
         self.blocks == blocks && self.key == key
     }
 
-    /// The rows of `block` for the tokens held and for one more: the keys,
-    /// then the values. The last row of each is the place of the next token.
+    /// What `block` keeps of the tokens held, and of one more that joins them.
     /// The cache must not be full, and `block` must be one of its blocks.
-    pub(super) fn with_next(&mut self, block: usize) -> (&mut [f32], &mut [f32]) {
+    pub(super) fn with_next(&mut self, block: usize) -> ExactBlock<'_> {
         let start = block * self.context * self.key;
         let rows = start..start + (self.tokens + 1) * self.key;
-        (&mut self.keys[rows.clone()], &mut self.values[rows])
+        let (keys, values) = (&mut self.keys[rows.clone()], &mut self.values[rows]);
+        ExactBlock { keys, values, row: self.key }
     }
 
     /// The token whose place every block has written is now held.

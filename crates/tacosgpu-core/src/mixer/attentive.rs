@@ -1,5 +1,6 @@
 //! A block of attention, stage by stage.
 use super::{gate_f32, AttentionRows, AttentionWeights, Mixer, TableProduct};
+use crate::kv::{ExactBlock, ExactRows, KvBlock, KvSeen};
 use crate::operators::{rms_norm_f32, rope_f32};
 use crate::Error;
 
@@ -100,12 +101,23 @@ impl<'a, P: TableProduct<'a>> Mixer<'_, 'a, P> {
         values: &[f32],
         rows: &mut AttentionRows<'_>,
     ) -> Result<(), Error> {
+        let row = self.configuration.attention().key_len();
+        if keys.is_empty() || keys.len() % row != 0 || values.len() != keys.len() {
+            return Err(Error::InvalidLength);
+        }
+        self.attend_to(&mut ExactRows { keys, values, row }, rows)
+    }
+
+    /// The same, for tokens whose keys and values are kept in any format.
+    fn attend_to(
+        &self,
+        seen: &mut (impl KvSeen + ?Sized),
+        rows: &mut AttentionRows<'_>,
+    ) -> Result<(), Error> {
         rows.fits(self.configuration)?;
-        let attention = self.configuration.attention();
-        let visible = keys.len() / attention.key_len();
-        let shares = rows.shares.get_mut(..visible).ok_or(Error::InvalidLength)?;
+        let shares = rows.shares.get_mut(..seen.tokens()).ok_or(Error::InvalidLength)?;
         let (queries, gates) = rows.queries.split_at(rows.mixed.len());
-        attention.attend(queries, keys, values, shares, rows.mixed)?;
+        self.configuration.attention().attend_to(queries, seen, shares, rows.mixed)?;
         gate_f32(rows.mixed, gates)
     }
 
@@ -157,11 +169,29 @@ impl<'a, P: TableProduct<'a>> Mixer<'_, 'a, P> {
             return Err(Error::RowOutOfRange);
         }
         let (keys, values) = cache.split_at_mut(half);
-        let (own, seen) = (kept * position..kept * (position + 1), kept * (position + 1));
+        let seen = kept * (position + 1);
+        let (keys, values) = (&mut keys[..seen], &mut values[..seen]);
+        let mut block = ExactBlock { keys, values, row: kept };
+        self.attention_join(weights, state, position, &mut block, rows, update)
+    }
+
+    /// The same, for tokens kept in any format, the one that joins them last. The lengths were
+    /// checked.
+    pub(super) fn attention_join(
+        &mut self,
+        weights: &AttentionWeights<'a>,
+        state: &[f32],
+        position: usize,
+        kept: &mut dyn KvBlock,
+        rows: &mut AttentionRows<'_>,
+        update: &mut [f32],
+    ) -> Result<(), Error> {
         self.attention_enter(weights, state, rows)?;
-        self.attention_project(weights, &mut keys[own.clone()], &mut values[own.clone()], rows)?;
-        self.attention_turn(weights, position, &mut keys[own], rows)?;
-        self.attention_attend(&keys[..seen], &values[..seen], rows)?;
+        let (key, value) = kept.entering();
+        self.attention_project(weights, key, value, rows)?;
+        self.attention_turn(weights, position, key, rows)?;
+        kept.keep()?;
+        self.attend_to(kept, rows)?;
         self.attention_leave(rows)?;
         self.attention_output(weights, rows, update)
     }

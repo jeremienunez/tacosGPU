@@ -1,6 +1,7 @@
 //! One token through one block.
 use super::working::Rows;
 use crate::block::projection::Scalar;
+use crate::kv::{ExactBlock, KvBlock};
 use crate::operators::all_finite;
 use crate::{
     add_f32, rms_norm_f32, rope_f32, swiglu_f32, BlockWeights, Error, Projection, ProjectionKind,
@@ -38,31 +39,46 @@ impl<'a> BlockWeights<'a> {
         values: &mut [f32],
         working: &mut [f32],
     ) -> Result<(), Error> {
-        self.advance_with(position, state, keys, values, working, &mut Scalar)
+        let configuration = self.configuration();
+        let row = configuration.attention().key_len();
+        if state.len() != configuration.shape().embedding
+            || keys.is_empty()
+            || keys.len() % row != 0
+            || values.len() != keys.len()
+            || working.len() < configuration.block_working_len(keys.len() / row)?
+        {
+            return Err(Error::InvalidLength);
+        }
+        let before = keys.len() - row;
+        if !(all_finite(&keys[..before]) && all_finite(&values[..before])) {
+            return Err(Error::NonFiniteInput);
+        }
+        self.advance_with(
+            position,
+            state,
+            &mut ExactBlock { keys, values, row },
+            working,
+            &mut Scalar,
+        )
     }
 
+    /// The same, for tokens kept in any format, the one that joins them last. What `kept` holds
+    /// of the others is known to be finite.
     pub(crate) fn advance_with(
         &self,
         position: u32,
         state: &mut [f32],
-        keys: &mut [f32],
-        values: &mut [f32],
+        kept: &mut dyn KvBlock,
         working: &mut [f32],
         projection: &mut impl Projection<'a>,
     ) -> Result<(), Error> {
         let configuration = self.configuration();
         let (attention, epsilon) = (configuration.attention(), configuration.rms_epsilon());
-        let row = attention.key_len();
-        if state.len() != configuration.shape().embedding
-            || keys.is_empty()
-            || keys.len() % row != 0
-            || values.len() != keys.len()
-        {
+        if state.len() != configuration.shape().embedding {
             return Err(Error::InvalidLength);
         }
-        let rows = Rows::cut(&configuration, keys.len() / row, working)?;
-        let before = keys.len() - row;
-        if !(all_finite(state) && all_finite(&keys[..before]) && all_finite(&values[..before])) {
+        let rows = Rows::cut(&configuration, kept.tokens(), working)?;
+        if !all_finite(state) {
             return Err(Error::NonFiniteInput);
         }
 
@@ -71,27 +87,19 @@ impl<'a> BlockWeights<'a> {
         self.attention_gains().write(rows.gains)?;
         rms_norm_f32(rows.normalized, rows.gains, epsilon)?;
         projection.project(ProjectionKind::Block, self.queries(), rows.normalized, rows.queries)?;
-        projection.project(
-            ProjectionKind::Block,
-            self.keys(),
-            rows.normalized,
-            &mut keys[before..],
-        )?;
-        projection.project(
-            ProjectionKind::Block,
-            self.values(),
-            rows.normalized,
-            &mut values[before..],
-        )?;
+        let (key, value) = kept.entering();
+        projection.project(ProjectionKind::Block, self.keys(), rows.normalized, key)?;
+        projection.project(ProjectionKind::Block, self.values(), rows.normalized, value)?;
         // Queries and key are normalized head by head, then turned.
         configuration.positions().write_table(position, rows.table)?;
         self.query_gains().write(rows.head_gains)?;
         rms_norm_f32(rows.queries, rows.head_gains, epsilon)?;
         rope_f32(rows.queries, rows.table)?;
         self.key_gains().write(rows.head_gains)?;
-        rms_norm_f32(&mut keys[before..], rows.head_gains, epsilon)?;
-        rope_f32(&mut keys[before..], rows.table)?;
-        attention.attend(rows.queries, keys, values, rows.shares, rows.mixed)?;
+        rms_norm_f32(key, rows.head_gains, epsilon)?;
+        rope_f32(key, rows.table)?;
+        kept.keep()?;
+        attention.attend_to(rows.queries, kept, rows.shares, rows.mixed)?;
         projection.project(
             ProjectionKind::Block,
             self.attention_output(),
