@@ -8,6 +8,32 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The web module answers from the file, and no capacity is written
+
+- On `feature/tg-013-file-capacities`, stacked on `feature/tg-013-default-config`:
+  [scope](icm/runs/s7-file-capacities/01-scope.md),
+  [implementation](icm/runs/s7-file-capacities/02-implementation.md),
+  [checks](icm/runs/s7-file-capacities/03-validation.md).
+- **The API of the web module changes.** `loadBonsai` asks for `backend`, and on a graphics card
+  for `precision` beside `gpuBudgetBytes`: a missing one is refused by its name. `context` and
+  `maxNewTokens` may be left out: the context is then the one that the file declares, and the text
+  goes to its end or to that of the context. A quota past the room is taken, and `stop` has a third
+  answer, `context`. Only a prompt that is too long is refused (W06, W94, W112, W113).
+- **No path of a browser holds the 32,768 tokens of the 1.7B file yet**: a graphics card holds 512,
+  and the processor 9,359 in 32-bit WebAssembly. Without a context, the creation of the module is
+  refused with that reason, and no smaller context is taken.
+- **The capacities of the reader.** `PLACES` and `PIECE`, written at 512, are gone. The places of
+  the directory and the bytes of the longest token are counted in the file, on the command line and
+  in the web module (N12). `check_literals.py` watches both crates whole: each constant that holds
+  a number has its reason in `scripts/model_constants.py` (N08).
+- The site, the standalone page, the bench and the tests in a browser give what the module asks for.
+- **The home page of [#81](https://github.com/jeremienunez/tacosGPU/pull/81) is in this branch**,
+  and goes into `main` first. Its chat found the room of an answer by asking for less at each
+  refusal, which the module no longer gives. It now gives no quota, asks once, and lets the oldest
+  exchange leave before it asks. A cut is said with the number of tokens (W107).
+- Next: count the plan of the graphics card from the model file, for any context, in
+  `crates/tacosgpu-gpu`.
+
 ## 2027-01-01 — TG-013 · The model file gives the context and the generation
 
 - On `feature/tg-013-default-config` from `6ac0dc3`: [scope](icm/runs/s7-default-config/01-scope.md),

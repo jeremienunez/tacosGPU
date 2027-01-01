@@ -109,10 +109,19 @@ pub fn set(directory: &mut Directory, key: &str, stored: Vec<u8>) {
 /// under 256 is the byte of its number, and any other is its number written in digits.
 /// No merge joins them: a text is cut into its bytes.
 pub fn readable(model: &str) -> Directory {
+    worded(model, &[])
+}
+
+/// The same, with other letters for some of its tokens. A byte keeps its own.
+pub fn worded(model: &str, others: &[(u32, &str)]) -> Directory {
     let mut directory = file::directory(model);
-    let tokens: Vec<String> = (0..file::small::number(model, "vocabulary"))
+    let mut tokens: Vec<String> = (0..file::small::number(model, "vocabulary"))
         .map(|token| u8::try_from(token).map_or(token.to_string(), |byte| letter(byte).to_string()))
         .collect();
+    for &(token, letters) in others {
+        assert!(token > u32::from(u8::MAX), "{token}");
+        tokens[token as usize] = letters.to_owned();
+    }
     let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
     set(&mut directory, file::TOKENS, texts(&tokens));
     directory

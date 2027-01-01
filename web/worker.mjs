@@ -1,15 +1,17 @@
 // Private to index.mjs. Only this worker receives model bytes or WASM memory.
 const errors = [null, null, "InvalidModel", "InvalidPrompt", "InsufficientMemory", "GenerationFailed",
   "InvalidContext", "UnsupportedContext"];
+// How a generation ends: its quota, the end of its text, or the end of its context.
+const stops = { 0: "limit", 1: "eos", 8: "context" };
 // The setting that a refusal of the context names.
 const CONTEXT = "context";
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 let wasm;
 let device;
 let tail;
-// What the module was created with, and what the engine said then: its context, and the
-// bytes that one request may send. They are read once, then: while the device serves, its
-// module is suspended and must not be entered again. No default is written here.
+// What the engine said when the module was created: its context, and the bytes that one
+// request may send. They are read once, then: while the device serves, its module is suspended
+// and must not be entered again. No default is written here.
 let taken;
 let room;
 
@@ -47,9 +49,23 @@ async function cpu(simd) {
   return name;
 }
 
+// A count of tokens that the caller gave. Nobody has to give one: the file answers then.
+const counted = (value) => value === undefined || (Number.isInteger(value) && value > 0);
+
+// Asked by name, the device serves only a context that its kernels hold, and the processor
+// stands in for it only there. The module that is loaded gives their answer, whatever kept the
+// device away: that refusal comes before every reason to fall back.
+const held = (backend, context) =>
+  backend !== "webgpu" || (device ? wasm.choose_context : wasm.device_admits)(context) === 0;
+
+function unsupported() {
+  device?.dispose();
+  device = wasm = undefined;
+  fail("UnsupportedContext", CONTEXT);
+}
+
 async function load({ file, backend, context, gpuBudgetBytes, precision, fallback }) {
-  // The caller gives the context: without one nothing is fetched and nothing is created.
-  if (!Number.isInteger(context) || context < 1) return fail("InvalidContext", CONTEXT);
+  if (!counted(context)) return fail("InvalidContext", CONTEXT);
   const ready = { type: "ready" };
   if (fallback) ready.fallback = fallback;
   if (backend === "webgpu") {
@@ -68,13 +84,8 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
   }
   if (!device) {
     ready.backend = await cpu(backend !== "scalar" && supportsSimd());
-    // Asked by name, the device is stood in for only at a context that its kernels hold.
-    // The module that would stand in gives their answer, whatever kept the device away:
-    // that refusal comes before every reason to fall back, and before the file is read.
-    if (backend === "webgpu" && wasm.device_admits(context) !== 0) {
-      wasm = undefined;
-      return fail("UnsupportedContext", CONTEXT);
-    }
+    // A context that is given is judged before the file is read.
+    if (context !== undefined && !held(backend, context)) return unsupported();
   }
   if (!(file instanceof Blob) || file.size !== wasm.model_bytes()) return fail("InvalidModel");
   const offset = wasm.reserve_file() >>> 0;
@@ -92,6 +103,11 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
   }
   const status = wasm.seal();
   if (status !== 0) return fail(errors[status] ?? "InvalidModel");
+  if (context === undefined) {
+    // Nobody gave a context: it is the length that the file declares, whole, or a refusal.
+    context = wasm.declared_context() >>> 0;
+    if (!held(backend, context)) return unsupported();
+  }
   if (device) {
     room = wasm.request_bytes() >>> 0;
     try {
@@ -119,12 +135,13 @@ async function load({ file, backend, context, gpuBudgetBytes, precision, fallbac
 }
 
 async function generate({ input, limit, chat }) {
-  // The caller gives the quota. One that leaves no place to the prompt cannot fit the
-  // context: the engine checks the exact sum once it has counted the tokens. The bytes of a
-  // request are bounded by what the engine counted for its context, and by nothing written
-  // here. The page has checked them; the module is not entered on its word alone.
+  // The bytes of a request are bounded by what the engine counted for its context, and by
+  // nothing written here. The page has checked them; the module is not entered on its word alone.
   if (!(input instanceof Uint8Array) || input.length === 0 || input.length > room ||
-      !Number.isInteger(limit) || limit < 1 || limit >= taken) return fail("InvalidPrompt");
+      !counted(limit)) return fail("InvalidPrompt");
+  // Without a quota, or with one past the context, the whole context is asked for: the
+  // generation goes to the end of the text or of the context, and says which.
+  const quota = Math.min(limit ?? taken, taken);
   if (!device) {
     const offset = wasm.prompt_buffer(input.length) >>> 0;
     if (!offset) return fail("InvalidPrompt");
@@ -132,10 +149,11 @@ async function generate({ input, limit, chat }) {
   }
   tail = "";
   const { status, gpu } = device
-    ? await device.generate(input, limit, chat)
-    : { status: (chat ? wasm.chat : wasm.generate)(input.length, limit) };
-  if (status > 1) return fail(errors[status] ?? "GenerationFailed");
-  self.postMessage({ type: "done", stop: status === 0 ? "limit" : "eos", tail, gpu });
+    ? await device.generate(input, quota, chat)
+    : { status: (chat ? wasm.chat : wasm.generate)(input.length, quota) };
+  const stop = stops[status];
+  if (!stop) return fail(errors[status] ?? "GenerationFailed");
+  self.postMessage({ type: "done", stop, tail, gpu });
 }
 
 let state = "empty";

@@ -88,9 +88,10 @@ satisfying its final acceptance criteria.
   and the tree of conjectures by 79. Pull request 73 is in `main`, as `6ac0dc3`. On
   `feature/tg-013-default-config`,
   [the model file gives the context and the generation](icm/runs/s7-default-config/03-validation.md)
-  of the command line, whose other defaults stand in one file. Open: the same rule in the web
-  module; the capacities `PLACES` and `PIECE`, which can be counted in the
-  file; a generation past 2,048 positions compared with the reference,
+  of the command line, whose other defaults stand in one file. On
+  `feature/tg-013-file-capacities`, [the web module follows the same
+  rule](icm/runs/s7-file-capacities/03-validation.md), and the capacities of the reader are
+  counted in the file. Open: a generation past 2,048 positions compared with the reference,
   on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from
   the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the context
   at 9,359 tokens.

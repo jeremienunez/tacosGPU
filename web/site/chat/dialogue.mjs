@@ -3,83 +3,77 @@
 import { decodeRate } from "../measurements.mjs";
 
 const THINK_END = "</think>";
-// The path where a refusal costs next to nothing. On the processor each one reads the
-// tokenizer of the model again.
-const CARD = "webgpu";
+const length = (text) => new TextEncoder().encode(text).length;
 const sum = (sizes) => sizes.reduce((all, size) => all + size, 0);
-
-// The engine wants a quota with each request. It refuses one that does not fit beside the
-// question, without saying how long the question is. So the page asks for the whole room, then
-// for less at each refusal, down to the least that is worth an answer. On a graphics card, one
-// token less: the answer has exactly the room that is left. On the processor the step doubles,
-// then the room is halved: few requests, and an answer may be cut a little before the end.
-export function* rooms(most, least, exact) {
-  let room = most;
-  for (let step = 1; room > least; step *= 2) {
-    yield room;
-    room = Math.max(least, room - (exact ? 1 : Math.min(step, Math.ceil(room / 2))));
-  }
-  if (room === least) yield room;
-}
-
-// The answer to these messages with the first quota that the engine takes, and the tokens that
-// it counted before the answer. Null when it takes none.
-async function answered(engine, messages, options, most, least) {
-  let input = 0;
-  const onPrefill = (tokens) => {
-    input = tokens;
-    options.onPrefill?.(tokens);
-  };
-  for (const maxNewTokens of rooms(most, least, engine.backend === CARD)) {
-    try {
-      return { ...(await engine.generate(messages, { ...options, onPrefill, maxNewTokens })), input };
-    } catch (error) {
-      if (error.code !== "InvalidPrompt") throw error;
-    }
-  }
-  return null;
-}
+// The tokens that the answers had for each of their bytes.
+const density = (taken) => sum(taken.map(({ answer }) => answer)) / Math.max(1, sum(taken.map(({ written }) => written)));
 
 export class Dialogue {
-  // `taken` holds, for each exchange, its size in the context, the tokens of its answer, and
-  // whether the end of the context cut that answer.
+  // `taken` holds, for each exchange, what the engine counted: its size in the context, the
+  // tokens of its question (`asked`) and of its answer, and whether the end of the context cut
+  // that answer. Then the bytes of both, `bytes` for the question and `written` for the answer.
   constructor() {
     Object.assign(this, { turns: [], taken: [] });
+  }
+
+  // The tokens that a question should take, which the engine counts only once it has it: those
+  // that the questions before it would take with these bytes, and the middle one of them, so that
+  // a message unlike the others changes little.
+  expected(bytes) {
+    const each = density(this.taken);
+    const sizes = this.taken.map((one) => one.asked + (bytes - one.bytes) * each).sort((a, b) => a - b);
+    return Math.max(0, sizes[(sizes.length - 1) >> 1] ?? 0);
   }
 
   // Give the question, take the answer. A refused or stopped question leaves
   // the turns as they were.
   // The system message goes in front each time and is not one of the turns.
-  async ask(engine, text, hooks = {}, { system, think } = {}) {
+  // The page gives no quota: an answer ends with its text or with the context.
+  async ask(engine, text, hooks = {}, { system = "", think } = {}) {
     await engine.open(hooks.signal);
     hooks.onReady?.();
     const { context } = engine.can;
+    const [bytes, front] = [length(text), length(system)];
+    const expected = this.expected(bytes + front);
     const order = system ? [{ role: "system", text: system }] : [];
-    for (let dropped = 0; dropped <= this.taken.length; dropped++) {
-      const turns = [...this.turns.slice(2 * dropped), { role: "user", text }];
+    let input = 0;
+    const onPrefill = (tokens) => {
+      input = tokens;
+      hooks.onPrefill?.(tokens);
+    };
+    for (let dropped = 0; ; dropped++) {
       const kept = this.taken.slice(dropped);
       const held = sum(kept.map(({ size }) => size));
       // An old exchange leaves rather than cut an answer as long as those of the conversation.
-      // The last one stays as long as the question fits beside it. But when the context cut its
-      // answer, it leaves too rather than cut the next one shorter.
-      const answers = kept.length > 1 || kept[0]?.cut ? kept.map(({ answer }) => answer) : [];
-      const least = Math.max(1, ...answers);
-      const answer = await answered(engine, [...order, ...turns], { ...hooks, ...(think && { think }) }, context - 1 - held, least);
-      if (!answer) continue;
-      // The chat template keeps only what follows a think block.
-      const said = answer.text.split(THINK_END).at(-1);
-      const used = answer.input + answer.tokens;
-      this.turns = [...turns, { role: "assistant", text: said }];
-      this.taken = [...kept, { size: used - held, answer: answer.tokens, cut: answer.stop === "limit" }];
-      return { ...answer, said, dropped, kept: kept.length, left: context - used };
+      // The last one stays as long as the question fits beside it, and the engine says so. But
+      // when the context cut its answer, it leaves too rather than cut the next one shorter.
+      const may = kept.length > 1 || kept[0]?.cut;
+      if (may && held + expected + Math.max(1, ...kept.map(({ answer }) => answer)) > context) continue;
+      const turns = [...this.turns.slice(2 * dropped), { role: "user", text }];
+      try {
+        const answer = await engine.generate([...order, ...turns], { ...hooks, onPrefill, ...(think && { think }) });
+        const cut = answer.stop === "context";
+        // The question took the whole context: no first token, as if it were too long.
+        if (cut && !answer.tokens) throw Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });
+        // The chat template keeps only what follows a think block.
+        const said = answer.text.split(THINK_END).at(-1);
+        const one = { answer: answer.tokens, written: length(answer.text), cut, bytes };
+        one.asked = input - held - front * density([...kept, one]);
+        one.size = one.asked + one.answer;
+        this.turns = [...turns, { role: "assistant", text: said }];
+        this.taken = [...kept, one];
+        return { ...answer, said, dropped, kept: kept.length };
+      } catch (error) {
+        if (error.code !== "InvalidPrompt" || !kept.length) throw error;
+      }
     }
-    throw Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });
   }
 }
 
 // What to say under an answer: where it was cut, and what left the conversation for it.
-export const notes = ({ stop, tokens, left, dropped, kept }) => [
-  stop === "limit" && `cut at ${tokens} tokens, ${left ? `${left} before` : "at"} the end of the context`,
+export const notes = ({ stop, tokens, dropped, kept }) => [
+  stop === "limit" && `cut at ${tokens} tokens`,
+  stop === "context" && `cut at ${tokens} tokens, at the end of the context`,
   dropped > 0 && `${kept ? "the oldest" : "all earlier"} messages were dropped to make room`,
 ];
 

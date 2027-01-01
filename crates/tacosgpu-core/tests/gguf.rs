@@ -687,6 +687,34 @@ fn bdd_g10_gguf_directory_prefix() {
     assert_eq!(gguf.metadata_iter().count(), 0);
 }
 
+/// How many places the index of a file takes, asked of its first bytes alone.
+#[test]
+fn places_counted_in_the_header() {
+    const HEADER: usize = 24;
+    let limits = GgufLimits::default();
+    let bytes = reference().build();
+    let asked = outcome(&bytes, &limits, &mut []);
+    assert_eq!(asked, Err(E::IndexTooSmall { required: 19 }));
+    for length in [HEADER, HEADER + 1, DIRECTORY_END, bytes.len()] {
+        assert_eq!(Gguf::places(&bytes[..length], &limits), Ok(19), "{length}");
+    }
+    // A header cut short says nothing, and what it says is held to the limits of the caller.
+    for length in 0..HEADER {
+        assert_eq!(Gguf::places(&bytes[..length], &limits), Err(E::Truncated), "{length}");
+    }
+    assert_eq!(Gguf::places(b"GGML and the rest of the file", &limits), Err(E::BadMagic));
+    let most = |pairs, tensors| GgufLimits { max_metadata: pairs, max_tensors: tensors, ..limits };
+    let (pairs, tensors) = (reference().pairs.len(), reference().tensors.len());
+    assert_eq!(pairs + tensors, 19);
+    assert_eq!(Gguf::places(&bytes, &most(pairs, tensors)), Ok(19));
+    assert_eq!(Gguf::places(&bytes, &most(pairs - 1, tensors)), Err(E::TooManyMetadata));
+    assert_eq!(Gguf::places(&bytes, &most(pairs, tensors - 1)), Err(E::TooManyTensors));
+    // A file without a pair nor a tensor takes none.
+    let mut bare = reference();
+    (bare.pairs, bare.tensors) = (Vec::new(), Vec::new());
+    assert_eq!(Gguf::places(&bare.directory(), &limits), Ok(0));
+}
+
 /// Two rows of two PTQ1_0 blocks: every weight is +1, 0 or -1 times the scale of its block.
 fn ptq1_payload() -> Vec<u8> {
     let blocks = [(0x3800_u16, 255_u8), (0xc000, 128), (0x3c00, 0), (0x3400, 255)];

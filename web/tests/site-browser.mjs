@@ -171,7 +171,7 @@ try {
   await page.click("#back");
   await page.waitForFunction(() => !document.body.classList.contains("full"));
   await page.click("#open");
-  await state("busy", minutes(6));
+  // On a graphics card the answer may be over already: only its end is waited for.
   await state("ready", minutes(6));
   assert.ok(await page.locator("#log .ans").first().textContent());
   passed("W11");
@@ -197,7 +197,7 @@ try {
   const answer = await page.evaluate(async () => {
     const [{ loadBonsai }, { saved }, { NOW }] = await Promise.all(
       [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/chat/engine.mjs")]);
-    const model = await loadBonsai(await saved(), { context: NOW.context });
+    const model = await loadBonsai(await saved(), { backend: "auto", context: NOW.context });
     const ids = [];
     const done = await model.generate([
       { role: "system", text: "You answer in one word." },
@@ -341,15 +341,14 @@ try {
   passed("W36");
   passed("W38");
   // An answer longer than the 128 tokens that the page used to allow goes to its end, or to the
-  // end of the context, and a cut is said with what was left.
+  // end of the context, which is then full, and the cut is said.
   await page.click("#new");
   await send("Count from one to one hundred.");
   await state("ready", minutes(6));
   const [written, cut] = await page.locator("#log .last").evaluate((turn) => [turn.querySelector(".ans").dataset.said, turn.querySelector(".note").textContent]);
   console.log("whole", JSON.stringify([await value("used"), cut, written.slice(-40)]));
   assert.ok(await slots() > 200, await value("used"));
-  const [, unused] = cut.match(/^cut at \d+ tokens, (?:at|(\d+) before) the end of the context$/) ?? [];
-  if (cut) assert.equal(await value("used"), `${512 - Number(unused ?? 0)} of 512 tokens`);
+  if (cut) assert.deepEqual([/^cut at \d+ tokens, at the end of the context$/.test(cut), await value("used")], [true, "512 of 512 tokens"]);
   passed("W107");
   // Another path opens at the next message, from the file that is already here.
   hosts.clear();

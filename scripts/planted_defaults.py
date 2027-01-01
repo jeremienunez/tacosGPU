@@ -27,10 +27,9 @@ WATCHED = ("crates/tacosgpu-core/src", "crates/tacosgpu-cli/src", "crates/tacosg
 WEB = {"backend": "Choice", "precision": "Choice", "gpu-budget": "Count", "gpu-budget-bytes": "Count"}
 CONTROLS = ("quota", "budget")
 
-MODULE = "the web module: its next slice asks the file or the caller"
 CARD = "the kernels hold one context until their plan is counted from the file"
-SITE = "the site: it asks the file once the web module does"
-PAGE = "the standalone page: it asks the file once the web module does"
+SITE = "the site asks for these: the engine holds no longer context on a card yet"
+PAGE = "the standalone page asks for these: the engine holds no longer context on a card yet"
 SHOWN = "no default: what a page shows, which no request reads"
 # (file, what is written in it): what removes it, or why it is no default.
 KNOWN = {
@@ -39,9 +38,6 @@ KNOWN = {
     ("crates/tacosgpu-cli/src/hybrid/mod.rs", "threads: thread::available_parallelism().map_or(1"):
         "no default: one thread, on a system that cannot say how many it offers",
     ("crates/tacosgpu-web/src/resident.rs", "CONTEXT: usize = 512"): CARD,
-    ("web/index.mjs", 'backend = "auto"'): MODULE,
-    ("web/index.mjs", 'precision = "int8"'): MODULE,
-    ("web/gpu/generation.mjs", 'precision = "int8"'): MODULE,
     ("web/site/chat/engine.mjs", "GPU_BUDGET = 402653184"): SITE,
     ("web/site/chat/engine.mjs", "context: 512"): SITE,
     ("web/site/page.mjs", "threads ?? 1"): SHOWN,

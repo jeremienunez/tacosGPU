@@ -3,10 +3,10 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
 
   @implemented @bdd_w06_worker_limits
   Scénario: Borner chaque requête avant le prefill
-    Étant donné la fenêtre du contexte choisi à la création du module
+    Étant donné la fenêtre du contexte de la création du module
     Quand je présente les nombres de tokens et d'octets UTF-8 d'une requête
-    Alors le prompt et le quota positifs sont admis tant que leur somme tient dans la fenêtre
-    Et une entrée vide, un quota nul ou un dépassement de la fenêtre sont refusés sans débordement
+    Alors un prompt positif est admis tant qu'il tient seul dans la fenêtre, quel que soit le quota positif
+    Et une entrée vide, un quota nul ou un prompt plus long que la fenêtre sont refusés sans débordement
     Et la taille d'une entrée n'a pas de borne écrite : aucun texte qui tient dans la fenêtre n'est refusé pour ses octets
     Et un fichier de taille incorrecte est refusé avant toute lecture GGUF
 
@@ -21,10 +21,10 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
   @implemented @bdd_w94_web_context_chosen
   Scénario: Donner le contexte à la création du module web
     Étant donné le module web et le fichier 1.7B
-    Quand je le crée sans contexte, puis avec deux contextes que la table des réglages propose
-    Alors sans contexte la création est refusée par le nom du réglage, et une requête sans quota par le sien : le module n'écrit aucun défaut
-    Et avec le premier contexte il rend les sorties relevées
-    Et avec le second il accepte un prompt et une génération que le premier refusait, bornés par ce contexte seul
+    Quand je le crée avec deux contextes que la table des réglages propose
+    Alors avec le premier il rend les sorties relevées
+    Et avec le second il accepte un prompt que le premier refusait, borné par ce contexte seul
+    Et un quota plus grand que la place ne change rien à la réponse : le contexte seul borne une génération
 
   @implemented @bdd_w95_web_memory_refusal
   Scénario: Refuser un contexte que la mémoire ne tient pas
@@ -55,3 +55,20 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Étant donné un module dont une requête vient d'être refusée pour sa taille
     Quand je demande ensuite un texte que son contexte tient, plus long que l'ancienne borne d'octets
     Alors il est servi avec les tokens de la ligne de commande
+
+  # Les deux suivants sont tenus par des tests Rust sans scénario, par Node et par le navigateur.
+  @planned @bdd_w112_quota_past_the_room
+  Scénario: Générer jusqu'à la fin du texte ou du contexte
+    Étant donné un module web et un prompt que son contexte tient
+    Quand je génère sans quota, puis avec un quota plus grand que la place qui reste
+    Alors la génération s'arrête à la fin du texte ou du contexte, et dit laquelle
+    Et les tokens sont ceux de la ligne de commande au même contexte
+    Et seul un prompt trop long pour le contexte est refusé
+
+  @planned @bdd_w113_web_file_answers
+  Scénario: Laisser le fichier répondre dans le module web
+    Étant donné un module web créé sans contexte
+    Quand le chemin choisi tient la longueur que le fichier déclare, puis quand il ne la tient pas
+    Alors le contexte est cette longueur dans le premier cas
+    Et dans le second la création est refusée avec la raison et le nom du réglage, sans contexte plus petit
+    Et le chemin de calcul et la précision, que le fichier ne dit pas, sont refusés par leur nom quand ils manquent

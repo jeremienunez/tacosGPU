@@ -1,13 +1,20 @@
 # Active work item
 
-run_id: s7-default-config
+run_id: s7-file-capacities
+
+- TG-013 · [The web module answers from the file](runs/s7-file-capacities/03-validation.md)
+  on `feature/tg-013-file-capacities`, stacked on the branch of the item below: the next slice of
+  the values read in the file. The module takes the context that the file declares and goes to the
+  end of the text or of that context; it asks its caller for what no file says. The places of the
+  directory and the longest token are counted in the file. The home page of #81 is in it, and its
+  chat follows the three ends of a generation. Next: the plan of the graphics card counted from
+  the file, for any context.
 
 - TG-013 · [The model file gives the context and the generation](runs/s7-default-config/03-validation.md)
   on `feature/tg-013-default-config` from `6ac0dc3`: the next slice of the values read in the
   file. The command line takes the context that the file declares, and generates to the end of
   the text or of that context. Its other defaults stand in one file, and the memory of a context
-  is taken as the text fills it. Checked on the desk computer, with the real files. Next: the
-  capacities counted in the file, and the same rule in the web module.
+  is taken as the text fills it. Checked on the desk computer, with the real files.
 
 - TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
   Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.
@@ -319,4 +326,4 @@ run_id: s7-default-config
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: on `feature/tg-013-file-capacities`, count the places of the directory and the longest piece of the vocabulary in the model file.
+Next action: in `crates/tacosgpu-gpu`, count the plan of the graphics card from the model file, for any context.

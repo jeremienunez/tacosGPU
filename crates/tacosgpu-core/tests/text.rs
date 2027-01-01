@@ -253,3 +253,23 @@ fn bdd_x08_text_out() {
     assert_eq!(out.push(&[0xA9, 0x21], &mut longer), Ok("\u{e9}!"));
     assert_eq!(longer, [0xC3, 0xA9, 0x21, 0xA5, 0xA5, 0xA5]);
 }
+
+/// The row that holds the text of any token of some length, whatever waits before it.
+#[test]
+fn row_of_the_longest_token() {
+    for length in 0..6 {
+        let mut row = vec![b'x'; TextOut::row_len(length).unwrap()];
+        // Three bytes wait, then each byte is no character: each takes its own replacement.
+        for waiting in [&[][..], &[0xC3], &[0xE2, 0x82], &[0xF0, 0x9F, 0x98]] {
+            for byte in [b'a', 0x80, 0xBF, 0xC3, 0xF0, 0xFF] {
+                let mut output = TextOut::new();
+                assert_eq!(output.push(waiting, &mut row), Ok(""));
+                assert!(output.push(&vec![byte; length], &mut row).is_ok(), "{length} {byte:x}");
+            }
+        }
+    }
+    assert!(TextOut::row_len(usize::MAX / 3 - 3).is_some());
+    for length in [usize::MAX / 3 - 2, usize::MAX - 2, usize::MAX] {
+        assert_eq!(TextOut::row_len(length), None, "{length}");
+    }
+}

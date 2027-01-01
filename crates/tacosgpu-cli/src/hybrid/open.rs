@@ -8,7 +8,7 @@ use crate::{input::bounded, row, Admitted, Model, Result};
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
-use tacosgpu_core::{Gguf, GgufError, GgufLimits};
+use tacosgpu_core::{Gguf, GgufLimits};
 
 /// What a file of the right length says when its bytes are not those of its list.
 const NOT_THE_FILE: &str = "model does not match the SHA-256 of its admitted file";
@@ -19,11 +19,7 @@ const ELSEWHERE: &str = "the directory of the model does not end where its admit
 /// How many places the reader asks for, to index the directory that starts
 /// these bytes. The header is enough: the first bytes of a file say it.
 pub fn index_len(start: &[u8]) -> Result<usize> {
-    match Gguf::parse_directory(start, &GgufLimits::default(), &mut []) {
-        Err(GgufError::IndexTooSmall { required }) => Ok(required),
-        Ok(_) => Ok(0),
-        Err(_) => Err(SHORT),
-    }
+    Gguf::places(start, &GgufLimits::default()).map_err(|_| SHORT)
 }
 
 /// Open the file at `path` if its length is the one of `entry`.

@@ -135,9 +135,11 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
   stop = false;
   await engine.generate([], {});
   await engine.generate([], {});
-  // The engine writes no default: the page gives its context at each opening.
-  assert.deepEqual(opened.map(({ backend, gpuBudgetBytes, context }) => [backend, gpuBudgetBytes, context]),
-    [["webgpu", GPU_BUDGET, NOW.context], ["webgpu", GPU_BUDGET, NOW.context]]);
+  // The engine writes no default: the page gives its path, its precision and its context at
+  // each opening.
+  const given = ["webgpu", "int8", GPU_BUDGET, NOW.context];
+  assert.deepEqual(opened.map(({ backend, precision, gpuBudgetBytes, context }) =>
+    [backend, precision, gpuBudgetBytes, context]), [given, given]);
   assert.deepEqual(engine.memory(), { bytes: 360000000, budget: GPU_BUDGET });
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";
