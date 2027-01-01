@@ -2244,11 +2244,12 @@
           "M2",
           "M3",
           "M4",
-          "M6"
+          "M6",
+          "M7"
         ],
-        "why": "M2 : pris seuls, deux textes sur quatre passent sous le seuil. La phrase dit donc que les seuils se jugent sur les positions réunies. M3, M4 et M6 portent sur d'autres réglages du cache.",
+        "why": "M2 : pris seuls, deux textes sur quatre passent sous le seuil. La phrase dit donc que les seuils se jugent sur les positions réunies. M3, M4, M6 et M7 portent sur d'autres réglages du cache.",
         "before": "Sur Bonsai 1.7B, le cache KV en 8 bits par groupes de 16 valeurs tient les seuils de qualité du PO et sa taille suit la formule à l'octet près.",
-        "sha256": "2aa1241eb3fe2026e5de4dc5ca113b7c86f2f1b8f99bc11b5c45d3a20d4a21d6"
+        "sha256": "2aceb6c94f2195ae0d885738e832c0197dc6226fafff00a62b4fc06497543b6d"
       },
       "bears": true,
       "revised_by": null
@@ -2372,12 +2373,13 @@
           ],
           "text": [
             "PO.md",
-            "FORMAT.md"
+            "FORMAT.md",
+            "BDD.md",
+            "q1.rs"
           ]
         }
       ],
-      "lesson": "On cesse de croire que garder les premières positions en FP16 améliore l'accord : on lit 1 005 accords sans protection contre 1 002 et 1 002 avec. Aucune règle ne prend sa place, car le relevé ne porte que sur un couple de textes.",
-      "next_test": "Sur Bonsai 1.7B, à 512 positions, comparer le cache Q8 avec et sans protection FP16 des premières positions sur les quatre textes, en trois sessions appariées où l'ordre alterne. Relever l'accord top-1 et la KL moyenne par texte et par paire. La conjecture est réfutée si la protection ne gagne pas sur au moins deux paires de textes indépendantes."
+      "lesson": "On cesse de croire que garder les premières positions en FP16 améliore l'accord. Première paire de textes : 1 005 accords sans protection contre 1 002 et 1 002 avec. Seconde paire : 1 006 contre 999 et 1 004. La perte moyenne baisse un peu avec la protection, mais le choix du modèle ne change pas en mieux. Aucune règle ne prend sa place."
     },
     {
       "id": "M5",
@@ -2441,22 +2443,37 @@
       "id": "M7",
       "parent": "M",
       "kind": "leaf",
-      "check": null,
-      "bears": true,
-      "revised_by": null,
+      "check": "horizonkv.four_bits_turned_or_centred",
+      "bears": false,
+      "revised_by": "M8",
       "statement": "Sur Bonsai 1.7B, un cache KV en 4 bits tourné ou centré selon HorizonKV atteint au moins 98,5 % d'accord et garde une KL moyenne de 0,002 au plus sur les vrais poids.",
       "forbids": "Sur Bonsai 1.7B, le cache KV en 4 bits tourné ou centré obtient moins de 98,5 % d'accord ou plus de 0,002 de KL sur les vrais poids dans au moins deux paires de textes indépendantes.",
       "threshold": "criteria.md de l'étude HorizonKV, écrit avant la mesure : NFR-02 sur les positions réunies de deux textes, top-1 au moins 98,5 % (1 009 sur 1 024) et KL moyenne au plus 0,002",
       "evidence": {
         "kind": "independent"
       },
-      "next_test": "Sur Bonsai 1.7B, à 512 positions, lire tout le cache arrondi et le prompt, sur PO.md, FORMAT.md, BDD.md et q1.rs, contre les mêmes poids avec activations et cache 32 bits. Vérifier d'abord les contrôles de criteria.md : kv8_g16 rend 1 010 accords et KL 0,000887, kv4 rend 789 accords ; écarter le passage si l'écart dépasse une position ou 2 % sur la KL. La conjecture est réfutée si le cache 4 bits tourné ou centré manque 98,5 % d'accord ou 0,002 de KL sur les positions réunies."
+      "needs": [
+        {
+          "mode": [
+            "rot4",
+            "c4",
+            "hkv4"
+          ],
+          "text": [
+            "PO.md",
+            "FORMAT.md",
+            "BDD.md",
+            "q1.rs"
+          ]
+        }
+      ],
+      "lesson": "On cesse de croire qu'une rotation ou un centrage suffit à rendre 4 bits acceptables sur ces poids. La meilleure des trois formes, tournée et centrée, obtient 922 puis 962 accords pour 1 009 exigés, avec une perte moyenne 13 à 16 fois trop haute. Le centrage gagne peu : la moyenne des clés vaut au plus deux fois leur écart, et il en faudrait environ vingt. L'échelle par canal et par page en 8 bits, portée par M8, prend sa place."
     },
     {
       "id": "M8",
       "parent": "M",
       "kind": "leaf",
-      "check": "memory.scale_per_channel_and_page",
+      "check": "horizonkv.scale_per_channel_and_page",
       "bears": true,
       "revised_by": null,
       "statement": "Sur Bonsai 1.7B, une échelle par canal et par page pour le cache KV Q8 fait au moins aussi bien qu'une échelle pour 16 valeurs sur l'accord top-1 et la KL moyenne.",
@@ -2467,12 +2484,19 @@
       },
       "needs": [
         {
-          "weights": [
-            "Bonsai 1.7B"
+          "mode": [
+            "kv8_t16",
+            "kv8_t64"
+          ],
+          "text": [
+            "PO.md",
+            "FORMAT.md",
+            "BDD.md",
+            "q1.rs"
           ]
         }
       ],
-      "next_test": "Sur Bonsai 1.7B, à 512 positions, comparer l'échelle par canal et par page à l'échelle pour 16 valeurs sur les quatre textes, en trois sessions appariées avec ordre alterné. Relever l'accord top-1 et la KL moyenne contre les mêmes poids avec activations et cache F32. La conjecture est réfutée si l'échelle par canal et par page donne moins d'accords ou une KL plus haute que l'échelle pour 16 valeurs dans au moins deux paires de textes."
+      "next_test": "La même comparaison sur dix textes de 8 192 positions, avec le rappel de longs nombres, sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2 : essai kv_threshold, feuille K3. La conjecture est réfutée si l'échelle par canal et par page donne moins d'accords ou une perte plus haute que l'échelle pour 16 valeurs sur le 1.7B."
     },
     {
       "id": "M9",

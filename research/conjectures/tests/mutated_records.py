@@ -15,7 +15,9 @@ CALIBRATION, ONE_WORKER = PROFILE + "calibration.csv", PROFILE + "one-worker.csv
 SELECTION, PAIRS = PROFILE + "selection.csv", PROFILE + "impact-pairs.csv"
 DECODE, PREFILL = "research/prefill/decode.csv", "research/prefill/oneplus.csv"
 WITNESS = "research/hybrid/engine/EXACTITUDE.md"
-FIRST, SELECTED, CONTROL = (f"research/edge/data/{name}.json" for name in ("probe512", "refine", "holdout"))
+FIRST, SECOND, SELECTED, CONTROL = (f"research/edge/data/{name}.json" for name in (
+    "probe512", "probe512_holdout", "refine", "holdout"))
+TIERS = [f"research/horizonkv/data/{name}.json" for name in ("selection", "holdout")]
 SUMMARY, POLICIES, BYTES = (f"research/edge/data/{name}.csv" for name in ("summary", "policies", "memory"))
 FLOORS, AGAIN = "research/magnitude/floors.csv", "research/conjectures/trials/floors.csv"
 CROSSOVER = "research/conjectures/trials/crossover.csv"
@@ -159,6 +161,7 @@ RED = {
     "N10": ("contested", page(REUSE, ("| 2.60710 |", "| 1.10000 |"), ("| 2.59251 |", "| 1.10000 |"))),
     "M1": ("refuted", quality(SELECTED, "kv8_g16", [400, 400]), quality(CONTROL, "kv8_g16", [400, 400])),
     "M5": ("refuted", quality(SELECTED, "k16v8", [1, 1]), quality(CONTROL, "k16v8", [1, 1])),
+    "M8": ("refuted", *(quality(path, "kv8_t16", [500, 500]) for path in TIERS)),
     "M9": ("refuted", cells(BYTES, {"mode": "kv8", "context": "512"}, kv_bytes="1")),
     "H1": ("refuted", cells(HYBRID, {"phase": "timed"}, ttft_ms="1")),
 }
@@ -185,8 +188,11 @@ HEALED = {
     "N6": ("standing", cells(FLOORS, {"method": "panel4"}, fraction_of_floor="0.05")),
     "M2": ("standing", quality(SELECTED, "kv8_g16", *PERFECT), quality(CONTROL, "kv8_g16", *PERFECT)),
     "M3": ("standing", quality(SELECTED, "kv8", *PERFECT), quality(CONTROL, "kv8", *PERFECT)),
-    "M4": ("standing", quality(FIRST, "kv8_first1", *PERFECT), quality(FIRST, "kv8_first8", *PERFECT)),
+    "M4": ("standing", *(quality(path, mode, *PERFECT) for path in (FIRST, SECOND)
+                         for mode in ("kv8_first1", "kv8_first8"))),
     "M6": ("standing", quality(FIRST, "kv4", *PERFECT)),
+    # One of the three forms that holds is enough for the sentence.
+    "M7": ("standing", *(quality(path, "hkv4", *PERFECT) for path in TIERS)),
     "H2": ("standing", cells(HYBRID, {}, decode_tps="30")),
     "H3": ("standing", cells(TIMINGS, {}, decode_tps="100")),
     "H4": ("standing", page(SCALING, ("differed on 4, 3 and 2 requests", "differed on 0, 0 and 0 requests"))),
@@ -196,9 +202,7 @@ HEALED = {
            cells(SELECTION, {"vendor": "intel"}, duration_pct="-1")),
 }
 
-CANNOT_TURN_RED = {
-    "M8": "the record holds errors on synthetic values only, and none of them can contradict a claim about the model",
-}
+CANNOT_TURN_RED = {}
 
 # Files that a check reads for the protocol and not for a measure: how many rounds a series has, which machine
 # a file comes from, what a near tie is, whether two sessions were paired. Without them it stops: Unreadable.
