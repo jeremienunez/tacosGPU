@@ -1,0 +1,100 @@
+//! The same choices give the same plan, and another one changes only what it says.
+#[path = "support/pinned_models.rs"]
+#[allow(dead_code)]
+mod pinned_models;
+#[path = "support/plan_record.rs"]
+#[allow(dead_code)]
+mod plan_record;
+
+use pinned_models::{card, choices, with, INT8};
+use std::collections::BTreeMap;
+use tacosgpu_core::{Activation, KvStorage};
+use tacosgpu_gpu::{Buffer, Choices, Feature, Home, Limit, Offer, Part, Plan, Setting, Touched};
+
+/// The other values that a test gives to a setting.
+fn others(setting: Setting, base: &Choices, declared: u64) -> Vec<Choices> {
+    let but = |change: &dyn Fn(&mut Choices)| {
+        let mut other = base.clone();
+        change(&mut other);
+        other
+    };
+    match setting.name {
+        "context" => [1, base.context / 2 + 1, declared]
+            .map(|context| but(&|other| other.context = context))
+            .into(),
+        // With the last one the turns are the largest buffer of a hybrid.
+        "steps" => {
+            [1, base.steps + 1, 1 << 22].map(|steps| but(&|other| other.steps = steps)).into()
+        }
+        "activation" => vec![but(&|other| other.activation = Activation::Float)],
+        "activation-group" => {
+            [16, 64].map(|group| but(&|other| other.activation = Activation::Int8 { group })).into()
+        }
+        "kv-format" => vec![but(&|other| other.kv_format = KvStorage::F16)],
+        "kv-home" => vec![but(&|other| other.kv_home = Home::Processor)],
+        "placement" => vec![but(&|other| other.homes.fill(Home::Processor))],
+        "gpu-budget-bytes" => vec![but(&|other| other.budget = Some(u64::MAX))],
+        "lanes" => [4, 8].map(|lanes| but(&|other| other.lanes = lanes)).into(),
+        "separate" => vec![but(&|other| other.separate = !base.separate)],
+        "timed" => vec![but(&|other| other.timed = !base.timed)],
+        name => panic!("{name} has no other value here"),
+    }
+}
+
+/// The parts that two plans do not share.
+fn differences(one: &Plan, other: &Plan) -> Vec<Touched> {
+    let serving = |plan: &Plan, part: Part| -> Vec<Buffer> {
+        plan.buffers().iter().filter(|buffer| buffer.part == part).cloned().collect()
+    };
+    let differs = |touched: &Touched| match *touched {
+        Touched::Buffers(part) => serving(one, part) != serving(other, part),
+        Touched::Pipelines => one.pipelines() != other.pipelines(),
+        Touched::Work => one.work() != other.work(),
+        Touched::Places => one.places() != other.places(),
+        Touched::Limits => one.limits() != other.limits(),
+        Touched::Features => one.features() != other.features(),
+    };
+    Setting::EVERYTHING.into_iter().filter(differs).collect()
+}
+
+#[test]
+fn bdd_w129_plan_stable() {
+    let bare = card();
+    let offer = Offer::new(|limit: Limit| bare.limit(limit), &[Feature::Timestamps]);
+    // For each setting, the parts that one of its other values was seen to change.
+    let mut seen: BTreeMap<&str, Vec<Touched>> = BTreeMap::new();
+    for (name, context) in [("1.7b", 512), ("a", 32), ("9b", 512)] {
+        for timed in [false, true] {
+            with(name, |model| {
+                let base = Choices { timed, ..choices(model, context) };
+                assert_eq!(base.activation, INT8);
+                let plan = Plan::new(model, &base, &offer).unwrap();
+                let again = Plan::new(model, &base.clone(), &offer.clone());
+                assert_eq!(again.as_ref(), Ok(&plan), "{name}");
+                for setting in Setting::ALL {
+                    let found = seen.entry(setting.name).or_default();
+                    for other in others(setting, &base, model.context()) {
+                        assert!(other != base || setting == Setting::CONTEXT, "{}", setting.name);
+                        match Plan::new(model, &other, &offer) {
+                            Ok(other) => found.extend(differences(&plan, &other)),
+                            // A value that no kernel takes is refused by the name of its setting.
+                            Err(refusal) => {
+                                assert_eq!(refusal.setting(), Some(setting), "{name}: {refusal}");
+                                assert!(refusal.to_string().starts_with(setting.name), "{refusal}");
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+    // What a setting declares is what was seen to change: nothing else, and nothing too many.
+    for setting in Setting::ALL {
+        let found = &seen[setting.name];
+        let declared = |touched: &Touched| setting.touches.contains(touched);
+        let missing: Vec<_> = found.iter().filter(|touched| !declared(touched)).collect();
+        assert!(missing.is_empty(), "{} also changes {missing:?}", setting.name);
+        let idle: Vec<_> = setting.touches.iter().filter(|one| !found.contains(one)).collect();
+        assert!(idle.is_empty(), "{} never changes {idle:?}", setting.name);
+    }
+}

@@ -52,7 +52,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Et aucune constante de dimension n'a de valeur par défaut dans le shader
     Et les liaisons, leur accès et la mémoire de groupe du shader sont ceux que le plan annonce
 
-  @planned @bdd_w129_plan_stable
+  @implemented @bdd_w129_plan_stable
   Scénario: Obtenir le même plan des mêmes entrées
     Étant donné une configuration, des limites et des réglages
     Quand je calcule le plan deux fois, puis en changeant un seul réglage
