@@ -1,5 +1,11 @@
 //! The kernels by place: the same pipeline for one token and for a batch, whose tokens go on the
 //! second axis of the groups.
+//!
+//! Each pipeline is compared with itself, so this proof holds the rank of a token and nothing
+//! else: a fault in the computation of one token is on both sides, and passes. That computation is
+//! held by other proofs of the judge, which must be run with this one: `small-hybrid-a`,
+//! `small-hybrid-b`, `states-of-a`, `states-of-b`, `small-dense-float`, `small-dense-int8`,
+//! `rounding`, `guards`, `spoiled-a`, `spoiled-b`, `spoiled-dense` and `spoiled-place`.
 use super::super::rounding::of;
 use super::super::Machine;
 use super::side_by_side::{compare, Given};
