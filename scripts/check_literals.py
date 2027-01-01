@@ -7,6 +7,7 @@ A string is read like code, so a shader or a template cannot hide a number; a co
 may hold a one-line label, but its multi-line or template strings are still read.
 Directories are watched whole: a new file is checked without being listed. A file may be
 watched alone. An exemption names one file and its reason, and fails once that file is gone.
+Run as a command, it also refuses a default written for a setting: planted_defaults.py.
 """
 import io
 import pathlib
@@ -164,7 +165,13 @@ def check(root=ROOT, watched=WATCHED, exempt=None):
 
 
 if __name__ == "__main__":
+    import planted_defaults  # it reads the files as this check does
     checked, problems = check()
-    if problems:
-        sys.exit("numbers outside a named constant or a settings file:\n  " + "\n  ".join(problems))
+    read, planted = planted_defaults.check()
+    said = [f"{title}:\n  " + "\n  ".join(faults) for title, faults in (
+        ("numbers outside a named constant or a settings file", problems),
+        ("defaults outside crates/tacosgpu-cli/default.settings", planted)) if faults]
+    if said:
+        sys.exit("\n".join(said))
     print(f"Literals: {checked} watched code files hold no number outside a named constant.")
+    print(f"Defaults: {read} code files write none for a setting, but those that a later slice removes.")

@@ -1,4 +1,6 @@
-"""The check of hard-coded numbers: every way to write one, what is allowed, what is watched."""
+"""The check of hard-coded numbers: every way to write one, what is allowed, what is watched.
+It also refuses a default written for a setting, wherever it is planted."""
+import atexit
 import importlib.util
 import pathlib
 import shutil
@@ -134,25 +136,36 @@ def tree(files):
     return root
 
 
+def copied():
+    """The code of the repository in a folder of its own, removed when the tests end."""
+    root = pathlib.Path(tempfile.mkdtemp())
+    atexit.register(shutil.rmtree, root, ignore_errors=True)
+    for part in COPIED:
+        shutil.copytree(literals.ROOT / part, root / part, ignore=LEFT_OUT)
+    return root
+
+
+def judged(root):
+    """What the command itself says of that code: whether it passes, and its diagnostic."""
+    run = [sys.executable, "-B", str(root / "scripts" / SCRIPT.name)]
+    gave = subprocess.run(run, capture_output=True, text=True)
+    return gave.returncode == 0, gave.stderr
+
+
 def bdd_e27_literals_seen():
     for name, source, line, written in REFUSED:
         count, faults = literals.check(tree({name: source}), WATCHED, {})
         assert (count, faults) == (1, [f"watched/{name}:{line}: {written}"]), (name, faults)
     count, faults = literals.check(tree(ACCEPTED), WATCHED, {})
     assert faults == [] and count == len(ACCEPTED) - 1, faults  # the settings file is not code
-    root = tree({})  # the command itself fails and names the file, the line and the value
-    shutil.copytree(SCRIPT.parent, root / "scripts", ignore=shutil.ignore_patterns("tests", "__pycache__"))
+    root = copied()  # the command itself fails and names the file, the line and the value
     bench = root / literals.WATCHED[0]
     bench.mkdir(parents=True)
-    for name in literals.EXEMPT:  # an exempted file is expected where it is named
-        (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text("")
     (bench / "new.py").write_text("LIMIT = 512\n")
-    run = [sys.executable, str(root / "scripts" / SCRIPT.name)]
-    assert subprocess.run(run, capture_output=True, text=True).returncode == 0
+    assert judged(root) == (True, ""), judged(root)
     (bench / "new.py").write_text("\nlimit = 512\n")
-    failed = subprocess.run(run, capture_output=True, text=True)
-    assert failed.returncode != 0 and f"{literals.WATCHED[0]}/new.py:2: 512" in failed.stderr, failed.stderr
+    passed, diagnostic = judged(root)
+    assert not passed and f"{literals.WATCHED[0]}/new.py:2: 512" in diagnostic, diagnostic
 
 
 def bdd_e28_literals_coverage():
@@ -187,21 +200,6 @@ def bdd_n08_no_model_value():
         assert literals.check(root, (name,), {}) == (1, [f"{name}:{line}: {OLD_BOUND}"]), name
 
 
-def copied():
-    """The code of the repository in a folder of its own."""
-    root = pathlib.Path(tempfile.mkdtemp())
-    for part in COPIED:
-        shutil.copytree(literals.ROOT / part, root / part, ignore=LEFT_OUT)
-    return root
-
-
-def judged(root):
-    """What the command itself says of that code: whether it passes, and its diagnostic."""
-    run = [sys.executable, "-B", str(root / "scripts" / SCRIPT.name)]
-    gave = subprocess.run(run, capture_output=True, text=True)
-    return gave.returncode == 0, gave.stderr
-
-
 def bdd_n11_no_default_outside_config():
     root = copied()
     assert judged(root) == (True, ""), judged(root)
@@ -231,5 +229,6 @@ if __name__ == "__main__":
     for name, test in sorted(globals().items()):
         if name.startswith("bdd_"):
             test()
-    print("Literals check: every way to write a number is seen, new files are watched, and the "
-          "1.7B command and web module hold no value of its model.")
+    print("Literals check: every way to write a number is seen, new files are watched, the "
+          "1.7B command and web module hold no value of its model, and a default planted in the "
+          "core, the command line, the web module or a page is named.")
