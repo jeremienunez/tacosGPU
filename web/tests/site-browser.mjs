@@ -234,12 +234,12 @@ try {
     console.log(id, text, id === "reserved" ? await value("reserved-name") : "");
   }
   // Memory follows the path that opened: on a card, what the engine took beside what the whole
-  // context would take. On the processor, the file and the cache of the context that it holds.
-  assert.equal(await value("reserved-name"), card ? "MiB VRAM" : "MiB RAM, estimated");
+  // context would take. On the processor, the memory of the module.
+  assert.equal(await value("reserved-name"), card ? "MiB VRAM" : "MiB RAM");
   const [, held] = (await value("used")).match(/^[\d,]+ of ([\d,]+) tokens$/) ?? [];
-  if (card) assert.equal(held, "32,768");
-  // The context is that of the file. A processor may hold less, and the page then says both.
-  assert.equal(await value("holds"), held === "32,768" ? "" : `Holds ${held} tokens here, of the 32,768 of its file.`);
+  // The context is that of the file on every path, and a processor takes its memory with the text.
+  assert.equal(held, "32,768");
+  if (!card) assert.ok(Number((await value("reserved")).replace(",", "")) < 2 * 237);
   assert.equal(await page.locator("#rings .r3").getAttribute("visibility"), card ? "visible" : "hidden");
   assert.equal(await page.locator("#rings .r2").getAttribute("visibility"), "visible");
   assert.ok((await value("backend")).startsWith(picked), await value("backend"));

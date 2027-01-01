@@ -3,8 +3,8 @@
 import { decodeRate } from "../measurements.mjs";
 
 // What a text may fill, and how the page says it.
-const FULL = { context: "at the end of the context", memory: "as the graphics card has no memory for more" };
-// A question that does not fit beside the conversation: in the context, or on the card. The
+const FULL = { context: "at the end of the context", memory: "as there is no memory for more" };
+// A question that does not fit beside the conversation: in the context, or in memory. The
 // refusal of another setting, such as the thought, says nothing of its length.
 const tooLong = ({ code, setting = "context" }) =>
   code === "InsufficientMemory" || (code === "InvalidPrompt" && setting === "context");

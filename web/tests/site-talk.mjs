@@ -163,7 +163,7 @@ test("W107 · a card without memory for more leaves the room of the next questio
   await talk.ask(engine, words(20));
   const cut = await talk.ask(full(3), words(20));
   assert.deepEqual([cut.dropped, notes(cut)[1]],
-    [0, `cut at ${cut.tokens} tokens, as the graphics card has no memory for more`]);
+    [0, `cut at ${cut.tokens} tokens, as there is no memory for more`]);
   // The exchange that it cut leaves with those before it, and a question alone is refused.
   assert.equal((await talk.ask(full(1), words(20))).dropped, 2);
   const before = structuredClone([talk.turns, talk.taken]);

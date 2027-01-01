@@ -370,7 +370,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand je l'ouvre et que la conversation s'allonge
     Alors le contexte est celui que le fichier déclare, et une réponse n'a pas d'autre borne
     Et le KV et la mémoire affichés sont ceux que le moteur a pris
-    Et sans WebGPU la page dit ce que le processeur du navigateur tient et ce que le fichier permet
+    Et sans WebGPU aussi, la mémoire suit le texte, et la page dit quand il n'y en a plus
 
   @planned @bdd_w116_site_offers_what_opens @navigateur
   Scénario: Ne proposer que ce que l'appareil ouvre

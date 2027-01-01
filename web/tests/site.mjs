@@ -107,7 +107,7 @@ test("W13 · figures come from the times of the tokens", async () => {
   // A card has a whole to fill: what the whole context would take. The processor has none.
   assert.deepEqual(memory({ bytes: 360846312, whole: 7778276328 }),
     { value: "344 / 7,418", name: "MiB VRAM", share: 360846312 / 7778276328 });
-  assert.deepEqual(memory({ bytes: 365742784, whole: null }), { value: "349", name: "MiB RAM, estimated", share: null });
+  assert.deepEqual(memory({ bytes: 365742784, whole: null }), { value: "349", name: "MiB RAM", share: null });
 });
 
 const cancelled = () => Object.assign(new Error("Cancelled"), { code: "Cancelled" });
@@ -129,7 +129,7 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
       dispose() {},
       async generate() {
         if (stop) throw cancelled();
-        return { text: "ok", account: backend === "webgpu" ? { card: { bytes: 360000000, whole: 7000000000 } } : {} };
+        return { text: "ok", account: backend === "webgpu" ? { card: { bytes: 360000000, whole: 7000000000 } } : { memory: 260000000 } };
       },
     };
   };
@@ -149,55 +149,34 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";
   const fallen = new Engine(new Blob(["model"]), record, "webgpu", start);
+  await fallen.open();
+  assert.deepEqual(fallen.memory(), { bytes: 5, whole: null });
   await fallen.generate([], {});
-  assert.deepEqual(fallen.memory(), { bytes: 5 + record.context * record.slot, whole: null });
+  assert.deepEqual(fallen.memory(), { bytes: 260000000, whole: null });
 });
 
-test("W115 · a processor that cannot hold the context of the file is asked for less", async () => {
+test("W115 · every path opens the context of the file, once, and a refusal is the answer", async () => {
   const { Engine } = await load("chat/engine.mjs");
   const { files } = await load("files.mjs");
-  const record = files["1.7b"];
-  let refusal = { code: "InsufficientMemory", setting: "context" };
-  let room = 5000;
-  const asked = [];
-  const start = async (_file, { context, backend }) => {
-    asked.push(context);
-    if (context > room) throw Object.assign(new Error(refusal.code), refusal);
-    return { backend: backend === "auto" ? "simd" : backend, context, thinks: false, dispose() {} };
-  };
-  const engine = new Engine(new Blob(["model"]), record, "simd", start);
-  await engine.open();
-  assert.deepEqual(asked, [record.context, record.context / 2, record.context / 4, record.context / 8]);
-  assert.deepEqual([engine.can.context, engine.memory().bytes], [4096, 5 + 4096 * record.slot]);
-  // What this path held is asked at once the next time, and another path starts from the file.
-  engine.close();
-  await engine.open();
-  assert.deepEqual(asked.slice(4), [4096]);
-  engine.close();
-  engine.path = "webgpu";
-  room = record.context;
-  await engine.open();
-  assert.deepEqual(asked.slice(5), [record.context]);
-  // A refusal that is not of the context is the answer.
-  for (const other of [{ code: "InsufficientMemory" }, { code: "DeviceLimits", setting: "context" }]) {
-    [refusal, room] = [other, 0];
-    const refused = new Engine(new Blob(["model"]), record, "webgpu", start);
-    asked.length = 0;
-    await assert.rejects(refused.open(), { code: other.code });
-    assert.equal(asked.length, 1);
+  for (const path of ["webgpu", "simd", "scalar"]) {
+    const asked = [];
+    let refusal;
+    const start = async (_file, { context }) => {
+      asked.push(context);
+      if (refusal) throw Object.assign(new Error(refusal.code), refusal);
+      return { backend: path, context, thinks: false, dispose() {} };
+    };
+    const engine = new Engine(new Blob(["model"]), files["1.7b"], path, start);
+    await engine.open();
+    assert.deepEqual([asked, engine.can.context], [[32768], 32768]);
+    // No smaller context is asked for in its place.
+    for (refusal of [{ code: "InsufficientMemory", setting: "context" }, { code: "DeviceLimits" }]) {
+      engine.close();
+      asked.length = 0;
+      await assert.rejects(engine.open(), { code: refusal.code });
+      assert.deepEqual(asked, [32768]);
+    }
   }
-});
-
-test("W115 · the page says what a processor holds only when it is less than the file allows", async (t) => {
-  const { get } = desk(t);
-  const { Figures } = await load("chat/figures.mjs");
-  const figures = Object.create(Figures.prototype);
-  const said = (held) => {
-    figures.holds(held && { can: { context: held }, record: { context: 32768 } });
-    return get("holds").textContent;
-  };
-  assert.equal(said(8192), "Holds 8,192 tokens here, of the 32,768 of its file.");
-  assert.deepEqual([said(32768), said(null)], ["", ""]);
 });
 
 test("W36 · the page takes what the open engine announces", async () => {
@@ -296,7 +275,7 @@ async function onPaper(t) {
   };
   t.after(() => delete globalThis.Worker);
   const read = [];
-  const view = { used: 0, rings: { fit() {} }, check: (file) => read.push(file.size), holds() {}, engine() {}, show() {}, load() {}, rest() {},
+  const view = { used: 0, rings: { fit() {} }, check: (file) => read.push(file.size), engine() {}, show() {}, load() {}, rest() {},
     progress() {}, clear() {} };
   const chat = new Chat(view, { on: false }, { look() {} });
   const picker = (chat.picker = new Picker({ onModel: (model) => chat.use(model), onPath: (way) => chat.route(way) }));

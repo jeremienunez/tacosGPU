@@ -8,17 +8,13 @@ import { loadBonsai } from "../engine/index.mjs";
 export const PLAN = { activation: "int8", "activation-group": 32, "kv-format": "f32", "kv-home": "card",
   placement: "card", steps: 8, lanes: 16 };
 
-// A processor holds its cache in the memory of the module. When that does not hold the
-// context, the engine refuses the setting by its name, and the page asks for half.
-const tooLong = ({ code, setting }) => code === "InsufficientMemory" && setting === "context";
-
 export class Engine {
   // `record` is what files.mjs says of the model of `file`. Until the engine is open, what it
   // announces and what the card takes are those of the record.
   constructor(file, record, path, load = loadBonsai) {
     const can = { context: record.context, think: record.think };
     const card = { bytes: record.fixed, whole: record.whole };
-    Object.assign(this, { file, record, path, load, can, card, model: null, loadMs: null, held: null });
+    Object.assign(this, { file, record, path, load, can, card, ram: file.size, model: null, loadMs: null });
   }
 
   async open(signal) {
@@ -26,18 +22,7 @@ export class Engine {
     const start = performance.now();
     const asked = this.path === "webgpu" ? { backend: "webgpu", settings: PLAN }
       : { backend: this.path === "scalar" ? "scalar" : "auto" };
-    // The context of the file, or what this path held the last time.
-    let context = this.held?.path === this.path ? this.held.context : this.record.context;
-    for (;;) {
-      try {
-        this.model = await this.load(this.file, { ...asked, context, signal });
-        break;
-      } catch (error) {
-        if (!tooLong(error) || context === 1) throw error;
-        context = Math.floor(context / 2);
-      }
-    }
-    this.held = { path: this.path, context };
+    this.model = await this.load(this.file, { ...asked, context: this.record.context, signal });
     this.loadMs = performance.now() - start;
     // The engine may have fallen back: what follows describes the path it opened.
     this.backend = this.model.backend;
@@ -49,8 +34,8 @@ export class Engine {
     const model = await this.open(options.signal);
     try {
       const answer = await model.generate(prompt, options);
-      const { bytes, whole } = answer.account?.card ?? this.card;
-      this.card = { bytes, whole };
+      const { card: { bytes, whole } = this.card, memory = this.ram } = answer.account ?? {};
+      Object.assign(this, { card: { bytes, whole }, ram: memory });
       return answer;
     } catch (error) {
       // The request alone may be refused: its engine is still there for the next one.
@@ -66,10 +51,10 @@ export class Engine {
 
   // Bytes held for the model. On a graphics card: what the engine says that it took, beside
   // what the whole context would take, and before the first answer what the plan of the file
-  // says. On a processor: the file and the cache of the context that it holds, in ordinary
-  // memory.
+  // says. On a processor: the ordinary memory that the engine holds, and before the first answer
+  // the file alone.
   memory() {
     return this.backend === "webgpu" ? this.card
-      : { bytes: this.file.size + this.can.context * this.record.slot, whole: null };
+      : { bytes: this.ram, whole: null };
   }
 }

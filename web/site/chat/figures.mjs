@@ -27,7 +27,7 @@ const rate = (value, digits) => count(value, value !== null && value < TEN ? 2 :
 export function memory({ bytes: held, whole }) {
   const mib = count(held / MIB);
   return whole ? { value: `${mib} / ${count(whole / MIB)}`, name: "MiB VRAM", share: held / whole }
-    : { value: mib, name: "MiB RAM, estimated", share: null };
+    : { value: mib, name: "MiB RAM", share: null };
 }
 
 export class Figures {
@@ -106,17 +106,9 @@ export class Figures {
     this.context = engine.can.context;
     get("reserved").textContent = this.room.value;
     get("reserved-name").textContent = this.room.name;
-    this.holds(engine);
     const { backend, fallback } = engine.model ?? {};
     if (!backend) return;
     get("backend").textContent = [names[backend], fallback && `WebGPU refused: ${fallback}`,
       `ready in ${time(engine.loadMs)}`].filter(Boolean).join(", ");
-  }
-
-  // A processor may hold less than the file allows: the page says both. Without an engine, or
-  // with the whole context, there is nothing to say.
-  holds(engine) {
-    const [held, allowed] = [engine?.can.context, engine?.record.context];
-    get("holds").textContent = held < allowed ? `Holds ${count(held)} tokens here, of the ${count(allowed)} of its file.` : "";
   }
 }

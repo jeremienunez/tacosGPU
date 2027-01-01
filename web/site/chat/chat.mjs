@@ -63,7 +63,6 @@ export class Chat {
     this.model = model;
     this.engine?.close();
     this.engine = null;
-    this.view.holds(null);
     this.state("empty");
     this.look();
   }
@@ -74,7 +73,6 @@ export class Chat {
     this.path = path;
     this.engine?.close();
     if (this.engine) this.engine.path = path;
-    this.view.holds(null);
   }
 
   can() {
@@ -84,7 +82,6 @@ export class Chat {
   reset() {
     this.engine?.close();
     this.engine = null;
-    this.view.holds(null);
     this.fresh();
     this.state("empty");
   }
