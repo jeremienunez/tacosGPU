@@ -96,27 +96,64 @@ test("W12 · a conversation keeps its turns and drops the oldest exchange when i
   assert.deepEqual(talk.turns, before);
 });
 
-test("W12 · an answer that the context cuts says so, and the next question makes room", async () => {
+// An engine that counts as the real one does: a frame around each message, one token for each
+// byte, and the end of the context. Its answers have `natural` tokens when nothing cuts them.
+const counting = (context, natural) => ({
+  can: { context, maxNewTokens: 128 },
+  asked: [],
+  async generate(turns, { maxNewTokens, onPrefill }) {
+    const input = turns.reduce((all, { text }) => all + 5 + bytes(text).length, 3);
+    if (input > context) throw refused;
+    this.asked.push(turns.length);
+    onPrefill?.(input);
+    const room = context - input;
+    const tokens = Math.min(natural, maxNewTokens, room);
+    const stop = tokens === natural ? "eos" : tokens === maxNewTokens ? "limit" : "context";
+    return { text: "x".repeat(tokens), tokens, stop };
+  },
+});
+
+test("W12 · an answer is not cut short while an old exchange can leave", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const system = "Give the answer in one sentence.";
+  for (const order of [{}, { system }])
+    for (const question of [1, 10, 20, 44, 90])
+      for (const [natural, whole, stop] of [[1000, 128, "limit"], [100, 100, "eos"], [60, 60, "eos"]]) {
+        const [engine, talk, heard] = [counting(512, natural), new Dialogue(), []];
+        const name = `question of ${question}, answer of ${natural}, ${order.system ? "with" : "no"} system message`;
+        for (let n = 0; n < 12; n++) {
+          const input = [];
+          const answer = await talk.ask(engine, "q".repeat(question), { onPrefill: (tokens) => input.push(tokens) }, order);
+          assert.deepEqual([answer.tokens, answer.stop], [whole, stop], `${name}, number ${n}`);
+          assert.equal(input.length, 1, "the page hears the count once");
+          heard.push(input[0]);
+          // The oldest exchange leaves only when the answer would not fit beside it.
+          if (!answer.dropped) continue;
+          const exchange = 5 + question + 5 + whole;
+          assert.ok(input[0] + answer.dropped * exchange + 128 > 512, `${name}, number ${n}: ${answer.dropped} left too early`);
+          assert.ok(engine.asked.at(-1) > 1, `${name}: the last exchange stays`);
+        }
+        assert.ok(Math.max(...heard) > 256, `${name}: the context is used`);
+      }
+});
+
+test("W12 · a question longer than expected leaves one exchange more, and a cut is said", async () => {
   const { Dialogue, notes } = await load("chat/dialogue.mjs");
-  const asked = [];
-  const ends = ["eos", "context", "eos", "limit"];
-  const engine = {
-    async generate(turns) {
-      asked.push(turns.map((turn) => turn.text));
-      return { text: `answer ${asked.length}`, tokens: 2, stop: ends.shift() };
-    },
-  };
-  const talk = new Dialogue();
-  const said = (answer) => notes(answer, 64).filter(Boolean);
-  assert.deepEqual(said(await talk.ask(engine, "one")), []);
-  assert.deepEqual(said(await talk.ask(engine, "two")), ["cut at the end of the context"]);
-  // The window is full: the oldest exchange leaves before the question is read.
-  const next = await talk.ask(engine, "three");
-  assert.deepEqual(asked.at(-1), ["two", "answer 2", "three"]);
-  assert.deepEqual([next.dropped, said(next)], [1, ["the oldest messages were dropped to make room"]]);
-  // This one held: the question after it drops nothing.
-  const last = await talk.ask(engine, "four");
-  assert.deepEqual([last.dropped, said(last)], [0, ["cut at 64 tokens"]]);
+  const said = (answer) => notes(answer, 128).filter(Boolean);
+  const [engine, talk] = [counting(512, 100), new Dialogue()];
+  for (let n = 0; n < 4; n++) await talk.ask(engine, "q".repeat(10));
+  // Nothing of the conversation fits beside this one: it is asked alone, and its answer is cut.
+  const long = await talk.ask(engine, "q".repeat(480));
+  assert.deepEqual([engine.asked.at(-1), long.stop, long.tokens], [1, "context", 24]);
+  assert.deepEqual(said(long), ["cut at the end of the context", "the oldest messages were dropped to make room"]);
+  // The context is full: the next question starts again with what fits.
+  const next = await talk.ask(engine, "q".repeat(10));
+  assert.deepEqual([next.stop, next.tokens, next.dropped], ["eos", 100, 1]);
+  // Too long alone: refused, and the conversation stays as it was.
+  const before = structuredClone([talk.turns, talk.taken]);
+  await assert.rejects(talk.ask(engine, "q".repeat(600)), { code: "InvalidPrompt" });
+  assert.deepEqual([talk.turns, talk.taken], before);
+  assert.deepEqual(said({ stop: "limit", dropped: 0 }), ["cut at 128 tokens"]);
 });
 
 test("W13 · figures come from the times of the tokens", async () => {
