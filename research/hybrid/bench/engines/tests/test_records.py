@@ -7,6 +7,7 @@ import urllib.request
 
 import campaign
 import engines
+import figures
 import prompts
 import run
 import table
@@ -61,7 +62,7 @@ def bdd_e22_nothing_private():
     prompt = prompts.for_point(VALUES["prompt"], VALUES["models"]["modele-factice"], POINT)
     assert serial in json.dumps(made[0]["sensors"]) and answer in next(out.rglob("*.txt")).read_text()
     assert not any(private in written for private in (home, "/home/", answer, serial, prompt["text"]))
-    assert prompt["sha256"] in written and table.public(answer) in written
+    assert prompt["sha256"] in written and figures.public(answer) in written
 
 
 def bdd_e23_cleanup():

@@ -11,7 +11,7 @@ import time
 
 import campaign as campaigns
 import engines
-import table as tables
+import figures
 from engines import Unavailable, Unreadable, device as devices, install, leftovers, native, provenance, trial
 
 from .support import HERE, raises
@@ -58,8 +58,8 @@ def real_outputs():
         assert found["context"] == point["context"] and found["reused"] == [], name
         assert found.get("token_ms") or found["own_rate"] > 0 and found["rate_definition"], name
         assert bool(found.get("first_token_computed")) == name.startswith(COMPUTED), name
-        how = tables.measure(found, point)["first_token"]  # said on the pass, then on the line
-        assert how == (tables.COMPUTED if name.startswith(COMPUTED) else tables.TIMED), name
+        how = figures.measure(found, point)["first_token"]  # said on the pass, then on the line
+        assert how == (figures.COMPUTED if name.startswith(COMPUTED) else figures.TIMED), name
     # The processor's output while the graphics card was asked: a fallback, refused.
     for name, (engine, backend) in FELL_BACK.items():
         job, module = job_of(loaded, engine, backend)
@@ -86,7 +86,7 @@ def real_outputs():
     assert found["output_tokens"] == timings["predicted_n"] == point["output"] and "token_ms" not in found
     assert found["own_rate"] == timings["predicted_per_second"] and "llama.cpp" in found["rate_definition"]
     assert found["first_token_ms"] == held["events"][0]["ms"] and not found.get("first_token_computed")
-    assert tables.measure(found, point)["valid"], tables.measure(found, point)["cause"]
+    assert figures.measure(found, point)["valid"], figures.measure(found, point)["cause"]
     # More tokens sent than the server counts: neither count can be trusted.
     held["events"] = json.loads((SAMPLES / "llama_cpp-cuda.json").read_text())["events"] * HELD
     assert "the server counts" in str(raises(Unreadable, module.parse, json.dumps(held), job))
