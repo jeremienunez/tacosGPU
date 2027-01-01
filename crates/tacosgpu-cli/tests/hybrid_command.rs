@@ -20,6 +20,8 @@ use tacosgpu_core::{setting, Activation, GenerationStep, Gguf, GgufError, GgufLi
 use tacosgpu_core::{GreedyRequest, Limits, Standing, SETTINGS};
 
 const DENSE: &str = "Bonsai-1.7B-Q1_0.gguf";
+/// The defaults of the command line, for what a model file does not say.
+const CONFIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/default.settings");
 /// The index that the program lent the reader before it asked for its length.
 const FORMER_INDEX: usize = 512;
 const TRAINED: &str = "qwen35.context_length";
@@ -266,15 +268,16 @@ fn bdd_l11_settings_trace() {
     let (settings, rest): (Vec<&str>, Vec<&str>) =
         found.log.lines().partition(|line| line.starts_with("setting "));
     assert_eq!(settings.len(), SETTINGS.len());
+    let config = fs::read_to_string(CONFIG).expect("the default configuration");
+    let configured =
+        |name: &str| config.lines().find_map(|line| line.strip_prefix(name)?.strip_prefix('='));
     for (line, setting) in settings.iter().zip(&SETTINGS) {
         let name = setting.name;
-        let wanted = match (given.iter().find(|(given, _)| *given == name), setting.standing) {
+        let wanted = match (given.iter().find(|(given, _)| *given == name), configured(name)) {
             (Some((_, value)), _) => format!("given {value}"),
-            (None, Standing::Off) => "default off".into(),
-            (None, Standing::Count(count)) => format!("default {count}"),
-            (None, Standing::Choice(choice)) => format!("default {choice}"),
-            (None, Standing::Absent) => "absent -".into(),
-            (None, Standing::Required) => panic!("{name} is required, and not given"),
+            (None, Some(value)) => format!("config {value}"),
+            (None, None) if setting.standing == Standing::Off => "default off".into(),
+            (None, None) => "absent -".into(),
         };
         assert_eq!(*line, format!("setting {name} {wanted}"));
     }

@@ -1,7 +1,8 @@
 //! Scenarios l15 and l18 of features/cli.feature: the commands of the pinned 1.7B file
 //! give what they gave before the hybrid files were admitted, and before the bound of
-//! its context was read in the file. l15 replays every command but those that the bound
-//! of before refused; l18 holds these: the bound is the length that the file declares.
+//! its context was read in the file. l15 replays every command but those that were refused
+//! for the bound of before, or for a context or a quota that they do not give; l18 holds
+//! these: the file declares the bound, and it answers for both settings.
 //!
 //! fixtures/hybrid/dense_commands.tsv holds, for each command of `CASES`, the exit code,
 //! the standard output and the diagnostic of the program of before: the one built from
@@ -47,6 +48,9 @@ const BOUND_BEFORE: &str = "expected --context 1..=2048";
 /// A command that the bound of before refused and that the file admits: it gives what
 /// the command named beside it gave, from which only its context differs.
 const ADMITTED_NOW: &[(&str, &str)] = &[("context-2049", "empty")];
+/// The commands refused before for a setting that they do not give, and that the file
+/// answers now: each gives what the command named beside it gave, which gives both.
+const ANSWERED_NOW: &[(&str, &str)] = &[("no-context", "empty"), ("no-quota", "empty")];
 /// The place of the context in a command that stands alone.
 const CONTEXT_AT: usize = 3;
 const SYSTEM: &str = "Answer in one short sentence.";
@@ -258,6 +262,11 @@ fn recorded() -> Vec<Vec<String>> {
     rows
 }
 
+/// The command beside which a list names this one: it gives now what that one gave.
+fn stands_for(list: &[(&str, &'static str)], case: &Case) -> Option<&'static str> {
+    list.iter().find(|(name, _)| *name == case.name).map(|(_, same)| *same)
+}
+
 /// What a line of the record says that its command gave.
 fn gave_before(row: &[String]) -> Gave {
     Gave { code: row[2].parse().unwrap(), out: bytes(&row[3]), log: bytes(&row[4]) }
@@ -287,8 +296,10 @@ fn bdd_l15_dense_unchanged() {
     let mut renamed = vec![false; RENAMED.len()];
     for (case, row) in CASES.iter().zip(&rows) {
         let before = gave_before(row);
-        if first_line(&before.log) == BOUND_BEFORE.as_bytes() {
-            continue; // l18 holds what the bound of before refused
+        if first_line(&before.log) == BOUND_BEFORE.as_bytes()
+            || stands_for(ANSWERED_NOW, case).is_some()
+        {
+            continue; // l18 holds what the bound of before refused, and what the file answers
         }
         // Quand je rejoue les mêmes commandes
         let now = run(&program, case, &system.0);
@@ -343,30 +354,37 @@ fn bdd_l18_dense_same_output() {
         let rest = &now.log[first.len()..];
         assert_eq!(text(rest.trim_ascii_start()), text(&usage.out), "{name}: usage");
     };
-    let mut held = 0;
+    let mut bounded = 0;
     for (case, row) in CASES.iter().zip(&rows) {
-        if first_line(&gave_before(row).log) != BOUND_BEFORE.as_bytes() {
+        let by_bound = first_line(&gave_before(row).log) == BOUND_BEFORE.as_bytes();
+        let (admitted, answered) = (stands_for(ADMITTED_NOW, case), stands_for(ANSWERED_NOW, case));
+        if !by_bound && answered.is_none() {
             continue; // l15 replays every other command, byte for byte
         }
-        held += 1;
         // Quand je les rejoue
         let now = run(&program, case, &system.0);
-        // Alors les sorties et les codes sont les mêmes, octet pour octet
-        // Et seul le refus de la borne du contexte change : il cite la valeur du fichier
-        match ADMITTED_NOW.iter().find(|(name, _)| *name == case.name) {
-            Some((_, same)) => {
-                let asked: u64 = case.args[CONTEXT_AT].parse().expect("a context");
-                assert!(asked <= declared, "{}: the file admits {asked}", case.name);
-                let place = CASES.iter().position(|case| case.name == *same).expect("a command");
+        if admitted.is_some() {
+            let asked: u64 = case.args[CONTEXT_AT].parse().expect("a context");
+            assert!(asked <= declared, "{}: the file admits {asked}", case.name);
+        }
+        match admitted.or(answered) {
+            // Alors les sorties et les codes sont les mêmes, octet pour octet
+            // Et un contexte ou un quota qui n'est pas donné n'est plus refusé : le fichier répond
+            Some(same) => {
+                let place = CASES.iter().position(|case| case.name == same).expect("a command");
                 let same = gave_before(&rows[place]);
                 assert_eq!(now.code, same.code, "{}: exit code", case.name);
                 assert_eq!(now.out, same.out, "{}: standard output", case.name);
                 assert_eq!(now.log, same.log, "{}: diagnostic", case.name);
             }
-            None => refused_by_bound(&now, case.name),
+            // Et le refus de la borne du contexte cite la valeur du fichier
+            None => {
+                refused_by_bound(&now, case.name);
+                bounded += 1;
+            }
         }
     }
-    assert!(held > ADMITTED_NOW.len(), "the record holds refusals of the bound of before");
+    assert!(bounded > 0, "the record holds a refusal of the bound of before");
     // One more than the file declares is refused as the bound of before refused.
     let above: &'static str = Box::leak((declared + 1).to_string().into_boxed_str());
     let args: &'static [&'static str] =

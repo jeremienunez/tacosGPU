@@ -12,6 +12,14 @@ use tacosgpu_core::{
 /// The limits of a small run: the model and the machine as the caller says.
 const LIMITS: Limits = Limits { context: 2048, threads: 4, width: 1536, machine: u64::MAX };
 
+/// The limits of another model, on another machine.
+const LARGER: Limits = Limits { context: 4096, threads: 8, width: 2048, ..LIMITS };
+
+/// The settings that the model file answers, and the one that leaves the second out.
+const CONTEXT: &str = "context";
+const QUOTA: &str = "max-new-tokens";
+const PLAN: &str = "memory-plan";
+
 /// How many settings the command line knew before this change.
 const RECORDED: usize = 9;
 
@@ -24,7 +32,7 @@ const CLI: &str = include_str!("../../tacosgpu-cli/src/usage.rs");
 /// The text of the web worker, read for the names it writes.
 const WEB: &str = include_str!("../../../web/index.mjs");
 
-/// The standing of each setting before this change.
+/// What held for each setting that was not given, before the hybrid files.
 const RECORD: &str = include_str!("../../../fixtures/hybrid/settings_defaults.tsv");
 
 /// The number that a bound gives under these limits.
@@ -43,7 +51,6 @@ fn text_of(refusal: SettingRefusal) -> String {
     refusal.to_string()
 }
 
-/// Whether one of the named settings forbids `name`.
 /// What a refusal says that a setting expects, after its name.
 fn expected_of(s: &Setting) -> String {
     match &s.kind {
@@ -54,6 +61,7 @@ fn expected_of(s: &Setting) -> String {
     }
 }
 
+/// Whether one of the named settings forbids `name`.
 fn forbidden(name: &str, named: &[&str]) -> bool {
     CONTRADICTIONS.iter().any(|&(first, second)| {
         (first == name && named.contains(&second)) || (second == name && named.contains(&first))
@@ -134,6 +142,15 @@ fn around(subject: &str) -> Request<'static> {
     request
 }
 
+/// A request that gives every setting that the table requires, but for these.
+fn without(names: &[&str]) -> Request<'static> {
+    let mut request: Request<'static> = Request::new();
+    for s in SETTINGS.iter().filter(|s| is_given(s, &[]) && !names.contains(&s.name)) {
+        request.set(s.name, given_value(s)).expect("a setting takes a value of its kind");
+    }
+    request
+}
+
 /// Resolve a request that must be accepted, and check that each value given
 /// is resolved unchanged.
 fn accepted(request: &Request<'static>, named: &[&str]) -> Resolved<'static> {
@@ -144,6 +161,11 @@ fn accepted(request: &Request<'static>, named: &[&str]) -> Resolved<'static> {
         }
     }
     resolved
+}
+
+/// What a request settled on for one setting.
+fn value_of(resolved: &Resolved<'static>, name: &str) -> Option<Value<'static>> {
+    resolved.each().find(|(s, _)| s.name == name).expect("every setting is walked").1
 }
 
 /// The two names of a contradiction.
@@ -196,7 +218,7 @@ fn camel_case(name: &str) -> String {
     out
 }
 
-/// The standing of each setting before this change.
+/// What held for each setting that was not given, before the hybrid files.
 fn recorded() -> Vec<(&'static str, &'static str)> {
     let mut rows = Vec::new();
     for line in RECORD.lines() {
@@ -213,7 +235,8 @@ fn recorded() -> Vec<(&'static str, &'static str)> {
 fn bdd_n01_one_table() {
     // Étant donné la table des réglages du moteur
     // Quand je la compare à la ligne de commande, à l'API et au worker
-    // Alors chaque réglage y a un nom, un type, un défaut, des bornes et des valeurs proposées
+    // Alors chaque réglage y a un nom, un type, ce qui vaut quand il n'est pas donné, des
+    // bornes et des valeurs proposées
     let mut seen: Vec<&str> = Vec::new();
     for s in SETTINGS.iter() {
         assert!(!s.name.is_empty(), "a setting has a name");
@@ -235,9 +258,6 @@ fn bdd_n01_one_table() {
         );
         if let SettingKind::Choice(list) = &s.kind {
             assert!(!list.is_empty(), "{} offers at least one text", s.name);
-            if let Standing::Choice(text) = &s.standing {
-                assert!(list.contains(text), "{} standing {text} is offered", s.name);
-            }
         }
     }
     assert!(setting("no-such-setting").is_none(), "an unknown name is not a setting");
@@ -273,7 +293,7 @@ fn bdd_n01_one_table() {
         );
     }
 
-    // Et le défaut et chaque valeur proposée respectent les bornes
+    // Et chaque valeur proposée respecte les bornes
     let unknown = Limits::unknown();
     for limits in [&unknown, &LIMITS] {
         for s in SETTINGS.iter() {
@@ -284,9 +304,6 @@ fn bdd_n01_one_table() {
             let expected = (bound_value(&s.low, limits), bound_value(&s.high, limits));
             assert_eq!((low, high), expected, "{} reads its bounds from the limits", s.name);
             assert!(low <= high, "{} has low <= high", s.name);
-            if let Standing::Count(n) = &s.standing {
-                assert!(low <= *n && *n <= high, "{} standing {n} is within the bounds", s.name);
-            }
             for value in s.offered_within(limits) {
                 assert!(
                     low <= value && value <= high,
@@ -439,26 +456,26 @@ fn bdd_n04_defaults() {
         );
     }
 
-    // Quand je résous une demande sans aucun réglage
-    let quiet = request(&[]).resolve(&LIMITS).expect("the required settings are enough");
-    let mut explicit: Request<'static> = Request::new();
+    // Quand je résous une demande sans aucun réglage, hors ceux qui étaient exigés et ceux
+    // que la table exige
+    let required = |name: &str| rows.contains(&("required", name));
+    let (mut quiet, mut explicit) = (Request::new(), Request::new());
     for s in SETTINGS.iter() {
-        if is_given(s, &[]) {
-            explicit.set(s.name, given_value(s)).expect("a setting takes a value of its kind");
+        if required(s.name) || is_given(s, &[]) {
+            for request in [&mut quiet, &mut explicit] {
+                request.set(s.name, given_value(s)).expect("a setting takes a value of its kind");
+            }
         } else if matches!(&s.standing, Standing::Off) && matches!(&s.kind, SettingKind::Switch) {
             explicit.set(s.name, Value::Switch(false)).expect("a switch takes false");
         }
     }
+    let quiet = quiet.resolve(&LIMITS).expect("these settings are enough");
     let explicit = explicit.resolve(&LIMITS).expect("the same settings are accepted");
 
     // Alors chaque ancien réglage a sa valeur relevée
     for (standing, name) in rows.iter() {
         let s = setting(name).expect("the record names settings of the table");
-        let value = quiet
-            .each()
-            .find(|(walked, _)| walked.name == *name)
-            .expect("every setting is walked")
-            .1;
+        let value = value_of(&quiet, name);
         match *standing {
             "required" => assert_eq!(value, Some(given_value(s)), "{name} stays given"),
             "absent" => assert_eq!(value, None, "{name} stays absent"),
@@ -471,9 +488,81 @@ fn bdd_n04_defaults() {
         resolved.each().map(|(_, value)| value).collect()
     };
     assert_eq!(values(&quiet), values(&explicit));
-    // Only where a value comes from differs: the request gave it, or the table did.
+    // Only where a value comes from differs: the request gave it, or nobody did.
     for (standing, name) in rows.iter() {
         assert_eq!(quiet.given(name), *standing == "required", "{name}");
         assert_eq!(explicit.given(name), *standing != "absent", "{name}");
     }
+}
+
+#[test]
+fn bdd_n11_no_default_outside_config() {
+    // Étant donné la table des réglages du cœur
+    for s in SETTINGS.iter() {
+        for limits in [LIMITS, LARGER] {
+            // Quand un appelant de l'API ne donne pas un réglage exigé
+            let found = without(&[s.name]).resolve(&limits);
+            assert_eq!(found.is_err(), is_given(s, &[]), "--{} is required or not", s.name);
+            match found {
+                // Alors il est refusé par son nom avant tout calcul
+                Err(refusal) => {
+                    let text = text_of(refusal);
+                    assert!(text.contains(&format!("--{}", s.name)), "{text} names --{}", s.name);
+                }
+                // One that is not required is absent, off, or answered by the model file:
+                // the table writes no value.
+                Ok(resolved) => {
+                    let stands = value_of(&resolved, s.name);
+                    let answered = stands == Some(Value::Count(limits.context));
+                    assert!(
+                        answered || matches!(stands, None | Some(Value::Switch(false))),
+                        "the table writes a default for --{}: {stands:?}",
+                        s.name
+                    );
+                }
+            }
+        }
+    }
+    // Et le contrôle « rien en dur » échoue si un défaut est planté dans le cœur, le worker,
+    // le module web ou une page : scripts/tests/test_literals.py
+}
+
+#[test]
+fn the_model_file_answers_for_the_context_and_the_quota() {
+    let settled = |more: &[(&str, Value<'static>)], limits: &Limits| {
+        let mut request = without(&[CONTEXT, QUOTA]);
+        for (name, value) in more {
+            request.set(name, *value).expect("a setting takes a value of its kind");
+        }
+        request.resolve(limits).map(|resolved| {
+            let of = |name| (resolved.count(name), resolved.given(name));
+            (of(CONTEXT), of(QUOTA))
+        })
+    };
+    // Without either, the whole length that the file declares, and to its end.
+    for limits in [LIMITS, LARGER] {
+        let whole = (Some(limits.context), false);
+        assert_eq!(settled(&[], &limits), Ok((whole, whole)));
+        // A context that is given is the one to go to the end of.
+        for context in [1, limits.context] {
+            let given = [(CONTEXT, Value::Count(context))];
+            let wanted = ((Some(context), true), (Some(context), false));
+            assert_eq!(settled(&given, &limits), Ok(wanted));
+        }
+        // A quota that is given changes nothing to the context, and is not cut to it.
+        for quota in [0, limits.context + 1] {
+            let given = [(QUOTA, Value::Count(quota))];
+            assert_eq!(settled(&given, &limits), Ok((whole, (Some(quota), true))));
+        }
+        // A plan generates nothing.
+        let plan = [(PLAN, Value::Switch(true))];
+        assert_eq!(settled(&plan, &limits), Ok((whole, (None, false))));
+    }
+    // A file that was not read answers nothing, and no value stands in for it.
+    let unread = Limits { context: u64::MAX, ..LIMITS };
+    assert_eq!(settled(&[], &unread), Ok(((None, false), (None, false))));
+    // A file that declares no room is refused: no other length stands in either.
+    let none = Limits { context: 0, ..LIMITS };
+    let refusal = SettingRefusal::OutOfBounds { name: CONTEXT, low: 1, high: 0 };
+    assert_eq!(settled(&[], &none), Err(refusal));
 }

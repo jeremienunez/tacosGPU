@@ -32,6 +32,9 @@ const FAILED: u8 = 1;
 const REFUSED: u8 = 2;
 const PLAN: &[&str] = &["--context", "512", "--threads", "1", "--memory-plan"];
 const FEW: &[&str] = &["--context", "512", "--threads", "1", "--max-new-tokens", "1"];
+/// The same two without a context or a quota: the file answers, once it is read.
+const WHOLE_PLAN: &[&str] = &["--threads", "1", "--memory-plan"];
+const WHOLE: &[&str] = &["--threads", "1"];
 const BUDGET: &str = "--memory-budget-bytes";
 
 /// A path of the temporary directory, removed when the test ends.
@@ -126,7 +129,7 @@ fn bdd_m14_budget_before_opening() {
     for budget in [0, 1, required - 1] {
         let written = budget.to_string();
         // Quand je demande le plan mémoire, ou une génération
-        for request in [PLAN, FEW] {
+        for request in [PLAN, FEW, WHOLE_PLAN, WHOLE] {
             let options = [request, &[BUDGET, &written]].concat();
             let gave = unopened(&pipe, &options);
             // Alors la demande est refusée avec le minimum exigé
@@ -145,7 +148,7 @@ fn a_fault_that_the_file_does_not_bound_is_refused_unopened() {
     let (pipe, blank) = (Kept::pipe("fault"), Kept::blank("fault"));
     for (options, reason) in [
         ([&FEW[..3], &["5"], &FEW[4..]].concat(), "expected --threads 1..=4"),
-        (PLAN[..4].to_vec(), "missing --max-new-tokens"),
+        (vec!["--threads", "5"], "expected --threads 1..=4"),
         ([PLAN, &["--chat"]].concat(), "--memory-plan cannot be combined with --chat"),
         ([FEW, &["--activation", "int8"]].concat(), "--activation: needs a hybrid model file"),
     ] {
@@ -161,10 +164,12 @@ fn a_fault_that_the_file_does_not_bound_is_refused_unopened() {
 #[test]
 fn one_read_serves_the_bound_of_the_context_and_the_plan() {
     let (held, blank) = (required().to_string(), Kept::blank("plan"));
-    for options in [PLAN.to_vec(), [PLAN, &[BUDGET, &held]].concat()] {
+    for options in [PLAN, WHOLE_PLAN].map(|plan| [plan, &[BUDGET, &held]].concat()) {
         let (gave, times) = counted(&blank.0, &options);
         let reason = "tacosgpu: unrecognized Bonsai directory";
         assert_eq!((gave.code, gave.reason(), times), (FAILED, reason, 1), "{options:?}");
+        let (free, times) = counted(&blank.0, &options[..options.len() - 2]);
+        assert_eq!((free, times), (gave, 1), "{options:?} without its budget");
     }
 }
 
@@ -189,6 +194,11 @@ fn bdd_m15_directory_read_once() {
     let (zero, times) = counted(&model, &["--context", "0", "--memory-plan"]);
     assert_eq!((zero.code, times), (REFUSED, 1));
     let declared = zero.reason().strip_prefix("expected --context 1..=").expect("a bound");
+    // Not given, the context is that length: the same read says it and counts the plan.
+    let (whole, times) = counted(&model, WHOLE_PLAN);
+    let asked = [&["--context", declared], WHOLE_PLAN].concat();
+    assert_eq!((whole.code, times), (DONE, 1), "{}", whole.log);
+    assert_eq!(whole, run(&model, &asked));
     let above = declared.parse::<u64>().unwrap() + 1;
     let (longer, times) = counted(&model, &["--context", &above.to_string(), "--memory-plan"]);
     assert_eq!((longer.code, longer.reason(), times), (REFUSED, zero.reason(), 1));
