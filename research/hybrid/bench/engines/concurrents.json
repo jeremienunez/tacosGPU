@@ -549,7 +549,7 @@
           "one process for each pass: the first token counts the load of the model"
         ],
         "own_prompt": "token identifiers counted from zero, sent as they are",
-        "refusals": "--\\w[\\w-]*: the card has no room for [\\w ]+"
+        "refusals": "--\\w[\\w-]*: (?:the card has|there is) no room for [\\w ]+"
       }
     },
     "tacosgpu-android": {

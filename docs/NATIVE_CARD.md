@@ -49,9 +49,9 @@ the option to change.
 | :--- | :--- | :--- |
 | no card, or none that Vulkan gives | 1 | `tacosgpu: --backend: no graphics card was found on this machine` |
 | the card is lost, when the file is laid or during a text | 1 | the tokens already given, then `tacosgpu: --backend: the card is lost` |
-| the card has no room to open the model, or for the prompt | 1 | `tacosgpu: --context: the card has no room for the …` |
+| the card has no room to open the model, or for the prompt | 1 | `tacosgpu: --context: there is no room for the …` |
 | a limit of the card is too low for the plan | 1 | the option, what it needs and what the card offers |
-| the card is full once the text started | 0 | the tokens, `--context: the card has no room for the …`, then `stop Memory` |
+| the card is full once the text started | 0 | the tokens, `--context: there is no room for the …`, then `stop Memory` |
 
 No threshold of ours bounds the memory: the card alone refuses.
 
