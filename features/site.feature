@@ -362,3 +362,25 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et le dernier échange reste tant que la question tient à côté de lui
     Et il sort aussi quand le contexte a coupé sa réponse et ne laisse pas la place d'une autre aussi longue
     Et la page dit si toute la conversation est sortie, ou seulement le début
+
+  @planned @bdd_w115_site_opens_file_context @navigateur
+  Scénario: Ouvrir le contexte du fichier dans la conversation du site
+    Étant donné un modèle que le navigateur tient
+    Quand je l'ouvre et que la conversation s'allonge
+    Alors le contexte est celui que le fichier déclare, et une réponse n'a pas d'autre borne
+    Et le KV et la mémoire affichés sont ceux que le moteur a pris
+    Et sans WebGPU la page dit ce que le processeur du navigateur tient et ce que le fichier permet
+
+  @planned @bdd_w116_site_offers_what_opens @navigateur
+  Scénario: Ne proposer que ce que l'appareil ouvre
+    Étant donné les modèles du moteur et l'appareil du visiteur
+    Quand la page dresse sa liste
+    Alors chaque modèle proposé s'ouvre et répond sur cet appareil
+    Et un modèle que l'appareil ne tient pas reste dans la liste, avec la raison
+
+  @planned @bdd_w141_closed_on_unchecked_device @navigateur
+  Scénario: Garder fermé sur un téléphone ce qui n'y est pas contrôlé
+    Étant donné un navigateur qui se dit sur un téléphone, et la liste des modèles
+    Quand la page dresse sa liste
+    Alors seuls les modèles contrôlés sur un téléphone s'y ouvrent
+    Et chaque autre reste dans la liste, avec cette raison et ce qui l'ouvre aujourd'hui
