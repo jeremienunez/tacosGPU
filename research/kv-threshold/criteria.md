@@ -157,10 +157,13 @@ pairs in the same way, against the two thresholds ([pairs.py](pairs.py)). M7 spe
 judged by its own program, run again under the control below.
 
 **Control.** On the four texts of the edge study, this study must give again the mean
-losses that were recorded, within 5 %: `kv8_g16` 0.000887 and 0.000676, `kv8_g32` 0.00155
-and 0.00122, `a8` 0.000381, `kv4_g32` 0.188. The agreements are reported and decide
-nothing. [control.py](control.py) makes the four texts again and compares. The same control
-replaces rule 1 of the tiers probe for its next run.
+losses that were recorded: `kv8_g32` 0.00155 and 0.00122 and `kv4_g32` 0.188 within 5 %,
+`a8` 0.000381 and `kv8_g16` 0.000887 and 0.000676 within 15 %. The recorded program, rerun
+five times with other kernels of its library ([control.csv](data/control.csv)), moves the first
+two by 3 % at most and `a8` by 5.7 %; `kv8_g16` was never rerun. A form with other steps or
+other groups is 28 % away or more. The agreements are reported and decide nothing.
+[control.py](control.py) makes the four texts again and compares. The same control replaces
+rule 1 of the tiers probe for its next run.
 
 ## Changed before the first run
 
@@ -177,6 +180,7 @@ another session gives for its own caches. No threshold moved.
 | Second stage | The program also judged the first 8,192 positions of the two long texts, and gave no verdict without numbers | From 8,192 on, each text by itself |
 | `kv4_g32` | Said to be the 4-bit cache of llama.cpp | Same groups and cost, another scale |
 | Control, and the reading by pairs | Described here, without a program | [control.py](control.py), [pairs.py](pairs.py) |
+| Tolerance of the control | 5 % for every loss: two of the five reruns of the recorded program missed it on `a8` | 15 % for `a8` and `kv8_g16`, 5 % for the two others |
 
 ## Predictions, recorded before the run
 
