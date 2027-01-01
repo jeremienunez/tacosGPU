@@ -12,3 +12,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 tacosgpu-core = { path = "../tacosgpu-core" }
+
+[features]
+# The exports of web/gpu/index.mjs: scripts/build_gpu.sh alone asks for them.
+projection = []

@@ -8,8 +8,9 @@
 //! - `hybrid` and `dense` lay the two families of models in a plan.
 //! - `run` follows a plan on a card, whatever drives it, and decides where a text stops.
 //!
-//! The private wasm module keeps the projection of one table: it supplies a single scratch
-//! tile and the scalar Q1 path to the JavaScript bridge.
+//! The private wasm module of the feature `projection` keeps the projection of one table: it
+//! supplies a single scratch tile and the scalar Q1 path to the JavaScript bridge. No other
+//! module that uses this crate exports it.
 #![deny(unsafe_code)]
 
 mod card;
@@ -18,7 +19,7 @@ mod hybrid;
 mod kernel;
 mod plan;
 mod run;
-#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+#[cfg(all(feature = "projection", target_arch = "wasm32", target_os = "unknown"))]
 mod wasm;
 mod weights;
 
