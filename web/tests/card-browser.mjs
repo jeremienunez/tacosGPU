@@ -6,6 +6,7 @@
 // every proof runs. CHROME is the browser. SOFTWARE=1 takes the card that the processor imitates:
 // it settles a proof, and proves nothing of a real one. FAULT="a text => another" plants a fault in
 // the kernels: the proofs must then find it, and the run succeeds when every one of them does.
+// A scenario has passed once all its proofs are right, on a real card and without a fault.
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -40,6 +41,10 @@ const browser = await chromium.launch({
   args: [...card, "--enable-unsafe-webgpu", "--enable-webgpu-developer-features"],
 });
 let wrong = 0;
+// The proofs that were right, and the scenarios that they prove together.
+const right = new Set();
+const all = (...names) => !software && !fault && names.every((name) => right.has(name));
+const passed = (id) => console.log("passed", id);
 try {
   const page = await browser.newPage();
   page.on("console", (said) => { if (said.type() === "error") console.log("    page:", said.text()); });
@@ -60,7 +65,12 @@ try {
     const verdict = faults ? faults + " wrong lines" : lines.length + " lines, all right";
     console.log(name + ":", verdict, "in", seconds, "s on", JSON.stringify(card));
     wrong += fault ? faults === 0 : faults || lines.length === 0;
+    if (lines.length > 0 && faults === 0) right.add(name);
   }
+  if (all("states-of-a", "states-of-b", "small-dense-float", "small-dense-int8")) {
+    passed("bdd_w58_small_models_states");
+  }
+  if (all("contexts-of-a", "contexts-of-b", "contexts-of-dense")) passed("bdd_w59_same_scores_any_context");
 } finally {
   await browser.close();
   server.close();

@@ -66,14 +66,14 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Alors les tokens sont les mêmes
     Et les scores des cas de contrôle sont identiques au bit, sinon l'écart est mesuré et jugé en classe 2
 
-  @planned @bdd_w58_small_models_states
+  @implemented @bdd_w58_small_models_states @navigateur
   Scénario: Comparer le GPU au CPU, état par état
     Étant donné les petits modèles et la même règle d'activation des deux côtés
     Quand leurs textes traversent tous les blocs
     Alors après chaque bloc et chaque token, chaque état du GPU est celui du CPU à la tolérance nommée
     Et l'essai nomme le premier bloc et le premier noyau hors tolérance
 
-  @planned @bdd_w59_same_scores_any_context
+  @implemented @bdd_w59_same_scores_any_context @navigateur
   Scénario: Donner les mêmes scores à chaque contexte sur le GPU
     Étant donné une requête qui tient dans le plus petit contexte proposé
     Quand je la génère avec chaque contexte proposé que le GPU accorde
