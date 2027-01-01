@@ -49,3 +49,23 @@ Fonctionnalité: Un README qui suit le dépôt
     Étant donné une PR ou un push
     Quand la CI contrôle le README et ses bannières
     Alors elle n'écrit rien, n'appelle aucun service et ne pousse rien
+
+  @planned @bdd_rd08_what_runs
+  Scénario: Savoir où chaque modèle tourne
+    Étant donné les fichiers que la commande admet et le menu de la page en ligne
+    Quand je lis le tableau « What runs today » du README
+    Alors chaque modèle a sa ligne, avec le poids et le contexte de son fichier
+    Et la page en ligne n'est promise que pour les modèles qui y ont un moteur
+
+  @planned @bdd_rd09_family
+  Scénario: Comparer la taille des modèles d'un coup d'œil
+    Étant donné la bannière des cinq modèles
+    Quand je compare leurs arches
+    Alors leurs surfaces sont dans le rapport de leurs fichiers
+    Et leur couleur dit où chacun tourne, avec les mots du tableau
+
+  @planned @bdd_rd10_wall
+  Scénario: Finir le README sur le mur de signes
+    Étant donné le mur de signes au bas du README
+    Quand je lis ses signes, arche pour 1 et bol pour 0
+    Alors ils épellent la phrase du projet, et le mur mène à la page en ligne
