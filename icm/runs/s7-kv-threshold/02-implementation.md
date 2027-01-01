@@ -50,6 +50,15 @@ For the [list](01-scope.md#correction-before-the-first-run) of the inspection of
   [pairs.py](../../../research/kv-threshold/pairs.py) are new: one promised reading each.
 - Leaves K4, K5, K6 and K8 of the tree repeat the rule in their `threshold`: they follow it.
 
+The [second reading](01-scope.md#correction-before-the-first-run), on the same branch, tests first:
+
+- `62c9369`, `4ecede5`: the judge allows the upper bound of the loss of `a8` where it is over 0.002,
+  band by band, and the loss of `a8` on the same text in the second stage. The new column
+  `loss_allowed` says what was allowed. A band without a block is an error. In the control and in the
+  pairs, a value that is no number is a miss.
+- `c67d0bd`, `9dfb4ed`: the verdict "unseen" is held to the thresholds themselves.
+- `a87b5f1`, `a3e3b4c`: the page, the tree and the commands of the second stage say the same.
+
 ## Commands
 
 ```sh

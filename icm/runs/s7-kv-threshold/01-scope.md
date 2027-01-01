@@ -58,7 +58,19 @@ condition ran on the texts of the study. On `correction/tg-015-kv-threshold/pr-8
 | The control would discard the recorded program itself, two times in five | A tolerance for each loss, set by how far that program moves from one machine to another |
 | `kv4_g32` is said to be the 4-bit cache of llama.cpp | The page says what differs |
 
-No threshold moves. What changed is listed in the
+The corrected page was read a second time, from `7c1a643`, still before the first run:
+
+| Found | Expected after the correction |
+| --- | --- |
+| A cache cheaper than the 8-bit activations is refused for its loss, where the product accepts the activations | The exception of rule 1 for the loss too, in each band and in both stages |
+| With an exception, a cache could be proposed to everyone because the activations are worse | The verdict "unseen" asks 98.5 % and 0.002 themselves |
+| A loss that is no number passes the control and the reading by pairs | It speaks against the condition |
+| A band without a block is passed over | An error that names the band |
+| Two forms of one cost, and no word on which of their losses decides | The highest of the eight bounds |
+| The commands of the second stage do not run as they are written | They do |
+
+The thresholds kept their values. The loss got the exception that the agreement had, and the
+verdict "unseen" has none. What changed is listed in the
 [rule](../../../research/kv-threshold/criteria.md#changed-before-the-first-run).
 
 ## Out of scope

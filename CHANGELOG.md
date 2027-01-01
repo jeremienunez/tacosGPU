@@ -14,8 +14,11 @@ Workspace version: `0.1.0` (development; no release asserted).
   `correction/tg-015-kv-threshold/pr-82` from `17d7a85`:
   [list](icm/runs/s7-kv-threshold/01-scope.md#correction-before-the-first-run). The programs of the
   card did not compile, and the page and its judge did not ask the same of a cache. No condition had
-  run on the texts of the study, and no threshold moved:
+  run on the texts of the study, and the thresholds kept their values:
   [what changed](research/kv-threshold/criteria.md#changed-before-the-first-run).
+- A second reading gave the loss the exception that the agreement had: where the 8-bit activations
+  lose more than 0.002, a cache may lose as much as they do. A cache proposed as a default has no
+  exception.
 - The bounds are further out, a lost number no longer refuses a cache that loses as few as the 8-bit
   activations, and the second stage reads each long text by itself from 8,192 on. The two long texts
   are cut and their hashes recorded. `control.py` and `pairs.py` give the two readings that the page

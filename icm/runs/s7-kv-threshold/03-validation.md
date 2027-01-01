@@ -43,10 +43,16 @@ M7 refuted, M8 standing. In its tests, M7 and M8 read nothing in a run that miss
 | No number found | A reference that finds none |
 | No program for the control and the pairs | Losses moved by less and by more than their tolerance, and two texts of each kind |
 | A control that discards a right program | The five reruns of the recorded program, in `data/control.csv`, all hold |
+| The loss has no exception | A cache at the loss of the activations, one between their mean and their bound, one above. The same on two long texts, each with its own activations. What they lose in one band excuses nothing in the other |
+| A default excused by the activations | Four caches under activations that are seen: only the one that holds both thresholds is "unseen" |
+| A loss that is no number | One in the control, and one on each pair of texts |
+| A band without a block | A table that stops at 2,048 |
 
 [test_study.py](../../../research/kv-threshold/tests/test_study.py) went from 22 to 34 checks, written
-first and seen failing. 48 deliberate faults were planted one by one in a copy of the study: its checks
-see all of them.
+first and seen failing. The second reading brings them to 44: six of the first 42 fail on the program
+before `4ecede5`, and four of the 44 on the one before `9dfb4ed`. Deliberate faults were planted one by
+one in a copy of the study, 48 at the first reading and 66 on the program of `4ecede5`: its checks see
+all of them. The 69 of the last program have not run yet.
 
 The two pairs of texts of the control are made again from commit `f0d2a6c`, with the recorded hashes.
 The two texts of 32,768 tokens were cut once for the 1.7B and once for the 4B, and the short ones are
