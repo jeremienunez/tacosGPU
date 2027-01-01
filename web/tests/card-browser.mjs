@@ -5,7 +5,8 @@
 // MODULE is the example `card_proof` of tacosgpu-web for wasm32-unknown-unknown. Without a name
 // every proof runs. CHROME is the browser. SOFTWARE=1 takes the card that the processor imitates:
 // it settles a proof, and proves nothing of a real one. FAULT="a text => another" plants a fault in
-// the kernels: the proofs must then find it, and the run succeeds when every one of them does.
+// the kernels, or in the script that drives the card: the proofs must then find it, and the run
+// succeeds when every one of them does.
 // A scenario has passed once all its proofs are right, on a real card and without a fault.
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -18,9 +19,12 @@ const fault = process.env.FAULT?.split(" => ");
 const card = software ? ["--use-webgpu-adapter=swiftshader", "--enable-unsafe-swiftshader"]
   : ["--enable-gpu", "--enable-features=Vulkan", "--use-angle=vulkan"];
 const here = (path) => new URL(path, import.meta.url);
+// The script that drives the card, and whether it has the fault.
+const DRIVER = "/gpu/card.mjs";
+let driven = false;
 const SERVED = new Map([
   ["/card-page.mjs", ["text/javascript", here("card-page.mjs")]],
-  ["/gpu/card.mjs", ["text/javascript", here("../gpu/card.mjs")]],
+  [DRIVER, ["text/javascript", here("../gpu/card.mjs")]],
   ["/gpu/find-card.mjs", ["text/javascript", here("../gpu/find-card.mjs")]],
   ["/proof.wasm", ["application/wasm", module]],
 ]);
@@ -33,7 +37,10 @@ const server = createServer(async (request, answer) => {
   const served = SERVED.get(request.url);
   if (!served) return answer.writeHead(404).end();
   answer.setHeader("Content-Type", served[0]);
-  answer.end(await readFile(served[1]));
+  const body = await readFile(served[1]);
+  if (request.url !== DRIVER || !fault || !body.includes(fault[0])) return answer.end(body);
+  driven = true;
+  answer.end(body.toString().replace(fault[0], () => fault[1]));
 });
 await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
 const browser = await chromium.launch({
@@ -58,7 +65,7 @@ try {
     if (asked.length && !asked.includes(name)) continue;
     const started = performance.now();
     const { card, lines, planted } = await ask("prove", at, software, fault);
-    if (fault && !planted) throw Error(name + " runs no kernel that holds the text of the fault");
+    if (fault && !planted && !driven) throw Error(name + " runs nothing that holds the text of the fault");
     const faults = lines.filter(({ right }) => !right).length;
     for (const { right, line } of lines) console.log(right ? "   " : "NO ", line);
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
@@ -77,6 +84,7 @@ try {
   }
   if (all("rounding")) passed("bdd_w63_int8_kernel");
   if (all("trits")) passed("bdd_w64_ternary_kernel");
+  if (all("no-room-for-a", "no-room-for-dense")) passed("bdd_w49_load_memory");
 } finally {
   await browser.close();
   server.close();

@@ -8,7 +8,7 @@
 #[path = "../../tacosgpu-gpu/tests/support/judge/mod.rs"]
 mod judge;
 
-use judge::Machine;
+use judge::{Machine, Mishap};
 use tacosgpu_gpu::BufferId;
 use tacosgpu_web::card::Found;
 
@@ -18,6 +18,11 @@ extern "C" {
     fn another();
     fn words(buffer: u32, start: u64, words: *mut u32, count: usize);
     fn say(right: bool, line: *const u8, size: usize);
+    /// What goes wrong on the next cards, and when: no kind is zero.
+    fn mishap(kind: u32, at: u64);
+    /// The buffers that the last card has not given back, and what it was asked once closed.
+    fn left() -> u32;
+    fn late() -> u32;
 }
 
 /// The page, which finds a card and reads its buffers.
@@ -36,6 +41,22 @@ impl Machine for Page {
         // SAFETY: the import writes `row.len()` words there before it gives back control. The
         // module is suspended meanwhile, and nothing else reads this row.
         unsafe { words(buffer.0, start, row.as_mut_ptr(), row.len()) }
+    }
+
+    fn mishap(&self, wanted: Option<Mishap>) {
+        let (kind, at) = match wanted {
+            None => (0, 0),
+            Some(Mishap::NoRoom(rank)) => (1, rank),
+            Some(Mishap::Room(bytes)) => (2, bytes),
+            Some(Mishap::Late(wait)) => (3, wait),
+        };
+        // SAFETY: nothing is lent.
+        unsafe { mishap(kind, at) }
+    }
+
+    fn left(&self) -> [u32; 2] {
+        // SAFETY: nothing is lent.
+        unsafe { [left(), late()] }
     }
 
     fn say(&self, right: bool, line: &str) {

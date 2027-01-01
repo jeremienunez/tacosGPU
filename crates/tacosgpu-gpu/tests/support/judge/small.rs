@@ -26,6 +26,25 @@ pub struct Small<'m, M: Machine> {
     seen: Rc<Seen<'m>>,
 }
 
+/// The tokens that an executor gives after `prompt`, at most `limit`, and why no other one comes.
+/// An end is the last word: asking for one more token gives it again.
+pub fn ended(executor: &mut dyn Executor, prompt: &[u32], limit: usize) -> (Vec<u32>, Ended) {
+    let (request, mut tokens) = (GreedyRequest { prompt, stops: &[], limit }, Vec::new());
+    let mut answer = match Answer::new(executor, &request, &|| false) {
+        Ok(answer) => answer,
+        Err(why) => return (tokens, Err(why)),
+    };
+    loop {
+        match answer.step() {
+            Ok(GenerationStep::Token(token)) => tokens.push(token),
+            end => {
+                assert_eq!(answer.step(), end, "an answer that ended goes on");
+                return (tokens, end);
+            }
+        }
+    }
+}
+
 impl<'m, M: Machine> Small<'m, M> {
     /// Open the model of a file on a card of `machine`, and give it the whole file.
     pub fn open(
@@ -100,23 +119,9 @@ impl<'m, M: Machine> Small<'m, M> {
         (tokens, end.unwrap_or_else(|why| panic!("{why}")))
     }
 
-    /// The same, when a trouble may end the answer. An end is the last word: asking for one more
-    /// token gives it again.
+    /// The same, when a trouble may end the answer.
     pub fn ended(&mut self, prompt: &[u32], limit: usize) -> (Vec<u32>, Ended) {
-        let (request, mut tokens) = (GreedyRequest { prompt, stops: &[], limit }, Vec::new());
-        let mut answer = match Answer::new(&mut self.ready, &request, &|| false) {
-            Ok(answer) => answer,
-            Err(why) => return (tokens, Err(why)),
-        };
-        loop {
-            match answer.step() {
-                Ok(GenerationStep::Token(token)) => tokens.push(token),
-                end => {
-                    assert_eq!(answer.step(), end, "an answer that ended goes on");
-                    return (tokens, end);
-                }
-            }
-        }
+        ended(&mut self.ready, prompt, limit)
     }
 
     /// Spoil a word in the next text, on a card that runs its calls one at a time.

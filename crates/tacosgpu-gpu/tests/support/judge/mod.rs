@@ -13,6 +13,7 @@
 //! - `workbench` runs one kernel alone. `choice` chooses among scores there, and `spoiled` puts a
 //!   value that is not finite in the way of a text.
 //! - `rounding` holds the activations of 8 bits to the processor, and the guards of a text.
+//! - `troubles` runs a small model on a card that has no room, at every step.
 //! - `trits` holds a ternary table to its exact products.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
@@ -33,10 +34,11 @@ mod small;
 mod small_files;
 mod spoiled;
 mod trits;
+mod troubles;
 mod watched;
 mod workbench;
 
-pub use machine::Machine;
+pub use machine::{Machine, Mishap};
 
 use small_files::DENSE;
 use tacosgpu_core::Activation;
@@ -70,5 +72,7 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("rounding", rounding::as_the_processor),
         ("guards", rounding::guards),
         ("trits", trits::as_the_processor),
+        ("no-room-for-a", |machine| troubles::no_room(machine, "a")),
+        ("no-room-for-dense", |machine| troubles::no_room(machine, DENSE)),
     ]
 }

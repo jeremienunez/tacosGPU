@@ -156,7 +156,7 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Et un prompt et un quota plus grands que ce que l'ancienne demande pouvait ranger sont servis
   # Quand la carte manque de mémoire ou se perd
 
-  @planned @bdd_w49_load_memory
+  @implemented @bdd_w49_load_memory @navigateur
   Scénario: Échouer proprement quand la mémoire manque en route
     Étant donné un appareil simulé qui refuse la mémoire à chaque étape du chargement
     Quand je charge un modèle
