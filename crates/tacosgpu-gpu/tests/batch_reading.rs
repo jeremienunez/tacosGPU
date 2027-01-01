@@ -19,9 +19,12 @@ use tacosgpu_gpu::{Answer, Choices, Part, Trouble};
 /// The names of the kernels of one token that a batch repeats for each of its tokens.
 const BY_TOKEN: [&str; 6] = ["queries", "keys", "attention", "score", "share", "mix"];
 
+/// The tokens of a prompt, and those of each batch that reads it.
+type Cut = (u64, &'static [u64]);
+
 /// The batches that read a prompt, by the tokens of a batch then by the tokens of the prompt.
 /// Written by hand: the last token of a prompt goes alone, and so does a rest of one.
-const READ: [(u64, [(u64, &[u64]); 7]); 4] = [
+const READ: [(u64, [Cut; 7]); 4] = [
     (2, [(1, &[]), (2, &[]), (2, &[]), (3, &[2]), (4, &[2]), (5, &[2, 2]), (96, &[2; 47])]),
     (
         8,
