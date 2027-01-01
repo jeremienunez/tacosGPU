@@ -33,6 +33,16 @@ Workspace version: `0.1.0` (development; no release asserted).
   closes the conversation of the 1.7B.
 - Next: the home page opens the 2B, the 4B and the 9B, then the command line holds the same conversation.
 
+## 2027-01-01 — TG-013 · The kernels that read a batch of tokens
+
+- On `feature/tg-013-batch-kernels`, from `main`:
+  [scope](icm/runs/s7-hybrid-engine/01-scope.md#the-kernels-that-read-a-batch),
+  [checks](icm/runs/s7-hybrid-engine/03-validation.md#the-kernels-that-read-a-batch).
+- Eight kernels take the rank of a token from the second axis of their groups, and five new ones are for a
+  batch alone. Each gives the words of one token, on an NVIDIA card and on the software one.
+- No plan calls them yet: no answer and no speed changes.
+- Next: the plan of a batch, then what submits it.
+
 ## 2027-01-01 — TG-013 · The types of the web module are checked on every pull request
 
 - On `correction/tg-013-kv-follows-text/pr-92`, from `main`:

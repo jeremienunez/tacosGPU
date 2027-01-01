@@ -30,7 +30,7 @@ const PLACE: u32 = 3;
 const TEXT: usize = 8;
 
 /// The kernel `entry` of the small model `name`, with these counts.
-fn of(name: &str, entry: &str, counts: &[(&str, usize)]) -> Pipeline {
+pub(super) fn of(name: &str, entry: &str, counts: &[(&str, usize)]) -> Pipeline {
     let bytes = small_files::file(name);
     small_files::with(name, &bytes, |_, model| {
         let mut choices = small_files::choices(model, 1);
@@ -43,10 +43,10 @@ fn of(name: &str, entry: &str, counts: &[(&str, usize)]) -> Pipeline {
 }
 
 /// Numbers drawn from a seed.
-struct Draw(u64);
+pub(super) struct Draw(pub(super) u64);
 
 impl Draw {
-    fn next(&mut self) -> u32 {
+    pub(super) fn next(&mut self) -> u32 {
         self.0 =
             self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
         (self.0 >> 32) as u32
@@ -54,7 +54,7 @@ impl Draw {
 }
 
 /// The groups of the record, each filled up with zeros of both signs.
-fn recorded() -> Vec<f32> {
+pub(super) fn recorded() -> Vec<f32> {
     let mut row = Vec::new();
     for line in RECORD.lines().filter(|line| !line.starts_with('#')) {
         let (values, size) = {
@@ -102,7 +102,7 @@ fn peaks() -> Vec<f32> {
 }
 
 /// A row that is drawn: in each group the values have the same size, or any size at all.
-fn drawn(seed: u64) -> Vec<f32> {
+pub(super) fn drawn(seed: u64) -> Vec<f32> {
     let mut draw = Draw(seed);
     let mut row = Vec::with_capacity(LONG);
     for group in 0..LONG / GROUP {

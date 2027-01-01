@@ -1,5 +1,5 @@
 //! A ternary table multiplied by a row of 8-bit activations.
-use super::{Binding, Constant, Entry, Kernel, Misfit, Row, Table, WORD};
+use super::{spread, Binding, Constant, Entry, Kernel, Misfit, Row, Table, WORD};
 
 const LANES: u64 = 128;
 /// The rows of the table that one group computes.
@@ -51,9 +51,7 @@ impl Kernel for Product {
     /// A table with more groups than one axis takes is spread over two. The shader counts a
     /// group along both, and leaves those past the last row.
     fn groups(&self, most: u64) -> [u64; 2] {
-        let count = self.table.rows.div_ceil(TOGETHER);
-        let across = count.min(most.max(1));
-        [across, count.div_ceil(across)]
+        spread(self.table.rows.div_ceil(TOGETHER), most)
     }
 
     fn bindings(&self) -> Vec<Binding> {

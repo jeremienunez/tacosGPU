@@ -1,5 +1,7 @@
 // What a head of a recurrent block keeps of its memory, and how much of the token it writes
-// there. One group computes both for one head, from the row of the token.
+// there. One group computes both for one head, from the row of the token. The second axis of the
+// groups is the rank of the token in a batch, zero for one token: its row and its shares come
+// after those of the first one.
 override WIDTH: u32;
 
 @group(0) @binding(0) var<storage, read> row: array<vec4f>;
@@ -16,12 +18,14 @@ const FARTHEST = 88.0;
 var<workgroup> lanes: array<vec2f, LANES>;
 
 @compute @workgroup_size(LANES)
-fn rates(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
+fn rates(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups: vec3u,
+         @builtin(local_invocation_index) lane: u32) {
   let head = group.x;
+  let first = group.y * (WIDTH / 4u);
   var sums = vec2f(0.0);
   for (var i = lane; i < WIDTH / 4u; i += LANES) {
     let at = head * (WIDTH / 4u) + i;
-    sums += vec2f(dot(row[i], keep[at]), dot(row[i], write[at]));
+    sums += vec2f(dot(row[first + i], keep[at]), dot(row[first + i], write[at]));
   }
   lanes[lane] = sums;
   workgroupBarrier();
@@ -33,6 +37,6 @@ fn rates(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) l
     let value = lanes[0].x + shift[head];
     // The logarithm of 1 + exp(value), written so that no exponential grows.
     let slowed = max(value, 0.0) + log(1.0 + exp(-abs(value)));
-    shares[head] = vec2f(exp(speed[head] * slowed), 1.0 / (1.0 + exp(min(-lanes[0].y, FARTHEST))));
+    shares[group.y * groups.x + head] = vec2f(exp(speed[head] * slowed), 1.0 / (1.0 + exp(min(-lanes[0].y, FARTHEST))));
   }
 }

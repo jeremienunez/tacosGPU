@@ -24,6 +24,15 @@ mod wasm;
 mod weights;
 
 pub use card::{Feature, Limit, Offer};
+/// The objects of the kernels of a batch, and those of one token that they take, for the proofs
+/// of the judge. No plan lays a batch yet: this module goes away once one does.
+#[doc(hidden)]
+pub mod batch_proofs {
+    pub use crate::kernel::batch::{
+        BatchConvolution, BatchNext, BatchProduct, BatchRecurrence, PackBytes,
+    };
+    pub use crate::kernel::{Convolution, Kernel, Next, Pack, Product, Recurrence, Row, Table};
+}
 pub use dense::Dense;
 pub use hybrid::Hybrid;
 pub use kernel::{

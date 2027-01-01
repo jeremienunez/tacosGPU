@@ -18,6 +18,8 @@
 //! - `trits` holds a ternary table to its exact products.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
+//! - `batch` holds each kernel of a batch to `count` calls of that of one token.
+mod batch;
 mod choice;
 mod contexts;
 mod first_family;
@@ -81,5 +83,10 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("no-room-for-dense", |machine| troubles::no_room(machine, DENSE)),
         ("lost-with-a", |machine| troubles::lost(machine, "a")),
         ("lost-with-dense", |machine| troubles::lost(machine, DENSE)),
+        ("batch-by-place", batch::by_place),
+        ("batch-together", batch::in_their_order),
+        ("batch-product", batch::products),
+        ("batch-packing", batch::packing),
+        ("batch-faults", batch::smallest_place),
     ]
 }
