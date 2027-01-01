@@ -19,6 +19,7 @@
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
 //! - `batch` holds each kernel of a batch to `count` calls of that of one token.
+//! - `reading` holds the small hybrids read in batches to the same read one token at a time.
 mod batch;
 mod choice;
 mod contexts;
@@ -31,6 +32,7 @@ mod hybrid_steps;
 pub mod hybrids;
 mod levels;
 mod machine;
+mod reading;
 mod rounding;
 mod small;
 #[path = "../small_files.rs"]
@@ -88,5 +90,11 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("batch-product", batch::products),
         ("batch-packing", batch::packing),
         ("batch-faults", batch::smallest_place),
+        ("read-in-batches-of-a", |machine| reading::as_one_by_one(machine, "a")),
+        ("read-in-batches-of-b", |machine| reading::as_one_by_one(machine, "b")),
+        ("batches-at-both-ends-of-a", |machine| reading::untouched(machine, "a")),
+        ("batches-at-both-ends-of-b", |machine| reading::untouched(machine, "b")),
+        ("batches-see-no-later-token-of-a", |machine| reading::without_later(machine, "a")),
+        ("batches-see-no-later-token-of-b", |machine| reading::without_later(machine, "b")),
     ]
 }

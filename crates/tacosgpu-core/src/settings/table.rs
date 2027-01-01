@@ -1,9 +1,9 @@
-//! The one table of the settings of the engine, and what its settings forbid or
-//! need of one another.
+//! The one table of the settings of the engine.
 use super::kinds::{Bound, Setting, SettingKind, Standing};
+use crate::KvStorage;
 
 /// The number of settings in the table.
-pub const SETTINGS_LEN: usize = 17;
+pub const SETTINGS_LEN: usize = 18;
 /// The name of `context`.
 pub(super) const CONTEXT: &str = "context";
 /// The name of `memory-plan`.
@@ -175,20 +175,16 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
         &[32],
         "Values of a group of the rule int8.",
     ),
+    row(
+        "kv-format",
+        SettingKind::Choice(KvStorage::NAMES),
+        Standing::Required,
+        Bound::Fixed(0),
+        Bound::Fixed(0),
+        &[],
+        "Format of the keys and values that a text keeps.",
+    ),
 ];
-/// Pairs of settings that cannot be given together.
-pub static CONTRADICTIONS: [(&str, &str); 7] = [
-    (MEMORY_PLAN, "chat"),
-    (MEMORY_PLAN, "trace-ids"),
-    (MEMORY_PLAN, "max-new-tokens"),
-    (MEMORY_PLAN, "ignore-end-of-text"),
-    (MEMORY_PLAN, "prompt-ids"),
-    ("prompt-ids", "chat"),
-    ("turns", "system-file"),
-];
-/// Pairs (setting, the setting it needs).
-pub static REQUIREMENTS: [(&str, &str); 3] =
-    [("system-file", "chat"), ("think", "chat"), ("turns", "chat")];
 /// Find a setting by name.
 pub fn setting(name: &str) -> Option<&'static Setting> {
     SETTINGS.iter().find(|setting| setting.name == name)

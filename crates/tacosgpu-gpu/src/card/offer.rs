@@ -93,17 +93,44 @@ impl Feature {
     }
 }
 
+/// What the language of the shaders may have beyond the standard. It is no function of the card:
+/// nothing is asked of the card at its opening, and a shader that needs one of these cannot be
+/// written without it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LanguageFeature {
+    /// The sum of the products of four signed bytes of two words: `dot4I8Packed`.
+    PackedDotProduct,
+}
+
+impl LanguageFeature {
+    /// Every one that a plan may need.
+    pub const ALL: [Self; 1] = [Self::PackedDotProduct];
+
+    /// Its name in WebGPU, as the language features of a card list it.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::PackedDotProduct => "packed_4x8_integer_dot_product",
+        }
+    }
+}
+
 /// What one card offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Offer {
     limits: [Option<u64>; Limit::ALL.len()],
     features: Vec<Feature>,
+    language: Vec<LanguageFeature>,
 }
 
 impl Offer {
     /// `limit` gives each limit, or nothing for one that the card does not tell.
     pub fn new(limit: impl Fn(Limit) -> Option<u64>, features: &[Feature]) -> Self {
-        Self { limits: Limit::ALL.map(limit), features: features.to_vec() }
+        Self { limits: Limit::ALL.map(limit), features: features.to_vec(), language: Vec::new() }
+    }
+
+    /// The same card, whose shaders may use these. An offer that says nothing has none.
+    pub fn with_language(self, language: &[LanguageFeature]) -> Self {
+        Self { language: language.to_vec(), ..self }
     }
 
     /// The limit that the card offers.
@@ -114,5 +141,10 @@ impl Offer {
     /// Whether the card has this feature.
     pub fn has(&self, feature: Feature) -> bool {
         self.features.contains(&feature)
+    }
+
+    /// Whether the language of its shaders has this.
+    pub fn speaks(&self, feature: LanguageFeature) -> bool {
+        self.language.contains(&feature)
     }
 }

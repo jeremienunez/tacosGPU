@@ -240,8 +240,8 @@ TACOSGPU_BONSAI_GGUF=/path/to/bonsai/Bonsai-1.7B-Q1_0.gguf \
 - The [greedy loop](GENERATION.md) chooses the next ID from scores in a separate step.
 - Nothing goes back in a cache, and no start of a text is kept for another text. A
   cache is cut again and starts empty.
-- Keys and values are 32-bit floats. The memory plan also counts 16-bit values, because
-  llama.cpp stores them so: the engine does not. No 8-bit cache, no cache in pages.
+- The row of this page holds 32-bit floats. A cache in 16 bits takes another room:
+  [the formats of the KV cache](KV_CACHE.md). No 8-bit cache, no cache in pages.
 - A cache knows two sizes of the model that it was cut for, the number of blocks and the
   length of a key, and its own context. A cache that was cut for another model with
   these two sizes, for a context that the weights were trained for, is taken, and what

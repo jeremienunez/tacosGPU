@@ -61,7 +61,7 @@ fn bdd_w52_worker_decides() {
         let on_processor = model.admitted().unwrap();
         for context in contexts.into_iter().chain([3, 4, 5]) {
             let mut rows = on_processor.rows(context, None).unwrap();
-            let mut desk = desk(&model, &format!("context={context}"));
+            let mut desk = desk(&model, &format!("context={context}\nkv-format=f32"));
             assert_eq!((desk.context(), desk.request_bytes()), (context, rows.request_bytes()));
             let room = context as u64 - 1;
             for quota in [Some(1), Some(room), Some(room + 1), Some(u64::MAX), None] {
@@ -77,7 +77,7 @@ fn bdd_w52_worker_decides() {
     }
 
     // Et un caractère réparti sur plusieurs tokens sort entier
-    let mut desk = desk(&Small::new(), "context=24");
+    let mut desk = desk(&Small::new(), "context=24\nkv-format=f32");
     let spread: Vec<u32> = "é😀".bytes().map(u32::from).collect();
     for handfuls in [[1], [4]] {
         let mut known = Known::new(CONTEXT as u64, TOKENS, &spread, &handfuls);
@@ -109,7 +109,7 @@ fn bdd_w52_worker_decides() {
 #[test]
 fn bdd_w53_request_refused() {
     // Étant donné un exécutant simulé et des réglages résolus
-    let mut desk = desk(&Small::new(), "context=24");
+    let mut desk = desk(&Small::new(), "context=24\nkv-format=f32");
     let mut known = Known::new(CONTEXT as u64, TOKENS, &[72, 105, 33], &[2]);
     let usual: Told =
         (Ok(Stop::Limit), vec![72, 105, 33], ["H", "i", "!", ""].map(str::to_owned).to_vec(), 1);
@@ -178,7 +178,7 @@ fn a_book_says_what_the_family_of_its_file_allows() {
         };
         let refused = settled("").unwrap_err();
         assert_eq!(refused.setting, Some("activation"), "{name}: {refused}");
-        let rule = settled("activation=float\nactivation-group=32\n").unwrap();
+        let rule = settled("activation=float\nactivation-group=32\nkv-format=f32\n").unwrap();
         assert!(Desk::open(book, &rule).is_ok(), "{name}");
     }
     let book = Book::keep(Small::new().ending(FOURTH).bytes()).unwrap();

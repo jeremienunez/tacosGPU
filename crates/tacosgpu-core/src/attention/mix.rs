@@ -1,6 +1,6 @@
 //! The values of the visible tokens, mixed by the shares of each head.
-use super::shares::dot;
 use super::GroupedAttention;
+use crate::kv::{ExactRows, KvSeen};
 use crate::operators::all_finite;
 use crate::Error;
 
@@ -30,24 +30,35 @@ impl GroupedAttention {
         output: &mut [f32],
     ) -> Result<(), Error> {
         self.check_rows(queries, keys, shares)?;
-        if values.len() != keys.len() || output.len() != queries.len() {
+        if values.len() != keys.len() {
             return Err(Error::InvalidLength);
         }
-        if !(all_finite(queries) && all_finite(keys) && all_finite(values)) {
+        let mut seen = ExactRows { keys, values, row: self.key_len() };
+        self.attend_to(queries, &mut seen, shares, output)
+    }
+
+    /// The same, for tokens whose keys and values are kept in any format.
+    pub(crate) fn attend_to(
+        &self,
+        queries: &[f32],
+        seen: &mut (impl KvSeen + ?Sized),
+        shares: &mut [f32],
+        output: &mut [f32],
+    ) -> Result<(), Error> {
+        if queries.len() != self.query_len()
+            || output.len() != queries.len()
+            || shares.len() != seen.tokens()
+        {
+            return Err(Error::InvalidLength);
+        }
+        if !(all_finite(queries) && seen.is_finite()) {
             return Err(Error::NonFiniteInput);
         }
-        let row = self.key_len();
         for (head, mixed) in output.chunks_exact_mut(self.head()).enumerate() {
-            self.shares_of(head, queries, keys, shares)?;
-            let start = self.shared_start(head);
-            for (index, result) in mixed.iter_mut().enumerate() {
-                // The same value of the shared head, in each visible token.
-                let column = values.iter().skip(start + index).step_by(row).copied();
-                let value = dot(column.zip(shares.iter().copied()));
-                if !value.is_finite() {
-                    return Err(Error::NonFiniteOutput);
-                }
-                *result = value;
+            self.shares_of(head, queries, seen, shares)?;
+            seen.gather(self.shared(head), shares, mixed);
+            if !all_finite(mixed) {
+                return Err(Error::NonFiniteOutput);
             }
         }
         Ok(())

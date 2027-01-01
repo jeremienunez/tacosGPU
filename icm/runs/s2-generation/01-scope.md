@@ -7,7 +7,7 @@ Keep the existing kernel benchmarks, no_std core, CLI behavior and both
 automated README views. No new external dependency.
 
 - Reuse the [pinned loader](../../../crates/tacosgpu-cli/src/model.rs) and
-  [greedy loop](../../../crates/tacosgpu-core/src/session/greedy.rs).
+  [greedy loop](../../../crates/tacosgpu-core/src/session/greedy/mod.rs).
   Feed public S12 cases and the short code fixture from [fixtures](../../../fixtures/bonsai-1.7b/README.md)
   and compare input and output IDs with reference_outputs.tsv. A matching
   eight-ID prefix cannot certify a longer output. Fail on mismatch, invalid

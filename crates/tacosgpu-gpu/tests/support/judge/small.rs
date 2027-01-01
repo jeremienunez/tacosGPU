@@ -1,5 +1,8 @@
-//! A small model on a card, and what the card holds of it.
-use super::watched::{Left, Seen, Spoil, Watched};
+//! A small model on a card, and what the card holds of it. `buffers` puts words in its buffers
+//! and reads them back.
+mod buffers;
+
+use super::watched::{Left, Put, Seen, Spoil, Watched};
 use super::Machine;
 use std::rc::Rc;
 use tacosgpu_core::{GenerationStep, Gguf, GreedyRequest};
@@ -132,7 +135,8 @@ impl<'m, M: Machine> Small<'m, M> {
     /// Put a word in the row `name` of the card before its next submission.
     pub fn put(&self, name: &str, word: u64, bits: u32) {
         let (buffer, start, _) = self.place(None, name);
-        self.seen.put.borrow_mut().push((buffer, start + word * WORD, bits));
+        let (start, bytes) = (start + word * WORD, bits.to_le_bytes().to_vec());
+        self.seen.put.borrow_mut().push(Put { after: 0, buffer, start, bytes });
     }
 
     /// Whether the word to spoil was spoiled.

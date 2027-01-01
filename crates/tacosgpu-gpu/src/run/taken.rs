@@ -60,7 +60,7 @@ impl Taken {
 /// Buffer `at` of the plan has no room: its name, and the setting behind it.
 fn no_room(plan: &Plan, at: usize) -> Trouble {
     let buffer = &plan.buffers()[at];
-    let (by, setting) = (plan.fills().told(at, buffer), buffer.part.setting());
+    let (by, setting) = (plan.fills().told(at, buffer), buffer.part.told(plan.batch()));
     // A plan whose bytes cannot be counted was refused.
     let whole = plan.whole().unwrap_or(u64::MAX);
     Trouble::Memory { by, bytes: buffer.bytes, whole, setting }

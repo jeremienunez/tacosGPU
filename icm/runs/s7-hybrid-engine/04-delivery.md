@@ -69,3 +69,15 @@ targets `main`. The [scope](01-scope.md#the-kernels-that-read-a-batch), the
 For a page or a command, nothing changes: no plan calls these kernels yet. The merge is the owner's.
 
 Next task: the plan of a batch, and what submits it.
+
+## Reading a prompt by batches
+
+Branch `feature/tg-013-batch-reading` starts from the home page of the hybrid models and the format of the KV
+cache, which its pull request carries too. It targets `main`. The
+[scope](01-scope.md#reading-a-prompt-by-batches), the
+[implementation](02-implementation.md#reading-a-prompt-by-batches) and the
+[validation](03-validation.md#reading-a-prompt-by-batches) are written after its commits.
+
+For a page or a command, nothing changes until a caller gives `batch`. The merge is the owner's.
+
+Next task: the proofs W76 to W78 in Chrome on a real card, then a measure that chooses a value.

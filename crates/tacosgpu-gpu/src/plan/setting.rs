@@ -8,7 +8,7 @@ pub enum Touched {
     Buffers(Part),
     /// The kernels and their constants.
     Pipelines,
-    /// The calls of a token.
+    /// The calls of a token, and those of a batch.
     Work,
     /// The places of the keys and values.
     Places,
@@ -37,10 +37,25 @@ impl Setting {
         name: "context",
         touches: &[Buffers(Part::Angles), Buffers(Part::Text), Pipelines, Places, Limits],
     };
-    /// The most tokens of one submission.
+    /// The most tokens of one submission. A batch longer than it is brought to it: what a batch
+    /// holds then moves with it.
     pub const STEPS: Self = Self {
         name: "steps",
-        touches: &[Buffers(Part::Sent), Buffers(Part::Readers), Places, Limits],
+        touches: &[
+            Buffers(Part::Working),
+            Buffers(Part::Sent),
+            Buffers(Part::Batch),
+            Buffers(Part::Readers),
+            Pipelines,
+            Work,
+            Places,
+            Limits,
+        ],
+    };
+    /// The most known tokens of a prompt that are read together.
+    pub const BATCH: Self = Self {
+        name: "batch",
+        touches: &[Buffers(Part::Working), Buffers(Part::Batch), Pipelines, Work, Limits],
     };
     /// What a table receives.
     pub const ACTIVATION: Self = Self { name: "activation", touches: &[Pipelines] };
@@ -62,9 +77,10 @@ impl Setting {
     pub const TIMED: Self = Self { name: "timed", touches: &[Features] };
 
     /// Every choice, in the order of the fields of `Choices`.
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::CONTEXT,
         Self::STEPS,
+        Self::BATCH,
         Self::ACTIVATION,
         Self::ACTIVATION_GROUP,
         Self::KV_FORMAT,
@@ -77,13 +93,14 @@ impl Setting {
     ];
 
     /// Everything that a plan holds.
-    pub const EVERYTHING: [Touched; 12] = [
+    pub const EVERYTHING: [Touched; 13] = [
         Buffers(Part::Weights),
         Buffers(Part::Memories),
         Buffers(Part::Working),
         Buffers(Part::Angles),
         Buffers(Part::Text),
         Buffers(Part::Sent),
+        Buffers(Part::Batch),
         Buffers(Part::Readers),
         Pipelines,
         Work,

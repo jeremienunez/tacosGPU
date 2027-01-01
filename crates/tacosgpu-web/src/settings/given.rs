@@ -18,8 +18,10 @@ impl Backend {
     /// The settings of the table of the engine that it reads for a model.
     pub(super) const fn table(self) -> &'static [&'static str] {
         match self {
-            Self::Processor => &["context"],
-            Self::Card => &["context", "ignore-end-of-text", "activation", "activation-group"],
+            Self::Processor => &["context", "kv-format"],
+            Self::Card => {
+                &["context", "ignore-end-of-text", "activation", "activation-group", "kv-format"]
+            }
         }
     }
 

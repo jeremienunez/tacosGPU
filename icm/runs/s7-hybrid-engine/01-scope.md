@@ -123,3 +123,21 @@ where the proof has passed, and they are named: WGSL lets each card round in its
 Outside, for the next slices: the setting `batch`, the rows and the lists of a batch in the plan, and
 what submits them (W76 to W82 of the approved plan). The attention is still called once for each
 token. No phone, no speed.
+
+## Reading a prompt by batches
+
+The fifth slice, on `feature/tg-013-batch-reading`. The kernels of the slice before are called: a plan
+counts a batch, a submission carries it, and a host says whether its card can take it.
+
+| Given | Kept to |
+| :--- | :--- |
+| the setting `batch`, the most known tokens read together | no value of ours: without it, each token goes alone, as before |
+| a batch above `steps` | brought to it, and the account says so |
+| a card whose shader language has no packed product | refused by the name `batch`, before anything is created. One token at a time is served |
+| the last token of a prompt, and the answer | one token at a time |
+| a request that is cancelled | stops between two batches, and the next text starts clean |
+
+Acceptance: [W76 to W82, W135 and W136](../../../features/gpu.feature). The sizes and the calls of a batch
+come from a [Python reference](../../../fixtures/hybrid/GPU_PLAN.md) that shares no code with the engine.
+
+Outside: the value to use, any speed, the 1.7B, the command line, a phone.

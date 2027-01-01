@@ -3,6 +3,14 @@ export type FailureCode = "InvalidModel" | "InvalidPrompt" | "InvalidSetting" | 
   "NoJSPI" | "SoftwareCard" | "DeviceLimits" | "DeviceLost" | "GPUError" | "Cancelled" | "Busy" |
   "Disposed" | "ConsumerError";
 
+/** How a key or a value of the context is kept: as a float of 32 bits, or of 16. */
+export type KvFormat = "f32" | "f16";
+
+/** What the processor of the module reads beside the context. It keeps 32 bits alone. */
+export interface ProcessorSettings {
+  "kv-format": Extract<KvFormat, "f32">;
+}
+
 /**
  * The choices of a plan on a graphics card, by the names of the engine. What the engine needs and
  * nobody gives is refused by its name.
@@ -13,13 +21,20 @@ export interface CardSettings {
   /** The values that share a scale under `int8`. */
   "activation-group"?: number;
   /** How a key or a value is kept, and where. */
-  "kv-format"?: string;
+  "kv-format"?: KvFormat;
   "kv-home"?: string;
   /** Where the blocks are computed: one word for all of them, or one for each, with commas. */
   placement?: string;
   /** The most tokens of one submission, and the lanes that share one row of a table. */
   steps?: number;
   lanes?: number;
+  /**
+   * The most tokens of the prompt that are read together. Without it, each goes alone. No
+   * submission holds more than `steps`: a larger batch is brought to it. A batch that holds more
+   * than one token is refused by the name `batch` for the 1.7B model, and in a browser whose shader
+   * language has no `packed_4x8_integer_dot_product`.
+   */
+  batch?: number;
   /** The most bytes of all the buffers together. Without it, the card alone is the limit. */
   "gpu-budget-bytes"?: number;
   separate?: boolean;
@@ -37,9 +52,10 @@ export interface Account {
   blocks: ("card" | "processor")[];
   /**
    * On a graphics card: the bytes of its buffers once the request ended, what they would be for
-   * the whole context, and what this request asked of it.
+   * the whole context, and what this request asked of it. `batch` is the batch that held, and
+   * `batchHeldBy` the setting that brought it under the one of `settings`, or null.
    */
-  card?: { bytes: number; whole: number; tokens: number; chosen: number; calls: number; submissions: number; readBack: number };
+  card?: { bytes: number; whole: number; batch: number; batchHeldBy: "steps" | null; tokens: number; chosen: number; calls: number; batches: number; submissions: number; readBack: number };
   /**
    * On a processor: the bytes of memory that the module holds, its weights included. It grows with
    * the longest text, and never shrinks.
@@ -134,11 +150,12 @@ export interface Bonsai {
  * the file is refused with `InvalidContext`, one that the card or its budget does not hold with
  * `InsufficientMemory`. A refusal names its setting, and no smaller context is taken. On a
  * processor a text takes its memory as it goes on, and `stop` says when there is no more.
- * The processor serves the 1.7B file alone.
+ * The processor serves the 1.7B file alone. It reads `kv-format` among the settings, and refuses
+ * by its name any other setting, or another format than `f32`.
  */
 export function loadBonsai(
   file: Blob,
-  options: { backend: "auto" | "scalar"; context?: number; signal?: AbortSignal }
+  options: { backend: "auto" | "scalar"; settings: ProcessorSettings; context?: number; signal?: AbortSignal }
 ): Promise<Bonsai & { readonly backend: "scalar" | "simd" }>;
 
 /**

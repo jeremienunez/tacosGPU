@@ -1,8 +1,11 @@
 //! What comes before the first block, and after the last one.
 use super::common::Common;
 use super::tables::{signs, table, Enter};
-use crate::kernel::{Embedding, Next, Row, Shortlist, Steps, Table, Turn, Way, Winner};
-use crate::plan::{Draft, Part, PlanRefusal, Stage};
+use crate::kernel::batch::{BatchNext, Follows};
+use crate::kernel::{
+    Embedding, Kernel, Next, Row, Shortlist, Step, Steps, Table, Turn, Way, Winner,
+};
+use crate::plan::{Batch, Draft, Part, PlanRefusal, Stage, Together};
 
 /// The row of the token, from the table of the tokens to the plain basis.
 pub struct Start {
@@ -41,6 +44,21 @@ impl Stage for Start {
             Embedding { text, table: tokens, into: stored }.into(),
             Turn { way: Way::Unfold, row: stored, signs, into: hidden, block }.into(),
         ]
+    }
+}
+
+impl Together for Start {
+    /// Its kernels work by place: one line of groups for each token.
+    fn together(
+        &self,
+        _: &mut Draft,
+        _: &Batch,
+    ) -> Result<Vec<Follows<Box<dyn Kernel>>>, PlanRefusal> {
+        let lines = self.steps().into_iter().map(|step| match step {
+            Step::Once(kernel) => Follows::Lines(kernel),
+            Step::Attention(_) => unreachable!("the first stage looks at no text"),
+        });
+        Ok(lines.collect())
     }
 }
 
@@ -100,5 +118,17 @@ impl Skip {
 impl Stage for Skip {
     fn steps(&self) -> Steps {
         vec![Next { text: self.text }.into()]
+    }
+}
+
+impl Together for Skip {
+    /// The place moves on by all the tokens of the batch at once.
+    fn together(
+        &self,
+        _: &mut Draft,
+        batch: &Batch,
+    ) -> Result<Vec<Follows<Box<dyn Kernel>>>, PlanRefusal> {
+        let one = Next { text: self.text };
+        Ok(vec![Follows::once(BatchNext { one, count: batch.count })])
     }
 }

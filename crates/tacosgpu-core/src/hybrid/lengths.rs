@@ -2,7 +2,7 @@
 //! 32-bit values, for a context. docs/HYBRID.md gives the reason of each row.
 use super::configuration::HybridConfiguration;
 use crate::mixer::HybridBlock;
-use crate::{BlockKind, ModelRefusal, PTQ1_SUMS, PTQ1_WEIGHTS};
+use crate::{BlockKind, KvLayout, KvStorage, ModelRefusal, PTQ1_SUMS, PTQ1_WEIGHTS};
 
 /// The product of counts. A count of zero gives zero, whatever the others.
 fn product(counts: &[usize]) -> Option<usize> {
@@ -65,9 +65,22 @@ impl HybridConfiguration<'_> {
     /// trained range is refused (`ContextOutOfRange`), and a count that no
     /// row can hold is refused (`SizeOverflow`).
     pub fn cache_len(&self, context: usize) -> Result<usize, ModelRefusal> {
+        Ok(self.kv_layout(KvStorage::F32, context)?.words())
+    }
+
+    /// How much the keys and the values of every attention block take in a
+    /// format, for a context of `context` tokens. Refused as `cache_len`.
+    pub fn kv_layout(&self, storage: KvStorage, context: usize) -> Result<KvLayout, ModelRefusal> {
         self.in_range(context)?;
-        let both = product(&[self.shape.attention_blocks(), 2, self.attention.key_len(), context]);
-        row(both)
+        let (blocks, heads) = (self.shape.attention_blocks(), self.attention);
+        KvLayout::new(storage, [blocks, heads.kv_heads(), heads.head()], context)
+    }
+
+    /// How many values the recurrent blocks keep between two tokens, whatever
+    /// the context: what a session keeps in 32 bits when its keys and its
+    /// values are kept in another format. Refused as the lengths it adds.
+    pub fn memories_len(&self) -> Result<usize, ModelRefusal> {
+        row(sum(&[Some(self.convolution_len()?), Some(self.recurrent_len()?)]))
     }
 
     /// How many values a session keeps between two tokens, for a context of
@@ -79,13 +92,7 @@ impl HybridConfiguration<'_> {
     /// (`SizeOverflow`): no shorter one is given.
     pub fn session_len(&self, context: usize) -> Result<usize, ModelRefusal> {
         self.in_range(context)?;
-        let total = sum(&[
-            Some(self.convolution_len()?),
-            Some(self.recurrent_len()?),
-            Some(self.cache_len(context)?),
-        ])
-        .ok_or(ModelRefusal::SizeOverflow)?;
-        row(Some(total))
+        row(sum(&[Some(self.memories_len()?), Some(self.cache_len(context)?)]))
     }
 
     /// How many values the working row of a block holds, whatever its kind,

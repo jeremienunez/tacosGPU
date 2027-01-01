@@ -1,0 +1,98 @@
+# The format of the KV cache · validation · 2027-01-01
+
+For the [first slice](02-implementation.md): the setting `kv-format` and 16 bits, on the processor. Run on
+the desk computer, Linux x86-64, Rust 1.100.1 unless another version is written. The commits are named by
+their titles, as in the record of the implementation.
+
+## On the last commit of the code
+
+At « choose the format of the KV cache with `kv-format` ».
+
+| What ran | Result |
+| :--- | :--- |
+| `cargo fmt`, Clippy with warnings as errors, `cargo check` with Rust 1.81 | pass |
+| [kv_format.rs](../../../crates/tacosgpu-cli/tests/kv_format.rs), on the small hybrid models: N14 | pass, with Rust 1.100.1 then 1.81 |
+| [on_a_card.rs](../../../crates/tacosgpu-cli/tests/on_a_card.rs), on the simulated card, which refuses `f16`; Rust 1.81 | 7 pass |
+
+On the published files, in a release build:
+
+| Test | File | Result |
+| :--- | :--- | :--- |
+| [dense_unchanged.rs](../../../crates/tacosgpu-cli/tests/dense_unchanged.rs) | 1.7B | 2 pass: without the setting, every recorded command gives the output that it gave |
+| [pinned.rs](../../../crates/tacosgpu-cli/tests/pinned.rs) | 1.7B | 7 pass. In 16 bits, the eight tokens of the short record, a plan with half the cache, and a request that answers in a room too small for 32 bits |
+| [allocation.rs](../../../crates/tacosgpu-cli/tests/allocation.rs): M12 | 1.7B | 1 pass: in both formats, at 512 and 2,048 tokens of context, the request takes the bytes that it states |
+| [hybrid_pinned.rs](../../../crates/tacosgpu-cli/tests/hybrid_pinned.rs), in 32 bits | 2B and 4B | 1 pass: on each file, the eight recorded tokens, in a context of 31 |
+| the command line, the same request with `--kv-format f32`, then `f16` | 2B, 4B and 9B | in both formats, the eight recorded tokens. The cache takes half the bytes: 761,856 then 380,928 on the 2B, 2,031,616 then 1,015,808 on the 4B and the 9B |
+
+Eight tokens do not judge a format.
+
+In desktop Chrome, with the 1.7B on the processor of the web module, after the commits of the web:
+
+| Test | Result |
+| :--- | :--- |
+| [browser.mjs](../../../web/tests/browser.mjs) | pass: the recorded tokens, the account of the answer, a request that is stopped, then a fresh model |
+| [context-browser.mjs](../../../web/tests/context-browser.mjs) | pass: the end of a context of 32 tokens as the command line, contexts of 2,048 to 8,192, and the refusals by the name of the setting |
+
+Both failed first: they compared a whole answer, and did not expect the account that comes with it.
+
+## Faults planted
+
+The reviewer planted six faults that no test saw. Tests were added in the commit of the code. Two of the six were
+then planted again, with a default of 16 bits beside them, and N14 sees the three:
+
+- a hybrid text computed in 32 bits when 16 are asked;
+- a hybrid plan whose `arena_bytes` forgets the row where a token is computed;
+- a default of 16 bits.
+
+The other four are on the path of the 1.7B: a text computed in 32 bits, a plan that ignores the format, a plan
+and a request that forget that same row. The reviewer planted them again on the real file: each is seen, and the
+same tests pass without them. They start by hand, so a green pull request has not run them.
+
+## On earlier states
+
+| What ran | On which state | Result |
+| :--- | :--- | :--- |
+| the tests of the core: Q26 to Q29 | the same core, file for file, on the former base. The record of the hybrid text has one more line since | 172 pass |
+| the tests of the web module: W143 | the same module, W143 under another name | 45 pass, 4 ignored for want of the real file |
+| the Python commands of the hosted checks | the same scripts and expected words | 54 of 55 pass, and the 7 of the small models. `check_icm.py` failed for want of this record |
+| the 9B in 16 bits, by the reviewer | with the pages of 4 and of 2 bits, before this slice was cut out | the twelve tokens of 32 bits |
+
+## Joined with the conversation and the home page
+
+The branch then took the one of the conversation of the hybrid models, their home page and the kernels of a
+batch. Twenty-three files had changed on both sides. One point was more than text: a cache of the processor now
+goes on in a longer row, which the page uses for the 1.7B. That copy is for 32 bits alone. A cache of 16 bits is
+refused there, with nothing written, and a test of [kv_sessions.rs](../../../crates/tacosgpu-core/tests/kv_sessions.rs)
+says so. No caller asks for it: the web module refuses `f16` when it opens.
+
+| What ran on the joined code | Result |
+| :--- | :--- |
+| the tests of the workspace on x86-64, in release | 365 pass |
+| the lints of the workspace, every target, and the format | pass |
+| the tests of the page and of the worker in Node, and the types of the web module | 121 pass, and the types |
+| the scenarios, the layout, the constants and the figures of the README | pass |
+| the real page in Chrome, 1.7B on the processor, without WebGPU | opens in 1.5 s and answers, 258 MiB |
+| the real page in Chrome, 2B on an NVIDIA card | answers, with its thinking and without |
+
+The [checks on the real files](#on-earlier-states) in 16 bits were not run again on the joined code.
+
+## Hosted checks
+
+On the last commit of the web, « expect the account that comes with an answer », before the pull request: the
+eight jobs of « Core correctness » and the home page pass. They ran what was not run here on the last commit:
+the tests of the workspace on x86-64 and on ARM64, the oldest Rust, the lints, the plan of the card, and the
+core and the web module in WebAssembly. They run no inference on a published file, and start neither
+`kv_oracle.py --check` nor the tests kept for the real 1.7B.
+
+They run again on the pull request, once this branch stands on the `main` of that day.
+
+## Not run
+
+- Each commit alone. The four commits of code before the last one had the checks of the repository, not a build of
+  their own on this base.
+- The 27B in any state, and a text longer than 31 tokens on a hybrid file in 16 bits.
+- Six faults that the reviewer prepared for the web module and the card, which refuse 16 bits.
+- The trial of 16 bits: K1 and K2 have no verdict, and no line of
+  [verdicts.csv](../../../research/conjectures/verdicts.csv) moved.
+- A phone, and a graphics card: its kernels take 32 bits alone.
+- Any speed.

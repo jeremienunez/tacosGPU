@@ -2,9 +2,12 @@
 //! weight is read. The items are those of the 1.7B plan, with the figures of
 //! the hybrid configuration.
 use super::run::helper_shape;
+use crate::kv::desk_bytes;
 use crate::output::stream_len;
 use crate::{at_context, Model, NativePlan, Result, NO_ROOM};
-use tacosgpu_core::{ChatTemplate, HybridBytes, HybridConfiguration, Tokenizer, WorkingBytes};
+use tacosgpu_core::{
+    ChatTemplate, HybridBytes, HybridConfiguration, KvStorage, Tokenizer, WorkingBytes,
+};
 
 /// A file whose parts count more than the whole.
 const OVERFLOW: &str = "memory plan overflow";
@@ -20,22 +23,24 @@ fn times(count: usize, each: usize) -> Result<usize> {
     count.checked_mul(each).ok_or(NO_ROOM)
 }
 
-/// The plan of a request of `context` tokens and `threads` threads, a text or
-/// a `chat`, on the file of `model`, which has `size` bytes and whose index
-/// takes `places` places.
+/// The plan of a request of `context` tokens, whose keys and values are kept
+/// in the format `storage`, and of `threads` threads, a text or a `chat`, on
+/// the file of `model`, which has `size` bytes and whose index takes `places`
+/// places.
 pub(crate) fn count(
     model: &Model<'_, '_>,
-    (context, threads, chat): (usize, usize, bool),
+    (context, storage, threads, chat): (usize, KvStorage, usize, bool),
     (size, places): (usize, usize),
 ) -> Result<NativePlan> {
     let gguf = &model.gguf;
     let configuration = HybridConfiguration::read(gguf).map_err(|_| "invalid configuration")?;
     let refused = |refusal| at_context(refusal, "invalid session layout");
-    let fixed = HybridBytes::count(gguf, context).map_err(refused)?;
+    let fixed = HybridBytes::count_in(gguf, context, storage).map_err(refused)?;
     let state = times(configuration.shape().embedding(), WORD)?;
+    let desk = desk_bytes(&configuration.kv_layout(storage, context).map_err(refused)?);
     let working = times(configuration.working_len(context).map_err(refused)?, WORD)?;
     let session = sum(&[fixed.attention_cache, fixed.convolution, fixed.recurrent])?;
-    let arena_bytes = sum(&[session, state, working, fixed.logits])?;
+    let arena_bytes = sum(&[session, desk, state, working, fixed.logits])?;
     let (columns, rows) = helper_shape(&configuration, threads);
     let helper_bytes = times(times(sum(&[columns, rows])?, WORD)?, threads - 1)?;
 

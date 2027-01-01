@@ -53,6 +53,7 @@ impl Served for Processor {
         }
         let model = Bonsai::admitted(file, self.list)?;
         let settled = self.settings.clone().settle(model.name(), model.limits())?;
+        settled.keeps_exact()?;
         // A context past what this machine counts has no row for its requests either.
         let context = usize::try_from(settled.context()).unwrap_or(usize::MAX);
         let rows = model.rows(context, None).map_err(|code| Refusal::about("context", code))?;

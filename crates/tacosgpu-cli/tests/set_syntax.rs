@@ -72,6 +72,7 @@ fn case(name: &str, model: &str) -> Case {
         "activation-group" => {
             (GROUP, words(&[&traced[..], &["--activation", "int8"]].concat()), ids)
         }
+        "kv-format" => ("f16", words(&traced), ids),
         // A plan takes neither a quota nor a prompt.
         "memory-plan" => (ON, words(&[&generation[..4], &[TRACE]].concat()), String::new()),
         // A message takes text, not token numbers.

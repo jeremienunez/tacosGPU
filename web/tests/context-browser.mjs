@@ -95,7 +95,7 @@ try {
   // A module that holds the recorded answer gives it without a quota, and with one past the
   // context: the text ends first. Only the prompt longer than the context is refused.
   const standing = await page.evaluate(async ([asked, long]) => {
-    const engine = await api.loadBonsai(file, { backend: "auto", context: 512 });
+    const engine = await api.loadBonsai(file, { backend: "auto", settings: { "kv-format": "f32" }, context: 512 });
     const answer = ({ account, ...rest }) => rest;
     const answers = [answer(await engine.generate(asked)), answer(await engine.generate(asked, { maxNewTokens: 600 }))];
     const refused = await engine.generate(long).catch(e => e.code);
@@ -111,7 +111,7 @@ try {
   // fills the room exactly is still a quota.
   const filled = commandLine(small, listed);
   const ends = await page.evaluate(async ([listed, small]) => {
-    const engine = await api.loadBonsai(file, { backend: "auto", context: small });
+    const engine = await api.loadBonsai(file, { backend: "auto", settings: { "kv-format": "f32" }, context: small });
     const run = async maxNewTokens => {
       const ids = [];
       let read;
@@ -136,12 +136,12 @@ try {
   // takes its places as it goes on (W142), so a short one is served. The processor that stands in
   // for a card does the same.
   const past = await page.evaluate(declared =>
-    refusal(api.loadBonsai(file, { backend: "auto", context: declared + 1 })), declared);
+    refusal(api.loadBonsai(file, { backend: "auto", settings: { "kv-format": "f32" }, context: declared + 1 })), declared);
   assert.deepEqual(past, ["InvalidContext", "context"]);
   await noWorker(page);
   const whole = await page.evaluate(async settings => {
     const given = [];
-    for (const options of [{ backend: "auto" }, { backend: "webgpu", settings }]) {
+    for (const options of [{ backend: "auto", settings: { "kv-format": "f32" } }, { backend: "webgpu", settings }]) {
       const engine = await api.loadBonsai(file, options);
       const { text, account } = await engine.generate("Hello", { maxNewTokens: 1 });
       given.push([engine.context, text, account.memory < 2 * file.size]);
@@ -158,7 +158,7 @@ try {
   const created = await page.evaluate(async beyond => {
     const given = [];
     for (const context of beyond) {
-      const engine = await api.loadBonsai(file, { backend: "auto", context });
+      const engine = await api.loadBonsai(file, { backend: "auto", settings: { "kv-format": "f32" }, context });
       const served = context === beyond.at(-1) && await engine.generate("Hello", { maxNewTokens: 1 });
       given.push([engine.context, engine.backend, served && served.text]);
       engine.dispose();
@@ -175,7 +175,7 @@ try {
   const numbers = commandLine(1024, listed, many);
   assert.equal(numbers.length, many);
   const longer = await page.evaluate(async ([listed, many]) => {
-    window.engine = await api.loadBonsai(file, { backend: "auto", context: 1024 });
+    window.engine = await api.loadBonsai(file, { backend: "auto", settings: { "kv-format": "f32" }, context: 1024 });
     const past = await engine.generate("a".repeat(2 ** 24), { maxNewTokens: 1 }).catch(e => e.code);
     const ids = [];
     const made = await engine.generate(listed, { maxNewTokens: many, onToken: token => ids.push(token.id) });

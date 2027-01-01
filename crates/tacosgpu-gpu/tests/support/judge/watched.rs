@@ -1,80 +1,15 @@
 //! A card seen from outside: it does what it is asked, and says which buffer stands for each one
 //! of a plan. When it is told to, it runs its calls one at a time, and keeps what each one left.
-use std::cell::RefCell;
+//! `seen` holds what was seen of it.
+mod seen;
+
 use std::rc::Rc;
 use tacosgpu_gpu::{
-    Adapter, Back, BufferId, Card, CardFault, Entry, Feature, Given, Kernels, Limit, ListId,
-    Memory, Offer, Order, Pipeline, Queue, Span, Wanted,
+    Adapter, Back, BufferId, Card, CardFault, Entry, Feature, Given, Kernels, LanguageFeature,
+    Limit, ListId, Memory, Offer, Order, Pipeline, Queue, Span, Wanted,
 };
 
-/// What reads the words of a buffer, from one of its bytes on.
-type Reader<'m> = Box<dyn Fn(BufferId, u64, &mut [u32]) + 'm>;
-
-/// What was seen of a card.
-#[derive(Default)]
-pub struct Seen<'m> {
-    /// The buffers that it gave, in the order that they were asked for: those of the plan first.
-    pub taken: RefCell<Vec<BufferId>>,
-    /// The entry of each kernel that it compiled.
-    entries: RefCell<Vec<Entry>>,
-    /// With a reader, the calls run one at a time.
-    reader: Option<Reader<'m>>,
-    /// The calls that ran since they were last asked for.
-    pub calls: RefCell<Vec<Left>>,
-    /// The bytes of the largest binding that it offers, when that is less than what it has.
-    binding: Option<u64>,
-    /// What is to be spoiled on a card that runs its calls one at a time.
-    pub spoil: RefCell<Option<Spoil>>,
-    /// The words to put before the next submission: the buffer, the byte and the word.
-    pub put: RefCell<Vec<(BufferId, u64, u32)>>,
-}
-
-/// A word to put in what a kernel is given, just before one of its calls.
-#[derive(Debug, Clone, Copy)]
-pub struct Spoil {
-    /// The kernel, and how many of its calls come before the spoiled one.
-    pub kernel: &'static str,
-    pub after: usize,
-    /// The binding, the word in what it sees, and what that word becomes.
-    pub binding: u32,
-    pub word: u64,
-    pub bits: u32,
-}
-
-impl<'m> Seen<'m> {
-    /// Run the calls one at a time, and read with `reader` what each one left.
-    pub fn one_at_a_time(reader: Reader<'m>) -> Self {
-        Self { reader: Some(reader), ..Self::default() }
-    }
-
-    /// The same, on a card whose bindings see no more than this many bytes.
-    pub fn narrow(self, binding: Option<u64>) -> Self {
-        Self { binding, ..self }
-    }
-}
-
-impl Seen<'_> {
-    /// The word to spoil before this call of `kernel`, and what it becomes.
-    fn spoiled(&self, kernel: &str, call: &Order) -> Option<(Span, u32)> {
-        let mut spoil = self.spoil.borrow_mut();
-        let wanted = spoil.as_mut().filter(|wanted| wanted.kernel == kernel)?;
-        if wanted.after > 0 {
-            wanted.after -= 1;
-            return None;
-        }
-        let Spoil { binding, word, bits, .. } = spoil.take()?;
-        let given = call.given.iter().find(|given| given.binding == binding)?;
-        Some((Span { start: given.span.start + 4 * word, bytes: 4, ..given.span }, bits))
-    }
-}
-
-/// What one call left on the card.
-pub struct Left {
-    /// The kernel, as its shader names it.
-    pub kernel: &'static str,
-    /// Each row that it may have written: its binding, where it is, and its words.
-    pub rows: Vec<(u32, Span, Vec<u32>)>,
-}
+pub use seen::{Left, Put, Seen, Spoil};
 
 /// Whether the shader itself writes in this binding. A plan may bind as written what a shader
 /// only reads: its own text tells.
@@ -109,7 +44,9 @@ impl<'m, A: Adapter> Adapter for Watched<'m, A> {
             Limit::BindingSize => whole.limit(limit).map(|bytes| bytes.min(binding)),
             _ => whole.limit(limit),
         };
-        Offer::new(narrow, &features.collect::<Vec<_>>())
+        let language = LanguageFeature::ALL.into_iter().filter(|&one| whole.speaks(one));
+        let language = language.collect::<Vec<_>>();
+        Offer::new(narrow, &features.collect::<Vec<_>>()).with_language(&language)
     }
 
     fn open(self, limits: &[(Limit, u64)], features: &[Feature]) -> Result<Self::Card, CardFault> {
@@ -121,6 +58,8 @@ impl<C: Card> Memory for Watched<'_, C> {
     fn take(&mut self, wanted: &[Wanted]) -> Result<Vec<BufferId>, CardFault> {
         let given = self.under.take(wanted)?;
         self.seen.taken.borrow_mut().extend(&given);
+        let sized = given.iter().zip(wanted).map(|(&id, one)| (id, one.bytes));
+        self.seen.held.borrow_mut().extend(sized);
         Ok(given)
     }
 
@@ -137,6 +76,7 @@ impl<C: Card> Memory for Watched<'_, C> {
     }
 
     fn give_back(&mut self, buffer: BufferId) {
+        self.seen.held.borrow_mut().retain(|&(held, _)| held != buffer);
         self.under.give_back(buffer);
     }
 
@@ -168,9 +108,16 @@ impl<C: Card> Kernels for Watched<'_, C> {
 
 impl<C: Card> Queue for Watched<'_, C> {
     fn submit(&mut self, lists: &[ListId], back: Option<Back<'_>>) {
-        for (buffer, start, word) in self.seen.put.take() {
-            self.under.write(buffer, start, &word.to_le_bytes());
-        }
+        let under = &mut self.under;
+        self.seen.put.borrow_mut().retain_mut(|put| {
+            let due = put.after == 0;
+            if due {
+                under.write(put.buffer, put.start, &put.bytes);
+            } else {
+                put.after -= 1;
+            }
+            !due
+        });
         let Some(read) = &self.seen.reader else {
             return self.under.submit(lists, back);
         };
@@ -185,7 +132,8 @@ impl<C: Card> Queue for Watched<'_, C> {
                 read(given.span.buffer, given.span.start, &mut words);
                 (given.binding, given.span, words)
             });
-            let left = Left { kernel: entry.name, rows: left.collect() };
+            let (kernel, pipeline, groups) = (entry.name, call.kernel, call.groups);
+            let left = Left { kernel, pipeline, groups, rows: left.collect() };
             self.seen.calls.borrow_mut().push(left);
         }
         self.under.submit(&[], back);

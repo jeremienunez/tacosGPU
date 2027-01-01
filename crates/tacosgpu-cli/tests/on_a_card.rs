@@ -235,6 +235,7 @@ fn a_setting_that_a_card_cannot_hold_is_refused_by_its_option() {
     for (options, reason) in [
         (["--memory-budget-bytes", "4096"], "--memory-budget-bytes: the whole context takes "),
         (["--activation-group", "3"], "--activation-group: the kernels "),
+        (["--kv-format", "f16"], "--kv-format: the kernels of the card take f32"),
     ] {
         let gave = on(&options, input);
         assert_eq!((gave.code, gave.out.as_str()), (FAILED, ""), "{}", gave.log);

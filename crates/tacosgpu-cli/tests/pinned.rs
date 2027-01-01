@@ -53,6 +53,17 @@ fn command(
     quota: usize,
     trace: bool,
 ) -> Output {
+    with_options(input, system, context, quota, trace, &[])
+}
+
+fn with_options(
+    input: &[u8],
+    system: Option<&Path>,
+    context: usize,
+    quota: usize,
+    trace: bool,
+    options: &[&str],
+) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_tacosgpu"));
     cmd.arg("--model")
         .arg(model())
@@ -66,6 +77,7 @@ fn command(
     if trace {
         cmd.arg("--trace-ids");
     }
+    cmd.args(options);
     let mut child =
         cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     child.stdin.take().unwrap().write_all(input).unwrap();
@@ -108,6 +120,60 @@ fn bdd_l03_plain() {
     })
     .unwrap();
     compare(command(&prompt, None, 34, 8, true), LIST, b" 12, 14,");
+}
+
+/// The short record, and the plan of its request, with the keys and values in 16 bits.
+/// The record is the one of the exact format: eight tokens do not judge a format.
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn plain_text_in_16_bits() {
+    let prompt = bytes(record(TOKENS, &["tokens", LIST, "plain"])[3]);
+    let run = |options: &[&str]| with_options(&prompt, None, 34, 8, true, options);
+    compare(run(&["--kv-format", "f16"]), LIST, b" 12, 14,");
+    let planned = |format, name| planned(34, format, name);
+    let cache = 34 * 229_376;
+    assert_eq!((planned("f32", "kv_cache"), planned("f16", "kv_cache")), (cache, cache / 2));
+    // A token is computed beside its cache: a key and a value of eight heads of 128 numbers.
+    let desk = 2 * 8 * 128 * 4;
+    let required = planned("f32", "required_bytes") - cache / 2 + desk;
+    assert_eq!(planned("f16", "required_bytes"), required);
+}
+
+/// A count of the plan of a request.
+fn planned(context: usize, format: &str, name: &str) -> usize {
+    let mut plan = Command::new(env!("CARGO_BIN_EXE_tacosgpu"));
+    plan.arg("--model").arg(model()).args(["--context", &context.to_string(), "--memory-plan"]);
+    let output = plan.args(["--kv-format", format]).output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let plan = String::from_utf8(output.stdout).unwrap();
+    let after = plan.split(&format!("\"{name}\":")).nth(1).expect("a count of the plan");
+    after.split([',', '}']).next().unwrap().parse().unwrap()
+}
+
+/// The request takes the room that its plan counts in 16 bits: a system that grants a room
+/// between the two formats lets it answer, and refuses the one of 32 bits.
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn room_of_16_bits() {
+    const CONTEXT: usize = 2048;
+    let [exact, half] =
+        ["f32", "f16"].map(|format| planned(CONTEXT, format, "required_bytes") / 1024);
+    let granted = (half + (exact - half) / 2).to_string();
+    let run = |format: &str| {
+        let mut shell = Command::new("sh");
+        shell.args(["-c", "ulimit -v \"$0\" && exec \"$@\"", &granted]);
+        shell.arg(env!("CARGO_BIN_EXE_tacosgpu")).arg("--model").arg(model());
+        shell.args(["--context", &CONTEXT.to_string(), "--max-new-tokens", "1", "--threads", "1"]);
+        shell.args(["--kv-format", format, "--prompt-ids", "--trace-ids"]).stdin(Stdio::piped());
+        let mut child = shell.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        child.stdin.take().unwrap().write_all(b"9707").unwrap();
+        let output = child.wait_with_output().unwrap();
+        (output.status.success(), String::from_utf8(output.stderr).unwrap())
+    };
+    // The one-token record of fixtures/bonsai-1.7b/reference_outputs.tsv.
+    assert_eq!(run("f16"), (true, "token 25\nstop Limit\n".to_owned()));
+    let (answered, log) = run("f32");
+    assert!(!answered && log.contains("cannot allocate the memory of this context"), "{log}");
 }
 
 #[ignore = "needs TACOSGPU_BONSAI_GGUF"]

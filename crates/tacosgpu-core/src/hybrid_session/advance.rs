@@ -70,6 +70,11 @@ impl<'a> HybridWeights<'a, '_> {
             // The file of these weights holds every block of its configuration,
             // and the session was cut for it.
             let block = self.block(index).ok_or(Error::InvalidShape)?;
+            let kept =
+                session.with_kept(index, |kept| mixer.kept_block(&block, state, kept, working));
+            if let Some(done) = kept {
+                return done;
+            }
             let memory = session.memory_mut(index).ok_or(Error::InvalidShape)?;
             mixer.block(&block, held, state, memory, working)
         });

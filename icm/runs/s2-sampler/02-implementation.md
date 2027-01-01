@@ -4,7 +4,7 @@ The [scope](01-scope.md) covers a scalar baseline. The draft against
 `9feb411` became [#31](https://github.com/jeremienunez/tacosGPU/pull/31)
 at [2d11072](https://github.com/jeremienunez/tacosGPU/commit/2d1107251d50aa88bc25a63aed4c02c35ac6372b).
 
-- [Greedy](../../../crates/tacosgpu-core/src/session/greedy.rs) borrows
+- [Greedy](../../../crates/tacosgpu-core/src/session/greedy/mod.rs) borrows
   the validated weights, a private state and a private cache. One working
   row and score row suffice for sequential calls across sessions.
   All IDs are checked before the prompt touches the cache.

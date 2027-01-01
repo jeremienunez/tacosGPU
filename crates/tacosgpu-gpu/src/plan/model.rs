@@ -1,7 +1,8 @@
 //! What a plan asks of a model, and of each part of its work. Adding a family of models, or a
 //! kind of block, is writing one more type: the plan does not change.
-use super::{Choices, Draft, PlanRefusal};
-use crate::kernel::Steps;
+use super::{Batch, Choices, Draft, PlanRefusal};
+use crate::kernel::batch::Follows;
+use crate::kernel::{Kernel, Steps};
 use tacosgpu_core::Error;
 
 /// A model that has kernels for a card.
@@ -41,4 +42,14 @@ pub trait Turns {
 pub trait Stage {
     /// Its kernels.
     fn steps(&self) -> Steps;
+}
+
+/// A stage that also reads a batch: several known tokens of a prompt together.
+pub trait Together: Stage {
+    /// Its computations for a batch, in their order, each with how it follows the tokens.
+    fn together(
+        &self,
+        draft: &mut Draft,
+        batch: &Batch,
+    ) -> Result<Vec<Follows<Box<dyn Kernel>>>, PlanRefusal>;
 }

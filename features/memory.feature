@@ -87,8 +87,9 @@ Fonctionnalité: Admission mémoire avant chargement
   @implemented @bdd_m12_session_allocations
   Scénario: Libérer les ressources au fil de dix sessions
     Étant donné le modèle Bonsai chargé et les contextes 512 et 2048
-    Quand je lance dix sessions scalaires successives à chaque taille
-    Alors la place de chaque arène est demandée, puis prise une fois et libérée, sans allocation par token
+    Quand je lance dix sessions scalaires successives à chaque taille, en 32 bits puis en 16
+    Alors la place de chaque rangée est demandée, puis prise une fois et libérée, sans allocation par token
+    Et chaque requête prend la place qu'elle annonce
     Et un arrêt pendant le prompt ou le décodage rejoint les auxiliaires avant la reprise
 
   @implemented @bdd_m13_hybrid_ledger
@@ -99,6 +100,7 @@ Fonctionnalité: Admission mémoire avant chargement
     Et le cache d'attention ne compte que les blocs d'attention et suit le contexte
     Et la mémoire de convolution et la mémoire récurrente ne dépendent pas du contexte
     Et le total exact est admis, un octet de moins est refusé avant la lecture des poids
+    Et en 16 bits le cache en prend la moitié, et un token une clé et une valeur de plus pour les calculer
 
   # Revue de la PR #72 : le 1.7B était ouvert et son répertoire lu avant de regarder le budget, puis relu pour le plan.
   @implemented @bdd_m14_budget_before_opening

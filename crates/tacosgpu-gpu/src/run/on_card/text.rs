@@ -1,6 +1,7 @@
 //! The tokens of a text, computed on a card.
 use super::OnCard;
 use crate::kernel::Words;
+use crate::run::lists::Sort;
 use crate::run::{Back, BufferId, Card, Executor, Memory, Queue, Trouble};
 use tacosgpu_core::Error;
 
@@ -10,23 +11,37 @@ const WAITING: usize = 4;
 impl<C: Card> OnCard<C> {
     /// Submit at most `most` tokens from the next place on, and say how many went: a submission
     /// stays in the piece of its first token. With a reader, each of them chooses the next one.
+    /// Without one they are known, and the plan may have several of them read together.
     fn submit(&mut self, most: u64, reader: Option<BufferId>) -> Result<usize, Trouble> {
         let (place, pieces) = (self.place, &self.taken.pieces);
         let end = pieces.end(place);
         let count = most.min(self.plan.choices().steps).min(end - place);
-        let of = (end, reader.is_some());
-        let list = self.lists.of(&mut self.card, (&self.plan, &self.taken), of);
+        // Known tokens go together, as many as a batch takes. One alone goes as a token.
+        let (count, sort) = match count.min(self.plan.batch()) {
+            tokens @ 2.. if reader.is_none() => (tokens, Sort::Batch { tokens }),
+            _ => (count, Sort::Token { chosen: reader.is_some() }),
+        };
+        let list = self.lists.of(&mut self.card, (&self.plan, &self.taken), (end, sort));
         // A text is counted on 32 bits by the kernels: the plan refused a longer context.
         self.write_words(Words::END, [end as u32, place as u32]);
         if let Some(angles) = &self.angles {
             angles.send(&mut self.card, place..place + count)?;
         }
+        // A token runs its list once; a batch runs one list for all its tokens.
+        let runs = match sort {
+            Sort::Token { .. } => count,
+            Sort::Batch { .. } => {
+                self.write_batch(place..place + count, end);
+                self.tally.batches += 1;
+                1
+            }
+        };
         let parts = [self.words(Words::FAULT, 1), self.words(Words::TOKENS + place + 1, count)];
         let back = reader.map(|into| Back { parts: &parts, into });
-        self.card.submit(&vec![list.id; count as usize], back);
+        self.card.submit(&vec![list.id; runs as usize], back);
         self.place += count;
         self.tally.tokens += count;
-        self.tally.calls += count * list.calls;
+        self.tally.calls += runs * list.calls;
         self.tally.submissions += 1;
         Ok(count as usize)
     }

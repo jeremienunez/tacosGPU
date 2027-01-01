@@ -4,8 +4,8 @@
 mod support;
 use support::ModelFile;
 use tacosgpu_core::{
-    Error, GenerationStep, Gguf, GgufLimits, Greedy, ModelWeights, Projection, ProjectionKind,
-    Q1Matrix, SessionLayout,
+    Error, GenerationStep, Gguf, GgufLimits, Greedy, KvStorage, ModelWeights, Projection,
+    ProjectionKind, Q1Matrix, SessionLayout,
 };
 
 fn small(run: impl FnOnce(ModelWeights<'_, '_>)) {
@@ -43,6 +43,13 @@ fn bdd_m09_arena() {
             }
             assert_eq!((slab[0], slab[offset]), (-1., -1.));
         }
+        // A cache kept in another format has its own rows: the others are the same.
+        let kept = config.kv_layout(KvStorage::F16, 512).unwrap();
+        let layout = SessionLayout::beside(&config, &kept).unwrap();
+        let mut slab = vec![0.; layout.values()];
+        let rows = layout.split(&mut slab).unwrap();
+        let lengths = [rows.cache, rows.state, rows.work, rows.scores].map(|row| row.len());
+        assert_eq!(lengths, [0, 256, 2688 + 512, 5]);
     })
 }
 

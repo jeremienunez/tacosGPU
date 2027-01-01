@@ -195,3 +195,11 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Étant donné un petit modèle et la même règle d'activation
     Quand le même worker génère en « tout CPU » puis en « tout GPU »
     Alors les tokens, le texte et la raison de l'arrêt sont les mêmes
+
+  @implemented @bdd_w143_processor_kv_format
+  Scénario: Donner le format du KV au processeur du module
+    Étant donné un fichier que le processeur du module sert
+    Quand je l'ouvre sans format du KV, puis en 16 bits
+    Alors chaque ouverture est refusée par le nom du réglage
+    Et le KV n'est gardé dans aucun autre format à la place
+    Et le même fichier ouvert en 32 bits répond

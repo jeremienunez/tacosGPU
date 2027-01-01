@@ -1,7 +1,7 @@
 //! A plan while it is written: each buffer and each kernel once, in the order of their use.
 use super::buffer::full_name;
 use super::sizes::{bytes, rounded, word, words, Overflow};
-use super::{Buffer, Call, Fills, Part, Place, PlanRefusal, Work};
+use super::{Buffer, Call, Fills, Part, Place, PlanRefusal, Setting, Work};
 use crate::card::{Limit, Offer};
 use crate::kernel::{Constant, Held, Kernel, Pipeline, Row, Step, Steps, WORD};
 use crate::weights::Spot;
@@ -11,6 +11,10 @@ use crate::weights::Spot;
 pub struct Draft {
     /// The groups that the card takes along one axis.
     most: u64,
+    /// The most tokens that the plan reads together.
+    batch: u64,
+    /// The buffers that hold one row for each of these tokens, by their places.
+    pub(super) grown: Vec<usize>,
     pub(super) buffers: Vec<Buffer>,
     pub(super) pipelines: Vec<Pipeline>,
     pub(super) work: Work,
@@ -26,10 +30,12 @@ pub struct Draft {
 }
 
 impl Draft {
-    /// An empty draft for a card.
-    pub(super) fn new(offer: &Offer) -> Self {
+    /// An empty draft for a card, for batches of `batch` tokens.
+    pub(super) fn new(offer: &Offer, batch: u64) -> Self {
         Self {
             most: offer.limit(Limit::GroupsOnAxis).unwrap_or(1),
+            batch,
+            grown: Vec::new(),
             buffers: Vec::new(),
             pipelines: Vec::new(),
             work: Work::default(),
@@ -39,6 +45,11 @@ impl Draft {
             fills: Fills::default(),
             words: None,
         }
+    }
+
+    /// The most tokens that the plan reads together.
+    pub fn batch(&self) -> u64 {
+        self.batch
     }
 
     /// This row holds the words of the text.
@@ -68,7 +79,7 @@ impl Draft {
     ) -> Result<Row, PlanRefusal> {
         let name = name.into();
         let counted = rounded(used, step).and_then(|bytes| Ok((bytes, words(bytes)?)));
-        let (bytes, values) = counted.map_err(refused(part, block, &name))?;
+        let (bytes, values) = counted.map_err(refused(part.told(self.batch), block, &name))?;
         self.buffers.push(Buffer { name, part, block, bytes, used, zones: Vec::new() });
         Ok(Row::new(Held::Buffer(self.buffers.len() - 1), values))
     }
@@ -82,7 +93,7 @@ impl Draft {
         counts: &[u64],
     ) -> Result<Row, PlanRefusal> {
         let name = name.into();
-        let used = bytes(counts).map_err(refused(part, block, &name))?;
+        let used = bytes(counts).map_err(refused(part.told(self.batch), block, &name))?;
         self.buffer(part, block, name, used, WORD)
     }
 
@@ -99,7 +110,7 @@ impl Draft {
             self.buffers.iter().position(|other| other.block.is_none() && other.name == name);
         let Some(known) = known else { return self.row(part, None, name, counts) };
         let counted = bytes(counts).and_then(|used| Ok((used, words(used)?)));
-        let (used, values) = counted.map_err(refused(part, None, &name))?;
+        let (used, values) = counted.map_err(refused(part.told(self.batch), None, &name))?;
         let buffer = &mut self.buffers[known];
         debug_assert_eq!(buffer.part, part, "{}: one row serves one thing", buffer.name);
         buffer.used = buffer.used.max(used);
@@ -147,7 +158,7 @@ impl Draft {
     }
 
     /// A call of `kernel`, whose pipeline enters the plan the first time that it is called.
-    fn call(&mut self, kernel: &dyn Kernel) -> Result<Call, PlanRefusal> {
+    pub(super) fn call(&mut self, kernel: &dyn Kernel) -> Result<Call, PlanRefusal> {
         kernel.check()?;
         let pipeline = Pipeline::of(kernel);
         let past = |over: Overflow| over.of(kernel.name(), None);
@@ -180,9 +191,9 @@ impl Draft {
 
 /// The refusal of a buffer that cannot be counted: its name, and the setting that it follows.
 pub(super) fn refused(
-    part: Part,
+    setting: Option<Setting>,
     block: Option<usize>,
     name: &str,
 ) -> impl FnOnce(Overflow) -> PlanRefusal + '_ {
-    move |over| over.of(full_name(block, name), part.setting())
+    move |over| over.of(full_name(block, name), setting)
 }

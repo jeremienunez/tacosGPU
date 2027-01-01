@@ -1,9 +1,10 @@
 //! How a row reaches the ternary tables of a hybrid. This file alone picks the kernels that
 //! turn a row, round it and multiply a table.
 use super::common::Common;
-use crate::kernel::{Norm, Pack, Product, Row, Steps, Table, Turn, Way, WORD};
+use crate::kernel::batch::{BatchProduct, Follows, PackBytes};
+use crate::kernel::{Kernel, Norm, Pack, Product, Row, Steps, Table, Turn, Way, WORD};
 use crate::plan::sizes::{product, Overflow};
-use crate::plan::{full_name, Draft, Part, PlanRefusal};
+use crate::plan::{full_name, Batch, Draft, Part, PlanRefusal};
 use crate::weights::TERNARY;
 
 /// A ternary table of the file: its two planes of signs, then its scales.
@@ -47,8 +48,8 @@ impl Ready {
     pub fn new(draft: &mut Draft, common: &Common, width: u64) -> Result<Self, PlanRefusal> {
         Ok(Self {
             signs: signs(draft, width)?,
-            turned: draft.shared(Part::Working, "turned", &[width])?,
-            packed: draft.shared(Part::Working, "packed", &[Pack::words(width)])?,
+            turned: draft.per_token("turned", &[width])?,
+            packed: draft.per_token("packed", &[Pack::words(width)])?,
             text: common.text,
             block: common.figures.fold,
         })
@@ -56,11 +57,21 @@ impl Ready {
 
     /// Make `row` ready for the tables.
     pub fn take(&self, row: Row) -> Steps {
+        let (turn, pack) = self.way(row);
+        vec![turn.into(), pack.into()]
+    }
+
+    /// The same for a batch, whose rows are rounded to signed bytes.
+    pub fn take_together(&self, row: Row, batch: &Batch) -> Vec<Follows<Box<dyn Kernel>>> {
+        let (turn, pack) = self.way(row);
+        let bytes = PackBytes { one: pack, batch: batch.tokens };
+        vec![Follows::lines(turn), Follows::lines(bytes)]
+    }
+
+    fn way(&self, row: Row) -> (Turn, Pack) {
         let Self { signs, turned, packed, text, block } = *self;
-        vec![
-            Turn { way: Way::Fold, row, signs, into: turned, block }.into(),
-            Pack { row: turned, into: packed, text }.into(),
-        ]
+        let turn = Turn { way: Way::Fold, row, signs, into: turned, block };
+        (turn, Pack { row: turned, into: packed, text })
     }
 
     /// What `table` gives for the row that is ready.
@@ -105,10 +116,32 @@ impl Enter {
 
     /// Its kernels.
     pub fn steps(&self) -> Steps {
-        let Self { gain, hidden, normed, epsilon, ready } = *self;
-        let norm = Norm { row: hidden, gain, into: normed, epsilon, text: ready.text };
-        let mut steps: Steps = vec![norm.into()];
-        steps.extend(ready.take(normed));
+        let mut steps: Steps = vec![self.norm().into()];
+        steps.extend(self.ready.take(self.normed));
         steps
     }
+
+    /// Its computations for a batch.
+    pub fn together(&self, batch: &Batch) -> Vec<Follows<Box<dyn Kernel>>> {
+        let mut all = vec![Follows::lines(self.norm())];
+        all.extend(self.ready.take_together(self.normed, batch));
+        all
+    }
+
+    fn norm(&self) -> Norm {
+        let Self { gain, hidden, normed, epsilon, ready } = *self;
+        Norm { row: hidden, gain, into: normed, epsilon, text: ready.text }
+    }
+}
+
+/// The product of a batch by one table: one call for each number of packets of its tokens.
+pub fn packets(product: impl Fn() -> Product, batch: &Batch) -> Follows<Box<dyn Kernel>> {
+    let most = batch.tokens.div_ceil(BatchProduct::TOKENS);
+    let calls = (1..=most).map(|packets| {
+        let tokens = batch.tokens.min(packets * BatchProduct::TOKENS);
+        let one = product();
+        let call = BatchProduct { one, count: batch.count, tokens, batch: batch.tokens };
+        Box::new(call) as Box<dyn Kernel>
+    });
+    Follows::Packets(calls.collect())
 }

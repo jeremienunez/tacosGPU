@@ -6,7 +6,7 @@ CLI rejected the new budget flag as unknown. See the [scenarios](../../../featur
 
 - [SessionLayout](../../../crates/tacosgpu-core/src/memory/arena.rs) checks
   the combined F32 slice limit and lends disjoint rows with safe Rust.
-  [Greedy](../../../crates/tacosgpu-core/src/session/greedy.rs) validates
+  [Greedy](../../../crates/tacosgpu-core/src/session/greedy/mod.rs) validates
   prompt IDs before polling and preserves terminal results. M09 and M10
   cover a one-value shortfall, guard values, cancellation and fresh reuse.
 - [Prepared](../../../crates/tacosgpu-cli/src/request.rs) owns a single

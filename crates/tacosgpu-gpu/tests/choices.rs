@@ -7,10 +7,12 @@ mod pinned_models;
 mod plan_record;
 
 use pinned_models::{card, choices, with, INT8};
+use plan_record::DENSE;
 use std::collections::BTreeMap;
 use tacosgpu_core::{Activation, KvStorage};
 use tacosgpu_gpu::{
-    Buffer, Call, Choices, Entry, Feature, Home, Limit, Offer, Part, Plan, Setting, Touched,
+    Buffer, Call, Choices, Entry, Feature, Home, LanguageFeature, Limit, Offer, Part, Plan,
+    Setting, Touched,
 };
 
 /// The other values that a test gives to a setting.
@@ -28,6 +30,8 @@ fn others(setting: Setting, base: &Choices, declared: u64) -> Vec<Choices> {
         "steps" => {
             [1, base.steps + 1, 1 << 22].map(|steps| but(&|other| other.steps = steps)).into()
         }
+        // One token, two, and a whole submission.
+        "batch" => [1, 2, base.steps].map(|batch| but(&|other| other.batch = Some(batch))).into(),
         "activation" => vec![but(&|other| other.activation = Activation::Float)],
         "activation-group" => {
             [16, 64].map(|group| but(&|other| other.activation = Activation::Int8 { group })).into()
@@ -66,6 +70,7 @@ fn every_choice_is_named_by_a_setting() {
     let Choices {
         context: _,
         steps: _,
+        batch: _,
         activation: _,
         kv_format: _,
         kv_home: _,
@@ -78,6 +83,7 @@ fn every_choice_is_named_by_a_setting() {
     let names = [
         "context",
         "steps",
+        "batch",
         "activation",
         "activation-group",
         "kv-format",
@@ -114,27 +120,42 @@ fn a_binary_table_takes_its_row_in_its_form() {
 #[test]
 fn bdd_w129_plan_stable() {
     let bare = card();
-    let offer = Offer::new(|limit: Limit| bare.limit(limit), &[Feature::Timestamps]);
+    // A batch needs the product of packed bytes in the language of the shaders.
+    let offer = Offer::new(|limit: Limit| bare.limit(limit), &[Feature::Timestamps])
+        .with_language(&[LanguageFeature::PackedDotProduct]);
     // For each setting, the parts that one of its other values was seen to change.
     let mut seen: BTreeMap<&str, Vec<Touched>> = BTreeMap::new();
     for (name, context) in [("1.7b", 512), ("a", 32), ("9b", 512)] {
         for timed in [false, true] {
             with(name, |model| {
-                let base = Choices { timed, ..choices(model, context) };
-                assert_eq!(base.activation, INT8);
-                let plan = Plan::new(model, &base, &offer).unwrap();
-                let again = Plan::new(model, &base.clone(), &offer.clone());
-                assert_eq!(again.as_ref(), Ok(&plan), "{name}");
-                for setting in Setting::ALL {
-                    let found = seen.entry(setting.name).or_default();
-                    for other in others(setting, &base, model.context()) {
-                        assert!(other != base || setting == Setting::CONTEXT, "{}", setting.name);
-                        match Plan::new(model, &other, &offer) {
-                            Ok(other) => found.extend(differences(&plan, &other)),
-                            // A value that no kernel takes is refused by the name of its setting.
-                            Err(refusal) => {
-                                assert_eq!(refusal.setting(), Some(setting), "{name}: {refusal}");
-                                assert!(refusal.to_string().starts_with(setting.name), "{refusal}");
+                let alone = Choices { timed, ..choices(model, context) };
+                assert_eq!(alone.activation, INT8);
+                // A batch longer than a submission is brought to it, so that the steps then move
+                // it. The first family reads one token at a time.
+                let longer = Choices { batch: Some(2 * alone.steps), ..alone.clone() };
+                let longer = (name != DENSE).then_some(longer);
+                for base in [Some(alone), longer].into_iter().flatten() {
+                    let plan = Plan::new(model, &base, &offer).unwrap();
+                    let again = Plan::new(model, &base.clone(), &offer.clone());
+                    assert_eq!(again.as_ref(), Ok(&plan), "{name}");
+                    for setting in Setting::ALL {
+                        let found = seen.entry(setting.name).or_default();
+                        for other in others(setting, &base, model.context()) {
+                            let changed = other != base || setting == Setting::CONTEXT;
+                            assert!(changed, "{}", setting.name);
+                            match Plan::new(model, &other, &offer) {
+                                Ok(other) => found.extend(differences(&plan, &other)),
+                                // A value that no kernel takes is refused by the name of its
+                                // setting.
+                                Err(refusal) => {
+                                    assert_eq!(
+                                        refusal.setting(),
+                                        Some(setting),
+                                        "{name}: {refusal}"
+                                    );
+                                    let told = refusal.to_string();
+                                    assert!(told.starts_with(setting.name), "{refusal}");
+                                }
                             }
                         }
                     }
@@ -151,10 +172,12 @@ fn bdd_w129_plan_stable() {
         let idle: Vec<_> = setting.touches.iter().filter(|one| !found.contains(one)).collect();
         assert!(idle.is_empty(), "{} never changes {idle:?}", setting.name);
         // A buffer names the setting that its size follows: this one, when its part was seen to
-        // change. Where the blocks are computed changes everything, and sizes nothing.
+        // change. Where the blocks are computed changes everything, and sizes nothing. What a
+        // batch holds names the batch, though a shorter submission moves it too.
         for touched in Setting::EVERYTHING {
             let Touched::Buffers(part) = touched else { continue };
-            let follows = setting != Setting::PLACEMENT && found.contains(&touched);
+            let brought = setting == Setting::STEPS && part.setting() == Some(Setting::BATCH);
+            let follows = setting != Setting::PLACEMENT && !brought && found.contains(&touched);
             assert_eq!(part.setting() == Some(setting), follows, "{}, {part:?}", setting.name);
         }
     }

@@ -64,6 +64,7 @@ pub fn choices(model: &dyn Model, context: u64) -> Choices {
     Choices {
         context,
         steps: settings().count("steps"),
+        batch: None,
         activation: INT8,
         kv_format: KvStorage::F32,
         kv_home: Home::Card,

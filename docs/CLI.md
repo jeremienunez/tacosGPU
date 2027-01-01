@@ -110,8 +110,8 @@ thinking included, with the prompt that llama.cpp writes.
 ## Command contract
 
 ```text
-tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH | --turns] [--think]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B]
-tacosgpu --model PATH [--context N] --memory-plan [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--trace-settings]
+tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH | --turns] [--think]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--kv-format F] [--trace-ids] [--trace-settings] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B]
+tacosgpu --model PATH [--context N] --memory-plan [--kv-format F] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--trace-settings]
 ```
 
 - Only the model is required. A setting is given once at most. Run `tacosgpu --help`
@@ -135,6 +135,9 @@ tacosgpu --model PATH [--context N] --memory-plan [--backend cpu|gpu] [--threads
   --context`. No smaller context is taken instead. A system may also grant more room
   than it has memory: a text that fills it is then stopped by the system on the way,
   with no message of the command. On a small machine, give `--context` or a budget.
+- `--kv-format F` chooses how the keys and values of the text are kept:
+  [`f32` or `f16`](KV_CACHE.md). `f32` is the default and changes no output. `f16`
+  halves the cache and rounds what it holds.
 - K is a nonnegative decimal output quota that fits the platform's `usize`. Without
   `--max-new-tokens`, the generation goes to the end of the text or of the context.
   K may exceed N. A zero quota still validates and prefills the prompt.
@@ -176,15 +179,16 @@ The value of a setting comes from the first of these that gives one:
 
 1. the command, by the option or by `--set`;
 2. the [default configuration](../crates/tacosgpu-cli/default.settings) of the command
-   line, one line for each setting that no model file says: what computes the tokens, and
-   the activation rule of a hybrid file with its group;
+   line, one line for each setting that no model file says: what computes the tokens, the
+   activation rule of a hybrid file with its group, and the format of the keys and values;
 3. the model file, for the context that it declares. The generation then goes to its
    end, or to the end of the text.
 
 The engine holds no default. A Rust caller reads no configuration: on a hybrid file
 (`Limits::hybrid`), `Request::resolve` refuses a request that does not give the
-activation rule and its group. Until the file is read (`Limits::unknown`), the context
-is absent, and no number stands for it. A [check](../scripts/planted_defaults.py) refuses
+activation rule and its group. On any file it refuses one that does not give `kv-format`.
+Until the file is read (`Limits::unknown`), the context is absent, and no number stands
+for it. A [check](../scripts/planted_defaults.py) refuses
 a value written beside the name of a setting anywhere else in the code. It lists those that
 the web module and the pages still hold, each with what will remove it. It does not see a
 default under a name that the table does not hold, nor one written where no name stands: a
@@ -216,6 +220,7 @@ by its option.
 | `prompt-ids` | switch | off | | |
 | `activation` | `float` or `int8` | the default configuration, for a hybrid file | | |
 | `activation-group` | count | the default configuration, for a hybrid file | 1 to the width of the model | 32 |
+| `kv-format` | `f32` or `f16` | the default configuration | | |
 
 A setting given twice, without its value, with a value of another kind or out of its
 bounds is refused by its name, with exit code 2 and the usage. So are two settings

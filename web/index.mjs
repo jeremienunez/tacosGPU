@@ -74,8 +74,8 @@ const open = ["InvalidPrompt", "Cancelled"];
 
 // The module writes no default. What the file says is asked of nobody: without `context`, it is
 // the length that the file declares, and the engine holds that bound, not this page. What the
-// file does not say, the way to compute and the plan of a card, is given here or refused by its
-// name: `settings` goes to the engine as it is.
+// file does not say, the way to compute, the format of the keys and values and the plan of a card,
+// is given here or refused by its name: `settings` goes to the engine as it is.
 export async function loadBonsai(file, { backend, context, settings, signal } = {}) {
   checkSignal(signal);
   if (!(file instanceof Blob)) throw new BonsaiError("InvalidModel");

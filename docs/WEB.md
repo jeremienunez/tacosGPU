@@ -216,7 +216,9 @@ The file does not belong in the served directory.
 import { loadBonsai } from "./index.mjs";
 
 async function answer(file, prompt, output, signal) {
-  const model = await loadBonsai(file, { backend: "auto", context: 1024, signal });
+  const model = await loadBonsai(file, {
+    backend: "auto", settings: { "kv-format": "f32" }, context: 1024, signal,
+  });
   try {
     console.log(model.backend);
     const result = await model.generate(prompt, {
@@ -274,6 +276,9 @@ says that it is full.
 The [declarations](../web/index.d.mts) describe the public API. A request is a
 text, a conversation or the numbers of its tokens, in a `Uint32Array`.
 `backend` says how to compute, and no file says it: the caller always gives it.
+So does `kv-format`, in `settings`: how the keys and values of the context are
+[kept](KV_CACHE.md). The processor of the module takes `f32` alone, and refuses
+by its name another format, or a setting that only a card reads.
 `"auto"` and `"scalar"` run on the processor, which serves the 1.7B alone.
 `"webgpu"` runs on the [graphics card](WEBGPU_GENERATION.md), which serves
 every published file. Use `"scalar"` for a controlled fallback. In automatic
@@ -289,7 +294,9 @@ The context is the number of tokens that a module holds: a prompt and what is
 added to it share it. It is given once, when the module is created.
 
 ```js
-const model = await loadBonsai(file, { backend: "auto", context: 4096 });
+const model = await loadBonsai(file, {
+  backend: "auto", settings: { "kv-format": "f32" }, context: 4096,
+});
 console.log(model.context); // 4096
 ```
 
@@ -301,7 +308,8 @@ The module writes no value of its own. As on the [command
 line](CLI.md#settings), the model file answers for what nobody gives: without
 `context`, it is the length that the file declares, and without `maxNewTokens` a
 generation goes to the end of the text or of that context. What no file says,
-the caller gives: `backend`, and on a graphics card the `settings` of the plan.
+the caller gives: `backend`, `kv-format` among the `settings`, and on a graphics
+card the rest of its plan there.
 The budget of the card, `gpu-budget-bytes`, is optional.
 
 The card or its budget may not hold what that length needs at the opening. The

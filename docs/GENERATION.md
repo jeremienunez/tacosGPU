@@ -7,7 +7,7 @@ winner through the model before returning it. Call again for the next
 token. The caller can stop between calls and never has to store a full
 answer.
 
-See the [implementation](../crates/tacosgpu-core/src/session/greedy.rs),
+See the [implementation](../crates/tacosgpu-core/src/session/greedy/mod.rs),
 the [scenarios](../features/generation.feature) and the [pinned-model
 test](../crates/tacosgpu-core/tests/model_text.rs). The model and tokenizer
 must come from the same file. Give `Tokenizer::end_token()` to the session.

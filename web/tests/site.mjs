@@ -153,6 +153,12 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
   assert.deepEqual(fallen.memory(), { bytes: 5, whole: null });
   await fallen.generate([], {});
   assert.deepEqual(fallen.memory(), { bytes: 260000000, whole: null });
+  // Picked for itself, the processor reads the format of the keys and values, and no plan of a card.
+  for (const [path, asked] of [["simd", "auto"], ["scalar", "scalar"]]) {
+    await new Engine(new Blob(["model"]), record, path, start).generate([], {});
+    const { backend, settings } = opened.at(-1);
+    assert.deepEqual([backend, settings], [asked, { "kv-format": PLAN["kv-format"] }]);
+  }
 });
 
 test("W115 · every path opens the context of the file, once, and a refusal is the answer", async () => {

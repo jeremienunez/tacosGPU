@@ -14,6 +14,7 @@
 //! - engine selects the native projection path and owns per-request helpers.
 //! - input reads bounded text and encodes a prompt.
 //! - turns reads a conversation of several messages.
+//! - kv holds the keys and values of a request, in the format that it asks for.
 //! - model loads the pinned file and runs the greedy session.
 //! - request owns the session arena, generation and cancellation.
 //! - output converts generated IDs into a stream of complete characters.
@@ -30,6 +31,7 @@ mod dense;
 mod engine;
 mod hybrid;
 mod input;
+mod kv;
 mod model;
 mod output;
 mod request;

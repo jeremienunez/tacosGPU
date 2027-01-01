@@ -1,6 +1,15 @@
 # Active work item
 
-run_id: s7-hybrid-conversation
+run_id: s7-hybrid-engine
+
+- TG-013 · [Reading a prompt by batches](runs/s7-hybrid-engine/03-validation.md#reading-a-prompt-by-batches)
+  on `feature/tg-013-batch-reading`, from the item below: a setting, `batch`, sends several known tokens of a
+  prompt together. The validation gate is open: three proofs have not run in a browser.
+
+- TG-015 · [The format of the keys and values](runs/s7-kv-16-bits/01-scope.md)
+  on `feature/tg-015-kv-16-bits`, after the item below: a setting, `kv-format`, keeps the KV cache of a
+  text in 32 bits or in 16, on the processor. The validation gate is passed; the trial that judges the
+  format is not run. Next: pages of 4 and of 2 bits, on the word of the owner.
 
 - TG-013 · [The same conversation on the command line](runs/s7-hybrid-conversation/03-validation.md#the-command-line)
   on `feature/tg-013-conversation-command`, from the two items below: `--turns` and `--think`, with the
@@ -64,6 +73,11 @@ run_id: s7-hybrid-conversation
   values read in the file. The command line takes the context that the file declares, and generates
   to the end of the text or of that context. Its other defaults stand in one file, and the memory
   of a context is taken as the text fills it. Checked on the desk computer, with the real files.
+
+- TG-015 · [The format of the KV cache](runs/s7-kv-16-bits/03-validation.md) on
+  `feature/tg-015-kv-16-bits`. The setting `kv-format` keeps the keys and values in 32 bits, the
+  default, or in 16, on the processor and for both families. The gate of its validation waits for
+  the hosted checks. Next: the kernels of the graphics card read 16 bits.
 
 - TG-015 · [The acceptable threshold of a KV cache](runs/s7-kv-threshold/03-validation.md)
   in `main` at `1b22fee` by pull request 82. The rule and eight conjectures are written

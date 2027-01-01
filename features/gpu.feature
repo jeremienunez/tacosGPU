@@ -166,6 +166,74 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Alors la carte a reçu les tampons, les noyaux et les appels du plan, et rien d'autre
     Et chaque token est passé une fois, à sa place, dans un envoi qui tient dans un seul morceau de contexte
 
+  # Lire un prompt par lots
+
+  @implemented @bdd_w79_batch_plan
+  Scénario: Compter la mémoire et les limites d'un lot
+    Étant donné un modèle hybride, une carte dont le langage a le produit d'entiers rangés et un lot de plusieurs tokens
+    Quand je calcule le plan
+    Alors les rangées d'un token sont comptées une fois par token, avec la rangée que l'hôte écrit, et rien d'autre ne grandit
+    Et une limite que seul le lot dépasse est refusée par le nom du lot
+    Et une attention dont les rangées d'un token ne se découpent sur aucune carte ne prend qu'un token à la fois
+    Et un lot ne calcule aucun score : seul le dernier token d'un prompt, lu seul, le fait
+
+  @implemented @bdd_w80_batch_of_one
+  Scénario: Ne rien changer pour un lot d'un seul token
+    Étant donné chaque fichier figé et chaque contexte proposé
+    Quand je calcule le plan avec un lot d'un token et sans lot
+    Alors les deux plans sont les mêmes, et celui de la référence Python
+    Et les refus d'un plan sans lot gardent leurs mots, sans jamais nommer le lot
+
+  @implemented @bdd_w135_batch_without_packed_product
+  Scénario: Refuser un lot à une carte sans produit d'entiers rangés
+    Étant donné une carte dont le langage des noyaux n'a pas le produit de quatre octets rangés dans un mot
+    Quand je demande des lots de plus d'un token
+    Alors le plan est refusé par le nom du lot, qui dit ce qui manque et qu'un lot d'un seul token est servi
+    Et rien n'a été créé ni demandé à la carte
+    Et un token à la fois est servi comme avant, sans rien demander de plus
+
+  @implemented @bdd_w136_batch_brought_to_submission
+  Scénario: Ramener un lot aux tokens d'une soumission
+    Étant donné un lot plus long que les tokens d'une soumission
+    Quand je calcule le plan
+    Alors le lot tenu est celui d'une soumission, et les rangées aussi
+    Et le plan garde la valeur demandée à côté de la valeur tenue
+
+  @implemented @bdd_w81_submission_bound
+  Scénario: Borner une soumission au milieu d'un lot
+    Étant donné un prompt plus long qu'une soumission et un lot plus long, plus court ou aussi long qu'elle
+    Quand je lis le prompt par lots
+    Alors aucune soumission ne porte plus de tokens que demandé, et aucun lot plus que le lot tenu
+    Et chaque place est lue une fois, dans l'ordre du prompt
+    Et un lot fait les calculs d'un token dans le même ordre
+
+  @implemented @bdd_w82_cancel_reading
+  Scénario: Annuler la lecture d'un prompt entre deux lots
+    Étant donné un prompt que plusieurs lots lisent
+    Quand j'annule avant l'un d'eux
+    Alors les lots déjà partis sont les seuls, et la réponse dit qu'elle est annulée
+    Et le texte suivant donne sa réponse entière, sans rien garder du texte annulé
+
+  @implemented @bdd_w76_batch_bits @navigateur
+  Scénario: Laisser les mêmes bits qu'un token à la fois
+    Étant donné un petit modèle hybride, un prompt et des lots de plusieurs longueurs
+    Quand la même carte lit le prompt token par token, puis par lots
+    Alors les mémoires, les clés, les valeurs et les scores sont les mêmes, au bit
+    Et les tokens qui suivent sont les mêmes
+
+  @implemented @bdd_w77_batch_ends @navigateur
+  Scénario: Ne rien écrire hors du prompt
+    Étant donné un prompt d'un token, un autre plus court que son lot, et un autre qui remplit le contexte
+    Et une marque dans chaque place après le prompt et dans chaque rangée au-delà du lot
+    Quand la carte lit le prompt par lots
+    Alors chaque marque est encore là
+
+  @implemented @bdd_w78_batch_causal @navigateur
+  Scénario: Ne laisser aucun token voir ceux qui le suivent
+    Étant donné deux prompts qui ne diffèrent que par leurs derniers tokens, lus dans le même lot
+    Quand la carte les lit
+    Alors ce que laissent leurs tokens communs est le même, au bit, calcul après calcul
+
   # Ce que calcule un noyau
 
   @implemented @bdd_w63_int8_kernel @navigateur

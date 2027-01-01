@@ -1,6 +1,7 @@
 //! `HybridSession`: what a hybrid model keeps of a text, between two tokens.
+use crate::kv::KvBlock;
 use crate::mixer::Activation;
-use crate::{BlockKind, Error, HybridConfiguration, HybridShape};
+use crate::{BlockKind, Error, HybridConfiguration, HybridShape, KvRoom};
 use core::ops::Range;
 
 /// The memory of one text in every block of a hybrid model, the rule that
@@ -10,9 +11,15 @@ use core::ops::Range;
 /// for the context: the memories of the blocks follow each other in it, the
 /// first block first. A session that a failure left half written refuses
 /// every token until `reset`.
+///
+/// The keys and the values of the blocks of attention may be kept apart, in
+/// another format than 32 bits: `stored`. The row then has the memories of
+/// the recurrent blocks alone, which stay in 32 bits.
 #[derive(Debug)]
 pub struct HybridSession<'s> {
     rows: &'s mut [f32],
+    /// The keys and the values, when they are not in `rows`.
+    room: Option<KvRoom<'s>>,
     activation: Activation,
     shape: HybridShape,
     /// The memory of a recurrent block, then of a block of attention.
@@ -20,6 +27,19 @@ pub struct HybridSession<'s> {
     context: usize,
     tokens: usize,
     spoiled: Option<Error>,
+}
+
+/// How long the row of a session is: with a room, one that was counted for these figures.
+fn needed(
+    configuration: &HybridConfiguration<'_>,
+    context: usize,
+    room: Option<&KvRoom<'_>>,
+) -> Option<usize> {
+    let Some(layout) = room.map(KvRoom::layout) else {
+        return configuration.session_len(context).ok();
+    };
+    let counted = configuration.kv_layout(layout.storage(), context);
+    configuration.memories_len().ok().filter(|_| counted == Ok(layout))
 }
 
 impl<'s> HybridSession<'s> {
@@ -36,18 +56,47 @@ impl<'s> HybridSession<'s> {
         context: usize,
         rows: &'s mut [f32],
     ) -> Result<Self, Error> {
+        Self::cut(configuration, activation, context, rows, None)
+    }
+
+    /// Start a text whose keys and values are kept in `room`, in its format
+    /// and for its context. `rows` holds the memories of the recurrent
+    /// blocks, `HybridConfiguration::memories_len` values.
+    ///
+    /// Refused as `new`; a room that was counted for a model of other figures
+    /// is an `InvalidLength`.
+    pub fn stored(
+        configuration: &HybridConfiguration<'_>,
+        activation: Activation,
+        rows: &'s mut [f32],
+        room: KvRoom<'s>,
+    ) -> Result<Self, Error> {
+        let context = room.layout().context();
+        Self::cut(configuration, activation, context, rows, Some(room))
+    }
+
+    fn cut(
+        configuration: &HybridConfiguration<'_>,
+        activation: Activation,
+        context: usize,
+        rows: &'s mut [f32],
+        room: Option<KvRoom<'s>>,
+    ) -> Result<Self, Error> {
         let (shape, memory) = (configuration.shape(), configuration.recurrent());
-        let heads = configuration.attention();
         activation.fits(configuration)?;
-        if configuration.session_len(context).ok() != Some(rows.len()) {
+        if needed(configuration, context, room.as_ref()) != Some(rows.len()) {
             return Err(Error::InvalidLength);
         }
         // The length of the session was counted: none of these products wraps.
         let recurrent =
             (memory.kernel() - 1) * memory.projected_len() + memory.state() * memory.inner_len();
-        let lengths = [recurrent, 2 * heads.key_len() * context];
+        let attention = match room {
+            None => 2 * configuration.attention().key_len() * context,
+            Some(_) => 0,
+        };
+        let lengths = [recurrent, attention];
         let mut session =
-            Self { rows, activation, shape, lengths, context, tokens: 0, spoiled: None };
+            Self { rows, room, activation, shape, lengths, context, tokens: 0, spoiled: None };
         session.reset();
         Ok(session)
     }
@@ -70,7 +119,7 @@ impl<'s> HybridSession<'s> {
     /// Whether the session was cut for a model of these figures.
     pub(super) fn fits(&self, configuration: &HybridConfiguration<'_>) -> bool {
         self.shape == configuration.shape()
-            && configuration.session_len(self.context).ok() == Some(self.rows.len())
+            && needed(configuration, self.context, self.room.as_ref()) == Some(self.rows.len())
     }
 
     fn span(&self, block: usize) -> Option<Range<usize>> {
@@ -87,7 +136,8 @@ impl<'s> HybridSession<'s> {
     /// What block `block` keeps: for a recurrent block the rows that its
     /// convolution reads again, the oldest first, then its square memories;
     /// for a block of attention the keys of every token of the context, then
-    /// their values. `None` past the last block.
+    /// their values, or nothing when they are kept apart. `None` past the
+    /// last block.
     pub fn memory(&self, block: usize) -> Option<&[f32]> {
         self.rows.get(self.span(block)?)
     }
@@ -95,6 +145,19 @@ impl<'s> HybridSession<'s> {
     pub(super) fn memory_mut(&mut self, block: usize) -> Option<&mut [f32]> {
         let span = self.span(block)?;
         self.rows.get_mut(span)
+    }
+
+    /// Give `work` the keys and the values that `block` keeps apart, for the
+    /// next token. `None`, without a call, when its memory is in the row.
+    pub(super) fn with_kept<R>(
+        &mut self,
+        block: usize,
+        work: impl FnOnce(&mut dyn KvBlock) -> R,
+    ) -> Option<R> {
+        let attention = |block: &usize| self.shape.kind(*block) == Some(BlockKind::Attention);
+        let place = (0..block).filter(attention).count();
+        let room = self.room.as_mut().filter(|_| attention(&block))?;
+        Some(room.with_block(place, self.tokens + 1, work))
     }
 
     /// Forget the text: the session holds no token, and every recurrent

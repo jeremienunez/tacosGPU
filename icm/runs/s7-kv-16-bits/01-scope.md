@@ -1,0 +1,47 @@
+# TG-015 · The format of the KV cache
+
+On `feature/tg-015-kv-formats` from `1b22fee`. The owner, on 1 January 2027: start the work on the
+KV cache, with an independent review. Processor only: the kernels of the graphics card come later.
+
+## What is asked
+
+One setting, `kv-format`, the same name on every path:
+
+| Format | Rule |
+| --- | --- |
+| `f32` | The one of today, the same outputs to the bit. It stays the default |
+| `f16` | The approved plan, node K1: whole-number rounding, to the nearest, ties to even |
+| 4 bits | Keys and values, the format judged as `m4/m4`, which the owner calls comfortable |
+| 2 bits | Keys and values, the format judged as `m2/m2`, which the owner calls aggressive |
+
+The work comes in three slices: the frame and `f16`; the pages of 4 and 2 bits; the cache made of
+these pages. This run records the three.
+
+## Expected, first slice
+
+| Check | Expected |
+| --- | --- |
+| Values at the limits: too small, midway, too large | The bits of a Python reference |
+| `kv-format=f32`, the 1.7B and the hybrid files | The outputs of before, to the bit |
+| `kv-format=f16`, small models of both families | The keys, the values and the tokens of a Python reference |
+| Memory plan | The cache counted at half; a budget between the two formats admits one and refuses the other |
+| A word that the table does not offer | Refused by the name of the setting |
+
+## Conjectures
+
+K1 and K2 of the [tree](../../../research/conjectures/tree.json) say that a 16-bit cache is
+invisible on the 1.7B and on the hybrid files. Their rule is written and their trial has not run:
+this work does not run it, and `f16` is offered, not proposed as the default.
+
+## Known before the work
+
+For 4 and 2 bits, word by word at 32,768 positions: 4 bits pass on the 9B (98.87 %) and miss the
+threshold on the 4B (98.42 % for 98.5 %). 2 bits were not judged word by word. Neither was judged
+at 262,144 positions, nor on the 27B. No speed was measured.
+
+## Out of scope
+
+- The kernels of the graphics card. The web module and its pages came in on the same day, for the
+  setting alone: no request passes without it.
+- A change of default: the owner decides on evidence.
+- Any campaign, and any long context on the processor.

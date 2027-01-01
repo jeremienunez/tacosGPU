@@ -1,17 +1,8 @@
 //! How much of each visible token one head of queries takes.
 use super::GroupedAttention;
+use crate::kv::{ExactRows, KvSeen};
 use crate::operators::{all_finite, softmax_f32};
 use crate::Error;
-
-/// 32-bit products added in order in a 64-bit sum that is rounded once to
-/// 32 bits: the scalar product of the reference runtime.
-pub(super) fn dot(pairs: impl Iterator<Item = (f32, f32)>) -> f32 {
-    let mut sum = 0.0_f64;
-    for (x, y) in pairs {
-        sum += f64::from(x * y);
-    }
-    sum as f32
-}
 
 impl GroupedAttention {
     /// Write into `shares` how much of each visible token head `head` of the
@@ -42,7 +33,8 @@ impl GroupedAttention {
         if !(all_finite(queries) && all_finite(keys)) {
             return Err(Error::NonFiniteInput);
         }
-        self.shares_of(head, queries, keys, shares)
+        let mut seen = ExactRows { keys, values: &[], row: self.key_len() };
+        self.shares_of(head, queries, &mut seen, shares)
     }
 
     /// The lengths that both operators need.
@@ -68,18 +60,16 @@ impl GroupedAttention {
         &self,
         head: usize,
         queries: &[f32],
-        keys: &[f32],
+        seen: &mut (impl KvSeen + ?Sized),
         shares: &mut [f32],
     ) -> Result<(), Error> {
-        let start = self.shared_start(head);
         let query = &queries[head * self.head()..(head + 1) * self.head()];
-        for (share, row) in shares.iter_mut().zip(keys.chunks_exact(self.key_len())) {
-            let key = &row[start..start + self.head()];
-            let score = dot(key.iter().copied().zip(query.iter().copied()));
-            if !score.is_finite() {
-                return Err(Error::NonFiniteOutput);
-            }
-            *share = score * self.scale();
+        seen.scores(self.shared(head), query, shares);
+        if !all_finite(shares) {
+            return Err(Error::NonFiniteOutput);
+        }
+        for share in shares.iter_mut() {
+            *share *= self.scale();
         }
         softmax_f32(shares)
     }

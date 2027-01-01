@@ -16,6 +16,8 @@ pub enum Part {
     Text,
     /// Written by the host before each submission.
     Sent,
+    /// Written by the host before each batch.
+    Batch,
     /// What the host reads back.
     Readers,
 }
@@ -26,7 +28,18 @@ impl Part {
         match self {
             Self::Angles | Self::Text => Some(Setting::CONTEXT),
             Self::Sent | Self::Readers => Some(Setting::STEPS),
-            Self::Weights | Self::Memories | Self::Working => None,
+            Self::Working | Self::Batch => Some(Setting::BATCH),
+            Self::Weights | Self::Memories => None,
+        }
+    }
+
+    /// The setting that a refusal names for it, in a plan that reads `batch` tokens together:
+    /// the rows of one token follow no setting, and a plan of one token tells nobody to change
+    /// its batch.
+    pub const fn told(self, batch: u64) -> Option<Setting> {
+        match self {
+            Self::Working if batch <= 1 => None,
+            part => part.setting(),
         }
     }
 

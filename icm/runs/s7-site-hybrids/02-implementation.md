@@ -9,7 +9,7 @@
 | [reasoning.mjs](../../../web/site/chat/reasoning.mjs), [turn.mjs](../../../web/site/chat/turn.mjs) | Think first, kept from question to question, and the thought apart from its answer |
 | [troubles.mjs](../../../web/site/chat/troubles.mjs) | the sentence of each refusal, with the words of the engine |
 | [places.rs](../../../crates/tacosgpu-web/src/processor/places.rs), [session.rs](../../../crates/tacosgpu-web/src/processor/session.rs) | the places of a text on the processor, and how many more to ask for |
-| [cache.rs](../../../crates/tacosgpu-core/src/session/cache.rs), [greedy.rs](../../../crates/tacosgpu-core/src/session/greedy.rs) | a cache copied to a longer row, and a generation that goes on in it |
+| [cache.rs](../../../crates/tacosgpu-core/src/session/cache.rs), [greedy.rs](../../../crates/tacosgpu-core/src/session/greedy/mod.rs) | a cache copied to a longer row, and a generation that goes on in it |
 
 Three choices:
 

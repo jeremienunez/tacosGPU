@@ -1,8 +1,8 @@
 //! The text of the help: what the command prints for `--help`, and after a refusal.
 pub const USAGE: &str = concat!(
     "\
-Usage: tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH | --turns] [--think]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--set NAME=VALUE]...
-       tacosgpu --model PATH [--context N] --memory-plan [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--trace-settings] [--set NAME=VALUE]...
+Usage: tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH | --turns] [--think]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--kv-format FORMAT] [--trace-ids] [--trace-settings] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--set NAME=VALUE]...
+       tacosgpu --model PATH [--context N] --memory-plan [--kv-format FORMAT] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--trace-settings] [--set NAME=VALUE]...
 Read one UTF-8 prompt from stdin to EOF and write what the model adds to it.
 PATH is an admitted file, held to its size and its SHA-256:
   Bonsai-1.7B-Q1_0.gguf
@@ -19,6 +19,7 @@ PATH is an admitted file, held to its size and its SHA-256:
 --ignore-end-of-text goes on after an end-of-text token, which is then given as any other. Hybrid files only.
 --activation selects what a rotated table of a hybrid file receives: float or int8.
 --activation-group is the group of the rule int8.
+--kv-format is how the keys and values of the text are kept: f32, exact, or f16, in half the room.
 The defaults of this command line, for what a model file does not say:
 ",
     include_str!("../default.settings"),

@@ -2,8 +2,8 @@
 //!
 //! A block needs, for the token that it works on, the key and the value of
 //! every token that came before in the text. Here these keys and these values
-//! are kept, for every block, in one row that the caller lends: the cache.
-//! Its length states how many tokens it can hold, its context, and that
+//! are kept, for every block, in rows that the caller lends: the cache.
+//! Their length states how many tokens it can hold, its context, and that
 //! length is known before anything is lent. One call takes a token through
 //! every block: the token reads what the cache holds and adds its own key and
 //! value to it.
@@ -16,14 +16,17 @@
 //! What each file of this folder holds:
 //!
 //! - `cache`: `KvCache`, the keys and the values of the tokens of a text, cut
-//!   in a row of the caller, and how long that row is for a context.
+//!   in rows of the caller.
+//! - `length`: how long these rows are, for a context and a format.
 //! - `advance`: one token through every block.
 //! - `choice`: the token of highest score, and what a step gives.
-//! - `greedy`: choose and feed back one token, or return the reason for stopping.
+//! - `greedy`: open a stream, then choose and feed back one token, or return the
+//!   reason for stopping.
 mod advance;
 mod cache;
 mod choice;
 mod greedy;
+mod length;
 
 pub use cache::KvCache;
 pub use choice::{greedy_token, GenerationStep};

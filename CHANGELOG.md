@@ -8,6 +8,29 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · A graphics card can read a prompt by batches
+
+- On `feature/tg-013-batch-reading`, which carries the two entries below too:
+  [scope](icm/runs/s7-hybrid-engine/01-scope.md#reading-a-prompt-by-batches),
+  [checks](icm/runs/s7-hybrid-engine/03-validation.md#reading-a-prompt-by-batches).
+- The setting `batch` gives the most known tokens that go through a hybrid model together. Without it, nothing
+  changes: no page gives it, since no measure chooses a value yet.
+- On the software card of Vulkan, a small model read by batches leaves the bits of one token at a time. Not run in
+  Chrome, on an NVIDIA card, nor with a real file. No speed is claimed.
+- Next: these proofs in Chrome on a real card, then the measure.
+
+## 2027-01-01 — TG-015 · The KV cache has a format: 32 bits, or 16
+
+- On `feature/tg-015-kv-16-bits`:
+  [record](icm/runs/s7-kv-16-bits/02-implementation.md), [formats](docs/KV_CACHE.md). The setting
+  `kv-format` chooses how a session keeps its keys and values, on the processor, for both families.
+  `f32` stays the default of the command line and changes no output. `f16` halves the cache.
+- `f16` is offered, not proposed as the default: its trial, leaves K1 and K2, has not run. No speed was
+  measured.
+- A graphics card and the web module refuse `f16` by the name of the setting. Every request must give
+  `kv-format`: the engine writes no value in its place.
+- Next: the trial of 16 bits, then the kernels of the card read them.
+
 ## 2027-01-01 — TG-013 · The command line holds a conversation of several turns, and lets a model think
 
 - On `feature/tg-013-conversation-command`, from the home page below:
@@ -326,6 +349,17 @@ Workspace version: `0.1.0` (development; no release asserted).
   each question: after a long answer, the next first word waits for it.
 - Next: the owner's review of the page, then the context of the open file in the chat, after the
   kernels.
+
+## 2027-01-01 — TG-015, TG-016 · A compressed KV cache judged on the hybrids, and packets on the phone
+
+- Research only, on `feature/tg-015-kv-bit-planes`: the engine is unchanged.
+- The owner kept two cache modes: 4 bits, comfortable, and 2 bits, aggressive. On the 9B, 4 bits answers
+  like the original (12 facts of 13, 10 turns of 10) and 2 bits misses one turn of 10
+  ([results](research/kv-bit-planes/HYBRIDES.fr.md)). At 262,144 positions only 6/5 bits is judged: 99.80 % on one text.
+- On a OnePlus 15 in Chrome, the 4B reads 134 tok/s by packets of 32 tokens instead of 44, and writes 39 instead of
+  30, one pass each ([results](research/phone-chrome/RESULTS.fr.md)). Chrome gives no access to the NPU.
+- The owner stopped the trials. Not judged: 4 and 2 bits at the full context, the 27B, any speed of a compressed cache.
+- Next: his approval of the decisions of this study, kept outside the repository, then a new plan.
 
 ## 2026-12-31 — TG-017 · Check the observations behind conjectures
 

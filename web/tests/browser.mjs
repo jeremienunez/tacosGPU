@@ -48,7 +48,7 @@ try {
     window.api = await import("./index.mjs");
     window.file = document.querySelector("input").files[0];
     // The context of the recorded outputs, and a way to compute: the module has none of its own.
-    window.given = { backend: "auto", context: 512 };
+    window.given = { backend: "auto", settings: { "kv-format": "f32" }, context: 512 };
     const controller = new AbortController();
     const loading = api.loadBonsai(file, { ...given, signal: controller.signal });
     controller.abort();
@@ -98,7 +98,11 @@ try {
   assert.equal(result.overlap, "Busy");
   assert.deepEqual(result.tokens.map(t => t.id), ids("even-numbers"));
   assert.equal(result.answer.text, result.tokens.map(t => t.text).join(""));
-  assert.deepEqual(result.answer, { text: " 12, 14,", thinking: "", tokens: 8, stop: "limit" });
+  // Nothing of the answer was computed elsewhere, and the account says so.
+  const { account, ...answer } = result.answer;
+  assert.deepEqual(answer, { text: " 12, 14,", thinking: "", tokens: 8, stop: "limit" });
+  assert.deepEqual([...new Set(account.blocks)], ["processor"]);
+  assert.equal(account.settings.find(({ name }) => name === "context").value, "512");
   assert.ok(result.tokens[0].ticks > 0 && result.tokens[7].ticks > result.tokens[0].ticks);
   console.log("offline", result.answer.tokens, "tokens, timer ticks", result.ticks);
 

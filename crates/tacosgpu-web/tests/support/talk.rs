@@ -17,7 +17,7 @@ use tacosgpu_web::settings::{Backend, Settings};
 /// record fits it.
 pub const MODEL: &str = "a";
 pub const CONTEXT: u32 = 1024;
-const GIVEN: &str = "activation=int8\nactivation-group=32\ncontext=1024\n";
+const GIVEN: &str = "activation=int8\nactivation-group=32\ncontext=1024\nkv-format=f32\n";
 /// The tokens of the small vocabulary that end a turn, a text and a thinking.
 pub const TURN_END: u32 = 2;
 pub const TEXT_END: u32 = 0;

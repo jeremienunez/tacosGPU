@@ -63,8 +63,8 @@ impl GroupedAttention {
         self.kv_heads * self.head
     }
 
-    /// Where the head of keys and values of a head of queries starts in a row.
-    pub(super) const fn shared_start(&self, head: usize) -> usize {
-        head / (self.heads / self.kv_heads) * self.head
+    /// The head of keys and values that a head of queries reads.
+    pub(super) const fn shared(&self, head: usize) -> usize {
+        head / (self.heads / self.kv_heads)
     }
 }

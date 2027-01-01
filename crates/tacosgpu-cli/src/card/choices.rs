@@ -1,8 +1,8 @@
 //! The choices of a plan, from the settings of a command. The whole model is on the card: that
 //! is what the word `gpu` asks for.
 use crate::command::{Options, Stop};
-use crate::hybrid;
-use tacosgpu_core::{KvStorage, Resolved};
+use crate::{hybrid, kv};
+use tacosgpu_core::Resolved;
 use tacosgpu_gpu::{Choices, Home, Setting};
 
 /// What the settings of the engine do not hold yet, and that a plan asks for: one `name=value`
@@ -15,9 +15,9 @@ pub(super) fn of(resolved: &Resolved<'_>, blocks: usize) -> Result<Choices, Stop
     Ok(Choices {
         context: options.context as u64,
         steps: count(Setting::STEPS)?,
+        batch: None,
         activation: hybrid::activation(resolved)?,
-        // The one format that the kernels have.
-        kv_format: KvStorage::F32,
+        kv_format: kv::format(resolved)?,
         kv_home: Home::Card,
         homes: vec![Home::Card; blocks],
         budget: options.budget.map(|bytes| bytes as u64),

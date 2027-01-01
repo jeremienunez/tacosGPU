@@ -1,7 +1,8 @@
 //! A graphics card of this machine, driven through wgpu.
 //!
 //! - `found` looks for a card, says what it offers and opens it.
-//! - `limits` gives the limits and the functions of a card the names that wgpu has for them.
+//! - `limits` gives the limits, the functions and the shader language of a card the names that
+//!   wgpu has for them.
 //! - `driver` is the open card: what is sent to it, what is waited for, and its first fault.
 //! - `buffers` holds the buffers that it gave, by their numbers.
 //! - `programs` holds the kernels that it compiled, and the calls that are ready.

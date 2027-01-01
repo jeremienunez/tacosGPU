@@ -23,9 +23,10 @@ mod run;
 mod wasm;
 mod weights;
 
-pub use card::{Feature, Limit, Offer};
+pub use card::{Feature, LanguageFeature, Limit, Offer};
 /// The objects of the kernels of a batch, and those of one token that they take, for the proofs
-/// of the judge. No plan lays a batch yet: this module goes away once one does.
+/// of the judge: they call each kernel on rows of their own. It goes away once the proofs run the
+/// calls of a plan.
 #[doc(hidden)]
 pub mod batch_proofs {
     pub use crate::kernel::batch::{
@@ -35,6 +36,7 @@ pub mod batch_proofs {
 }
 pub use dense::Dense;
 pub use hybrid::Hybrid;
+pub use kernel::batch::Follows;
 pub use kernel::{
     Access, Attention, Constant, Entry, Held, Misfit, Pipeline, Rule, Shader, Slot, Step, Words,
 };

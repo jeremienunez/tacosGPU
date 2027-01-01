@@ -11,7 +11,9 @@
 mod file;
 
 use file::record::{addressable, directory, fields, unreadable, PINNED};
-use tacosgpu_core::{setting, Error, Gguf, GgufError, GgufLimits, HybridBytes, WorkingBytes};
+use tacosgpu_core::{
+    setting, Error, Gguf, GgufError, GgufLimits, HybridBytes, KvStorage, WorkingBytes,
+};
 
 const MEMORY: &str = include_str!("../../../fixtures/hybrid/memory.tsv");
 /// The items of a line `plan`, in the order of the record.
@@ -98,6 +100,14 @@ fn bdd_m13_hybrid_ledger() {
             assert_eq!(plan.admit(total), Ok(total), "{name} at {context}");
             let short = Error::InsufficientMemory { required: total, budget: total - 1 };
             assert_eq!(plan.admit(total - 1), Err(short), "{name} at {context}");
+            // Et en 16 bits le cache en prend la moitié, et un token une clé et une valeur de plus
+            // pour les calculer
+            let half = HybridBytes::count_in(&gguf, context, KvStorage::F16).expect("a count");
+            let desk = 2 * stated(attention, "keys") * VALUE;
+            let (attention_cache, working) = (cache / 2, found.working + desk);
+            assert_eq!(half, HybridBytes { attention_cache, working, ..found }, "{name}");
+            let exact = HybridBytes::count_in(&gguf, context, KvStorage::F32);
+            assert_eq!(exact, Ok(found), "{name}");
             counted.push(found);
         }
         // Et la mémoire de convolution et la mémoire récurrente ne dépendent pas du contexte

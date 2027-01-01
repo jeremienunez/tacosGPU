@@ -1,8 +1,9 @@
 //! One checked arena for the caller. Each run borrows it afresh, while
 //! helpers own their transfer buffers only until the run returns.
-use crate::{at_context, context_row, engine, EngineStats, Result};
+use crate::{at_context, context_row, engine, kv::KvRows, EngineStats, Result};
 use tacosgpu_core::{
-    Error, GenerationStep, Greedy, ModelConfiguration, ModelWeights, SessionLayout,
+    Error, GenerationStep, Greedy, KvCache, KvStorage, ModelConfiguration, ModelWeights,
+    SessionLayout,
 };
 
 type Step<'s> = dyn FnMut() -> std::result::Result<GenerationStep, Error> + 's;
@@ -20,6 +21,8 @@ pub struct Prepared<'a, 'i> {
     threads: usize,
     layout: SessionLayout,
     arena: Vec<f32>,
+    /// The keys and values, when they are not in the arena.
+    kept: Option<KvRows>,
 }
 
 /// Upper bounds for one helper, shared by admission and execution.
@@ -32,18 +35,25 @@ pub(crate) fn helper_shape(config: &ModelConfiguration, threads: usize) -> (usiz
 impl<'a, 'i> Prepared<'a, 'i> {
     pub(crate) fn new(
         weights: ModelWeights<'a, 'i>,
-        context: usize,
+        (context, storage): (usize, KvStorage),
         eos: u32,
         threads: usize,
     ) -> Result<Self> {
-        let layout = SessionLayout::new(&weights.configuration(), context)
-            .map_err(|refusal| at_context(refusal, "invalid session layout"))?;
-        Ok(Self { weights, eos, threads, layout, arena: context_row(layout.values())? })
+        let refused = |refusal| at_context(refusal, "invalid session layout");
+        let config = weights.configuration();
+        let counted = config.kv_layout(storage, context).map_err(refused)?;
+        let kept = KvRows::beside(counted)?;
+        let layout = match kept {
+            None => SessionLayout::new(&config, context),
+            Some(_) => SessionLayout::beside(&config, &counted),
+        };
+        let layout = layout.map_err(refused)?;
+        Ok(Self { weights, eos, threads, layout, arena: context_row(layout.values())?, kept })
     }
 
     /// The KV cache, hidden state, block scratch and scores in this request.
     pub fn arena_bytes(&self) -> usize {
-        self.layout.bytes()
+        self.layout.bytes() + self.kept.as_ref().map_or(0, KvRows::bytes)
     }
 
     /// Call the consumer immediately after prefill.
@@ -102,19 +112,25 @@ impl<'a, 'i> Prepared<'a, 'i> {
         on_cancel: impl FnOnce() -> Result<T>,
         consume: impl FnOnce(&mut Step<'_>) -> Result<T>,
     ) -> Result<(T, EngineStats)> {
-        let (columns, rows) = helper_shape(&self.weights.configuration(), self.threads);
         let r = self.layout.split(&mut self.arena).map_err(|_| "invalid arena")?;
+        let config = self.weights.configuration();
+        let (columns, rows) = helper_shape(&config, self.threads);
+        let cache = match &mut self.kept {
+            None => KvCache::new(&config, r.cache),
+            Some(kept) => kept.room().and_then(|room| KvCache::stored(&config, room)),
+        };
+        let cache = cache.map_err(|_| "invalid arena")?;
         engine::with_engine(
             self.threads,
             || engine::Rows::new(columns, rows),
             |engine| {
                 before_prefill();
-                let mut session = match Greedy::new_interruptible(
+                let mut session = match Greedy::in_cache(
                     &self.weights,
                     prompt,
                     self.eos,
                     limit,
-                    (r.cache, r.state, r.work),
+                    (cache, r.state, r.work),
                     engine,
                     &mut cancelled,
                 ) {

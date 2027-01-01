@@ -164,3 +164,20 @@ computation on floats is written as in the kernel of one token, in the same orde
 
 `batch_proofs`, in `src/lib.rs`, gives these objects to the judge, and goes away once a plan lays a
 batch. No dependency is added, and no unsafe code.
+
+## Reading a prompt by batches
+
+| Part | Where | What it does |
+| :--- | :--- | :--- |
+| the plan | `src/plan/batch.rs`, `src/kernel/batch/follows.rs` | holds the rows of work once for each token, cuts the one of a token, lists the calls for a count of tokens |
+| the submission | `src/run/`, `src/run/on_card/batch.rs` | takes the known tokens by batches, one for each submission, and writes their places at once |
+| the offer of a card | `src/card/offer.rs`, `web/gpu/card.mjs`, `crates/tacosgpu-native/src/card/` | says what the language of the shaders has. Nothing more is asked of a card |
+| the account | `crates/tacosgpu-web/src/account.rs` | `batch`, `batchHeldBy` and `batches` |
+| the reference | `scripts/gpu_batch.py` | the plan of a batch, written apart, held by `scripts/check_gpu_records.sh` |
+
+The paths of this table that begin with `src/` are in `crates/tacosgpu-gpu/`. `batch_proofs`, which the slice
+before said would go away with the first plan of a batch, is still there.
+
+Each part was written by one author and reviewed by another. The reviews found nothing that gives a wrong
+answer. They asked for a judge of the angles of each token, for the account to be checked when the held batch
+has several tokens, and for three sentences that said too much: all are corrected.

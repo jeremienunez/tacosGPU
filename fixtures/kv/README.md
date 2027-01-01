@@ -1,0 +1,59 @@
+# What the formats of the KV cache must give
+
+Written by [kv_oracle.py](../../scripts/kv_oracle.py), which shares no code with the Rust crate.
+Do not edit these files by hand.
+
+```sh
+python3 scripts/kv_oracle.py --check fixtures/kv
+python3 scripts/kv_oracle.py --write fixtures/kv
+```
+
+Fields are separated by tabs. A line that starts with `#` is a comment. A 32-bit value is its word,
+eight hexadecimal digits; a 16-bit one has four.
+
+## sixteen_bits.tsv
+
+| Line | Fields |
+|---|---|
+| `value` | a 32-bit value, the 16 bits that store it, the 32-bit value read back |
+| `sweep` | first word, last word, step, how many values, and the fingerprint of those read back |
+
+The [script](../../scripts/kv_sixteen_bits.py) packs each number with the binary16 of Python, to the
+nearest, ties to even. One that rounds to less than 2^-14, the smallest normal number, is stored as
+zero, without a sign: every number under 2^-14 - 2^-25. Above 65,504 a number is stored as 65,504. The fingerprint is the one of the [operators](../operators/README.md#values).
+
+## dense_sixteen_bits.tsv
+
+Two texts through the two blocks of the small dense model, each key and value read back from its 16
+bits, by the token itself as by those that follow. The lines `text`, `step` and `scores` are those of
+the [session](../session/README.md#lines-of-the-record); `key` and `value` are the fingerprints of the
+numbers read back. A `text` ends with the tokens that the model chose, the last one apart:
+
+| Line | Fields |
+|---|---|
+| `generated` | the text, how many of its tokens were given, and the tokens chosen after them |
+
+The [script](../../scripts/kv_sessions.py) computes in 32 bits as the engine does: the test wants the
+same words.
+
+## hybrid_sixteen_bits.tsv
+
+The text of each [small hybrid model](../hybrid/README.md), then the tokens that it chooses, under the
+rule `float`.
+
+| Line | Fields |
+|---|---|
+| `text` | the model, the tokens given, the tokens chosen after them |
+| `parted` | the model, a text whose next token is not the same in both formats, that token in 32 bits, then in 16 |
+| `state` | the model, the name of a row, how many values it has, and the values |
+
+| Row | What it holds |
+|---|---|
+| `kept` | for each token, each block of attention: its keys, then its values, before they are stored |
+| `scores`, `last` | for each token: its scores, and its state after the last normalization |
+
+This reference computes in 64 bits, so a value close to the middle of two 16-bit numbers may go to the
+other one in the engine. `kept` is therefore written before the rounding: the test wants the 16-bit
+number nearest to a value within the bound `states` of the
+[tolerances](../hybrid/tolerances.tsv). The same bound holds the two other rows. The exact format
+leaves it on model `b`.

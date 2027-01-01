@@ -208,9 +208,10 @@ try {
   // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves: on the
   // processor, with a context that holds this conversation and takes little memory.
   const answer = await page.evaluate(async () => {
-    const [{ loadBonsai }, { saved }, { models }] = await Promise.all(
-      [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/models.mjs")]);
-    const model = await loadBonsai(await saved(models[0]), { backend: "auto", context: 512 });
+    const [{ loadBonsai }, { saved }, { models }, { PLAN }] = await Promise.all(
+      [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/models.mjs"), import("/chat/engine.mjs")]);
+    const model = await loadBonsai(await saved(models[0]), { backend: "auto",
+      settings: { "kv-format": PLAN["kv-format"] }, context: 512 });
     const ids = [];
     const done = await model.generate([
       { role: "system", text: "You answer in one word." },

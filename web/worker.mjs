@@ -134,9 +134,10 @@ async function load({ file, backend, context, settings }) {
   const size = BigInt(file.size);
   const { refused, ...opened } = await open({ size, backend });
   if (refused) return fail(refused, "backend");
-  // What only the plan of a card reads is not told to the processor.
-  const given = opened.backend === "webgpu" ? { ...settings, context } : { context };
-  if (wasm.choose(lay(lines(given))) !== 0) return refuse("InvalidSetting");
+  // The processor that stands in for a card hears the one setting that it reads too, and not the
+  // plan. Asked for itself it hears them all, and the engine refuses by its name what it does not take.
+  const heard = opened.fallback ? { "kv-format": settings?.["kv-format"] } : settings;
+  if (wasm.choose(lay(lines({ ...heard, context }))) !== 0) return refuse("InvalidSetting");
   source = file;
   // A context outside the file is refused by its name, and so is one whose requests have no room.
   // The places of a text are taken as it goes on.

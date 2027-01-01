@@ -23,6 +23,10 @@ pub struct OfCard {
     pub bytes: u64,
     /// What they would be for the whole context.
     pub whole: u64,
+    /// The most tokens of a prompt that are read together: 1 when each goes alone.
+    pub batch: u64,
+    /// The setting that brought it under the batch of the settings, when one did.
+    pub batch_held_by: Option<&'static str>,
     /// What it was asked to compute.
     pub tally: Tally,
 }
@@ -79,10 +83,12 @@ fn fields(refusal: &Refusal) -> String {
     format!(r#""code":{code},"setting":{setting},"says":{says}"#)
 }
 
-fn of_card(OfCard { bytes, whole, tally }: &OfCard) -> String {
-    let Tally { tokens, chosen, calls, submissions, read_back } = tally;
+fn of_card(card: &OfCard) -> String {
+    let OfCard { bytes, whole, batch, batch_held_by, tally } = card;
+    let Tally { tokens, chosen, calls, batches, submissions, read_back } = tally;
+    let held_by = batch_held_by.map_or_else(none, quoted);
     format!(
-        r#""card":{{"bytes":{bytes},"whole":{whole},"tokens":{tokens},"chosen":{chosen},"calls":{calls},"submissions":{submissions},"readBack":{read_back}}},"#
+        r#""card":{{"bytes":{bytes},"whole":{whole},"batch":{batch},"batchHeldBy":{held_by},"tokens":{tokens},"chosen":{chosen},"calls":{calls},"batches":{batches},"submissions":{submissions},"readBack":{read_back}}},"#
     )
 }
 

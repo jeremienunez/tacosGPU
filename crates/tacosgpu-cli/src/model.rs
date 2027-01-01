@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 use tacosgpu_core::{
-    sha256, Gguf, GgufLimits, HybridWeights, Limits, ModelWeights, ReplyOut, Tokenizer,
+    sha256, Gguf, GgufLimits, HybridWeights, KvStorage, Limits, ModelWeights, ReplyOut, Tokenizer,
 };
 
 // Bonsai-1.7B-Q1_0.gguf, see docs/MODEL.md.
@@ -132,8 +132,18 @@ impl<'a, 'i> Model<'a, 'i> {
     /// Select automatic native dispatch or request one to four threads,
     /// including the caller. One explicitly selects the scalar reference.
     pub fn prepare_with_threads(&self, threads: Option<usize>) -> Result<Prepared<'a, 'i>> {
+        self.prepare_in(KvStorage::F32, threads)
+    }
+
+    /// The same, with the keys and values of the text in a format of the caller's.
+    pub fn prepare_in(
+        &self,
+        storage: KvStorage,
+        threads: Option<usize>,
+    ) -> Result<Prepared<'a, 'i>> {
         let threads = engine::threads(threads)?;
-        Prepared::new(self.weights()?, self.context, self.tokenizer.end_token(), threads)
+        let (weights, end) = (self.weights()?, self.tokenizer.end_token());
+        Prepared::new(weights, (self.context, storage), end, threads)
     }
 
     pub fn generate(
@@ -156,7 +166,20 @@ impl<'a, 'i> Model<'a, 'i> {
         log: impl Write,
         threads: Option<usize>,
     ) -> Result<()> {
-        self.prepare_with_threads(threads)?.run(prompt, limit, |step| {
+        self.write(self.prepare_with_threads(threads)?, prompt, limit, trace, out, log)
+    }
+
+    /// Write the tokens of a prepared request as they come.
+    pub(crate) fn write(
+        &self,
+        prepared: Prepared<'a, 'i>,
+        prompt: &[u32],
+        limit: usize,
+        trace: bool,
+        out: impl Write,
+        log: impl Write,
+    ) -> Result<()> {
+        prepared.run(prompt, limit, |step| {
             stream(self.longest, trace, ReplyOut::plain(), out, log, step, |id, bytes| {
                 self.tokenizer.token_bytes(id, bytes)
             })

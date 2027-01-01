@@ -83,6 +83,10 @@ class Session:
             out[j + half] = x[j] * math.sin(angle) + x[j + half] * math.cos(angle)
         return out
 
+    def stored(self, row):
+        """A key or a value of one head, as the cache gives it back."""
+        return row
+
     def attention(self, block, a):
         model, name = self.model, f"blk.{block}."
         d, heads, kv = model.head, model.heads, model.kv_heads
@@ -90,8 +94,8 @@ class Session:
         keys = self.product(name + "attn_k.weight", a)
         values = self.product(name + "attn_v.weight", a)
         self.keys.setdefault(block, []).append(
-            [self.turn(self.norm(keys[d * g:d * g + d], name + "attn_k_norm.weight")) for g in range(kv)])
-        self.values.setdefault(block, []).append([values[d * g:d * g + d] for g in range(kv)])
+            [self.stored(self.turn(self.norm(keys[d * g:d * g + d], name + "attn_k_norm.weight"))) for g in range(kv)])
+        self.values.setdefault(block, []).append([self.stored(values[d * g:d * g + d]) for g in range(kv)])
         out = []
         for h in range(heads):
             g = h * kv // heads

@@ -9,6 +9,7 @@ use tacosgpu_gpu::CardFault;
 extern "C" {
     fn limit(name: *const u8, size: usize) -> f64;
     fn has(name: *const u8, size: usize) -> bool;
+    fn speaks(name: *const u8, size: usize) -> bool;
     fn open(demand: *const u8, size: usize) -> u32;
     fn take(demand: *const u8, size: usize) -> u32;
     fn write(buffer: u32, at: u64, bytes: *const u8, size: usize);
@@ -62,6 +63,12 @@ pub fn offered(name: &str) -> Option<u64> {
 pub fn offers(feature: &str) -> bool {
     // SAFETY: the import reads this live text during its call.
     unsafe { has(feature.as_ptr(), feature.len()) }
+}
+
+/// Whether the language of the shaders has this, by its name in WebGPU.
+pub fn spoken(feature: &str) -> bool {
+    // SAFETY: the import reads this live text during its call.
+    unsafe { speaks(feature.as_ptr(), feature.len()) }
 }
 
 /// Open the card that was found.

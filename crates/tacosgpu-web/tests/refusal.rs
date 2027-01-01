@@ -1,14 +1,14 @@
 //! What a card refuses, as the page hears it: a code that it acts on, the setting to change, and
 //! the reason with its figures.
 use tacosgpu_core::Error;
-use tacosgpu_gpu::{Feature, Limit, PlanRefusal, Setting, Trouble};
+use tacosgpu_gpu::{Feature, LanguageFeature, Limit, PlanRefusal, Setting, Trouble};
 use tacosgpu_web::{Failure, Refusal};
 
 /// The setting that makes a buffer smaller.
 const CONTEXT: Option<Setting> = Some(Setting::CONTEXT);
 
 /// What a card says of a plan that was not made.
-fn plans() -> [(PlanRefusal, Failure, Option<&'static str>); 9] {
+fn plans() -> [(PlanRefusal, Failure, Option<&'static str>); 10] {
     let (setting, feature) = (Setting::TIMED, Feature::Timestamps);
     let limit = |setting| {
         let (by, offered) = ("the turns".to_owned(), Some(1 << 27));
@@ -24,6 +24,11 @@ fn plans() -> [(PlanRefusal, Failure, Option<&'static str>); 9] {
         (PlanRefusal::Homes { given: 3, blocks: 4 }, Failure::InvalidSetting, Some("placement")),
         (PlanRefusal::Mixed { block: 2 }, Failure::InvalidSetting, Some("placement")),
         (PlanRefusal::Feature { setting, feature }, Failure::InvalidSetting, Some("timed")),
+        (
+            PlanRefusal::BatchLanguage { feature: LanguageFeature::PackedDotProduct },
+            Failure::InvalidSetting,
+            Some("batch"),
+        ),
         (limit(CONTEXT), Failure::DeviceLimits, Some("context")),
         (limit(None), Failure::DeviceLimits, None),
         (

@@ -9,13 +9,15 @@ use known::Known;
 use small::heard::Heard;
 use small::paper::{published, Paper};
 use small::Small;
-use tacosgpu_web::account::Account;
+use tacosgpu_gpu::Tally;
+use tacosgpu_web::account::{Account, OfCard};
 use tacosgpu_web::answer::{Book, Desk};
 use tacosgpu_web::file::PIECE;
 use tacosgpu_web::processor::Processor;
 use tacosgpu_web::prompt::Input;
 use tacosgpu_web::served::{Asked, Served};
 use tacosgpu_web::settings::{Backend, Settings};
+use tacosgpu_web::Stop;
 
 /// Words that no account may hold: the prompt, and the name of the file.
 const PROMPT: &str = "secret words";
@@ -28,8 +30,9 @@ const SETTLED: &str = r#"{"settings":[
 {"name":"ignore-end-of-text","origin":"absent","value":"off"},
 {"name":"activation","origin":"given","value":"int8"},
 {"name":"activation-group","origin":"given","value":"32"},
-{"name":"steps","origin":"given","value":"4"},
 {"name":"kv-format","origin":"given","value":"f16"},
+{"name":"steps","origin":"given","value":"4"},
+{"name":"batch","origin":"absent","value":null},
 {"name":"kv-home","origin":"given","value":"card"},
 {"name":"placement","origin":"given","value":"card,processor"},
 {"name":"gpu-budget-bytes","origin":"absent","value":null},
@@ -85,15 +88,45 @@ fn bdd_w54_result_trace() {
     let bytes = Small::new().declaring(48).bytes();
     let mut module = Processor::admitting(vec![published(&bytes)].leak());
     assert!(module.account().is_none(), "there is no model yet");
+    module.choose(b"kv-format=f32").unwrap();
     module.load(&Paper::by(PIECE, &bytes)).unwrap();
     let asked = Asked { input: Input::Text, bytes: PROMPT.as_bytes(), quota: Some(1) };
     let end = module.answer(&asked, &Heard::all());
     let blocks = vec![r#""processor""#; book.model().blocks()].join(",");
     let expected = [
         r#"{"settings":[{"name":"context","origin":"file","value":"48"},"#,
+        r#"{"name":"kv-format","origin":"given","value":"f32"},"#,
         r#"{"name":"max-new-tokens","origin":"given","value":"1"}],"blocks":["#,
         &blocks,
         r#"],"stop":"limit"}"#,
     ];
     assert_eq!(module.account().unwrap().ended(&asked, &end), expected.concat());
+}
+
+/// `w136` on the account: the card of a request says, after its bytes, the batch that held and
+/// the setting that brought it under the one asked, or `null`.
+#[test]
+fn the_account_of_a_card_says_the_batch_that_held_after_its_bytes() {
+    let book = Book::keep(Small::new().bytes()).unwrap();
+    let lines = format!("{GIVEN}batch=8\n");
+    let settled = Settings::read(lines.as_bytes(), Backend::Card).unwrap();
+    let settled = settled.settle(FILE, book.limits()).unwrap();
+    let homes = settled.choices(book.model().blocks()).unwrap().homes;
+    let mut account = Account::of(Backend::Card, &settled, &homes);
+    let asked = Asked { input: Input::Text, bytes: PROMPT.as_bytes(), quota: Some(3) };
+    let tally = Tally { tokens: 9, chosen: 8, calls: 7, batches: 6, submissions: 5, read_back: 4 };
+    for (batch, batch_held_by, written) in [(4, Some("steps"), r#""steps""#), (1, None, "null")] {
+        account.asked(OfCard { bytes: 3, whole: 2, batch, batch_held_by, tally });
+        let card = [
+            r#""card":{"bytes":3,"whole":2,"#,
+            &format!(r#""batch":{batch},"batchHeldBy":{written},"#),
+            r#""tokens":9,"chosen":8,"calls":7,"batches":6,"submissions":5,"readBack":4},"#,
+            r#""stop":"limit""#,
+        ];
+        let expected = told("given", 3, &card.concat()).replace(
+            r#"{"name":"batch","origin":"absent","value":null}"#,
+            r#"{"name":"batch","origin":"given","value":"8"}"#,
+        );
+        assert_eq!(account.ended(&asked, &Ok(Stop::Limit)), expected);
+    }
 }
