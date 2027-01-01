@@ -9,15 +9,16 @@
       "statement": "TacosGPU rend les tokens de ses références, décode plus vite que BitGPU et tient dans une mémoire bornée, sur petit ARM comme dans le navigateur.",
       "reviewed": {
         "against": [
+          "X",
           "W",
           "N",
           "M",
           "H",
           "B"
         ],
-        "why": "W ne promet que le décodage, avec le profil retenu pour chaque GPU : W5 montre des premiers tokens plus tardifs. La phrase dit donc « décode plus vite ». Les corrections de N, M, H et B précisent des formes, des textes et des plans de mesure que T ne nomme pas.",
+        "why": "W ne promet que le décodage, avec le profil retenu pour chaque GPU : W5 montre des premiers tokens plus tardifs. La phrase dit donc « décode plus vite ». Les corrections de N, M, H et B précisent des formes, des textes et des plans de mesure que T ne nomme pas. X nomme une exception, l'exécutant WebGPU sur le 4B de Ternary Bonsai 2 ; T ne nomme ni modèle ni chemin, et cette exception se lit dans X.",
         "before": "TacosGPU rend les tokens de ses références, plus vite que BitGPU et dans une mémoire bornée, sur petit ARM comme dans le navigateur.",
-        "sha256": "e0dddd629918220ff7ed6ad88e2b015498f9066f61ce99452dc4fbe52e803fef"
+        "sha256": "824b42e65930ca77c49210a7d92aa104f86988439e456d6375dd3b349a3a43db"
       }
     },
     {
@@ -27,14 +28,15 @@
       "check": null,
       "bears": true,
       "revised_by": null,
-      "statement": "Le moteur rend les mêmes tokens que ses références.",
+      "statement": "Le moteur rend les mêmes tokens que ses références, sauf dans son exécutant WebGPU sur le 4B de Ternary Bonsai 2, qui s'écarte du runtime CUDA sur quatre lignes sur 56.",
       "reviewed": {
         "against": [
           "X2",
           "X3"
         ],
-        "why": "Les deux phrases corrigées portaient trop loin sur un réglage écarté et sur le témoin du laboratoire, qui ne sont pas le moteur. La phrase parle du moteur ; X4c et X5 restent à éprouver.",
-        "sha256": "17a79bb1ecb9f5269d8776a7049633c8285090144d2c7dff90d298db870e127f"
+        "why": "Les phrases corrigées de X2 et de X3 portaient sur un réglage écarté et sur le témoin du laboratoire, qui ne sont pas le moteur. X6 parle du moteur : son exécutant WebGPU s'écarte du runtime CUDA sur le 4B, et la phrase le dit maintenant. X4c et X5 restent à éprouver.",
+        "before": "Le moteur rend les mêmes tokens que ses références.",
+        "sha256": "1fe343bd6ada03f6e44f16512fb941a2a159633bf705f2f47c08a248751b7275"
       }
     },
     {

@@ -81,7 +81,9 @@ describe one answer. They are no threshold, and no verdict reads them.
 ## What this does not show
 
 - Why the executor parts on rows 11 and 38. No cause was isolated, and its own scores at
-  these two places were not read.
+  these two places were not read. On row 38, the processor under int8 was run twice more with
+  each product changed by its last bit at most: its margin of 0.0299 became 0.0141, then
+  −0.0263, where it takes the token of the executor. Row 11 was not tried.
 - The same rows played again, or in another browser, on another card or with another driver.
   The run recorded the browser and the maker of the card, not the driver.
 - The commit of the processor path that gave the second opinion: it was not recorded.
