@@ -94,17 +94,20 @@ impl<'m, M: Machine> Small<'m, M> {
         self.seen.calls.take()
     }
 
-    /// Where a row of the card is, and its bytes: a buffer of the plan, or a zone of one that is
-    /// shared.
+    /// Where a row of the card is, and its bytes: the buffer of `block`, else the one that the
+    /// blocks share, else a zone.
     pub fn place(&self, block: Option<usize>, name: &str) -> (BufferId, u64, u64) {
-        for (buffer, &taken) in self.plan().buffers().iter().zip(self.seen.taken.borrow().iter()) {
-            let whole = (buffer.block == block && buffer.name == name).then_some((0, buffer.used));
-            let zone = buffer.zones.iter().find(|zone| zone.name == name);
-            if let Some((start, bytes)) = whole.or(zone.map(|zone| (zone.start, zone.bytes))) {
-                return (taken, start, bytes);
-            }
+        let (buffers, taken) = (self.plan().buffers(), self.seen.taken.borrow());
+        let named = |of| buffers.iter().position(|one| one.block == of && one.name == name);
+        if let Some(at) = named(block).or(named(None)) {
+            return (taken[at], 0, buffers[at].used);
         }
-        panic!("{name}: no such row in the plan");
+        let zones = buffers.iter().zip(taken.iter());
+        let mut zones = zones.flat_map(|(one, &id)| one.zones.iter().map(move |zone| (id, zone)));
+        let (id, zone) = zones
+            .find(|(_, zone)| zone.name == name)
+            .unwrap_or_else(|| panic!("{name}: no such row in the plan"));
+        (id, zone.start, zone.bytes)
     }
 
     /// The words of a row of the card.

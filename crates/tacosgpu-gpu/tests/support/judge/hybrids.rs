@@ -1,24 +1,20 @@
 //! The two small hybrids, held to the record of their states: every first choice, the scores
-//! after each token, the memories after the last one, and the text that follows.
+//! after each token, the memories after the last one, and the text that follows. Then to the
+//! processor, for every kernel of every token up to the end of the context.
+use super::follow::Follow;
 use super::gaps::{bound, near};
+use super::hybrid_steps::{by_channel, Steps};
 use super::small::Small;
 use super::small_files::{self, hybrid};
 use super::Machine;
 use hybrid::parts::state;
-use tacosgpu_core::{BlockKind, GenerationStep, HybridConfiguration};
+use tacosgpu_core::{BlockKind, GenerationStep, HybridConfiguration, HybridWeights};
 use tacosgpu_gpu::Choices;
 
 /// The places of the longest text of a small hybrid: what its file declares.
 const CONTEXT: u64 = 32;
 /// The tokens of a submission, beside one at a time.
 const MANY: u64 = 16;
-
-/// What the convolution keeps, in the order of the record: token after token. A card keeps
-/// channel after channel.
-fn by_token(memory: &[f32], kept: usize) -> Vec<f32> {
-    let channels = memory.len() / kept;
-    (0..memory.len()).map(|at| memory[at % channels * kept + at / channels]).collect()
-}
 
 /// The small hybrid `name` against its record.
 pub fn as_recorded<M: Machine>(machine: &M, name: &str) {
@@ -31,7 +27,7 @@ pub fn as_recorded<M: Machine>(machine: &M, name: &str) {
     let bytes = small_files::file(name);
     small_files::with(name, &bytes, |gguf, model| {
         let configuration = HybridConfiguration::read(gguf).expect("its figures");
-        let kept = configuration.recurrent().kernel() - 1;
+        let channels = configuration.recurrent().projected_len();
         let limit = bound("states", "scaled");
         let of = |steps| Choices { steps, ..small_files::choices(model, CONTEXT) };
         let mut small = Small::open(machine, (gguf, &bytes), model, &of(1));
@@ -47,9 +43,10 @@ pub fn as_recorded<M: Machine>(machine: &M, name: &str) {
         for block in 0..configuration.shape().blocks() {
             if configuration.block_kind(block) == Some(BlockKind::Recurrent) {
                 let wanted = |memory| state(record, &format!("memory.{block}.{memory}"));
-                let last = by_token(&small.row(Some(block), "convolution"), kept);
+                let last = small.row(Some(block), "convolution");
+                let recorded = by_channel(&wanted("convolution"), channels);
                 let what = format!("{name}, block {block}, convolution");
-                near(machine, &what, &last, &wanted("convolution"), limit);
+                near(machine, &what, &last, &recorded, limit);
                 let what = format!("{name}, block {block}, recurrence");
                 near(
                     machine,
@@ -70,5 +67,35 @@ pub fn as_recorded<M: Machine>(machine: &M, name: &str) {
             && one.0.len() as u64 == CONTEXT - text.len() as u64;
         machine.say(full, &format!("{name}, to the end: {} tokens, {:?}", one.0.len(), one.1));
         machine.say(one == many, &format!("{name}, {MANY} tokens at a time: the same {many:?}"));
+    });
+}
+
+/// Every row that the kernels leave for the small hybrid `name`, block by block and token by
+/// token, against the processor: its text, then what follows to the end of the context.
+pub fn beside_the_processor<M: Machine>(machine: &M, name: &str) {
+    let (.., record) =
+        hybrid::RECORDS.into_iter().find(|(model, ..)| *model == name).expect("a record");
+    let (text, bytes) = (hybrid::tokens(record, "text"), small_files::file(name));
+    small_files::with(name, &bytes, |gguf, model| {
+        let weights = HybridWeights::read(gguf).expect("its weights");
+        let choices = Choices { steps: 1, ..small_files::choices(model, CONTEXT) };
+        let mut small = Small::one_at_a_time(machine, (gguf, &bytes), model, &choices);
+        small.calls();
+        let (written, _) = small.answer(&text, usize::MAX);
+        let whole = [&text[..], &written].concat();
+        let follow = Follow::new(&small, bound("states", "scaled"), bound("near_tie", "within"));
+        let piece = small.plan().places().most as usize;
+        let mut steps = Steps::new(follow, &weights, [CONTEXT as usize, piece]);
+        let done = whole.iter().enumerate().try_for_each(|(place, &token)| {
+            let (best, follows) = (steps.token(token)?, whole.get(place + 1));
+            match (best, follows) {
+                (Some(best), Some(&token)) if best != token => {
+                    Err(format!("token {place}: {token} was chosen for {best}"))
+                }
+                _ => Ok(()),
+            }
+        });
+        let name = format!("{name}, {} tokens read, {} written", text.len(), written.len());
+        steps.follow.verdict(machine, &name, done);
     });
 }

@@ -46,6 +46,21 @@ impl<'s, 'm, M: Machine> Follow<'s, 'm, M> {
         }
     }
 
+    /// Say what came of the whole text: every kernel is right, or the first one that is not.
+    pub fn verdict(mut self, machine: &M, name: &str, done: Result<(), Wrong>) {
+        let after = self.next().map(|kernel| format!("{kernel} came after the text"));
+        if let Some(wrong) = done.err().or(after) {
+            return machine.say(false, &format!("{name}: {wrong}"));
+        }
+        let (Beside { count, farthest }, (worst, place)) = (self.beside, &self.worst);
+        let line = format!(
+            "{name}: {} calls, {} rows, the largest gap {worst:.1e} at {place}; {count} values on \
+             the other side of a tie, at most {farthest:.1e} of a step from it",
+            self.ran, self.rows,
+        );
+        machine.say(true, &line);
+    }
+
     /// The kernel that comes next, if there is one.
     pub fn next(&mut self) -> Option<&'static str> {
         self.calls.peek().map(|call| call.kernel)

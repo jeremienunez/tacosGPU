@@ -47,20 +47,10 @@ fn beside<M: Machine>(
     // card then looks for one more, and has no room for it.
     let gone = if text.len() == CONTEXT { text.len() } else { text.len() - 1 };
     let stopped = Greedy::new_with(weights, &text[..gone], 0, 0, rows, &mut steps).err();
-    let Steps { mut follow, wrong, .. } = steps;
+    let Steps { follow, wrong, .. } = steps;
     let name = format!("{name}, {} tokens read, {} written", prompt.len(), written.len());
     let wrong = wrong.or(stopped.map(|why| why.to_string()));
-    let wrong = wrong.or(follow.next().map(|kernel| format!("{kernel} came after the text")));
-    if let Some(wrong) = wrong {
-        return machine.say(false, &format!("{name}: {wrong}"));
-    }
-    let (worst, place) = &follow.worst;
-    let line = format!(
-        "{name}: {} calls, {} rows, the largest gap {worst:.1e} at {place}; {} values on the other \
-         side of a tie, at most {:.1e} of a step from it",
-        follow.ran, follow.rows, follow.beside.count, follow.beside.farthest,
-    );
-    machine.say(true, &line);
+    follow.verdict(machine, &name, wrong.map_or(Ok(()), Err));
 }
 
 /// The small model of the first family against the processor.
