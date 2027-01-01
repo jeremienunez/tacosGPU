@@ -207,22 +207,37 @@ class Judge(unittest.TestCase):
     def test_a_cache_is_not_asked_for_more_than_the_activations_give(self):
         losses = table(a8=(.975, 4e-4), equal=(.975, 3e-4), under=(.97, 3e-4))
         self.assertEqual(self.verdicts(losses, asked(a8=0, equal=0, under=0)),
-                         {"a8": "unseen", "equal": "unseen", "under": "no"})
+                         {"a8": "acceptable", "equal": "acceptable", "under": "no"})
+
+    def test_a_default_is_held_to_the_thresholds_whatever_the_activations_lose(self):
+        """A cache may cost less than activations that are seen: it is acceptable, and no default."""
+        losses = table(a8=(.9, .2), both=(.91, .19), loss=(.99, .19), agreement=(.91, 1e-3), neither=(.99, 1e-3))
+        self.assertEqual(self.verdicts(losses, asked(a8=0, both=0, loss=0, agreement=0, neither=0)),
+                         {"a8": "acceptable", "both": "acceptable", "loss": "acceptable", "agreement": "acceptable",
+                          "neither": "unseen"})
 
     def test_the_bound_of_the_activations_is_asked_and_not_their_mean(self):
         wave = lambda mean: lambda text, start: (mean + (.004 if text == "a" else -.004), 3e-4)
         losses = table(a8=wave(.986), lower=wave(.9855), equal=wave(.986))
         self.assertEqual(self.verdicts(losses, asked(a8=0, lower=0, equal=0)),
-                         {"a8": "unseen", "lower": "no", "equal": "unseen"})
+                         {"a8": "acceptable", "lower": "no", "equal": "acceptable"})
 
     def test_a_cache_may_lose_as_much_as_the_activations(self):
         """The loss follows the same sentence as the agreement: the upper bound of `a8` is allowed
         once it is over 0.002, and nothing is gained under it."""
         losses = table(a8=(.99, 3e-3), equal=(.99, 3e-3), over=(.99, 3.1e-3))
-        self.assertEqual(self.verdicts(losses, asked(a8=0, equal=0, over=0)), {"a8": "unseen", "equal": "unseen", "over": "no"})
+        self.assertEqual(self.verdicts(losses, asked(a8=0, equal=0, over=0)), {"a8": "acceptable", "equal": "acceptable", "over": "no"})
         wave = lambda mean: lambda text, start: (.99, mean * (1.2 if text == "a" else .8))
         losses = table(a8=wave(2.5e-3), between=(.99, 2.8e-3), over=(.99, 3.1e-3))
-        self.assertEqual(self.verdicts(losses, asked(a8=0, between=0, over=0)), {"a8": "unseen", "between": "acceptable", "over": "no"})
+        self.assertEqual(self.verdicts(losses, asked(a8=0, between=0, over=0)), {"a8": "acceptable", "between": "acceptable", "over": "no"})
+
+    def test_each_band_has_its_own_exception(self):
+        """What the activations miss in the first positions excuses nothing in the others."""
+        early = lambda first, after: lambda text, start: first if start < 2048 else after
+        losses = table(a8=early((.99, 3e-3), (.99, 1e-3)), cache=(.99, 2.5e-3))
+        self.assertEqual(self.verdicts(losses, asked(a8=0, cache=0))["cache"], "no")
+        losses = table(a8=early((.97, 1e-3), (.99, 1e-3)), cache=(.975, 1e-3))
+        self.assertEqual(self.verdicts(losses, asked(a8=0, cache=0))["cache"], "no")
 
     def test_a_band_that_was_not_read_is_refused(self):
         with self.assertRaisesRegex(ValueError, "long: no block"):
