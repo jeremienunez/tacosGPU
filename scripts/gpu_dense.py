@@ -5,8 +5,7 @@ kernels of web/gpu. At 512 places the sizes are those of the plan that
 crates/tacosgpu-web/src/resident.rs froze. The lines: fixtures/hybrid/GPU_PLAN.md.
 Shares no code with the engine. Needs Python 3.9 and nothing else.
 """
-from gpu_growth import rounded
-from gpu_hybrid import AFTER, BEFORE, KEPT, LANES, MIDDLE, WORD, groups
+from gpu_hybrid import AFTER, BEFORE, KEPT, LANES, MIDDLE, WORD, groups, rounded
 
 # A block of a binary table: 128 values, one plane of signs, one 16-bit scale.
 BLOCK, BYTES = 128, 18

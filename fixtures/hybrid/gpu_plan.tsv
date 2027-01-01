@@ -1,7 +1,7 @@
 # What each pinned model asks of a card, buffer by buffer and kernel by kernel.
 # Written by scripts/gpu_plan.py: do not edit by hand.
 # The lines and their fields are described in fixtures/hybrid/GPU_PLAN.md.
-settings	contexts=512,1024,2048,4096,8192	steps=8	lanes=16	prompt=15	guaranteed=134217728
+settings	contexts=512,1024,2048,4096,8192	steps=8	lanes=16	guaranteed=134217728
 buffer	1.7b	qkv	part=weights	count=28	bytes=1179648
 buffer	1.7b	out	part=weights	count=28	bytes=589824
 buffer	1.7b	gateUp	part=weights	count=28	bytes=3538944
@@ -44,17 +44,6 @@ context	1.7b	2048	turns=1048576	arena=917504	fixed=244323304	whole=714085352
 context	1.7b	4096	turns=2097152	arena=1048576	fixed=245502952	whole=1185027048
 context	1.7b	8192	turns=4194304	arena=1310720	fixed=247862248	whole=2126910440
 context	1.7b	32768	turns=16777216	arena=2949120	fixed=262083560	whole=7778276328
-growth	1.7b	binding=134217728	places=32	copied=0	pieces=32	total=269423592	peak=269423592
-growth	1.7b	binding=134217728	places=64	copied=32	pieces=64	total=276763624	peak=277287912
-growth	1.7b	binding=134217728	places=128	copied=64	pieces=128	total=291443688	peak=292492264
-growth	1.7b	binding=134217728	places=256	copied=128	pieces=256	total=320803816	peak=322900968
-growth	1.7b	binding=134217728	places=512	copied=256	pieces=512	total=379524072	peak=383718376
-growth	1.7b	binding=134217728	places=1024	copied=512	pieces=1024	total=496964584	peak=505353192
-growth	1.7b	binding=134217728	places=2048	copied=1024	pieces=2048	total=731845608	peak=748622824
-growth	1.7b	binding=134217728	places=4096	copied=2048	pieces=4096	total=1201607656	peak=1235162088
-growth	1.7b	binding=134217728	places=8192	copied=4096	pieces=8192	total=2141131752	peak=2208240616
-growth	1.7b	binding=134217728	places=16384	copied=8192	pieces=16384	total=4020179944	peak=4154397672
-growth	1.7b	binding=134217728	places=32768	copied=0	pieces=16384,16384	total=7778276328	peak=7778276328
 buffer	a	output.weight:signs	part=weights	count=1	bytes=32768
 buffer	a	output.weight:scales	part=weights	count=1	bytes=2048
 buffer	a	output_norm.weight	part=weights	count=1	bytes=1024
@@ -157,9 +146,6 @@ binds	a	pieces	score=0:tokens,1:query,3:kv,4:shares share=0:tokens,4:shares mix=
 limits	a	binding=32768	groups=64	lanes=256	memory=2048	bindings=6
 place	a	bytes=512	blocks=1	step=1	piece=262144
 context	a	32	tokens=148	shares=544	fixed=644732	whole=661116
-growth	a	binding=134217728	places=15	copied=0	pieces=15	total=652412	peak=652412
-growth	a	binding=134217728	places=30	copied=15	pieces=30	total=660092	peak=675452
-growth	a	binding=134217728	places=32	copied=30	pieces=32	total=661116	peak=677500
 buffer	b	output_norm.weight	part=weights	count=1	bytes=512
 buffer	b	token_embd.weight:signs	part=weights	count=1	bytes=8192
 buffer	b	token_embd.weight:scales	part=weights	count=1	bytes=512
@@ -256,9 +242,6 @@ binds	b	pieces	score=0:tokens,1:query,3:kv,4:shares share=0:tokens,4:shares mix=
 limits	b	binding=12288	groups=48	lanes=256	memory=2048	bindings=6
 place	b	bytes=1024	blocks=2	step=1	piece=131072
 context	b	32	tokens=148	shares=272	fixed=274004	whole=339540
-growth	b	binding=134217728	places=15	copied=0	pieces=15	total=304724	peak=304724
-growth	b	binding=134217728	places=30	copied=15	pieces=30	total=335444	peak=366164
-growth	b	binding=134217728	places=32	copied=30	pieces=32	total=339540	peak=372308
 buffer	2b	output_norm.weight	part=weights	count=1	bytes=8192
 buffer	2b	token_embd.weight:signs	part=weights	count=1	bytes=127139840
 buffer	2b	token_embd.weight:scales	part=weights	count=1	bytes=7946240
@@ -362,22 +345,6 @@ context	2b	2048	tokens=8212	shares=65600	fixed=527800172	whole=578131820
 context	2b	4096	tokens=16404	shares=131136	fixed=527873900	whole=628537196
 context	2b	8192	tokens=32788	shares=262208	fixed=528021356	whole=729347948
 context	2b	262144	tokens=1048596	shares=8388672	fixed=537163628	whole=6979614572
-growth	2b	binding=134217728	places=15	copied=0	pieces=15	total=537532268	peak=537532268
-growth	2b	binding=134217728	places=30	copied=15	pieces=30	total=537900908	peak=538023788
-growth	2b	binding=134217728	places=60	copied=30	pieces=60	total=538638188	peak=538883948
-growth	2b	binding=134217728	places=120	copied=60	pieces=120	total=540112748	peak=540604268
-growth	2b	binding=134217728	places=240	copied=120	pieces=240	total=543061868	peak=544044908
-growth	2b	binding=134217728	places=480	copied=240	pieces=480	total=548960108	peak=550926188
-growth	2b	binding=134217728	places=960	copied=480	pieces=960	total=560756588	peak=564688748
-growth	2b	binding=134217728	places=1920	copied=960	pieces=1920	total=584349548	peak=592213868
-growth	2b	binding=134217728	places=3840	copied=1920	pieces=3840	total=631535468	peak=647264108
-growth	2b	binding=134217728	places=7680	copied=3840	pieces=7680	total=725907308	peak=757364588
-growth	2b	binding=134217728	places=15360	copied=7680	pieces=15360	total=914650988	peak=977565548
-growth	2b	binding=134217728	places=30720	copied=15360	pieces=30720	total=1292138348	peak=1417967468
-growth	2b	binding=134217728	places=61440	copied=0	pieces=30720,30720	total=2047113068	peak=2047113068
-growth	2b	binding=134217728	places=122880	copied=0	pieces=30720,30720,32768,28672	total=3557062508	peak=3557062508
-growth	2b	binding=134217728	places=245760	copied=0	pieces=30720,30720,32768,28672,32768,32768,32768,24576	total=6576961388	peak=6576961388
-growth	2b	binding=134217728	places=262144	copied=0	pieces=30720,30720,32768,28672,32768,32768,32768,24576,16384	total=6979614572	peak=6979614572
 buffer	4b	output_norm.weight	part=weights	count=1	bytes=10240
 buffer	4b	token_embd.weight:signs	part=weights	count=1	bytes=158924800
 buffer	4b	token_embd.weight:scales	part=weights	count=1	bytes=9932800
@@ -483,22 +450,6 @@ context	4b	2048	tokens=8212	shares=131200	fixed=1189589164	whole=1323806892
 context	4b	4096	tokens=16404	shares=262272	fixed=1189728428	whole=1458163884
 context	4b	8192	tokens=32788	shares=524416	fixed=1190006956	whole=1726877868
 context	4b	262144	tokens=1048596	shares=16777344	fixed=1207275692	whole=18387144876
-growth	4b	binding=158924800	places=15	copied=0	pieces=15	total=1208258732	peak=1208258732
-growth	4b	binding=158924800	places=30	copied=15	pieces=30	total=1209241772	peak=1209487532
-growth	4b	binding=158924800	places=60	copied=30	pieces=60	total=1211207852	peak=1211699372
-growth	4b	binding=158924800	places=120	copied=60	pieces=120	total=1215140012	peak=1216123052
-growth	4b	binding=158924800	places=240	copied=120	pieces=240	total=1223004332	peak=1224970412
-growth	4b	binding=158924800	places=480	copied=240	pieces=480	total=1238732972	peak=1242665132
-growth	4b	binding=158924800	places=960	copied=480	pieces=960	total=1270190252	peak=1278054572
-growth	4b	binding=158924800	places=1920	copied=960	pieces=1920	total=1333104812	peak=1348833452
-growth	4b	binding=158924800	places=3840	copied=1920	pieces=3840	total=1458933932	peak=1490391212
-growth	4b	binding=158924800	places=7680	copied=3840	pieces=7680	total=1710592172	peak=1773506732
-growth	4b	binding=158924800	places=15360	copied=7680	pieces=15360	total=2213908652	peak=2339737772
-growth	4b	binding=158924800	places=30720	copied=0	pieces=15360,15360	total=3220541612	peak=3220541612
-growth	4b	binding=158924800	places=61440	copied=0	pieces=15360,15360,19400,11320	total=5233807532	peak=5233807532
-growth	4b	binding=158924800	places=122880	copied=0	pieces=15360,15360,19400,11320,19400,19400,19400,3240	total=9260339372	peak=9260339372
-growth	4b	binding=158924800	places=245760	copied=0	pieces=15360,15360,19400,11320,19400,19400,19400,3240,19400,19400,19400,19400,19400,19400,6480	total=17313403052	peak=17313403052
-growth	4b	binding=158924800	places=262144	copied=0	pieces=15360,15360,19400,11320,19400,19400,19400,3240,19400,19400,19400,19400,19400,19400,6480,16384	total=18387144876	peak=18387144876
 buffer	9b	output.weight:signs	part=weights	count=1	bytes=254279680
 buffer	9b	output.weight:scales	part=weights	count=1	bytes=15892480
 buffer	9b	output_norm.weight	part=weights	count=1	bytes=16384
@@ -604,22 +555,6 @@ context	9b	2048	tokens=8212	shares=131200	fixed=2460028460	whole=2594246188
 context	9b	4096	tokens=16404	shares=262272	fixed=2460167724	whole=2728603180
 context	9b	8192	tokens=32788	shares=524416	fixed=2460446252	whole=2997317164
 context	9b	262144	tokens=1048596	shares=16777344	fixed=2477714988	whole=19657584172
-growth	9b	binding=254279680	places=15	copied=0	pieces=15	total=2478698028	peak=2478698028
-growth	9b	binding=254279680	places=30	copied=15	pieces=30	total=2479681068	peak=2479926828
-growth	9b	binding=254279680	places=60	copied=30	pieces=60	total=2481647148	peak=2482138668
-growth	9b	binding=254279680	places=120	copied=60	pieces=120	total=2485579308	peak=2486562348
-growth	9b	binding=254279680	places=240	copied=120	pieces=240	total=2493443628	peak=2495409708
-growth	9b	binding=254279680	places=480	copied=240	pieces=480	total=2509172268	peak=2513104428
-growth	9b	binding=254279680	places=960	copied=480	pieces=960	total=2540629548	peak=2548493868
-growth	9b	binding=254279680	places=1920	copied=960	pieces=1920	total=2603544108	peak=2619272748
-growth	9b	binding=254279680	places=3840	copied=1920	pieces=3840	total=2729373228	peak=2760830508
-growth	9b	binding=254279680	places=7680	copied=3840	pieces=7680	total=2981031468	peak=3043946028
-growth	9b	binding=254279680	places=15360	copied=7680	pieces=15360	total=3484347948	peak=3610177068
-growth	9b	binding=254279680	places=30720	copied=15360	pieces=30720	total=4490980908	peak=4742639148
-growth	9b	binding=254279680	places=61440	copied=0	pieces=30720,30720	total=6504246828	peak=6504246828
-growth	9b	binding=254279680	places=122880	copied=0	pieces=30720,30720,31040,30400	total=10530778668	peak=10530778668
-growth	9b	binding=254279680	places=245760	copied=0	pieces=30720,30720,31040,30400,31040,31040,31040,29760	total=18583842348	peak=18583842348
-growth	9b	binding=254279680	places=262144	copied=0	pieces=30720,30720,31040,30400,31040,31040,31040,29760,16384	total=19657584172	peak=19657584172
 buffer	27b	output.weight:signs	part=weights	count=1	bytes=317849600
 buffer	27b	output.weight:scales	part=weights	count=1	bytes=19865600
 buffer	27b	output_norm.weight	part=weights	count=1	bytes=20480
@@ -728,35 +663,3 @@ context	27b	2048	tokens=8212	shares=196800	fixed=7400891756	whole=7669327212
 context	27b	4096	tokens=16404	shares=393408	fixed=7401096556	whole=7937967468
 context	27b	8192	tokens=32788	shares=786624	fixed=7401506156	whole=8475247980
 context	27b	262144	tokens=1048596	shares=25166016	fixed=7426901356	whole=41786639724
-growth	27b	binding=317849600	places=15	copied=0	pieces=15	total=7428867436	peak=7428867436
-growth	27b	binding=317849600	places=30	copied=15	pieces=30	total=7430833516	peak=7431079276
-growth	27b	binding=317849600	places=60	copied=30	pieces=60	total=7434765676	peak=7435257196
-growth	27b	binding=317849600	places=120	copied=60	pieces=120	total=7442629996	peak=7443613036
-growth	27b	binding=317849600	places=240	copied=120	pieces=240	total=7458358636	peak=7460324716
-growth	27b	binding=317849600	places=480	copied=240	pieces=480	total=7489815916	peak=7493748076
-growth	27b	binding=317849600	places=960	copied=480	pieces=960	total=7552730476	peak=7560594796
-growth	27b	binding=317849600	places=1920	copied=960	pieces=1920	total=7678559596	peak=7694288236
-growth	27b	binding=317849600	places=3840	copied=1920	pieces=3840	total=7930217836	peak=7961675116
-growth	27b	binding=317849600	places=7680	copied=3840	pieces=7680	total=8433534316	peak=8496448876
-growth	27b	binding=317849600	places=15360	copied=7680	pieces=15360	total=9440167276	peak=9565996396
-growth	27b	binding=317849600	places=30720	copied=15360	pieces=30720	total=11453433196	peak=11705091436
-growth	27b	binding=317849600	places=61440	copied=0	pieces=30720,30720	total=15479965036	peak=15479965036
-growth	27b	binding=317849600	places=122880	copied=0	pieces=30720,30720,38800,22640	total=23533028716	peak=23533028716
-growth	27b	binding=317849600	places=245760	copied=0	pieces=30720,30720,38800,22640,38800,38800,38800,6480	total=39639156076	peak=39639156076
-growth	27b	binding=317849600	places=262144	copied=6480	pieces=30720,30720,38800,22640,38800,38800,38800,22864	total=41786639724	peak=41973941612
-growth	b	binding=12288	places=15	copied=0	pieces=12,3	total=304724	peak=304724
-growth	b	binding=12288	places=30	copied=0	pieces=12,3,12,3	total=335444	peak=335444
-growth	b	binding=12288	places=32	copied=3	pieces=12,3,12,5	total=339540	peak=344660
-asks	b	grown	room=339540	places=3	total=280148	asks=0:3 1:3
-asks	b	grown	room=339540	places=6	total=286292	asks=0:3 1:3 0:6 1:6
-asks	b	grown	room=339540	places=12	total=298580	asks=0:6 1:6 0:12 1:12
-asks	b	grown	room=339540	places=24	total=323156	asks=0:12 1:12 0:24!
-asks	b	grown	room=339540	places=32	total=339540	asks=0:8 1:8 0:20!
-asks	b	whole	room=339540	places=32	total=339540	asks=
-asks	b	grown	room=329300	places=3	total=280148	asks=0:3 1:3
-asks	b	grown	room=329300	places=6	total=286292	asks=0:3 1:3 0:6 1:6
-asks	b	grown	room=329300	places=12	total=298580	asks=0:6 1:6 0:12 1:12
-asks	b	grown	room=329300	places=24	total=323156	asks=0:12 1:12 0:24!
-asks	b	grown	room=329300	places=26	total=327252	asks=0:8! 0:4 1:4! 0:2 1:2 0:14!
-asks	b	grown	room=329300	places=27	total=329300	asks=0:6! 0:3! 0:1 1:1 0:3!
-asks	b	full	room=329300	places=27	total=329300	asks=0:5! 0:2! 0:1!

@@ -178,7 +178,7 @@ A [Python script](../scripts/gpu_plan.py) that shares no code with the engine co
 configuration records alone.
 
 ```sh
-python3 scripts/gpu_plan.py --contexts 512,1024,2048,4096,8192 --steps 8 --lanes 16 --prompt 15 \
+python3 scripts/gpu_plan.py --contexts 512,1024,2048,4096,8192 --steps 8 --lanes 16 \
   --check fixtures/hybrid/gpu_plan.tsv
 python3 scripts/tests/test_gpu_plan.py
 ```

@@ -1,8 +1,7 @@
 """The record of the execution plan, judged on its own: the plan that the 1.7B had before,
-totals that are the sum of their lines, and the growth of a text on drawn cards. No Rust
-code runs and no card is asked. Needs Python 3.9 and nothing else.
+and totals that are the sum of their lines. No Rust code runs and no card is asked. Needs
+Python 3.9 and nothing else.
 """
-import random
 import re
 import sys
 from pathlib import Path
@@ -12,13 +11,12 @@ SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
 
 import gpu_plan  # noqa: E402
-from gpu_growth import FULL, GROWN, WHOLE, Cache, Card, rounded  # noqa: E402
+from gpu_hybrid import rounded  # noqa: E402
 
 RECORD = SCRIPTS.parent / "fixtures" / "hybrid" / "gpu_plan.tsv"
 # The plan of the 1.7B before this record: crates/tacosgpu-web/src/resident.rs.
 BEFORE = {"arena": 786_432, "turns": 262_144, "gains": 495_616, "reader": 36,
           "tables": 241_861_536, "keys and values": 117_440_512, "whole": 360_846_312}
-CARDS, SEED = 4_000, 20270101
 
 
 def named(fields):
@@ -38,8 +36,7 @@ def settings():
                 if line.startswith("settings\t"))
     given = named(line.split("\t"))
     return SimpleNamespace(contexts=[int(c) for c in given["contexts"].split(",")],
-                           steps=int(given["steps"]), lanes=int(given["lanes"]),
-                           prompt=int(given["prompt"]))
+                           steps=int(given["steps"]), lanes=int(given["lanes"]))
 
 
 def check_record():
@@ -106,36 +103,6 @@ def check_binds():
                 assert len(set(places)) == len(set(names)) == len(places) == wanted, (model, part, kernel)
                 used |= set(names)
         assert not calls and used == held - {"reader"}, (model, calls, used ^ held)
-
-
-def check_growth():
-    """On drawn cards: never past the room, every block the same, twice as many places at most,
-    and a text that stops short only when the card has no room for one step more."""
-    drawn = random.Random(SEED)
-    for _ in range(CARDS):
-        blocks, step, place = drawn.choice((1, 2, 8, 28)), drawn.choice((1, 32)), drawn.choice((4, 8))
-        context, fixed = drawn.randint(1, 3_000), drawn.randint(0, 500)
-        whole = fixed + blocks * rounded(context, step) * place
-        room = drawn.choice((None, whole, whole + drawn.randint(0, 2_000), drawn.randint(fixed, whole)))
-        cache = Cache(Card(fixed, room), blocks, context, place, drawn.randint(step, 1_500), step)
-        if not cache.open(drawn.randint(1, context)):
-            assert room is not None and room < whole and cache.card.used == fixed
-            continue
-        came = GROWN
-        while came == GROWN:
-            before = cache.held()
-            came, copied = cache.grow()
-            assert all(sum(block) == cache.held() for block in cache.blocks)
-            assert all(0 < piece <= cache.piece and piece % step == 0
-                       for block in cache.blocks for piece in block)
-            assert cache.card.used == fixed + blocks * cache.held() * place
-            assert room is None or cache.card.peak <= room
-            assert copied <= before * len(cache.asks)
-            assert (before < cache.held() <= 2 * before) == (came == GROWN)
-        if came == WHOLE:
-            assert cache.held() == rounded(context, step)
-        else:
-            assert came == FULL and room < whole and cache.card.used + blocks * step * place > room
 
 
 if __name__ == "__main__":

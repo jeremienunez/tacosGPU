@@ -6,7 +6,6 @@ Shares no code with the engine. Needs Python 3.9 and nothing else.
 """
 import struct
 
-from gpu_growth import rounded
 from hybrid_configuration import FLOATS, ROTATION, TERNARY, figures
 from hybrid_directory import FAMILY
 
@@ -30,6 +29,11 @@ ROWS = 8  # rows of a ternary table that one group computes
 
 def groups(count, each):
     return -(-count // each)
+
+
+def rounded(count, step):
+    """`count`, or the next multiple of `step` above it."""
+    return groups(count, step) * step
 
 
 def bits(value):

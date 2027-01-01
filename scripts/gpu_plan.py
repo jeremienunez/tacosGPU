@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record what each pinned model asks of a card: its execution plan, buffer by buffer.
 
-    gpu_plan.py --contexts 512,1024,2048,4096,8192 --steps 8 --lanes 16 --prompt 15
+    gpu_plan.py --contexts 512,1024,2048,4096,8192 --steps 8 --lanes 16
                 (--write|--check) fixtures/hybrid/gpu_plan.tsv
 
 Reads only the configuration records of fixtures/hybrid and fixtures/bonsai-1.7b. To the
@@ -16,7 +16,6 @@ from pathlib import Path
 import gpu_binds
 import gpu_dense
 import gpu_hybrid
-from gpu_growth import GROWN, Cache, Card
 from hybrid_directory import read_given
 from hybrid_memory import context_list
 
@@ -49,8 +48,11 @@ class Plan:
             self.calls = gpu_hybrid.calls(self.figures)
             self.place, self.blocks, self.step = gpu_hybrid.place(self.figures)
         self.trained = self.figures["trained_context"]
-        # The largest buffer but the keys and values, whose pieces are cut to a binding.
+        # The largest buffer but the keys and values. These go by pieces, and the largest piece
+        # is as many steps as a binding takes: what the plan asks of the card for that buffer,
+        # or what every card gives when that is more.
         self.largest = max(size for _, _, _, size in self.buffers(self.trained))
+        self.piece = max(self.largest, GUARANTEED) // self.place // self.step * self.step
 
     def buffers(self, context):
         """Every buffer but the keys and values: (part, name, how many, bytes of one)."""
@@ -62,14 +64,9 @@ class Plan:
         """What a context takes before any key or value."""
         return sum(count * size for _, _, count, size in self.buffers(context))
 
-    def binding(self, offered=None):
-        """What the plan asks of the card for one binding, when it offers `offered` bytes."""
-        wanted = max(self.largest, GUARANTEED)
-        return wanted if offered is None else min(wanted, offered)
-
-    def cache(self, context, room=None, offered=None):
-        card, piece = Card(self.fixed(context), room), self.binding(offered) // self.place
-        return Cache(card, self.blocks, context, self.place, piece, self.step)
+    def whole(self, context):
+        """The same with the keys and values of every place."""
+        return self.fixed(context) + gpu_hybrid.rounded(context, self.step) * self.blocks * self.place
 
     def contexts(self):
         return sorted({c for c in self.settings.contexts if c < self.trained} | {self.trained})
@@ -101,67 +98,23 @@ def model_lines(plan):
                     memory=max(kernel[1] for kernel in plan.kernels.values()),
                     bindings=max(kernel[2] for kernel in plan.kernels.values())))
     out.append(line("place", plan.name, bytes=plan.place, blocks=plan.blocks, step=plan.step,
-                    piece=plan.cache(plan.trained).piece))
+                    piece=plan.piece))
     return out
 
 
-def context_lines(plan, context):
-    """What a context takes: its own buffers, then the whole with and without its text."""
+def context_line(plan, context):
+    """What a context takes: its own buffers, then the whole without and with its text."""
     own = {name: size for part, name, _, size in plan.buffers(context) if part == "context"}
-    fixed, cache = plan.fixed(context), plan.cache(context)
-    return [line("context", plan.name, context, **own, fixed=fixed,
-                 whole=fixed + cache.whole * plan.blocks * plan.place)]
-
-
-def growth_lines(plan, prompt, offered=None):
-    """A text that starts with `prompt` tokens and fills the context of its file, on a card
-    that refuses nothing and offers `offered` bytes for one binding."""
-    cache = plan.cache(plan.trained, offered=offered)
-    cache.open(min(prompt, plan.trained))
-    copied, out = 0, []
-    while True:
-        out.append(line("growth", plan.name, binding=plan.binding(offered), places=cache.held(),
-                        copied=copied, pieces=",".join(map(str, cache.blocks[0])),
-                        total=cache.card.used, peak=cache.card.peak))
-        cache.card.peak = cache.card.used
-        came, copied = cache.grow()
-        if came != GROWN:
-            return out
-
-
-def refusal_lines(plan, prompt, room):
-    """The same text on a card with room for `room` bytes: every ask of each step."""
-    cache, out = plan.cache(plan.trained, room), []
-    came = GROWN if cache.open(prompt) else "refused"
-    while True:
-        asks = " ".join(f"{number}:{'+'.join(map(str, pieces))}{'' if granted else '!'}"
-                        for number, pieces, granted in cache.asks)
-        out.append(line("asks", plan.name, came, room=room, places=cache.held(), total=cache.card.used,
-                        asks=asks))
-        if came != GROWN:
-            return out
-        cache.asks = []
-        came, _ = cache.grow()
+    return line("context", plan.name, context, **own, fixed=plan.fixed(context), whole=plan.whole(context))
 
 
 def build(settings):
     out = [*HEADER, line("settings", contexts=",".join(map(str, settings.contexts)),
-                         steps=settings.steps, lanes=settings.lanes, prompt=settings.prompt,
-                         guaranteed=GUARANTEED)]
+                         steps=settings.steps, lanes=settings.lanes, guaranteed=GUARANTEED)]
     for name in (DENSE, *HYBRID):
         plan = Plan(name, settings)
         out += model_lines(plan)
-        for context in plan.contexts():
-            out += context_lines(plan, context)
-        out += growth_lines(plan, settings.prompt)
-    # The smallest model on a card whose bindings are no larger than its largest table: its
-    # text takes several pieces.
-    small = Plan("b", settings)
-    out += growth_lines(small, settings.prompt, small.largest)
-    whole = small.fixed(small.trained) + small.trained * small.blocks * small.place
-    # Room for the whole text and nothing more, then for five places less in each block.
-    for lacking in (0, 5):
-        out += refusal_lines(small, 3, whole - lacking * small.blocks * small.place)
+        out += [context_line(plan, context) for context in plan.contexts()]
     return out
 
 
@@ -181,7 +134,7 @@ def check(path, lines):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--contexts", type=context_list, required=True, metavar="LIST")
-    for name in ("steps", "lanes", "prompt"):
+    for name in ("steps", "lanes"):
         parser.add_argument(f"--{name}", type=int, required=True, metavar="N")
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--write", action="store_true")

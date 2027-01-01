@@ -13,9 +13,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use tacosgpu_core::Activation;
 use tacosgpu_gpu::{Attention, Call, Choices, Constant, Held, Limit, Model, Part, Plan, Step};
 
-/// What a plan says of a model: how the text grows is not its business.
-const KINDS: [&str; 7] = ["buffer", "kernel", "calls", "binds", "limits", "place", "context"];
-
 /// A plan, and the name that its model bears in the record.
 struct Written<'a> {
     name: &'a str,
@@ -266,11 +263,11 @@ fn pieces_in_order(name: &str, plan: &Plan) {
     assert_eq!(found.collect::<Vec<_>>(), wanted, "{name}");
 }
 
-/// Every line of the record but those of the keys and values that grow.
+/// The record and the plans hold the same lines: none is missing on either side.
 #[test]
 fn bdd_w117_plan_sizes() {
     for name in models() {
-        let (wanted, found) = (written(&KINDS, name), with(name, |model| computed(name, model)));
+        let (wanted, found) = (written(name), with(name, |model| computed(name, model)));
         let missing: Vec<_> = wanted.difference(&found).collect();
         let added: Vec<_> = found.difference(&wanted).collect();
         assert!(
