@@ -18,6 +18,7 @@ THREADS = 128
 # from `own`, and the shares of that page go back there: the row keeps a zero in their place.
 SOURCE = """
 #define THREADS 128
+#define LOWEST -3.402823466e38f
 #define EACH(i, from, to) for (int i = (from) + threadIdx.x; i < (to); i += THREADS)
 extern "C" __global__ void soften(float* scores, float* own, int rows, int width, int first,
                                   int page, int padded, float scale) {
@@ -26,7 +27,7 @@ extern "C" __global__ void soften(float* scores, float* own, int rows, int width
     int near = page ? (first + row) / page * page : last;
     float* line = scores + (size_t)blockIdx.x * width;
     float* mine = own + ((size_t)head * padded + row) * page;
-    float top = -INFINITY, sum = 0;
+    float top = LOWEST, sum = 0;
     EACH(i, 0, near) top = fmaxf(top, line[i]);
     EACH(i, near, last) top = fmaxf(top, mine[i - near]);
     part[threadIdx.x] = top;

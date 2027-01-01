@@ -32,6 +32,33 @@ judged on 8,192 positions yet.
 - The paragraph of the rule on the 16-bit cache and the 8-bit activations says "Not measured yet".
   It is completed, and committed, before the first shorter cache runs on the graphics card.
 
+## Correction before the first run
+
+For the [list](01-scope.md#correction-before-the-first-run) of the inspection of
+[#82](https://github.com/jeremienunez/tacosGPU/pull/82).
+
+- [reading.py](../../../research/kv-threshold/reading.py) and
+  [measure.py](../../../research/kv-threshold/measure.py) start from the lowest 32-bit float instead
+  of an infinity that the compiler of the card does not name. A score that low cannot occur.
+- [judge.py](../../../research/kv-threshold/judge.py): numbers lost up to what the activations lose;
+  a reference that finds none gives no verdict; `--far` reads the long texts one by one.
+- [intervals.py](../../../research/kv-threshold/intervals.py): one draw in a hundred beyond a bound.
+- [tables.py](../../../research/kv-threshold/tables.py) gives each stage its own table, and refuses a
+  text of the other one. [texts.py](../../../research/kv-threshold/texts.py) cuts the two long texts,
+  whose hashes are recorded for the 1.7B and the 4B. The short texts did not change.
+- [control.py](../../../research/kv-threshold/control.py) and
+  [pairs.py](../../../research/kv-threshold/pairs.py) are new: one promised reading each.
+- Leaves K4, K5, K6 and K8 of the tree repeat the rule in their `threshold`: they follow it.
+
+The [second reading](01-scope.md#correction-before-the-first-run), on the same branch, tests first:
+
+- `62c9369`, `4ecede5`: the judge allows the upper bound of the loss of `a8` where it is over 0.002,
+  band by band, and the loss of `a8` on the same text in the second stage. The new column
+  `loss_allowed` says what was allowed. A band without a block is an error. In the control and in the
+  pairs, a value that is no number is a miss.
+- `c67d0bd`, `9dfb4ed`: the verdict "unseen" is held to the thresholds themselves.
+- `a87b5f1`, `a3e3b4c`: the page, the tree and the commands of the second stage say the same.
+
 ## Commands
 
 ```sh

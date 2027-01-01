@@ -1,11 +1,13 @@
 """The texts of the trials, cut into tokens and frozen by their hash.
 
     python3 texts.py MODEL.gguf TOKENIZE SOURCES OUT
+    python3 texts.py --far MODEL.gguf TOKENIZE SOURCES OUT
 
 TOKENIZE is the program `llama-tokenize` of the reference runtime. SOURCES holds the books
 (`books/`) and the conversations that `talk.py` wrote (`talk/`). The documents and the
 programs are those of this repository at COMMIT. OUT receives one file of tokens per text.
-Each text has LENGTH tokens. The recall texts are in recall.py.
+Each text has LENGTH tokens; with `--far`, the two texts of the second stage, of FAR_LENGTH
+tokens. The recall texts are in recall.py.
 """
 import ast
 import csv
@@ -17,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-LENGTH, COMMIT = 8192, "6ac0dc3"
+LENGTH, FAR_LENGTH, COMMIT = 8192, 32768, "6ac0dc3"
 # Characters read for one text: more than LENGTH tokens of any kind.
 ENOUGH = 60_000
 START = "*** START OF"
@@ -38,7 +40,11 @@ REPOSITORY = {
     "code-rust": ("crates/tacosgpu-core/src/hybrid/",),
     "code-python": ("scripts/",),
 }
-SUFFIXES = {"code-rust": ".rs", "code-python": ".py"}
+# The long texts. The French one starts with the passage that hides the numbers of `recall-fr-5`:
+# seven thousand tokens, and the second stage is judged from 8,192 on.
+FAR_PROSE, FAR_WHERE = {"far-prose-fr": "pg13951.txt"}, 0.6
+FAR_REPOSITORY = {"far-code-rust": ("crates/tacosgpu-core/tests/",)}
+SUFFIXES = {"code-rust": ".rs", "code-python": ".py", "far-code-rust": ".rs"}
 TALKS = ("talk-fr", "talk-en")
 
 
@@ -58,21 +64,21 @@ def passage(folder, name, where=WHERE, size=ENOUGH):
     return text[start:start + size]
 
 
-def repository(name):
+def repository(name, places, size=ENOUGH):
     """Files of this repository at COMMIT, one after the other, in the order of their names."""
     def git(*words):
         return subprocess.run(("git", *words), capture_output=True, check=True,
                               cwd=Path(__file__).parent, text=True).stdout
     top = git("rev-parse", "--show-toplevel").strip()
     text = ""
-    for place in REPOSITORY[name]:
+    for place in places:
         names = [place] if not place.endswith("/") else \
             [line for line in git("-C", top, "ls-tree", "-r", "--name-only", COMMIT, place).splitlines()
              if line.endswith(SUFFIXES[name])]
         for path in names:
             text += git("-C", top, "show", f"{COMMIT}:{path}") + "\n"
-            if len(text) > ENOUGH:
-                return text[:ENOUGH]
+            if len(text) > size:
+                return text[:size]
     return text
 
 
@@ -102,18 +108,28 @@ def recognized(model, name, ids, table=Path(__file__).parent / "data" / "texts.c
         raise ValueError(f"{name}: not the text of the study for {model}")
 
 
-def main(model, program, sources, out):
-    sources, out, tokens = Path(sources), Path(out), Tokens(program, model)
-    out.mkdir(parents=True, exist_ok=True)
+def short(tokens, sources, model):
     texts = {name: tokens(passage(sources / "books", origin)) for name, origin in PROSE.items()}
-    texts |= {name: tokens(repository(name)) for name in REPOSITORY}
-    texts |= {name: tokens((sources / "talk" / Path(model).stem / f"{name}.txt").read_text("utf-8"), True)
-              for name in TALKS}
-    for name, ids in texts.items():
-        if len(ids) < LENGTH:
-            raise ValueError(f"{name}: {len(ids)} tokens, {LENGTH} wanted")
-        np.save(out / f"{name}.npy", np.asarray(ids[:LENGTH], "<i8"))
-        print(json.dumps({"text": name, "tokens": LENGTH, "sha256": frozen(ids[:LENGTH])}), flush=True)
+    texts |= {name: tokens(repository(name, places)) for name, places in REPOSITORY.items()}
+    return texts | {name: tokens((sources / "talk" / model / f"{name}.txt").read_text("utf-8"), True) for name in TALKS}
+
+
+def long(tokens, sources):
+    size = ENOUGH * FAR_LENGTH // LENGTH
+    texts = {name: tokens(passage(sources / "books", origin, FAR_WHERE, size)) for name, origin in FAR_PROSE.items()}
+    return texts | {name: tokens(repository(name, places, size)) for name, places in FAR_REPOSITORY.items()}
+
+
+def main(*words):
+    far = words[0] == "--far"
+    model, program, sources, out = words[far:]
+    sources, out, tokens, length = Path(sources), Path(out), Tokens(program, model), FAR_LENGTH if far else LENGTH
+    out.mkdir(parents=True, exist_ok=True)
+    for name, ids in (long(tokens, sources) if far else short(tokens, sources, Path(model).stem)).items():
+        if len(ids) < length:
+            raise ValueError(f"{name}: {len(ids)} tokens, {length} wanted")
+        np.save(out / f"{name}.npy", np.asarray(ids[:length], "<i8"))
+        print(json.dumps({"text": name, "tokens": length, "sha256": frozen(ids[:length])}), flush=True)
 
 
 if __name__ == "__main__":
