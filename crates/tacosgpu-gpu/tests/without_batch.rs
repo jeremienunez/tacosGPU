@@ -38,6 +38,7 @@ fn bdd_w80_batch_of_one() {
                     let one = Plan::new(model, &one, &card()).expect("a plan");
                     assert_eq!((plan.batch(), one.batch()), (1, 1), "{name}");
                     assert_eq!(parts(&one), parts(&plan), "{name}, {context}");
+                    assert!(one.work().batch.is_empty(), "{name}");
                     assert!(
                         one.buffers().iter().all(|buffer| buffer.part != Part::Batch),
                         "{name}"

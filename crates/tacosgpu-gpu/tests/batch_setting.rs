@@ -8,7 +8,9 @@ mod small_files;
 
 use batched::{parts, speaking};
 use small_files::{choices, file, offer, opened, script, with, DENSE, HYBRIDS};
-use tacosgpu_gpu::{Choices, Home, LanguageFeature, Offer, Plan, PlanRefusal, Setting, Trouble};
+use tacosgpu_gpu::{
+    Choices, Home, LanguageFeature, Limit, Offer, Plan, PlanRefusal, Setting, Trouble,
+};
 
 /// The tokens of a submission in the choices of these small files.
 const SUBMISSION: u64 = 4;
@@ -116,4 +118,21 @@ fn a_batch_of_a_model_on_the_processor_asks_the_card_for_nothing() {
         assert!(plan.buffers().is_empty() && plan.limits().is_empty(), "{name}");
         assert_eq!(plan.work().calls().count(), 0, "{name}");
     }
+}
+
+/// A batch takes a line of groups for each token: one longer than a card has is refused before
+/// its calls are listed.
+#[test]
+fn a_batch_longer_than_the_groups_of_a_card_is_refused_by_its_name() {
+    let most = Limit::GroupsOnAxis.guaranteed();
+    let long = |choices| Choices { steps: most + 1, batch: Some(most + 1), ..choices };
+    let refusal = planned("a", &speaking(offer()), long).expect_err("a refusal");
+    let wanted = PlanRefusal::Limit {
+        limit: Limit::GroupsOnAxis,
+        by: "a batch".to_owned(),
+        setting: Some(Setting::BATCH),
+        needed: most + 1,
+        offered: Some(most),
+    };
+    assert_eq!(refusal, wanted);
 }

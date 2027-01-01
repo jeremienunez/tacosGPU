@@ -43,8 +43,10 @@ impl Setting {
         touches: &[Buffers(Part::Sent), Buffers(Part::Readers), Places, Limits],
     };
     /// The most known tokens of a prompt that are read together.
-    pub const BATCH: Self =
-        Self { name: "batch", touches: &[Buffers(Part::Working), Buffers(Part::Batch)] };
+    pub const BATCH: Self = Self {
+        name: "batch",
+        touches: &[Buffers(Part::Working), Buffers(Part::Batch), Pipelines, Work, Limits],
+    };
     /// What a table receives.
     pub const ACTIVATION: Self = Self { name: "activation", touches: &[Pipelines] };
     /// The values that share one scale under that rule.

@@ -14,21 +14,26 @@ impl Plan {
         let end = if chosen { &work.choice } else { &work.no_choice };
         let mut calls = Vec::new();
         for step in work.start.iter().chain(work.blocks.iter().flatten()).chain(end) {
-            match step {
-                Step::Once(call) => calls.push(on(call, last(call, &pieces))),
-                Step::Attention(Attention { whole, score, share, mix }) => {
-                    let last = last(whole, &pieces);
-                    if last == 0 {
-                        calls.push(whole.clone());
-                        continue;
-                    }
-                    calls.extend((0..=last).map(|piece| on(score, piece)));
-                    calls.push(share.clone());
-                    calls.extend((0..=last).map(|piece| on(mix, piece)));
-                }
-            }
+            develop(step, &pieces, &mut calls);
         }
         calls
+    }
+}
+
+/// Add to `calls` those of a step, for the pieces of its block.
+pub(super) fn develop(step: &Step<Call>, pieces: &impl Fn(usize) -> usize, calls: &mut Vec<Call>) {
+    match step {
+        Step::Once(call) => calls.push(on(call, last(call, pieces))),
+        Step::Attention(Attention { whole, score, share, mix }) => {
+            let last = last(whole, pieces);
+            if last == 0 {
+                calls.push(whole.clone());
+                return;
+            }
+            calls.extend((0..=last).map(|piece| on(score, piece)));
+            calls.push(share.clone());
+            calls.extend((0..=last).map(|piece| on(mix, piece)));
+        }
     }
 }
 

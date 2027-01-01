@@ -12,7 +12,7 @@ mod recurrent;
 mod tables;
 
 use crate::kernel::{Pack, Product};
-use crate::plan::{Choices, Draft, Model, PlanRefusal, Setting, Stage, Turns};
+use crate::plan::{Choices, Draft, Model, PlanRefusal, Setting, Stage, Together, Turns};
 use attention::Attention;
 use common::Common;
 use ends::{Choice, Skip, Start};
@@ -45,7 +45,7 @@ fn mixer(
     common: &Common,
     block: usize,
     kind: BlockKind,
-) -> Result<Box<dyn Stage>, PlanRefusal> {
+) -> Result<Box<dyn Together>, PlanRefusal> {
     Ok(match kind {
         BlockKind::Recurrent => Box::new(Recurrent::new(draft, common, block)?),
         BlockKind::Attention => Box::new(Attention::new(draft, common, block)?),
@@ -66,16 +66,25 @@ impl Model for Hybrid<'_> {
         let common = Common::new(draft, self.figures, choices)?;
         let start = Start::new(draft, &common)?;
         draft.start(&start.steps())?;
+        let tokens = start.tokens();
+        let mut stages: Vec<Box<dyn Together>> = vec![Box::new(start)];
         for (block, kind) in self.kinds().enumerate() {
-            let mut steps = mixer(draft, &common, block, kind)?.steps();
-            steps.extend(FeedForward::new(draft, &common, block)?.steps());
+            let mixer = mixer(draft, &common, block, kind)?;
+            let forward = FeedForward::new(draft, &common, block)?;
+            let mut steps = mixer.steps();
+            steps.extend(forward.steps());
             draft.block(&steps)?;
+            stages.push(mixer);
+            stages.push(Box::new(forward));
         }
-        let choice = Choice::new(draft, &common, start.tokens())?;
-        draft.end(&choice.steps(), &Skip::new(&common).steps())?;
-        // A batch is laid after all else: the kernels of one token keep their places.
+        let choice = Choice::new(draft, &common, tokens)?;
+        let skip = Skip::new(&common);
+        draft.end(&choice.steps(), &skip.steps())?;
+        // A batch is laid after all else: the kernels of one token keep their places. It gives
+        // no score, for each of its tokens is known.
         if draft.batch() > 1 {
-            draft.lay_batch()?;
+            stages.push(Box::new(skip));
+            draft.lay_batch(&stages)?;
         }
         Ok(())
     }

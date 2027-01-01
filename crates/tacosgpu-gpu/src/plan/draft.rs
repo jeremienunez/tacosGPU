@@ -158,7 +158,7 @@ impl Draft {
     }
 
     /// A call of `kernel`, whose pipeline enters the plan the first time that it is called.
-    fn call(&mut self, kernel: &dyn Kernel) -> Result<Call, PlanRefusal> {
+    pub(super) fn call(&mut self, kernel: &dyn Kernel) -> Result<Call, PlanRefusal> {
         kernel.check()?;
         let pipeline = Pipeline::of(kernel);
         let past = |over: Overflow| over.of(kernel.name(), None);

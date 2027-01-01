@@ -21,16 +21,18 @@ mod shelf;
 pub mod sizes;
 #[cfg(test)]
 mod tests;
+mod together;
 mod token;
 mod totals;
 mod work;
 
+pub use batch::Batch;
 pub use buffer::{full_name, Buffer, Part, Zone};
 pub use choices::{Choices, Home};
 pub use draft::Draft;
 pub use fills::{named, Fills, Made};
 pub use growth::Growth;
-pub use model::{Model, Stage, Turns};
+pub use model::{Model, Stage, Together, Turns};
 pub use places::{Place, Places};
 pub use refusal::PlanRefusal;
 pub use rewrites::Rewrite;

@@ -1,10 +1,11 @@
 //! A block of attention: it keeps the keys and values of every token.
 use super::common::Common;
-use super::tables::{table, Enter, Ready};
-use crate::kernel::{Head, Keys, Look, Queries, Row, Step, Steps, Table, WORD};
+use super::tables::{packets, table, Enter, Ready};
+use crate::kernel::batch::Follows;
+use crate::kernel::{Head, Kernel, Keys, Look, Queries, Row, Step, Steps, Table, WORD};
 use crate::kernel::{Mix, Score, Share, Whole};
 use crate::plan::sizes::{product, Overflow};
-use crate::plan::{Choices, Draft, Part, Place, PlanRefusal, Stage};
+use crate::plan::{Batch, Choices, Draft, Part, Place, PlanRefusal, Stage, Together};
 
 /// The mixer of a block of attention.
 pub struct Attention {
@@ -73,18 +74,58 @@ impl Attention {
 impl Stage for Attention {
     fn steps(&self) -> Steps {
         let Self { enter, ready, keys, look, .. } = self;
-        let (Look { projected, query, into, .. }, Keys { text, turns, head, .. }) = (*look, *keys);
         let mut steps = enter.steps();
         steps.extend([
-            enter.ready.product(self.query_table, projected).into(),
+            enter.ready.product(self.query_table, look.projected).into(),
             enter.ready.product(self.key_table, keys.keys).into(),
             enter.ready.product(self.value_table, keys.values).into(),
-            Queries { text, projected, gain: self.query_gain, turns, into: query, head }.into(),
-            (*keys).into(),
-            Step::attention(Whole(*look), Score(*look), Share(*look), Mix(*look)),
         ]);
-        steps.extend(ready.take(into));
+        steps.extend(self.looked(look, keys));
+        steps.extend(ready.take(look.into));
         steps.push(ready.added(self.output, self.hidden).into());
         steps
+    }
+}
+
+impl Together for Attention {
+    /// The products take all the tokens, then each one its turn: it keeps its keys and values,
+    /// then looks at those of the text up to its own.
+    fn together(
+        &self,
+        draft: &mut Draft,
+        batch: &Batch,
+    ) -> Result<Vec<Follows<Box<dyn Kernel>>>, PlanRefusal> {
+        let Self { enter, ready, keys, look, .. } = self;
+        let mut all = enter.together(batch);
+        all.push(packets(|| enter.ready.product(self.query_table, look.projected), batch));
+        all.push(packets(|| enter.ready.product(self.key_table, keys.keys), batch));
+        all.push(packets(|| enter.ready.product(self.value_table, keys.values), batch));
+        let mut tokens = Vec::new();
+        for (token, &text) in (0..).zip(&batch.places) {
+            let mut cut = |row| draft.of_token(row, token);
+            let (projected, query) = (cut(look.projected)?, cut(look.query)?);
+            let (into, kept, values) = (cut(look.into)?, cut(keys.keys)?, cut(keys.values)?);
+            let look = Look { text, projected, query, into, ..*look };
+            let keys = Keys { text, keys: kept, values, ..*keys };
+            tokens.push(self.looked(&look, &keys));
+        }
+        all.push(Follows::Alone(tokens));
+        all.extend(ready.take_together(look.into, batch));
+        all.push(packets(|| ready.added(self.output, self.hidden), batch));
+        Ok(all)
+    }
+}
+
+impl Attention {
+    /// What one token does with the rows that its products gave: its queries, its keys, then
+    /// what it takes from the text.
+    fn looked(&self, look: &Look, keys: &Keys) -> Steps {
+        let (Look { projected, query, .. }, Keys { text, turns, head, .. }) = (*look, *keys);
+        let gain = self.query_gain;
+        vec![
+            Queries { text, projected, gain, turns, into: query, head }.into(),
+            (*keys).into(),
+            Step::attention(Whole(*look), Score(*look), Share(*look), Mix(*look)),
+        ]
     }
 }
