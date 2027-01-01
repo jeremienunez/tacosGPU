@@ -80,9 +80,9 @@ fn fields(refusal: &Refusal) -> String {
 }
 
 fn of_card(OfCard { bytes, whole, tally }: &OfCard) -> String {
-    let Tally { tokens, chosen, calls, submissions, read_back } = tally;
+    let Tally { tokens, chosen, calls, batches, submissions, read_back } = tally;
     format!(
-        r#""card":{{"bytes":{bytes},"whole":{whole},"tokens":{tokens},"chosen":{chosen},"calls":{calls},"submissions":{submissions},"readBack":{read_back}}},"#
+        r#""card":{{"bytes":{bytes},"whole":{whole},"tokens":{tokens},"chosen":{chosen},"calls":{calls},"batches":{batches},"submissions":{submissions},"readBack":{read_back}}},"#
     )
 }
 

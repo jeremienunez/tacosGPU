@@ -39,7 +39,7 @@ export interface Account {
    * On a graphics card: the bytes of its buffers once the request ended, what they would be for
    * the whole context, and what this request asked of it.
    */
-  card?: { bytes: number; whole: number; tokens: number; chosen: number; calls: number; submissions: number; readBack: number };
+  card?: { bytes: number; whole: number; tokens: number; chosen: number; calls: number; batches: number; submissions: number; readBack: number };
 }
 
 export class BonsaiError extends Error {

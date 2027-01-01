@@ -93,7 +93,7 @@ fn the_card_answers_one_request_after_the_other() {
     let end = module.answer(&text(&long, 9), &Heard::all());
     assert_eq!(end.as_ref().unwrap_err().code, Failure::InvalidPrompt);
     let account = module.account().unwrap().ended(&text(&long, 9), &end);
-    let nothing = r#""tokens":0,"chosen":0,"calls":0,"submissions":0,"readBack":0}"#;
+    let nothing = r#""tokens":0,"chosen":0,"calls":0,"batches":0,"submissions":0,"readBack":0}"#;
     assert!(account.contains(nothing), "{account}");
     // A page that wants no more ends its request, and the next one has its usual answer. The card
     // had chosen four tokens at once: those that follow the second are not given.

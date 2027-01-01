@@ -22,6 +22,8 @@ pub struct Tally {
     pub calls: u64,
     /// The submissions.
     pub submissions: u64,
+    /// The submissions that read several tokens together.
+    pub batches: u64,
     /// The submissions that were read back.
     pub read_back: u64,
 }
