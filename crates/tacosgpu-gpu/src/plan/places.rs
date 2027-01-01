@@ -73,8 +73,9 @@ impl Places {
         if !self.blocks.is_empty() {
             let largest = product(&[self.most.min(self.whole).max(self.step), self.bytes]);
             let largest = largest.map_err(|over| over.of(Place::NAME, None))?;
-            needs.at_least(Limit::BufferSize, largest, Place::NAME, None);
-            needs.at_least(Limit::BindingSize, largest, Place::NAME, None);
+            for limit in [Limit::BufferSize, Limit::BindingSize] {
+                needs.at_least(limit, largest, || Place::NAME.to_owned(), None);
+            }
         }
         Ok(())
     }

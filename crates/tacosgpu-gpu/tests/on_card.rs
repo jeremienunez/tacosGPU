@@ -169,7 +169,15 @@ fn a_buffer_without_room_is_named_with_the_setting_behind_it() {
             };
             let wanted_setting = match plan.buffers().get(at) {
                 Some(buffer) => {
-                    assert_eq!(by, buffer.full_name(), "{name}");
+                    // The tensors of the file that it holds, or its own name when it has none.
+                    let held = plan
+                        .fills()
+                        .landings
+                        .iter()
+                        .filter(|landing| landing.planes.iter().any(|spot| spot.buffer == at));
+                    let first = held.map(|landing| landing.tensor.clone()).next();
+                    let called = first.unwrap_or_else(|| buffer.full_name());
+                    assert!(by.starts_with(&called), "{name}: {by}, and not {called}");
                     match buffer.part {
                         Part::Angles | Part::Text => Some(Setting::CONTEXT),
                         Part::Sent | Part::Readers => Some(Setting::STEPS),

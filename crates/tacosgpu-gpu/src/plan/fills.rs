@@ -1,7 +1,7 @@
 //! What the weights of a plan are filled with, said where each of their buffers is asked for:
 //! a tensor of the file, or a row that the engine computes once.
 use super::buffer::full_name;
-use super::{Draft, Part, PlanRefusal, Shelf};
+use super::{Buffer, Draft, Part, PlanRefusal, Shelf};
 use crate::kernel::Row;
 use crate::weights::{Format, Landing, Spot, PLAIN};
 
@@ -22,6 +22,27 @@ pub struct Fills {
     pub landings: Vec<Landing>,
     /// The rows that the engine computes.
     pub made: Vec<Made>,
+}
+
+impl Fills {
+    /// What a refusal calls the buffer at place `at` of the plan: the tensors of the file that
+    /// land there. The name of the buffer says more when it starts with the one of its tensor,
+    /// or when no tensor lands there.
+    pub fn told(&self, at: usize, buffer: &Buffer) -> String {
+        let here = |landing: &&Landing| landing.planes.iter().any(|spot| spot.buffer == at);
+        let mut tensors = self.landings.iter().filter(here).map(|one| one.tensor.as_str());
+        let (own, first) = (buffer.full_name(), tensors.next());
+        let Some(first) = first.filter(|first| !own.starts_with(first)) else { return own };
+        named(first, tensors.count())
+    }
+}
+
+/// Tensors that one buffer holds, by the first of them.
+pub fn named(first: &str, others: usize) -> String {
+    match others {
+        0 => first.to_owned(),
+        _ => format!("{first} and {others} more"),
+    }
 }
 
 impl Draft {

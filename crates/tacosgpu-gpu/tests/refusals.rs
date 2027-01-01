@@ -167,3 +167,31 @@ fn a_value_without_a_kernel_is_refused_by_its_setting() {
         });
     }
 }
+
+/// Small files of the first family where one table is the largest buffer: what changes, the
+/// tensors that it holds, its bytes.
+const TENSORS: [(Changed<'_>, &str, u64); 3] = [
+    (&[("tokens", 4_096), FOUR], "token_embd.weight", 147_456),
+    (&[("feed_forward_length", 2_048), FOUR], "blk.0.ffn_gate.weight and 1 more", 147_456),
+    (
+        &[("attention.head_count", 32), ("attention.head_count_kv", 1), ("context_length", 64)],
+        "blk.0.attn_q.weight and 2 more",
+        78_336,
+    ),
+];
+
+/// The heads of a file whose tables are larger than its rows.
+const FOUR: (&str, u32) = ("attention.head_count", 4);
+
+/// A buffer that holds several tensors is told by their names in the file: nobody outside the
+/// plan knows its own.
+#[test]
+fn a_refusal_names_the_tensors_of_the_file() {
+    for (file, by, needed) in TENSORS {
+        let offered = needed - 1;
+        let card = card_with(&[(Limit::BufferSize, Some(offered))]);
+        let refusal = with_dense(file, |model| told(model, &card, |_| ()));
+        let limit = format!("{needed} bytes of maxBufferSize, and the card offers {offered} bytes");
+        assert_eq!(refusal, format!("{by} needs {limit}"));
+    }
+}

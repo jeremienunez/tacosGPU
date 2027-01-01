@@ -5,7 +5,7 @@ use super::common::Common;
 use crate::kernel::binary::{Form, Goal, Pack, Product, Table};
 use crate::kernel::{Norm, Row, Steps};
 use crate::plan::sizes::{product, sum, Overflow};
-use crate::plan::{full_name, Choices, Draft, Part, PlanRefusal, Setting};
+use crate::plan::{full_name, named, Choices, Draft, Part, PlanRefusal, Setting};
 use crate::weights::BINARY;
 use tacosgpu_core::Activation;
 
@@ -19,7 +19,10 @@ pub fn table(
     parts: &[(&str, u64)],
 ) -> Result<Table, PlanRefusal> {
     let part = Part::Weights;
-    let past = |over: Overflow| over.of(full_name(block, name), part.setting());
+    let past = |over: Overflow| {
+        let first = parts.first().map_or(name, |&(tensor, _)| tensor);
+        over.of(named(&full_name(block, first), parts.len().saturating_sub(1)), part.setting())
+    };
     let (wide, rows) = (columns / Table::BLOCK, sum(parts.iter().map(|&(_, rows)| rows)));
     let blocks = rows.and_then(|rows| product(&[wide, rows])).map_err(past)?;
     let used = product(&[blocks, Table::BYTES]).map_err(past)?;

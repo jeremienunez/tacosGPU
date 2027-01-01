@@ -24,7 +24,7 @@ mod work;
 pub use buffer::{full_name, Buffer, Part, Zone};
 pub use choices::{Choices, Home};
 pub use draft::Draft;
-pub use fills::{Fills, Made};
+pub use fills::{named, Fills, Made};
 pub use model::{Model, Stage, Turns};
 pub use places::{Place, Places};
 pub use refusal::PlanRefusal;

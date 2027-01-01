@@ -60,7 +60,7 @@ impl Taken {
 /// The buffer at place `at` of the demand has no room: its name, and the setting behind it.
 fn no_room(plan: &Plan, wanted: &[Wanted], pieces: &[(usize, Wanted)], at: usize) -> Trouble {
     let (by, setting) = match plan.buffers().get(at) {
-        Some(buffer) => (buffer.full_name(), buffer.part.setting()),
+        Some(buffer) => (plan.fills().told(at, buffer), buffer.part.setting()),
         None => {
             let block = pieces.get(at - plan.buffers().len()).map_or(0, |&(block, _)| block);
             (format!("the keys and values of block {block}"), Some(Setting::CONTEXT))
