@@ -146,15 +146,25 @@ impl Draft {
                 word(*count).map_err(past)?;
             }
         }
-        let known = self.pipelines.iter().position(|other| *other == pipeline);
-        let pipeline = known.unwrap_or_else(|| {
-            self.pipelines.push(pipeline);
-            self.pipelines.len() - 1
-        });
         let [across, down] = kernel.groups(self.most);
         let held = kernel.bindings().into_iter().map(|binding| binding.held).collect();
         let groups = [word(across).map_err(past)?, word(down).map_err(past)?];
-        Ok(Call { pipeline, groups, held })
+        Ok(Call { pipeline: self.pipeline(pipeline), groups, held })
+    }
+
+    /// The place of `new` among the kernels of the plan. Where others bear its name and differ
+    /// from it, it takes its rank after them: `gate`, then `gate:2`.
+    fn pipeline(&mut self, mut new: Pipeline) -> usize {
+        let (name, mut rank) = (new.name.clone(), 1);
+        while let Some(known) = self.pipelines.iter().position(|other| other.name == new.name) {
+            if self.pipelines[known] == new {
+                return known;
+            }
+            rank += 1;
+            new.name = format!("{name}:{rank}");
+        }
+        self.pipelines.push(new);
+        self.pipelines.len() - 1
     }
 }
 

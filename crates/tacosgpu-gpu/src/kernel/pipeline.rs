@@ -39,7 +39,8 @@ pub struct Slot {
 /// runs the same one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pipeline {
-    /// Its name in the plan: the entry, and what tells it from others of the same entry.
+    /// Its name in the plan, which no other bears: the one that the kernel says, and its rank
+    /// when others say the same.
     pub name: String,
     /// The shader.
     pub entry: Entry,

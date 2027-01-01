@@ -49,7 +49,8 @@ pub trait Kernel {
     /// The shader that it runs.
     fn entry(&self) -> Entry;
 
-    /// Its name in a plan: the entry, and what tells it from others of the same entry.
+    /// Its name in a plan: the entry, and what tells it from others of the same entry. A plan
+    /// gives a rank to those that differ under one name: `gate`, then `gate:2`.
     fn name(&self) -> String {
         self.entry().name.to_owned()
     }

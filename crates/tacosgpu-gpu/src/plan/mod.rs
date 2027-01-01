@@ -14,6 +14,8 @@ mod refusal;
 mod rewrites;
 mod setting;
 pub mod sizes;
+#[cfg(test)]
+mod tests;
 mod token;
 mod work;
 
