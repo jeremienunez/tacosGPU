@@ -141,6 +141,13 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors ses tokens et ses scores sont identiques au bit à chaque fois
     Et une demande lancée pendant une autre reçoit « occupé » sans la perturber
 
+  @implemented @bdd_w56_late_read @navigateur
+  Scénario: Ignorer une lecture arrivée trop tard
+    Étant donné une demande annulée alors qu'une lecture GPU est en attente
+    Quand cette lecture arrive, avant ou après le début de la demande suivante
+    Alors aucun de ses tokens n'est remis
+    Et la demande suivante a sa sortie habituelle
+
   @implemented @bdd_w111_web_no_hidden_bound
   Scénario: Ne laisser aucune borne dans le budget ni dans la requête
     Étant donné le backend WebGPU et un contexte que la carte tient
