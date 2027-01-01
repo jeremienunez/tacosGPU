@@ -1,5 +1,6 @@
 //! What a module does for its page, whatever computes. The page gives the settings of a model,
 //! then its file, then one request after the other. A module serves one model, once.
+use super::account::Account;
 use super::file::File;
 use super::prompt::Input;
 use super::{Refusal, Stop};
@@ -43,6 +44,9 @@ pub trait Served: Default {
     /// The bytes that a request may have: a longer one cannot fit the context. None before there
     /// is a model.
     fn request_bytes(&self) -> usize;
+
+    /// What holds for the model, to join to each result. None before there is a model.
+    fn account(&self) -> Option<&Account>;
 
     /// Answer one request. Nothing of the one before is read.
     fn answer(&mut self, asked: &Asked<'_>, page: &dyn Listener) -> Result<Stop, Refusal>;

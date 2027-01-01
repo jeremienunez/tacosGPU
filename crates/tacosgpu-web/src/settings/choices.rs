@@ -42,7 +42,7 @@ impl Settled {
     }
 
     /// What the page wrote for a setting of the plan.
-    fn written(&self, setting: Setting) -> Option<&str> {
+    pub(super) fn written(&self, setting: Setting) -> Option<&str> {
         let given = self.plan.iter().find(|(given, _)| *given == setting);
         given.map(|(_, text)| text.as_str())
     }
@@ -93,6 +93,11 @@ impl Settled {
             )),
         }
     }
+}
+
+/// The word of a home, as the page writes it.
+pub(crate) fn home(home: Home) -> &'static str {
+    HOMES.iter().find(|(_, known)| *known == home).map_or("", |(word, _)| word)
 }
 
 /// What `text` stands for.

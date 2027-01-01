@@ -111,3 +111,10 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors la demande est refusée avec son motif et l'exécutant n'a rien reçu
     Et la demande exactement à la limite est acceptée
     Et la demande valide suivante donne sa sortie habituelle
+
+  @implemented @bdd_w54_result_trace
+  Scénario: Joindre les réglages à chaque résultat du worker
+    Étant donné une génération terminée, arrêtée ou refusée
+    Quand le worker rend son compte
+    Alors il donne les réglages résolus, leur origine, l'emplacement des blocs et la raison de l'arrêt
+    Et il ne donne ni le prompt ni un chemin de fichier

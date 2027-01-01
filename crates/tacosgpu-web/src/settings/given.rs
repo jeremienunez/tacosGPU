@@ -16,7 +16,7 @@ pub enum Backend {
 
 impl Backend {
     /// The settings of the table of the engine that it reads for a model.
-    const fn table(self) -> &'static [&'static str] {
+    pub(super) const fn table(self) -> &'static [&'static str] {
         match self {
             Self::Processor => &["context"],
             Self::Card => &["context", "ignore-end-of-text", "activation", "activation-group"],
@@ -24,7 +24,7 @@ impl Backend {
     }
 
     /// Those that only the plan of a card has.
-    fn plan(self, name: &str) -> Option<Setting> {
+    pub(super) fn plan(self, name: &str) -> Option<Setting> {
         let known = Setting::ALL.into_iter().find(|one| one.name == name);
         known.filter(|_| self == Self::Card)
     }
