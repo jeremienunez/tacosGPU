@@ -19,7 +19,8 @@ EDGE, TOP = HERE.parent / "edge", HERE.parents[1]
 COMMIT, LENGTH = "f0d2a6c", 512
 # How far a loss may be from its record. data/control.csv holds five reruns of the recorded program
 # with other kernels of its library: they move the two first by 3 % at most and the third by 5.7 %.
-# The last was never rerun. A form with other steps or other groups is 28 % away or more.
+# The last was never rerun. A form with other steps or other groups is 28 % away or more, one whose
+# values stay exact 5.3 and 6.7 %: `kv8_g32` sees it, and the other forms come from the same code.
 NEAR = {"kv8_g32": 0.05, "kv4_g32": 0.05, "a8": 0.15, "kv8_g16": 0.15}
 # The bytes of the file that hold its vocabulary.
 VOCABULARY = 5945120
@@ -30,7 +31,8 @@ NAMES = {"kv8_g16": "kv8_g16", "kv8_g32": "kv8", "kv4_g32": "kv4", "a8": "a8"}
 
 def missed(found, recorded):
     """The losses that are too far from their record, or that were not read."""
-    return sorted(key for key, loss in recorded.items() if key not in found or abs(found[key] / loss - 1) > NEAR[key[0]])
+    return sorted(key for key, loss in recorded.items()
+                  if key not in found or not abs(found[key] / loss - 1) <= NEAR[key[0]])
 
 
 def records(pair):

@@ -40,7 +40,8 @@ REPOSITORY = {
     "code-rust": ("crates/tacosgpu-core/src/hybrid/",),
     "code-python": ("scripts/",),
 }
-# The long texts: none of their tokens is in the short ones.
+# The long texts. The French one starts with the passage that hides the numbers of `recall-fr-5`:
+# seven thousand tokens, and the second stage is judged from 8,192 on.
 FAR_PROSE, FAR_WHERE = {"far-prose-fr": "pg13951.txt"}, 0.6
 FAR_REPOSITORY = {"far-code-rust": ("crates/tacosgpu-core/tests/",)}
 SUFFIXES = {"code-rust": ".rs", "code-python": ".py", "far-code-rust": ".rs"}

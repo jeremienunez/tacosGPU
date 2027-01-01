@@ -35,7 +35,7 @@ def means(rows, condition):
 
 
 def refused(agreement, loss):
-    return agreement < AGREEMENT or loss > LOSS
+    return not (agreement >= AGREEMENT and loss <= LOSS)
 
 
 def compared(rows, condition, other=None):
@@ -46,7 +46,7 @@ def compared(rows, condition, other=None):
             yield name, count, agreement, loss, "", "", int(refused(agreement, loss))
             continue
         same, kept = beside[name][1:]
-        yield name, count, agreement, loss, same, kept, int(agreement < same or loss > kept)
+        yield name, count, agreement, loss, same, kept, int(not (agreement >= same and loss <= kept))
 
 
 def main(folder, *names):
