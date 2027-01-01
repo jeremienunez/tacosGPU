@@ -9,6 +9,16 @@ recorded,unknown,unknown,k8v4_first8,476,492,0.009674,0.006787
 recorded,unknown,unknown,kv4,385,404,0.1895,0.1869
 recorded,unknown,unknown,a8,501,508,0.0004882,0.000274
 recorded,unknown,unknown,a8_kv8_first8,500,504,0.00194,0.001473
+skylakex-4,SkylakeX,4,f32,512,512,0,0
+skylakex-4,SkylakeX,4,kv16,512,512,1.868e-07,1.568e-07
+skylakex-4,SkylakeX,4,kv8,501,504,0.001652,0.001452
+skylakex-4,SkylakeX,4,kv8_first1,498,504,0.001501,0.001409
+skylakex-4,SkylakeX,4,kv8_first8,497,505,0.001492,0.001332
+skylakex-4,SkylakeX,4,k8v4,474,492,0.01149,0.007476
+skylakex-4,SkylakeX,4,k8v4_first8,476,492,0.009674,0.006787
+skylakex-4,SkylakeX,4,kv4,385,404,0.1895,0.1869
+skylakex-4,SkylakeX,4,a8,501,508,0.0004882,0.000274
+skylakex-4,SkylakeX,4,a8_kv8_first8,500,504,0.00194,0.001473
 haswell-1,Haswell,1,f32,512,512,0,0
 haswell-1,Haswell,1,kv16,512,512,1.914e-07,1.606e-07
 haswell-1,Haswell,1,kv8,500,503,0.001629,0.001449

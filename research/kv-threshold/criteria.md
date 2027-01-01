@@ -45,6 +45,14 @@ asked its control to give 789 again within one position: no machine of ours does
 rule was badly chosen. And a form that passes or misses by a few positions of 1,024 has
 proved nothing: this study counts tens of thousands.
 
+**Added on the same day, before any run of this study.** A second machine has the AVX-512
+kernels of that library (`skylakex-4` in the table). It gives the whole record again, digit
+for digit, 789 included. So one sentence above is wrong: a machine of ours does give 789
+again, and the record was made under that family of kernels. The rest stands. The same
+calculation under another family moves by 4 to 14 positions, and no rule of this page
+changes. M7 is judged on that machine, where the first control of the tiers probe can also
+be read as it was written.
+
 **16-bit cache and 8-bit activations**, on the texts of this study. Not measured yet. This
 paragraph is completed, and committed, before the first shorter cache runs. The rule below
 does not change then: where it depends on these measures, it says how.
