@@ -212,6 +212,11 @@ reference below must say it too: the kernels, their calls and what each call is 
 scripts of the family, then the record written again. The tests compare the two, and fail when
 one says more than the other.
 
+A size of a model comes from its file: no kernel and no shader holds one. What they do name, such
+as their lanes or the block of a format, is listed with its reason in
+[model_constants.py](../scripts/model_constants.py). One that is not listed fails the
+[check of numbers](../scripts/check_literals.py).
+
 The stages do not receive the choices of the caller. The `common.rs` of their family reads them,
 and keeps those that its stages follow: another one is one more field there.
 
