@@ -324,7 +324,7 @@ test("W116 · a file from the disk is the model of its weight, and one that is c
   assert.deepEqual([engine.asked.length, chat.model.id, state()], [2, "4b", "empty"]);
   // Where the menu closes a model, so does its file.
   for (const [close, model, why] of [
-    [() => picker.look({ ...card, mobile: true }), "4b", "not checked on a phone yet, opens on a computer"],
+    [() => picker.look({ ...card, mobile: true, suspends: false }), "4b", "needs a browser with JSPI, such as Chrome"],
     [() => (picker.look(card), get("paths").onchange({ target: { value: "cpu" } })), "9b", "needs a graphics card, through WebGPU"]]) {
     close();
     await open(of[model].bytes);

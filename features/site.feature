@@ -375,9 +375,10 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Alors chaque modèle proposé s'ouvre et répond sur cet appareil
     Et un modèle que l'appareil ne tient pas reste dans la liste, avec la raison
 
-  @planned @bdd_w141_closed_on_unchecked_device @navigateur
-  Scénario: Garder fermé sur un téléphone ce qui n'y est pas contrôlé
+  @planned @bdd_w141_phone_opens_within_its_limits @navigateur
+  Scénario: Ouvrir sur un téléphone ce que ses limites permettent
     Étant donné un navigateur qui se dit sur un téléphone, et la liste des modèles
     Quand la page dresse sa liste
-    Alors seuls les modèles contrôlés sur un téléphone s'y ouvrent
-    Et chaque autre reste dans la liste, avec cette raison et ce qui l'ouvre aujourd'hui
+    Alors chaque modèle que ses limites permettent peut y être choisi
+    Et un modèle que personne n'a contrôlé sur un téléphone le dit, avec la mémoire qu'il demande
+    Et une limite qui le ferme sur un ordinateur le ferme aussi, avec la même raison
