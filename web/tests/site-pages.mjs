@@ -56,6 +56,24 @@ test("W34 · the README opens the page online", async () => {
   assert.match(said, /stay on your device/);
 });
 
+// The engine of the page is tacosgpu-web and the crates of the workspace that it takes, with the
+// versions that Cargo names. The tests also read the files that the command line admits.
+test("W106 · a change of the engine builds the page again", async () => {
+  const crates = ["tacosgpu-web"];
+  for (const crate of crates) {
+    const manifest = await readFile(join(root, `crates/${crate}/Cargo.toml`), "utf8");
+    for (const [, next] of manifest.matchAll(/path = "\.\.\/([\w-]+)"/g)) if (!crates.includes(next)) crates.push(next);
+  }
+  const built = [...crates.map((crate) => `crates/${crate}/src/lib.rs`), "Cargo.toml", "Cargo.lock", "crates/tacosgpu-cli/src/admitted.rs"];
+  for (const [name, event] of [["site", "push"], ["site", "pull_request"], ["pages", "push"]]) {
+    const workflow = await readFile(join(root, `.github/workflows/${name}.yml`), "utf8");
+    const [, list] = workflow.match(new RegExp(`^  ${event}:\n(?:    .+\n)*?    paths:\n((?:      - .+\n)+)`, "m"));
+    const paths = list.trim().split("\n").map((line) => line.replace(/^ *- /, ""));
+    const starts = (file) => paths.some((path) => (path.endsWith("/**") ? file.startsWith(path.slice(0, -2)) : file === path));
+    assert.deepEqual(built.filter((file) => !starts(file)), [], `${name}.yml, ${event}`);
+  }
+});
+
 test("W30 · only main puts the tested folder online", async () => {
   const text = await readFile(join(root, ".github/workflows/pages.yml"), "utf8");
   const [head, jobs] = text.split(/^jobs:\n/m);

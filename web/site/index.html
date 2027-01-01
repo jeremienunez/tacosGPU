@@ -89,13 +89,13 @@
 <section class="arcade">
 <article class="bay path night sapin" id="path" data-claim="path">
 <div class="claim"><h2>It falls back by itself</h2>
-<p>WebGPU needs an adapter, JSPI and enough storage bindings. Otherwise the worker opens WASM SIMD, then scalar WASM, and returns a typed reason.</p></div>
+<p>WebGPU needs an adapter, JSPI and enough storage bindings. Without them, Bonsai 1.7B still runs: the worker opens WASM SIMD, then scalar WASM, and returns a typed reason. The larger models need a graphics card.</p></div>
 <div class="proof" title="Play again">
 <ol class="paths"><li data-path="webgpu"><b>WebGPU</b></li><li data-path="simd"><b>WASM SIMD</b></li><li data-path="scalar"><b>WASM scalar</b></li></ol>
 <i class="here" id="here" aria-hidden="true"></i>
 </div>
 <p class="note"><span id="device">Checking this browser.</span> <span id="why"></span></p>
-<p class="note">What a graphics card takes for each model before its first token, then what each token adds. Each model opens at the context of its file: <span data-figure="allowed"></span> tokens for Bonsai 1.7B, <span data-figure="others"></span> for the others.</p>
+<p class="note">What a graphics card takes for each model before its first token, then what each token adds. A model that opens on a card has the context of its file: <span data-figure="allowed"></span> tokens for Bonsai 1.7B, <span data-figure="others"></span> for the others.</p>
 <dl class="fits" id="models"></dl>
 </article>
 <article class="bay speed night copper" data-claim="speed">

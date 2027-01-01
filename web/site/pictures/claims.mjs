@@ -9,8 +9,8 @@ import { CELL, bow, bytes, field, shape, stack, svg } from "./signs.mjs";
 // Sources: q1.rs of the core for the block, files.mjs for the plan, docs/DEVICES.md for the
 // session. The speeds are the 128-token row of the shared KV trial.
 export const BLOCK = { weights: 128, packed: 18, plain: 512 };
-// The plan of a graphics card for the model of the page, at the context of its file: what it
-// takes before the first token, and what the whole context takes.
+// The plan of a graphics card for Bonsai 1.7B, which every device opens, at the context of its
+// file: what it takes before the first token, and what the whole context takes.
 const first = files["1.7b"];
 const mib = (held) => Math.round(held / MIB);
 export const PLAN = { fixed: mib(first.fixed), whole: mib(first.whole) };
