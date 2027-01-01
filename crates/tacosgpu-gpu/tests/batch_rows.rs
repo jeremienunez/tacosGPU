@@ -76,6 +76,16 @@ fn each_fault_put_in_a_batch_is_seen() {
         let at = find(batch, "attention", 1);
         give(&mut batch[at], 5, row(MIXED, TOO_WIDE, 1));
     });
+    faulty("two tables of one size swapped", OTHER, &|batch| {
+        // Those of the keys and of the values.
+        let [keys, values] = [1, 2].map(|before| find(batch, "batch_product", before));
+        for binding in [1, 2] {
+            let table = |run: &Run| run.bound.iter().find(|one| one.0 == binding).unwrap().1;
+            let (mine, theirs) = (table(&batch[keys]), table(&batch[values]));
+            give(&mut batch[keys], binding, theirs);
+            give(&mut batch[values], binding, mine);
+        }
+    });
     faulty("one call too many", OTHER, &|batch| {
         let at = find(batch, "batch_convolution", 0);
         batch.insert(at, batch[at].clone());
