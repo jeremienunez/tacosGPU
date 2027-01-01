@@ -1,4 +1,4 @@
-//! What a plan refuses, word for word.
+//! What a plan refuses, value by value and word for word.
 #[path = "support/other_files.rs"]
 mod other_files;
 #[path = "support/pinned_models.rs"]
@@ -13,7 +13,7 @@ use pinned_models::hybrid::{A, B};
 use pinned_models::{card, card_with, choices, with};
 use plan_record::DENSE;
 use tacosgpu_core::{Activation, KvStorage};
-use tacosgpu_gpu::{Choices, Home, Limit, Model, Offer, Plan};
+use tacosgpu_gpu::{Choices, Home, Limit, Model, Offer, Plan, PlanRefusal, Setting};
 
 /// The refusals of the test below, in its order: the setting to change when one is the cause,
 /// what is wrong, and what would be taken. Bytes are named, a count is not.
@@ -40,6 +40,7 @@ unfold needs 256 of maxComputeInvocationsPerWorkgroup, and the card offers 128
 unfold needs 256 of maxComputeInvocationsPerWorkgroup, and the card does not tell what it offers
 context: shares needs 2097168 bytes of maxBufferSize, and the card offers 1048576 bytes
 context: the size of shares cannot be counted
+the size of blk.0.ffn_gate.weight:signs cannot be counted
 a piece of the keys and values needs 131072 bytes of maxBufferSize, and the card offers 131071 bytes
 ";
 
@@ -90,6 +91,9 @@ fn a_refusal_says_what_is_wrong_and_what_would_be_taken() {
     let long: [fn(&mut Choices); 2] = [|one| one.context = 1 << 18, |one| one.context = 1 << 31];
     let followed = |model: &dyn Model| long.map(|change| told(model, &offer, change));
     all.extend(with_hybrid(B, &[("context_length", 1 << 31)], followed));
+    // A table of one block past the bits of a shader.
+    let wide = [("feed_forward_length", 1 << 30)];
+    all.push(with_hybrid(A, &wide, |model| told(model, &card(), |_| ())));
     // A card too small for one step of places, where they take more than any table.
     let offer = card_with(&[(Limit::BufferSize, Some(131_071))]);
     let heads = [("attention.head_count", 8), ("attention.head_count_kv", 8)];
@@ -97,4 +101,47 @@ fn a_refusal_says_what_is_wrong_and_what_would_be_taken() {
 
     let wanted: Vec<&str> = TOLD.lines().collect();
     assert_eq!(all, wanted);
+}
+
+/// A change of the choices that no kernel takes, its setting, and what they take.
+type Untaken = (fn(&mut Choices), Setting, &'static str);
+
+/// Every value that has no kernel is refused under the name of its setting, with what the
+/// kernels take. It never stands for a value that has one.
+#[test]
+fn a_value_without_a_kernel_is_refused_by_its_setting() {
+    const GROUP: &str = "32 values to a scale";
+    const LANES: &str = "4 or 16 lanes to a row";
+    let all: [Untaken; 5] = [
+        (|one| one.steps = 0, Setting::STEPS, "one token or more"),
+        (|one| one.kv_format = KvStorage::F16, Setting::KV_FORMAT, "f32"),
+        (
+            |one| one.kv_home = Home::Processor,
+            Setting::KV_HOME,
+            "keys and values that live on the card",
+        ),
+        (|one| one.activation = Activation::Int8 { group: 16 }, Setting::ACTIVATION_GROUP, GROUP),
+        (|one| one.activation = Activation::Int8 { group: 64 }, Setting::ACTIVATION_GROUP, GROUP),
+    ];
+    let dense: [Untaken; 4] = [
+        (|one| one.lanes = 0, Setting::LANES, LANES),
+        (|one| one.lanes = 2, Setting::LANES, LANES),
+        (|one| one.lanes = 8, Setting::LANES, LANES),
+        (|one| one.lanes = 32, Setting::LANES, LANES),
+    ];
+    let hybrid: [Untaken; 1] = [(
+        |one| one.activation = Activation::Float,
+        Setting::ACTIVATION,
+        "int8 for a ternary file",
+    )];
+    for (name, own) in [(DENSE, &dense[..]), ("a", &hybrid[..]), ("b", &hybrid[..])] {
+        with(name, |model| {
+            for &(change, setting, takes) in all.iter().chain(own) {
+                let mut other = choices(model, 1);
+                change(&mut other);
+                let wanted = PlanRefusal::Value { setting, takes: takes.to_owned() };
+                assert_eq!(Plan::new(model, &other, &card()), Err(wanted), "{name}");
+            }
+        });
+    }
 }
