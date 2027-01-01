@@ -10,8 +10,10 @@
 //! - `hybrids` holds the two small hybrids to the record of their states, then to the processor.
 //!   `hybrid_steps` is that processor, kernel by kernel.
 //! - `contexts` holds a text in several pieces, then in larger contexts: nothing changes.
+//! - `workbench` runs one kernel alone, and `choice` chooses among scores there.
 //! - `first_family` holds the small model of the first family to the processor, and `first_steps`
 //!   is that processor, kernel by kernel.
+mod choice;
 mod contexts;
 mod first_family;
 mod first_steps;
@@ -26,6 +28,7 @@ mod small;
 #[allow(dead_code)]
 mod small_files;
 mod watched;
+mod workbench;
 
 pub use machine::Machine;
 
@@ -52,5 +55,6 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("contexts-of-a", |machine| contexts::at_every_context(machine, "a")),
         ("contexts-of-b", |machine| contexts::at_every_context(machine, "b")),
         ("contexts-of-dense", |machine| contexts::at_every_context(machine, DENSE)),
+        ("equal-scores", choice::as_the_processor),
     ]
 }

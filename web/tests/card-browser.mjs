@@ -71,6 +71,7 @@ try {
     passed("bdd_w58_small_models_states");
   }
   if (all("contexts-of-a", "contexts-of-b", "contexts-of-dense")) passed("bdd_w59_same_scores_any_context");
+  if (all("equal-scores")) passed("bdd_w61_ties");
 } finally {
   await browser.close();
   server.close();

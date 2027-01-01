@@ -100,7 +100,7 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Alors au premier les sorties sont celles d'avant
     Et au second les tokens sont ceux du chemin CPU, ou l'écart est classé par sa marge
 
-  @planned @bdd_w61_ties
+  @implemented @bdd_w61_ties @navigateur
   Scénario: Départager les égalités comme le CPU
     Étant donné des scores égaux dans un même groupe, dans deux groupes et aux deux bouts du vocabulaire, et des zéros de signes contraires
     Quand le GPU choisit le token
