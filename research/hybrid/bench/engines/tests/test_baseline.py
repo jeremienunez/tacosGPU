@@ -124,7 +124,7 @@ def bdd_e32_thread_trial():
         again = threads.attempt(None, launch, DEVICE, second, rehearse=True)
         assert {key: entry["kept"] for key, entry in again.items()} == {key: kept for key in found}
         ran = [(json.loads((second / SESSIONS / f"{one['session']}.json").read_text())["identity"]["threads"],
-                one["threads"]) for entry in again.values() for one in entry["trials"] if one["session"]]
+                one["threads"]) for entry in again.values() for one in entry["trials"] if one["status"] == "complete"]
         assert ran and all(with_count == tried for with_count, tried in ran), ran
         # The number kept serves the whole series, and its line says where it comes from.
         made, _, place = go(*launch)

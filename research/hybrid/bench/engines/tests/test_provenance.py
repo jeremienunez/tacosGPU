@@ -54,8 +54,15 @@ def refused(path, *sets):
     """Run the series on the scripted phone; return its refusal after checking nothing ran."""
     made, _, out = go(f"provenance.record={path}", *sets)
     assert statuses(made) == ["refused"], made
-    assert not list((out / "sessions").glob("*.json")), "a session was started"
+    nothing_ran(out)
     return made[0]["cause"]
+
+
+def nothing_ran(out):
+    """A refusal before any launch: its line, without a pass, an output or an identity."""
+    record, = table.load(out / "sessions")
+    assert record["status"] == "refused" and not record["passes"] and not record["identity"], record
+    assert not list((out / "sessions").glob("*.txt")), "an engine was launched"
 
 
 def version(path, *sets):
@@ -156,7 +163,7 @@ def bdd_e30_real_backend():
     other = dict(ONE, backend=OTHER)
     made, _, out = go(f"provenance.record={path}", only=other)
     assert statuses(made) == ["refused"] and trial.NOT_PREPARED in made[0]["cause"]
-    assert not list((out / "sessions").glob("*.json"))
+    nothing_ran(out)
     # A fallback seen during a measured pass ends the series: its figures are not kept.
     made, _, _ = go(f"provenance.record={path}", OPTIONS + "proves=" + OTHER)
     assert statuses(made) == ["unmeasured"] and "fallback" in made[0]["cause"]
