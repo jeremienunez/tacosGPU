@@ -13,9 +13,10 @@ pub struct Room {
     token: usize,
     text: usize,
     /// The bytes that a request may have: for each token of the context, the longest of the
-    /// vocabulary and the header of a record, or the digits of a number. No request that fits
-    /// the context is longer, save for what the model thought and its template leaves out, which
-    /// is not counted in it. No count of bytes is written.
+    /// vocabulary and the header of a record, or the digits of a number. A longer request fits
+    /// the context only by what its template leaves out: a past thinking, which is not counted
+    /// here, and the white space at the two ends of a text, which is. A request that is longer by
+    /// that white space alone is refused. No count of bytes is written.
     request: usize,
     /// What the rows take together.
     pub bytes: usize,

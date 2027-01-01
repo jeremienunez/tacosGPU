@@ -159,7 +159,9 @@ fn conversation(
 ) -> Result<usize, Refusal> {
     let messages = messages(bytes)?;
     let template = template.ok_or(Failure::InvalidModel)?;
-    let mut work = working(template.working_len(bytes.len()))?;
+    // The row serves one text at a time: the longest is enough, whatever the conversation has.
+    let texts = messages.iter().map(|one| one.text().len().max(one.thinking().len()));
+    let mut work = working(template.working_len(texts.max().unwrap_or(0)))?;
     match template.write(tokenizer, &Conversation { messages: &messages, think }, &mut work, ids) {
         Ok(tokens) | Err(ConversationRefusal::TokensTooShort { tokens }) => Ok(tokens),
         Err(refusal) => {

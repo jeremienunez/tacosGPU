@@ -48,8 +48,9 @@ pub trait Served {
     /// Whether its answers may think first: the thinking can then be asked, and is told apart.
     fn thinks(&self) -> bool;
 
-    /// The bytes that a request may have beside what the model thought in it: a longer one cannot
-    /// fit the context. None before there is a model.
+    /// The bytes that a request may have beside what the model thought in it: a longer one is
+    /// refused, and could fit the context only by the white space at the ends of its texts. None
+    /// before there is a model.
     fn request_bytes(&self) -> usize;
 
     /// The empty row that its requests are laid in, with room for the longest. It is taken with

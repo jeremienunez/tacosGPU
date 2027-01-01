@@ -37,9 +37,9 @@ pub(super) fn taken<'a>(layout: &Layout, text: &'a str) -> &'a str {
     }
 }
 
-/// Look at a conversation before anything is written. Gives the place of the
-/// last question, or 0 for a template that wants none.
-pub(super) fn last_question(
+/// Accept a conversation or refuse it, before anything is written. Gives the
+/// place of the last question, or 0 for a template that wants none.
+pub(super) fn accept_conversation(
     layout: &Layout,
     conversation: &Conversation<'_>,
 ) -> Result<usize, ConversationRefusal> {

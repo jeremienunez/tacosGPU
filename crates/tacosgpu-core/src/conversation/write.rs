@@ -2,7 +2,7 @@
 //! template, by the tokens that the vocabulary gives for them, and around
 //! them the roles, the new lines and the texts, read with no marker. What is
 //! written, and where, is what the card of the template says.
-use super::accept::{last_question, marks_of, taken};
+use super::accept::{accept_conversation, marks_of, taken};
 use super::layout::{Layout, PastThinking};
 use super::message::{Conversation, Message, Role};
 use super::refusal::ConversationRefusal;
@@ -33,7 +33,7 @@ impl ChatTemplate {
     ) -> Result<usize, ConversationRefusal> {
         let layout = self.layout();
         let marks = marks_of(tokenizer)?;
-        let question = last_question(layout, conversation)?;
+        let question = accept_conversation(layout, conversation)?;
         let talk = Talk { layout, conversation, question };
         talk.on(&mut Size::default())?;
         let mut row = Row { tokenizer, marks, joins: layout.joins, working, tokens, count: 0 };
