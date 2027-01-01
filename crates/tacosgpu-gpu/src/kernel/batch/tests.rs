@@ -70,7 +70,7 @@ fn each_object_says_what_its_entry_takes() {
     assert_eq!(slots(&packing), (vec![0, 1, 2], vec![1, 2]));
 
     let table = product(WIDTH, HIDDEN, BATCH);
-    assert_eq!(table.name(), format!("batch:product:{WIDTH}x{HIDDEN}+"));
+    assert_eq!(table.name(), format!("batch_product:{WIDTH}x{HIDDEN}+"));
     let constants = [
         ("COLUMNS", Count(WIDTH)),
         ("ROWS", Count(HIDDEN)),
@@ -83,13 +83,13 @@ fn each_object_says_what_its_entry_takes() {
     assert_eq!(slots(&table), (vec![0, 1, 2, 3, 4], vec![3]));
 
     let convolved = convolution(4);
-    assert_eq!(convolved.name(), "batch:convolution");
+    assert_eq!(convolved.name(), "batch_convolution");
     assert_eq!(convolved.constants(), [("CHANNELS", Count(WIDTH)), ("TAPS", Count(4))]);
     assert_eq!(convolved.groups(1), [2, 1]);
     assert_eq!(slots(&convolved), (vec![0, 1, 2, 3, 4], vec![2, 3]));
 
     let memory = recurrence(STATE, BATCH);
-    assert_eq!(memory.name(), "batch:recurrence");
+    assert_eq!(memory.name(), "batch_recurrence");
     let constants = [
         ("STATE", Count(STATE)),
         ("KEY_HEADS", Count(KEY_HEADS)),
@@ -103,7 +103,7 @@ fn each_object_says_what_its_entry_takes() {
     assert_eq!((memory.lanes(), memory.memory()), (STATE, 4 * STATE * WORD));
     assert_eq!((memory.groups(1), slots(&memory)), ([2, 1], (vec![0, 1, 2, 3, 4], vec![2, 3])));
 
-    assert_eq!((next().name(), next().lanes()), ("batch:next".to_owned(), 1));
+    assert_eq!((next().name(), next().lanes()), ("batch_next".to_owned(), 1));
     assert_eq!((next().constants(), next().groups(1)), (vec![], [1, 1]));
     assert_eq!(slots(&next()), (vec![0, 1], vec![0]));
 }

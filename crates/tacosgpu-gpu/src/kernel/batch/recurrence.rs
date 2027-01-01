@@ -24,7 +24,7 @@ impl Kernel for BatchRecurrence {
     }
 
     fn name(&self) -> String {
-        format!("batch:{}", self.one.name())
+        format!("batch_{}", self.one.name())
     }
 
     fn lanes(&self) -> u64 {
