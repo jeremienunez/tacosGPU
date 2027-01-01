@@ -282,7 +282,9 @@ The budget of the card, `gpu-budget-bytes`, is optional.
 
 The card, the budget or the memory of the module may not hold the length that
 the file declares. The creation is then refused: give the context that the page
-needs. Today the card holds all the places of the context from the opening.
+needs. On a graphics card the keys and values [follow the
+text](WEBGPU.md#the-keys-and-values-that-follow-a-text): one that has no room
+for them later ends the answer, and `stop` says [`memory`](#how-a-generation-ends).
 
 A refusal names its setting in `error.setting`, when one is the cause, and gives
 its reason in `error.says`. No smaller context is taken instead.

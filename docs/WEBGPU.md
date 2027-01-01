@@ -150,7 +150,10 @@ Nothing is created for a plan that is refused, and nothing smaller takes its pla
 Sizes are counted on 64 bits. Only `timed` needs an optional function of the card.
 
 The keys and values of a text are counted by place: the plan says what one token keeps in each
-block, and what the whole context would take. It does not say who holds these places.
+block, and what the whole context would take. [growth.rs](../crates/tacosgpu-gpu/src/plan/growth.rs)
+gives the places that a text starts with, then each step of its growth. No kernel, no constant and
+no other buffer changes with them. The plan does not say who holds these places: the code that
+follows it does, [as the text goes on](#the-keys-and-values-that-follow-a-text).
 
 ### Rows that share a buffer
 
@@ -236,9 +239,17 @@ configuration records alone.
 python3 scripts/gpu_plan.py --contexts 512,1024,2048,4096,8192 --steps 8 --lanes 16 \
   --check fixtures/hybrid/gpu_plan.tsv
 python3 scripts/tests/test_gpu_plan.py
+python3 scripts/gpu_room.py --prompts 1,1000,100000 --steps 8 --lanes 16 \
+  --check crates/tacosgpu-gpu/tests/records/room.tsv
+python3 scripts/tests/test_gpu_room.py
 ```
 
-With `--write` in place of `--check` the first command writes the record again. The kernels and
+The last two hold the [record](../crates/tacosgpu-gpu/tests/records/room.tsv) of the keys and
+values that follow a text. For each pinned model and each of these prompts,
+[gpu_room.py](../scripts/gpu_room.py) counts every step up to the context of the file: the places,
+the pieces, the copies and the total.
+
+With `--write` in place of `--check` a command writes its record again. The kernels and
 the calls of a family are in [gpu_hybrid.py](../scripts/gpu_hybrid.py) or
 [gpu_dense.py](../scripts/gpu_dense.py); those of any model are written once, in the first. What
 each call is given is in [gpu_binds.py](../scripts/gpu_binds.py). The
@@ -267,8 +278,8 @@ driver, or the simulated card of the tests.
 | Asked of | What |
 | --- | --- |
 | an `Adapter` | what the card offers, then the card itself, opened with the limits and the functions that the plan needs and no others |
-| its `Memory` | every buffer at once or none, writes, zeros in whole buffers, and to wait until all is done |
-| its `Kernels` | to compile each kernel once, and to hold lists of calls ready to be run again |
+| its `Memory` | all the buffers of a demand or none, writes, zeros in whole buffers, a copy from the start of one buffer to another, the return of a buffer, and to wait until all is done |
+| its `Kernels` | to compile each kernel once, to hold lists of calls ready to be run again, and to let go of them |
 | its `Queue` | to run lists one after the other, and to bring a few words back |
 
 A card does things in the order that they are asked. A demand that does not wait for the card
@@ -284,9 +295,9 @@ buffer read and written in one call. The other is [that of a browser](#the-card-
 
 The plan is counted from the offer of the card, and a refusal stops there. The card is then
 opened, and compiles the kernels from the shaders that the build put in the program. Every buffer
-is taken at once, those of the whole context included. When one has no room, the refusal says
-what it holds, its bytes, those of the whole plan, and the setting that makes it smaller when there
-is one. The card is closed and gives back what it took.
+of the plan is taken at once, then the keys and values of a first token. When one has no room, the
+refusal says what it holds, its bytes, those of the whole plan, and the setting that makes it
+smaller when there is one. The card is closed and gives back what it took.
 
 The engine computes a few rows itself: the signs of the rotation of a hybrid, and the angles that
 mark the places of a text. The plan only counts them. They are computed once the card has given
@@ -310,7 +321,8 @@ A missing byte refuses the file for good, and so does a tensor whose type or siz
 plan reads. Nothing gives a token before `finish`, which the caller asks for once it has checked
 the whole file against its published digest. `finish` writes every buffer of a text and computes
 one token for nothing. Some systems grant memory that they do not have: it is missed there, and
-not in the first answer.
+not in the first answer. For the places that a text takes later, it is missed in the answer: the
+fault is then `Refused`, not `Memory`.
 
 ### The tokens of a text
 
@@ -327,9 +339,42 @@ One word comes back with the tokens: it says whether a score was infinite or no 
 stay on the card. A new text waits for what the last one left under way and drops it, then puts
 zeros in every buffer that remembers.
 
-The keys and values stand in pieces, whose sizes the plan gives, and a submission stays in one
-piece. Only [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs) knows how they are held. Today
-they are taken for the whole context when the model is opened.
+The keys and values stand in pieces, whose largest size the plan gives, and a submission stays in
+one piece. Only [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs) knows how they are held.
+
+### The keys and values that follow a text
+
+The card takes their places as the text needs them:
+
+| When | Places in each block |
+| --- | --- |
+| the model opens | those of one token: 32 for the 1.7B, whose kernels lay 32 places together, and one for a hybrid |
+| a prompt is longer than the places held | those of the prompt |
+| the next submission would pass the places held | twice as many, up to the whole context |
+
+They come before the submission that needs them: while the card has room, none is cut for them. A
+text never has fewer places than the tokens sent to the card, and it never takes more than twice as
+many, rounded up to 32 for the 1.7B. The places stay for the next texts, until the model is closed.
+
+[growing.rs](../crates/tacosgpu-gpu/src/run/growing.rs) takes them in two steps:
+
+1. Every block has its new pieces, or none has.
+2. One block after the other, its last piece and the new one that fills it up are joined in a larger
+   one by a copy on the card, and given back. During a copy the card holds this larger piece more,
+   and never all the keys and values twice.
+
+The lists of calls held ready are then made again. No kernel is compiled again. When memory is
+missing:
+
+| No room for | What happens |
+| --- | --- |
+| twice as many places | half of the increase is asked for, then half of that, down to the place of the next token |
+| the copy of a block | its pieces stay apart, and so do those of the blocks after it |
+| the place of the next token | the tokens already chosen are given, then the text stops. The model stays open |
+| the places of a prompt | the request is refused |
+
+The last two are the fault `Memory`, which names the setting `context`. A budget still has to hold
+the whole context before anything is created. It then holds at every instant, during a copy too.
 
 ### Where a text stops
 
@@ -340,6 +385,9 @@ The engine decides it, not the card and not the page, in
 2. the token is one of those that end a text: it stops, and the token is not given;
 3. the context has no place left for the token: it stops, and says that the context is full;
 4. otherwise the token is given.
+
+A card that has [no place for the next token](#the-keys-and-values-that-follow-a-text) ends the text
+too, after the tokens that it has already chosen.
 
 It is the rule of the [sessions on the processor](GENERATION.md#what-stops-a-session), and the
 tests compare the two. A request is refused before the card hears of it when its prompt is empty
@@ -355,7 +403,7 @@ has a name, and gives the setting to change when one is the cause.
 | Fault | What happened | After it |
 | --- | --- | --- |
 | `Plan` | the plan is refused | nothing was created |
-| `Memory` | a buffer has no room on the card | the card gave back what it took |
+| `Memory` | a buffer has no room on the card, or a text has no room for its next place | at the opening, the card gave back what it took. In a text, the model stays open |
 | `Tensor`, `Cut` | the file has not the tensor that the plan reads, or bytes are missing | the model is not opened |
 | `Refused`, `Lost` | the driver refused a demand, in its own words, or the card is lost | the card is asked nothing more |
 | `NotFinite` | a score was infinite or no number | the text ends without that token, and the engine can start another. The page closes its model |
@@ -364,7 +412,7 @@ has a name, and gives the setting to change when one is the cause.
 
 ### The card of a browser
 
-Two files answer these demands with WebGPU, for the WebAssembly module of the page.
+Three files answer these demands with WebGPU, for the WebAssembly module of the page.
 [find-card.mjs](../web/gpu/find-card.mjs) says which card serves, or why none does:
 
 | Code | Why |
@@ -373,10 +421,12 @@ Two files answer these demands with WebGPU, for the WebAssembly module of the pa
 | `BackendUnavailable` | the browser gives no card, asked twice: one that has just started may find it late |
 | `SoftwareCard` | the processor imitates the card: its speed would pass for that of a card |
 
-[card.mjs](../web/gpu/card.mjs) drives the card. It knows no model, no size and no kernel: it
-creates the buffers, compiles the kernels and submits the calls that it is told, by their numbers.
-The limits, the buffers, the kernels and the calls held ready are told once, as
-[JSON](../crates/tacosgpu-web/src/card/demand.rs). What each token asks goes by
+[card.mjs](../web/gpu/card.mjs) drives the card, and
+[card-buffers.mjs](../web/gpu/card-buffers.mjs) holds its buffers. They know no model, no size and no
+kernel: they create the buffers, compile the kernels and submit the calls that they are told, by
+their numbers. The number of a buffer given back goes to no other one. The limits, the buffers, the
+kernels and the calls held ready are told as [JSON](../crates/tacosgpu-web/src/card/demand.rs), at
+the opening or when a text takes more places. What each token asks goes by
 [numbers](../crates/tacosgpu-web/src/card/host.rs) alone. Nothing enters the module while it is
 suspended.
 
@@ -401,10 +451,16 @@ rounded to 8 bits or not. It lives beside the tests, in
 - A value almost half way between two steps of 8 bits may be rounded on either side. The judge reads
   on the card which side it took, and refuses it when it was not that near.
 - A text held in several pieces, then in larger contexts, gives the same as in one piece.
+- A text takes its places while it goes on, then the same text finds them all there. The tokens are
+  the same, and so is every bit of the scores. The memory of the card follows the first one (W109).
 - One kernel alone is run on chosen values: equal scores, scores that are not finite, the
   rounding to 8 bits and a ternary table.
-- The memory of the card is refused at each step, and the card is lost at each demand. The model
-  does not open, or the request ends once with the reason.
+- The memory of the card is refused at each step, while a text takes its places too (W49). The
+  model does not open, or the text goes on with fewer places or with its pieces apart, or it stops
+  with the reason. On a card with room for a given number of places, it has every token that they
+  allow.
+- The card is lost at each demand, during a growth too (W50). The model does not open, or the
+  request ends once with the reason.
 - The processor of the web module answers requests on a small file, then a card answers them. The
   tokens, the text and the end are the same.
 
@@ -430,8 +486,11 @@ On 2027-01-01, in Chrome 159 on an NVIDIA RTX 5070 Ti Laptop, by Vulkan:
 | the two hybrids, against their record | 6 choices, their scores, the memories | 2.6 × 10⁻⁷ | the record's |
 | the two hybrids, call by call | 2,919 calls each, 2,545 and 2,513 rows | 5.8 × 10⁻⁶ | 10⁻⁴ |
 | the family of the 1.7B, call by call, rounded and not, nine lengths of prompt | 22,080 calls, 24,306 rows | 2.8 × 10⁻⁶ | 10⁻⁵ |
+| the three models, places taken on the way, then there from the start, in three pieces and in one | 445 tokens and the scores that chose them | none | the same bits |
 
-A gap is a part of the largest value of its row. Each of the 14 faults planted in these three
+A gap is a part of the largest value of its row. Each of the 14 faults planted in the first three
 comparisons was seen by one proof at least. One, in the heads of the attention, changes nothing for
-the second hybrid, and the first one sees it. These runs say nothing of a whole model, of a phone, or
-of a speed.
+the second hybrid, and the first one sees it. A copy that is 16 bytes short was planted in the
+fourth, and seen. The [record](../icm/runs/s7-hybrid-engine/03-validation.md#the-proofs-of-the-growth)
+counts the refusals and the losses. These runs say nothing of a whole model, of a phone, or of a
+speed.
