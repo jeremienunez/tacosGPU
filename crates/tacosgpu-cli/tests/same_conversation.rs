@@ -20,17 +20,20 @@ mod talk;
 #[allow(dead_code)]
 mod thinking_record;
 
+use std::io::Read;
+
 use heard::Heard;
 use known::Known;
 use small::file;
 use tacosgpu_cli::{stream, with_admitted, HybridPrepared, Turns};
 use tacosgpu_core::GenerationStep::{self, Eos, Limit, Token};
-use tacosgpu_core::{Activation, ChatTemplate, Conversation, GreedyRequest, Message};
+use tacosgpu_core::{Activation, ChatTemplate, Conversation, GgufValue, GreedyRequest, Message};
+use tacosgpu_web::answer::Book;
 use tacosgpu_web::prompt::Input;
 use tacosgpu_web::served::Asked;
 use tacosgpu_web::Stop;
-use talk::{book, desk, records, written, CONTEXT, THINK_END};
-use thinking_record::{Made, Record, LAYOUTS, SMALL, WAYS};
+use talk::{book, carrying, desk, records, written, CONTEXT, THINK_END};
+use thinking_record::{Made, Record, LAYOUTS, PUBLISHED, SMALL, WAYS};
 
 /// A conversation of three questions, where the model thought before each answer.
 const TALK: &str = "asked-about-think-blocks";
@@ -184,4 +187,61 @@ fn the_thinking_is_written_apart_from_the_answer() {
     // The quota may stop it inside a line.
     assert_eq!(wrote(&[Token(281), Limit], false), ["", "Hello\nstop Limit\n"]);
     assert_eq!(wrote(&[Token(281), Limit], true), ["", "Hello\ntoken 281\nstop Limit\n"]);
+}
+
+/// The first bytes of a published file, which hold its directory.
+const FIRST_READ: u64 = 1 << 24;
+/// The options of the command for what `by_command` asks.
+const ASKED: [&str; 8] = [
+    "--chat",
+    "--trace-ids",
+    "--context",
+    "1024",
+    "--max-new-tokens",
+    "24",
+    "--activation",
+    "float",
+];
+
+/// The whole command, which recognises the template by itself and listens to `--think`. The text of
+/// a published template is not in the repository: the small file carries the one that the published
+/// file holds.
+#[ignore = "needs the published hybrid files: TACOSGPU_HYBRID_MODELS"]
+#[test]
+fn the_command_recognises_a_published_template_and_listens_to_the_choice() {
+    let models = std::env::var("TACOSGPU_HYBRID_MODELS").expect("the directory");
+    let (small_record, published) = (Record::read(SMALL), Record::read(PUBLISHED));
+    let messages = small_record.talk(TALK).messages();
+    let lines = lines(&messages);
+    for (name, template) in LAYOUTS {
+        let file = published.of("model").into_iter().find(|file| file[2] == name).expect(name);
+        let mut bytes = Vec::new();
+        let path = std::path::Path::new(&models).join(file[0]);
+        std::fs::File::open(path).unwrap().take(FIRST_READ).read_to_end(&mut bytes).unwrap();
+        let Some(GgufValue::String(text)) =
+            Book::keep(bytes).unwrap().gguf.metadata("tokenizer.chat_template")
+        else {
+            panic!("{}: no template", file[0]);
+        };
+        let model = small::written("a-template", &carrying(Some(text), &[]));
+        let mut chosen = Vec::new();
+        for (think, option) in
+            [(None, &[][..]), (Some(true), &["--think"]), (Some(false), &["--set", "think=off"])]
+        {
+            let gave = |more: &[&str], input: &str| {
+                small::gave(&model.path, &model.list, &[&ASKED, option, more].concat(), input)
+            };
+            let (found, place) = (gave(&["--turns"], &lines), format!("{name} {option:?}"));
+            let wanted = by_command(&written(&[]), template, think, &lines);
+            assert_eq!((found.code, &found.out), (0, &wanted.answer), "{place}: {}", found.log);
+            let traced = found.log.lines().filter_map(|line| line.strip_prefix("token "));
+            let traced: Vec<u32> = traced.map(|token| token.parse().unwrap()).collect();
+            assert_eq!(traced, wanted.tokens, "{place}");
+            // One message alone is the conversation of one line.
+            assert_eq!(gave(&[], "Hello"), gave(&["--turns"], "user\tHello"), "{place}");
+            chosen.push(traced);
+        }
+        // The model itself sees the choice: it writes other tokens.
+        assert!(chosen[0] == chosen[1] && chosen[1] != chosen[2], "{name}");
+    }
 }

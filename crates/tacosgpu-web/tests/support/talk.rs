@@ -6,7 +6,7 @@
 #![allow(dead_code)]
 
 use super::file;
-use super::support::vocabulary::directory::{integers, texts, u32_value};
+use super::support::vocabulary::directory::{integers, text, texts, u32_value};
 use super::support::Vocabulary;
 use super::thinking_record::VOCABULARY;
 use tacosgpu_core::{ChatTemplate, Message, Role};
@@ -26,6 +26,11 @@ pub const THINK_END: u32 = 8;
 /// The file of a small hybrid with the vocabulary of the record, filled up with numbers. `named`
 /// gives some of these another text.
 pub fn written(named: &[(u32, &str)]) -> Vec<u8> {
+    carrying(None, named)
+}
+
+/// The same file, which carries this chat template.
+pub fn carrying(template: Option<&str>, named: &[(u32, &str)]) -> Vec<u8> {
     let Vocabulary { mut tokens, merges, .. } = Vocabulary::read(VOCABULARY);
     let (ordinary, count) = (1, file::small::number(MODEL, "vocabulary"));
     let recorded = tokens.len();
@@ -48,6 +53,9 @@ pub fn written(named: &[(u32, &str)]) -> Vec<u8> {
         ("tokenizer.ggml.bos_token_id", u32_value(TEXT_END)),
     ] {
         directory.set(key, stored);
+    }
+    if let Some(template) = template {
+        directory.set("tokenizer.chat_template", text(template));
     }
     file::written(MODEL, &directory)
 }
