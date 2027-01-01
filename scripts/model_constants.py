@@ -41,6 +41,8 @@ LANES, TEST = {"LANES": "lanes of a group, as its shader has them"}, "a size tha
 BLOCK, SCALED = "values of a block of the format", "values that share a scale"
 BITS, FAR = "bits of a 32-bit float", {"FARTHEST": "past this exponent a 32-bit float is infinite"}
 COMPARED, LISTED = "scores that one group compares", "how many the list holds"
+ROWS, STEP, SIGNS = "rows of a packed block", "highest step of 8 bits", "values of a word of signs"
+TOGETHER = "places that a shader lays together"
 # The same, from the folder of the crate that plans a graphics card.
 CARD = {
     "src/card/offer.rs": {"STANDARD": "what every card offers at least, by the WebGPU standard"},
@@ -64,25 +66,37 @@ CARD = {
     "src/kernel/rates.rs": LANES,
     "src/kernel/rotation.rs": LANES,
     "src/kernel/striped/attention.rs": LANES,
-    "src/kernel/striped/mod.rs": {"STRIPE": "places that a shader lays together"},
+    "src/kernel/striped/mod.rs": {"STRIPE": TOGETHER},
     "src/kernel/striped/positions.rs": LANES,
     "src/kernel/table.rs": {"BLOCK": BLOCK, "SIGNS": "bytes of the signs of a block"},
     "src/kernel/tests.rs": dict.fromkeys(("UNEVEN", "THIRDS", "WHOLE", "LONG", "LENGTHS"), TEST),
     "src/plan/setting.rs": {"ALL": LISTED, "EVERYTHING": LISTED},
     "src/plan/tests.rs": dict.fromkeys(("WIDTHS", "KERNELS", "PAST"), TEST),
     "kernels/activations.wgsl": {
-        **LANES, "SHARED": SCALED, "LEVELS": "highest step of 8 bits",
+        **LANES, "SHARED": SCALED, "LEVELS": STEP,
         **dict.fromkeys(("MAGNITUDE", "INFINITE", "FRACTION", "LEADING", "POWER_AT", "SIGN_AT"), BITS),
     },
+    "kernels/binary/activations.wgsl": {
+        **LANES, "PACKED": ROWS, "LEVELS": STEP, "SIGN": "bit of the sign of a step", "LEAST": "under every scale",
+        **dict.fromkeys(("LOWEST", "GATHER", "GATHERED", "EVEN", "HALF", "LOW"), "bits that gather those of a word"),
+        "INFINITE": BITS,
+    },
+    "kernels/binary/embedding.wgsl": {**LANES, "BLOCK": BLOCK, "WORD": SIGNS},
+    "kernels/binary/product.wgsl": {
+        "GROUP": LANES["LANES"], "MANY": "lanes of a row", "PACKED": ROWS, **FAR,
+        **dict.fromkeys(("SUMS", "WORD"), "sums of the eights of a block, and of one of its words"),
+    },
+    "kernels/striped/attention.wgsl": {**LANES, "LOWEST": "under every score", "STRIPE": TOGETHER},
+    "kernels/striped/positions.wgsl": {**LANES, "STRIPE": TOGETHER},
     "kernels/attention.wgsl": {**LANES, **FAR, "LOWEST": "under every score"},
     "kernels/choice.wgsl": {**LANES, "TOGETHER": COMPARED, "INFINITE": BITS, "NOBODY": BITS},
     "kernels/convolution.wgsl": {**LANES, **FAR},
-    "kernels/embedding.wgsl": {**LANES, "BLOCK": BLOCK, "WORD": "values of a word of signs"},
+    "kernels/embedding.wgsl": {**LANES, "BLOCK": BLOCK, "WORD": SIGNS},
     "kernels/gate.wgsl": {**LANES, **FAR},
     "kernels/heads.wgsl": FAR,
     "kernels/norm.wgsl": {**LANES, "INFINITE": BITS},
     "kernels/product.wgsl": {
-        **LANES, "TOGETHER": "lanes of a row", "BLOCK": BLOCK, "PACKED": "rows of a packed block",
+        **LANES, "TOGETHER": "lanes of a row", "BLOCK": BLOCK, "PACKED": ROWS,
     },
     "kernels/rates.wgsl": {**LANES, **FAR},
     "kernels/rotation.wgsl": LANES,
