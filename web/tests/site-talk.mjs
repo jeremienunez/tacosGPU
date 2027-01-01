@@ -472,7 +472,7 @@ test("W36 · Think first asks a model that thinks for its thought, and the other
   assert.deepEqual([rows()[2][1], rows()[2][2]], [true, "Think firstThis model does not think before it answers"]);
 });
 
-test("W140 · the thought is written apart with its count, and folds when the answer begins", { todo }, async (t) => {
+test("W140 · the thought is written apart with its count, and folds when the answer begins", async (t) => {
   const { frames } = desk(t);
   const { Turn } = await load("chat/turn.mjs");
   const { Writing } = await load("chat/writing.mjs");
@@ -511,7 +511,7 @@ test("W140 · the thought is written apart with its count, and folds when the an
   assert.deepEqual([turn.thought.open, turn.thinking.textContent], [true, "Four pens, so 12. Done."]);
 });
 
-test("W140 · cut or stopped while thinking, the page says so and shows no empty answer", { todo }, async (t) => {
+test("W140 · cut or stopped while thinking, the page says so and shows no empty answer", async (t) => {
   let stop;
   const { own, log } = await chat(t, (_messages, { onToken }) => {
     onToken({ id: 1, text: "Four", part: "thinking" });

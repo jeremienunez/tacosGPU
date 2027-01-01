@@ -25,7 +25,7 @@ export async function ask(chat, text, draft = "") {
   chat.place();
   const stop = (chat.stop = new AbortController());
   const order = chat.reasoning.request(chat.can());
-  const writing = new Writing(turn, chat.view, order, () => chat.state("busy"));
+  const writing = new Writing(turn, chat.view, () => chat.state("busy"));
   chat.state("busy", chat.engine.model ? "Reading" : "Restarting the engine");
   let refused;
   try {
@@ -37,10 +37,13 @@ export async function ask(chat, text, draft = "") {
         chat.view.engine(chat.engine);
       },
     }, order);
+    writing.settle(done.thinking);
     turn.end(done.said.trim(), notes(done));
   } catch (error) {
-    if (error.code === "Cancelled") turn.stop(writing.text);
-    else {
+    if (error.code === "Cancelled") {
+      writing.settle();
+      turn.stop(writing.text.trim());
+    } else {
       refused = true;
       chat.view.clear();
       giveBack(chat, turn, draft || text);

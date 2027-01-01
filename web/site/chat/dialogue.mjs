@@ -74,12 +74,17 @@ export class Dialogue {
   }
 }
 
-// What to say under an answer: where it was cut, and what left the conversation for it.
-export const notes = ({ stop, tokens, dropped, kept }) => [
-  stop === "limit" && `cut at ${tokens} tokens`,
-  Object.hasOwn(FULL, stop) && `cut at ${tokens} tokens, ${FULL[stop]}`,
-  dropped > 0 && `${kept ? "the oldest" : "all earlier"} messages were dropped to make room`,
-];
+// What to say under an answer: where it was cut, what left the conversation for it, and why
+// there is no answer when the model only thought, or said nothing.
+export const notes = ({ stop, tokens, dropped, kept, text = "", thinking = "" }) => {
+  const early = thinking && !text.trim() ? ", while it was still thinking" : "";
+  return [
+    stop === "limit" && `cut at ${tokens} tokens${early}`,
+    Object.hasOwn(FULL, stop) && `cut at ${tokens} tokens, ${FULL[stop]}${early}`,
+    dropped > 0 && `${kept ? "the oldest" : "all earlier"} messages were dropped to make room`,
+    stop === "eos" && !text.trim() && "the model ended without an answer",
+  ];
+};
 
 // Times are in milliseconds since the question was sent.
 export function figures({ input = 0, read = null, offsets = [] }) {
