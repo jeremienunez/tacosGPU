@@ -89,18 +89,22 @@ the build.
 
 The chat asks for the context that the [kernels of a graphics card](#context)
 hold, not yet for the one that the file declares, and the page says both. Only
-[engine.mjs](../web/site/chat/engine.mjs) writes that number. The page sets no
-limit to an answer, which runs to the end of its text or of the context. The
-engine wants a quota with each request, and refuses one that does not fit beside
-the question without the length of that question. So
-[the page](../web/site/chat/dialogue.mjs) asks for the whole room, then for less
-at each refusal. On a graphics card the answer has exactly the room that is
-left. On the processor each refusal reads the tokenizer again: the steps grow,
-and an answer can be cut a little before the end. The line under it says where.
-The oldest exchange leaves when the room would cut an answer as long as those
-of the conversation. The last one stays as long as the question fits beside it,
-unless the context cut its answer and has no room for another as long. That line
-also says whether the oldest messages were dropped or all of them.
+[engine.mjs](../web/site/chat/engine.mjs) writes that number. The page gives no
+quota: an answer [ends](#how-a-generation-ends) with its text or with the
+context, and the line under it says when the context cut it, and after how many
+tokens.
+
+[The conversation](../web/site/chat/dialogue.mjs) makes the room before it asks.
+It keeps what each exchange takes, as the engine counted it. The oldest one leaves
+when the room would cut an answer as long as those of the conversation. The last
+one stays as long as the question fits beside it, unless the context cut its
+answer and has no room for another as long. The line under the answer says
+whether the oldest messages were dropped or all of them.
+
+The engine counts a question only once it has it. Until then the page expects the
+middle one of what the questions before it would take with its bytes, at the
+density of the answers. A question with far more tokens for its bytes than the
+conversation, such as a long row of digits, can still get a shorter answer.
 
 ```sh
 scripts/build_web.sh
@@ -203,7 +207,7 @@ The file does not belong in the served directory.
 import { loadBonsai } from "./index.mjs";
 
 async function answer(file, prompt, output, signal) {
-  const model = await loadBonsai(file, { context: 1024, signal });
+  const model = await loadBonsai(file, { backend: "auto", context: 1024, signal });
   try {
     console.log(model.backend);
     const result = await model.generate(prompt, {
@@ -234,12 +238,15 @@ await model.generate([
 
 The last message must not come from the assistant. The engine keeps no
 state between calls, so send the earlier turns again each time. They share
-the [context](#context) of the module with the answer, and `InvalidPrompt` says
-that they don't fit.
+the [context](#context) of the module with the answer. `InvalidPrompt` says that
+they pass it alone; an answer that [stops with `context`](#how-a-generation-ends)
+says that it is full.
 
 The [declarations](../web/index.d.mts) describe the public API.
-Use `backend: "scalar"` for a controlled fallback. In automatic
-mode, a small validation probe selects one module. A missing or
+`backend` says how to compute, and no file says it: the caller always gives it.
+`"auto"` and `"scalar"` run on the processor, `"webgpu"` on the
+[graphics card](WEBGPU_GENERATION.md). Use `"scalar"` for a controlled fallback.
+In automatic mode, a small validation probe selects one module. A missing or
 corrupt build fails explicitly. Only a positive SIMD probe enables
 the vector path. [Four rows](../crates/tacosgpu-core/src/q1_panel.rs)
 share an input. Every column contributes an F32 product per row
@@ -249,10 +256,10 @@ row counts.
 ## Context
 
 The context is the number of tokens that a module holds: a prompt and what is
-added to it share it. The caller gives it once, when the module is created.
+added to it share it. It is taken once, when the module is created.
 
 ```js
-const model = await loadBonsai(file, { context: 4096 });
+const model = await loadBonsai(file, { backend: "auto", context: 4096 });
 console.log(model.context); // 4096
 ```
 
@@ -260,21 +267,29 @@ Any length from 1 to the one that the model file declares is taken: 32,768
 for the pinned file. Nothing of ours bounds it: no constant in the module, no
 ceiling on its memory, no count of bytes or of messages in a request.
 
-The module writes no value of its own. In the [table of the
-settings](CLI.md#settings) the model file answers for a context that nobody
-gives, and the context for the quota. The command line does so; the module does
-not ask the file yet. A page gives the context when it creates the module, and
-`maxNewTokens` with each request; the context is the only bound of that quota.
-Without one or the other nothing is created or computed.
+The module writes no value of its own. As on the [command
+line](CLI.md#settings), the model file answers for what nobody gives: without
+`context`, it is the length that the file declares, and without `maxNewTokens` a
+generation goes to the end of the text or of that context. What no file says,
+the caller gives: `backend`, and on a graphics card `precision` and
+`gpuBudgetBytes`.
+
+No path of a browser holds the 32,768 tokens of the pinned file today, as the
+next paragraphs say: without a context, its creation is refused. Give the one
+that the page needs.
 
 The refusals name their setting in `error.setting`, and no smaller context is
 taken instead.
 
 | `error.code` | `error.setting` | When |
 | --- | --- | --- |
-| `InvalidContext` | `context` | no context is given, or it is outside 1 to the length that the file declares |
+| `BackendUnavailable` | `backend` | no way to compute is given |
+| `InvalidPrecision` | `precision` | the graphics card is asked for without it |
+| `InvalidBudget` | `gpuBudgetBytes` | the graphics card is asked for without it |
+| `InvalidContext` | `context` | it is outside 1 to the length that the file declares |
 | `InsufficientMemory` | `context` | the machine cannot hold the rows of that context |
-| `InvalidPrompt` | `maxNewTokens` | no quota is given, or it leaves no place to a prompt in the context |
+| `UnsupportedContext` | `context` | the kernels of the graphics card do not hold that context |
+| `InvalidPrompt` | `maxNewTokens` | the quota is not a count of tokens |
 
 The rows of a context are F32: 229,376 bytes for each token with the pinned
 file. The processor path runs in 32-bit WebAssembly, where one row holds less
@@ -286,12 +301,29 @@ several pieces, a lighter cache, a 64-bit module or a cache held by the
 graphics card would move it. None is built.
 
 The WebGPU variant holds the context of its kernels, 512 tokens, until its
-plan is computed from the file. It refuses any other with `UnsupportedContext`,
-by the name of the setting, and neither the processor nor another context
-stands in. That refusal comes before every reason to fall back. When the device
-cannot serve, without JSPI or without its files, the processor takes its place
-at the context of the kernels only. Before it stands in, the worker asks its
-module what the device holds; the three binaries of a build give one answer.
+plan is computed from the file. It refuses any other, given or declared by the
+file, with `UnsupportedContext`, by the name of the setting, and neither the
+processor nor another context stands in. That refusal comes before every reason
+to fall back. When the device cannot serve, without JSPI or without its files,
+the processor takes its place at the context of the kernels only. Before it
+stands in, the worker asks its module what the device holds; the three binaries
+of a build give one answer.
+
+## How a generation ends
+
+`stop` says which end came first:
+
+| `stop` | The generation ended because |
+| --- | --- |
+| `eos` | the model ended its text |
+| `limit` | the quota of `maxNewTokens` is given whole |
+| `context` | the model chose another token, and the context has no place for it |
+
+A quota larger than the room that the prompt leaves is no fault: the text goes to
+its end or to that of the context, with the tokens of the command line at the
+same context. Only a prompt longer than the context is refused, with
+`InvalidPrompt`. One that fills it exactly gets no token, unless the model ends
+there.
 
 ## Lifecycle
 
@@ -322,10 +354,11 @@ module what the device holds; the three binaries of a build give one answer.
 ## Budgets
 
 A request is bounded by the [context](#context) of its module and by nothing
-else. The encoded prompt plus the quota must fit the context. The bytes of a
+else. The encoded prompt must fit the context; its quota need not. The bytes of a
 request follow from it, as on the [command line](CLI.md#memory-and-reproducibility):
-for each token of the context, the longest token of the vocabulary, 128 bytes
-in the pinned file, and the 5 bytes of a message header. That is 68,096 bytes
+for each token of the context, the longest token of the vocabulary, which the
+module finds in the file, and the 5 bytes of a message header. The longest token
+of the pinned file has 128 bytes. That is 68,096 bytes
 at 512 tokens and 1,089,536 at 8,192. No text that fits the context is longer;
 a longer one is refused with `InvalidPrompt` before it is read. The worker gives
 that count to the page when the module is ready. The page refuses a request that
@@ -367,7 +400,9 @@ report `BackendUnavailable`.
   scheduling. They run the [context tests](../web/tests/context.mjs) too:
   what the page checks, what the worker asks of the engine, what each
   refusal says, and a worker that never enters the module of the device
-  while it serves.
+  while it serves. The [tests of what the file
+  answers](../web/tests/file-answers.mjs) hold the settings that nobody gives
+  and the three ends of a generation.
 - [Browser test](../web/tests/browser.mjs) uses local Playwright and
   Chromium, optional development tools only. Set
   `TACOSGPU_BONSAI_GGUF` to an absolute path and optionally `CHROME`
@@ -380,19 +415,22 @@ report `BackendUnavailable`.
   the pinned file, never in a hosted workflow. Add `TACOSGPU_CLI`, the
   command line built from the same tree, and run
   `node web/tests/context-browser.mjs artifacts/web`. It asks for a module
-  without a context and for a request without a quota, creates the module
-  at 512, 2,048, 4,096 and 8,192 tokens, at the length of the
-  file and past it, and asks the WebGPU variant for another context. It
-  sends a request of 65,664 bytes and 513 tokens to a module of 1,024, then
-  asks it for 136 tokens, and compares the tokens of both with the command
-  line. About six minutes on the processor.
+  without a way to compute and without a context, creates the module
+  at 32, 512, 2,048, 4,096 and 8,192 tokens, at the length of the
+  file and past it, and asks the WebGPU variant for another context. At 32
+  tokens it goes to the end of the context, without a quota and with one past
+  the room. It asks a module of 1,024 for 136 tokens. With `LONG=1`, it also
+  sends it a request of 65,664 bytes and 513 tokens. It compares the tokens of
+  each with the command line. About two minutes on the processor, and three more
+  with `LONG=1`.
 - [WebGPU by name without JSPI](../web/tests/without-jspi-browser.mjs) runs
   by hand on the pinned file too:
   `node web/tests/without-jspi-browser.mjs artifacts/web`. No switch of
   Chrome 159 takes JSPI away, so the test serves the worker of the build with
   one line in front, which removes the two entries of JSPI from the runtime
-  of that worker. At 1,024 tokens the creation is refused by the name of the
-  setting; at 512 the processor stands in and gives the recorded answer.
+  of that worker. At 1,024 tokens, or without a context, the creation is
+  refused by the name of the setting; at 512 the processor stands in and gives
+  the recorded answer.
 - Use `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts`
   to check the declaration example. The SDK needs no JS package at runtime.
 

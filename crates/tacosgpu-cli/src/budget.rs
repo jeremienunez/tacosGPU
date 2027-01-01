@@ -35,7 +35,8 @@ impl std::fmt::Display for PlanError {
 }
 
 /// A conservative buffer budget. Use the resolved thread count for the
-/// subsequent request. No thread stack or OS allocation is represented.
+/// subsequent request. No thread stack or OS allocation is represented, nor is
+/// the index of the reader: a word for each entry of the pinned directory.
 #[derive(Clone, Copy, Debug)]
 pub struct NativePlan {
     pub threads: usize,

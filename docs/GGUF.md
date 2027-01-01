@@ -13,7 +13,7 @@ use tacosgpu_core::{Gguf, GgufError, GgufLimits, GgufTensorType};
 
 /// Decode the first row of the Q1_0 matrix called `name`, if the file has one.
 fn first_row(file: &[u8], name: &str, row: &mut [f32]) -> Result<bool, GgufError> {
-    let mut index = [0; 512]; // one entry per metadata pair and per tensor
+    let mut index = [0; 512]; // at least `Gguf::places` of them: see below
     let gguf = Gguf::parse(file, &GgufLimits::default(), &mut index)?;
     let Some(tensor) = gguf.tensor(name) else { return Ok(false) };
     let stored = tensor.payload(GgufTensorType::Q1)?; // borrowed from `file`, not copied
@@ -26,7 +26,7 @@ fn first_row(file: &[u8], name: &str, row: &mut [f32]) -> Result<bool, GgufError
 
 - `Gguf::parse(bytes, limits, index)` validates a whole file.
 - `Gguf::parse_directory(prefix, limits, index)` validates the directory alone, from any prefix that contains it. Offsets and sizes are those of the complete file, so `data_offset()`, `required_len()` and `tensor_bytes()` feed a memory plan before the weights are fetched. A payload the prefix does not hold yields `DataOutOfBounds` when requested.
-- `index` is scratch owned by the caller: one `usize` per metadata pair and per tensor. Too short, the call returns `IndexTooSmall { required }` after reading the 24-byte header and nothing else. The reader stores entry positions there, ordered by key and by name. Payload views borrow the file only and may outlive the index.
+- `index` is scratch owned by the caller: one `usize` per metadata pair and per tensor. `Gguf::places(start, limits)` counts them in the 24-byte header, so a caller that allocates needs no number of its own: the command line and the web module do so. Too short, the call returns `IndexTooSmall { required }` after reading that header and nothing else. The reader stores entry positions there, ordered by key and by name. Payload views borrow the file only and may outlive the index.
 - `metadata(key)` and `tensor(name)` use binary search. `metadata_iter()` and `tensors()` follow file order, which for tensors is payload order.
 - [`gguf_directory`](../crates/tacosgpu-core/examples/gguf_directory.rs) is a development example that reads the start of a file in growing steps and prints its directory.
 

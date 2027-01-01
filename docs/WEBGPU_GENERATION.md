@@ -38,13 +38,17 @@ try {
 }
 ```
 
-- The [context](WEB.md#context) is given, as on every backend: the module
-  writes no default. This variant holds the 512 tokens of its kernels and
-  refuses any other with `UnsupportedContext`, until its plan is computed
-  from the model file.
-- A positive integer budget in bytes is mandatory for GPU selection.
-  `precision` defaults to `int8` when WebGPU is explicitly selected.
-  Choose `f32` to avoid activation quantization. Both retain F32 KV.
+- This variant holds the [context](WEB.md#context) of its kernels, 512 tokens,
+  until its plan is computed from the model file. It refuses any other with
+  `UnsupportedContext`, and so the length that the file declares when no
+  context is given.
+- The caller gives a positive integer budget in bytes and a `precision`: no
+  file says them, and the module writes no default. `int8` quantizes the
+  activations, `f32` does not. Both retain F32 KV.
+- Without `maxNewTokens`, or with one past the room, the text goes to its end
+  or to [that of the context](WEB.md#how-a-generation-ends). The device then
+  chooses one token more than the room holds. It is only compared with the end
+  of the text, never given.
 - WebGPU and WebAssembly JSPI must be available in the worker. Before
   generation, missing support, a device limit or insufficient budget
   selects a CPU backend with a fallback reason. Check `model.backend`.
