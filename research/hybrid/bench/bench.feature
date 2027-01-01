@@ -125,9 +125,8 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Et la liste réglée des applications à ne jamais fermer
     Quand le banc prépare la série
     Alors il ferme les applications en arrière-plan, sauf celles de la liste
-    Et il relève la mémoire disponible avant et après
-    Et si elle reste sous le besoin du modèle augmenté de la marge réglée, la série n'est pas lancée et la raison le dit
-    Et un lancement refusé avant toute génération n'est pas compté comme une série tentée
+    Et il relève la mémoire disponible avant et après, et le besoin du modèle et de son cache
+    Et ce relevé n'empêche jamais la série : le téléphone déplace les autres applications quand un moteur demande leur place
 
   # Panne : une série longue coupée par la durée maximale, puis présentée comme complète. Sert D12, OP-9. Preuve : banc.
   @implemented @bdd_e13_series_duration
@@ -336,7 +335,7 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
   @implemented @bdd_e46_load_refusal_on_the_line
   Scénario: Écrire le refus d'un point de charge sur sa ligne
     Étant donné le point dont le contexte est celui que le fichier déclare
-    Quand un moteur ne sait pas régler son contexte, ou que la mémoire ne tient pas le point
+    Quand un moteur ne sait pas régler son contexte, ou qu'il refuse lui-même le point
     Alors le point est marqué refusé avec la raison, sur la ligne du moteur
     Et aucun contexte plus petit n'est mesuré à sa place
 
@@ -354,12 +353,13 @@ Fonctionnalité: Banc de mesure réglable pour comparer les moteurs dans les mê
     Étant donné une campagne où un moteur tient son KV dans un format et le nôtre dans deux
     Quand le banc écrit les relevés, puis les réunit
     Alors chaque ligne porte le format de son KV, et deux formats ne se mêlent jamais
-    Et face à un moteur, la ligne du nôtre au même format est désignée
+    Et face à un moteur, la ligne du nôtre au même format et aux mêmes tailles est désignée
 
   # Panne : un gain annoncé sur une seule session, ou plus petit que ce que le banc sait distinguer. Sert D12, D20, OP-9. Preuve : banc.
   @implemented @bdd_e49_gain_needs_paired_sessions
   Scénario: N'annoncer un gain que sur des sessions appariées
     Étant donné un plan écrit d'avance, avec un nombre minimal de sessions et un écart minimal
     Quand je compare deux séries qui ont moins de sessions, un ordre jamais alterné ou un écart plus petit
+    Ou dont un côté a changé, n'a pas reçu les mêmes tailles, ou ne prouve pas le format de son KV
     Alors la ligne dit « non concluant » et nomme ce qui manque
     Et avec assez de sessions appariées et un écart qui garde son signe, elle annonce le gain et cite sa feuille de l'arbre

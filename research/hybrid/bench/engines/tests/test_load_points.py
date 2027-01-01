@@ -12,7 +12,7 @@ import table
 from engines import gguf, provenance
 
 from . import test_provenance
-from .support import A, ONE, PHONE, VALUES, go, raises, statuses
+from .support import A, ONE, VALUES, go, raises, statuses
 from .test_native import OVERLAY, server_that_refuses
 
 LOADS = {"charge-8k": (7936, 256, 8192), "charge-32k": (32512, 256, 32768), "soutenu": (128, 4096, 8192)}
@@ -66,6 +66,10 @@ def bdd_e45_load_points_on_gpu_only():
         if item["backend"] not in graphics:
             assert item["point"] not in (*LOADS, WHOLE) and points[item["point"]]["context"] <= frontier, item
     assert any(item["point"] == LONGEST for item in listed)
+    # It goes up to its frontier: a best backend that is a processor is measured there too.
+    best = {name for name, entry in values["engines"].items() if entry["best"] not in graphics}
+    assert best and best == {item["engine"] for item in listed if item["backend"] not in graphics
+                             and points[item["point"]]["context"] == frontier}
     # The rule holds when the anchor moves: every backend is measured there, the processor is not.
     for point in (LONGEST, *LOADS, WHOLE):
         moved = [item for item in campaign.series(campaign.load(run.REHEARSAL, [f"series.anchor_point={point}"]))
@@ -114,14 +118,12 @@ def bdd_e46_load_refusal_on_the_line():
             assert told in cause and "context" in cause and others == ["complete"], cause
             assert not next(one for one in table.load(out / "sessions") if one["status"] == "refused")["passes"]
     assert statuses(go(*launch, f"{A}options.fixed_context={WINDOW}")[0]) == ["complete"]  # not a point of load
-    # The memory of the device does not hold the cache of the point: the figures are on the line.
+    # The cache of the point counts in what is needed, and little free memory refuses nothing.
     layers, heads, sizes = DENSE["qwen3.block_count"], DENSE["qwen3.attention.head_count_kv"], 8 + 8
     cache = context * layers * heads * sizes * bits // 8
-    need = VALUES["models"][MODEL]["need_bytes"] + PHONE["memory_margin_bytes"] + cache
-    cause, _, _ = refused(WHOLE, *launch, form, rest={"available_bytes": need - 1})
-    assert "memory" in cause and str(need) in cause and str(need - 1) in cause, cause
-    made, _, _ = go(*launch, form, only=dict(ONE, point=WHOLE), rest={"available_bytes": need})
+    made, _, _ = go(*launch, form, only=dict(ONE, point=WHOLE), rest={"available_bytes": 1})
     assert statuses(made) == ["complete"]
+    assert made[0]["memory"]["needed_bytes"] == VALUES["models"][MODEL]["need_bytes"] + cache
     # A hybrid file keeps a cache for its attention layers alone.
     for interval, kept in ((1, layers), (3, layers // 3)):
         name = tempfile.mkdtemp() + "/model"
@@ -138,6 +140,9 @@ def bdd_e46_load_refusal_on_the_line():
     assert "declares no context" in cause
     cause, _, _ = refused(WHOLE, f"provenance.record={test_provenance.record()}")
     assert "declares no context" in cause
+    # A context that the answer alone fills leaves no place for a prompt: both figures are said.
+    cause, _, _ = refused(WHOLE, *declared(**{"qwen3.context_length": output}))
+    assert cause.count(str(output)) == 2, cause
     # The same refusal is written once, however many times the campaign is launched again.
     for _ in range(2):
         go(*launch, A + "options.dynamic_context=true", only=dict(ONE, point=WHOLE), out=out)

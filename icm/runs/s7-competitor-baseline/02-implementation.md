@@ -117,6 +117,31 @@ Deviations and limits:
   laboratory witness enters with it.
 - `models.<name>.rank` is still not used by the table.
 
+## Correction after the inspection of pull request 83
+
+On `correction/tg-013-campaign-rules/pr-83` from `7f2004f`. An inspection of the second slice found
+one fault that could announce a gain nobody measured, and nine smaller points. `962321b` reproduces
+them, each test seen failing; `c2eb61d` corrects them.
+
+- **The rounds of a gain ran the same two sides** (E49). They were joined by the name of their pair:
+  after a change of the engine, the rounds of the new version mixed with those of the old one. A pair
+  is now read by what each side ran: settings, version and files, sizes. Another version is another
+  comparison, and the old lines keep theirs. A round whose side changed within its launch does not
+  count.
+- **Two sides of two sizes are never compared**, and our line is named only at equal sizes (E48, E49).
+- **A format of cache that no output proves** makes the pair inconclusive, as a backend does.
+- **Free memory refuses nothing on the phone** (E42, E46), on the owner's word: the phone moves other
+  apps to its swap when an engine asks for the room. What is free is written beside what the series
+  needs, the setting `memory_margin_bytes` is gone, and the engine's own refusal is the one on the line.
+- A pair cannot cite a refuted leaf: the message names the one that took its place. An engine that
+  runs in a page cannot be asked for a format by arguments, which only its browser would read.
+- The worker that measures our command line reads its whole text. It stopped at 65,536 bytes.
+- The pages say what the bench does not do: leaf B3 also asks one worker for both sides.
+
+Left open: our three entries do not print the format of their cache, so a pair of ours is inconclusive
+until they do; a page does not receive the format asked. Both come with the 16-bit cache. On the phone,
+nothing writes yet how much of an engine sits in the swap during a pass.
+
 ## Commands
 
 ```sh

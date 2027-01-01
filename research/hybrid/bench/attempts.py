@@ -94,8 +94,6 @@ def one_series(record, campaign, session, module, job):
                 return held
         if watched and not index:
             record["memory"] = thermal.free_memory(phone, job["device"], needed(job))
-            if record["memory"]["cause"]:
-                return "refused", record["memory"]["cause"]
         entry = one_pass(module, job, session, watch, plan.next(), index, log, plan.left)
         record["passes"].append(entry)
         if entry["verdict"] in ENDS_SERIES:

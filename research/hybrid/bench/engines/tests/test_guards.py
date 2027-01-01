@@ -7,10 +7,11 @@ import tempfile
 import time
 
 import campaign
+import table
 import thermal
 from engines import device
 
-from .support import A, ALL, ONE, PHONE, POLL, RULES, SERIES, VALUES, during, edge, go, raises, statuses
+from .support import A, ALL, ONE, POLL, RULES, SERIES, VALUES, during, edge, go, raises, statuses
 
 GUARD, IDLE = 1, 8  # seconds: the guard of the stand-in engine, and how long it would run
 # The rule decided on 2026-12-30: the phone manages its temperature, the bench only waits.
@@ -108,11 +109,11 @@ def bdd_e12_phone_state():
 
 
 def bdd_e42_memory_freed():
-    wanted = VALUES["models"]["modele-factice"]["need_bytes"] + PHONE["memory_margin_bytes"]
-    short = {"available_bytes": wanted - 1}
-    made, phone, _ = go('devices.oneplus.keep_apps=["kept"]', rest=short, apps={"kept": 1, "other": 1})
-    memory = made[0]["memory"]
+    need = VALUES["models"]["modele-factice"]["need_bytes"]
+    short = {"available_bytes": need - 2}  # the phone moves other apps away: this is no limit
+    made, phone, out = go('devices.oneplus.keep_apps=["kept"]', rest=short, apps={"kept": 1, "other": 1})
     assert phone.closed == ["other"] and statuses(made) == ["complete"]
-    assert (memory["before_bytes"], memory["after_bytes"]) == (wanted - 1, wanted)
-    made, _, _ = go(rest=short)
-    assert statuses(made) == ["refused"] and "memory" in made[0]["cause"] and not made[0]["passes"]
+    told = need - 2, need - 1, need
+    assert tuple(made[0]["memory"][name] for name in ("before_bytes", "after_bytes", "needed_bytes")) == told
+    line, = table.rows(table.load(out / "sessions"))
+    assert tuple(line[name] for name in ("memory_before", "memory_after", "memory_needed")) == told

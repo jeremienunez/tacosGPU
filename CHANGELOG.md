@@ -8,6 +8,19 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · A gain adds up only the rounds that ran the same
+
+- Correction of [#83](https://github.com/jeremienunez/tacosGPU/pull/83) after an inspection, on
+  `correction/tg-013-campaign-rules/pr-83` from `7f2004f`:
+  [record](icm/runs/s7-competitor-baseline/02-implementation.md#correction-after-the-inspection-of-pull-request-83).
+- A change of the engine between two launches mixed its rounds with the older ones, and the line could
+  announce a gain that nobody measured. A pair is now read by what its two sides ran: version, files,
+  settings and sizes. A format of cache that no output proves makes it inconclusive.
+- Free memory on the phone is written and refuses nothing (E42, E46): the engine refuses by itself. The
+  setting `memory_margin_bytes` is gone, and a campaign file that still gives it is refused.
+- The bench does not run both sides in one worker, which leaf B3 also asks: the pages now say so.
+- Next: the 16-bit cache of our engine, which also has to print its format and receive it in a page.
+
 ## 2027-01-01 — TG-013 · The points of load and the rules of the next campaign
 
 - On `feature/tg-013-campaign-rules` from `6ac0dc3`:
@@ -18,7 +31,7 @@ Workspace version: `0.1.0` (development; no release asserted).
   engine or the memory leaves its line, with the reason (E46). The 27B is measured through
   llama.cpp on the desk computer, never on the phone (E47). Each line says the format of its KV
   cache and names our line in the same format (E48). A gain needs a pair planned in advance, three
-  whole rounds in an order that alternates and a gap of 2 % (E49, leaf B3).
+  whole rounds in an order that alternates and a gap of 2 % (E49).
 - The phone starts a series on its thermal status alone: no threshold of temperature is left (E10).
 - The two programs that measure our command line no longer hold a context to 2,048.
 - Next: the 16-bit cache of our engine in the entries of the campaign, then the corrected bench on

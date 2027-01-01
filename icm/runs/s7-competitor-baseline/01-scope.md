@@ -76,9 +76,10 @@ What the agent proposed and the owner approved with the plan of 2027-01-01:
   format, and our exact cache is measured at the anchor point.
 - A rate is compared inside one campaign only. A gain is announced on a pair of series planned
   in the campaign file, measured side by side in an order that alternates, at least three times
-  and with a gap of at least 2 %. This is what leaf B3 of the
-  [tree of conjectures](../../../research/conjectures/ARBRE.fr.md) asks. Else the line says
-  `inconclusive` and what is missing.
+  and with a gap of at least 2 %. Leaf B3 of the
+  [tree of conjectures](../../../research/conjectures/ARBRE.fr.md) asks for these three, and also
+  for both sides in the same worker, which the bench does not do: each side has its own process
+  or page. Else the line says `inconclusive` and what is missing.
 
 In scope: the settings and the checks of these rules in the bench, with scenarios E45 to E49
 and a new text for E10; the entry of the 27B file; a refused series written on its line; the two

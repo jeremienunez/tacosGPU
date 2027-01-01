@@ -1,6 +1,8 @@
 """What a line of the table may be compared with: our line in the same format of cache, and
-the other side of a pair planned in advance. A rate never meets one of another campaign."""
+the other side of a pair planned in advance. A rate never meets one of another campaign, and
+rounds add up only when each side ran the same thing in all of them."""
 import collections
+import json
 import statistics
 
 import pairs
@@ -18,7 +20,11 @@ ORDER = "the order of the two sides never alternates"
 SIGN = "the gap changes sign between sessions, {low:+.1%} to {high:+.1%}"
 SMALL = "a gap of {gap:+.1%}, the plan asks {least:.1%}"
 DEFINITIONS = "two definitions of the rate"
-BACKEND = "the backend of {side} is not confirmed"
+SIZED = "the two sides were not given the same sizes"
+# What the output of each side must prove: the reason when it does not, and its name in a pass.
+PROVED = (("the backend of {side} is not confirmed", "backend"),
+          ("the format of the cache of {side} is not confirmed", "kv"))
+STATE = "fresh_install"  # a state of the device, not what a side runs
 
 
 def ours(record):
@@ -33,37 +39,60 @@ def place(record):
     return record.get("campaign"), item["device"], item["point"], model, graphics, item.get("kv")
 
 
+def sizes(record):
+    """What the point gave to this line; None when it was refused before it had its sizes."""
+    return record.get("point") and tuple(record["point"].values())
+
+
 def designated(records):
-    """{session: our complete lines at the same place}. Nothing is said on a line of ours."""
+    """{session: our complete lines at the same place and of the same sizes}. Nothing is said
+    on a line of ours."""
     mine = collections.defaultdict(list)
     for record in records:
         if ours(record) and record["status"] == "complete" and record["series"].get("kv") != points.UNSTATED:
-            mine[place(record)].append(record["session"])
-    return {record["session"]: "" if ours(record) else
-            " | ".join(mine[place(record)]) or NONE.format(kv=record["series"].get("kv", points.UNSTATED))
-            for record in records}
+            for given in (sizes(record), None):
+                mine[place(record), given].append(record["session"])
+    return {record["session"]: "" if ours(record) else " | ".join(mine[place(record), sizes(record)])
+            or NONE.format(kv=record["series"].get("kv", points.UNSTATED)) for record in records}
+
+
+def ran(record):
+    """What a side of a pair ran: its settings, its files and version, its sizes."""
+    settings = {name: entry["value"] for name, entry in record["settings"].items()}
+    identity = {name: value for name, value in record["identity"].items() if name != STATE}
+    return json.dumps([settings, identity, record.get("point")], sort_keys=True)
+
+
+def launched(record):
+    return record.get("campaign"), record["series"]["pair"], record["launch"]
 
 
 def gains(records):
-    """{session: what its line may announce}, the same for every session of a pair."""
-    found, groups = {}, collections.defaultdict(list)
+    """{session: what its line may announce}, the same for every session of a pair whose two
+    sides ran the same: another version, setting or size is another comparison."""
+    found, launches, groups = {}, collections.defaultdict(dict), collections.defaultdict(list)
+    for record in records:
+        if record["series"].get("pair") and record["identity"]:  # refused before its start, it ran nothing
+            launches[launched(record)][record["series"]["side"]] = ran(record)
     for record in records:
         name = record["series"].get("pair")
         if name:
-            groups[record.get("campaign"), name].append(record)
+            sides = tuple(sorted(launches[launched(record)].items()))
+            groups[record.get("campaign"), name, sides].append(record)
         else:
             found[record["session"]] = ALONE if record["status"] == "complete" else ""
-    for (_, name), group in groups.items():
-        found.update(dict.fromkeys((record["session"] for record in group), verdict(name, group)))
+    for (_, name, sides), group in groups.items():
+        found.update(dict.fromkeys((record["session"] for record in group), verdict(name, group, dict(sides))))
     return found
 
 
-def whole(group):
-    """The rounds that one launch measured on both sides, in order; the last launch counts."""
+def whole(group, sides):
+    """The rounds that one launch measured on both sides, in order; the last launch counts. A
+    side that changed within its launch does not add up with what it became."""
     found = {}
     for record in group:
-        if record["status"] == "complete":
-            item = record["series"]
+        item = record["series"]
+        if record["status"] == "complete" and ran(record) == sides[item["side"]]:
             found.setdefault((item["round"], record["launch"]), {})[item["side"]] = record
     last = {number: found[number, launch] for number, launch in sorted(found) if len(found[number, launch]) == 2}
     return [last[number] for number in sorted(last)]
@@ -78,9 +107,9 @@ def called(name, record):
     return {side: " ".join(one[key] for key in told) for side, one in zip(pairs.SIDES, (first, second))}
 
 
-def verdict(name, group):
+def verdict(name, group, ran_by):
     """The gain of a pair, or `inconclusive` and everything that is missing."""
-    rule, sides, held = group[-1], called(name, group[-1]), whole(group)
+    rule, sides, held = group[-1], called(name, group[-1]), whole(group, ran_by)
     least, smallest = (setting(rule, f"gain.{key}") for key in ("sessions", "gap"))
     gaps = [both["first"]["median_rate"] / both["second"]["median_rate"] - 1 for both in held]
     lacks = [FEW.format(count=len(held), least=least)] if len(held) < least else []
@@ -88,8 +117,10 @@ def verdict(name, group):
         lacks.append(ORDER)
     if len({record["rate_definition"] for both in held for record in both.values()}) > 1:
         lacks.append(DEFINITIONS)
-    lacks += [BACKEND.format(side=label) for side, label in sides.items()
-              if any(trial.observed(both[side]) != both[side]["series"]["backend"] for both in held)]
+    if any(sizes(both["first"]) != sizes(both["second"]) for both in held):
+        lacks.append(SIZED)
+    lacks += [reason.format(side=label) for reason, what in PROVED for side, label in sides.items()
+              if any(trial.among(both[side]["passes"], what) != both[side]["series"][what] for both in held)]
     if gaps:
         found = {"gap": statistics.median(gaps), "low": min(gaps), "high": max(gaps)}
         if found["low"] <= 0 <= found["high"]:
