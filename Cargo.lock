@@ -16,6 +16,7 @@ version = "0.1.0"
 dependencies = [
  "tacosgpu-core",
  "tacosgpu-gpu",
+ "tacosgpu-web",
 ]
 
 [[package]]

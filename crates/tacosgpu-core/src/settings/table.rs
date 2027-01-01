@@ -3,7 +3,7 @@
 use super::kinds::{Bound, Setting, SettingKind, Standing};
 
 /// The number of settings in the table.
-pub const SETTINGS_LEN: usize = 15;
+pub const SETTINGS_LEN: usize = 17;
 /// The name of `context`.
 pub(super) const CONTEXT: &str = "context";
 /// The name of `memory-plan`.
@@ -95,6 +95,24 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
         "System message file for chat.",
     ),
     row(
+        "think",
+        SettingKind::Switch,
+        Standing::Absent,
+        Bound::Fixed(0),
+        Bound::Fixed(0),
+        &[],
+        "Have the model think before it answers a chat, or not.",
+    ),
+    row(
+        "turns",
+        SettingKind::Switch,
+        Standing::Off,
+        Bound::Fixed(0),
+        Bound::Fixed(0),
+        &[],
+        "Read a chat of several messages, one a line.",
+    ),
+    row(
         "trace-ids",
         SettingKind::Switch,
         Standing::Off,
@@ -159,16 +177,18 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
     ),
 ];
 /// Pairs of settings that cannot be given together.
-pub static CONTRADICTIONS: [(&str, &str); 6] = [
+pub static CONTRADICTIONS: [(&str, &str); 7] = [
     (MEMORY_PLAN, "chat"),
     (MEMORY_PLAN, "trace-ids"),
     (MEMORY_PLAN, "max-new-tokens"),
     (MEMORY_PLAN, "ignore-end-of-text"),
     (MEMORY_PLAN, "prompt-ids"),
     ("prompt-ids", "chat"),
+    ("turns", "system-file"),
 ];
 /// Pairs (setting, the setting it needs).
-pub static REQUIREMENTS: [(&str, &str); 1] = [("system-file", "chat")];
+pub static REQUIREMENTS: [(&str, &str); 3] =
+    [("system-file", "chat"), ("think", "chat"), ("turns", "chat")];
 /// Find a setting by name.
 pub fn setting(name: &str) -> Option<&'static Setting> {
     SETTINGS.iter().find(|setting| setting.name == name)

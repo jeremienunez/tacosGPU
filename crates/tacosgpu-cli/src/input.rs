@@ -1,14 +1,35 @@
 //! Bound bytes before tokenization and count the complete prompt before prefill.
+use crate::command::Stop;
 use crate::defaults::Settings;
-use crate::{context_row, row, Model, Result, NO_ROOM};
+use crate::{context_row, row, Model, Result, Turns, NO_ROOM};
 use std::fs::File;
 use std::io::{ErrorKind, Read};
 use std::path::{Path, PathBuf};
-use tacosgpu_core::{ChatTemplate, Conversation, Markers, Message, Resolved, Role, Tokenizer};
+use tacosgpu_core::{
+    ChatTemplate, Conversation, Markers, Message, ReplyOut, Resolved, Role, Tokenizer,
+};
 
 pub enum Mode {
     Plain,
-    Chat(Option<PathBuf>),
+    /// One message, after the system message of a file if there is one, and whether the model
+    /// thinks before it answers: without a choice, its template decides.
+    Chat(Option<PathBuf>, Option<bool>),
+}
+
+/// What a command is asked to read. A conversation of several turns is read before the weights:
+/// a line that it cannot have is refused at once.
+pub(crate) enum Given<R> {
+    Text(R),
+    Turns(Turns),
+}
+
+impl<R: Read> Given<R> {
+    pub(crate) fn of(resolved: &Resolved<'_>, source: R) -> std::result::Result<Self, Stop> {
+        match resolved.switch("turns") {
+            true => Turns::read(source).map(Self::Turns).map_err(Stop::Failed),
+            false => Ok(Self::Text(source)),
+        }
+    }
 }
 
 /// What takes the room of a text: `row`, or `context_row` when the context bounds it.
@@ -34,6 +55,8 @@ pub(crate) fn bounded(mut source: impl Read, limit: usize, room: Room) -> Result
     Err("input exceeds byte limit")
 }
 
+/// The setting that asks for the thinking, or refuses it.
+const THINK: &str = "think";
 /// The bytes that one token ID may take: ten digits and two separators.
 const ID_BYTES: usize = 12;
 
@@ -55,12 +78,20 @@ impl Model<'_, '_> {
         &self,
         settings: &Settings<'_>,
         resolved: &Resolved<'_>,
-        source: impl Read,
+        given: Given<impl Read>,
     ) -> Result<Vec<u32>> {
         let system = || settings.path("system-file").map(Path::to_path_buf);
+        let think = resolved.switched(THINK);
+        let source = match given {
+            Given::Text(source) => source,
+            Given::Turns(turns) => {
+                let talk = Conversation { messages: &turns.messages(), think };
+                return self.conversation(self.template()?, &talk);
+            }
+        };
         match (resolved.switch("prompt-ids"), resolved.switch("chat")) {
             (true, _) => self.prompt_ids(source),
-            (false, true) => self.prompt(source, Mode::Chat(system())),
+            (false, true) => self.prompt(source, Mode::Chat(system(), think)),
             (false, false) => self.prompt(source, Mode::Plain),
         }
     }
@@ -79,9 +110,8 @@ impl Model<'_, '_> {
                         .map_err(|_| "cannot tokenize input")
                 })
             }
-            Mode::Chat(path) => {
-                let template =
-                    ChatTemplate::read(&self.gguf).map_err(|_| "unknown chat template")?;
+            Mode::Chat(path, think) => {
+                let template = self.template()?;
                 let system = match path {
                     Some(path) => {
                         let file = File::open(path).map_err(|_| "cannot open system file")?;
@@ -93,17 +123,39 @@ impl Model<'_, '_> {
                 let messages =
                     [Message::new(Role::System, &system), Message::new(Role::User, &user)];
                 let first = usize::from(system.is_empty());
-                let talk = Conversation::new(&messages[first..]);
-                let width =
-                    template.working_len(system.len().max(user.len())).ok_or("text too long")?;
-                let mut working = row(width)?;
-                self.encode(|ids| {
-                    template
-                        .write(&self.tokenizer, &talk, &mut working, ids)
-                        .map_err(|_| "cannot encode conversation")
-                })
+                self.conversation(template, &Conversation { messages: &messages[first..], think })
             }
         }
+    }
+
+    /// The template that the file stores, if the engine knows it.
+    fn template(&self) -> Result<ChatTemplate> {
+        ChatTemplate::read(&self.gguf).map_err(|_| "unknown chat template")
+    }
+
+    /// The tokens of a conversation, of one turn or of several, as `template` lays it out.
+    pub fn conversation(
+        &self,
+        template: ChatTemplate,
+        talk: &Conversation<'_>,
+    ) -> Result<Vec<u32>> {
+        let texts = talk.messages.iter().map(|one| one.text().len().max(one.thinking().len()));
+        let width = template.working_len(texts.max().unwrap_or(0)).ok_or("text too long")?;
+        let mut working = row(width)?;
+        self.encode(|ids| {
+            template
+                .write(&self.tokenizer, talk, &mut working, ids)
+                .map_err(|_| "cannot encode conversation")
+        })
+    }
+
+    /// How the answer to these settings is read: that of a conversation may think first.
+    pub(crate) fn reply(&self, resolved: &Resolved<'_>) -> Result<ReplyOut> {
+        if !resolved.switch("chat") {
+            return Ok(ReplyOut::plain());
+        }
+        let reply = self.template()?.reply(&self.tokenizer, resolved.switched(THINK));
+        reply.map_err(|_| "cannot read the answer of this vocabulary")
     }
 
     /// The prompt given as token IDs: unsigned decimal integers, separated by

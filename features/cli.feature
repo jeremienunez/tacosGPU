@@ -147,7 +147,7 @@ Fonctionnalité: Génération locale au terminal avec le modèle Bonsai figé
     Alors les tokens sont ceux de llama.cpp sur le même fichier, ou l'écart est classé par sa marge
     Et le relevé mémoire compte ce contexte avant toute allocation
 
-  @planned @bdd_l20_thinking_refused
+  @implemented @bdd_l20_thinking_refused
   Scénario: Refuser la réflexion à un modèle qui ne l'a pas
     Étant donné un modèle dont le gabarit n'a pas ce mode
     Quand je le demande

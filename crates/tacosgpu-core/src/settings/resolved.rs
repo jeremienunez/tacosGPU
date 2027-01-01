@@ -30,10 +30,15 @@ impl<'a> Resolved<'a> {
     }
     /// Switch of a setting; false when absent or off.
     pub fn switch(&self, name: &str) -> bool {
-        let Some(index) = position(name) else {
-            return false;
-        };
-        matches!(self.at(index), Some(Value::Switch(true)))
+        self.switched(name) == Some(true)
+    }
+    /// Switch of a setting that may be absent: nobody chose, and something
+    /// else decides.
+    pub fn switched(&self, name: &str) -> Option<bool> {
+        match self.at(position(name)?)? {
+            Value::Switch(on) => Some(on),
+            _ => None,
+        }
     }
     /// Text or choice of a setting.
     pub fn text(&self, name: &str) -> Option<&'a str> {

@@ -14,3 +14,7 @@ path = "src/main.rs"
 [dependencies]
 tacosgpu-core = { path = "../tacosgpu-core" }
 tacosgpu-gpu = { path = "../tacosgpu-gpu" }
+
+# The worker of the web module, held to the same conversation.
+[dev-dependencies]
+tacosgpu-web = { path = "../tacosgpu-web" }

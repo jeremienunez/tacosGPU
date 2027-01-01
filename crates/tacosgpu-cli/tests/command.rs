@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use tacosgpu_cli::{read_text, stream};
 use tacosgpu_core::GenerationStep::{Eos, Token};
+use tacosgpu_core::ReplyOut;
 
 fn refused(args: &[&str], code: i32, reason: &str) {
     let output = Command::new(env!("CARGO_BIN_EXE_tacosgpu")).args(args).output().unwrap();
@@ -119,6 +120,7 @@ fn bdd_l02_stream() {
     stream(
         2,
         true,
+        ReplyOut::plain(),
         &mut out,
         &mut log,
         || {
@@ -137,7 +139,16 @@ fn bdd_l02_stream() {
     // Without tracing we still report the stop, and only the stop.
     let mut steps = [Token(0), Token(1), Token(2), Eos].into_iter();
     let (mut output, mut log) = (Vec::new(), Vec::new());
-    stream(2, false, &mut output, &mut log, || Ok(steps.next().unwrap()), decode).unwrap();
+    stream(
+        2,
+        false,
+        ReplyOut::plain(),
+        &mut output,
+        &mut log,
+        || Ok(steps.next().unwrap()),
+        decode,
+    )
+    .unwrap();
     assert_eq!(output, "A😀".as_bytes());
     assert_eq!(log, b"stop Eos\n");
 
@@ -150,6 +161,7 @@ fn bdd_l02_stream() {
         let result = stream(
             2,
             false,
+            ReplyOut::plain(),
             &mut out,
             &mut log,
             || {
@@ -168,7 +180,16 @@ fn bdd_l02_stream() {
     let mut steps = [Token(3), Eos].into_iter();
     let out = Recorder { fail: Some("flush"), ..Recorder::default() };
     let mut log = Vec::new();
-    assert!(stream(2, false, out, &mut log, || Ok(steps.next().unwrap()), decode).is_err());
+    assert!(stream(
+        2,
+        false,
+        ReplyOut::plain(),
+        out,
+        &mut log,
+        || Ok(steps.next().unwrap()),
+        decode
+    )
+    .is_err());
     assert!(log.is_empty());
 }
 

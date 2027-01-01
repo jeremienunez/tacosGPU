@@ -54,7 +54,7 @@ fn run() -> Result<()> {
     let path = PathBuf::from(args.next().ok_or("missing model")?);
     let context = number(args.next())?;
     let limit = number(args.next())?;
-    let mode = args.next().map_or(Mode::Plain, |p| Mode::Chat(Some(p.into())));
+    let mode = args.next().map_or(Mode::Plain, |p| Mode::Chat(Some(p.into()), None));
     if args.next().is_some() || limit >= context {
         return Err("expected MODEL CONTEXT LIMIT [SYSTEM_FILE] with room for input");
     }

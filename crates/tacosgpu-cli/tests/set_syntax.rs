@@ -25,6 +25,8 @@ const QUOTA: &str = "3";
 /// A group of the rule int8 that divides the widths of the small model.
 const GROUP: &str = "32";
 const BUDGET: &str = "4000000000";
+/// The settings of a conversation.
+const OF_CHAT: [&str; 4] = ["chat", "system-file", "think", "turns"];
 
 /// One setting given two ways: its value, and the rest of a command that takes it.
 struct Case {
@@ -77,6 +79,10 @@ fn case(name: &str, model: &str) -> Case {
         "system-file" => {
             (model, words(&[&generation[..], &[TRACE, "--chat"]].concat()), "Hello".to_owned())
         }
+        "think" => (ON, words(&[&generation[..], &[TRACE, "--chat"]].concat()), "Hello".to_owned()),
+        "turns" => {
+            (ON, words(&[&generation[..], &[TRACE, "--chat"]].concat()), "user\tHello".to_owned())
+        }
         other => panic!("no case for the setting {other}: give it one"),
     };
     Case { value: value.to_owned(), rest, input }
@@ -121,9 +127,9 @@ fn bdd_n06_set_syntax() {
             None => assert_eq!(by_option.code, REFUSED, "{name}: {}", by_option.log),
         }
     }
-    // A chat template that is not proven refuses its two settings, the same way by
+    // A chat template that is not proven refuses its settings, the same way by
     // both writings, before any trace. Every other setting is traced.
-    let chat = SETTINGS.iter().filter(|s| matches!(s.name, "chat" | "system-file")).count();
+    let chat = SETTINGS.iter().filter(|s| OF_CHAT.contains(&s.name)).count();
     assert!(traced >= SETTINGS.len() - chat, "{traced} settings traced");
 
     // A switch written off stays off, and the trace says that it was given.

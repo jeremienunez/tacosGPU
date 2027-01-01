@@ -154,7 +154,7 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand je ne donne pas de budget, puis un budget au-delà d'un entier de 32 bits, puis un budget plus petit que le contexte entier demandé
     Alors les deux premiers sont admis, et le troisième refusé avec les deux montants avant tout tampon
     Et un prompt et un quota plus grands que ce que l'ancienne demande pouvait ranger sont servis
-  @planned @bdd_w138_same_conversation_in_worker
+  @implemented @bdd_w138_same_conversation_in_worker
   Scénario: Tenir la même conversation dans le worker
     Étant donné un fichier hybride et une conversation de plusieurs tours, réflexion comprise
     Quand la ligne de commande et le worker l'écrivent

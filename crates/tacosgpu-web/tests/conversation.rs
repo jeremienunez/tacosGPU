@@ -2,8 +2,7 @@
 //! the tokens that it receives are known, and so is what the page hears.
 //!
 //! No expected prompt comes from the engine: fixtures/text/README.md says how llama.cpp gave
-//! them. The text of a published template is not in the repository, so the file of these tests
-//! carries none, and the test names the template that the engine would have recognised.
+//! them. support/talk.rs says which file these tests read.
 #[path = "support/known.rs"]
 mod known;
 #[path = "support/small.rs"]
@@ -14,6 +13,8 @@ mod small_files;
 #[path = "../../tacosgpu-core/tests/support/conversation_record.rs"]
 #[allow(dead_code, unused_imports, clippy::duplicate_mod)]
 mod support;
+#[path = "support/talk.rs"]
+mod talk;
 #[path = "../../tacosgpu-core/tests/support/thinking_record.rs"]
 #[allow(dead_code)]
 mod thinking_record;
@@ -23,81 +24,13 @@ use std::io::Read;
 use known::Known;
 use small::heard::Heard;
 use small_files::hybrid::file;
-use support::vocabulary::directory::{integers, texts, u32_value};
-use support::Vocabulary;
 use tacosgpu_core::{ChatTemplate, Conversation, Markers, Message, Role, StopTokens};
-use tacosgpu_web::answer::{Book, Desk};
+use tacosgpu_web::answer::Book;
 use tacosgpu_web::prompt::Input;
 use tacosgpu_web::served::Asked;
-use tacosgpu_web::settings::{Backend, Settings};
 use tacosgpu_web::{Failure, Stop};
-use thinking_record::{tokens_of, Made, Record, LAYOUTS, PUBLISHED, SMALL, VOCABULARY, WAYS};
-
-/// The small hybrid, and the context that its file declares here: the longest conversation of the
-/// record fits it.
-const MODEL: &str = "a";
-const CONTEXT: u32 = 1024;
-const GIVEN: &str = "activation=int8\nactivation-group=32\ncontext=1024\n";
-/// The tokens of the small vocabulary that end a turn, a text and a thinking.
-const TURN_END: u32 = 2;
-const TEXT_END: u32 = 0;
-const THINK_END: u32 = 8;
-
-/// The file of a small hybrid with the vocabulary of the record, filled up with numbers.
-fn written() -> Vec<u8> {
-    let Vocabulary { mut tokens, merges, .. } = Vocabulary::read(VOCABULARY);
-    let (ordinary, count) = (1, file::small::number(MODEL, "vocabulary"));
-    tokens.extend((tokens.len()..count).map(|token| (ordinary, token.to_string())));
-    let kinds: Vec<i32> = tokens.iter().map(|&(kind, _)| kind).collect();
-    let tokens: Vec<&str> = tokens.iter().map(|(_, text)| &text[..]).collect();
-    let merges: Vec<&str> = merges.iter().map(|merge| &merge[..]).collect();
-    let mut directory = file::directory(MODEL);
-    for (key, stored) in [
-        ("qwen35.context_length", u32_value(CONTEXT)),
-        (file::TOKENS, texts(&tokens)),
-        ("tokenizer.ggml.token_type", integers(&kinds)),
-        ("tokenizer.ggml.merges", texts(&merges)),
-        (file::END, u32_value(TURN_END)),
-        ("tokenizer.ggml.padding_token_id", u32_value(TEXT_END)),
-        ("tokenizer.ggml.bos_token_id", u32_value(TEXT_END)),
-    ] {
-        directory.set(key, stored);
-    }
-    file::written(MODEL, &directory)
-}
-
-/// What the module keeps of that file, as if its template were `template`.
-fn book(template: ChatTemplate) -> &'static Book {
-    let read = Book::keep(written()).unwrap();
-    assert!(read.template.is_none() && !read.thinks());
-    let Book { start, gguf, ref tokenizer, family, .. } = *read;
-    let tokenizer = tokenizer.clone();
-    Box::leak(Box::new(Book { start, gguf, tokenizer, family, template: Some(template) }))
-}
-
-fn desk(book: &'static Book) -> Desk {
-    let given = Settings::read(GIVEN.as_bytes(), Backend::Card).unwrap();
-    Desk::open(book, &given.settle("small.gguf", book.limits()).unwrap()).unwrap()
-}
-
-/// The records of a conversation, as the page lends them: a thinking before its answer.
-fn records(messages: &[Message<'_>]) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    let mut record = |kind: u8, text: &str| {
-        bytes.push(kind);
-        bytes.extend((text.len() as u32).to_le_bytes());
-        bytes.extend(text.as_bytes());
-    };
-    for message in messages {
-        if !message.thinking().is_empty() {
-            record(3, message.thinking());
-        }
-        let roles = [Role::System, Role::User, Role::Assistant];
-        let kind = roles.iter().position(|&role| role == message.role()).unwrap();
-        record(kind as u8, message.text());
-    }
-    bytes
-}
+use talk::{book, desk, records, written, CONTEXT, THINK_END};
+use thinking_record::{tokens_of, Made, Record, LAYOUTS, PUBLISHED, SMALL, WAYS};
 
 /// Ask the module for every conversation of a record, and hold what the executor receives and what
 /// the page hears. `thought` and `plain` are what a model writes with a thinking and without: the
@@ -156,7 +89,7 @@ fn the_module_writes_the_recorded_conversations() {
     let thought = [281, 267, THINK_END, 265, 125, 113, 285];
     let plain = [281, 41, 284];
     for (name, template) in LAYOUTS {
-        let book = book(template);
+        let book = book(written(&[]), template);
         assert!(book.thinks());
         let (thought, plain) = ((&thought[..], "Hello.\n", "thé"), (&plain[..], "", "Hello user"));
         assert_eq!(held(&record, (name, book), thought, plain), (3 * 55, 3 * 5), "{name}");
@@ -198,7 +131,7 @@ fn the_published_files_open_their_conversation() {
 #[test]
 fn a_thinking_that_the_quota_cuts_is_no_answer() {
     for (name, template) in LAYOUTS {
-        let (book, messages) = (book(template), [Message::new(Role::User, "Hello")]);
+        let (book, messages) = (book(written(&[]), template), [Message::new(Role::User, "Hello")]);
         let (mut desk, bytes) = (desk(book), records(&messages));
         for (think, thinking, answer) in
             [(None, "Hello.", ""), (Some(true), "Hello.", ""), (Some(false), "", "Hello.")]
@@ -219,7 +152,7 @@ fn a_thinking_that_the_quota_cuts_is_no_answer() {
 #[test]
 fn a_past_thinking_that_is_left_out_has_no_bound() {
     for (name, template) in LAYOUTS {
-        let book = book(template);
+        let book = book(written(&[]), template);
         let mut desk = desk(book);
         let long = "a".repeat(desk.request_bytes() + 1);
         let ask = Message::new(Role::User, "Hello");
@@ -251,7 +184,7 @@ fn a_past_thinking_that_is_left_out_has_no_bound() {
 /// refusing it changes nothing, and what another model thought before is left out.
 #[test]
 fn a_model_that_does_not_think_refuses_to_be_asked() {
-    let book = book(ChatTemplate::PinnedBonsai);
+    let book = book(written(&[]), ChatTemplate::PinnedBonsai);
     assert!(!book.thinks());
     let mut desk = desk(book);
     let asks = [Message::new(Role::User, "Hello")];

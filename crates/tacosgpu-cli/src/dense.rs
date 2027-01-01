@@ -8,7 +8,8 @@ use crate::arguments::Asked;
 use crate::budget::{hold_file, Directory};
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
-use crate::{engine, model, trace, NativePlan};
+use crate::input::Given;
+use crate::{engine, hybrid, model, trace, NativePlan};
 use std::io::{Read, Write};
 use tacosgpu_core::SettingRefusal::OutOfBounds;
 
@@ -39,6 +40,9 @@ pub(crate) fn command(
         Ok(directory) => settings.under(&Directory::limits(directory))?,
         Err(_) => unread,
     };
+    if let (Some(true), Ok(Ok(directory))) = (resolved.switched("think"), &directory) {
+        hybrid::may_think(directory.thinks()?)?;
+    }
     let options = Options::of(&resolved);
     if options.settings {
         trace::write(log, &resolved, &settings, Some(threads))?;
@@ -50,8 +54,9 @@ pub(crate) fn command(
             return write_plan(out, options.context, &plan);
         }
     }
+    let given = Given::of(&resolved, input)?;
     model::with_dense(path?, options.context, |model| {
-        let prompt = model.asked(&settings, &resolved, input)?;
+        let prompt = model.asked(&settings, &resolved, given)?;
         // The admitted count of threads is kept even if the CPU set changes.
         model.generate_with_threads(&prompt, options.limit, options.trace, out, log, Some(threads))
     })?;

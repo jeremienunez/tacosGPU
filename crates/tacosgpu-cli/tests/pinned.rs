@@ -1,7 +1,7 @@
 //! Compare the actual executable with the pinned S12 records. Keep the
 //! prompt check and child process sequential so only one GGUF is resident.
 use std::fs::{self, File};
-use std::io::Write;
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use tacosgpu_cli::{with_model, Mode};
@@ -124,10 +124,13 @@ fn bdd_l04_chat() {
     with_model(&path, 34, |model| {
         let expected = ids(&record(REFERENCE, &["tokens", CHAT]));
         assert_eq!(expected.len(), 33);
-        assert_eq!(model.prompt(&user[..], Mode::Chat(Some(system_file.0.clone())))?, expected);
+        assert_eq!(
+            model.prompt(&user[..], Mode::Chat(Some(system_file.0.clone()), None))?,
+            expected
+        );
         let once = bytes(record(MESSAGES, &["message", "chat", "0", "user"])[4]);
         let plain_chat = ids(&record(REFERENCE, &["tokens", "chat"]));
-        assert_eq!(model.prompt(&once[..], Mode::Chat(None))?, plain_chat);
+        assert_eq!(model.prompt(&once[..], Mode::Chat(None, None))?, plain_chat);
         Ok(())
     })
     .unwrap();
@@ -149,6 +152,55 @@ fn bdd_l05_context() {
         assert!(output.stdout.is_empty());
         assert_eq!(output.stderr, message.as_bytes());
     }
+}
+
+/// The first bytes of the pinned file, which hold its directory.
+const FIRST_READ: u64 = 1 << 24;
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF"]
+#[test]
+fn bdd_l20_thinking_refused() {
+    // Étant donné un modèle dont le gabarit n'a pas ce mode
+    // The pinned file, then its start alone, in a file of its length without its weights.
+    let (path, mut start) = (model(), Vec::new());
+    File::open(&path).unwrap().take(FIRST_READ).read_to_end(&mut start).unwrap();
+    let hollow = std::env::temp_dir().join(format!("tacosgpu-hollow-{}", std::process::id()));
+    let mut created = File::create_new(&hollow).unwrap();
+    let hollow = SystemFile(hollow);
+    created.write_all(&start).unwrap();
+    created.set_len(fs::metadata(&path).unwrap().len()).unwrap();
+    drop(created);
+    let ask = |path: &Path, options: &[&str]| {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_tacosgpu"));
+        cmd.arg("--model").arg(path).args(["--context", "64", "--max-new-tokens", "0"]);
+        cmd.args(options).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut child = cmd.spawn().unwrap();
+        // A command that refuses its options reads no input.
+        let _ = child.stdin.take().unwrap().write_all(b"Hi");
+        let output = child.wait_with_output().unwrap();
+        assert!(output.stdout.is_empty());
+        let log = String::from_utf8(output.stderr).unwrap();
+        (output.status.code(), log.lines().next().unwrap().to_owned())
+    };
+
+    // Quand je le demande
+    for options in [&["--chat", "--think"][..], &["--chat", "--set", "think=on"]] {
+        // Alors la demande est refusée par le nom du réglage, avant la lecture des poids
+        let reason = "--think: the chat template of this model has no thinking";
+        assert_eq!(ask(&hollow.0, options), (Some(2), reason.to_owned()), "{options:?}");
+    }
+    let (code, reason) = ask(&hollow.0, &["--chat"]);
+    assert_eq!(code, Some(1), "the weights are read, and are not those: {reason}");
+
+    // Et la conversation sans réflexion reste ouverte
+    assert_eq!(ask(&path, &["--chat", "--set", "think=off"]), (Some(0), "stop Limit".to_owned()));
+    with_model(&path, 64, |model| {
+        let ids = |think| model.prompt(&b"Hi"[..], Mode::Chat(None, think));
+        assert_eq!(ids(Some(false))?, ids(None)?);
+        assert_eq!(ids(Some(true)), Err("cannot encode conversation"));
+        Ok(())
+    })
+    .unwrap();
 }
 
 #[ignore = "needs TACOSGPU_BONSAI_GGUF"]
