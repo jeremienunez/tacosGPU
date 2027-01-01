@@ -83,6 +83,38 @@ JOINED = {
 PLANTED = "\nfn planted() -> usize {\n    2048\n}\n"
 PLANTED_LINE, OLD_BOUND = 3, "2048"
 
+# One default planted in each place that answers for no setting: (file, line, what the check
+# says of it). The table of the core gives the names; the web module adds its own.
+CORE, WORKER = "crates/tacosgpu-core/src/settings/request.rs", "web/worker.mjs"
+DEFAULTS = [
+    (CORE, "const DEFAULT_CONTEXT: u64 = 2048;", "DEFAULT_CONTEXT: u64 = 2048"),
+    (CORE, 'fn rule() -> Standing { Standing::Choice("float") }', 'Standing::Choice("float")'),
+    ("crates/tacosgpu-cli/src/command.rs",
+     'fn quota(asked: &Resolved<\'_>) -> u64 { asked.count("max-new-tokens").unwrap_or(256) }',
+     'max-new-tokens").unwrap_or(256)'),
+    ("crates/tacosgpu-web/src/lib.rs", "pub const MAX_NEW_TOKENS: usize = 128;",
+     "MAX_NEW_TOKENS: usize = 128"),
+    (WORKER, "const rule = ({ activation = \"float\" }) => activation;", 'activation = "float"'),
+    (WORKER, "const asked = { activationGroup: 32 };", "activationGroup: 32"),
+    ("web/index.mjs", "const length = (asked) => asked.context ?? 2048;", "context ?? 2048"),
+    ("web/gpu/generation.mjs", "const count = (threads) => threads || 4;", "threads || 4"),
+    ("web/site/page.mjs", "const ASKED = { maxNewTokens: 128 };", "maxNewTokens: 128"),
+    ("web/site/index.html", '<select id="context"><option>512</option></select>',
+     '<select id="context"'),
+    ("web/standalone/page.html", '<input name="threads" value="4">', '<input name="threads" value="4"'),
+]
+# Lines that answer for nobody, in both languages.
+NO_DEFAULT = {
+    CORE: ["// context = 512", "fn same(context: u64) -> bool { context == 8 || 8 <= context }",
+           "fn open() -> Limits { Limits { context: u64::MAX, ..Limits::unknown() } }",
+           'fn none(asked: &Resolved<\'_>) -> u64 { asked.count("context").unwrap_or(0) }',
+           'const QUOTA: &str = "max-new-tokens";'],
+    WORKER: ["// context ?? 512", "const same = (context) => context === 512 || context <= 4096;",
+             "const given = (asked) => ({ context: asked.context, threads: 0 });"],
+}
+COPIED = ("crates", "web", "scripts")
+LEFT_OUT = shutil.ignore_patterns("tests", "node_modules", "target", "__pycache__")
+
 
 def constants(source):
     """Each named constant of a Rust file: its name and its whole declaration."""
@@ -153,6 +185,46 @@ def bdd_n08_no_model_value():
         (root / name).write_text(source + PLANTED, encoding="utf-8")
         line = source.count("\n") + PLANTED_LINE
         assert literals.check(root, (name,), {}) == (1, [f"{name}:{line}: {OLD_BOUND}"]), name
+
+
+def copied():
+    """The code of the repository in a folder of its own."""
+    root = pathlib.Path(tempfile.mkdtemp())
+    for part in COPIED:
+        shutil.copytree(literals.ROOT / part, root / part, ignore=LEFT_OUT)
+    return root
+
+
+def judged(root):
+    """What the command itself says of that code: whether it passes, and its diagnostic."""
+    run = [sys.executable, "-B", str(root / "scripts" / SCRIPT.name)]
+    gave = subprocess.run(run, capture_output=True, text=True)
+    return gave.returncode == 0, gave.stderr
+
+
+def bdd_n11_no_default_outside_config():
+    root = copied()
+    assert judged(root) == (True, ""), judged(root)
+    for name, lines in NO_DEFAULT.items():
+        place = root / name
+        kept = place.read_text(encoding="utf-8")
+        place.write_text(kept + "\n".join(lines) + "\n", encoding="utf-8")
+        assert judged(root) == (True, ""), judged(root)
+        place.write_text(kept, encoding="utf-8")
+    for name, line, said in DEFAULTS:  # each one fails the check, which names it
+        place = root / name
+        kept = place.read_text(encoding="utf-8")
+        place.write_text(kept + line + "\n", encoding="utf-8")
+        passed, diagnostic = judged(root)
+        fault = f"{name}:{kept.count(chr(10)) + 1}: {said}"
+        assert not passed and f"  {fault}" in diagnostic.splitlines(), (fault, diagnostic)
+        place.write_text(kept, encoding="utf-8")
+    # A default that the check knows, and that its slice has removed, leaves the list too.
+    place = root / "web/index.mjs"
+    kept = place.read_text(encoding="utf-8")
+    place.write_text(kept.replace('precision = "int8"', "precision"), encoding="utf-8")
+    passed, diagnostic = judged(root)
+    assert not passed and 'web/index.mjs: precision = "int8"' in diagnostic, diagnostic
 
 
 if __name__ == "__main__":
