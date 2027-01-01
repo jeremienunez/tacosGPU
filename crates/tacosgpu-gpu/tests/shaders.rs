@@ -1,4 +1,6 @@
 //! The shaders, read as texts, against what the record of the plans says of them.
+#[path = "support/batch_kernels.rs"]
+mod batch_kernels;
 #[path = "support/plan_record.rs"]
 #[allow(dead_code)]
 mod plan_record;
@@ -9,6 +11,11 @@ use plan_record::{lines, DENSE, HYBRIDS};
 use shader::Entry;
 use std::collections::BTreeMap;
 use std::path::Path;
+
+/// The entries of a batch, which no plan calls yet: they are held to their objects instead of
+/// the record.
+const APART: [&str; 5] =
+    ["pack_bytes", "batch_product", "batch_convolution", "batch_recurrence", "batch_next"];
 
 /// Every shader of the crate, with the folder that holds it when it has one of its own.
 fn sources() -> Vec<(Option<String>, String)> {
@@ -49,7 +56,8 @@ fn folders(model: &str) -> Vec<Option<String>> {
 }
 
 /// The Python reference and the shaders were written apart: what the record says of a kernel
-/// is what its entry uses, no more and no less.
+/// is what its entry uses, no more and no less. Those of a batch are in the shaders, and not yet
+/// in the record.
 #[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn the_record_describes_each_shader() {
@@ -84,9 +92,24 @@ fn the_record_describes_each_shader() {
         assert_eq!(wanted, given, "{model}, {name}: its constants");
         let valued = entry.constants.iter().find(|(_, (_, valued))| *valued);
         assert_eq!(valued, None, "{model}, {name}: a shader gives a value to its constant");
+        assert!(!APART.contains(&key.1.as_str()), "{model}, {name}: a plan calls it now");
         called.insert(key, ());
     }
-    assert_eq!(called.len(), entries.len(), "a shader that no model calls");
+    for name in APART {
+        assert!(entries.keys().any(|(_, entry)| entry == name), "no shader for {name}");
+    }
+    assert_eq!(called.len() + APART.len(), entries.len(), "a shader that no model calls");
+}
+
+/// Until a plan calls them, the kernels of a batch are held to what their objects say.
+#[test]
+fn each_kernel_of_a_batch_describes_its_shader() {
+    let kernels = batch_kernels::all();
+    let entries: Vec<_> = kernels.iter().map(|one| one.entry().name).collect();
+    assert_eq!(entries, APART, "one object for each entry of a batch");
+    for kernel in kernels {
+        batch_kernels::hold(kernel.as_ref());
+    }
 }
 
 /// A table of tokens may hold more values than 32 bits count, and a plan accepts it: its blocks
@@ -96,8 +119,11 @@ fn the_record_describes_each_shader() {
 fn a_token_far_in_its_table_finds_its_own_row() {
     const WIDTH: u32 = 8_192;
     const TOKEN: &str = "tokens[BEFORE + tokens[0]]";
+    // The same word, for the token of a batch at its rank.
+    const RANKED: &str = "tokens[BEFORE + tokens[0] + id.y]";
     let sources = sources().into_iter().map(|(_, source)| source);
-    let sources: Vec<_> = sources.filter(|source| source.contains(TOKEN)).collect();
+    let named = |source: &String| source.contains(TOKEN) || source.contains(RANKED);
+    let sources: Vec<_> = sources.filter(named).collect();
     assert_eq!(sources.len(), 2, "one shader of tokens for each format of their table");
     for source in &sources {
         let block = shader::between(source, "let block =", ';').expect("the block of a value");
@@ -107,7 +133,7 @@ fn a_token_far_in_its_table_finds_its_own_row() {
                 let open = |name: &str| match name {
                     "WIDTH" => Some(WIDTH),
                     "column" => Some(column),
-                    TOKEN => Some(token),
+                    TOKEN | RANKED => Some(token),
                     name => fixed.get(name).map(|value| shader::whole(value, &|_| None)),
                 };
                 assert_eq!(
@@ -130,18 +156,41 @@ fn no_shader_turns_on_an_optional_function() {
 }
 
 /// The host gives the tokens chosen before the place that the fault names: each kernel that
-/// raises it writes the place plus one, and leaves the one that an earlier token wrote.
+/// raises it writes the place plus one, and leaves the one that an earlier token wrote. A kernel
+/// that a batch is given keeps the smallest place, for a later token may raise it first.
 #[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn a_fault_names_the_first_place_that_has_one() {
-    const RAISED: &str = "if (atomicLoad(&tokens.fault) == 0u) \
+    // Those that are given one token at a time write a word that is still zero.
+    const ALONE: &str = "if (atomicLoad(&tokens.fault) == 0u) \
         { atomicStore(&tokens.fault, tokens.place + 1u); }";
+    // Those of a batch write a word that is zero or holds a later place, by one same function. It
+    // is held whole: without `held = swapped.old_value;`, two lanes that raise the fault at once
+    // may never leave its loop.
+    const SMALLEST: &str = "fn raise_fault(token: u32) {
+  let raised = tokens.place + token + 1u;
+  var held = atomicLoad(&tokens.fault);
+  while (held == 0u || held > raised) {
+    let swapped = atomicCompareExchangeWeak(&tokens.fault, held, raised);
+    if (swapped.exchanged) { return; }
+    held = swapped.old_value;
+  }
+}";
     let sources = sources().into_iter().map(|(_, source)| source);
     let raising: Vec<_> = sources.filter(|source| source.contains("fault: atomic<u32>")).collect();
     assert_eq!(raising.len(), 4, "the norm, the activations of each family, and the choice");
-    for source in raising {
+    let of_a_batch = |source: &String| source.contains("fn raise_fault(token: u32)");
+    let (batched, alone): (Vec<_>, Vec<_>) = raising.into_iter().partition(of_a_batch);
+    assert_eq!((batched.len(), alone.len()), (2, 2), "the norm and the activations of a hybrid");
+    for source in alone {
         let about = source.lines().next();
         assert_eq!(source.matches("atomicStore(").count(), 1, "{about:?}");
-        assert!(source.contains(RAISED), "{about:?}");
+        assert!(source.contains(ALONE), "{about:?}");
+    }
+    for source in batched {
+        let about = source.lines().next();
+        assert_eq!(source.matches("atomicStore(").count(), 0, "{about:?}");
+        assert_eq!(source.matches("atomicCompareExchangeWeak(").count(), 1, "{about:?}");
+        assert!(source.contains(SMALLEST), "{about:?}");
     }
 }

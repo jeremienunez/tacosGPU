@@ -58,3 +58,14 @@ The validation gate of this slice is passed;
 is the owner's.
 
 Next task: the same plan followed by a native program on a card.
+
+## The kernels that read a batch
+
+Branch `feature/tg-013-batch-kernels` starts from `main` after the program for a graphics card. Its pull request
+targets `main`. The [scope](01-scope.md#the-kernels-that-read-a-batch), the
+[implementation](02-implementation.md#the-kernels-that-read-a-batch) and the
+[validation](03-validation.md#the-kernels-that-read-a-batch) are written after its commits.
+
+For a page or a command, nothing changes: no plan calls these kernels yet. The merge is the owner's.
+
+Next task: the plan of a batch, and what submits it.
