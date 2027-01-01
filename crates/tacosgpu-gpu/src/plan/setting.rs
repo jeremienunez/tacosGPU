@@ -37,10 +37,20 @@ impl Setting {
         name: "context",
         touches: &[Buffers(Part::Angles), Buffers(Part::Text), Pipelines, Places, Limits],
     };
-    /// The most tokens of one submission.
+    /// The most tokens of one submission. A batch longer than it is brought to it: what a batch
+    /// holds then moves with it.
     pub const STEPS: Self = Self {
         name: "steps",
-        touches: &[Buffers(Part::Sent), Buffers(Part::Readers), Places, Limits],
+        touches: &[
+            Buffers(Part::Working),
+            Buffers(Part::Sent),
+            Buffers(Part::Batch),
+            Buffers(Part::Readers),
+            Pipelines,
+            Work,
+            Places,
+            Limits,
+        ],
     };
     /// The most known tokens of a prompt that are read together.
     pub const BATCH: Self = Self {
