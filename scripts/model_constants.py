@@ -31,6 +31,7 @@ ALLOWED = {
         "ID_BYTES": "what a token ID written in decimal digits may take: ten, and two separators",
     },
     "crates/tacosgpu-cli/src/model.rs": {"SIZE": LENGTH, "DIGEST": DIGEST, "NOT_PINNED": WORDS},
+    "crates/tacosgpu-web/src/card/host.rs": {"REASON": "bytes of a driver's message that are kept"},
     "crates/tacosgpu-web/src/device.rs": {
         "QUOTA": "first bit of the quota in the word of a request",
         "CHAT": "bit that tells a conversation in the same word",

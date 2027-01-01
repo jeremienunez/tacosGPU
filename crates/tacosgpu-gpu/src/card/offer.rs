@@ -80,6 +80,9 @@ pub enum Feature {
 }
 
 impl Feature {
+    /// Every function that a plan may ask for.
+    pub const ALL: [Self; 3] = [Self::Timestamps, Self::Subgroups, Self::ShortFloats];
+
     /// Its name in WebGPU.
     pub const fn name(self) -> &'static str {
         match self {
