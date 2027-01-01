@@ -47,7 +47,8 @@ are zero.
   bytes per value. With keys and values of the same length, this is the
   formula of the PO: 2 × layers × KV heads × head dimension × context ×
   bytes per value. A value takes four bytes (`KvStorage::F32`, the
-  reference) or two (`KvStorage::F16`, the default of llama.cpp).
+  reference) or two (`KvStorage::F16`, the default of llama.cpp). The engine
+  [keeps either](KV_CACHE.md).
 
 ## Figures of the pinned model
 
@@ -204,8 +205,7 @@ nothing more.
   still states its scratch to the portable planner. Since the
   fifth slice the rows of a text are counted: the [page of the cache](SESSION.md#what-a-text-of-the-pinned-model-needs-at-context-512)
   lists them for the pinned model at context 512.
-- A cache in 16-bit values. The plan counts both sizes because llama.cpp can
-  store either. The [cache of the engine](SESSION.md) holds 32-bit values:
+- The row of the [cache in 32 bits](SESSION.md), which has a bound of its own:
   `ModelConfiguration::cache_len` is the 32-bit figure of this page, in values, for as
   long as one row can hold its bytes: the plan counts bytes up to what a count holds,
   and a row is [at most half as long](SESSION.md#the-row-of-a-cache).
@@ -247,7 +247,9 @@ those same entries. The CLI reserves for one request using these rules.
   tokenizer building row. Scratch includes the tokenizer index.
 - A single F32 [arena](../crates/tacosgpu-core/src/memory/arena.rs) holds
   the cache, state, block work and logits. The state and work count toward
-  scratch. The ledger lists the cache and logits separately.
+  scratch. The ledger lists the cache and logits separately. In
+  [16 bits](KV_CACHE.md) the cache leaves the arena for a row of its own, and a
+  token is computed in another, which counts toward scratch.
 - Text includes both maximum input buffers and probe bytes, the merging
   row, prompt IDs and UTF-8 output buffers. This deliberately overestimates
   peak usage since several allocations have disjoint lifetimes.

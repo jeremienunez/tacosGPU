@@ -46,6 +46,11 @@ run_id: s7-native-gpu
   to the end of the text or of that context. Its other defaults stand in one file, and the memory
   of a context is taken as the text fills it. Checked on the desk computer, with the real files.
 
+- TG-015 · [The format of the KV cache](runs/s7-kv-16-bits/03-validation.md) on
+  `feature/tg-015-kv-16-bits`. The setting `kv-format` keeps the keys and values in 32 bits, the
+  default, or in 16, on the processor and for both families. The gate of its validation waits for
+  the hosted checks. Next: the kernels of the graphics card read 16 bits.
+
 - TG-015 · [The acceptable threshold of a KV cache](runs/s7-kv-threshold/03-validation.md)
   in `main` at `1b22fee` by pull request 82. The rule and eight conjectures are written
   before any shorter cache runs. At 512 positions, the probe of HorizonKV keeps one 8-bit scale for

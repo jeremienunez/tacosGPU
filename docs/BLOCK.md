@@ -365,4 +365,5 @@ chained in one call: the [page of the cache](SESSION.md#on-the-real-file) says w
   development machine. Speed is TG-008.
 - A block writes the table of the position at each call: 28 times for one token of the
   pinned model, where once would do. The cost was not measured apart.
-- Keys and values are rows of 32-bit floats. Storing them in 16 bits is not done.
+- Keys and values are computed in 32 bits. What keeps them may round them:
+  [the formats of the KV cache](KV_CACHE.md).

@@ -41,6 +41,7 @@ at 262,144 positions, nor on the 27B. No speed was measured.
 
 ## Out of scope
 
-- The graphics card, the browser, the API and the worker.
+- The kernels of the graphics card. The web module and its pages came in on the same day, for the
+  setting alone: no request passes without it.
 - A change of default: the owner decides on evidence.
 - Any campaign, and any long context on the processor.

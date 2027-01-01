@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-015 · The KV cache has a format: 32 bits, or 16
+
+- On `feature/tg-015-kv-16-bits`:
+  [record](icm/runs/s7-kv-16-bits/02-implementation.md), [formats](docs/KV_CACHE.md). The setting
+  `kv-format` chooses how a session keeps its keys and values, on the processor, for both families.
+  `f32` stays the default of the command line and changes no output. `f16` halves the cache.
+- `f16` is offered, not proposed as the default: its trial, leaves K1 and K2, has not run. No speed was
+  measured.
+- A graphics card and the web module refuse `f16` by the name of the setting. Every request must give
+  `kv-format`: the engine writes no value in its place.
+- Next: the trial of 16 bits, then the kernels of the card read them.
+
 ## 2027-01-01 — TG-013 · The engine on a graphics card, without a browser
 
 - On `feature/tg-013-native-card`, from the slice below:
