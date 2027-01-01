@@ -106,6 +106,7 @@ tacosgpu --model PATH [--context N] --memory-plan [--backend cpu|gpu] [--threads
 | 0 | `stop Limit` | Output quota reached |
 | 0 | `stop Eos` | The model chose the end token |
 | 0 | `stop ContextFull` | The next ordinary token would exceed capacity |
+| 0 | A reason, then `stop Memory` | [On a graphics card](NATIVE_CARD.md#what-is-refused) alone: it has no room for more of the text |
 | 1 | Diagnostic | Model, text, memory, generation or I/O error |
 | 2 | Diagnostic and usage | Invalid command |
 
@@ -177,7 +178,7 @@ file gives its own bounds: its directory is read first, its weights are not.
 `backend` says what computes the tokens: `cpu`, the processor, or `gpu`, a graphics card. The
 program built here has no graphics card: it refuses `gpu` by the name of the setting, with exit
 code 2, before any file is opened, and the processor never stands in for the card. The program
-that has one is a build of its own, [not written yet](../features/gpu.feature). The web module has
+that has one is [a build of its own](NATIVE_CARD.md), with the same options. The web module has
 its [own words](WEBGPU_GENERATION.md) for its paths.
 
 `--trace-settings` writes one line per setting on stderr, before any token:

@@ -180,9 +180,9 @@ runtime adds to it: four tokens, each ahead of the next candidate by more than 8
 record is 1.2 MB, a row for each position; the repository keeps its lines but the rows before
 the last token of the prompt. The `digest` line still fingerprints every row of the run.
 
-No test reads the record yet. Scenario L19 of the [command line](../features/cli.feature) asks
-the engine for the same tokens and waits for a GPU path: on one thread of an x86-64 processor
-that prompt computes for more than 26 minutes.
+Scenario L19 of the [command line](../features/cli.feature) asks the engine for the same tokens, on a
+graphics card: on one thread of an x86-64 processor that prompt computes for more than 26 minutes.
+[Its test](../crates/tacosgpu-native/tests/real_files.rs) is run by hand.
 
 ```bash
 python3 scripts/reference_outputs.py /path/outside/build/reference_run \

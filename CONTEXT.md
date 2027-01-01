@@ -37,6 +37,7 @@ Read this map before loading the entire repository. Navigate by task.
 | TG-011 bounded WebGPU projection, WGSL and device loss | [Guide](docs/WEBGPU.md), [Rust planner](crates/tacosgpu-gpu/src/lib.rs), [bridge](web/gpu/index.mjs), [kernel](web/gpu/q1.wgsl), [browser test](web/gpu/tests/browser.mjs) |
 | Plan of a whole model on a graphics card, its shaders, the code that follows it | [Guide](docs/WEBGPU.md#the-plan-of-a-whole-model), [crate](crates/tacosgpu-gpu/src/lib.rs), [shaders](crates/tacosgpu-gpu/kernels), [expected values](fixtures/hybrid/GPU_PLAN.md), [scenarios](features/gpu.feature), [tests](crates/tacosgpu-gpu/tests) |
 | TG-011 greedy generation on the graphics card of a browser | [Guide](docs/WEBGPU_GENERATION.md), [what follows the plan](crates/tacosgpu-gpu/src/run/mod.rs), [what it asks of the card](crates/tacosgpu-web/src/card/host.rs), [which card of the browser](web/gpu/find-card.mjs), [what drives it](web/gpu/card.mjs), [test](web/gpu/tests/generation.mjs) |
+| The command on a graphics card, without a browser | [Guide](docs/NATIVE_CARD.md), [driver](crates/tacosgpu-native/src/card/mod.rs), [what the command asks of it](crates/tacosgpu-cli/src/card/mod.rs), [scenarios](features/gpu.feature), [judge](crates/tacosgpu-native/tests/judge.rs), [simulated card](crates/tacosgpu-cli/tests/on_a_card.rs) |
 | Native ARM64 defaults, helper lifetimes and fallback | [Selection](docs/NATIVE.md), [request engine](crates/tacosgpu-cli/src/engine/mod.rs), [core interface](crates/tacosgpu-core/src/block/projection.rs), [pinned score check](crates/tacosgpu-cli/src/engine/pinned.rs) |
 | Lab comparison of helpers within one Android generation | [Adapter](research/oneplus/reuse/README.md), [driver](research/oneplus/reuse-run/README.md), [matched trials](icm/runs/s3-thread-reuse/03-validation.md) |
 | Experimental four-row projections on ARM | [Method](docs/PANELS.md), [kernel](crates/tacosgpu-core/src/q1_panel.rs), [tests](crates/tacosgpu-core/tests/q1_panel.rs), [measurements](icm/runs/s3-arm-panels/03-validation.md) |
@@ -82,6 +83,8 @@ Read this map before loading the entire repository. Navigate by task.
 - `tacosgpu-gpu` counts what a model asks of a graphics card, holds the shaders and
   follows that plan on any card that answers a few demands. It knows no browser and
   no driver.
+- `tacosgpu-native` is the command with a graphics card, through Vulkan. It stays out of
+  the workspace, with its own lock: no other crate takes one from elsewhere.
 - `tacosgpu-web` owns the bounded WASM model bytes and one generation at a
   time, from a text or from the messages of a conversation. The page controls
   the dedicated worker lifetime.
