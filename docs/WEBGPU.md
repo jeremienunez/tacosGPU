@@ -138,13 +138,16 @@ Nothing is created for a plan that is refused, and nothing smaller takes its pla
 | Refused | The refusal names |
 | --- | --- |
 | a context that is null, or longer than the one that the file declares | the setting `context` and both lengths |
-| a limit that the card does not tell, or that is too low | the limit, the buffer or the kernel that needs the most of it, and both values |
-| a dimension of the file that the kernels do not take | the dimension and what it must be |
-| a rule of activations that has no kernel: `float` for a hybrid file, or groups of other than 32 values | the setting |
-| a budget that does not hold the whole context asked for | the setting and both totals |
-| a block on the processor beside others on the card | the first of these blocks |
+| a value of a setting that has no kernel, such as `float` for a hybrid file, groups of other than 32 activations, or keys and values of 16 bits | the setting and what the kernels take |
+| a list of homes that is not one for each block | the setting `placement` and both counts |
+| a block on the processor beside others on the card | the setting `placement` and the first of these blocks |
+| a dimension of the file that the kernels do not take | the dimension, its value and what it must be |
+| a limit that the card does not tell, or that is too low | the limit, the buffer or the kernel that needs the most of it, both values, and the setting that the buffer follows |
+| the time of each pass, on a card that does not take it | the setting `timed` and the function that is missing |
+| a size past 64 bits, or a figure past the 32 bits of a shader | the buffer or the kernel, and the setting that the buffer follows |
+| a budget that does not hold the whole context asked for | the setting `gpu-budget-bytes` and both totals |
 
-Sizes are counted on 64 bits. No optional function of a card is needed.
+Sizes are counted on 64 bits. Only `timed` needs an optional function of the card.
 
 The keys and values of a text are counted by place: the plan says what one token keeps in each
 block, and what the whole context would take. It does not say who holds these places.
@@ -163,12 +166,21 @@ all of them to the same contract.
 
 | To add | Write | Then change |
 | --- | --- | --- |
-| a computation | its shader in `kernels/`, its type in `src/kernel/` | the stage that runs it |
-| another shader for the tables of a hybrid | its shader and its type | [tables.rs](../crates/tacosgpu-gpu/src/hybrid/tables.rs), which alone picks them |
-| a kind of block | a type that is a `Stage` | one line of [hybrid/mod.rs](../crates/tacosgpu-gpu/src/hybrid/mod.rs) |
-| a family of models | a type that is a `Model` | nothing |
-| a setting | a field of `Choices`, a constant of `Setting` | the file that follows it |
+| a computation | its shader in `kernels/`, its type in `src/kernel/` | the two lines of [kernel/mod.rs](../crates/tacosgpu-gpu/src/kernel/mod.rs) that name it, and the stage that runs it |
+| another shader for the tables of a hybrid | the same | the same two lines, and [tables.rs](../crates/tacosgpu-gpu/src/hybrid/tables.rs), which alone picks them |
+| a kind of block | a type that is a `Stage`, in `src/hybrid/` | three lines of [hybrid/mod.rs](../crates/tacosgpu-gpu/src/hybrid/mod.rs): its file, its type and its kind. Before them, the files of the [core](../crates/tacosgpu-core/src/hybrid/shape.rs) that name `BlockKind`: they read such a block, size it and compute it |
+| a family of models | a type that is a `Model`, in a folder of its own | the two lines of [lib.rs](../crates/tacosgpu-gpu/src/lib.rs) that name it |
+| a setting | a field of `Choices`, a constant of `Setting` and its place in `Setting::ALL` | the file that follows it |
 | a way to keep keys and values | the kernels that write and read them | [places.rs](../crates/tacosgpu-gpu/src/plan/places.rs), which alone counts them, and the stage of the attention |
+
+The first four also change what a plan holds, so the reference below must say it too: the
+kernels, their calls and what each call is given, in the scripts of the family, then the record
+written again. The tests compare the two, and fail when one says more than the other.
+
+The stages of a hybrid do not receive the choices of the caller:
+[common.rs](../crates/tacosgpu-gpu/src/hybrid/common.rs) still copies the two that they follow,
+`context` and `steps`. Until this copy leaves, with the next slice, another setting that they
+follow is one more field there.
 
 ### Where the expected values come from
 
@@ -182,5 +194,10 @@ python3 scripts/gpu_plan.py --contexts 512,1024,2048,4096,8192 --steps 8 --lanes
   --check fixtures/hybrid/gpu_plan.tsv
 python3 scripts/tests/test_gpu_plan.py
 ```
+
+With `--write` in place of `--check` the first command writes the record again. The kernels and
+the calls of a family are in [gpu_hybrid.py](../scripts/gpu_hybrid.py) or
+[gpu_dense.py](../scripts/gpu_dense.py), and what each call is given in
+[gpu_binds.py](../scripts/gpu_binds.py).
 
 These are sizes and counts. None of them is a measure of speed.
