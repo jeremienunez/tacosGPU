@@ -63,16 +63,42 @@ the optional hardware settings and tested configurations.
 talks to it and reads the speed, the first token, the context and the memory
 of each answer, three of them as rings around the console. [machine.mjs](../web/site/machine.mjs) looks at the device
 and picks WebGPU, WASM SIMD or scalar WASM. The worker still falls back by
-itself if the graphics card refuses. Only Bonsai 1.7B runs.
+itself if the graphics card refuses. Only Bonsai 1.7B runs there: the web
+module takes its file and no other.
 
-The [model menu](../web/site/models.mjs) lists it with the 4B, 9B and 27B of
-the [scaling study](../research/scaling/README.md). Auto picks the largest
-model that surely fits: its largest table under the limits of the adapter,
-its weights and state within a quarter of the memory that the browser
+The [model menu](../web/site/models.mjs) lists every file that the engine
+admits, with what runs it today: the 1.7B in the page, the 2B, 4B, 9B and 27B
+with the [command line](CLI.md#hybrid-files), on the processor. The menu closes
+what the page or the device cannot open, with the reason. Auto has one model
+to take for now, and says so. Its rule is ready for a second one: the largest
+model that surely fits, with its largest table under the limits of the adapter,
+and its weights and state within a quarter of the memory that the browser
 reports. A phone, a data saver or an unknown memory keeps the smallest. The
-visitor can choose another. The menu closes what the device or the engine
-cannot open, with the reason. That is still the case of the three larger
-models: their hybrid graph is open in [TG-013](../TODO.md#mobile-beta-and-production).
+visitor can choose another.
+
+Nobody types a figure of a model in the page.
+[records.mjs](../web/site/records.mjs) reads the records of the repository,
+written from the headers of the GGUF files, and the build writes them in one
+file for the page: the bytes of each model, the context that it declares, its
+weights, its state, the KV cache of one token and its largest table. The plan
+of a graphics card comes from the table of its
+[device buffers](WEBGPU_GENERATION.md#device-graph-and-memory). The
+[test](../web/tests/site-models.mjs) reads the same records another way, asks
+the engine of the page for its plan, and fails when a record has changed since
+the build.
+
+The chat asks for the context that the [kernels of a graphics card](#context)
+hold, not yet for the one that the file declares, and the page says both. Only
+[engine.mjs](../web/site/chat/engine.mjs) writes that number. The page sets no
+limit to an answer, which runs to the end of its text or of the context. The
+engine wants a quota with each request, and refuses one that does not fit beside
+the question without the length of that question. So
+[the page](../web/site/chat/dialogue.mjs) asks for the whole room, then for less
+at each refusal. On a graphics card the answer has exactly the room that is
+left. On the processor each refusal reads the tokenizer again: the steps grow,
+and an answer can be cut a little before the end. The line under it says where.
+The oldest exchange leaves when the room would cut an answer as long as those
+of the conversation. The last one stays as long as the question fits beside it.
 
 ```sh
 scripts/build_web.sh
@@ -116,13 +142,12 @@ greedy, and [gave the same words](../icm/runs/s4-home-page-acts/03-validation.md
 
 ### What an engine can announce
 
-The page takes today's limits when the loaded model says nothing. A model that
+The page counts up to the `context` of the module that is open. A model that
 does more carries `can`, and [engine.mjs](../web/site/chat/engine.mjs) reads it.
 None of it is in the public API yet.
 
 | Announced | The page then |
 | --- | --- |
-| `can.context`, `can.maxNewTokens` | Counts and asks up to these numbers |
 | `can.think: { budget: [least, most] }` | Opens Think first and passes `think: { budget }` to `generate` |
 | `onToken({ id, text, part: "thought" })` | Writes it apart, then folds it at the first token without this part |
 | Error code `Unsupported` | Gives the question back and keeps the worker open |
