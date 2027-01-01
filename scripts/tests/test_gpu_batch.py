@@ -1,6 +1,7 @@
 """The record of the batches, judged on its own: numbers worked out by hand, the calls of one
-token that every batch must still make, and what the text of its shaders says of each kernel that
-only a batch has. No Rust code runs and no card is asked. Needs Python 3.9 and nothing else.
+token that every batch must still make, and what the text of the shaders says of the lists and
+numbers that the script copies from them. No Rust code runs and no card is asked. Needs Python
+3.9 and nothing else.
 """
 import re
 import sys
@@ -99,7 +100,8 @@ def check_slices_by_hand():
 def check_limits_by_hand():
     """`batch_product` keeps 8 sums for each of its 128 lanes, 4,096 bytes, more than any
     kernel of one token of `a`. At 32 tokens its turned row, 384 values by 32, is the largest
-    buffer of `a`, and its qkv has 4 packets of 256 rows, 8 units to a group."""
+    buffer of `a`. The largest table that a batch of `b` multiplies has 384 rows: 4 packets of
+    them, 8 units to a group."""
     assert named(one_line("limits", "a", "2"))["memory"] == str(128 * 8 * 4)
     assert named(one_line("limits", "a", "32"))["binding"] == str(384 * 4 * 32)
     assert named(one_line("limits", "b", "32"))["groups"] == str(384 * 4 // 8)
@@ -149,6 +151,25 @@ def check_binds():
                 assert len(places) == len(set(places)) == bound[name], (model, part, item)
                 called.add(name)
         assert set(kernels) <= called, (model, set(kernels) - called)
+
+
+def check_ranks_and_words():
+    """A kernel of one token that a batch runs on a second axis finds the row of its token by that
+    axis: the entries whose text multiplies it are the kernels by place of the script, and `pack`.
+    The words that the host writes for a token are those that its queries, keys and attention
+    read."""
+    texts = [path.read_text(encoding="utf-8")
+             for folder in (KERNELS, KERNELS / "batch") for path in folder.glob("*.wgsl")]
+    entries = {name: body for text in texts
+               for name, body in re.findall(r"@compute[^\n]*\nfn (\w+)\((.*?)\n}", text, re.S)}
+    ranked = {name for name, body in entries.items() if re.search(r"\b(group|id)\.y \*", body)}
+    # The two products spread their groups over two axes: the second one is no rank.
+    expected = {*gpu_batch_calls.BY_PLACE, "pack", "pack_bytes", "product", "batch_product"}
+    assert ranked == expected, ranked ^ expected
+    # `positions` holds the queries and the keys.
+    words = [int(at) for name in ("positions", "attention")
+             for at in re.findall(r"tokens\[(\d+)\]", (KERNELS / f"{name}.wgsl").read_text())]
+    assert gpu_batch.PLACE == (max(words) + 1) * gpu_hybrid.WORD, max(words)
 
 
 def constant(text, name, given):
