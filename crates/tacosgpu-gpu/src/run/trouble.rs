@@ -9,7 +9,7 @@ use tacosgpu_core::Error;
 pub enum Trouble {
     /// There is no plan. Nothing was created.
     Plan(PlanRefusal),
-    /// The card has no room for a buffer of the plan.
+    /// There is no room for a buffer of the plan, or for the places of a text.
     Memory {
         /// What the buffer holds.
         by: String,
@@ -86,7 +86,7 @@ impl fmt::Display for Trouble {
         match self {
             Self::Plan(refusal) => refusal.fmt(f),
             Self::Memory { by, bytes, whole, .. } => {
-                write!(f, "the card has no room for the {bytes} bytes of {by}, out of {whole}")
+                write!(f, "there is no room for the {bytes} bytes of {by}, out of {whole}")
             }
             Self::Lost => f.write_str("the card is lost"),
             Self::Refused(why) => write!(f, "the card refused: {why}"),
