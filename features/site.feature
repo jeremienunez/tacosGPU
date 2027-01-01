@@ -343,10 +343,9 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Étant donné une question posée au modèle
     Quand il répond
     Alors sa réponse s'arrête à la fin de son texte ou du contexte, et la page ne fixe aucune autre limite
-    Et sur le processeur, où chaque essai coûte, elle peut s'arrêter un peu avant la fin du contexte
-    Et la page dit alors combien de tokens restaient
+    Et quand le contexte la coupe, la page le dit, avec le nombre de tokens
     Quand la conversation ne laisse plus la place de sa plus longue réponse
-    Alors les échanges les plus anciens sortent, un par un
+    Alors les échanges les plus anciens sortent, un par un, avant que la question ne parte
     Et le dernier échange reste tant que la question tient à côté de lui
     Et il sort aussi quand le contexte a coupé sa réponse et ne laisse pas la place d'une autre aussi longue
     Et la page dit si toute la conversation est sortie, ou seulement le début

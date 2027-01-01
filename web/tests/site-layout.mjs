@@ -79,7 +79,7 @@ export async function everySize(page, shot) {
     new Turn("My name is Ada. Remember it, and tell me what a graphics card does for a language model.").end("Hello Ada.");
     const turn = new Turn("What is a GPU, in two sentences?");
     turn.end("1. **Cores:** a processor with thousands of small cores that run one program on different data.\n".repeat(4) +
-      "\nA processor with thousands of small cores that run one program on different data. ".repeat(3), ["cut at 378 tokens, 96 before the end of the context", "the oldest messages were dropped to make room"]);
+      "\nA processor with thousands of small cores that run one program on different data. ".repeat(3), ["cut at 378 tokens, at the end of the context", "the oldest messages were dropped to make room"]);
     document.querySelector("#trouble").textContent = "The graphics card stopped answering. Send your message again to restart it.";
     turn.after.append(document.querySelector("#figures"));
     document.querySelector("#figures").hidden = false;
