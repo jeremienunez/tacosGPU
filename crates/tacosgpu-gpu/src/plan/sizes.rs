@@ -1,5 +1,6 @@
 //! Sizes counted on 64 bits: one that does not fit is refused, never cut.
 use super::{PlanRefusal, Setting};
+use crate::kernel::WORD;
 
 /// A size that does not fit its bits. It is no refusal yet: whoever counts says what it was the
 /// size of.
@@ -28,6 +29,16 @@ pub fn sum(sizes: impl IntoIterator<Item = u64>) -> Result<u64, Overflow> {
 /// `size`, or the next multiple of `step` above it.
 pub fn rounded(size: u64, step: u64) -> Result<u64, Overflow> {
     size.checked_next_multiple_of(step).ok_or(Overflow)
+}
+
+/// The bytes of as many values of 32 bits as the product of `counts`.
+pub fn bytes(counts: &[u64]) -> Result<u64, Overflow> {
+    product(&[product(counts)?, WORD])
+}
+
+/// The 32-bit values of so many bytes: a shader counts them on 32 bits too.
+pub fn words(bytes: u64) -> Result<u64, Overflow> {
+    word(bytes / WORD).map(u64::from)
 }
 
 /// A figure as the shaders hold it, on 32 bits.

@@ -1,7 +1,7 @@
 //! A plan while it is written: each buffer and each kernel once, in the order of their use.
 use super::buffer::full_name;
-use super::sizes::{product, rounded, sum, word, Overflow};
-use super::{Buffer, Call, Part, Place, PlanRefusal, Work, Zone};
+use super::sizes::{bytes, rounded, word, words, Overflow};
+use super::{Buffer, Call, Part, Place, PlanRefusal, Work};
 use crate::card::{Limit, Offer};
 use crate::kernel::{Constant, Held, Kernel, Pipeline, Row, Step, Steps, WORD};
 
@@ -16,6 +16,8 @@ pub struct Draft {
     /// The blocks that keep the keys and values of a text, and what one token takes there.
     pub(super) keepers: Vec<usize>,
     pub(super) place: Option<Place>,
+    /// Whether every buffer that changes is bound as written, whatever the caller chose.
+    pub(super) written: bool,
 }
 
 impl Draft {
@@ -28,6 +30,7 @@ impl Draft {
             work: Work::default(),
             keepers: Vec::new(),
             place: None,
+            written: false,
         }
     }
 
@@ -81,26 +84,10 @@ impl Draft {
         Ok(Row::new(Held::Buffer(known), values))
     }
 
-    /// A buffer that holds these zones one after the other, and what a kernel is given for each.
-    /// A zone starts where every card lets one start: what is left before it is padding.
-    pub fn zones(
-        &mut self,
-        part: Part,
-        name: impl Into<String>,
-        zones: impl IntoIterator<Item = (String, u64)>,
-    ) -> Result<Vec<Held>, PlanRefusal> {
-        let (buffer, mut all, mut end) = (name.into(), Vec::new(), 0);
-        for (name, bytes) in zones {
-            let start = rounded(end, Limit::OffsetAlignment.guaranteed());
-            let start = start.map_err(refused(part, None, &buffer))?;
-            all.push(Zone { name, start, bytes });
-            end = sum([start, bytes]).map_err(refused(part, None, &buffer))?;
-        }
-        self.buffer(part, None, buffer, end, WORD)?;
-        let buffer = self.buffers.len() - 1;
-        let held = (0..all.len()).map(|zone| Held::Zone { buffer, zone }).collect();
-        self.buffers[buffer].zones = all;
-        Ok(held)
+    /// Bind as written every buffer that changes. A model whose rows share a buffer needs it: a
+    /// card refuses a call that is given two zones of one buffer, one to read, one to write.
+    pub fn bind_as_written(&mut self) {
+        self.written = true;
     }
 
     /// The keys and values that `block` keeps of each token, `place` for one. Gives what a
@@ -169,20 +156,10 @@ impl Draft {
 }
 
 /// The refusal of a buffer that cannot be counted: its name, and the setting that it follows.
-fn refused(
+pub(super) fn refused(
     part: Part,
     block: Option<usize>,
     name: &str,
 ) -> impl FnOnce(Overflow) -> PlanRefusal + '_ {
     move |over| over.of(full_name(block, name), part.setting())
-}
-
-/// The bytes of as many values of 32 bits as the product of `counts`.
-fn bytes(counts: &[u64]) -> Result<u64, Overflow> {
-    product(&[product(counts)?, WORD])
-}
-
-/// The 32-bit values of a buffer: a shader counts them on 32 bits too.
-fn words(bytes: u64) -> Result<u64, Overflow> {
-    word(bytes / WORD).map(u64::from)
 }

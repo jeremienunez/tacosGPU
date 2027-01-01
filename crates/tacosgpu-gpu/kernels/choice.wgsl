@@ -1,5 +1,5 @@
 // The next token: the highest score, and the smallest token when several have it. `shortlist`
-// keeps the best of each 256 scores, `winner` the best of these and writes it after the text.
+// keeps the best of each 512 scores, `winner` the best of these and writes it after the text.
 // `next` goes to the next token of a prompt, which is known. A score that is infinite or no
 // number raises the fault of the text.
 override VOCABULARY: u32;
@@ -22,6 +22,8 @@ struct Tokens {
 @group(0) @binding(2) var<storage, read_write> winners: array<vec2u>;
 
 const LANES = 256u;
+// The scores that one group of `shortlist` compares.
+const TOGETHER = 512u;
 const INFINITE = 0x7f800000u;
 // The lowest score, of no token: every other one is better.
 const NOBODY = vec2u(0xff7fffffu, 0xffffffffu);
@@ -44,12 +46,15 @@ fn keep_best(lane: u32, own: vec2u) {
 }
 
 @compute @workgroup_size(LANES)
-fn shortlist(@builtin(global_invocation_id) id: vec3u, @builtin(workgroup_id) group: vec3u,
-             @builtin(local_invocation_index) lane: u32) {
+fn shortlist(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
   var own = NOBODY;
-  if (id.x < VOCABULARY) {
-    own = vec2u(logits[id.x], id.x);
-    if ((own.x & INFINITE) == INFINITE) { atomicStore(&tokens.fault, 1u); }
+  for (var i = lane; i < TOGETHER; i += LANES) {
+    let token = group.x * TOGETHER + i;
+    if (token < VOCABULARY) {
+      let score = logits[token];
+      if ((score & INFINITE) == INFINITE) { atomicStore(&tokens.fault, 1u); }
+      own = better(own, vec2u(score, token));
+    }
   }
   keep_best(lane, own);
   if (lane == 0u) { winners[group.x] = best[0]; }

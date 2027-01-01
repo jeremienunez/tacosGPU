@@ -46,16 +46,21 @@ fn zones(buffer: &Buffer) -> Vec<(u64, u64)> {
 
 #[test]
 fn bdd_w123_alignment() {
-    // The gains of the 1.7B: each block has 17,408 bytes, and nothing is lost between two.
+    // The gains of the 1.7B, tensor by tensor: each block has 17,408 bytes, and nothing is lost.
     with(DENSE, |model| {
         let plan = whole(model, None).unwrap();
         let gains = named(&plan, "gains");
-        let wanted = (0..28).map(|block| (block * 17_408, 17_408)).chain([(28 * 17_408, 8_192)]);
-        assert_eq!(zones(gains), wanted.collect::<Vec<_>>());
+        let own = [(0, 8_192), (8_192, 512), (8_704, 512), (9_216, 8_192)];
+        let all = (0..28).flat_map(|block| own.map(|(at, bytes)| (block * 17_408 + at, bytes)));
+        assert_eq!(zones(gains), all.chain([(28 * 17_408, 8_192)]).collect::<Vec<_>>());
         assert_eq!((gains.used, gains.bytes), (495_616, 495_616));
+        // The rows of a text: what is left before each one is in no zone.
+        let arena = named(&plan, "arena");
+        assert_eq!(zones(arena).len(), 8);
+        assert_eq!(arena.bytes % 65_536, 0);
     });
-    // With heads of 16 values a block has 2,176 bytes, half an alignment too many: the next
-    // one starts 128 bytes further, and these are in no zone.
+    // With heads of 16 values a gain takes 64 bytes: the next one starts 192 bytes further, and
+    // these are in no zone.
     let heads = [
         ("attention.key_length", 16),
         ("attention.head_count", 16),
@@ -64,8 +69,10 @@ fn bdd_w123_alignment() {
     with_dense(&heads, |model| {
         let plan = whole(model, None).unwrap_or_else(|refusal| panic!("{refusal}"));
         let gains = named(&plan, "gains");
-        assert_eq!(zones(gains), [(0, 2_176), (2_304, 2_176), (4_608, 1_024)]);
-        assert_eq!((gains.used, gains.bytes), (5_632, 5_632));
+        let own = [(0, 1_024), (1_024, 64), (1_280, 64), (1_536, 1_024)];
+        let all = [0, 2_560].into_iter().flat_map(|first| own.map(|(at, all)| (first + at, all)));
+        assert_eq!(zones(gains), all.chain([(5_120, 1_024)]).collect::<Vec<_>>());
+        assert_eq!((gains.used, gains.bytes), (6_144, 6_144));
         // Nothing is asked of a card for it. One that takes finer starts, or does not say which
         // ones it takes, is given the same plan.
         for own in [Some(32), None] {
@@ -89,7 +96,7 @@ fn bdd_w123_alignment() {
         let plan = whole(model, None).unwrap();
         let head = named(&plan, "head");
         assert_eq!((head.used, head.bytes), (180, 192));
-        let product = plan.pipelines().iter().find(|one| one.name == "head").unwrap();
+        let product = plan.pipelines().iter().find(|one| one.name == "product:256x5").unwrap();
         let count = |name| match product.constants.iter().find(|(other, _)| *other == name) {
             Some((_, Constant::Count(count))) => *count,
             other => panic!("{other:?}"),

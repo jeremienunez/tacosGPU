@@ -102,6 +102,14 @@ def model_lines(plan):
     return out
 
 
+def zones_line(plan, buffer, *context):
+    """The rows that share a buffer and the bytes of each. Those that every block has are named
+    once, without their block."""
+    rows = gpu_dense.zones(plan.figures, *context or [plan.trained])[buffer]
+    rows = {name.split(".", 2)[2] if name.startswith("blk.") else name: size for name, size in rows}
+    return line("zones", plan.name, buffer, *context, **rows)
+
+
 def context_line(plan, context):
     """What a context takes: its own buffers, then the whole without and with its text."""
     own = {name: size for part, name, _, size in plan.buffers(context) if part == "context"}
@@ -115,6 +123,9 @@ def build(settings):
         plan = Plan(name, settings)
         out += model_lines(plan)
         out += [context_line(plan, context) for context in plan.contexts()]
+        if name == DENSE:
+            out += [zones_line(plan, "gains")]
+            out += [zones_line(plan, "arena", context) for context in plan.contexts()]
     return out
 
 

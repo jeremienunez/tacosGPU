@@ -35,16 +35,18 @@ impl Needs {
             let groups = call.groups.into_iter().max().map_or(0, u64::from);
             needs.at_least(Limit::GroupsOnAxis, groups, name, None);
             for held in &call.held {
-                let (buffer, bytes) = match *held {
-                    Held::Buffer(buffer) => (buffer, draft.buffers[buffer].bytes),
+                let (buffer, name, bytes) = match *held {
+                    Held::Buffer(buffer) => {
+                        let buffer = &draft.buffers[buffer];
+                        (buffer, buffer.full_name(), buffer.bytes)
+                    }
                     Held::Zone { buffer, zone } => {
-                        (buffer, draft.buffers[buffer].zones[zone].bytes)
+                        let buffer = &draft.buffers[buffer];
+                        (buffer, buffer.zones[zone].name.clone(), buffer.zones[zone].bytes)
                     }
                     Held::Piece { .. } => continue,
                 };
-                let buffer = &draft.buffers[buffer];
-                let (name, setting) = (buffer.full_name(), buffer.part.setting());
-                needs.at_least(Limit::BindingSize, bytes, &name, setting);
+                needs.at_least(Limit::BindingSize, bytes, &name, buffer.part.setting());
             }
         }
         needs

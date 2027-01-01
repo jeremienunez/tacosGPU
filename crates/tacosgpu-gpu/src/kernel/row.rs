@@ -42,6 +42,12 @@ impl Row {
     pub const fn values(&self) -> u64 {
         self.values
     }
+
+    /// Its first `values` values, for a kernel that takes no more of them.
+    pub fn first(self, values: u64) -> Self {
+        debug_assert!(values <= self.values, "{values} values of {}", self.values);
+        Self { values, ..self }
+    }
 }
 
 impl From<Row> for Held {

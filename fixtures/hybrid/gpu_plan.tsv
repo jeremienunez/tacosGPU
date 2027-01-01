@@ -9,41 +9,47 @@ buffer	1.7b	down	part=weights	count=28	bytes=1769472
 buffer	1.7b	head	part=weights	count=1	bytes=43680672
 buffer	1.7b	gains	part=weights	count=1	bytes=495616
 buffer	1.7b	reader	part=readers	count=2	bytes=36
-kernel	1.7b	embed	lanes=64	memory=0	bindings=5	WIDTH=2048	VOCABULARY=151669
-kernel	1.7b	attNorm	lanes=128	memory=512	bindings=5	WIDTH=2048	HEAD=128	EPSILON=358637bd
-kernel	1.7b	ffnNorm	lanes=128	memory=512	bindings=5	WIDTH=2048	HEAD=128	EPSILON=358637bd
-kernel	1.7b	quantize	lanes=64	memory=832	bindings=5
-kernel	1.7b	prepareF32	lanes=64	memory=0	bindings=5
-kernel	1.7b	rotate	lanes=64	memory=512	bindings=5	WIDTH=2048	HEAD=128	EPSILON=358637bd	HEADS=16	KEY_HEADS=8
+kernel	1.7b	embedding	lanes=64	memory=0	bindings=3	WIDTH=2048	VOCABULARY=151669
+kernel	1.7b	pack	lanes=64	memory=832	bindings=3
+kernel	1.7b	sums	lanes=64	memory=0	bindings=3
+kernel	1.7b	positions	lanes=64	memory=256	bindings=6	HEAD=128	HEADS=16	KEY_HEADS=8	EPSILON=358637bd
 kernel	1.7b	attention	lanes=128	memory=1024	bindings=5	HEAD=128	HEADS=16	KEY_HEADS=8	CONTEXT=context	SCALE=3db504f3
-kernel	1.7b	score	lanes=128	memory=512	bindings=5	HEAD=128	HEADS=16	KEY_HEADS=8	CONTEXT=context	SCALE=3db504f3
-kernel	1.7b	share	lanes=128	memory=512	bindings=5	HEADS=16	CONTEXT=context
-kernel	1.7b	mix	lanes=128	memory=0	bindings=5	HEAD=128	HEADS=16	KEY_HEADS=8	CONTEXT=context
-kernel	1.7b	shortlist	lanes=128	memory=512	bindings=5	VOCABULARY=151669
-kernel	1.7b	choose	lanes=128	memory=512	bindings=5	GROUPS=297
-kernel	1.7b	advance	lanes=1	memory=0	bindings=5
-kernel	1.7b	qkv	lanes=64	memory=512	bindings=5	ROWS=4096	WIDTH=16	MODE=0	LANES=16	INTEGER=activation
-kernel	1.7b	out	lanes=64	memory=512	bindings=5	ROWS=2048	WIDTH=16	MODE=1	LANES=16	INTEGER=activation
-kernel	1.7b	gateUp	lanes=64	memory=512	bindings=5	ROWS=12288	WIDTH=16	MODE=3	LANES=16	INTEGER=activation
-kernel	1.7b	down	lanes=64	memory=512	bindings=5	ROWS=2048	WIDTH=48	MODE=1	LANES=16	INTEGER=activation
-kernel	1.7b	head	lanes=64	memory=512	bindings=5	ROWS=151669	WIDTH=16	MODE=2	LANES=16	INTEGER=activation
-calls	1.7b	start	embed@32
-calls	1.7b	block	attNorm@1 pack@8 qkv@512 rotate@24 attention@16 pack@8 out@256 ffnNorm@1 pack@8 gateUp@256x6 pack@24 down@256
-calls	1.7b	choice	attNorm@1 pack@8 head@256x75 shortlist@297 choose@1
-calls	1.7b	no_choice	advance@1
-binds	1.7b	start	embed=0:arena,1:head,2:gains,3:turns,4:kv
-binds	1.7b	block	attNorm=0:arena,1:qkv,2:gains,3:turns,4:kv pack=0:arena,1:qkv,2:gains,3:turns,4:kv qkv=0:arena,1:qkv,2:gains,3:turns,4:kv rotate=0:arena,1:qkv,2:gains,3:turns,4:kv attention=0:arena,1:qkv,2:gains,3:turns,4:kv pack=0:arena,1:qkv,2:gains,3:turns,4:kv out=0:arena,1:out,2:gains,3:turns,4:kv ffnNorm=0:arena,1:gateUp,2:gains,3:turns,4:kv pack=0:arena,1:gateUp,2:gains,3:turns,4:kv gateUp=0:arena,1:gateUp,2:gains,3:turns,4:kv pack=0:arena,1:gateUp,2:gains,3:turns,4:kv down=0:arena,1:down,2:gains,3:turns,4:kv
-binds	1.7b	choice	attNorm=0:arena,1:head,2:gains,3:turns,4:kv pack=0:arena,1:head,2:gains,3:turns,4:kv head=0:arena,1:head,2:gains,3:turns,4:kv shortlist=0:arena,1:head,2:gains,3:turns,4:kv choose=0:arena,1:head,2:gains,3:turns,4:kv
-binds	1.7b	no_choice	advance=0:arena,1:head,2:gains,3:turns,4:kv
-binds	1.7b	pieces	score=0:arena,1:qkv,2:gains,3:turns,4:kv share=0:arena,1:qkv,2:gains,3:turns,4:kv mix=0:arena,1:qkv,2:gains,3:turns,4:kv
-limits	1.7b	binding=43680672	groups=512	lanes=128	memory=1024	bindings=5
+kernel	1.7b	score	lanes=128	memory=512	bindings=4	HEAD=128	HEADS=16	KEY_HEADS=8	CONTEXT=context	SCALE=3db504f3
+kernel	1.7b	share	lanes=128	memory=512	bindings=2	HEADS=16	CONTEXT=context
+kernel	1.7b	mix	lanes=128	memory=0	bindings=4	HEAD=128	HEADS=16	KEY_HEADS=8	CONTEXT=context
+kernel	1.7b	norm	lanes=128	memory=512	bindings=4	WIDTH=2048	EPSILON=358637bd
+kernel	1.7b	shortlist	lanes=256	memory=2048	bindings=3	VOCABULARY=151669
+kernel	1.7b	winner	lanes=256	memory=2048	bindings=2	GROUPS=297
+kernel	1.7b	next	lanes=1	memory=0	bindings=1
+kernel	1.7b	product:2048x4096	lanes=64	memory=512	bindings=3	ROWS=4096	WIDTH=16	MODE=0	LANES=16
+kernel	1.7b	product:2048x2048+	lanes=64	memory=512	bindings=3	ROWS=2048	WIDTH=16	MODE=1	LANES=16
+kernel	1.7b	product:2048x12288:gated	lanes=64	memory=512	bindings=3	ROWS=12288	WIDTH=16	MODE=2	LANES=16
+kernel	1.7b	product:6144x2048+	lanes=64	memory=512	bindings=3	ROWS=2048	WIDTH=48	MODE=1	LANES=16
+kernel	1.7b	product:2048x151669	lanes=64	memory=512	bindings=3	ROWS=151669	WIDTH=16	MODE=0	LANES=16
+calls	1.7b	start	embedding@32
+calls	1.7b	block	norm@1 pack@8 product:2048x4096@512 positions@24 attention@16 pack@8 product:2048x2048+@256 norm@1 pack@8 product:2048x12288:gated@256x6 pack@24 product:6144x2048+@256
+calls	1.7b	choice	norm@1 pack@8 product:2048x151669@256x75 shortlist@297 winner@1
+calls	1.7b	no_choice	next@1
+binds	1.7b	start	embedding=0:arena:tokens,1:head,2:arena:hidden
+binds	1.7b	block	norm=0:arena:hidden,1:gains:attn_norm.weight,2:arena:input,3:arena:tokens pack=0:arena:input,1:arena:ready,2:arena:tokens product:2048x4096=0:arena:ready,1:qkv,2:arena:projected positions=0:arena:tokens,1:arena:projected,2:gains:attn_q_norm.weight,3:gains:attn_k_norm.weight,4:turns,5:kv attention=0:arena:tokens,1:arena:projected,2:kv,3:arena:shares,4:arena:input pack=0:arena:input,1:arena:ready,2:arena:tokens product:2048x2048+=0:arena:ready,1:out,2:arena:hidden norm=0:arena:hidden,1:gains:ffn_norm.weight,2:arena:input,3:arena:tokens pack=0:arena:input,1:arena:ready,2:arena:tokens product:2048x12288:gated=0:arena:ready,1:gateUp,2:arena:input pack=0:arena:input,1:arena:ready,2:arena:tokens product:6144x2048+=0:arena:ready,1:down,2:arena:hidden
+binds	1.7b	choice	norm=0:arena:hidden,1:gains:output_norm.weight,2:arena:input,3:arena:tokens pack=0:arena:input,1:arena:ready,2:arena:tokens product:2048x151669=0:arena:ready,1:head,2:arena:logits shortlist=0:arena:tokens,1:arena:logits,2:arena:winners winner=0:arena:tokens,2:arena:winners
+binds	1.7b	no_choice	next=0:arena:tokens
+binds	1.7b	pieces	score=0:arena:tokens,1:arena:projected,2:kv,3:arena:shares share=0:arena:tokens,3:arena:shares mix=0:arena:tokens,2:kv,3:arena:shares,4:arena:input
+limits	1.7b	binding=43680672	groups=512	lanes=256	memory=2048	bindings=6
 place	1.7b	bytes=8192	blocks=28	step=32	piece=16384
 context	1.7b	512	turns=262144	arena=786432	fixed=243405800	whole=360846312
 context	1.7b	1024	turns=524288	arena=786432	fixed=243667944	whole=478548968
-context	1.7b	2048	turns=1048576	arena=917504	fixed=244323304	whole=714085352
+context	1.7b	2048	turns=1048576	arena=851968	fixed=244257768	whole=714019816
 context	1.7b	4096	turns=2097152	arena=1048576	fixed=245502952	whole=1185027048
 context	1.7b	8192	turns=4194304	arena=1310720	fixed=247862248	whole=2126910440
 context	1.7b	32768	turns=16777216	arena=2949120	fixed=262083560	whole=7778276328
+zones	1.7b	gains	attn_norm.weight=8192	attn_q_norm.weight=512	attn_k_norm.weight=512	ffn_norm.weight=8192	output_norm.weight=8192
+zones	1.7b	arena	512	tokens=2068	hidden=8192	input=24576	projected=16384	ready=49152	logits=606676	winners=2376	shares=32896
+zones	1.7b	arena	1024	tokens=4116	hidden=8192	input=24576	projected=16384	ready=49152	logits=606676	winners=2376	shares=65664
+zones	1.7b	arena	2048	tokens=8212	hidden=8192	input=24576	projected=16384	ready=49152	logits=606676	winners=2376	shares=131200
+zones	1.7b	arena	4096	tokens=16404	hidden=8192	input=24576	projected=16384	ready=49152	logits=606676	winners=2376	shares=262272
+zones	1.7b	arena	8192	tokens=32788	hidden=8192	input=24576	projected=16384	ready=49152	logits=606676	winners=2376	shares=524416
+zones	1.7b	arena	32768	tokens=131092	hidden=8192	input=24576	projected=16384	ready=49152	logits=606676	winners=2376	shares=2097280
 buffer	a	output.weight:signs	part=weights	count=1	bytes=32768
 buffer	a	output.weight:scales	part=weights	count=1	bytes=2048
 buffer	a	output_norm.weight	part=weights	count=1	bytes=1024
@@ -99,12 +105,12 @@ buffer	a	query	part=working	count=1	bytes=512
 buffer	a	key	part=working	count=1	bytes=256
 buffer	a	value	part=working	count=1	bytes=256
 buffer	a	logits	part=working	count=1	bytes=2048
-buffer	a	winners	part=working	count=1	bytes=16
+buffer	a	winners	part=working	count=1	bytes=8
 buffer	a	turns	part=sent	count=1	bytes=256
 buffer	a	reader	part=readers	count=2	bytes=36
 kernel	a	embedding	lanes=128	memory=0	bindings=4	WIDTH=256
 kernel	a	unfold	lanes=256	memory=512	bindings=3	FOLD=128	SCALE=3db504f3
-kernel	a	norm	lanes=128	memory=512	bindings=3	WIDTH=256	EPSILON=358637bd
+kernel	a	norm	lanes=128	memory=512	bindings=4	WIDTH=256	EPSILON=358637bd
 kernel	a	fold	lanes=256	memory=512	bindings=3	FOLD=128	SCALE=3db504f3
 kernel	a	rates	lanes=64	memory=512	bindings=6	WIDTH=256
 kernel	a	convolution	lanes=128	memory=0	bindings=4	CHANNELS=256	TAPS=4
@@ -118,7 +124,7 @@ kernel	a	score	lanes=128	memory=0	bindings=4	HEAD=32	HEADS=4	KEY_HEADS=2	CONTEXT
 kernel	a	share	lanes=128	memory=512	bindings=2	HEADS=4	CONTEXT=context
 kernel	a	mix	lanes=128	memory=0	bindings=5	HEAD=32	HEADS=4	KEY_HEADS=2	CONTEXT=context
 kernel	a	shortlist	lanes=256	memory=2048	bindings=3	VOCABULARY=512
-kernel	a	winner	lanes=256	memory=2048	bindings=2	GROUPS=2
+kernel	a	winner	lanes=256	memory=2048	bindings=2	GROUPS=1
 kernel	a	next	lanes=1	memory=0	bindings=1
 kernel	a	pack:128	lanes=16	memory=0	bindings=3	VALUES=128
 kernel	a	pack:256	lanes=16	memory=0	bindings=3	VALUES=256
@@ -134,18 +140,18 @@ calls	a	start	embedding@2 unfold@2
 calls	a	recurrent	norm@1 fold@2 pack:256@1 product:256x256@32 product:256x128@16 rates@8 convolution@2 recurrence@8 heads@8 fold@1 pack:128@1 product:128x256+@32
 calls	a	attention	norm@1 fold@2 pack:256@1 product:256x256@32 product:256x64@8 product:256x64@8 queries@4 keys@2 attention@4 fold@1 pack:128@1 product:128x256+@32
 calls	a	feed_forward	norm@1 fold@2 pack:256@1 product:256x384@48 product:256x384@48 gate@3 fold@3 pack:384@1 product:384x256+@32
-calls	a	choice	norm@1 fold@2 pack:256@1 product:256x512@64 shortlist@2 winner@1
+calls	a	choice	norm@1 fold@2 pack:256@1 product:256x512@64 shortlist@1 winner@1
 calls	a	no_choice	next@1
 binds	a	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:256,2:hidden
-binds	a	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x256=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:256x128=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
-binds	a	attention	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x256=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:256x64=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:256x64=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
-binds	a	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed fold=0:normed,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x384=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:256x384=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:384,2:turned pack:384=0:turned,1:packed,2:tokens product:384x256+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
-binds	a	choice	norm=0:hidden,1:output_norm.weight,2:normed fold=0:normed,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x512=0:packed,1:output.weight:signs,2:output.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
+binds	a	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x256=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:256x128=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
+binds	a	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x256=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:256x64=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:256x64=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
+binds	a	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x384=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:256x384=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:384,2:turned pack:384=0:turned,1:packed,2:tokens product:384x256+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
+binds	a	choice	norm=0:hidden,1:output_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x512=0:packed,1:output.weight:signs,2:output.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
 binds	a	no_choice	next=0:tokens
 binds	a	pieces	score=0:tokens,1:query,3:kv,4:shares share=0:tokens,4:shares mix=0:tokens,2:projected,3:kv,4:shares,5:mixed
 limits	a	binding=32768	groups=64	lanes=256	memory=2048	bindings=6
 place	a	bytes=512	blocks=1	step=1	piece=262144
-context	a	32	tokens=148	shares=544	fixed=644732	whole=661116
+context	a	32	tokens=148	shares=544	fixed=644724	whole=661108
 buffer	b	output_norm.weight	part=weights	count=1	bytes=512
 buffer	b	token_embd.weight:signs	part=weights	count=1	bytes=8192
 buffer	b	token_embd.weight:scales	part=weights	count=1	bytes=512
@@ -203,7 +209,7 @@ buffer	b	turns	part=sent	count=1	bytes=512
 buffer	b	reader	part=readers	count=2	bytes=36
 kernel	b	embedding	lanes=128	memory=0	bindings=4	WIDTH=128
 kernel	b	unfold	lanes=256	memory=512	bindings=3	FOLD=128	SCALE=3db504f3
-kernel	b	norm	lanes=128	memory=512	bindings=3	WIDTH=128	EPSILON=358637bd
+kernel	b	norm	lanes=128	memory=512	bindings=4	WIDTH=128	EPSILON=358637bd
 kernel	b	fold	lanes=256	memory=512	bindings=3	FOLD=128	SCALE=3db504f3
 kernel	b	rates	lanes=64	memory=512	bindings=6	WIDTH=128
 kernel	b	convolution	lanes=128	memory=0	bindings=4	CHANNELS=384	TAPS=4
@@ -233,10 +239,10 @@ calls	b	feed_forward	norm@1 fold@1 pack:128@1 product:128x256@32 product:128x256
 calls	b	choice	norm@1 fold@1 pack:128@1 product:128x256@32 shortlist@1 winner@1
 calls	b	no_choice	next@1
 binds	b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:128,2:hidden
-binds	b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x384=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:128x128=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x128+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
-binds	b	attention	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:128x128=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:128x128=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x128+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
-binds	b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed fold=0:normed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:128x256=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x128+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
-binds	b	choice	norm=0:hidden,1:output_norm.weight,2:normed fold=0:normed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256=0:packed,1:token_embd.weight:signs,2:token_embd.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
+binds	b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x384=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:128x128=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x128+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
+binds	b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:128x128=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:128x128=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x128+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
+binds	b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:128x256=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:256,2:turned pack:256=0:turned,1:packed,2:tokens product:256x128+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
+binds	b	choice	norm=0:hidden,1:output_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:128,2:turned pack:128=0:turned,1:packed,2:tokens product:128x256=0:packed,1:token_embd.weight:signs,2:token_embd.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
 binds	b	no_choice	next=0:tokens
 binds	b	pieces	score=0:tokens,1:query,3:kv,4:shares share=0:tokens,4:shares mix=0:tokens,2:projected,3:kv,4:shares,5:mixed
 limits	b	binding=12288	groups=48	lanes=256	memory=2048	bindings=6
@@ -294,12 +300,12 @@ buffer	2b	query	part=working	count=1	bytes=8192
 buffer	2b	key	part=working	count=1	bytes=2048
 buffer	2b	value	part=working	count=1	bytes=2048
 buffer	2b	logits	part=working	count=1	bytes=993280
-buffer	2b	winners	part=working	count=1	bytes=7760
+buffer	2b	winners	part=working	count=1	bytes=3880
 buffer	2b	turns	part=sent	count=1	bytes=2048
 buffer	2b	reader	part=readers	count=2	bytes=36
 kernel	2b	embedding	lanes=128	memory=0	bindings=4	WIDTH=2048
 kernel	2b	unfold	lanes=256	memory=2048	bindings=3	FOLD=512	SCALE=3d3504f3
-kernel	2b	norm	lanes=128	memory=512	bindings=3	WIDTH=2048	EPSILON=358637bd
+kernel	2b	norm	lanes=128	memory=512	bindings=4	WIDTH=2048	EPSILON=358637bd
 kernel	2b	fold	lanes=256	memory=2048	bindings=3	FOLD=512	SCALE=3d3504f3
 kernel	2b	rates	lanes=64	memory=512	bindings=6	WIDTH=2048
 kernel	2b	convolution	lanes=128	memory=0	bindings=4	CHANNELS=6144	TAPS=4
@@ -313,7 +319,7 @@ kernel	2b	score	lanes=128	memory=0	bindings=4	HEAD=256	HEADS=8	KEY_HEADS=2	CONTE
 kernel	2b	share	lanes=128	memory=512	bindings=2	HEADS=8	CONTEXT=context
 kernel	2b	mix	lanes=128	memory=0	bindings=5	HEAD=256	HEADS=8	KEY_HEADS=2	CONTEXT=context
 kernel	2b	shortlist	lanes=256	memory=2048	bindings=3	VOCABULARY=248320
-kernel	2b	winner	lanes=256	memory=2048	bindings=2	GROUPS=970
+kernel	2b	winner	lanes=256	memory=2048	bindings=2	GROUPS=485
 kernel	2b	next	lanes=1	memory=0	bindings=1
 kernel	2b	pack:2048	lanes=16	memory=0	bindings=3	VALUES=2048
 kernel	2b	pack:6144	lanes=16	memory=0	bindings=3	VALUES=6144
@@ -328,23 +334,23 @@ calls	2b	start	embedding@16 unfold@4
 calls	2b	recurrent	norm@1 fold@4 pack:2048@4 product:2048x6144@768 product:2048x2048@256 rates@16 convolution@48 recurrence@16 heads@16 fold@4 pack:2048@4 product:2048x2048+@256
 calls	2b	attention	norm@1 fold@4 pack:2048@4 product:2048x4096@512 product:2048x512@64 product:2048x512@64 queries@8 keys@2 attention@8 fold@4 pack:2048@4 product:2048x2048+@256
 calls	2b	feed_forward	norm@1 fold@4 pack:2048@4 product:2048x6144@768 product:2048x6144@768 gate@48 fold@12 pack:6144@12 product:6144x2048+@256
-calls	2b	choice	norm@1 fold@4 pack:2048@4 product:2048x248320@31040 shortlist@970 winner@1
+calls	2b	choice	norm@1 fold@4 pack:2048@4 product:2048x248320@31040 shortlist@485 winner@1
 calls	2b	no_choice	next@1
 binds	2b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:2048,2:hidden
-binds	2b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x6144=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:2048x2048=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x2048+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
-binds	2b	attention	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x4096=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:2048x512=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:2048x512=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x2048+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
-binds	2b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed fold=0:normed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x6144=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:2048x6144=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:6144,2:turned pack:6144=0:turned,1:packed,2:tokens product:6144x2048+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
-binds	2b	choice	norm=0:hidden,1:output_norm.weight,2:normed fold=0:normed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x248320=0:packed,1:token_embd.weight:signs,2:token_embd.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
+binds	2b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x6144=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:2048x2048=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x2048+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
+binds	2b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x4096=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:2048x512=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:2048x512=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x2048+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
+binds	2b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x6144=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:2048x6144=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:6144,2:turned pack:6144=0:turned,1:packed,2:tokens product:6144x2048+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
+binds	2b	choice	norm=0:hidden,1:output_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2048,2:turned pack:2048=0:turned,1:packed,2:tokens product:2048x248320=0:packed,1:token_embd.weight:signs,2:token_embd.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
 binds	2b	no_choice	next=0:tokens
 binds	2b	pieces	score=0:tokens,1:query,3:kv,4:shares share=0:tokens,4:shares mix=0:tokens,2:projected,3:kv,4:shares,5:mixed
 limits	2b	binding=127139840	groups=31040	lanes=256	memory=2048	bindings=6
 place	2b	bytes=4096	blocks=6	step=1	piece=32768
-context	2b	512	tokens=2068	shares=16448	fixed=527744876	whole=540327788
-context	2b	1024	tokens=4116	shares=32832	fixed=527763308	whole=552929132
-context	2b	2048	tokens=8212	shares=65600	fixed=527800172	whole=578131820
-context	2b	4096	tokens=16404	shares=131136	fixed=527873900	whole=628537196
-context	2b	8192	tokens=32788	shares=262208	fixed=528021356	whole=729347948
-context	2b	262144	tokens=1048596	shares=8388672	fixed=537163628	whole=6979614572
+context	2b	512	tokens=2068	shares=16448	fixed=527740996	whole=540323908
+context	2b	1024	tokens=4116	shares=32832	fixed=527759428	whole=552925252
+context	2b	2048	tokens=8212	shares=65600	fixed=527796292	whole=578127940
+context	2b	4096	tokens=16404	shares=131136	fixed=527870020	whole=628533316
+context	2b	8192	tokens=32788	shares=262208	fixed=528017476	whole=729344068
+context	2b	262144	tokens=1048596	shares=8388672	fixed=537159748	whole=6979610692
 buffer	4b	output_norm.weight	part=weights	count=1	bytes=10240
 buffer	4b	token_embd.weight:signs	part=weights	count=1	bytes=158924800
 buffer	4b	token_embd.weight:scales	part=weights	count=1	bytes=9932800
@@ -398,12 +404,12 @@ buffer	4b	query	part=working	count=1	bytes=16384
 buffer	4b	key	part=working	count=1	bytes=4096
 buffer	4b	value	part=working	count=1	bytes=4096
 buffer	4b	logits	part=working	count=1	bytes=993280
-buffer	4b	winners	part=working	count=1	bytes=7760
+buffer	4b	winners	part=working	count=1	bytes=3880
 buffer	4b	turns	part=sent	count=1	bytes=2048
 buffer	4b	reader	part=readers	count=2	bytes=36
 kernel	4b	embedding	lanes=128	memory=0	bindings=4	WIDTH=2560
 kernel	4b	unfold	lanes=256	memory=2048	bindings=3	FOLD=512	SCALE=3d3504f3
-kernel	4b	norm	lanes=128	memory=512	bindings=3	WIDTH=2560	EPSILON=358637bd
+kernel	4b	norm	lanes=128	memory=512	bindings=4	WIDTH=2560	EPSILON=358637bd
 kernel	4b	fold	lanes=256	memory=2048	bindings=3	FOLD=512	SCALE=3d3504f3
 kernel	4b	rates	lanes=64	memory=512	bindings=6	WIDTH=2560
 kernel	4b	convolution	lanes=128	memory=0	bindings=4	CHANNELS=8192	TAPS=4
@@ -417,7 +423,7 @@ kernel	4b	score	lanes=128	memory=0	bindings=4	HEAD=256	HEADS=16	KEY_HEADS=4	CONT
 kernel	4b	share	lanes=128	memory=512	bindings=2	HEADS=16	CONTEXT=context
 kernel	4b	mix	lanes=128	memory=0	bindings=5	HEAD=256	HEADS=16	KEY_HEADS=4	CONTEXT=context
 kernel	4b	shortlist	lanes=256	memory=2048	bindings=3	VOCABULARY=248320
-kernel	4b	winner	lanes=256	memory=2048	bindings=2	GROUPS=970
+kernel	4b	winner	lanes=256	memory=2048	bindings=2	GROUPS=485
 kernel	4b	next	lanes=1	memory=0	bindings=1
 kernel	4b	pack:2560	lanes=16	memory=0	bindings=3	VALUES=2560
 kernel	4b	pack:4096	lanes=16	memory=0	bindings=3	VALUES=4096
@@ -433,23 +439,23 @@ calls	4b	start	embedding@20 unfold@5
 calls	4b	recurrent	norm@1 fold@5 pack:2560@5 product:2560x8192@1024 product:2560x4096@512 rates@32 convolution@64 recurrence@32 heads@32 fold@8 pack:4096@8 product:4096x2560+@320
 calls	4b	attention	norm@1 fold@5 pack:2560@5 product:2560x8192@1024 product:2560x1024@128 product:2560x1024@128 queries@16 keys@4 attention@16 fold@8 pack:4096@8 product:4096x2560+@320
 calls	4b	feed_forward	norm@1 fold@5 pack:2560@5 product:2560x9216@1152 product:2560x9216@1152 gate@72 fold@18 pack:9216@18 product:9216x2560+@320
-calls	4b	choice	norm@1 fold@5 pack:2560@5 product:2560x248320@31040 shortlist@970 winner@1
+calls	4b	choice	norm@1 fold@5 pack:2560@5 product:2560x248320@31040 shortlist@485 winner@1
 calls	4b	no_choice	next@1
 binds	4b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:2560,2:hidden
-binds	4b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:2560,2:turned pack:2560=0:turned,1:packed,2:tokens product:2560x8192=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:2560x4096=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x2560+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
-binds	4b	attention	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:2560,2:turned pack:2560=0:turned,1:packed,2:tokens product:2560x8192=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:2560x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:2560x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x2560+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
-binds	4b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed fold=0:normed,1:rotation:2560,2:turned pack:2560=0:turned,1:packed,2:tokens product:2560x9216=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:2560x9216=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:9216,2:turned pack:9216=0:turned,1:packed,2:tokens product:9216x2560+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
-binds	4b	choice	norm=0:hidden,1:output_norm.weight,2:normed fold=0:normed,1:rotation:2560,2:turned pack:2560=0:turned,1:packed,2:tokens product:2560x248320=0:packed,1:token_embd.weight:signs,2:token_embd.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
+binds	4b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2560,2:turned pack:2560=0:turned,1:packed,2:tokens product:2560x8192=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:2560x4096=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x2560+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
+binds	4b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2560,2:turned pack:2560=0:turned,1:packed,2:tokens product:2560x8192=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:2560x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:2560x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x2560+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
+binds	4b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2560,2:turned pack:2560=0:turned,1:packed,2:tokens product:2560x9216=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:2560x9216=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:9216,2:turned pack:9216=0:turned,1:packed,2:tokens product:9216x2560+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
+binds	4b	choice	norm=0:hidden,1:output_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:2560,2:turned pack:2560=0:turned,1:packed,2:tokens product:2560x248320=0:packed,1:token_embd.weight:signs,2:token_embd.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
 binds	4b	no_choice	next=0:tokens
 binds	4b	pieces	score=0:tokens,1:query,3:kv,4:shares share=0:tokens,4:shares mix=0:tokens,2:projected,3:kv,4:shares,5:mixed
 limits	4b	binding=158924800	groups=31040	lanes=256	memory=2048	bindings=6
 place	4b	bytes=8192	blocks=8	step=1	piece=19400
-context	4b	512	tokens=2068	shares=32896	fixed=1189484716	whole=1223039148
-context	4b	1024	tokens=4116	shares=65664	fixed=1189519532	whole=1256628396
-context	4b	2048	tokens=8212	shares=131200	fixed=1189589164	whole=1323806892
-context	4b	4096	tokens=16404	shares=262272	fixed=1189728428	whole=1458163884
-context	4b	8192	tokens=32788	shares=524416	fixed=1190006956	whole=1726877868
-context	4b	262144	tokens=1048596	shares=16777344	fixed=1207275692	whole=18387144876
+context	4b	512	tokens=2068	shares=32896	fixed=1189480836	whole=1223035268
+context	4b	1024	tokens=4116	shares=65664	fixed=1189515652	whole=1256624516
+context	4b	2048	tokens=8212	shares=131200	fixed=1189585284	whole=1323803012
+context	4b	4096	tokens=16404	shares=262272	fixed=1189724548	whole=1458160004
+context	4b	8192	tokens=32788	shares=524416	fixed=1190003076	whole=1726873988
+context	4b	262144	tokens=1048596	shares=16777344	fixed=1207271812	whole=18387140996
 buffer	9b	output.weight:signs	part=weights	count=1	bytes=254279680
 buffer	9b	output.weight:scales	part=weights	count=1	bytes=15892480
 buffer	9b	output_norm.weight	part=weights	count=1	bytes=16384
@@ -504,12 +510,12 @@ buffer	9b	query	part=working	count=1	bytes=16384
 buffer	9b	key	part=working	count=1	bytes=4096
 buffer	9b	value	part=working	count=1	bytes=4096
 buffer	9b	logits	part=working	count=1	bytes=993280
-buffer	9b	winners	part=working	count=1	bytes=7760
+buffer	9b	winners	part=working	count=1	bytes=3880
 buffer	9b	turns	part=sent	count=1	bytes=2048
 buffer	9b	reader	part=readers	count=2	bytes=36
 kernel	9b	embedding	lanes=128	memory=0	bindings=4	WIDTH=4096
 kernel	9b	unfold	lanes=256	memory=16384	bindings=3	FOLD=4096	SCALE=3c800000
-kernel	9b	norm	lanes=128	memory=512	bindings=3	WIDTH=4096	EPSILON=358637bd
+kernel	9b	norm	lanes=128	memory=512	bindings=4	WIDTH=4096	EPSILON=358637bd
 kernel	9b	fold	lanes=256	memory=16384	bindings=3	FOLD=4096	SCALE=3c800000
 kernel	9b	rates	lanes=64	memory=512	bindings=6	WIDTH=4096
 kernel	9b	convolution	lanes=128	memory=0	bindings=4	CHANNELS=8192	TAPS=4
@@ -523,7 +529,7 @@ kernel	9b	score	lanes=128	memory=0	bindings=4	HEAD=256	HEADS=16	KEY_HEADS=4	CONT
 kernel	9b	share	lanes=128	memory=512	bindings=2	HEADS=16	CONTEXT=context
 kernel	9b	mix	lanes=128	memory=0	bindings=5	HEAD=256	HEADS=16	KEY_HEADS=4	CONTEXT=context
 kernel	9b	shortlist	lanes=256	memory=2048	bindings=3	VOCABULARY=248320
-kernel	9b	winner	lanes=256	memory=2048	bindings=2	GROUPS=970
+kernel	9b	winner	lanes=256	memory=2048	bindings=2	GROUPS=485
 kernel	9b	next	lanes=1	memory=0	bindings=1
 kernel	9b	pack:4096	lanes=16	memory=0	bindings=3	VALUES=4096
 kernel	9b	pack:12288	lanes=16	memory=0	bindings=3	VALUES=12288
@@ -538,23 +544,23 @@ calls	9b	start	embedding@32 unfold@1
 calls	9b	recurrent	norm@1 fold@1 pack:4096@8 product:4096x8192@1024 product:4096x4096@512 rates@32 convolution@64 recurrence@32 heads@32 fold@1 pack:4096@8 product:4096x4096+@512
 calls	9b	attention	norm@1 fold@1 pack:4096@8 product:4096x8192@1024 product:4096x1024@128 product:4096x1024@128 queries@16 keys@4 attention@16 fold@1 pack:4096@8 product:4096x4096+@512
 calls	9b	feed_forward	norm@1 fold@1 pack:4096@8 product:4096x12288@1536 product:4096x12288@1536 gate@96 fold@3 pack:12288@24 product:12288x4096+@512
-calls	9b	choice	norm@1 fold@1 pack:4096@8 product:4096x248320@31040 shortlist@970 winner@1
+calls	9b	choice	norm@1 fold@1 pack:4096@8 product:4096x248320@31040 shortlist@485 winner@1
 calls	9b	no_choice	next@1
 binds	9b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:4096,2:hidden
-binds	9b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x8192=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:4096x4096=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x4096+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
-binds	9b	attention	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x8192=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:4096x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:4096x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x4096+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
-binds	9b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed fold=0:normed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x12288=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:4096x12288=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:12288,2:turned pack:12288=0:turned,1:packed,2:tokens product:12288x4096+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
-binds	9b	choice	norm=0:hidden,1:output_norm.weight,2:normed fold=0:normed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x248320=0:packed,1:output.weight:signs,2:output.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
+binds	9b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x8192=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:4096x4096=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x4096+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
+binds	9b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x8192=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:4096x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:4096x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x4096+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
+binds	9b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x12288=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:4096x12288=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:12288,2:turned pack:12288=0:turned,1:packed,2:tokens product:12288x4096+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
+binds	9b	choice	norm=0:hidden,1:output_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:4096,2:turned pack:4096=0:turned,1:packed,2:tokens product:4096x248320=0:packed,1:output.weight:signs,2:output.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
 binds	9b	no_choice	next=0:tokens
 binds	9b	pieces	score=0:tokens,1:query,3:kv,4:shares share=0:tokens,4:shares mix=0:tokens,2:projected,3:kv,4:shares,5:mixed
 limits	9b	binding=254279680	groups=31040	lanes=256	memory=16384	bindings=6
 place	9b	bytes=8192	blocks=8	step=1	piece=31040
-context	9b	512	tokens=2068	shares=32896	fixed=2459924012	whole=2493478444
-context	9b	1024	tokens=4116	shares=65664	fixed=2459958828	whole=2527067692
-context	9b	2048	tokens=8212	shares=131200	fixed=2460028460	whole=2594246188
-context	9b	4096	tokens=16404	shares=262272	fixed=2460167724	whole=2728603180
-context	9b	8192	tokens=32788	shares=524416	fixed=2460446252	whole=2997317164
-context	9b	262144	tokens=1048596	shares=16777344	fixed=2477714988	whole=19657584172
+context	9b	512	tokens=2068	shares=32896	fixed=2459920132	whole=2493474564
+context	9b	1024	tokens=4116	shares=65664	fixed=2459954948	whole=2527063812
+context	9b	2048	tokens=8212	shares=131200	fixed=2460024580	whole=2594242308
+context	9b	4096	tokens=16404	shares=262272	fixed=2460163844	whole=2728599300
+context	9b	8192	tokens=32788	shares=524416	fixed=2460442372	whole=2997313284
+context	9b	262144	tokens=1048596	shares=16777344	fixed=2477711108	whole=19657580292
 buffer	27b	output.weight:signs	part=weights	count=1	bytes=317849600
 buffer	27b	output.weight:scales	part=weights	count=1	bytes=19865600
 buffer	27b	output_norm.weight	part=weights	count=1	bytes=20480
@@ -610,12 +616,12 @@ buffer	27b	query	part=working	count=1	bytes=24576
 buffer	27b	key	part=working	count=1	bytes=4096
 buffer	27b	value	part=working	count=1	bytes=4096
 buffer	27b	logits	part=working	count=1	bytes=993280
-buffer	27b	winners	part=working	count=1	bytes=7760
+buffer	27b	winners	part=working	count=1	bytes=3880
 buffer	27b	turns	part=sent	count=1	bytes=2048
 buffer	27b	reader	part=readers	count=2	bytes=36
 kernel	27b	embedding	lanes=128	memory=0	bindings=4	WIDTH=5120
 kernel	27b	unfold	lanes=256	memory=4096	bindings=3	FOLD=1024	SCALE=3d000000
-kernel	27b	norm	lanes=128	memory=512	bindings=3	WIDTH=5120	EPSILON=358637bd
+kernel	27b	norm	lanes=128	memory=512	bindings=4	WIDTH=5120	EPSILON=358637bd
 kernel	27b	fold	lanes=256	memory=4096	bindings=3	FOLD=1024	SCALE=3d000000
 kernel	27b	rates	lanes=64	memory=512	bindings=6	WIDTH=5120
 kernel	27b	convolution	lanes=128	memory=0	bindings=4	CHANNELS=10240	TAPS=4
@@ -629,7 +635,7 @@ kernel	27b	score	lanes=128	memory=0	bindings=4	HEAD=256	HEADS=24	KEY_HEADS=4	CON
 kernel	27b	share	lanes=128	memory=512	bindings=2	HEADS=24	CONTEXT=context
 kernel	27b	mix	lanes=128	memory=0	bindings=5	HEAD=256	HEADS=24	KEY_HEADS=4	CONTEXT=context
 kernel	27b	shortlist	lanes=256	memory=2048	bindings=3	VOCABULARY=248320
-kernel	27b	winner	lanes=256	memory=2048	bindings=2	GROUPS=970
+kernel	27b	winner	lanes=256	memory=2048	bindings=2	GROUPS=485
 kernel	27b	next	lanes=1	memory=0	bindings=1
 kernel	27b	pack:5120	lanes=16	memory=0	bindings=3	VALUES=5120
 kernel	27b	pack:6144	lanes=16	memory=0	bindings=3	VALUES=6144
@@ -646,20 +652,20 @@ calls	27b	start	embedding@40 unfold@5
 calls	27b	recurrent	norm@1 fold@5 pack:5120@10 product:5120x10240@1280 product:5120x6144@768 rates@48 convolution@80 recurrence@48 heads@48 fold@6 pack:6144@12 product:6144x5120+@640
 calls	27b	attention	norm@1 fold@5 pack:5120@10 product:5120x12288@1536 product:5120x1024@128 product:5120x1024@128 queries@24 keys@4 attention@24 fold@6 pack:6144@12 product:6144x5120+@640
 calls	27b	feed_forward	norm@1 fold@5 pack:5120@10 product:5120x17408@2176 product:5120x17408@2176 gate@136 fold@17 pack:17408@34 product:17408x5120+@640
-calls	27b	choice	norm@1 fold@5 pack:5120@10 product:5120x248320@31040 shortlist@970 winner@1
+calls	27b	choice	norm@1 fold@5 pack:5120@10 product:5120x248320@31040 shortlist@485 winner@1
 calls	27b	no_choice	next@1
 binds	27b	start	embedding=0:tokens,1:token_embd.weight:signs,2:token_embd.weight:scales,3:normed unfold=0:normed,1:rotation:5120,2:hidden
-binds	27b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:5120,2:turned pack:5120=0:turned,1:packed,2:tokens product:5120x10240=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:5120x6144=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:6144,2:turned pack:6144=0:turned,1:packed,2:tokens product:6144x5120+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
-binds	27b	attention	norm=0:hidden,1:attn_norm.weight,2:normed fold=0:normed,1:rotation:5120,2:turned pack:5120=0:turned,1:packed,2:tokens product:5120x12288=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:5120x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:5120x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:6144,2:turned pack:6144=0:turned,1:packed,2:tokens product:6144x5120+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
-binds	27b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed fold=0:normed,1:rotation:5120,2:turned pack:5120=0:turned,1:packed,2:tokens product:5120x17408=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:5120x17408=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:17408,2:turned pack:17408=0:turned,1:packed,2:tokens product:17408x5120+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
-binds	27b	choice	norm=0:hidden,1:output_norm.weight,2:normed fold=0:normed,1:rotation:5120,2:turned pack:5120=0:turned,1:packed,2:tokens product:5120x248320=0:packed,1:output.weight:signs,2:output.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
+binds	27b	recurrent	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:5120,2:turned pack:5120=0:turned,1:packed,2:tokens product:5120x10240=0:packed,1:attn_qkv.weight:signs,2:attn_qkv.weight:scales,3:projected product:5120x6144=0:packed,1:attn_gate.weight:signs,2:attn_gate.weight:scales,3:gates rates=0:normed,1:ssm_alpha.weight,2:ssm_beta.weight,3:ssm_a,4:ssm_dt.bias,5:rates convolution=0:projected,1:ssm_conv1d.weight,2:convolution,3:convolved recurrence=0:convolved,1:rates,2:recurrent,3:reads heads=0:reads,1:gates,2:ssm_norm.weight,3:mixed fold=0:mixed,1:rotation:6144,2:turned pack:6144=0:turned,1:packed,2:tokens product:6144x5120+=0:packed,1:ssm_out.weight:signs,2:ssm_out.weight:scales,3:hidden
+binds	27b	attention	norm=0:hidden,1:attn_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:5120,2:turned pack:5120=0:turned,1:packed,2:tokens product:5120x12288=0:packed,1:attn_q.weight:signs,2:attn_q.weight:scales,3:projected product:5120x1024=0:packed,1:attn_k.weight:signs,2:attn_k.weight:scales,3:key product:5120x1024=0:packed,1:attn_v.weight:signs,2:attn_v.weight:scales,3:value queries=0:tokens,1:projected,2:attn_q_norm.weight,3:turns,4:query keys=0:tokens,1:key,2:attn_k_norm.weight,3:turns,5:value,6:kv attention=0:tokens,1:query,2:projected,3:kv,4:shares,5:mixed fold=0:mixed,1:rotation:6144,2:turned pack:6144=0:turned,1:packed,2:tokens product:6144x5120+=0:packed,1:attn_output.weight:signs,2:attn_output.weight:scales,3:hidden
+binds	27b	feed_forward	norm=0:hidden,1:post_attention_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:5120,2:turned pack:5120=0:turned,1:packed,2:tokens product:5120x17408=0:packed,1:ffn_gate.weight:signs,2:ffn_gate.weight:scales,3:gates product:5120x17408=0:packed,1:ffn_up.weight:signs,2:ffn_up.weight:scales,3:up gate=0:gates,1:up fold=0:gates,1:rotation:17408,2:turned pack:17408=0:turned,1:packed,2:tokens product:17408x5120+=0:packed,1:ffn_down.weight:signs,2:ffn_down.weight:scales,3:hidden
+binds	27b	choice	norm=0:hidden,1:output_norm.weight,2:normed,3:tokens fold=0:normed,1:rotation:5120,2:turned pack:5120=0:turned,1:packed,2:tokens product:5120x248320=0:packed,1:output.weight:signs,2:output.weight:scales,3:logits shortlist=0:tokens,1:logits,2:winners winner=0:tokens,2:winners
 binds	27b	no_choice	next=0:tokens
 binds	27b	pieces	score=0:tokens,1:query,3:kv,4:shares share=0:tokens,4:shares mix=0:tokens,2:projected,3:kv,4:shares,5:mixed
 limits	27b	binding=317849600	groups=31040	lanes=256	memory=4096	bindings=6
 place	27b	bytes=8192	blocks=16	step=1	piece=38800
-context	27b	512	tokens=2068	shares=49344	fixed=7400738156	whole=7467847020
-context	27b	1024	tokens=4116	shares=98496	fixed=7400789356	whole=7535007084
-context	27b	2048	tokens=8212	shares=196800	fixed=7400891756	whole=7669327212
-context	27b	4096	tokens=16404	shares=393408	fixed=7401096556	whole=7937967468
-context	27b	8192	tokens=32788	shares=786624	fixed=7401506156	whole=8475247980
-context	27b	262144	tokens=1048596	shares=25166016	fixed=7426901356	whole=41786639724
+context	27b	512	tokens=2068	shares=49344	fixed=7400734276	whole=7467843140
+context	27b	1024	tokens=4116	shares=98496	fixed=7400785476	whole=7535003204
+context	27b	2048	tokens=8212	shares=196800	fixed=7400887876	whole=7669323332
+context	27b	4096	tokens=16404	shares=393408	fixed=7401092676	whole=7937963588
+context	27b	8192	tokens=32788	shares=786624	fixed=7401502276	whole=8475244100
+context	27b	262144	tokens=1048596	shares=25166016	fixed=7426897476	whole=41786635844

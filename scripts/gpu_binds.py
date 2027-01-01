@@ -1,22 +1,17 @@
 """Which buffer each call of a model receives, at which binding of its kernel.
 
 The calls themselves, with their groups, are in gpu_hybrid.py and gpu_dense.py: both lists
-follow the same order, and lines() refuses them when they do not. The names of the buffers are those of
-the record; a tensor is named without its block. `kv` is a piece of the keys and values:
-the one that receives the token for `keys`, each one in turn for `score` and `mix`.
+follow the same order, and of() refuses them when they do not. The names of the buffers are those of
+the record; a tensor is named without its block, and a row that shares a buffer comes after the
+name of that buffer: `arena:hidden`. `kv` is a piece of the keys and values: the one that
+receives the token for `keys` and `positions`, each one in turn for `score` and `mix`.
 
 Shares no code with the engine. Needs Python 3.9 and nothing else.
 """
-from gpu_hybrid import calls, kernels
-
 # When a text holds several pieces, `score` and `mix` run on each of them and `share` once
 # between the two, in the place of `attention`.
 PIECES = "pieces"
 SEVERAL = ("score", "share", "mix")
-# The kernels of the 1.7B share one list of bindings: its rows are in one arena, and each call has a
-# table. Outside the blocks the first places of `kv` are bound, and no kernel reads them.
-TABLES = {"start": ["head"], "block": ["qkv"] * 6 + ["out"] + ["gateUp"] * 4 + ["down"],
-          "choice": ["head"] * 5, "no_choice": ["head"], PIECES: ["qkv"] * 3}
 
 
 def table(name):
@@ -34,10 +29,10 @@ def turned(row, width):
 
 
 def entered(gain, width):
-    return [("hidden", gain, "normed"), *turned("normed", width)]
+    return [("hidden", gain, "normed", "tokens"), *turned("normed", width)]
 
 
-def parts(f, tied):
+def hybrid(f, tied):
     """The buffers of each call, part by part, in the order of gpu_hybrid.calls. A list of
     names takes the bindings from 0 on; a dictionary gives its own."""
     wide = f["embedding"]
@@ -74,38 +69,47 @@ def parts(f, tied):
     }
 
 
-def lines(name, f, tensors):
-    """One line for each part: its calls in order, as `kernel=binding:buffer,...`."""
-    made, known = calls(f), kernels(f)
-    made[PIECES] = [(kernel, f["heads"]) for kernel in SEVERAL]
-    out = []
-    for part, bound in parts(f, "output.weight" not in tensors).items():
-        if len(bound) != len(made[part]):
-            raise ValueError(f"{part}: {len(bound)} lists of buffers for {len(made[part])} calls")
-        written = []
-        for (kernel, _), buffers in zip(made[part], bound):
-            pairs = buffers if isinstance(buffers, dict) else dict(enumerate(buffers))
-            if len(pairs) != known[kernel][2]:
-                raise ValueError(f"{part}, {kernel}: not the bindings of its kernel")
-            written.append(f"{kernel}=" + ",".join(f"{at}:{buffer}" for at, buffer in pairs.items()))
-        out.append("\t".join(("binds", name, part, " ".join(written))))
-    return out
+def dense():
+    """The same for the 1.7B, in the order of gpu_dense.calls."""
+    tokens, hidden, row, projected, ready, logits, winners, shares = (
+        "arena:" + name for name in
+        ("tokens", "hidden", "input", "projected", "ready", "logits", "winners", "shares"))
 
+    def through(table, into):
+        """The row that a table takes, brought to its form, then the table."""
+        return [(row, ready, tokens), (ready, table, into)]
 
-def shared(name, calls):
-    """The same lines for the 1.7B."""
-    out = []
-    for part, tables in TABLES.items():
-        made = SEVERAL if part == PIECES else [kernel for kernel, _ in calls[part]]
-        if len(made) != len(tables):
-            raise ValueError(f"{part}: {len(tables)} tables for {len(made)} calls")
-        written = [f"{kernel}=0:arena,1:{table},2:gains,3:turns,4:kv" for kernel, table in zip(made, tables)]
-        out.append("\t".join(("binds", name, part, " ".join(written))))
-    return out
+    def entered(gain, table, into):
+        return [(hidden, "gains:" + gain, row, tokens), *through(table, into)]
+    return {
+        "start": [(tokens, "head", hidden)],
+        "block": [
+            *entered("attn_norm.weight", "qkv", projected),
+            (tokens, projected, "gains:attn_q_norm.weight", "gains:attn_k_norm.weight", "turns", "kv"),
+            (tokens, projected, "kv", shares, row), *through("out", hidden),
+            *entered("ffn_norm.weight", "gateUp", row), *through("down", hidden)],
+        "choice": [*entered("output_norm.weight", "head", logits),
+                   (tokens, logits, winners), {0: tokens, 2: winners}],
+        "no_choice": [(tokens,)],
+        PIECES: [{0: tokens, 1: projected, 2: "kv", 3: shares}, {0: tokens, 3: shares},
+                 {0: tokens, 2: "kv", 3: shares, 4: row}],
+    }
 
 
 def of(plan):
-    """The lines of one model of gpu_plan.py, dense or hybrid."""
-    if plan.calls.keys() >= {"block"}:
-        return shared(plan.name, plan.calls)
-    return lines(plan.name, plan.figures, plan.tensors)
+    """One line for each part of the work of one model of gpu_plan.py: its calls in order, as
+    `kernel=binding:buffer,...`."""
+    made = {**plan.calls, PIECES: [(kernel, None) for kernel in SEVERAL]}
+    bound = dense() if "block" in made else hybrid(plan.figures, "output.weight" not in plan.tensors)
+    out = []
+    for part, given in bound.items():
+        if len(given) != len(made[part]):
+            raise ValueError(f"{part}: {len(given)} lists of buffers for {len(made[part])} calls")
+        written = []
+        for (kernel, _), buffers in zip(made[part], given):
+            pairs = buffers if isinstance(buffers, dict) else dict(enumerate(buffers))
+            if len(pairs) != plan.kernels[kernel][2]:
+                raise ValueError(f"{part}, {kernel}: not the bindings of its kernel")
+            written.append(f"{kernel}=" + ",".join(f"{at}:{buffer}" for at, buffer in pairs.items()))
+        out.append("\t".join(("binds", plan.name, part, " ".join(written))))
+    return out

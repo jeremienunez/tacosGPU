@@ -152,6 +152,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
   Scénario: Déclarer les lectures et les écritures de chaque appel
     Étant donné le plan d'un token
     Quand je suis les tampons d'un appel à l'autre
-    Alors aucun tampon n'est lié deux fois dans un appel dont l'un des accès écrit
+    Alors aucun octet n'est lié deux fois dans un appel dont l'un des accès écrit
+    Et un tampon n'a qu'un seul accès dans un appel, même lié par plusieurs zones
     Et avec les tampons séparés, aucun tampon lu en lecture seule n'est réécrit dans la même passe
     Et sans ce réglage, le plan donne la liste de ces réécritures

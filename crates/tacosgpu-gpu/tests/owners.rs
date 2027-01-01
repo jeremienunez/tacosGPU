@@ -62,6 +62,18 @@ fn bdd_w125_placement() {
     }
 }
 
+/// The block that a thing belongs to: its name bears it.
+fn owner(plan: &Plan, held: Held) -> Option<usize> {
+    match held {
+        Held::Buffer(buffer) => plan.buffers()[buffer].block,
+        Held::Zone { buffer, zone } => {
+            let name = plan.buffers()[buffer].zones[zone].name.strip_prefix("blk.")?;
+            Some(name.split('.').next().unwrap().parse().unwrap())
+        }
+        Held::Piece { block, .. } => Some(block),
+    }
+}
+
 /// The blocks whose calls are given this, each once.
 fn given_to(plan: &Plan, held: Held) -> Vec<usize> {
     let blocks = plan.work().blocks.iter().enumerate();
@@ -78,8 +90,18 @@ fn bdd_w127_state_owners() {
         with(name, |model| {
             let (plan, choices) = whole(model);
             let places = plan.places();
-            // The keys and values of a block are given to it alone. The ends of the first family,
-            // which bind all that a block does, take those of the first one and leave them.
+            // What belongs to a block is given to it alone: to no other, and to neither end.
+            for (block, calls) in plan.work().blocks.iter().enumerate() {
+                let calls = calls.iter().flat_map(tacosgpu_gpu::Step::each);
+                for held in calls.flat_map(|call| &call.held) {
+                    assert_eq!(owner(&plan, *held).unwrap_or(block), block, "{name}: {held:?}");
+                }
+            }
+            let ends = [&plan.work().start, &plan.work().choice, &plan.work().no_choice];
+            let ends = ends.into_iter().flatten().flat_map(tacosgpu_gpu::Step::each);
+            for held in ends.flat_map(|call| &call.held) {
+                assert_eq!(owner(&plan, *held), None, "{name}: {held:?}");
+            }
             for &block in &places.blocks {
                 let piece = Held::Piece { block, piece: 0 };
                 assert_eq!(given_to(&plan, piece), [block], "{name}");
@@ -90,9 +112,29 @@ fn bdd_w127_state_owners() {
             for &buffer in &memories {
                 let owner = plan.buffers()[buffer].block.expect("a memory has an owner");
                 assert_eq!(given_to(&plan, Held::Buffer(buffer)), [owner], "{name}");
-                let ends = [&plan.work().start, &plan.work().choice, &plan.work().no_choice];
-                let mut ends = ends.into_iter().flatten().flat_map(tacosgpu_gpu::Step::each);
-                assert!(ends.all(|call| !call.held.contains(&Held::Buffer(buffer))), "{name}");
+            }
+
+            // What a token reads that it has not written: the host sends it, or it is cleared
+            // before another text. With several pieces the shares also keep where each head is.
+            let mut left = Vec::new();
+            for (pieces, chosen) in [(1, true), (1, false), (2, true)] {
+                let calls = plan.token(|_| pieces, chosen);
+                left.extend(read_from_before(&plan, &calls, &choices));
+            }
+            for (buffer, one) in plan.buffers().iter().enumerate() {
+                let read = left.contains(&Held::Buffer(buffer));
+                let given = matches!(one.part, Part::Sent | Part::Angles);
+                let wanted = given || one.part.remembers() && one.zones.is_empty();
+                assert_eq!(read, wanted, "{name}: {}", one.full_name());
+                // Only these rows of a text outlive a token: it writes the others first.
+                for (zone, row) in one.zones.iter().enumerate() {
+                    let read = left.contains(&Held::Zone { buffer, zone });
+                    let wanted = ["tokens", "shares"].contains(&row.name.as_str());
+                    assert_eq!(read, wanted, "{name}: {}", row.name);
+                }
+            }
+            for &block in &places.blocks {
+                assert!(left.contains(&Held::Piece { block, piece: 0 }), "{name}: block {block}");
             }
             if name == DENSE {
                 assert_eq!(places.blocks, (0..model.blocks()).collect::<Vec<_>>());
@@ -119,22 +161,6 @@ fn bdd_w127_state_owners() {
             let session: u64 = line[1].strip_prefix("session=").unwrap().parse().unwrap();
             let bytes: u64 = memories.iter().map(|&buffer| plan.buffers()[buffer].bytes).sum();
             assert_eq!(bytes + places.whole * places.token(), 4 * session, "{name}");
-
-            // What a token reads that it has not written: the host sends it, or it is cleared
-            // before another text. With several pieces the shares also keep where each head is.
-            let mut left = Vec::new();
-            for (pieces, chosen) in [(1, true), (1, false), (2, true)] {
-                let calls = plan.token(|_| pieces, chosen);
-                left.extend(read_from_before(&plan, &calls, &choices));
-            }
-            for (buffer, one) in plan.buffers().iter().enumerate() {
-                let read = left.contains(&Held::Buffer(buffer));
-                let wanted = one.part.remembers() || one.part == Part::Sent;
-                assert_eq!(read, wanted, "{name}: {}", one.full_name());
-            }
-            for &block in &places.blocks {
-                assert!(left.contains(&Held::Piece { block, piece: 0 }), "{name}: block {block}");
-            }
         });
     }
 }
@@ -183,6 +209,10 @@ fn bdd_w126_no_alias() {
                         for (other, used) in &uses[..at] {
                             let written = [access, used].contains(&&Access::Write);
                             assert!(!written || !alias(*held, *other), "{name}: {call:?}");
+                            // A card counts the use of a whole buffer: two rows of one buffer
+                            // are both bound to be written, or both to be read.
+                            let one = buffer(*held).is_some() && buffer(*held) == buffer(*other);
+                            assert!(!one || access == used, "{name}: {call:?}");
                         }
                     }
                 }
@@ -192,7 +222,8 @@ fn bdd_w126_no_alias() {
                     .map(|one| (one.held, one.read, one.written))
                     .collect();
                 assert_eq!(list, rewritten(&plan, &calls), "{name}");
-                // The kernels of the first family declare as written all that changes.
+                // The rows of the first family share a buffer: all that changes there is
+                // bound as written, whatever the caller chose.
                 assert_eq!(list.is_empty(), name == DENSE, "{name}: {list:?}");
                 assert_eq!(apart.rewrites(&pass(&apart)), [], "{name}");
                 assert_eq!(rewritten(&apart, &pass(&apart)), [], "{name}");
@@ -208,6 +239,14 @@ fn bdd_w126_no_alias() {
                 assert_eq!(access == Access::Write, changes, "{name}: {held:?}");
             }
         });
+    }
+}
+
+/// The buffer that holds a thing, when the plan counts it.
+fn buffer(held: Held) -> Option<usize> {
+    match held {
+        Held::Buffer(buffer) | Held::Zone { buffer, .. } => Some(buffer),
+        Held::Piece { .. } => None,
     }
 }
 

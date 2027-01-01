@@ -1,15 +1,19 @@
-//! What each kernel of a hybrid reads and writes: written from the text of its shader, with no
-//! code of the crate. From it a test follows a token from call to call.
+//! What each kernel reads and writes: written from the text of its shader, with no code of the
+//! crate. From it a test follows a token from call to call.
 use tacosgpu_gpu::{Call, Choices, Constant, Held, Part, Plan};
 
 /// The bytes of a value, of a pair of values, and of the signs, the scale and the packed
-/// activations of a block of 128.
+/// activations of a block of 128. Then those of a block of a binary table, and of the
+/// activations that it takes.
 const WORD: u64 = 4;
 const PAIR: u64 = 8;
 const BLOCK: u64 = 128;
 const SIGNS: u64 = 32;
 const SCALE: u64 = 2;
 const PACKED: u64 = 144;
+const BINARY: u64 = 18;
+const PLANES: u64 = 160;
+const SUMS: u64 = 1024;
 /// The words of a text before its tokens.
 const BEFORE: u64 = 4;
 
@@ -49,21 +53,47 @@ pub fn uses(plan: &Plan, call: &Call, choices: &Choices) -> Vec<Use> {
     // The words that say where a token is, those of a text, and one place of keys and values.
     let (place, text) = (BEFORE * WORD, (BEFORE + choices.context) * WORD);
     let pair = plan.places().bytes;
-    match kernel.entry.name {
-        "embedding" => {
+    match (kernel.entry.file, kernel.entry.name) {
+        ("binary/embedding", _) => {
+            let blocks = count("shortlist", "VOCABULARY") * own("WIDTH") / BLOCK;
+            vec![read(text), read(blocks * BINARY), fill(covered(64, "WIDTH") * WORD)]
+        }
+        ("binary/activations", form) => {
+            let (values, block) = (groups * 256, if form == "pack" { PLANES } else { SUMS });
+            vec![read(values * WORD), fill(values / BLOCK * block), fill(0)]
+        }
+        ("binary/product", form) => {
+            let (width, rows) = (own("WIDTH"), covered(BLOCK / own("LANES"), "ROWS"));
+            let into = match own("MODE") {
+                0 => fill(rows * WORD),
+                1 => change(rows * WORD),
+                // One half opens the other.
+                _ => fill(rows / 2 * WORD),
+            };
+            let block = if form == "product" { PLANES } else { SUMS };
+            vec![read(width * block), read(rows * width * BINARY), into]
+        }
+        ("striped/positions", _) => {
+            let (row, queries) = (own("HEAD") * WORD, own("HEADS") * own("HEAD") * WORD);
+            // The queries of a token, its keys, then its values: only the queries change there.
+            let all = Use { read: queries + pair, filled: queries };
+            let turns = read(choices.context * row);
+            vec![read(place), all, read(row), read(row), turns, fill(0)]
+        }
+        (_, "embedding") => {
             let blocks = count("shortlist", "VOCABULARY") * own("WIDTH") / BLOCK;
             let row = covered(BLOCK, "WIDTH") * WORD;
             vec![read(text), read(blocks * SIGNS), read(blocks * SCALE), fill(row)]
         }
-        "fold" | "unfold" => {
+        (_, "fold" | "unfold") => {
             let row = groups * own("FOLD") * WORD;
             vec![read(row), read(row), fill(row)]
         }
-        "pack" => {
+        (_, "pack") => {
             let values = covered(512, "VALUES");
             vec![read(values * WORD), fill(values / BLOCK * PACKED), fill(0)]
         }
-        "product" => {
+        (_, "product") => {
             let (width, rows) = (own("COLUMNS") / BLOCK, covered(8, "ROWS"));
             let into = if own("ADD") == 1 { change } else { fill };
             let blocks = rows * width;
@@ -74,20 +104,20 @@ pub fn uses(plan: &Plan, call: &Call, choices: &Choices) -> Vec<Use> {
                 into(rows * WORD),
             ]
         }
-        "norm" => {
+        (_, "norm") => {
             let row = own("WIDTH") * WORD;
-            vec![read(row), read(row), fill(row)]
+            vec![read(row), read(row), fill(row), fill(0)]
         }
-        "rates" => {
+        (_, "rates") => {
             let (row, heads) = (own("WIDTH") * WORD, groups);
             let (table, each) = (row * heads, heads * WORD);
             vec![read(row), read(table), read(table), read(each), read(each), fill(heads * PAIR)]
         }
-        "convolution" => {
+        (_, "convolution") => {
             let (row, taps) = (covered(BLOCK, "CHANNELS") * WORD, own("TAPS"));
             vec![read(row), read(row * taps), change(row * (taps - 1)), fill(row)]
         }
-        "recurrence" => {
+        (_, "recurrence") => {
             let (row, heads) = (own("STATE") * WORD, groups);
             vec![
                 read((2 * own("KEY_HEADS") + heads) * row),
@@ -96,51 +126,57 @@ pub fn uses(plan: &Plan, call: &Call, choices: &Choices) -> Vec<Use> {
                 fill(heads * row),
             ]
         }
-        "heads" => {
+        (_, "heads") => {
             let (row, heads) = (own("STATE") * WORD, groups);
             vec![read(heads * row), read(heads * row), read(row), fill(heads * row)]
         }
-        "gate" => {
+        (_, "gate") => {
             let row = covered(BLOCK, "VALUES") * WORD;
             vec![change(row), read(row)]
         }
-        "queries" => {
+        (_, "queries") => {
             let (row, turns) = (own("HEAD") * WORD, choices.steps * own("ROTARY") * WORD);
             let heads = groups * row;
             vec![read(place), read(2 * heads), read(row), read(turns), fill(heads)]
         }
-        "keys" => {
+        (_, "keys") => {
             let (row, turns) = (own("HEAD") * WORD, choices.steps * own("ROTARY") * WORD);
             let heads = groups * row;
             // One place of the piece: the others stay as they were.
             vec![read(place), read(heads), read(row), read(turns), read(heads), fill(0)]
         }
-        "shortlist" => {
-            let scores = covered(256, "VOCABULARY") * WORD;
+        (_, "shortlist") => {
+            let scores = covered(512, "VOCABULARY") * WORD;
             vec![fill(0), read(scores), fill(groups * PAIR)]
         }
-        "winner" => vec![change(text + WORD), read(own("GROUPS") * PAIR)],
-        "next" => vec![change(WORD)],
-        name => {
+        (_, "winner") => vec![change(text + WORD), read(own("GROUPS") * PAIR)],
+        (_, "next") => vec![change(WORD)],
+        (file, name) => {
             let (own_shares, heads) = (groups * own("CONTEXT") * WORD, groups);
             // Then the sum of each head, and the place where it stands.
             let shares = change(own_shares + 2 * heads * WORD);
             let row = || heads * own("HEAD") * WORD;
-            match name {
+            // Where keys go by stripes there is no gate beside the queries.
+            let gated = || (file == "attention").then(|| read(2 * row()));
+            let given = match name {
                 "attention" => vec![
-                    read(WORD),
-                    read(row()),
-                    read(2 * row()),
-                    read(pair),
-                    fill(own_shares),
-                    fill(row()),
+                    Some(read(WORD)),
+                    Some(read(row())),
+                    gated(),
+                    Some(read(pair)),
+                    Some(fill(own_shares)),
+                    Some(fill(row())),
                 ],
-                "score" => vec![read(WORD), read(row()), read(pair), shares],
-                "share" => vec![read(WORD), shares],
+                "score" => [read(WORD), read(row()), read(pair), shares].map(Some).into(),
+                "share" => [read(WORD), shares].map(Some).into(),
                 // From the second piece on it adds to what it has left there.
-                "mix" => vec![read(WORD), read(2 * row()), read(pair), shares, fill(row())],
+                "mix" => {
+                    let [text, pair, into] = [read(WORD), read(pair), fill(row())].map(Some);
+                    vec![text, gated(), pair, Some(shares), into]
+                }
                 other => panic!("the shader of {other} is not described"),
-            }
+            };
+            given.into_iter().flatten().collect()
         }
     }
 }
@@ -162,12 +198,23 @@ pub fn read_from_before(plan: &Plan, calls: &[Call], choices: &Choices) -> Vec<H
         let (name, uses) = (&plan.pipelines()[call.pipeline].name, uses(plan, call, choices));
         assert_eq!(uses.len(), call.held.len(), "{name}: its bindings");
         for (one, &held) in uses.iter().zip(&call.held) {
-            if let Held::Buffer(buffer) = held {
-                let buffer = &plan.buffers()[buffer];
-                let (most, whole) = (one.read.max(one.filled), buffer.full_name());
-                assert!(most <= buffer.used, "{name} goes to byte {most} of {whole}: {buffer:?}");
-                if buffer.part == Part::Weights {
-                    assert_eq!(one.read, buffer.used, "{name} does not read all of {whole}");
+            let bounds = match held {
+                Held::Buffer(at) => {
+                    let buffer = &plan.buffers()[at];
+                    Some((buffer.part, buffer.full_name(), buffer.used))
+                }
+                Held::Zone { buffer, zone } => {
+                    let (buffer, zone) = (&plan.buffers()[buffer], zone);
+                    let zone = &buffer.zones[zone];
+                    Some((buffer.part, zone.name.clone(), zone.bytes))
+                }
+                Held::Piece { .. } => None,
+            };
+            if let Some((part, whole, used)) = bounds {
+                let most = one.read.max(one.filled);
+                assert!(most <= used, "{name} goes to byte {most} of {whole}, which has {used}");
+                if part == Part::Weights {
+                    assert_eq!(one.read, used, "{name} does not read all of {whole}");
                     continue;
                 }
             }

@@ -41,6 +41,8 @@ fn a_kernel_refuses_the_sizes_that_its_shader_does_not_take() {
     /// A multiple of 16 that is no power of two.
     const THIRDS: u64 = 48;
     const WHOLE: u64 = 64;
+    /// Three blocks: a group of a binary table takes two at once.
+    const HALF_A_GROUP: u64 = 3 * Table::BLOCK;
     const LONG: u64 = 512;
     const BLOCKS: Rule = Rule::MultipleOf(Table::BLOCK);
     const TABLE: &str = "the columns of a table";
@@ -77,6 +79,28 @@ fn a_kernel_refuses_the_sizes_that_its_shader_does_not_take() {
     };
     let head = Head { values: THIRDS, rotary: 2, epsilon: 0.0 };
     let (text, gain, turns, kv) = (one, one, one, Held::Piece { block: 0, piece: 0 });
+    let signs = |columns| binary::Table { columns, rows: 1, held: one };
+    let signed = |columns| binary::Embedding { text: one, table: signs(columns), into: one };
+    let multiplied = |columns| binary::Product {
+        form: binary::Form::Planes,
+        ready: one,
+        table: signs(columns),
+        into: one,
+        goal: binary::Goal::Written,
+        lanes: 4,
+    };
+    let formed = |form, values| binary::Pack { form, row: row(values), into: one, text: one };
+    let turned = |values| striped::Positions {
+        text,
+        projected: one,
+        query_gain: gain,
+        key_gain: gain,
+        turns,
+        kv,
+        heads: striped::Heads { values, queries: 1, keys: 1 },
+        epsilon: 0.0,
+    };
+    let pairs = Rule::MultipleOf(2 * Table::BLOCK);
     let queries = Queries { text, projected: one, gain, turns, into: row(THIRDS), head };
     let keys = Keys { text, keys: row(THIRDS), gain, turns, values: one, kv, head };
 
@@ -107,6 +131,16 @@ fn a_kernel_refuses_the_sizes_that_its_shader_does_not_take() {
         (Box::new(keys), HEAD, THIRDS, Rule::PowerOfTwo),
         (Box::new(Whole(look(2, 1))), HEAD, 2, Rule::MultipleOf(4)),
         (Box::new(Whole(look(LONG, 1))), HEAD, LONG, Rule::AtMost(LONG / 2)),
+        (Box::new(signed(UNEVEN)), TABLE, UNEVEN, BLOCKS),
+        (Box::new(signed(0)), TABLE, 0, BLOCKS),
+        (Box::new(multiplied(UNEVEN)), TABLE, UNEVEN, BLOCKS),
+        (Box::new(multiplied(0)), TABLE, 0, BLOCKS),
+        (Box::new(formed(binary::Form::Planes, HALF_A_GROUP)), TAKEN, HALF_A_GROUP, pairs),
+        (Box::new(formed(binary::Form::Sums, HALF_A_GROUP)), TAKEN, HALF_A_GROUP, pairs),
+        (Box::new(formed(binary::Form::Planes, 0)), TAKEN, 0, pairs),
+        (Box::new(turned(THIRDS)), HEAD, THIRDS, Rule::PowerOfTwo),
+        (Box::new(turned(1)), HEAD, 1, Rule::AtLeast(2)),
+        (Box::new(turned(LONG / 2)), HEAD, LONG / 2, Rule::AtMost(LONG / 4)),
     ];
     for (kernel, dimension, found, rule) in refused {
         let wanted = Misfit { dimension, found, rule };

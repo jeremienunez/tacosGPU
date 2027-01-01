@@ -26,10 +26,11 @@ impl Written<'_> {
         [&[kind.to_owned(), self.name.to_owned()], fields].concat().join("\t")
     }
 
-    /// The name of a kernel in a list of calls: the 1.7B packs by the rule of the plan.
+    /// The name of a kernel in a list of calls: a row takes the form that the rule of the plan
+    /// gives it.
     fn kernel(&self, call: &Call) -> &str {
         match self.plan.pipelines()[call.pipeline].name.as_str() {
-            "quantize" | "prepareF32" => "pack",
+            "sums" => "pack",
             name => name,
         }
     }
@@ -45,10 +46,12 @@ impl Written<'_> {
         assert_eq!(slots.len(), call.held.len(), "{}: its bindings", self.kernel(call));
         let pairs = slots.iter().zip(&call.held).map(|(slot, held)| {
             let name = match *held {
-                Held::Buffer(buffer) | Held::Zone { buffer, .. } => {
-                    &self.plan.buffers()[buffer].name
+                Held::Buffer(buffer) => self.plan.buffers()[buffer].name.clone(),
+                Held::Zone { buffer, zone } => {
+                    let buffer = &self.plan.buffers()[buffer];
+                    format!("{}:{}", buffer.name, in_block(&buffer.zones[zone].name))
                 }
-                Held::Piece { .. } => "kv",
+                Held::Piece { .. } => "kv".to_owned(),
             };
             format!("{}:{name}", slot.binding)
         });
@@ -79,14 +82,28 @@ impl Written<'_> {
         sorts.into_iter().map(line).collect()
     }
 
+    /// The buffers that hold several rows: each of these once, by its name in a block, in the
+    /// order where they stand. The line of one that follows the context says which.
+    fn zones(&self) -> Vec<String> {
+        let shared = self.plan.buffers().iter().filter(|buffer| !buffer.zones.is_empty());
+        let line = |buffer: &tacosgpu_gpu::Buffer| {
+            let mut fields = vec![buffer.name.clone()];
+            fields.extend((buffer.part == Part::Text).then(|| self.choices.context.to_string()));
+            for zone in &buffer.zones {
+                let field = format!("{}={}", in_block(&zone.name), zone.bytes);
+                if !fields.contains(&field) {
+                    fields.push(field);
+                }
+            }
+            self.line("zones", &fields)
+        };
+        shared.map(line).collect()
+    }
+
     fn kernels(&self) -> Vec<String> {
-        let integer = u64::from(self.choices.activation == INT8);
         let constant = |&(name, value): &(&str, Constant)| match (name, value) {
             ("CONTEXT", Constant::Count(places)) if places == self.choices.context => {
                 "CONTEXT=context".to_owned()
-            }
-            ("INTEGER", Constant::Count(rule)) if rule == integer => {
-                "INTEGER=activation".to_owned()
             }
             (_, Constant::Count(count)) => format!("{name}={count}"),
             (_, Constant::Float(float)) => format!("{name}={:08x}", float.to_bits()),
@@ -188,6 +205,11 @@ impl Written<'_> {
     }
 }
 
+/// The name of a row in its block.
+fn in_block(name: &str) -> &str {
+    name.strip_prefix("blk.").and_then(|name| name.split_once('.')).map_or(name, |(_, own)| own)
+}
+
 /// Every line of one model, over the contexts of the record and the rules of its kernels.
 fn computed(name: &str, model: &dyn Model) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
@@ -201,6 +223,7 @@ fn computed(name: &str, model: &dyn Model) -> BTreeSet<String> {
             let plan = plan.unwrap_or_else(|refusal| panic!("{name}, {context}: {refusal}"));
             let text = Written { name, plan: &plan, choices: &choices };
             out.extend(text.buffers());
+            out.extend(text.zones());
             out.extend(text.kernels());
             out.extend(text.work());
             out.extend([text.place(), text.context()]);
@@ -219,19 +242,23 @@ fn computed(name: &str, model: &dyn Model) -> BTreeSet<String> {
 }
 
 /// The total is the sum of the buffers and of the keys and values, and no call is given a
-/// buffer that the plan does not count, nor is one counted that no call is given.
+/// buffer that the plan does not count, nor is a buffer or a zone counted that no call is given.
 fn whole_is_counted(name: &str, plan: &Plan) {
     let buffers: u64 = plan.buffers().iter().map(|buffer| buffer.bytes).sum();
     let places = plan.places();
     let texts = places.whole * places.bytes * places.blocks.len() as u64;
     assert_eq!(plan.whole(), Ok(buffers + texts), "{name}");
     let mut given = vec![false; plan.buffers().len()];
+    let mut zones: Vec<_> =
+        plan.buffers().iter().map(|buffer| vec![false; buffer.zones.len()]).collect();
     for held in plan.work().calls().flat_map(|call| &call.held) {
         match *held {
-            Held::Buffer(buffer) | Held::Zone { buffer, .. } => given[buffer] = true,
+            Held::Buffer(buffer) => given[buffer] = true,
+            Held::Zone { buffer, zone } => (given[buffer], zones[buffer][zone]) = (true, true),
             Held::Piece { block, .. } => assert!(places.blocks.contains(&block), "{name}"),
         }
     }
+    assert!(zones.iter().flatten().all(|&given| given), "{name}: {zones:?}");
     for (buffer, given) in plan.buffers().iter().zip(given) {
         // The host reads these back: no kernel is given them.
         assert_eq!(given, buffer.part != Part::Readers, "{name}: {}", buffer.full_name());
@@ -244,12 +271,10 @@ fn whole_is_counted(name: &str, plan: &Plan) {
 fn pieces_in_order(name: &str, plan: &Plan) {
     let pieces = |block: usize| 1 + block % 3;
     let calls = plan.token(pieces, true);
-    // The first family gives a piece to all its kernels: these ones look at it.
-    let looking = ["keys", "rotate", "attention", "score", "mix"];
     let found = calls.iter().filter_map(|call| {
         let kernel = plan.pipelines()[call.pipeline].entry.name;
         let piece = call.held.iter().find_map(|held| match *held {
-            Held::Piece { block, piece } if looking.contains(&kernel) => Some((block, piece)),
+            Held::Piece { block, piece } => Some((block, piece)),
             _ => None,
         });
         (piece.is_some() || kernel == "share").then_some((kernel, piece))
@@ -258,7 +283,7 @@ fn pieces_in_order(name: &str, plan: &Plan) {
     for &block in &plan.places().blocks {
         let last = pieces(block) - 1;
         let every = |kernel| (0..=last).map(move |piece| (kernel, Some((block, piece))));
-        wanted.push((if name == DENSE { "rotate" } else { "keys" }, Some((block, last))));
+        wanted.push((if name == DENSE { "positions" } else { "keys" }, Some((block, last))));
         if last == 0 {
             wanted.extend(every("attention"));
         } else {

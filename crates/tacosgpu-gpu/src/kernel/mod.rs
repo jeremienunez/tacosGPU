@@ -4,8 +4,12 @@
 //! from its rows the constants, the groups and the bindings of its call: no other file writes
 //! them. The type of a shader is in the file of the same name. To add a kernel, add its
 //! shader in `kernels/` and its type here: what is written already does not change.
+//!
+//! No kernel belongs to a model. Those of `binary` serve any table of one sign for each weight,
+//! those of `striped` any keys laid by stripes; the others take ternary tables, or neither.
 mod activations;
 mod attention;
+pub mod binary;
 mod choice;
 mod convolution;
 mod embedding;
@@ -22,6 +26,7 @@ mod recurrence;
 mod rotation;
 mod row;
 mod step;
+pub mod striped;
 mod table;
 #[cfg(test)]
 mod tests;

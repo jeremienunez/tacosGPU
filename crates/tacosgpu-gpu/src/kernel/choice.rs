@@ -3,10 +3,12 @@ use super::{along, Binding, Constant, Entry, Kernel, Row, WORD};
 
 const FILE: &str = "choice";
 const LANES: u64 = 256;
+/// The scores that one group of the first choice compares.
+const TOGETHER: u64 = 512;
 /// A candidate: the bits of its score, then its token.
 const CANDIDATE: u64 = 2;
 
-/// The best of each 256 scores.
+/// The best of each 512 scores.
 pub struct Shortlist {
     /// The words of the text: a score that is not finite raises the fault there.
     pub text: Row,
@@ -19,7 +21,7 @@ pub struct Shortlist {
 impl Shortlist {
     /// The values that the candidates of a vocabulary take.
     pub const fn winners(vocabulary: u64) -> u64 {
-        vocabulary.div_ceil(LANES) * CANDIDATE
+        vocabulary.div_ceil(TOGETHER) * CANDIDATE
     }
 }
 
@@ -41,7 +43,7 @@ impl Kernel for Shortlist {
     }
 
     fn groups(&self, _: u64) -> [u64; 2] {
-        along(self.scores.values(), LANES)
+        along(self.scores.values(), TOGETHER)
     }
 
     fn bindings(&self) -> Vec<Binding> {

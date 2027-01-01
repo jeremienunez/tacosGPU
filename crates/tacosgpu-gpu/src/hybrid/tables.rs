@@ -101,7 +101,8 @@ impl Enter {
     /// Its kernels.
     pub fn steps(&self) -> Steps {
         let Self { gain, hidden, normed, epsilon, ready } = *self;
-        let mut steps: Steps = vec![Norm { row: hidden, gain, into: normed, epsilon }.into()];
+        let norm = Norm { row: hidden, gain, into: normed, epsilon, text: ready.text };
+        let mut steps: Steps = vec![norm.into()];
         steps.extend(ready.take(normed));
         steps
     }

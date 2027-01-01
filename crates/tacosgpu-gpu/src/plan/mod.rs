@@ -13,6 +13,7 @@ mod places;
 mod refusal;
 mod rewrites;
 mod setting;
+mod shelf;
 pub mod sizes;
 #[cfg(test)]
 mod tests;
@@ -27,6 +28,7 @@ pub use places::{Place, Places};
 pub use refusal::PlanRefusal;
 pub use rewrites::Rewrite;
 pub use setting::{Setting, Touched};
+pub use shelf::Shelf;
 pub use work::{Call, Work};
 
 use crate::card::{Feature, Limit, Offer};
@@ -73,10 +75,10 @@ impl Plan {
         let mut needs = Needs::of(&draft);
         places.ask(&mut needs)?;
         let limits = needs.met_by(offer)?;
-        let Draft { buffers, pipelines, work, .. } = draft;
+        let Draft { buffers, pipelines, work, written, .. } = draft;
         let homes = choices.homes.clone();
         let mut plan = Self { homes, buffers, pipelines, work, places, limits, features };
-        if choices.separate {
+        if choices.separate || written {
             plan.separate();
         }
         let needed = plan.whole()?;

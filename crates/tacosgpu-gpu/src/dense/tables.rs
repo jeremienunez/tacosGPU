@@ -1,98 +1,95 @@
-//! The binary tables of a file, as the kernels take them.
-use super::figures::Figures;
-use crate::kernel::Row;
+//! How a row reaches the binary tables of this family. This file alone picks the kernels that
+//! bring a row to the form that they take, and that multiply them.
+use super::arena::Arena;
+use super::common::Common;
+use crate::kernel::binary::{Form, Goal, Pack, Product, Table};
+use crate::kernel::{Norm, Row, Steps};
 use crate::plan::sizes::product;
-use crate::plan::{full_name, Draft, Part, PlanRefusal};
+use crate::plan::{full_name, Choices, Draft, Part, PlanRefusal, Setting};
+use tacosgpu_core::Activation;
 
-/// The values of one block of a table: one scale for all of them.
-pub const BLOCK: u64 = 128;
-/// The bytes of a block: one plane of signs, then its scale on 16 bits.
-const BYTES: u64 = 18;
-/// The kernels read four words at once: a table that ended short of four would lose its last
-/// scales.
-const STEP: u64 = 16;
-
-/// Where the values of a table go, by the number that the shader gives it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Goal {
-    /// The queries, the keys and the values of the token.
-    Projected = 0,
-    /// Added to the row of the token.
-    Hidden = 1,
-    /// The scores of the vocabulary.
-    Scores = 2,
-    /// Two halves, and one opens the other.
-    Gated = 3,
+/// A binary table of the file. Its buffer holds the tensors that a row goes through together.
+pub fn table(
+    draft: &mut Draft,
+    block: Option<usize>,
+    name: &str,
+    [columns, rows]: [u64; 2],
+) -> Result<Table, PlanRefusal> {
+    let part = Part::Weights;
+    let used = product(&[columns / Table::BLOCK, rows, Table::BYTES]);
+    let used = used.map_err(|over| over.of(full_name(block, name), part.setting()))?;
+    Ok(Table { columns, rows, held: draft.buffer(part, block, name, used, Table::READ)? })
 }
 
-/// A binary table on the card.
+/// The way of a row to the tables: brought to the form that they take, then multiplied.
 #[derive(Debug, Clone, Copy)]
-pub struct Table {
-    /// Its name in the plan, and that of its product.
-    pub name: &'static str,
-    /// The values that it gives.
-    pub rows: u64,
-    /// The blocks of one of its rows.
-    pub width: u64,
-    /// Where its values go.
-    pub goal: Goal,
-    /// Where it is.
-    pub row: Row,
+pub struct Ready {
+    form: Form,
+    lanes: u64,
+    text: Row,
+    ready: Row,
 }
 
-impl Table {
-    fn new(
+impl Ready {
+    /// The way that these choices ask for. Refuses one that has no kernel, by its setting.
+    pub fn new(choices: &Choices, arena: &Arena) -> Result<Self, PlanRefusal> {
+        let form = match choices.activation {
+            Activation::Float => Form::Sums,
+            Activation::Int8 { group } if group as u64 == Pack::GROUP => Form::Planes,
+            Activation::Int8 { .. } => {
+                let takes = format!("{} values to a scale", Pack::GROUP);
+                return Err(PlanRefusal::value(Setting::ACTIVATION_GROUP, takes));
+            }
+        };
+        let lanes = choices.lanes;
+        if !Product::LANES.contains(&lanes) {
+            let takes = Product::LANES.map(|lanes| lanes.to_string()).join(" or ");
+            return Err(PlanRefusal::value(Setting::LANES, takes + " lanes to a row"));
+        }
+        Ok(Self { form, lanes, text: arena.tokens, ready: arena.ready })
+    }
+
+    /// What `table` gives for `row`, left in `into`.
+    pub fn through(&self, row: Row, table: Table, into: Row, goal: Goal) -> Steps {
+        let Self { form, lanes, text, ready } = *self;
+        vec![
+            Pack { form, row, into: ready, text }.into(),
+            Product { form, ready, table, into, goal, lanes }.into(),
+        ]
+    }
+}
+
+/// The way into a stage: the row of the token, normalized, then its first table.
+#[derive(Debug, Clone, Copy)]
+pub struct Enter {
+    norm: Norm,
+    ready: Ready,
+}
+
+impl Enter {
+    /// The way through the gains `name` of a block, or of the model.
+    pub fn new(
         draft: &mut Draft,
+        common: &Common,
         block: Option<usize>,
-        name: &'static str,
-        [columns, rows]: [u64; 2],
-        goal: Goal,
+        name: &str,
     ) -> Result<Self, PlanRefusal> {
-        let width = columns / BLOCK;
-        let part = Part::Weights;
-        let used = product(&[rows, width, BYTES]);
-        let used = used.map_err(|over| over.of(full_name(block, name), part.setting()))?;
-        let row = draft.buffer(part, block, name, used, STEP)?;
-        Ok(Self { name, rows, width, goal, row })
+        let Common { figures, arena, gains, ready, .. } = *common;
+        let wide = figures.embedding;
+        let norm = Norm {
+            row: arena.hidden,
+            gain: draft.zone(gains, block, name, &[wide])?,
+            into: arena.input.first(wide),
+            epsilon: figures.epsilon,
+            text: arena.tokens,
+        };
+        Ok(Self { norm, ready })
     }
 
-    /// The values that it takes.
-    pub fn columns(&self) -> u64 {
-        self.width * BLOCK
-    }
-}
-
-/// The table of the tokens, which also gives the scores.
-pub fn head(draft: &mut Draft, figures: &Figures) -> Result<Table, PlanRefusal> {
-    Table::new(draft, None, "head", [figures.embedding, figures.vocabulary], Goal::Scores)
-}
-
-/// The tables of a block. One buffer holds those that a row goes through together.
-#[derive(Debug, Clone, Copy)]
-pub struct Tables {
-    /// The block.
-    pub block: usize,
-    /// The queries, the keys and the values.
-    pub qkv: Table,
-    /// The output of the attention.
-    pub out: Table,
-    /// The two halves of the feed-forward layer.
-    pub gate_up: Table,
-    /// Its way back.
-    pub down: Table,
-}
-
-impl Tables {
-    /// The tables of block `block`.
-    pub fn new(draft: &mut Draft, figures: &Figures, block: usize) -> Result<Self, PlanRefusal> {
-        let (wide, inside) = (figures.embedding, figures.feed_forward);
-        let mut table = |name, sizes, goal| Table::new(draft, Some(block), name, sizes, goal);
-        Ok(Self {
-            block,
-            qkv: table("qkv", [wide, figures.projected()], Goal::Projected)?,
-            out: table("out", [figures.queries(), wide], Goal::Hidden)?,
-            gate_up: table("gateUp", [wide, 2 * inside], Goal::Gated)?,
-            down: table("down", [inside, wide], Goal::Hidden)?,
-        })
+    /// Its kernels, up to what `table` leaves in `into`.
+    pub fn through(&self, table: Table, into: Row, goal: Goal) -> Steps {
+        let mut steps: Steps = vec![self.norm.into()];
+        steps.extend(self.ready.through(self.norm.into, table, into, goal));
+        steps
     }
 }

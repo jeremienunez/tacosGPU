@@ -12,7 +12,7 @@ mod uses;
 
 use other_files::{with_dense, with_hybrid, Changed};
 use pinned_models::hybrid::{A, B};
-use pinned_models::{card, card_with, choices, hybrids, with};
+use pinned_models::{card, card_with, choices, hybrids, models, with};
 use plan_record::DENSE;
 use tacosgpu_gpu::{Call, Choices, Constant, Held, Limit, Misfit, Model, Plan, PlanRefusal, Rule};
 use uses::read_from_before;
@@ -71,12 +71,12 @@ fn hybrid_rows_once(plan: &Plan, limit: u64) {
 fn dense_rows_once(plan: &Plan) {
     for call in products(plan) {
         let (rows, lanes) = (count(plan, call, "ROWS"), count(plan, call, "LANES"));
-        let halves = count(plan, call, "MODE") == 3;
-        // products.wgsl: a group is counted by rows of 256, and computes as many pairs of rows
-        // as its 64 lanes hold teams. A pair is two rows that follow, or one of each half.
-        let of = |[x, y]: [u64; 2], _| {
+        let halves = count(plan, call, "MODE") == 2;
+        // binary/product.wgsl: a group is counted along both axes, and computes as many pairs of
+        // rows as its 64 lanes hold teams. A pair is two rows that follow, or one of each half.
+        let of = |[x, y]: [u64; 2], across| {
             let pairs = 64 / lanes;
-            let first = (x + 256 * y) * pairs;
+            let first = (y * across + x) * pairs;
             let both = |pair: u64| match halves {
                 true => [pair, pair + rows / 2],
                 false => [2 * pair, 2 * pair + 1],
@@ -144,12 +144,18 @@ fn exact_groups(plan: &Plan, name: &str) {
         let (kernel, count) =
             (&plan.pipelines()[call.pipeline], |name: &str| count(plan, call, name));
         let wanted = match kernel.entry.name {
+            // `dense_rows_once` follows these, whose groups may take two axes.
+            "product" if kernel.entry.file == "binary/product" => continue,
+            // Their rows have no length of their own: `uses` follows what they fill.
+            "pack" if kernel.entry.file == "binary/activations" => u64::from(call.groups[0]),
+            "embedding" if kernel.entry.file == "binary/embedding" => count("WIDTH").div_ceil(64),
+            "positions" => count("HEADS") + count("KEY_HEADS"),
             "product" => count("ROWS").div_ceil(8),
             "pack" => count("VALUES").div_ceil(16 * 32),
             "embedding" => count("WIDTH").div_ceil(128),
             "convolution" => count("CHANNELS").div_ceil(128),
             "gate" => count("VALUES").div_ceil(128),
-            "shortlist" => count("VOCABULARY").div_ceil(256),
+            "shortlist" => count("VOCABULARY").div_ceil(512),
             "heads" => count("VALUE_HEADS"),
             "keys" => count("KEY_HEADS"),
             "attention" | "score" | "share" | "mix" => count("HEADS"),
@@ -171,9 +177,18 @@ fn exact(model: &dyn Model, name: &str) -> Plan {
     exact_groups(&plan, name);
     for (pieces, chosen) in [(1, true), (1, false), (3, true)] {
         for held in read_from_before(&plan, &plan.token(|_| pieces, chosen), &choices) {
-            let Held::Buffer(buffer) = held else { continue };
-            let buffer = &plan.buffers()[buffer];
-            assert!(buffer.part != tacosgpu_gpu::Part::Working, "{name}: {}", buffer.full_name());
+            match held {
+                Held::Buffer(buffer) => {
+                    let buffer = &plan.buffers()[buffer];
+                    let working = buffer.part == tacosgpu_gpu::Part::Working;
+                    assert!(!working, "{name}: {}", buffer.full_name());
+                }
+                Held::Zone { buffer, zone } => {
+                    let zone = plan.buffers()[buffer].zones[zone].name.as_str();
+                    assert!(["tokens", "shares"].contains(&zone), "{name}: {zone}");
+                }
+                Held::Piece { .. } => {}
+            }
         }
     }
     plan
@@ -181,7 +196,7 @@ fn exact(model: &dyn Model, name: &str) -> Plan {
 
 #[test]
 fn bdd_w122_partial_groups() {
-    for name in hybrids() {
+    for name in models() {
         with(name, |model| exact(model, name));
     }
     // Sizes that fill no group of the kernel that works on them.
@@ -205,7 +220,7 @@ fn bdd_w122_partial_groups() {
         call.unwrap_or_else(|| panic!("{kernel}")).groups
     };
     assert_eq!(groups(&scores, "product:256x513"), [65, 1]);
-    assert_eq!(groups(&scores, "shortlist"), [3, 1]);
+    assert_eq!(groups(&scores, "shortlist"), [2, 1]);
 
     // A size that the kernels do not take is refused by its name, with what it must be.
     let refused = |plan: Result<Plan, PlanRefusal>, dimension: &str, found: u64, rule: Rule| {
@@ -238,7 +253,7 @@ fn bdd_w122_partial_groups() {
     let thirds = [("attention.head_count", 8), ("attention.key_length", 96)];
     refused(with_dense(&thirds, planned), "a head of attention", 96, Rule::PowerOfTwo);
     // Two rows share a group, and a group has room for more than the five tokens of the file.
-    let small = with_dense(&[("attention.head_count", 4)], planned).expect("its plan");
+    let small = with_dense(&[("attention.head_count", 4)], |model| exact(model, "five tokens"));
     let scores = products(&small).pop().unwrap();
     assert_eq!((count(&small, scores, "ROWS"), scores.groups), (5, [1, 1]));
     assert_eq!(small.pipelines()[0].constants[1], ("VOCABULARY", Constant::Count(5)));

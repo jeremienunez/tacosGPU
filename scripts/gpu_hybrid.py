@@ -19,9 +19,10 @@ SHARED, PACKED = 32, 36
 BEFORE = 4
 # And one after them: the token chosen from the last place, an end of answer or a context that is full.
 AFTER = 1
-# Lanes of the kernels, and the words of a choice: a score and its token.
+# Lanes of the kernels, the words of a choice: a score and its token, and the scores that one group of the
+# first choice compares.
 NARROW, MIDDLE, LANES, WIDE = 16, 64, 128, 256
-CHOICE = 2
+CHOICE, SCORES = 2, 512
 # What a head keeps beside its shares: their sum, and the place where it stands.
 KEPT = 2
 ROWS = 8  # rows of a ternary table that one group computes
@@ -87,7 +88,7 @@ def buffers(f, tensors, context, steps):
             "convolved": f["projected"], "rates": 2 * f["value_heads"], "reads": f["inner"],
             "mixed": max(f["inner"], f["mixed"]), "query": f["mixed"], "key": f["keys"],
             "value": f["keys"], "logits": f["vocabulary"],
-            "winners": CHOICE * groups(f["vocabulary"], WIDE)}
+            "winners": CHOICE * groups(f["vocabulary"], SCORES)}
     out += [("working", name, 1, values * WORD) for name, values in rows.items()]
     out.append(("context", "tokens", 1, (BEFORE + context + AFTER) * WORD))
     out.append(("context", "shares", 1, (context + KEPT) * f["heads"] * WORD))
@@ -102,6 +103,18 @@ def place(f):
     return 2 * f["keys"] * WORD, f["kinds"].count("A"), 1
 
 
+def common(f):
+    """The pipelines that every model has, hybrid or not: name -> (lanes, group memory in
+    bytes, bindings, constants)."""
+    return {
+        # Its fourth binding is the fault of the text: squares that have no finite sum raise it.
+        "norm": (LANES, LANES * WORD, 4, {"WIDTH": f["embedding"], "EPSILON": f["epsilon"]}),
+        "shortlist": (WIDE, WIDE * CHOICE * WORD, 3, {"VOCABULARY": f["vocabulary"]}),
+        "winner": (WIDE, WIDE * CHOICE * WORD, 2, {"GROUPS": groups(f["vocabulary"], SCORES)}),
+        "next": (1, 0, 1, {}),
+    }
+
+
 def kernels(f):
     """Each pipeline: name -> (lanes, group memory in bytes, bindings, constants)."""
     wide, head, state = f["embedding"], f["head"], f["state"]
@@ -114,7 +127,7 @@ def kernels(f):
     out = {
         "embedding": (LANES, 0, 4, {"WIDTH": wide}),
         "unfold": (WIDE, f["fold"] * WORD, 3, fold),
-        "norm": (LANES, LANES * WORD, 3, {"WIDTH": wide, "EPSILON": f["epsilon"]}),
+        "norm": common(f)["norm"],
         "fold": (WIDE, f["fold"] * WORD, 3, fold),
         "rates": (MIDDLE, MIDDLE * CHOICE * WORD, 6, {"WIDTH": wide}),
         "convolution": (LANES, 0, 4, {"CHANNELS": f["projected"], "TAPS": f["kernel"]}),
@@ -131,9 +144,7 @@ def kernels(f):
         "score": (LANES, 0, 4, look),
         "share": (LANES, LANES * WORD, 2, shares),
         "mix": (LANES, 0, 5, values),
-        "shortlist": (WIDE, WIDE * CHOICE * WORD, 3, {"VOCABULARY": f["vocabulary"]}),
-        "winner": (WIDE, WIDE * CHOICE * WORD, 2, {"GROUPS": groups(f["vocabulary"], WIDE)}),
-        "next": (1, 0, 1, {}),
+        **{name: kernel for name, kernel in common(f).items() if name != "norm"},
     }
     for width in f["widths"]:
         # Its third binding is the fault of the text: a value that is not finite raises it.
@@ -181,7 +192,7 @@ def calls(f):
                               ("attention", f["heads"])] + turned(mixed) + [product("attention")],
         "feed_forward": enter + [product("up"), product("up"), ("gate", groups(hidden, LANES))]
         + turned(hidden) + [product("down")],
-        "choice": enter + [product("output"), ("shortlist", groups(f["vocabulary"], WIDE)),
+        "choice": enter + [product("output"), ("shortlist", groups(f["vocabulary"], SCORES)),
                            ("winner", 1)],
         "no_choice": [("next", 1)],
     }
