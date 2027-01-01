@@ -73,13 +73,15 @@ admits, and closes what the page or the device cannot open, with the reason.
 | Model | In the page |
 | --- | --- |
 | Bonsai 1.7B | Opens on every device, on a graphics card or on the processor |
-| Bonsai 2 2B, 4B and 9B | Open on the graphics card of a computer, in a browser with WebGPU and JSPI, such as Chrome |
+| Bonsai 2 2B, 4B and 9B | Open on a graphics card, in a browser with WebGPU and JSPI, such as Chrome. Checked on a computer, not yet on a phone |
 | Bonsai 2.5 27B | Closed. The [command line](CLI.md#hybrid-files) runs it, on the processor |
 
 No browser tells how much memory of a card is free. So the menu says what the
 card must have free, and the engine has the last word: it refuses by the name of
-what is missing. Auto takes the 1.7B, the one that opens everywhere. On a phone
-the larger three stay closed, since nobody has checked them in the page there.
+what is missing. Auto takes the 1.7B, the one that opens everywhere. A phone
+follows the same limits, and the menu says there that nobody has checked the
+larger three on one yet. Their memory grows with the text: what a phone does
+when it has no more room is not known.
 
 Nobody types a figure of a model in the page.
 [records.mjs](../web/site/records.mjs) reads the records of the repository,

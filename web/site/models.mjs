@@ -21,19 +21,20 @@ export const models = [
 export const size = (bytes) =>
   bytes < MIB ? `${Math.round(bytes / KIB)} KiB` : bytes < GIB ? `${Math.round(bytes / MIB)} MiB` : `${(bytes / GIB).toFixed(1)} GiB`;
 
-// Can this page open the model on this device? "no": nothing here runs it, nobody checked it
-// there, or a limit that the page can read refuses it. "unknown": the limits pass, but no browser
-// tells how much graphics memory is free, so only the engine can tell.
+// Can this page open the model on this device? "no": nothing here runs it, or a limit that the
+// page can read refuses it. "unknown": the limits pass, but no browser tells how much graphics
+// memory is free, so only the engine can tell. A phone has the same limits as a computer, and its
+// visitor reads that nobody checked the model there.
 export function fit(model, { gpu, suspends, mobile }) {
   const no = (why) => ({ fits: "no", why });
   if (!model.engine) return no("command line only, for now");
   if (model.cpu) return { fits: "yes", why: "runs here, on every path" };
-  if (mobile) return no("not checked on a phone yet, opens on a computer");
   if (!gpu) return no("needs a graphics card, through WebGPU");
   if (gpu.software) return no("needs a graphics card, this one is emulated");
   if (!suspends) return no("needs a browser with JSPI, such as Chrome");
   if (gpu.binding < model.binding) return no(`needs a ${size(model.binding)} buffer, this GPU allows ${size(gpu.binding)}`);
-  return { fits: "unknown", why: `opens if the card has ${size(model.fixed)} free` };
+  const room = size(model.fixed);
+  return { fits: "unknown", why: mobile ? `not checked on a phone yet, opens if it has ${room} free` : `opens if the card has ${room} free` };
 }
 
 // Auto promises nothing that it cannot know: it takes the model that needs no graphics card.

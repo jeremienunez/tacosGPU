@@ -12,5 +12,6 @@ online by itself.
 
 ## Next
 
-The command line holds the same conversation, on `feature/tg-013-conversation-command`. Then the three
-larger models on a phone.
+The command line holds the same conversation, on `feature/tg-013-conversation-command`. The three
+larger models are [offered on a phone](01-scope.md#on-a-phone): what one does with them is to be written
+in [the validation](03-validation.md#on-a-phone).

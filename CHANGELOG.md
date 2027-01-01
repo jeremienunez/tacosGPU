@@ -8,6 +8,15 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The home page offers the larger models on a phone
+
+- On `feature/tg-013-site-phone`: [scope](icm/runs/s7-site-hybrids/01-scope.md#on-a-phone),
+  [checks](icm/runs/s7-site-hybrids/03-validation.md#on-a-phone).
+- The 2B, the 4B and the 9B were closed on every phone. They now follow the limits that the page reads, as
+  on a computer, and the menu says that nobody checked them on a phone yet.
+- No test was run on the desk computer; the hosted checks run them. No real phone was used.
+- Next: the owner opens the 4B, then the 9B, on a phone, and what happened is written in the validation.
+
 ## 2027-01-01 — TG-013 · A graphics card can read a prompt by batches
 
 - On `feature/tg-013-batch-reading`, which carries the two entries below too:

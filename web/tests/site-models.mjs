@@ -65,10 +65,18 @@ test("W116 · a hybrid is offered where a card can take it, and says why where n
   assert.equal(say({ gpu: { software: false, binding: 2 ** 27 } })[1].why, "needs a 152 MiB buffer, this GPU allows 128 MiB");
 });
 
-test("W141 · a phone keeps what nobody checked there in the list, closed, with the reason", async () => {
+test("W141 · a phone opens what its limits allow, and says that nobody checked it there", async () => {
   const { fit, models } = await load("models.mjs");
-  for (const model of models.filter(({ id }) => hybrids.includes(id)))
-    assert.deepEqual(fit(model, { ...card, mobile: true }), { fits: "no", why: "not checked on a phone yet, opens on a computer" });
+  const all = models.filter(({ id }) => hybrids.includes(id));
+  const phone = { ...card, mobile: true };
+  assert.deepEqual(all.map((model) => fit(model, phone)), ["512 MiB", "1.1 GiB", "2.3 GiB"]
+    .map((room) => ({ fits: "unknown", why: `not checked on a phone yet, opens if it has ${room} free` })));
+  // What closes a model on a computer closes it there, for the same reason.
+  for (const model of all)
+    for (const less of [{ gpu: null }, { gpu: { software: true, binding: 2 ** 31 } }, { suspends: false }, { gpu: { software: false, binding: model.binding - 1 } }]) {
+      assert.equal(fit(model, { ...phone, ...less }).fits, "no", model.name);
+      assert.deepEqual(fit(model, { ...phone, ...less }), fit(model, { ...card, ...less }));
+    }
 });
 
 // A second reading of the records, that shares no code with the build and takes other lines
