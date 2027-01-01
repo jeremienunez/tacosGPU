@@ -44,8 +44,8 @@ for (const name of ["simd", "scalar", "webgpu"]) {
     const names = {
       env: ["cancelled", "ended", "fragment", "prefill", "read", "refused"],
       // The card alone computes for that variant, and nothing else is asked of the page.
-      ...(name === "webgpu" && { card: ["clear", "close", "compile", "has", "limit", "open", "read",
-        "ready", "says", "settle", "submit", "take", "write"] }),
+      ...(name === "webgpu" && { card: ["clear", "close", "compile", "copy", "forget", "give_back", "has",
+        "limit", "open", "read", "ready", "says", "settle", "submit", "take", "write"] }),
     };
     const given = Object.fromEntries(Object.entries(names).map(([from, calls]) =>
       [from, Object.fromEntries(calls.map(key => [key, unexpected]))]));

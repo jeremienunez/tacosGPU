@@ -26,6 +26,7 @@ const SERVED = new Map([
   ["/card-page.mjs", ["text/javascript", here("card-page.mjs")]],
   [DRIVER, ["text/javascript", here("../gpu/card.mjs")]],
   ["/gpu/find-card.mjs", ["text/javascript", here("../gpu/find-card.mjs")]],
+  ["/gpu/card-buffers.mjs", ["text/javascript", here("../gpu/card-buffers.mjs")]],
   ["/proof.wasm", ["application/wasm", module]],
 ]);
 

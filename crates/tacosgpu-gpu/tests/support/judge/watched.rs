@@ -132,6 +132,14 @@ impl<C: Card> Memory for Watched<'_, C> {
         self.under.clear(buffers);
     }
 
+    fn copy(&mut self, from: BufferId, into: BufferId, bytes: u64) {
+        self.under.copy(from, into, bytes);
+    }
+
+    fn give_back(&mut self, buffer: BufferId) {
+        self.under.give_back(buffer);
+    }
+
     fn settle(&mut self) -> Result<(), CardFault> {
         self.under.settle()
     }
@@ -150,6 +158,11 @@ impl<C: Card> Kernels for Watched<'_, C> {
         let alone = |call: &Order| (self.under.ready(std::slice::from_ref(call)), call.clone());
         self.lists.push(calls.iter().map(alone).collect());
         ListId(self.lists.len() as u32 - 1)
+    }
+
+    fn forget(&mut self) {
+        self.lists.iter_mut().for_each(Vec::clear);
+        self.under.forget();
     }
 }
 

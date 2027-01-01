@@ -1,7 +1,8 @@
 // The graphics card of a browser, driven as the engine asks: crates/tacosgpu-web/src/card/host.rs
-// imports what `imports` gives. The engine counts everything. This file creates the buffers,
-// compiles the kernels and submits the calls that it is told, by their numbers: it knows no model,
-// no size and no kernel, and it decides nothing.
+// imports what `imports` gives. The engine counts everything. This file compiles the kernels and
+// submits the calls that it is told, by their numbers: it knows no model, no size and no kernel,
+// and it decides nothing.
+import { CardBuffers } from "./card-buffers.mjs";
 
 // What a demand that waits for the card answers. From NO_ROOM on, the card has no room for a
 // buffer: what is added to it is the place of that buffer among those that were asked for.
@@ -18,7 +19,7 @@ export class BrowserCard {
   #lost = false;
   #closed = false;
   #said = "";
-  #buffers = [];
+  #buffers;
   #kernels = [];
   #lists = [];
   // The submissions whose words are on their way, by the buffer that receives them.
@@ -39,17 +40,21 @@ export class BrowserCard {
       open: waits((start, size) => this.#open(told(start, size))),
       take: waits((start, size) => this.#take(told(start, size))),
       write: (buffer, at, start, size) =>
-        this.#device.queue.writeBuffer(this.#buffers[buffer], Number(at), memory(), start >>> 0, size),
-      clear: (start, count) => this.#clear(row(Uint32Array, start, count)),
+        this.#buffers.write(buffer, Number(at), memory(), start >>> 0, size),
+      clear: (start, count) => this.#buffers.clear(row(Uint32Array, start, count)),
+      copy: (from, into, size) => this.#buffers.copy(from, into, Number(size)),
+      give_back: (buffer) => this.#buffers.giveBack(buffer),
       settle: waits(() => this.#wait(this.#device.queue.onSubmittedWorkDone())),
       compile: waits((start, size) => this.#compile(told(start, size))),
       ready: (start, size) => this.#ready(told(start, size)),
+      // The numbers go on: none of these lists is run again, and the engine would hear of it.
+      forget: () => void this.#lists.fill(),
       submit: (lists, count, parts, words, into) =>
         this.#submit(row(Uint32Array, lists, count), row(BigUint64Array, parts, words), into),
       read: waits(async (from, start, count) => {
         const status = await this.#land(from);
         if (status !== DONE) return status;
-        const reader = this.#buffers[from];
+        const reader = this.#buffers.of(from);
         row(Uint32Array, start, count).set(new Uint32Array(reader.getMappedRange(0, 4 * count)));
         reader.unmap();
         return DONE;
@@ -98,6 +103,7 @@ export class BrowserCard {
       return this.#refuse(error);
     }
     this.#device.lost.then(() => { this.#lost = true; });
+    this.#buffers = new CardBuffers(this.#device);
     // Closed while the browser was opening it: nobody else can give this card back.
     if (this.#closed) this.close();
     if (this.#closed) return LOST;
@@ -105,26 +111,9 @@ export class BrowserCard {
     return DONE;
   }
 
-  // Take every buffer, or none. One after the other: a card that is full is asked nothing more.
   async #take(wanted) {
-    const { MAP_READ, COPY_DST, COPY_SRC, STORAGE } = GPUBufferUsage;
-    const first = this.#buffers.length;
-    for (const [place, [size, host]] of wanted.entries()) {
-      const usage = host ? MAP_READ | COPY_DST : STORAGE | COPY_SRC | COPY_DST;
-      this.#device.pushErrorScope("out-of-memory");
-      this.#buffers.push(this.#device.createBuffer({ size, usage }));
-      const full = await this.#device.popErrorScope().catch(() => null);
-      if (!full) continue;
-      for (const buffer of this.#buffers.splice(first)) buffer.destroy();
-      return NO_ROOM + place;
-    }
-    return this.#wait();
-  }
-
-  #clear(buffers) {
-    const commands = this.#device.createCommandEncoder();
-    for (const buffer of buffers) commands.clearBuffer(this.#buffers[buffer]);
-    this.#device.queue.submit([commands.finish()]);
+    const full = await this.#buffers.take(wanted);
+    return full === undefined ? this.#wait() : NO_ROOM + full;
   }
 
   // Compile every kernel at once. Kernels that share a text share its module.
@@ -152,7 +141,7 @@ export class BrowserCard {
     const list = calls.map(([kernel, groups, given]) => {
       const { pipeline, layout } = this.#kernels[kernel];
       const entries = given.map(([binding, buffer, offset, size]) =>
-        ({ binding, resource: { buffer: this.#buffers[buffer], offset, size } }));
+        ({ binding, resource: { buffer: this.#buffers.of(buffer), offset, size } }));
       return { pipeline, groups, group: this.#device.createBindGroup({ layout, entries }) };
     });
     return this.#lists.push(list) - 1;
@@ -173,11 +162,11 @@ export class BrowserCard {
       }
     }
     pass.end();
-    const reader = this.#buffers[into];
+    const reader = this.#buffers.of(into);
     let end = 0;
     for (let at = 0; at < parts.length; at += 3) {
       const [buffer, start, size] = Array.from(parts.subarray(at, at + 3), Number);
-      commands.copyBufferToBuffer(this.#buffers[buffer], start, reader, end, size);
+      commands.copyBufferToBuffer(this.#buffers.of(buffer), start, reader, end, size);
       end += size;
     }
     this.#device.queue.submit([commands.finish()]);

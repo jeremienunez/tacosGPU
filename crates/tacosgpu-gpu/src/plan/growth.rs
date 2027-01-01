@@ -21,8 +21,8 @@ impl Places {
         text.next_multiple_of(self.step.max(1)).min(self.whole)
     }
 
-    /// The places to ask for once the `room` of a text is full and it needs `text` of them:
-    /// twice as many, up to the whole context.
+    /// The places to ask for when a text has `room` places and is about to need `text` of them,
+    /// which are more: twice as many, up to the whole context.
     pub fn after(&self, room: u64, text: u64) -> u64 {
         room.saturating_mul(2).min(self.whole).max(self.least(text))
     }

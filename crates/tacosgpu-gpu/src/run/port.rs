@@ -85,7 +85,8 @@ pub enum CardFault {
 
 /// The memory of a card.
 pub trait Memory {
-    /// Take all these buffers, or none of them. They hold zeros.
+    /// Take all these buffers, or none of them. They hold zeros. A card that has no room for
+    /// them is as it was before.
     fn take(&mut self, wanted: &[Wanted]) -> Result<Vec<BufferId>, CardFault>;
 
     /// Write in a buffer of the kernels, from byte `start`. Both the start and the length are
@@ -94,6 +95,14 @@ pub trait Memory {
 
     /// Put zeros in whole buffers of the kernels.
     fn clear(&mut self, buffers: &[BufferId]);
+
+    /// Copy the first `bytes` bytes of a buffer of the kernels to the start of another one. They
+    /// are a multiple of four.
+    fn copy(&mut self, from: BufferId, into: BufferId, bytes: u64);
+
+    /// Give a buffer back once the card is done with what it was asked before. No list that
+    /// names it is run after this.
+    fn give_back(&mut self, buffer: BufferId);
 
     /// Wait until everything asked so far is done.
     fn settle(&mut self) -> Result<(), CardFault>;
@@ -106,6 +115,9 @@ pub trait Kernels {
 
     /// Hold these calls ready, to be submitted any number of times.
     fn ready(&mut self, calls: &[Order]) -> ListId;
+
+    /// Let go of every list: none is submitted again.
+    fn forget(&mut self);
 }
 
 /// The work of a card.

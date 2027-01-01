@@ -305,3 +305,59 @@ test("a card closed while the browser opens it, or while it gives its buffers, i
   other.close();
   assert.deepEqual([await taking, second.destroyed], [LOST, 1]);
 });
+
+// The keys and values follow a text: larger buffers take the place of others while it goes on.
+test("a buffer that is given back leaves its number to nobody, and a list that is forgotten is not run", async t => {
+  jspi(t);
+  globalThis.GPUBufferUsage = { MAP_READ: 1, COPY_DST: 8, COPY_SRC: 4, STORAGE: 128 };
+  t.after(() => { delete globalThis.GPUBufferUsage; });
+  const memory = new Uint8Array(256);
+  const told = demand => (memory.set(new TextEncoder().encode(demand)), demand.length);
+  const done = [];
+  let full = false;
+  const pass = { setPipeline() {}, setBindGroup() {}, dispatchWorkgroups: (...groups) => done.push(["run", ...groups]), end() {} };
+  const device = { ...closing(), made: 0,
+    popErrorScope: async () => (full ? { message: "no room" } : null),
+    createBuffer({ size }) {
+      const name = "buffer " + this.made++;
+      return { name, size, destroy: () => done.push(["destroy", name]) };
+    },
+    createCommandEncoder: () => ({ beginComputePass: () => pass, finish: () => "commands",
+      copyBufferToBuffer: (from, at, into, start, size) => done.push(["copy", from.name, at, into.name, start, size]) }),
+    createShaderModule: () => ({}), createBindGroupLayout: () => ({}), createPipelineLayout: () => ({}),
+    createComputePipelineAsync: async () => ({}), createBindGroup: ({ entries }) => entries,
+  };
+  device.queue.submit = commands => done.push(["submit", ...commands]);
+  const card = new BrowserCard({ requestDevice: async () => device }).imports(() => memory.buffer);
+  await card.open(0, told('{"limits":{},"features":[]}'));
+  assert.equal(await card.take(0, told("[[16,false],[16,false]]")), 0);
+  // Without room nothing is taken: the next ones have the numbers that these would have had.
+  const NO_ROOM = 3;
+  full = true;
+  assert.equal(await card.take(0, told("[[64,false],[64,false]]")), NO_ROOM);
+  full = false;
+  assert.deepEqual(done.splice(0), [["destroy", "buffer 2"]]);
+  assert.equal(await card.take(0, told("[[32,false]]")), 0);
+  card.copy(0, 2, 16n);
+  card.give_back(0);
+  assert.deepEqual(done.splice(0),
+    [["copy", "buffer 0", 0, "buffer 3", 0, 16], ["submit", "commands"], ["destroy", "buffer 0"]]);
+  assert.equal(await card.take(0, told("[[48,false]]")), 0);
+  card.copy(1, 3, 8n);
+  assert.deepEqual(done.splice(0), [["copy", "buffer 1", 0, "buffer 4", 0, 8], ["submit", "commands"]]);
+
+  globalThis.GPUShaderStage = { COMPUTE: 4 };
+  t.after(() => { delete globalThis.GPUShaderStage; });
+  await card.compile(0, told('{"texts":["a"],"kernels":[{"name":"a","text":0,"entry":"a","constants":{},"slots":[[0,true]]}]}'));
+  const list = groups => card.ready(0, told(`[[0,[${groups}],[[0,1,0,16]]]]`));
+  const run = number => {
+    new Uint32Array(memory.buffer, 128, 1)[0] = number;
+    card.submit(128, 1, 136, 0, 0);
+  };
+  assert.equal(list([1, 1]), 0);
+  card.forget();
+  assert.equal(list([2, 1]), 1);
+  run(1);
+  assert.deepEqual(done.splice(0), [["run", 2, 1], ["submit", "commands"]]);
+  assert.throws(() => run(0), TypeError);
+});

@@ -20,7 +20,8 @@ impl<C> Steady<C> {
             return Err(fault.clone());
         }
         let answer = ask(&mut self.card);
-        if let Err(fault) = &answer {
+        // A card without room for more is as it was before.
+        if let Err(fault @ (CardFault::Lost | CardFault::Refused(_))) = &answer {
             self.fault = Some(fault.clone());
         }
         answer
@@ -49,6 +50,18 @@ impl<C: Memory> Memory for Steady<C> {
         }
     }
 
+    fn copy(&mut self, from: BufferId, into: BufferId, bytes: u64) {
+        if let Some(card) = self.sound() {
+            card.copy(from, into, bytes);
+        }
+    }
+
+    fn give_back(&mut self, buffer: BufferId) {
+        if let Some(card) = self.sound() {
+            card.give_back(buffer);
+        }
+    }
+
     fn settle(&mut self) -> Result<(), CardFault> {
         self.ask(Memory::settle)
     }
@@ -62,6 +75,12 @@ impl<C: Kernels> Kernels for Steady<C> {
     fn ready(&mut self, calls: &[Order]) -> ListId {
         // Nothing submits the list of a card that broke.
         self.sound().map_or(ListId(0), |card| card.ready(calls))
+    }
+
+    fn forget(&mut self) {
+        if let Some(card) = self.sound() {
+            card.forget();
+        }
     }
 }
 

@@ -32,7 +32,7 @@ const assets = {
 };
 const list = [
   "/index.mjs", "/worker.mjs", "/scalar.wasm", "/simd.wasm", "/webgpu.wasm",
-  "/gpu/find-card.mjs", "/gpu/card.mjs",
+  "/gpu/find-card.mjs", "/gpu/card.mjs", "/gpu/card-buffers.mjs",
 ];
 list.forEach((f) => (assets[f] = root + f));
 const bench = http.createServer((req, res) => {
