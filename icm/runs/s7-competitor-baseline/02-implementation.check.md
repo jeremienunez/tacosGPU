@@ -12,3 +12,7 @@ Second slice, 2027-01-01. E45 to E49 and the new text of E10 have their tests, s
 the code. Of 41 deliberate faults planted in a copy, the scenarios see 40; the last one changes
 nothing that a reader could see. Outside the bench, the two programs that measure our command line
 lose their bound of 2,048 tokens. Nothing was measured.
+
+Correction after the inspection of pull request 83, 2027-01-01. Its blocking fault, rounds of two
+versions added up as one gain, has a test seen failing before the code, and so do the smaller points.
+Of 72 deliberate faults the scenarios see 71. Nothing was measured.

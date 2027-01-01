@@ -114,6 +114,26 @@ llama.cpp was made to refuse a context on purpose, on the processor, with the 1.
 both caches were too large for the memory, and both refusals end on the same words. The bench reads
 them, keeps them as the reason, and does not launch that server again.
 
+## After the inspection of pull request 83
+
+The [correction](02-implementation.md#correction-after-the-inspection-of-pull-request-83) at `db26b34`.
+Nothing in this section is a measure.
+
+| Command | Result |
+| :--- | :--- |
+| the 38 scenarios of the bench, in four parts | pass; 3 more are proved by other suites |
+| each command of `research/hybrid/check.sh`, one by one | pass |
+| the six `scripts/check_*.py` | pass |
+| `cargo test --locked --offline -p tacosgpu-bench`, Rust 1.100.1 and 1.81.0 | pass; 4 tests need the pinned model and are ignored |
+| `cargo clippy --locked --offline -p tacosgpu-bench --all-targets -- -D warnings` | pass |
+| `cargo fmt --check` | pass |
+
+The scenarios and the Rust commands ran on the second x86-64 machine, from the committed files.
+
+72 deliberate faults were planted one by one in a copy of the bench, among them the 16 of the
+inspection that no scenario saw before. The scenarios see 71. The last one removes the cleaning that
+the next step makes again.
+
 ## Not run
 
 - The corrected bench on the phone: its removal, after one `engines.install` that lists what is
