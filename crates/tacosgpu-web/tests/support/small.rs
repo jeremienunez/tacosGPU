@@ -23,6 +23,9 @@ use weights::{payload, ModelFile};
 
 const TABLE: &str = "token_embd.weight";
 const CONTEXT: &str = "qwen3.context_length";
+const HEADS: &str = "qwen3.attention.head_count";
+/// The tables that are as wide as all the heads of a block together.
+const OF_HEADS: [&str; 2] = ["attn_q.weight", "attn_output.weight"];
 /// Every byte, then enough other tokens for the model to choose among them.
 const TOKENS: usize = 600;
 /// The width of the model, and a block of its table: a scale on two bytes, then 128 signs.
@@ -68,6 +71,19 @@ impl Small {
         table.chunks_exact_mut(BLOCK).for_each(|block| block[..2].copy_from_slice(&SCALE));
         *file.payload(TABLE) = table;
         Self { file, tokens: vocabulary(TOKENS), end: TOKENS - 1 }
+    }
+
+    /// The same with four heads in place of six: those tables are as wide as the model, as the
+    /// kernels of a card want them. They keep the start of their weights.
+    pub fn square(mut self) -> Self {
+        self.file.directory.set(HEADS, u32_value(4));
+        let tensors = self.file.directory.tensors.iter().map(|tensor| tensor.name.clone());
+        let wide = |name: &String| OF_HEADS.iter().any(|end| name.ends_with(end));
+        for name in tensors.filter(wide).collect::<Vec<_>>() {
+            self.file.directory.reshape(&name, Q1_ID, &[WIDTH as u64; 2]);
+            self.file.payload(&name).truncate(WIDTH * WIDTH / WEIGHTS * BLOCK);
+        }
+        self
     }
 
     /// The length of context that the file declares.

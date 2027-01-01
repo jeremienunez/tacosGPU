@@ -171,3 +171,10 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors la demande finit une seule fois, avec la raison
     Et les tokens déjà remis sont un préfixe de la bonne sortie et rien ne suit
     Et une fermeture voulue du moteur n'est pas annoncée comme une perte
+  # Le même arrêt, sur le processeur et sur la carte
+
+  @implemented @bdd_w65_cpu_gpu_placement @navigateur
+  Scénario: Passer du tout CPU au tout GPU
+    Étant donné un petit modèle et la même règle d'activation
+    Quand le même worker génère en « tout CPU » puis en « tout GPU »
+    Alors les tokens, le texte et la raison de l'arrêt sont les mêmes

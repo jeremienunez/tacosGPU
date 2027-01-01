@@ -7,8 +7,10 @@
 
 #[path = "../../tacosgpu-gpu/tests/support/judge/mod.rs"]
 mod judge;
+#[path = "card_proof/placement.rs"]
+mod placement;
 
-use judge::{Machine, Mishap};
+use judge::{Machine, Mishap, Proof};
 use tacosgpu_gpu::BufferId;
 use tacosgpu_web::card::Found;
 
@@ -66,10 +68,17 @@ impl Machine for Page {
     }
 }
 
+/// The proofs of a card, then the one of the models that the module of a page serves.
+fn proofs() -> Vec<Proof<Page>> {
+    let mut all = judge::proofs();
+    all.push(("processor-then-card", placement::same_answers));
+    all
+}
+
 /// Say the name of each proof, a line for each.
 #[no_mangle]
 pub extern "C" fn names() {
-    for (name, _) in judge::proofs::<Page>() {
+    for (name, _) in proofs() {
         Page.say(true, name);
     }
 }
@@ -78,6 +87,6 @@ pub extern "C" fn names() {
 #[no_mangle]
 pub extern "C" fn prove(at: usize) {
     std::panic::set_hook(Box::new(|told| Page.say(false, &told.to_string())));
-    let (_, proof) = judge::proofs::<Page>()[at];
+    let (_, proof) = proofs()[at];
     proof(&Page);
 }

@@ -86,6 +86,7 @@ try {
   if (all("trits")) passed("bdd_w64_ternary_kernel");
   if (all("no-room-for-a", "no-room-for-dense")) passed("bdd_w49_load_memory");
   if (all("lost-with-a", "lost-with-dense")) passed("bdd_w50_device_lost");
+  if (all("processor-then-card")) passed("bdd_w65_cpu_gpu_placement");
 } finally {
   await browser.close();
   server.close();
