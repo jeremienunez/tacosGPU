@@ -8,13 +8,13 @@ mod batched_text;
 #[allow(dead_code)]
 mod small_files;
 
-use batched_text::{answered, batched, batches, card, each, expected, prompt, request, since};
-use batched_text::{speaking, text_of, Ready, ANSWER, BATCHES, CONTEXT, SUBMISSION};
+use batched_text::{answered, batched, batches, card, cut, each, expected, prompt, request, since};
+use batched_text::{text_of, Ready, ANSWER, BATCHES, CONTEXT, SUBMISSION};
+use small_files::script;
 use small_files::strict_card::{words, Submission};
-use small_files::{offer, script};
 use std::cell::Cell;
 use tacosgpu_core::{Error, GreedyRequest};
-use tacosgpu_gpu::{Answer, Choices, Limit, Model, Offer, Part, Plan, Trouble};
+use tacosgpu_gpu::{Answer, Choices, Part, Trouble};
 
 /// The names of the kernels of one token that a batch repeats for each of its tokens.
 const BY_TOKEN: [&str; 6] = ["queries", "keys", "attention", "score", "share", "mix"];
@@ -292,36 +292,11 @@ fn batches_leave_in_these_sizes() {
     });
 }
 
-/// A card whose bindings are no larger than the largest buffer of the plan, and the places of
-/// a piece of the keys and values there.
-fn narrow(model: &dyn Model, choices: &Choices) -> (Offer, u64) {
-    let plan = Plan::new(model, choices, &speaking(offer())).expect("a plan");
-    let largest = plan.buffers().iter().map(|buffer| buffer.bytes).max().unwrap_or(0);
-    let limit = move |limit: Limit| match limit {
-        Limit::BufferSize | Limit::BindingSize => Some(largest),
-        other => Some(other.guaranteed()),
-    };
-    let narrow = speaking(Offer::new(limit, &[]));
-    let most = Plan::new(model, choices, &narrow).expect("a narrow plan").places().most;
-    (narrow, most)
-}
-
-/// Batches to try for a cut, the largest first. A piece often holds a power of two of places:
-/// some of these do not divide it.
-const CUT: [u64; 7] = [SUBMISSION, 32, 8, 7, 5, 3, 2];
-
 #[test]
 fn a_batch_stops_at_the_end_of_a_piece() {
     each(|name, model, bytes| {
         for separate in [false, true] {
-            // A batch that leaves two tokens or more before the end of a piece, and that two
-            // tokens or more follow: both sides of the end are batches.
-            let cut = CUT.into_iter().find_map(|batch| {
-                let choices = Choices { separate, ..batched(model, Some(batch)) };
-                let (offer, most) = narrow(model, &choices);
-                (most + 2 < CONTEXT && most % batch >= 2).then_some((choices, offer, most))
-            });
-            let (choices, offer, most) = cut.expect("a batch that a piece cuts");
+            let (choices, offer, most) = cut(model, separate);
             let batch = choices.batch.unwrap_or(1);
             let (card, seen) = batched_text::ready(name, bytes, &choices, &offer, script(model));
             let mut card = card.expect("a model on its card");

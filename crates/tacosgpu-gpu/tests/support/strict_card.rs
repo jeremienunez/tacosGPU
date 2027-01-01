@@ -16,8 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use strict_batch::{counting, for_one_token, List};
 use tacosgpu_gpu::{
-    Access, Adapter, Back, BufferId, CardFault, Feature, Given, Kernels, Limit, ListId, Memory,
-    Offer, Order, Pipeline, Queue, Span, User, Wanted, Words,
+    Access, Adapter, Back, BufferId, CardFault, Constant, Feature, Given, Kernels, Limit, ListId,
+    Memory, Offer, Order, Pipeline, Queue, Span, User, Wanted, Words,
 };
 
 /// What the card writes where no token has the highest score.
@@ -64,6 +64,8 @@ pub struct Submission {
     pub given: BTreeSet<usize>,
     /// Whether it read its tokens in one list, that of a batch.
     pub batch: bool,
+    /// The angles that the kernels of each of its tokens read for it, by its place, as words.
+    pub angles: BTreeMap<u32, Vec<u32>>,
 }
 
 /// What the card holds and what it did. A test looks at it while an executor has the card.
@@ -289,6 +291,28 @@ impl State {
         judged.finish(script.kept.map(|(_, blocks)| blocks), &self.since);
     }
 
+    /// The angles that a kernel reads to turn the token at `place`, as its shader finds them:
+    /// by the rank of the token in a submission that starts at `start`, or by its place where
+    /// the card keeps the angles of the whole context. None for a kernel that turns nothing.
+    fn angles(&self, order: &Order, place: u32, start: u32) -> Option<Vec<u32>> {
+        let kernel = &self.kernels[order.kernel];
+        let (binding, width, row) = match kernel.entry.name {
+            "queries" | "keys" => (3, "ROTARY", place - start),
+            "positions" => (4, "HEAD", place),
+            _ => return None,
+        };
+        let constant = kernel.constants.iter().find(|(name, _)| *name == width);
+        let Some(&(_, Constant::Count(count))) = constant else {
+            panic!("{}: no {width}", kernel.name)
+        };
+        let turns = order.given.iter().find(|given| given.binding == binding);
+        let Span { buffer, start: first, bytes } = turns.expect("the angles").span;
+        let from = u64::from(row) * count * 4;
+        assert!(from + count * 4 <= bytes, "{}: no angles for row {row}", kernel.name);
+        let held = &self.buffers[buffer.0 as usize].bytes[(first + from) as usize..];
+        Some(words(&held[..count as usize * 4]))
+    }
+
     /// What a kernel does to the words of the text, and to the tokens that it reads or chooses.
     fn call(&mut self, script: &Script, order: &Order, list: &mut List, into: &mut Submission) {
         let kernel = &self.kernels[order.kernel];
@@ -310,6 +334,12 @@ impl State {
             let span = order.given[0].span;
             let submitted = [into.end, into.place];
             let place = list.token(name, span, &self.words_of(span), submitted);
+            if let Some(read) = self.angles(order, place, into.place) {
+                // Each block of a token reads the same angles.
+                if let Some(other) = into.angles.insert(place, read.clone()) {
+                    assert_eq!(other, read, "{name}: other angles at place {place}");
+                }
+            }
             self.follow(script, order, place, into.end);
         }
         let moves = ["winner", "next", "batch_next"].contains(&name);

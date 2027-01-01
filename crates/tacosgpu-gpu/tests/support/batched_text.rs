@@ -4,7 +4,8 @@ use crate::small_files::hybrid::file::record::directory::u32_value;
 use crate::small_files::strict_card::{words, Script, Seen, StrictCard, Submission};
 use crate::small_files::{choices, hybrid, loaded, offer, script, with, HYBRIDS};
 use tacosgpu_core::{GenerationStep, GreedyRequest};
-use tacosgpu_gpu::{Answer, Choices, LanguageFeature, Model, Offer, OnCard, Trouble, Words};
+use tacosgpu_gpu::{Answer, Choices, LanguageFeature, Limit, Model, Offer, OnCard, Plan};
+use tacosgpu_gpu::{Trouble, Words};
 
 /// The context of these models: more than two batches of a submission.
 pub const CONTEXT: u64 = 96;
@@ -57,6 +58,36 @@ pub fn ready(
 pub fn card(name: &str, bytes: &[u8], model: &dyn Model, choices: &Choices) -> (Ready, Seen) {
     let (card, seen) = ready(name, bytes, choices, &speaking(offer()), script(model));
     (card.expect("a model on its card"), seen)
+}
+
+/// A card whose bindings are no larger than the largest buffer of the plan, and the places of
+/// a piece of the keys and values there.
+fn narrow(model: &dyn Model, choices: &Choices) -> (Offer, u64) {
+    let plan = Plan::new(model, choices, &speaking(offer())).expect("a plan");
+    let largest = plan.buffers().iter().map(|buffer| buffer.bytes).max().unwrap_or(0);
+    let limit = move |limit: Limit| match limit {
+        Limit::BufferSize | Limit::BindingSize => Some(largest),
+        other => Some(other.guaranteed()),
+    };
+    let narrow = speaking(Offer::new(limit, &[]));
+    let most = Plan::new(model, choices, &narrow).expect("a narrow plan").places().most;
+    (narrow, most)
+}
+
+/// Batches to try for a cut, the largest first. A piece often holds a power of two of places:
+/// some of these do not divide it.
+const CUT: [u64; 7] = [SUBMISSION, 32, 8, 7, 5, 3, 2];
+
+/// Choices and a narrow card where a piece cuts a batch, with the places of a piece there: the
+/// batch leaves two tokens or more before the end, and two or more follow, so both sides of the
+/// end are batches.
+pub fn cut(model: &dyn Model, separate: bool) -> (Choices, Offer, u64) {
+    let found = CUT.into_iter().find_map(|batch| {
+        let choices = Choices { separate, ..batched(model, Some(batch)) };
+        let (offer, most) = narrow(model, &choices);
+        (most + 2 < CONTEXT && most % batch >= 2).then_some((choices, offer, most))
+    });
+    found.expect("a batch that a piece cuts")
 }
 
 /// A prompt of this model: its tokens are all different from one place to the next.
