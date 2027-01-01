@@ -80,3 +80,18 @@ fn at_context(refusal: ModelRefusal, other: &'static str) -> &'static str {
         _ => other,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A machine of 64 bits counts every context that a file can declare: no command reaches
+    /// this answer there. One of 32 bits gives it for the whole context of each admitted file.
+    #[test]
+    fn only_a_length_that_cannot_be_counted_names_the_context() {
+        const OTHER: &str = "invalid session layout";
+        assert_eq!(at_context(ModelRefusal::SizeOverflow, OTHER), NO_ROOM);
+        let outside = ModelRefusal::ContextOutOfRange { requested: 2, trained: 1 };
+        assert_eq!(at_context(outside, OTHER), OTHER);
+    }
+}
