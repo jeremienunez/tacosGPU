@@ -12,7 +12,7 @@ failing before their code.
 | `dense.rs`, `hybrid/mod.rs` | The settings are resolved on the one read of the directory. The command on the 1.7B file has its own file (`3f3bc73`, a move). |
 | `trace.rs` | Each line says who answered: `given`, `config`, `file`, `context`, `default` or `absent`. |
 | `lib.rs`, `input.rs`, `request.rs`, `hybrid/` | The room of a context is asked for, given back, then taken as zeros that nobody writes. A refusal names `--context`. |
-| `scripts/planted_defaults.py` | A default written beside the name of a setting fails the check, which lists the 15 places that stand, each with its reason: 12 wait for the slices of the web module, the card, the site and the standalone page, and 3 are no default. |
+| `scripts/planted_defaults.py` | A default written beside the name of a setting fails the check, which lists the 16 places that stand, each with its reason: 12 wait for the slices of the web module, the card, the site and the standalone page, and 4 are no default. Its header says what it does not see. |
 
 Choices made on the way:
 

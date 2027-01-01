@@ -4,8 +4,14 @@ A setting that nobody gives is answered by the model file, or by the default con
 of the command line, crates/tacosgpu-cli/default.settings. The names are those of the table
 of the core, in the spelling of each language, and those that the web module asks for
 besides. Read: a declaration or a parameter (`context = 512`), a field (`context: 512`), a
-fallback (`context ?? 512`, `count("context").unwrap_or(512)`), a standing of the table that
-holds a value, and a control of a page. Zero is no value: a request that holds one is refused.
+fallback (`context ?? 512`, `context ??= 512`, `context === undefined ? 512 : context`,
+`count("context").unwrap_or(512)`, `None => 512`), a standing of the table that holds a value,
+and a control or a `data-` attribute of a page. A named constant counts as its number. Zero is
+no value: a request that holds one is refused.
+
+Limit: the check looks for a value beside a name. It does not see a default under a name that
+the table does not hold (`contextLength ?? 512`, `const DEFAULT_QUOTA = 128`), nor one written
+where no name stands (`declared(file).or(Some(WINDOW))`).
 """
 import re
 
@@ -29,6 +35,8 @@ SHOWN = "no default: what a page shows, which no request reads"
 KNOWN = {
     ("crates/tacosgpu-cli/src/engine/mod.rs", "threads: 1"):
         "no default: the scalar engine counts its one thread",
+    ("crates/tacosgpu-cli/src/hybrid/mod.rs", "threads: thread::available_parallelism().map_or(1"):
+        "no default: one thread, on a system that cannot say how many it offers",
     ("crates/tacosgpu-web/src/resident.rs", "CONTEXT: usize = 512"): CARD,
     ("web/index.mjs", 'backend = "auto"'): MODULE,
     ("web/index.mjs", 'precision = "int8"'): MODULE,
@@ -45,8 +53,13 @@ KNOWN = {
     ("web/standalone/page.mjs", "CONTEXT = 512"): PAGE,
 }
 
-COUNT = r"(?!0+(?![\d._]))\d[\d_]*(?:\.\d+)?"
+COUNT = r"(?<![\w.])(?!0+(?![\d._]))\d[\d_]*(?:\.\d+)?"  # not the end of a name, as in u64
 VALUES = {"Count": COUNT, "Choice": r"(?:\"[^\"\n]+\"|'[^'\n]+')", "Switch": r"true\b"}
+QUOTED = rf"(?:{COUNT}|\"{COUNT}\"|'{COUNT}')"  # a page reads its numbers as text
+# The calls that answer for an absent value, up to what they answer with: never past their end.
+CALL = r"\b(?:unwrap_or|unwrap_or_else|map_or|map_or_else|or|or_else)\("
+INSIDE = r"(?:[^;{}()]|\([^;{}()]*\)|\()*?"
+ABSENT = r"(?:[!=]==?\s*(?:undefined|null|[\"']undefined[\"'])\s*)"
 
 
 def spellings(name):
@@ -67,26 +80,32 @@ def patterns(kinds, language):
     """Every way to write a default in this language, for the names of each kind."""
     named = either(name for names in kinds.values() for name in names)
     # A constant that is not itself named after a setting: its own declaration says nothing.
-    constant = rf"(?!{named}\b)[A-Z][A-Z0-9_]+\b(?![.:(])"
+    # MAX is the bound of a type: a file not read, or no budget.
+    constant = rf"\b(?!(?:{named}|MAX)\b)[A-Z][A-Z0-9_]+\b(?![.:(])"
     for kind, names in kinds.items():
         name, value = rf"(?<![\w$-]){either(names)}(?![\w$-])", VALUES[kind]
         bare = rf"(?<![\"'`]){name}"  # a name between quotes is not declared
         if language == LINE_COMMENT:
             yield rf"{bare}(?:\s*:\s*[\w<>&' ]+)?\s*=\s*{value}"
-            yield rf"{name}[^;{{}}]*?\bunwrap_or\(\s*(?:{value}|{constant})\s*\)"
+            yield rf"{name}[^;{{}}]*?{CALL}{INSIDE}(?:{value}|{constant})\)*"
+            yield rf"{name}[^;{{}}]*?\{{[^{{}}]*?\bNone\s*=>\s*(?:{value}|{constant})"
             if kind == "Count":
                 yield rf"{bare}\s*:\s*{value}"
             continue
+        value = QUOTED if kind == "Count" else value
         yield rf"{bare}\s*=\s*(?:{value}|{constant})"
-        yield rf"{name}[^;,{{}}=\n]*?(?:\?\?|\|\|)\s*(?:{value}|{constant})"
+        yield rf"{name}[^;,{{}}=\n]*?(?:\?\?|\|\|)=?\s*(?:{value}|{constant})"
+        yield rf"{name}\s*{ABSENT}\?[^;,\n]*?(?:{value}|{constant})"
         if kind == "Count":
             yield rf"{name}[\"']?\s*:\s*(?:{value}|{constant})"
     if language == LINE_COMMENT:
         yield r"\bStanding::\w+\([^)]*\)"
     if language == MARKUP:
-        control = rf"[^<>]*\b(?:id|name)=\"(?:{named}|{either(CONTROLS)})\""
-        yield rf"<select\b{control}"
-        yield rf"<input\b{control}[^<>]*\bvalue=\"[^\"]+\""
+        control = rf"(?=[^<>]*\b(?:id|name)=[\"']?(?:{named}|{either(CONTROLS)})[\"'\s>])"
+        written_value = r"=[\"']?[^\"'\s>]+[\"']?"
+        yield rf"<select\b{control}[^<>]*"
+        yield rf"<input\b{control}[^<>]*\bvalue{written_value}"
+        yield rf"\bdata-{named}{written_value}"
 
 
 def written(source, language, kinds):

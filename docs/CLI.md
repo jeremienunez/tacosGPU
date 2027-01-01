@@ -134,8 +134,10 @@ The engine holds no default. A Rust caller reads no configuration: on a hybrid f
 (`Limits::hybrid`), `Request::resolve` refuses a request that does not give the
 activation rule and its group. Until the file is read (`Limits::unknown`), the context
 is absent, and no number stands for it. A [check](../scripts/planted_defaults.py) refuses
-a default written anywhere else in the code. It lists those that the web module and the
-pages still hold, each with what will remove it.
+a value written beside the name of a setting anywhere else in the code. It lists those that
+the web module and the pages still hold, each with what will remove it. It does not see a
+default under a name that the table does not hold, nor one written where no name stands: a
+reader still looks for these.
 
 `--set NAME=VALUE` gives any setting of the table by its name, without the dashes:
 `--set context=4096`, `--set model=PATH`, `--set activation=int8`. A switch takes `on`
