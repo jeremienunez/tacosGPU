@@ -315,3 +315,27 @@ The same words as one token are shown on these two cards alone: WGSL lets each c
 - `dot4I8Packed` is a feature of the language of the shaders, which a card may lack. The plan has to ask for it
   before it lays a batch: that is for the next slice.
 - The hosted checks start no proof on a card.
+
+## Reading a prompt by batches
+
+Fifth slice, 2027-01-01. Its parts were tested by their authors, each on its own branch. They were then
+gathered with the conversation of the hybrid models, the home page and the format of the KV cache.
+
+| Check | On which state | Result |
+| :--- | :--- | :--- |
+| the tests of the graphics card and of the web module, W79 to W82, W135 and W136 among them | each part, by its author | pass |
+| W76 to W78, the two small hybrids read by batches of 2, 8, 13 and 32 tokens | the proofs, on the card that Vulkan makes in software (llvmpipe) | the bits of one token at a time |
+| faults planted in the order of the memories, the place of a token, the end of a prompt and the row that an attention reads | the same | each is seen |
+| the workspace with all its targets | the gathered code | compiles |
+| `check_bdd.py`, `check_layout.py`, `check_literals.py`, `check_icm.py` | the gathered code | pass |
+
+The tests of the gathered code are left to the hosted checks of the pull request.
+
+### Left open by the fifth slice
+
+- W76 to W78 have not run in Chrome nor on an NVIDIA card. "To the bit" holds for the software card alone.
+- No real file was read by batches by this code, and no speed is measured. The gain that a
+  [trial on a phone](../../../research/phone-chrome/RESULTS.fr.md) saw came from a prototype.
+- A full batch of 32 did not run: the context of the small models leaves 31 known tokens.
+- The list of calls that a card keeps for each length of batch is counted, not measured.
+- A value that is not finite inside a batch is judged kernel by kernel, not on a whole model.

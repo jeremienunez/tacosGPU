@@ -17,3 +17,7 @@ the validation.
 
 Fourth slice, 2027-01-01: the files changed are in the scope, and each code file holds at most 200 lines. The
 corrections of the review are listed. `check_bdd.py`, `check_layout.py` and `check_literals.py` pass.
+
+Fifth slice, 2027-01-01: the files changed are in the scope, and each code file holds at most 200 lines. What the
+slice before promised and this one did not do is said. `check_bdd.py`, `check_layout.py` and
+`check_literals.py` pass.

@@ -8,6 +8,17 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · A graphics card can read a prompt by batches
+
+- On `feature/tg-013-batch-reading`, which carries the two entries below too:
+  [scope](icm/runs/s7-hybrid-engine/01-scope.md#reading-a-prompt-by-batches),
+  [checks](icm/runs/s7-hybrid-engine/03-validation.md#reading-a-prompt-by-batches).
+- The setting `batch` gives the most known tokens that go through a hybrid model together. Without it, nothing
+  changes: no page gives it, since no measure chooses a value yet.
+- On the software card of Vulkan, a small model read by batches leaves the bits of one token at a time. Not run in
+  Chrome, on an NVIDIA card, nor with a real file. No speed is claimed.
+- Next: these proofs in Chrome on a real card, then the measure.
+
 ## 2027-01-01 — TG-015 · The KV cache has a format: 32 bits, or 16
 
 - On `feature/tg-015-kv-16-bits`:

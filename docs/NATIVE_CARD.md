@@ -39,6 +39,7 @@ memory of the machine while it is proven and laid on the card, then it is let go
 
 Two counts of the plan are not options yet: the tokens of a submission and the lanes of a sum stand in
 [card.settings](../crates/tacosgpu-cli/card.settings).
+The command reads a prompt one token at a time: it gives no [batch](WEBGPU.md#a-prompt-read-by-batches).
 
 ## What is refused
 

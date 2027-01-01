@@ -1,6 +1,10 @@
 # Active work item
 
-run_id: s7-kv-16-bits
+run_id: s7-hybrid-engine
+
+- TG-013 · [Reading a prompt by batches](runs/s7-hybrid-engine/03-validation.md#reading-a-prompt-by-batches)
+  on `feature/tg-013-batch-reading`, from the item below: a setting, `batch`, sends several known tokens of a
+  prompt together. The validation gate is open: three proofs have not run in a browser.
 
 - TG-015 · [The format of the keys and values](runs/s7-kv-16-bits/01-scope.md)
   on `feature/tg-015-kv-16-bits`, after the item below: a setting, `kv-format`, keeps the KV cache of a

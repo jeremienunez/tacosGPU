@@ -16,3 +16,6 @@ phone, any speed.
 
 Fourth slice, 2027-01-01, written after its commits. What is kept to and the proofs are those of the plan that the
 owner approved. What is left out is named: the setting, the plan of a batch, the phone, any speed.
+
+Fifth slice, 2027-01-01, written after its commits. The scenarios are those of the plan that the owner approved,
+with W135 and W136 for two refusals found on the way. What is left out is named.

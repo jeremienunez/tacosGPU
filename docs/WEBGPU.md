@@ -342,6 +342,28 @@ zeros in every buffer that remembers.
 The keys and values stand in pieces, whose largest size the plan gives, and a submission stays in
 one piece. Only [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs) knows how they are held.
 
+### A prompt read by batches
+
+The setting `batch` gives the most tokens of a prompt that go through a block together. Without it,
+each token goes alone: no page and no command gives it today, since no measure says which value serves.
+
+| Point | Rule |
+| --- | --- |
+| which tokens | those of the prompt but the last one. That one, and those of the answer, go alone |
+| one submission | holds one batch at most. A `batch` above `steps` is brought to it |
+| the rest of a prompt | is a smaller batch. One token left goes alone |
+| the attention | still runs once for each token, in their order |
+| memory | the rows of work are held once for each token of the batch. The keys, the values and the scores take no more |
+| what it needs | `packed_4x8_integer_dot_product`, a feature of the language of the shaders. Without it, a batch of several tokens is refused by the name `batch`, before anything is created |
+| which models | the hybrids. The 1.7B refuses it by the same name |
+
+In the account of a request, `card.batch` is the batch that held, `card.batchHeldBy` the setting that
+brought it down, or null, and `card.batches` how many were sent.
+
+Two limits are known. The card keeps one list of calls for each length of batch that it met: 31 for
+batches of 2 to 32 tokens, up to 32,829 calls in all for the 4B. That was counted, not measured. And a
+refused memory may name `batch` for a buffer that does not grow with it, such as the scores.
+
 ### The keys and values that follow a text
 
 The card takes their places as the text needs them:
@@ -453,6 +475,8 @@ rounded to 8 bits or not. It lives beside the tests, in
 - A text held in several pieces, then in larger contexts, gives the same as in one piece.
 - A text takes its places while it goes on, then the same text finds them all there. The tokens are
   the same, and so is every bit of the scores. The memory of the card follows the first one (W109).
+- A prompt read by batches leaves the bits of the same prompt read one token at a time, writes nothing
+  past its end, and no token sees a later one (W76 to W78).
 - One kernel alone is run on chosen values: equal scores, scores that are not finite, the
   rounding to 8 bits and a ternary table.
 - The memory of the card is refused at each step, while a text takes its places too (W49). The

@@ -22,3 +22,7 @@ pull request, ARM64 among them, are read before its merge.
 
 Fourth slice, 2027-01-01: pass. Each kernel of a batch gives the words of one token on the two cards named, and
 the proofs that were there before pass again. Nothing calls these kernels yet, and what did not run is listed.
+
+Fifth slice, 2027-01-01: its gate is open on one point. The parts pass on their own branches, and the proofs on the
+software card. W76 to W78 are written for a browser and have not run there. The hosted checks judge the gathered
+code on the pull request, before the merge.
