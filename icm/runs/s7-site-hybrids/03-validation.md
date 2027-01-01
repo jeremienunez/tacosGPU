@@ -1,0 +1,50 @@
+# The home page opens the 2B, the 4B and the 9B, checks · 2027-01-01
+
+On the desk computer, Linux x86-64, Chrome 159, an NVIDIA RTX 5070 Ti Laptop card. The module and the
+page are built from this branch. This is no bench: no speed is recorded.
+
+| Check | Result |
+| :--- | :--- |
+| `npm test --prefix web/site`, under Node | 81 of 81 pass |
+| [The whole page in Chrome](../../../web/tests/site-browser.mjs), on the card, the 1.7B downloaded from its publisher | Every step passes: 31 scenarios, the menu, the layouts from 360 to 1,920 pixels, another path, a second visit |
+| [The thinking in Chrome](../../../web/tests/site-thinking-browser.mjs) with the real 2B | Passes: a thought at each question while the mode is on, one stopped, none once it is off |
+| The 1.7B, 2B, 4B and 9B picked in the menu, one after the other | Each opens at the context of its file and answers directly. The 2B, the 4B and the 9B answer after their thinking too |
+| The 9B received by the page, then opened again in a second visit | 1,997,486,976 bytes kept whole, no second request, at most 388 MiB in the process of the page |
+| Chrome without WebGPU, and Chrome that says it is a phone | The 1.7B alone opens, the others say why |
+
+The whole trial of the page was last run before the last change of the menu, which has its own test
+under Node and is told below.
+
+## A text takes its places on the processor
+
+| Check | Result |
+| :--- | :--- |
+| [W142](../../../crates/tacosgpu-web/tests/follows_text.rs), on a small model, with an allocator that counts and can refuse | Pass: no place at the opening, the tokens of a session that took them all first, `memory` at the end of what the machine has |
+| X10, the conversation of the 1.7B on the pinned file | Pass |
+| [Chrome without JSPI](../../../web/tests/without-jspi-browser.mjs), the real 1.7B at the 32,768 tokens of its file | Pass, in less than twice the bytes of the file |
+| The page without a card, after a question of 36 tokens | The module holds 258 MiB. The process of the page held 2,221 before |
+| The same ten tokens with the module of before and this one, twice each in turn | The same text in the same time |
+| An answer stopped at 16 points, growths among them, by a reviewer who did not write the code | What came before is right, and so is the next answer |
+
+Nine faults planted in the growth, five by the author and four by the reviewer, are all seen by W142.
+
+## What the trials found
+
+- At 390 pixels the figure of the plan was cut: the whole context of the file is a wider number than
+  the 512 tokens of before. The trial in Chrome saw it.
+- The menu asks again for a card that the first answer missed. A question sent before that answer came
+  lost its own, because the other path closed the engine. The card is now left for the next opening of
+  the menu, and W116 holds it.
+- The bench reads the refusal of a card in the words of the engine, which have changed. It takes both.
+
+## Limits
+
+- No real phone, no real Firefox or Safari, no screen reader. On a phone the three larger models stay
+  closed.
+- On a processor, the 32-bit addresses of the module end a text of the 1.7B near 9,359 tokens, and the
+  page says so only then.
+- A model that the card refused stays open in the list. The reason is said, and the page goes on.
+- A thought can be long: more than 3,000 tokens were seen on a question of arithmetic.
+- The whole page was not run in Chrome without a card on this head, nor the block of
+  [context-browser.mjs](../../../web/tests/context-browser.mjs) that changed.
+- Rust 1.81, ARM64 and the WASI build run in the hosted checks of the pull request.

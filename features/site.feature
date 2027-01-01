@@ -89,18 +89,14 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et sans animation, l'état final est affiché directement
 
   @planned @bdd_w20_model_menu
-  Scénario: Choisir le modèle en Auto selon le matériel
+  Scénario: Ne rien promettre en Auto
     Étant donné un menu avec Auto, Bonsai 1.7B, 2B, 4B, 9B et 27B
-    Et une vraie carte graphique dont les limites acceptent chaque table
-    Quand les moteurs de la page savent exécuter les cinq modèles
-    Alors Auto prend le plus grand dont les poids et l'état tiennent dans un quart de la mémoire
-      | mémoire annoncée | modèle      |
-      | inconnue         | Bonsai 1.7B |
-      | 2 Gio            | Bonsai 2B   |
-      | 4 Gio            | Bonsai 4B   |
-      | 8 Gio            | Bonsai 9B   |
-      | 16 Gio           | Bonsai 9B   |
-      | 32 Gio           | Bonsai 27B  |
+    Et un navigateur, dont aucun ne dit la mémoire libre d'une carte graphique
+    Quand je laisse Auto
+    Alors il prend le modèle qui s'ouvre sur tout appareil, et le dit
+    Et chaque modèle plus grand que l'appareil peut ouvrir dit la mémoire qu'il lui faut, à un clic
+    Quand je change de modèle pendant qu'un autre se charge
+    Alors rien de l'autre ne reste, ni son fichier ni son refus
 
   @planned @bdd_w21_model_choice
   Scénario: Choisir le modèle et la voie soi-même
@@ -347,7 +343,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand la page est construite
     Alors le poids, le contexte, la mémoire et le cache par token de chaque modèle en viennent
     Et aucun de ces chiffres n'est écrit à la main dans la page
-    Et la page dit que le chat a le contexte du fichier, et ce qu'un processeur en tient quand il en tient moins
+    Et la page dit que le chat a le contexte du fichier, sur toute voie
     Quand un relevé change et que la page construite ne le suit pas
     Alors son test échoue en nommant le modèle
     Et ce changement, même seul, fait construire de nouveau la page en ligne

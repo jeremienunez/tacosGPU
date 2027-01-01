@@ -682,11 +682,11 @@ The combined benchmark item below also requires the endurance run.
   [W30](icm/runs/s4-home-page-online/03-validation.md) puts it online on GitHub Pages.
   [W105 to W107](icm/runs/s4-home-page-models/03-validation.md)
   list the five files with what runs each one today, take their figures from the records of
-  the files, and let an answer run to the end of the context. The web module of a card computes
-  the hybrid files (TG-013), and the page does not offer them yet. Open: the chat takes the
-  context that the file declares, which the kernels of the graphics card hold; the web module counts the
-  tokens of a text without generating, so that the chat knows what a question takes before it
-  asks. Today it expects it from the exchanges before.
+  the files, and let an answer run to the end of the context. On the graphics card of a computer the page
+  [opens the 2B, the 4B and the 9B](icm/runs/s7-site-hybrids/03-validation.md) too, at the context of
+  their file and with their thinking. Open: these three on a phone; the 27B, whose positions pass what
+  the module addresses; the web module counts the tokens of a text without generating, so that the chat
+  knows what a question takes before it asks. Today it expects it from the exchanges before.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.

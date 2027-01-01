@@ -61,43 +61,45 @@ the optional hardware settings and tested configurations.
 
 ## Home page
 
-[web/site](../web/site) is the project's home page. A visitor gets the model,
+[web/site](../web/site) is the project's home page. A visitor gets a model,
 talks to it and reads the speed, the first token, the context and the memory
 of each answer, three of them as rings around the console. [machine.mjs](../web/site/machine.mjs) looks at the device
 and picks WebGPU, WASM SIMD or scalar WASM. The worker falls back by itself
 only when there is no card for it. A card that refuses the model is a refusal.
-Only Bonsai 1.7B runs in this page. The module of a card takes the four hybrid
-files too, but this page does not offer them yet.
 
 The [model menu](../web/site/models.mjs) lists every file that the engine
-admits, with what runs it today: the 1.7B in the page, the 2B, 4B, 9B and 27B
-with the [command line](CLI.md#hybrid-files), on the processor. The menu closes
-what the page or the device cannot open, with the reason. Auto has one model
-to take for now, and says so. Its rule is ready for a second one: the largest
-model that surely fits, with its largest table under the limits of the adapter,
-and its weights and state within a quarter of the memory that the browser
-reports. A phone, a data saver or an unknown memory keeps the smallest. The
-visitor can choose another.
+admits, and closes what the page or the device cannot open, with the reason.
+
+| Model | In the page |
+| --- | --- |
+| Bonsai 1.7B | Opens on every device, on a graphics card or on the processor |
+| Bonsai 2 2B, 4B and 9B | Open on the graphics card of a computer, in a browser with WebGPU and JSPI, such as Chrome |
+| Bonsai 2.5 27B | Closed. The [command line](CLI.md#hybrid-files) runs it, on the processor |
+
+No browser tells how much memory of a card is free. So the menu says what the
+card must have free, and the engine has the last word: it refuses by the name of
+what is missing. Auto takes the 1.7B, the one that opens everywhere. On a phone
+the larger three stay closed, since nobody has checked them in the page there.
 
 Nobody types a figure of a model in the page.
 [records.mjs](../web/site/records.mjs) reads the records of the repository,
 written from the headers of the GGUF files, and the build writes them in one
-file for the page: the bytes of each model, the context that it declares, its
-weights, its state, the KV cache of one token and its largest table. The plan
-of a graphics card comes from the table of its
-[device buffers](WEBGPU_GENERATION.md#device-graph-and-memory). The
-[test](../web/tests/site-models.mjs) reads the same records another way, holds
-the plan to the total that the tests of the engine expect, asks the modules of
-the page which files they take, and fails when a record has changed since the
-build.
+file for the page: the address and the bytes of each model, the context that it
+declares, whether it thinks, the KV cache of one token, its largest table, and
+what its [plan](WEBGPU_GENERATION.md#device-graph-and-memory) takes on a card,
+at the opening and with the whole context. The
+[test](../web/tests/site-models.mjs) reads the same records another way, and
+fails when a record has changed since the build.
 
-The chat asks for a [context](#context) of 512 tokens, not yet for the one
-that the file declares, and the page says both. Only
-[engine.mjs](../web/site/chat/engine.mjs) writes that number, with the settings
-of the plan and a budget of 384 MiB for the graphics card. The page gives no
-quota: an answer [ends](#how-a-generation-ends) with its text or with the
-context, and the line under it says when the context cut it, and after how many
-tokens.
+The chat opens the [context](#context) that the file declares: 32,768 tokens for
+the 1.7B, on a card or on the processor, and 262,144 for the three others, on a
+card. The memory follows the text, so opening does not take the whole of it. On
+the processor the address space of the module ends a text of the 1.7B near
+9,359 tokens, and the page says so then. The page gives no quota and no budget of bytes. Only
+[engine.mjs](../web/site/chat/engine.mjs) writes how a card computes: 8-bit
+activations, a cache in 32-bit floats. An answer [ends](#how-a-generation-ends)
+with its text, with the context or with the memory. The line under it says what
+cut it, and after how many tokens.
 
 [The conversation](../web/site/chat/dialogue.mjs) makes the room before it asks.
 It keeps what each exchange takes, as the engine counted it. The oldest one leaves
@@ -146,25 +148,27 @@ saved model.
 
 [Step by step and One sentence](../web/site/chat/reasoning.mjs) are system
 messages, sent with each question and kept out of the conversation. Think first
-is closed: the chat template shuts the thought before the answer. Copy takes the
+is open for the 2B, the 4B and the 9B, and the model then thinks before each
+answer until the visitor takes it off. The [thought](../web/site/chat/turn.mjs)
+is written apart with the count of its tokens, and folds when the answer begins.
+Nothing shortens a thought but Stop: more than 3,000 tokens were seen. Copy takes the
 last answer as the model wrote it. After a stop, Try again sends the same
 question in a new exchange. A finished answer does not offer it: the sampler is
 greedy, and [gave the same words](../icm/runs/s4-home-page-acts/03-validation.md).
 
 ### What an engine can announce
 
-The page counts up to the `context` of the module that is open. A model that
-does more carries `can`, and [engine.mjs](../web/site/chat/engine.mjs) reads it.
-None of it is in the public API yet.
+The page goes by what the [public API](#build-and-use) says of the module that is
+open. [engine.mjs](../web/site/chat/engine.mjs) reads it.
 
 | Announced | The page then |
 | --- | --- |
-| `can.think: { budget: [least, most] }` | Opens Think first and passes `think: { budget }` to `generate` |
-| `onToken({ id, text, part: "thought" })` | Writes it apart, then folds it at the first token without this part |
-| Error code `Unsupported` | Gives the question back and keeps the worker open |
+| `context` | Counts the conversation up to it |
+| `thinks` | Opens Think first, and passes `think` with each question |
+| `part: "thinking"` on a token | Writes it apart, then folds it at the first token of the answer |
+| `account.card` or `account.memory` after an answer | Shows the bytes that the engine holds |
 
-Before a model is loaded, the menu goes by its row in
-[models.mjs](../web/site/models.mjs): `engine` opens it, `can` says the same as above.
+Before a model is loaded, the page goes by the records of its file.
 
 Its look comes from [design tokens](../web/site/tokens/theme.css): values, then
 theme and layout, then components. A test refuses a value written elsewhere.

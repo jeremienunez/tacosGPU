@@ -1,12 +1,16 @@
 # Active work item
 
-run_id: s7-hybrid-conversation
+run_id: s7-site-hybrids
+
+- TG-013 · [The home page opens the 2B, the 4B and the 9B](runs/s7-site-hybrids/01-scope.md)
+  on `feature/tg-013-site-hybrids`, from the item below: the menu opens them on the graphics card of a
+  computer, at the context of their file and with their thinking, and the processor takes the memory of
+  a text as it goes on. The validation gate is passed. Next: merge it, which puts the page online.
 
 - TG-013 · [The conversation of the hybrid models](runs/s7-hybrid-conversation/01-scope.md)
   on `feature/tg-013-hybrid-conversation`: the core and the web module write the two templates of the
   hybrid files and give the thinking apart from the answer. The tokens are those of llama.cpp for the
-  four files. The validation gate is passed. Next: the home page opens these files, then the command
-  line holds the same conversation.
+  four files. The validation gate is passed. Next: the command line holds the same conversation.
 
 - TG-013 · [A graphics card without a browser](runs/s7-native-gpu/01-scope.md)
   on `feature/tg-013-native-gpu`, from the item below: a setting, `backend`, says what computes the

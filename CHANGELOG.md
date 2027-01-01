@@ -8,6 +8,18 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The home page opens the 2B, the 4B and the 9B
+
+- On `feature/tg-013-site-hybrids`, from the conversation below:
+  [scope](icm/runs/s7-site-hybrids/01-scope.md), [checks](icm/runs/s7-site-hybrids/03-validation.md).
+- On the graphics card of a computer, the menu opens the 2B, the 4B and the 9B beside the 1.7B. What a
+  device cannot open stays listed, with the reason. Auto takes the 1.7B, which opens everywhere.
+- The chat has the context that the file declares, 32,768 or 262,144 tokens, with no quota and no budget.
+- Think first holds at every answer until the visitor takes it off. The thought is written apart.
+- On a processor the keys and values now follow the text, as on a card: the 1.7B holds 258 MiB in the
+  page after a short question, and 2.2 GiB before. `account.memory` gives the bytes of the module.
+- Next: merge it, and the Pages workflow puts it online. Then the command line of the conversation.
+
 ## 2027-01-01 — TG-013 · The hybrid models hold a conversation, and think before they answer
 
 - On `feature/tg-013-hybrid-conversation`, from `main`:

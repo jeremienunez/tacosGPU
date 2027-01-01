@@ -1,0 +1,34 @@
+# TG-013 · The home page opens the 2B, the 4B and the 9B
+
+The module of a card computes the hybrid files and holds their conversation. The home page still
+offers the 1.7B alone, at 512 tokens, and says that nothing else runs in it. The owner wants the
+other models online before anything else.
+
+On `feature/tg-013-site-hybrids`, from `feature/tg-013-hybrid-conversation`. For US-08, US-10 and
+US-13.
+
+1. **The menu opens what the device opens.** The 1.7B everywhere. The 2B, the 4B and the 9B on the
+   graphics card of a computer. The 27B stays closed: the module of a page does not address it yet.
+   Each closed model says why.
+2. **Auto promises nothing.** No browser says how much memory of a card is free. Auto takes the
+   1.7B, and the larger ones are a click away, with what they need.
+3. **The context is the one of the file**, 32,768 or 262,144 tokens, on every path. The page writes
+   no quota and no budget.
+4. **The thinking.** Think first opens for a model that thinks, and holds at every answer until the
+   visitor takes it off. The thought is written apart, with its count, and can be stopped.
+5. **The figures are measured.** Once a model has answered, the memory is the one that the engine
+   counts, on a card and on the processor.
+6. **A kept file is a whole file.** Each model has its own, written as it comes and read again,
+   against its digest, before it is used.
+
+## What the processor needed
+
+Without a card the module took the keys and values of the whole context at the opening. At the
+context of its file the 1.7B did not open, and a page that asked for half each time held 2.2 GiB for a
+question of twenty tokens. The places now follow the text there too (W142).
+
+Acceptance: W105 to W107, W115, W116, W140 and W141 of
+[site.feature](../../../features/site.feature), W142 of [worker.feature](../../../features/worker.feature).
+
+Outside: the phone, where the three larger models stay closed until they are checked; the 27B; a
+cache in fewer bits; any speed.
