@@ -39,7 +39,9 @@ shortlist needs 2048 bytes of maxComputeWorkgroupStorageSize, and the card offer
 unfold needs 256 of maxComputeInvocationsPerWorkgroup, and the card offers 128
 unfold needs 256 of maxComputeInvocationsPerWorkgroup, and the card does not tell what it offers
 context: shares needs 2097168 bytes of maxBufferSize, and the card offers 1048576 bytes
+context: shares needs 2097168 bytes of maxStorageBufferBindingSize, and the card offers 1048576 bytes
 context: the size of shares cannot be counted
+blk.0.ffn_gate.weight:signs needs 65536 bytes of maxBufferSize, and the card offers 65535 bytes
 the size of blk.0.ffn_gate.weight:signs cannot be counted
 a piece of the keys and values needs 131072 bytes of maxBufferSize, and the card offers 131071 bytes
 ";
@@ -86,14 +88,22 @@ fn a_refusal_says_what_is_wrong_and_what_would_be_taken() {
     ];
     let limited = |model: &dyn Model| limits.map(|one| told(model, &card_with(&[one]), |_| ()));
     all.extend(with_hybrid(A, &[("tokens", 513)], limited));
-    // What follows a setting: too much for the card, then past the bits of a shader.
-    let offer = card_with(&[(Limit::BufferSize, Some(1 << 20))]);
-    let long: [fn(&mut Choices); 2] = [|one| one.context = 1 << 18, |one| one.context = 1 << 31];
-    let followed = |model: &dyn Model| long.map(|change| told(model, &offer, change));
-    all.extend(with_hybrid(B, &[("context_length", 1 << 31)], followed));
-    // A table of one block past the bits of a shader.
-    let wide = [("feed_forward_length", 1 << 30)];
-    all.push(with_hybrid(A, &wide, |model| told(model, &card(), |_| ())));
+    // What follows a setting: too much for one buffer of the card, for one of its bindings,
+    // then past the bits of a shader.
+    let low = |limit| card_with(&[(limit, Some(1 << 20))]);
+    all.extend(with_hybrid(B, &[("context_length", 1 << 31)], |model| {
+        [
+            told(model, &low(Limit::BufferSize), |one| one.context = 1 << 18),
+            told(model, &low(Limit::BindingSize), |one| one.context = 1 << 18),
+            told(model, &card(), |one| one.context = 1 << 31),
+        ]
+    }));
+    // The table of a block, by its name in the file: the same two refusals.
+    let block = |length, card: &Offer| {
+        with_hybrid(A, &[("feed_forward_length", length)], |model| told(model, card, |_| ()))
+    };
+    all.push(block(1 << 10, &card_with(&[(Limit::BufferSize, Some(65_535))])));
+    all.push(block(1 << 30, &card()));
     // A card too small for one step of places, where they take more than any table.
     let offer = card_with(&[(Limit::BufferSize, Some(131_071))]);
     let heads = [("attention.head_count", 8), ("attention.head_count_kv", 8)];
