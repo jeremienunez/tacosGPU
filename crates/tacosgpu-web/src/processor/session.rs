@@ -1,9 +1,10 @@
 //! The greedy session of the core, as what gives the tokens of an answer.
+use super::places::Places;
 use crate::answer::{Book, Generator, Steps};
-use crate::{row, Failure};
+use crate::Failure;
 use tacosgpu_core::{
-    Error, Greedy, GreedyRequest, ModelWeights, Projection, ProjectionKind, Q1Matrix,
-    SessionLayout, SessionRows,
+    Error, GenerationStep, Greedy, GreedyRequest, KvCache, ModelConfiguration, ModelWeights,
+    Projection, ProjectionKind, Q1Matrix, SessionRows,
 };
 use tacosgpu_gpu::Trouble;
 
@@ -26,20 +27,43 @@ impl<'a> Projection<'a> for Engine {
     }
 }
 
-/// The weights of a file, and the row that every text is computed in: each one forgets the text
-/// before.
+/// The weights of a file, and the places of the text that is computed: each one forgets the text
+/// before, and keeps its places for the next.
 pub(super) struct Session {
     weights: ModelWeights<'static, 'static>,
-    layout: SessionLayout,
-    arena: Vec<f32>,
+    model: ModelConfiguration,
+    /// The tokens that a text may have.
+    context: usize,
+    places: Option<Places>,
 }
 
 impl Session {
-    /// Take the row of a context that was counted from the file of `book`.
-    pub fn new(book: &'static Book, layout: SessionLayout) -> Result<Self, Failure> {
+    /// No place is taken before a text asks for it.
+    pub fn new(book: &'static Book, context: usize) -> Result<Self, Failure> {
         let weights = ModelWeights::read(&book.gguf).map_err(|_| Failure::InvalidModel)?;
-        Ok(Self { weights, layout, arena: row(layout.values())? })
+        Ok(Self { weights, model: weights.configuration(), context, places: None })
     }
+
+    /// Places for a prompt of `tokens` tokens. Those of an earlier text are given back before
+    /// longer ones are taken: nothing of it is read again.
+    fn room(&mut self, tokens: usize) -> Result<&mut Places, Trouble> {
+        let held = self.places.take().filter(|places| places.tokens() >= tokens);
+        let places = match held {
+            Some(places) => places,
+            None => taken(&self.model, tokens, self.context)?,
+        };
+        Ok(self.places.insert(places))
+    }
+}
+
+/// Places for `least` tokens or more, up to `most`. A machine without room for `least` is a lack
+/// of memory, with the bytes that it was asked for.
+fn taken(model: &ModelConfiguration, least: usize, most: usize) -> Result<Places, Trouble> {
+    Places::of(model, least, most).map_err(|_| {
+        let bytes = |tokens| model.cache_len(tokens).map_or(u64::MAX, |values| values as u64 * 4);
+        let (by, setting) = ("the keys and values of the text".to_owned(), None);
+        Trouble::Memory { by, bytes: bytes(least), whole: bytes(most), setting }
+    })
 }
 
 impl Generator for Session {
@@ -48,22 +72,34 @@ impl Generator for Session {
         asked: &GreedyRequest<'a>,
         cancelled: &'a dyn Fn() -> bool,
     ) -> Result<Steps<'a>, Trouble> {
-        let Self { weights, layout, arena } = self;
-        let SessionRows { cache, state, work, scores } = layout.split(arena)?;
+        let (model, context) = (self.model, self.context);
         // A file of this family names one end of text, and the session asks for one.
         let &[end] = asked.stops else { return Err(Error::InvalidLength.into()) };
-        let rows = (cache, state, &mut *work);
-        let mut session = Greedy::new_interruptible(
-            weights,
-            asked.prompt,
-            end,
-            asked.limit,
-            rows,
-            &mut Engine,
-            cancelled,
-        )?;
-        Ok(Box::new(move || {
-            Ok(session.step_interruptible(work, scores, &mut Engine, cancelled)?)
+        self.room(asked.prompt.len())?;
+        let Self { weights, places, .. } = self;
+        let weights = &*weights;
+        let places = places.as_mut().ok_or(Error::InvalidLength)?;
+        let SessionRows { cache, state, work, .. } = places.rows()?;
+        let rows = (cache, state, work);
+        let (mut held, mut left) = (asked.prompt.len(), asked.limit);
+        Greedy::new_interruptible(weights, asked.prompt, end, left, rows, &mut Engine, cancelled)?;
+        Ok(Box::new(move || loop {
+            let SessionRows { cache, state, work, scores } = places.rows()?;
+            let cache = KvCache::resume(&model, cache, held)?;
+            let mut text = Greedy::resume(weights, end, left, cache, state)?;
+            match text.step_interruptible(work, scores, &mut Engine, cancelled)? {
+                // The model chose a token, and only the places taken so far are full.
+                GenerationStep::ContextFull if held < context => {
+                    let mut longer = taken(&model, held + 1, context)?;
+                    longer.take(&model, places)?;
+                    *places = longer;
+                }
+                GenerationStep::Token(token) => {
+                    (held, left) = (held + 1, left - 1);
+                    return Ok(GenerationStep::Token(token));
+                }
+                end => return Ok(end),
+            }
         }))
     }
 }

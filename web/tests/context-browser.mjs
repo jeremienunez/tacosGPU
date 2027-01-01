@@ -131,25 +131,27 @@ try {
     exact: { ...whole, stop: "limit" } });
   console.log("at", small, "tokens:", filled.length, "added as the command line, stopped at the end of the context");
 
-  // W113: past the file, the setting. Without a context, it is the length of the file, whole:
-  // the F32 rows of this model pass the address space of 32-bit WebAssembly there, a limit of
-  // the machine and not a number of ours. The processor that stands in for a card refuses it
-  // too. Each refusal names the setting, and leaves no module behind.
-  const refusals = await page.evaluate(async ([declared, settings]) => {
-    const auto = { backend: "auto" };
-    const device = { backend: "webgpu", settings };
-    const given = {};
-    for (const [name, options] of Object.entries({ past: { ...auto, context: declared + 1 },
-      whole: { ...auto, context: declared }, file: auto, device })) {
-      given[name] = await refusal(api.loadBonsai(file, options));
+  // W113: past the file, the setting, and no module is left behind. Without a context, it is the
+  // length of the file, whole. Its F32 rows pass the address space of 32-bit WebAssembly: a text
+  // takes its places as it goes on (W142), so a short one is served. The processor that stands in
+  // for a card does the same.
+  const past = await page.evaluate(declared =>
+    refusal(api.loadBonsai(file, { backend: "auto", context: declared + 1 })), declared);
+  assert.deepEqual(past, ["InvalidContext", "context"]);
+  await noWorker(page);
+  const whole = await page.evaluate(async settings => {
+    const given = [];
+    for (const options of [{ backend: "auto" }, { backend: "webgpu", settings }]) {
+      const engine = await api.loadBonsai(file, options);
+      const { text, account } = await engine.generate("Hello", { maxNewTokens: 1 });
+      given.push([engine.context, text, account.memory < 2 * file.size]);
+      engine.dispose();
     }
     return given;
-  }, [declared, PLAN]);
-  const held = ["InsufficientMemory", "context"];
-  assert.deepEqual(refusals, { past: ["InvalidContext", "context"], whole: held, file: held,
-    device: held });
+  }, PLAN);
+  assert.deepEqual(whole, Array(2).fill([declared, ":", true]));
   await noWorker(page);
-  console.log("refused by name:", JSON.stringify(refusals));
+  console.log("the whole context of the file, served in less than twice the bytes of the file");
 
   // No ceiling is written on the memory of the module: each of these contexts is created,
   // and the largest one serves a request.

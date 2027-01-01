@@ -1,6 +1,12 @@
 # Active work item
 
-run_id: s7-native-gpu
+run_id: s7-hybrid-conversation
+
+- TG-013 · [The conversation of the hybrid models](runs/s7-hybrid-conversation/01-scope.md)
+  on `feature/tg-013-hybrid-conversation`: the core and the web module write the two templates of the
+  hybrid files and give the thinking apart from the answer. The tokens are those of llama.cpp for the
+  four files. The validation gate is passed. Next: the home page opens these files, then the command
+  line holds the same conversation.
 
 - TG-013 · [A graphics card without a browser](runs/s7-native-gpu/01-scope.md)
   on `feature/tg-013-native-gpu`, from the item below: a setting, `backend`, says what computes the

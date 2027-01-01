@@ -8,6 +8,28 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The hybrid models hold a conversation, and think before they answer
+
+- On `feature/tg-013-hybrid-conversation`, from `main`:
+  [scope](icm/runs/s7-hybrid-conversation/01-scope.md),
+  [checks](icm/runs/s7-hybrid-conversation/03-validation.md).
+- The core knows the chat template of the 2B, 4B and 9B files and the one of the 27B, and writes the
+  tokens of llama.cpp for both. [The guide](docs/TEXT.md#the-hybrid-files) says what each one does.
+- In the web module, `think` asks for the thinking or refuses it. It opens at every answer while it is
+  asked. Each token says its `part`, and a result has `thinking` beside `text`.
+- A past answer always has these two fields. A tag such as `</think>` in an answer is text: it no longer
+  closes the conversation of the 1.7B.
+- Next: the home page opens the 2B, the 4B and the 9B, then the command line holds the same conversation.
+
+## 2027-01-01 — TG-013 · The types of the web module are checked on every pull request
+
+- On `correction/tg-013-kv-follows-text/pr-92`, from `main`:
+  [what failed, and the check](icm/runs/s7-hybrid-engine/03-validation.md#corrected-after-the-merge).
+- The example that uses the types still expected three ends of a generation, without `memory`. The
+  module was right: nothing that runs changes.
+- The check of the types was a command to run by hand. `npm test` of the offline page now begins with
+  it, so the hosted checks run it. TypeScript is pinned beside the builder of that page; no page takes it.
+
 ## 2027-01-01 — TG-013 · The engine on a graphics card, without a browser
 
 - On `feature/tg-013-native-card`, from the slice below:

@@ -771,8 +771,10 @@ The combined benchmark item below also requires the endurance run.
   [generates with them](docs/CLI.md#hybrid-files). Each block of the 2B file,
   attention and recurrent, is held alone to
   [recorded values](docs/HYBRID.md#what-was-measured). H01 is not counted as met:
-  that is the owner's decision. The conversation mode and a GPU path for this graph are open
-  ([record](icm/runs/s7-hybrid-core/02-implementation.md)).
+  that is the owner's decision
+  ([record](icm/runs/s7-hybrid-core/02-implementation.md)). [Their conversation, with the
+  thinking apart](icm/runs/s7-hybrid-conversation/03-validation.md), is in the core and in the web
+  module. Open: the same conversation on the command line (L20, W138).
   The review of [#68](https://github.com/jeremienunez/tacosGPU/pull/68) asked for
   nine corrections before the merge. They are on
   `correction/tg-013-hybrid-engine/pr-68`, to merge into the feature

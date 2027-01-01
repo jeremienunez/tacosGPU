@@ -282,7 +282,7 @@ A scalar tail handles uneven row counts.
 ## Context
 
 The context is the number of tokens that a module holds: a prompt and what is
-added to it share it. It is taken once, when the module is created.
+added to it share it. It is given once, when the module is created.
 
 ```js
 const model = await loadBonsai(file, { backend: "auto", context: 4096 });
@@ -300,11 +300,12 @@ generation goes to the end of the text or of that context. What no file says,
 the caller gives: `backend`, and on a graphics card the `settings` of the plan.
 The budget of the card, `gpu-budget-bytes`, is optional.
 
-The card, the budget or the memory of the module may not hold the length that
-the file declares. The creation is then refused: give the context that the page
-needs. On a graphics card the keys and values [follow the
-text](WEBGPU.md#the-keys-and-values-that-follow-a-text): one that has no room
-for them later ends the answer, and `stop` says [`memory`](#how-a-generation-ends).
+The card or its budget may not hold what that length needs at the opening. The
+creation is then refused: give the context that the page needs. The keys and
+values follow the text, on a [graphics
+card](WEBGPU.md#the-keys-and-values-that-follow-a-text) and on a processor: a
+machine that has no room for them later ends the answer, and `stop` says
+[`memory`](#how-a-generation-ends).
 
 A refusal names its setting in `error.setting`, when one is the cause, and gives
 its reason in `error.says`. No smaller context is taken instead.
@@ -326,12 +327,17 @@ its reason in `error.says`. No smaller context is taken instead.
 | `Cancelled` | the caller aborted |
 | `Busy`, `Disposed`, `ConsumerError` | one request at a time, a closed model, a callback that threw |
 
-The rows of a context on the processor are F32: 229,376 bytes for each token
-with the 1.7B file. That path runs in 32-bit WebAssembly, where one row holds
-less than 2 GiB. Measured on the 1.7B on 2026-12-31, without any generation:
-a module is created up to 9,359 tokens, with 2,403,598,336 bytes of linear
-memory, and 9,360 is refused. The 32,768 tokens of the file would take 7.5 GB
-there. That limit is the one of the address space, not a number written here.
+The keys and values on the processor are F32: 229,376 bytes for each token
+with the 1.7B file. None is taken at the opening. A text takes places for its
+prompt and for as many tokens again, then twice as many each time that they are
+full: what it holds is copied to the longer row. A machine that has no room for
+twice as many is asked for less, down to one token, before the answer ends. The
+places stay for the next request, and `account.memory` gives the bytes that the
+module holds. That path runs in 32-bit WebAssembly, where one row holds less
+than 2 GiB: 9,359 tokens of this file at most, and the 32,768 that it declares
+would take 7.5 GB. That limit is the one of the address space, not a number
+written here. A text may stop before it, where the old row and the longer one
+have no room together.
 On the [graphics card](WEBGPU_GENERATION.md), the same 32,768 tokens take
 7,778,276,328 bytes of buffers: an NVIDIA RTX 5070 Ti Laptop opened them.
 
@@ -343,7 +349,7 @@ On the [graphics card](WEBGPU_GENERATION.md), the same 32,768 tokens take
 | --- | --- |
 | `eos` | the model ended its text |
 | `limit` | the quota of `maxNewTokens` is given whole |
-| `memory` | the graphics card has no memory for the keys and values of one token more |
+| `memory` | the card, or the module on a processor, has no memory for the keys and values of one token more |
 | `context` | the model chose another token, and the context has no place for it |
 
 A quota larger than the room that the prompt leaves is no fault: the text goes to
@@ -403,16 +409,16 @@ most 1 MiB. On the processor it keeps them in one buffer, 248,302,272 bytes for
 the 1.7B. On a graphics card it keeps the directory, and each piece goes to the
 card as it comes. A File can be backed by disk. Browser internals, garbage collection and the storage backing a
 user-created Blob are outside this count. The input is transferred once
-to the worker and copied into the Rust request row. The rows of the context
-are taken once, when the module is created. On the processor the F32 KV cache
-is the largest:
-112 MiB at 512 tokens.
+to the worker and copied into the Rust request row. On the processor the F32 KV
+cache is the largest row, and it [grows with the text](#context): 112 MiB for
+512 tokens.
 
 The build writes no ceiling on linear memory: a module grows to what its
 context asks. To cap a build, give `TACOSGPU_WEB_MEMORY_BYTES` a positive
 decimal byte count aligned to a 65,536-byte page, up to the wasm32 address
-space. The linker also checks its minimum image size. A context whose rows
-pass the cap is then refused with `InsufficientMemory`.
+space. The linker also checks its minimum image size. A prompt whose places
+pass the cap is then refused with `InsufficientMemory`, and an answer that
+reaches it ends with `memory`.
 
 ```sh
 TACOSGPU_WEB_MEMORY_BYTES=402653184 scripts/build_web.sh artifacts/web-384
@@ -469,8 +475,12 @@ report `BackendUnavailable`.
   the name of the setting.
 - The trials of a [graphics card](WEBGPU_GENERATION.md#desktop-checks-and-reproduction)
   and of [its proofs](WEBGPU.md#the-proofs-on-a-card) run by hand too.
-- Use `tsc --strict --noEmit --target es2022 --module nodenext web/tests/api.mts`
-  to check the declaration example. The SDK needs no JS package at runtime.
+- After `npm ci --prefix web/standalone --ignore-scripts`, run
+  `npm run types --prefix web/standalone`. It checks the types that the modules declare, by the
+  examples that use them: [the web module](../web/tests/api.mts) and
+  [the projection on a card](../web/gpu/tests/api.mts). `npm test` of the same folder begins with it,
+  so the hosted checks run it on every pull request.
+  The SDK needs no JS package at runtime.
 
 ## Local performance report
 

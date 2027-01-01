@@ -12,7 +12,8 @@ mod support;
 use support::record::directory::{u32_value, Q1_ID};
 use support::{bits, expected, fields, fingerprint, record, stated, text, texts, ModelFile, Token};
 use tacosgpu_core::{
-    Error, Gguf, GgufLimits, KvCache, KvStorage, ModelConfiguration, ModelRefusal, ModelWeights,
+    Error, Gguf, GgufLimits, Greedy, KvCache, KvStorage, ModelConfiguration, ModelRefusal,
+    ModelWeights,
 };
 
 /// Room for the 15 pairs and the 24 tensors of the small model, and for a few more.
@@ -663,5 +664,55 @@ fn bdd_s06_two_texts() {
             assert_eq!(found, wanted, "{order:?}");
             assert_eq!(caches.map(|cache| cache.tokens()), [4, 3]);
         }
+    });
+}
+
+/// A text goes on in a longer row: what its cache held is there, for the same model alone, and a
+/// row is taken back only for the tokens that it can hold.
+#[test]
+fn a_cache_goes_on_in_a_longer_row() {
+    with_small(|weights| {
+        let configuration = weights.configuration();
+        let mut short = cache_row(&configuration, 3, f32::NAN);
+        let mut cache = KvCache::new(&configuration, &mut short).unwrap();
+        let mut state = vec![0.0; configuration.shape().embedding];
+        let mut work = working_row(&configuration, 3, f32::NAN);
+        for token in [4, 0, 2] {
+            weights.advance(token, &mut cache, &mut state, &mut work).unwrap();
+        }
+        let whole = held(&cache, 2);
+        for context in [3, 4, 9] {
+            let mut row = cache_row(&configuration, context, -7.5);
+            let mut longer = KvCache::new(&configuration, &mut row).unwrap();
+            assert_eq!(cache.copy_to(&mut longer), Ok(()));
+            assert_eq!((longer.tokens(), longer.context()), (3, context));
+            assert_eq!(held(&longer, 2), whole);
+            // Taken back with its tokens, the row still holds them.
+            let again = KvCache::resume(&configuration, &mut row, 3).unwrap();
+            assert_eq!(held(&again, 2), whole);
+        }
+        // Fewer places than tokens, or another model, and nothing is written.
+        let mut row = cache_row(&configuration, 2, -7.5);
+        let mut fewer = KvCache::new(&configuration, &mut row).unwrap();
+        assert_eq!(cache.copy_to(&mut fewer), Err(Error::InvalidLength));
+        assert_eq!(fewer.tokens(), 0);
+        assert!(row.iter().all(|&value| value == -7.5));
+        assert_eq!(KvCache::resume(&configuration, &mut row, 3).err(), Some(Error::InvalidLength));
+        for other in one_size_apart() {
+            let mut row = cache_row(&other, 9, -7.5);
+            let mut foreign = KvCache::new(&other, &mut row).unwrap();
+            assert_eq!(cache.copy_to(&mut foreign), Err(Error::InvalidLength));
+            assert_eq!(foreign.tokens(), 0);
+        }
+        // A session goes on with a cache that holds tokens, the state of this model and its end.
+        let mut go_on = |tokens, width, end| {
+            let cache = KvCache::resume(&configuration, &mut short, tokens).unwrap();
+            Greedy::resume(weights, end, 1, cache, &mut state[..width]).map(drop)
+        };
+        let width = configuration.shape().embedding;
+        assert_eq!(go_on(3, width, 1), Ok(()));
+        assert_eq!(go_on(0, width, 1), Err(Error::InvalidLength));
+        assert_eq!(go_on(3, width - 1, 1), Err(Error::InvalidLength));
+        assert_eq!(go_on(3, width, 5), Err(Error::RowOutOfRange));
     });
 }

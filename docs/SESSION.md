@@ -8,6 +8,8 @@ bounded for a whole text, and how one call takes a token through every block.
 |---|---|
 | `ModelConfiguration::cache_len` | how many values the row of a cache holds, for a context |
 | `KvCache::new` | an empty cache, cut in a row of the caller |
+| `KvCache::resume` | a cache taken back from the row in which it held some tokens |
+| `KvCache::copy_to` | the tokens of a cache, written in another one with as many places or more |
 | `KvCache::context`, `KvCache::tokens` | how many tokens the cache can hold, and how many it holds |
 | `KvCache::keys`, `KvCache::values` | the keys, or the values, that one block keeps for the tokens held |
 | `ModelWeights::advance` | one token through every block, in a cache |
