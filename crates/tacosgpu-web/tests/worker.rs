@@ -50,41 +50,27 @@ fn bdd_w09_messages() {
 fn bdd_w06_worker_limits() {
     let window = WINDOW;
     let refused = Err(Failure::InvalidPrompt);
-    // A positive prompt and a positive quota are taken while their sum fits the window:
-    // each of these fills it exactly, so a window one token shorter refuses it.
-    assert_eq!(check_request(1, 1, 1, window), Ok(()));
-    for (bytes, tokens, limit) in
-        [(65_536, window - 128, 128), (2_000, window - 1, 1), (1, 1, window - 1)]
-    {
-        assert_eq!(check_request(bytes, tokens, limit, window), Ok(()), "{tokens} {limit}");
-        assert_eq!(check_request(bytes, tokens, limit, window - 1), refused, "{tokens} {limit}");
+    // A positive prompt is taken while it fits the window alone, whatever the positive quota:
+    // the generation stops at the end of the window, and says so.
+    for limit in [1, 128, window - 1, window, window + 1, usize::MAX] {
+        for tokens in [1, window - 1, window] {
+            assert_eq!(check_request(2_000, tokens, limit, window), Ok(()), "{tokens} {limit}");
+        }
+        for tokens in [0, window + 1, usize::MAX] {
+            assert_eq!(check_request(2_000, tokens, limit, window), refused, "{tokens} {limit}");
+        }
+        assert_eq!(check_request(0, 1, limit, window), refused, "{limit}");
     }
-    for (bytes, tokens, limit) in [
-        (0, 1, 1),
-        (1, 0, 1),
-        (1, 1, 0),
-        (2_000, window - 127, 128),
-        (2_000, window, 1),
-        (1, 1, window),
-        (1, usize::MAX, 1),
-        (1, 1, usize::MAX),
-        (1, usize::MAX, usize::MAX),
-    ] {
-        assert_eq!(check_request(bytes, tokens, limit, window), refused, "{tokens} {limit}");
-    }
+    assert_eq!(check_request(1, 1, 0, window), refused);
     // The bytes of an entry have no bound of their own: the window decides, by the tokens.
     for bytes in [65_536, 65_537, usize::MAX] {
-        assert_eq!(check_request(bytes, window - 128, 128, window), Ok(()), "{bytes}");
-        assert_eq!(check_request(bytes, window - 127, 128, window), refused, "{bytes}");
+        assert_eq!(check_request(bytes, window, 128, window), Ok(()), "{bytes}");
+        assert_eq!(check_request(bytes, window + 1, 128, window), refused, "{bytes}");
     }
     // The window is the context given, whatever it is: no other bound stands.
-    for window in [1, 2, 2 * WINDOW, usize::MAX] {
-        assert_eq!(check_request(1, 1, 1, window), if window == 1 { refused } else { Ok(()) });
-        assert_eq!(
-            check_request(1, window - 1, 1, window),
-            if window == 1 { refused } else { Ok(()) }
-        );
-        assert_eq!(check_request(1, window, 1, window), refused);
+    for window in [1, 2, 2 * WINDOW, usize::MAX - 1] {
+        assert_eq!(check_request(1, window, 1, window), Ok(()), "{window}");
+        assert_eq!(check_request(1, window + 1, 1, window), refused, "{window}");
     }
     assert!(matches!(Bonsai::load(b"GGUF".to_vec()), Err(Failure::InvalidModel)));
 }
