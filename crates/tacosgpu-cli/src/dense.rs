@@ -7,6 +7,7 @@
 use crate::arguments::Asked;
 use crate::budget::{hold_file, Directory};
 use crate::command::{write_plan, Options, Stop, MODEL};
+use crate::defaults::Settings;
 use crate::{engine, model, trace, Mode, NativePlan};
 use std::io::{Read, Write};
 use std::path::Path;
@@ -16,31 +17,32 @@ use tacosgpu_core::SettingRefusal::{Missing, OutOfBounds};
 const HYBRID_ONLY: [&str; 3] = ["ignore-end-of-text", "activation", "activation-group"];
 
 pub(crate) fn command(
-    asked: &Asked<'_>,
+    asked: Asked<'_>,
     input: impl Read,
     out: &mut impl Write,
     log: &mut impl Write,
 ) -> Result<(), Stop> {
-    let path = asked.path(MODEL).ok_or("missing --model");
+    let settings = Settings::of(asked, &HYBRID_ONLY)?;
+    let path = settings.path(MODEL).ok_or("missing --model");
     let read = || path.and_then(Directory::open);
-    let resolved = match asked.request.resolve(&model::OPEN) {
+    let resolved = match settings.under(&model::OPEN) {
         // This refusal quotes the bound of the file: it is read to say it.
         Err(Missing { name: "context" } | OutOfBounds { name: "context", .. }) => {
-            asked.request.resolve(&Directory::limits(&read()))?
+            settings.under(&Directory::limits(&read()))?
         }
         resolved => resolved?,
     };
-    if let Some(name) = HYBRID_ONLY.iter().find(|name| resolved.given(name)) {
+    if let Some(name) = HYBRID_ONLY.iter().find(|name| settings.given(name)) {
         return Err(Stop::Refused(format!("--{name}: needs a hybrid model file")));
     }
     let options = Options::of(&resolved);
     let threads = engine::threads(options.threads)?;
     let directory = hold_file(options.budget).map(|()| read());
     if let Ok(directory) = &directory {
-        asked.request.resolve(&Directory::limits(directory))?;
+        settings.under(&Directory::limits(directory))?;
     }
     if options.settings {
-        trace::write(log, &resolved, asked, threads)?;
+        trace::write(log, &resolved, &settings, threads)?;
     }
     // The directory ends with the plan: the loader takes the whole file.
     if let (true, directory) = (options.plan || options.budget.is_some(), directory?) {
@@ -50,7 +52,7 @@ pub(crate) fn command(
         }
     }
     let mode = match resolved.switch("chat") {
-        true => Mode::Chat(asked.path("system-file").map(Path::to_path_buf)),
+        true => Mode::Chat(settings.path("system-file").map(Path::to_path_buf)),
         false => Mode::Plain,
     };
     model::with_dense(path?, options.context, |model| {

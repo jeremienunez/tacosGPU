@@ -17,6 +17,7 @@ pub(crate) mod run;
 
 use crate::arguments::Asked;
 use crate::command::{write_plan, Options, Stop, MODEL};
+use crate::defaults::Settings;
 use crate::{engine, stream, trace, Admitted, Mode, PlanError, Result};
 use run::HybridPrepared;
 use std::io::{Read, Write};
@@ -65,8 +66,8 @@ fn limits(configuration: &HybridConfiguration<'_>) -> Limits {
 /// request that these refuse is an invalid command, whatever its budget, and
 /// is refused once the directory gives the bounds of the model too. A context
 /// or a group that only the model bounds is judged after this budget.
-fn hold_file(asked: &Asked<'_>, size: usize) -> std::result::Result<(), Stop> {
-    let Ok(resolved) = asked.request.resolve(&machine()) else {
+fn hold_file(settings: &Settings<'_>, size: usize) -> std::result::Result<(), Stop> {
+    let Ok(resolved) = settings.under(&machine()) else {
         return Ok(());
     };
     let required = size.checked_add(1).ok_or("memory plan overflow")?;
@@ -80,28 +81,29 @@ fn hold_file(asked: &Asked<'_>, size: usize) -> std::result::Result<(), Stop> {
 }
 
 pub(crate) fn command(
-    asked: &Asked<'_>,
+    asked: Asked<'_>,
     entry: &Admitted,
     input: impl Read,
     out: &mut impl Write,
     log: &mut impl Write,
 ) -> std::result::Result<(), Stop> {
-    let path = asked.path(MODEL).ok_or("missing --model")?;
+    let settings = Settings::of(asked, &[])?;
+    let path = settings.path(MODEL).ok_or("missing --model")?;
     let size = usize::try_from(entry.size).map_err(|_| "model too large")?;
-    hold_file(asked, size)?;
+    hold_file(&settings, size)?;
     let settled = open::with_directory(path, entry, |model, places| {
-        Ok(settle(asked, model, (size, places), out, log))
+        Ok(settle(&settings, model, (size, places), out, log))
     })??;
     if settled.done {
         return Ok(());
     }
-    generate(asked, entry, &settled, input, out, log)?;
+    generate(&settings, entry, &settled, input, out, log)?;
     Ok(())
 }
 
 /// Hold the settings to the directory, write them if asked, count the plan.
 fn settle<'a>(
-    asked: &Asked<'a>,
+    settings: &Settings<'a>,
     model: &crate::Model<'_, '_>,
     file: (usize, usize),
     out: &mut impl Write,
@@ -110,12 +112,12 @@ fn settle<'a>(
     let configuration =
         HybridConfiguration::read(&model.gguf).map_err(|_| "invalid configuration")?;
     let limits = limits(&configuration);
-    let resolved = asked.request.resolve(&limits)?;
+    let resolved = settings.under(&limits)?;
     let options = Options::of(&resolved);
     if resolved.switch("chat") && ChatTemplate::read(&model.gguf).is_err() {
         return Err(Stop::Refused(CLOSED.into()));
     }
-    if resolved.given("activation-group") && resolved.text("activation") != Some(INT8) {
+    if settings.given("activation-group") && resolved.text("activation") != Some(INT8) {
         return Err(Stop::Refused(GROUP_ALONE.into()));
     }
     // A plan is not counted, and no weight is read, for a rule that cannot run.
@@ -124,7 +126,7 @@ fn settle<'a>(
     let offered = usize::try_from(limits.threads).unwrap_or(usize::MAX);
     let threads = options.threads.unwrap_or(offered.min(engine::MAX_THREADS));
     if options.settings {
-        trace::write(log, &resolved, asked, threads)?;
+        trace::write(log, &resolved, settings, threads)?;
     }
     let done = options.plan;
     if done || options.budget.is_some() {
@@ -151,7 +153,7 @@ fn activation(resolved: &Resolved<'_>) -> Result<Activation> {
 
 /// Read the weights, then the prompt, then compute the tokens.
 fn generate(
-    asked: &Asked<'_>,
+    settings: &Settings<'_>,
     entry: &Admitted,
     settled: &Settled<'_>,
     input: impl Read,
@@ -159,8 +161,8 @@ fn generate(
     log: &mut impl Write,
 ) -> Result<()> {
     let (resolved, options) = (&settled.resolved, Options::of(&settled.resolved));
-    let path = asked.path(MODEL).ok_or("missing --model")?;
-    let system = asked.path("system-file").map(Path::to_path_buf);
+    let path = settings.path(MODEL).ok_or("missing --model")?;
+    let system = settings.path("system-file").map(Path::to_path_buf);
     open::with_file(path, entry, options.context, |model| {
         let weights = model.hybrid_weights()?;
         let prompt = match (options.ids, resolved.switch("chat")) {

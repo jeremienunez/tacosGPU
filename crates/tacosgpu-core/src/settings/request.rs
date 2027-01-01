@@ -62,6 +62,10 @@ impl<'a> Request<'a> {
     fn at(&self, index: usize) -> Option<Value<'a>> {
         self.values.get(index).copied().flatten()
     }
+    /// The value that the request gives to a setting, if it gives one.
+    pub fn value(&self, name: &str) -> Option<Value<'a>> {
+        self.at(position(name)?)
+    }
     fn place(&self, name: &str) -> Result<(usize, &'static Setting), SettingRefusal> {
         let Some(index) = position(name) else {
             return Err(SettingRefusal::Unknown);

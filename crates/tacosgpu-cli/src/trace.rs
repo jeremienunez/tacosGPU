@@ -1,5 +1,5 @@
 //! The settings of a request, written for whoever keeps its result.
-use crate::{arguments::Asked, Result};
+use crate::{defaults::Settings, Result};
 use std::io::Write;
 use tacosgpu_core::{Resolved, Value};
 
@@ -7,23 +7,25 @@ use tacosgpu_core::{Resolved, Value};
 const THREADS: &str = "threads";
 
 /// One line for each setting of the table, in its order: `setting`, the name,
-/// where the value comes from (`given`, `default` or `absent`), then the
-/// value. A path is written as it was given. `threads` is the count that the
-/// request runs on, also when the engine chose it.
+/// where the value comes from, then the value. `given`: the command. `config`: its
+/// default configuration. `absent`: nobody, so a switch is off and the rest has no
+/// value. `default`: only `threads`, counted on the machine. A path is written as it
+/// was given.
 pub(crate) fn write(
     log: &mut impl Write,
     resolved: &Resolved<'_>,
-    asked: &Asked<'_>,
+    settings: &Settings<'_>,
     threads: usize,
 ) -> Result<()> {
     for (setting, value) in resolved.each() {
         let name = setting.name;
-        let origin = match (resolved.given(name), value) {
-            (true, _) => "given",
-            (false, None) if name != THREADS => "absent",
-            (false, _) => "default",
+        let origin = match name {
+            _ if settings.given(name) => "given",
+            _ if resolved.given(name) => "config",
+            THREADS => "default",
+            _ => "absent",
         };
-        let written = match (value, asked.path(name)) {
+        let written = match (value, settings.path(name)) {
             _ if name == THREADS => threads.to_string(),
             (_, Some(path)) => path.display().to_string(),
             (Some(Value::Switch(on)), _) => String::from(if on { "on" } else { "off" }),

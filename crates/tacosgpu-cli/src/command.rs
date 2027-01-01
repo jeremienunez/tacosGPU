@@ -86,8 +86,8 @@ pub fn command(
         Ok(None) => writeln!(out, "{USAGE}").map_err(|_| Stop::Quiet),
         Ok(Some(asked)) => {
             match asked.path(MODEL).and_then(|path| model::hybrid_entry(path, admitted)) {
-                Some(entry) => hybrid::command(&asked, entry, input, &mut out, &mut log),
-                None => dense::command(&asked, input, &mut out, &mut log),
+                Some(entry) => hybrid::command(asked, entry, input, &mut out, &mut log),
+                None => dense::command(asked, input, &mut out, &mut log),
             }
         }
         Err(stop) => Err(stop),
