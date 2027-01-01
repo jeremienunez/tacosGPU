@@ -1,7 +1,7 @@
 //! The rows of the context of a module. What they take is counted from the
 //! file before any is taken, and no smaller context stands in.
-use super::prompt::HEADER;
-use super::{row, Bonsai, Failure};
+use crate::prompt::HEADER;
+use crate::{row, Bonsai, Failure};
 use tacosgpu_core::{ModelRefusal, SessionLayout, TextOut};
 
 /// The tokens of a request, the F32 row of its session, and the rows that a

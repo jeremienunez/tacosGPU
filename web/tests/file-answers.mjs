@@ -3,8 +3,8 @@
 // same build. The stops of the engine itself are held by crates/tacosgpu-web/tests.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { answering, AUTO, DEVICE, dir, engine, KERNELS, loadBonsai, noWorker, refusal, SizedBlob,
-  withDevice, withoutJSPI, worker } from "./stand-in.mjs";
+import { answering, AUTO, DEVICE, dir, engine, KERNELS, loadBonsai, NO_ROOM, NONE, noWorker, refusal,
+  SizedBlob, withDevice, withoutJSPI, worker } from "./stand-in.mjs";
 
 const DECLARED = 1024;
 const small = () => new Blob([new Uint8Array(17)]);
@@ -71,7 +71,7 @@ test("without a context the worker takes the length that the file declares", asy
 
 test("a declared length that the memory does not hold is refused, and no smaller one is tried", async t => {
   const file = small();
-  const { seen, exports } = engine(file, { refused: 4 });
+  const { seen, exports } = engine(file, { refused: NO_ROOM });
   const { posted, send } = await worker(t, exports);
   await send({ type: "load", file, ...AUTO });
   assert.deepEqual(posted.splice(0), [{ type: "error", code: "InsufficientMemory", setting: "context" }]);
@@ -81,17 +81,19 @@ test("a declared length that the memory does not hold is refused, and no smaller
   assert.deepEqual([posted, seen.quotas], [[{ type: "error", code: "Busy" }], []]);
 });
 
-test("without a quota, or with one past the context, the engine is asked for the whole context", async t => {
+test("the engine reads each quota as it is given, and none as the largest number", async t => {
   const file = small();
   const { seen, exports } = engine(file, { status: () => 8 });
   const { posted, send } = await worker(t, exports);
   await send({ type: "load", file, ...AUTO, context: DECLARED });
   posted.length = 0;
-  for (const limit of [undefined, DECLARED, DECLARED + 1, 2 ** 31, 2 ** 40]) await send(asked(limit));
-  assert.deepEqual(seen.quotas.splice(0), Array(5).fill(DECLARED));
-  assert.deepEqual(posted.splice(0), Array(5).fill({ type: "done", stop: "context", tail: "", gpu: undefined }));
-  for (const limit of [1, 600, DECLARED - 1]) await send(asked(limit));
-  assert.deepEqual(seen.quotas.splice(0), [1, 600, DECLARED - 1]);
+  const quotas = [1, 600, DECLARED, DECLARED + 1, 2 ** 40, 2 ** 63];
+  for (const limit of quotas) await send(asked(limit));
+  assert.deepEqual(seen.quotas.splice(0), quotas.map(BigInt));
+  // No context is as long as what 64 bits do not hold.
+  for (const limit of [undefined, 2 ** 64, 2 ** 100]) await send(asked(limit));
+  assert.deepEqual(seen.quotas.splice(0), [NONE, NONE, NONE]);
+  assert.deepEqual(posted.splice(0), Array(9).fill({ type: "done", stop: "context", tail: "", gpu: undefined }));
   // What is no count of tokens never reaches the engine.
   posted.length = 0;
   for (const limit of [0, -1, 1.5, NaN, "8", null]) await send(asked(limit));
@@ -177,7 +179,10 @@ for (const [declared, said] of [
     const { posted, send } = await worker(t, exports, dir);
     await send({ type: "load", file, ...DEVICE });
     assert.deepEqual(posted, [said]);
-    // The processor stands in at the context of the kernels, and takes no other.
-    assert.deepEqual(seen.contexts, said.context ? [declared] : []);
+    // The context comes with the file. The processor stands in at the one of the kernels alone:
+    // past it the module is dropped, and no request reaches it.
+    assert.deepEqual(seen.contexts, [declared]);
+    await send(asked(1));
+    assert.deepEqual(seen.quotas, said.context ? [1n] : []);
   });
 }

@@ -1,6 +1,9 @@
+#[path = "support/heard.rs"]
+mod heard;
 #[path = "support/paper.rs"]
 mod paper;
 
+use heard::answer;
 use paper::Paper;
 use tacosgpu_core::{Message, Role};
 use tacosgpu_web::file::PIECE;
@@ -86,20 +89,12 @@ fn pinned_plain_prompt() {
     let path = std::env::var_os("TACOSGPU_BONSAI_GGUF").expect("path to the pinned file");
     let model = Bonsai::open(&Paper::by(PIECE, &std::fs::read(path).unwrap())).unwrap();
     let mut rows = model.rows(WINDOW, None).unwrap();
-    let mut ids = Vec::new();
-    let mut text = String::new();
     // Public one-token case in fixtures/bonsai-1.7b/reference_outputs.tsv.
-    let stop = model.generate(&mut rows, "Hello", 1, |id, piece| {
-        ids.push(id);
-        text.push_str(piece);
-    });
-    assert_eq!(stop, Ok(Stop::Limit));
-    assert_eq!(ids, [Some(25), None]);
-    assert_eq!(text, ":");
-    assert_eq!(
-        model.generate(&mut rows, &"1 ".repeat(512), 1, |_, _| panic!("unexpected fragment")),
-        Err(Failure::InvalidPrompt)
-    );
+    let given = answer(&model, &mut rows, (Input::Text, b"Hello"), 1);
+    assert_eq!(given, (Ok(Stop::Limit), vec![25], ":".to_owned()));
+    let long = "1 ".repeat(512);
+    let refused = answer(&model, &mut rows, (Input::Text, long.as_bytes()), 1);
+    assert_eq!(refused, (Err(Failure::InvalidPrompt), vec![], String::new()));
 }
 
 #[test]
@@ -111,16 +106,10 @@ fn pinned_conversation() {
     // The public chat-with-system case of fixtures/bonsai-1.7b, as for L04.
     let first: [(u8, &[u8]); 2] =
         [(0, b"You answer in one word."), (1, b"What colour is the sky on a clear day?")];
-    let mut ids = Vec::new();
-    let mut text = String::new();
-    let stop = model.run(&mut rows, &records(&first), Input::Chat, 128, |id, piece| {
-        ids.extend(id);
-        text.push_str(piece);
-    });
-    assert_eq!((stop, &ids[..], &text[..]), (Ok(Stop::Eos), &[10331][..], "Blue"));
+    let given = answer(&model, &mut rows, (Input::Chat, &records(&first)), 128);
+    assert_eq!(given, (Ok(Stop::Eos), vec![10331], "Blue".to_owned()));
     // An answer in the last place has no opening to write.
-    let last = [first[0], first[1], (2, b"Blue")];
-    let unseen = |_: Option<u32>, _: &str| panic!("no answer expected");
-    let refused = model.run(&mut rows, &records(&last), Input::Chat, 1, unseen);
-    assert_eq!(refused, Err(Failure::InvalidPrompt));
+    let last = records(&[first[0], first[1], (2, b"Blue")]);
+    let refused = answer(&model, &mut rows, (Input::Chat, &last), 1);
+    assert_eq!(refused, (Err(Failure::InvalidPrompt), vec![], String::new()));
 }

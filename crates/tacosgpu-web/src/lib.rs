@@ -1,34 +1,37 @@
 //! Single-threaded backend for one dedicated worker.
 //! - refusal says why a model is not opened, or why a request has no answer.
 //! - file reads the model file piece by piece, and says whether the whole of it is the right one.
+//! - settings reads what the page sets for a model, and says what holds for its file.
+//! - served is what a module does for its page, whatever computes.
+//! - processor serves the 1.7B file on the processor.
 //! - card takes a model to a graphics card, whatever drives it.
 //! - model holds the 1.7B file, and reads its directory, its vocabulary and its length.
-//! - context counts and takes the rows of the context of the module.
-//! - generation runs the existing tokenizer, greedy session and text decoder.
 //! - prompt reads a text or a conversation and writes its tokens.
+//! - account writes for the page why a request has no answer.
 //! - resident plans device buffers for the optional WebGPU variant.
 //! - device lends the model and accepts batches of GPU-selected IDs.
 //! - worker owns the memory exposed only to the companion JavaScript module.
 #![deny(unsafe_code)]
 
+pub mod account;
 pub mod card;
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
-mod context;
 #[cfg(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown"))]
 mod device;
 pub mod file;
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
-mod generation;
 mod model;
+#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
+pub mod processor;
 pub mod prompt;
 mod refusal;
 pub mod resident;
+pub mod served;
+pub mod settings;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod worker;
 
-#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
-pub use context::Rows;
 pub use model::Bonsai;
+#[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
+pub use processor::Rows;
 pub use refusal::{Failure, Refusal};
 
 /// Why a generation ended: the first of these that came.

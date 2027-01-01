@@ -58,7 +58,7 @@ CAPACITIES = [
     ("crates/tacosgpu-cli/src/model.rs", "pub(crate) const PLACES: usize = 512;"),
     ("crates/tacosgpu-cli/src/output.rs", "const PIECE: usize = 512;"),
     ("crates/tacosgpu-web/src/lib.rs", "const PLACES: usize = 512;"),
-    ("crates/tacosgpu-web/src/generation.rs", "const PIECE: usize = 512;"),
+    ("crates/tacosgpu-web/src/processor/generation.rs", "const PIECE: usize = 512;"),
     ("crates/tacosgpu-web/src/device.rs", "const PIECE: usize = 512;"),
 ]
 

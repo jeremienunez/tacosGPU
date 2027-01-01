@@ -7,8 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { answering, AUTO, DEVICE, dir, engine, KERNELS, loadBonsai, noWorker, refusal, SizedBlob,
-  started, withDevice, withoutJSPI, worker } from "./stand-in.mjs";
+import { answering, AUTO, DEVICE, dir, engine, KERNELS, loadBonsai, NO_ROOM, noWorker, OUTSIDE,
+  refusal, SizedBlob, started, withDevice, withoutJSPI, worker } from "./stand-in.mjs";
 
 const CONTEXT = "context";
 const small = () => new Blob([new Uint8Array(17)]);
@@ -61,7 +61,8 @@ for (const context of [0, -1, 1.5, "512", null]) {
   });
 }
 
-for (const [refused, code] of [[4, "InsufficientMemory"], [6, "InvalidContext"]]) {
+for (const refused of [NO_ROOM, OUTSIDE]) {
+  const { code } = refused;
   test(code + " at creation names the setting, and no other context is tried", async t => {
     const file = small();
     const { seen, exports } = engine(file, { refused });
@@ -163,7 +164,7 @@ test("the three binaries of the build say the same thing of what the device hold
   const answers = {};
   for (const name of ["scalar", "simd", "webgpu"]) {
     const env = { fragment: unexpected, prefill: unexpected, read: unexpected, next: unexpected,
-      request: unexpected };
+      request: unexpected, refused: unexpected };
     const { instance } = await WebAssembly.instantiate(await readFile(`${dir}/${name}.wasm`), { env });
     // The device answers for itself when it is created; a module of the processor gives the
     // same answer before it stands in for it.

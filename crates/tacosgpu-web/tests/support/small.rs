@@ -6,14 +6,18 @@
 //! The last one ends a text. No merge joins them: a text is cut into its bytes.
 #![allow(dead_code)]
 
+#[path = "heard.rs"]
+pub mod heard;
 #[path = "paper.rs"]
 pub mod paper;
 #[path = "../../../tacosgpu-core/tests/support/weights_record.rs"]
 mod weights;
 
+use heard::{answer, Gave};
 use paper::{published, Paper};
 use tacosgpu_web::file::PIECE;
-use tacosgpu_web::{Bonsai, Failure, Rows, Stop};
+use tacosgpu_web::prompt::Input;
+use tacosgpu_web::{Bonsai, Failure, Rows};
 use weights::record::directory::{integers, text, texts, u32_value, value, Q1_ID};
 use weights::{payload, ModelFile};
 
@@ -124,14 +128,7 @@ impl Small {
     }
 }
 
-/// What a request gave: why it stopped, its tokens and its text.
-pub type Gave = (Result<Stop, Failure>, Vec<u32>, String);
-
+/// Ask `model` to continue a text.
 pub fn continued(model: &Bonsai, rows: &mut Rows, prompt: &str, quota: usize) -> Gave {
-    let (mut ids, mut text) = (Vec::new(), String::new());
-    let stop = model.generate(rows, prompt, quota, |id, piece| {
-        ids.extend(id);
-        text.push_str(piece);
-    });
-    (stop, ids, text)
+    answer(model, rows, (Input::Text, prompt.as_bytes()), quota)
 }

@@ -40,11 +40,15 @@ for (const name of ["simd", "scalar", "webgpu"]) {
     const bytes = await readFile(dir + "/" + name + ".wasm");
     const unexpected = () => assert.fail("output without a model");
     const callbacks = ["fragment", "prefill", "read"];
-    if (name === "webgpu") callbacks.push("next","request");
+    callbacks.push(...(name === "webgpu" ? ["next", "request"] : ["refused"]));
     const env = Object.fromEntries(callbacks.sort().map(key => [key, unexpected]));
     // A file whose first reading gives five bytes, and the next one none.
     const asked = [];
     env.read = (start, offset, size) => (asked.push([start, size]), asked.length === 1 ? 5 : 0);
+    // Why the engine gives nothing: it says so before it returns.
+    const refusals = [];
+    env.refused = (offset, size) => refusals.push(JSON.parse(new TextDecoder().decode(
+      new Uint8Array(instance.exports.memory.buffer, offset >>> 0, size))));
     const { instance, module } = await WebAssembly.instantiate(bytes, { env });
     const wasm = instance.exports;
     assert.equal(wasm.simd(), Number(name === "simd"));
@@ -62,25 +66,34 @@ for (const name of ["simd", "scalar", "webgpu"]) {
       assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes()), 1);
       assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes() - 1), 0);
     }
-    // The module writes no default: it exports none.
-    // Without a model the processor has no file to bound a context; the device answers
-    // from its kernels, which hold 512 tokens.
-    assert.deepEqual(Object.keys(wasm).filter(key => key.startsWith("default")), []);
-    // Nor has a module without a model any length that a file declares.
-    assert.equal(wasm.declared_context(), 0);
-    const standing = wasm.choose_context(512);
-    assert.equal(standing, name === "webgpu" ? 0 : 2);
-    if (name === "webgpu") {
-      for (const other of [0, 1, 511, 513, 1024, 8192, 32768, 2 ** 32 - 1]) {
-        assert.equal(wasm.choose_context(other), 7);
-      }
-    }
     assert.ok(wasm.memory.buffer instanceof ArrayBuffer);
     const pages = wasm.memory.buffer.byteLength / PAGE;
     // Built without a setting, the module writes no ceiling: its memory may grow as far as
     // the machine lets it, and the context chosen is what asks for it.
     assert.deepEqual(declared(bytes), [pages, limit && limit / PAGE]);
     if (limit) assert.throws(() => wasm.memory.grow(limit / PAGE + 1 - pages), RangeError);
+    // The module writes no default: it exports none.
+    // Without a model the processor has no file to bound a context; the device answers
+    // from its kernels, which hold 512 tokens.
+    assert.deepEqual(Object.keys(wasm).filter(key => key.startsWith("default")), []);
+    // Nor has a module without a model any length that a file declares.
+    assert.equal(wasm.declared_context(), 0);
+    if (name === "webgpu") {
+      assert.equal(wasm.choose_context(512), 0);
+      for (const other of [0, 1, 511, 513, 1024, 8192, 32768, 2 ** 32 - 1]) {
+        assert.equal(wasm.choose_context(other), 7);
+      }
+    } else {
+      // A setting is taken, or refused by its name, before the file is given.
+      const chosen = lines => {
+        const at = wasm.prompt_buffer(lines.length) >>> 0;
+        new Uint8Array(wasm.memory.buffer, at, lines.length).set(new TextEncoder().encode(lines));
+        return [wasm.choose(lines.length), refusals.splice(0).map(({ code, setting }) => [code, setting])];
+      };
+      assert.deepEqual(chosen("window=1\n"), [11, [["InvalidSetting", null]]]);
+      assert.deepEqual(chosen("context=1e3\n"), [11, [["InvalidSetting", "context"]]]);
+      assert.deepEqual(chosen("context=512\n"), [0, []]);
+    }
     // Nothing is read of a file that is not as long as the published one.
     for (const size of [0n, 4n, FILE - 1n, FILE + 1n, 2n ** 32n + FILE, 2n ** 64n - 1n]) {
       assert.equal(wasm.load(size), 2, String(size));
@@ -99,8 +112,11 @@ for (const name of ["simd", "scalar", "webgpu"]) {
       assert.equal(wasm.serve(), 2);
       assert.equal(wasm.generate, undefined);
     } else {
-      assert.equal(wasm.generate(10, 1), 2);
-      assert.equal(wasm.prompt_buffer(100), 0);
+      assert.notEqual(wasm.prompt_buffer(10), 0);
+      refusals.length = 0;
+      assert.deepEqual([wasm.generate(10, 1n), wasm.chat(10, 1n)], [2, 2]);
+      // Each refusal was said before its export returned.
+      assert.deepEqual(refusals.map(reason => reason.code), ["InvalidModel", "InvalidModel"]);
     }
   });
 }
@@ -124,7 +140,7 @@ async function reading(t, file, load) {
   t.mock.method(WebAssembly, "validate", () => false);
   t.mock.method(WebAssembly, "instantiate", async (bytes, { env }) => ({ instance: { exports: {
     memory, simd: () => 0, load: size => load(env.read, size, memory),
-    choose_context: () => 0, request_bytes: () => 512,
+    prompt_buffer: () => 1, choose: () => 0, request_bytes: () => 512,
   } } }));
   // Node reads no blob while it waits: here a piece holds its bytes.
   globalThis.FileReaderSync = class { readAsArrayBuffer(piece) { return piece.bytes().buffer; } };

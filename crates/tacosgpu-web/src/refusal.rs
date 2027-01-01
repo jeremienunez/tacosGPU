@@ -1,7 +1,7 @@
 //! Why a model is not opened, or why a request has no answer.
 use super::Stop;
 use core::fmt;
-use tacosgpu_core::{Error, GgufError};
+use tacosgpu_core::{Error, GgufError, SettingRefusal};
 use tacosgpu_gpu::{PlanRefusal, Trouble};
 
 /// The kinds of refusal. The page acts on them: it knows each by its name. None shares its word
@@ -33,6 +33,27 @@ pub enum Failure {
     Cancelled,
 }
 
+impl Failure {
+    /// Its name in the page.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::InvalidModel => "InvalidModel",
+            Self::InvalidPrompt => "InvalidPrompt",
+            Self::InsufficientMemory => "InsufficientMemory",
+            Self::GenerationFailed => "GenerationFailed",
+            Self::InvalidContext => "InvalidContext",
+            Self::UnsupportedContext => "UnsupportedContext",
+            Self::ModelCut => "ModelCut",
+            Self::ModelTooLarge => "ModelTooLarge",
+            Self::InvalidSetting => "InvalidSetting",
+            Self::DeviceLimits => "DeviceLimits",
+            Self::DeviceLost => "DeviceLost",
+            Self::GpuError => "GPUError",
+            Self::Cancelled => "Cancelled",
+        }
+    }
+}
+
 /// A refusal with what there is to say of it. It quotes nothing of what the page gave.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refusal {
@@ -42,6 +63,13 @@ pub struct Refusal {
     pub setting: Option<&'static str>,
     /// The reason, with its figures.
     pub says: String,
+}
+
+impl Refusal {
+    /// A refusal that another value of `setting` lifts.
+    pub fn about(setting: &'static str, code: Failure) -> Self {
+        Self { setting: Some(setting), ..code.into() }
+    }
 }
 
 impl fmt::Display for Refusal {
@@ -81,6 +109,29 @@ impl From<GgufError> for Failure {
             GgufError::SizeOverflow => Self::ModelTooLarge,
             _ => Self::InvalidModel,
         }
+    }
+}
+
+/// What the table of the engine refuses. It writes the options of the command line: a page has none.
+impl From<SettingRefusal> for Refusal {
+    fn from(refusal: SettingRefusal) -> Self {
+        use SettingRefusal::*;
+        let setting = match refusal {
+            Unknown => None,
+            Repeated { name }
+            | NoValue { name }
+            | NotOfKind { name }
+            | NotOffered { name, .. }
+            | Missing { name }
+            | OutOfBounds { name, .. }
+            | Contradiction { first: name, .. }
+            | Requires { name, .. } => Some(name),
+        };
+        let code = match refusal {
+            OutOfBounds { name: "context", .. } => Failure::InvalidContext,
+            _ => Failure::InvalidSetting,
+        };
+        Self { code, setting, says: refusal.to_string().replace("--", "") }
     }
 }
 
