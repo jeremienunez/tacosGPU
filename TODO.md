@@ -97,7 +97,8 @@ satisfying its final acceptance criteria.
   published file. On `feature/tg-013-kv-follows-text`, [the keys and values take their places as the
   text goes on](icm/runs/s7-hybrid-engine/03-validation.md#the-keys-and-values-that-follow-a-text).
   On `feature/tg-013-native-gpu`, [a setting says what computes the
-  tokens](icm/runs/s7-native-gpu/03-validation.md); the program that has a graphics card comes next.
+  tokens](icm/runs/s7-native-gpu/03-validation.md), and on `feature/tg-013-native-card` [a program
+  computes on a graphics card without a browser](icm/runs/s7-native-gpu/03-validation.md#the-program).
   Open: two gaps of the 4B whose cause is not proved; the pages,
   which open the 1.7B alone at 512 tokens; keys and values in fewer than 32 bits on a card;
   on the processor in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the
