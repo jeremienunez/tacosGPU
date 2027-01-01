@@ -84,8 +84,10 @@ pub fn by_place<M: Machine>(machine: &M) {
     let rates = of("a", "rates", &[]);
     let width = count_of(&rates, "WIDTH");
     let mut shared = |length| Given::Shared(values(&mut draw, length));
-    let (keep, write) = (shared(count * width), shared(count * width));
-    let (speed, shift) = (shared(count), shared(count));
+    let (keep, write, shift) = (shared(count * width), shared(count * width), shared(count));
+    // No speed above zero: the share that is kept, exp(speed * slowed), is then never infinite.
+    let speed = values(&mut draw, count).into_iter();
+    let speed = Given::Shared(speed.map(|bits| (-f32::from_bits(bits).abs()).to_bits()).collect());
     let shares = [rows(&mut draw, width), keep, write, speed, shift, marked(2 * count)];
     placed(machine, "the rates", rates, &shares, count);
 
