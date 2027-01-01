@@ -188,6 +188,18 @@ test("W115 · a processor that cannot hold the context of the file is asked for 
   }
 });
 
+test("W115 · the page says what a processor holds only when it is less than the file allows", async (t) => {
+  const { get } = desk(t);
+  const { Figures } = await load("chat/figures.mjs");
+  const figures = Object.create(Figures.prototype);
+  const said = (held) => {
+    figures.holds(held && { can: { context: held }, record: { context: 32768 } });
+    return get("holds").textContent;
+  };
+  assert.equal(said(8192), "Holds 8,192 tokens here, of the 32,768 of its file.");
+  assert.deepEqual([said(32768), said(null)], ["", ""]);
+});
+
 test("W36 · the page takes what the open engine announces", async () => {
   const { Engine } = await load("chat/engine.mjs");
   const { files } = await load("files.mjs");

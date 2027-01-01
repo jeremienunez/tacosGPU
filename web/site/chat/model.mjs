@@ -1,11 +1,8 @@
 // The file of a model: from the browser's own storage, from its publisher, or from
 // the disk. The worker checks its SHA-256 before use, whatever the source. Each model
 // keeps its own file, at its pinned address.
-import { files } from "../files.mjs";
 import { MIB } from "../machine.mjs";
 
-// The weight of the first model, which the sentences of troubles.mjs name.
-export const SIZE = files["1.7b"].bytes;
 const STORE = "tacosgpu-model";
 
 async function store() {

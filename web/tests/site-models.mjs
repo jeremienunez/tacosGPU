@@ -237,7 +237,7 @@ test("W106 · the sentences say what each file allows, and what a card takes for
   // As a visitor reads them.
   const read = [...built.matchAll(/<p[ >][\s\S]*?<\/p>/g)].map(([part]) => part.replace(/<[^>]+>/g, ""));
   for (const sentence of [
-    "On WebGPU, Bonsai 1.7B takes 250 MiB of tables, gains and state before its first token, then 224 KiB of F32 KV cache for each token written: 7.0 GiB for the 32,768 tokens of its file.",
+    "On WebGPU, Bonsai 1.7B takes 250 MiB of tables, gains and state before its first token, then 224 KiB of F32 KV cache for each token read or written: 7.0 GiB for the 32,768 tokens of its file.",
     "Without them, Bonsai 1.7B still runs: the worker opens WASM SIMD, then scalar WASM, and returns a typed reason. The larger models need a graphics card.",
     "A model that opens on a card has the context of its file: 32,768 tokens for Bonsai 1.7B, 262,144 for the others."])
     assert.ok(read.some((part) => part.includes(sentence)), sentence);

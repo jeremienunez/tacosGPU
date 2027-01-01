@@ -1,6 +1,7 @@
 // How the chat asks, writes and opens, under Node: the reasoning modes, the
 // written form of an answer and the full screen. site-browser.mjs uses them in Chrome.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
@@ -234,6 +235,15 @@ test("W38 · the form is made of nodes, never of markup", async (t) => {
   assert.equal(root.children[0].children.at(-1).children.at(-1), pen, "the pen ends the last line");
   form(root, "", pen);
   assert.deepEqual(root.children, [pen]);
+});
+
+test("W38 · a line set in from the margin, as in code, keeps its spaces", async () => {
+  const { blocks } = await load("chat/markdown.mjs");
+  const code = "def f():\n    return 1";
+  assert.deepEqual(blocks(code)[0].lines, [[{ bold: false, text: code }]]);
+  // The reader keeps them: the sheet must not fold them into one space.
+  const sheet = await readFile(`${site}/chat/turn.css`, "utf8");
+  for (const name of [".ans p", ".thought p"]) assert.ok(new RegExp(`\\${name} \\{[^}]*white-space: pre-wrap;`).test(sheet), name);
 });
 
 test("W140 · a refusal names the chosen model, its file and weight, and gives the engine's reason", async () => {

@@ -279,6 +279,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand elle s'affiche, même à moitié écrite
     Alors je vois des listes et du gras, sans astérisques
     Et une puissance comme 2**3, une balise ou un lien restent du texte
+    Et une ligne en retrait, comme dans du code, garde ses espaces
     Et Copy prend le texte tel que le modèle l'a écrit
 
   @planned @bdd_w39_readme_banners
@@ -336,9 +337,9 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Étant donné les fichiers que le moteur accepte, en ligne de commande et dans le navigateur
     Quand je lis la liste des modèles de la page et son menu
     Alors chaque fichier y est une fois, du plus petit au plus grand, et aucun autre
-    Et seul celui que le navigateur accepte peut servir ici
-    Et chaque autre est fermé, et dit qu'il tourne en ligne de commande
-    Et Auto dit qu'il prend le seul qui tourne ici
+    Et le menu n'ouvre que ceux que le navigateur et la machine peuvent tenir
+    Et chaque autre est fermé, avec sa raison
+    Et Auto dit qu'il prend le modèle qui s'ouvre sur tout appareil
 
   @planned @bdd_w106_figures_of_the_files
   Scénario: Lire les chiffres que les fichiers disent
@@ -346,7 +347,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand la page est construite
     Alors le poids, le contexte, la mémoire et le cache par token de chaque modèle en viennent
     Et aucun de ces chiffres n'est écrit à la main dans la page
-    Et la page dit combien de tokens son chat tient, à côté de ce que chaque fichier permet
+    Et la page dit que le chat a le contexte du fichier, et ce qu'un processeur en tient quand il en tient moins
     Quand un relevé change et que la page construite ne le suit pas
     Alors son test échoue en nommant le modèle
     Et ce changement, même seul, fait construire de nouveau la page en ligne

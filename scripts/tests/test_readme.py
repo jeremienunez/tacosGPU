@@ -105,11 +105,11 @@ class ReadmeTests(unittest.TestCase):
                          ["docs/NOPE.md", "#nope", "docs/MODEL.md#nope", "nope.svg"])
 
     def test_rd06_a_model_gets_its_engine(self):
-        facts = self.changed("web/site/models.mjs", 'name: "Bonsai 2 4B", engine: null',
-                             'name: "Bonsai 2 4B", engine: "tacosgpu"')
+        facts = self.changed("web/site/models.mjs", 'name: "Bonsai 2.5 27B", engine: null',
+                             'name: "Bonsai 2.5 27B", engine: "tacosgpu"')
         text, _ = review(README, facts)
-        self.assertIn("Bonsai 1.7B and Bonsai 2 4B", text)
-        self.assertNotRegex(text, r"Bonsai 2 4B, Bonsai 2 9B")
+        self.assertIn("Bonsai 2 9B and Bonsai 2.5 27B<!--/facts-->", text)
+        self.assertIn("<!--facts models.wait-->None<!--/facts-->", text)
 
     def test_rd07_the_check_writes_nothing(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")

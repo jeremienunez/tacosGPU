@@ -8,7 +8,7 @@
   white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty;
 }
 .ans { max-width: var(--measure-answer); color: var(--turn-answer); font: var(--type-answer); overflow-wrap: anywhere; }
-.ans p { white-space: pre-line; text-wrap: pretty; }
+.ans p { white-space: pre-wrap; text-wrap: pretty; }
 .ans > * + * { margin-top: var(--space-3); }
 .ans :is(ol, ul) { margin-bottom: 0; padding-left: 1.4em; }
 .ans ol { list-style: decimal; }
@@ -37,7 +37,7 @@
   border-top: 0; border-radius: 0 0 var(--round) var(--round);
 }
 .thought[open] summary::before { transform: scaleY(-1); }
-.thought p { max-width: var(--measure-answer); white-space: pre-line; overflow-wrap: anywhere; }
+.thought p { max-width: var(--measure-answer); white-space: pre-wrap; overflow-wrap: anywhere; }
 /* A model can think long: its count stays in sight while the thought is read under it. */
 .thought[open] summary { position: sticky; top: 0; z-index: 1; width: auto; background: var(--surface); }
 .hem { max-width: var(--measure-answer); margin-top: var(--space-4); }

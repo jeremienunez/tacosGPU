@@ -277,9 +277,8 @@ printf '%s' '2, 4, 6, 8, 10,' | target/release/tacosgpu \
 It prints ` 12, 14,`, like the 1.7B. On one prompt per file, the engine is
 [compared with the reference runtime](docs/HYBRID.md#what-was-measured) over 48 tokens.
 
-The [page online](https://jeremienunez.github.io/tacosGPU/) runs <!--facts models.run-->Bonsai 1.7B<!--/facts-->.
-In its menu, <!--facts models.wait-->Bonsai 2 2B, Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts--> do
-not run there yet.
+The [page online](https://jeremienunez.github.io/tacosGPU/) runs <!--facts models.run-->Bonsai 1.7B, Bonsai 2 2B, Bonsai 2 4B and Bonsai 2 9B<!--/facts-->,
+the larger ones on a graphics card. Still closed in its menu: <!--facts models.wait-->Bonsai 2.5 27B<!--/facts-->.
 The [4B, 9B and 27B measurements](research/scaling/README.md) used
 external inference engines on desktop.
 
