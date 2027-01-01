@@ -8,6 +8,21 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-010 · The README says what main does today
+
+- On `feature/tg-010-readme-hybrid-files` from `1b22fee`, on the owner's request. No code of the
+  engine changes. Corrected: the files that the command line takes and the scope of the hybrid
+  mobile lab, both false since #68; the context and the quota that the model file gives, the memory
+  of a context and the end on `ContextFull`, since #84; the number of CLI tests.
+- **Figures.** Five [facts](docs/README_FACTS.md) are added: the F32 cache of a full 1.7B context,
+  and the probe of the KV cache of #82, on the owner's word. It is told as a
+  [study](research/horizonkv/RESULTS.fr.md) at 512 positions that changes nothing in the engine.
+  No speed is added: the race, the table of the OnePlus and the drawings are unchanged, and the
+  figures of the hybrid engine wait for its final measurement.
+- Checked: `readme_facts.py`, `test_readme.py`, the checks of layout, ICM and BDD, the banners
+  under Node, and the example on the 2B file, which prints ` 12, 14,`. Not run here: the tests of
+  the site, which need its build. Next: the final measurement of the GPU engine, then its figures in the README.
+
 ## 2027-01-01 — TG-015 · The rule of a KV cache is corrected before its first run
 
 - Inspection of [#82](https://github.com/jeremienunez/tacosGPU/pull/82), on

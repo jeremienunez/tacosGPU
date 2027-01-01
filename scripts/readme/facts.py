@@ -1,5 +1,6 @@
 """The figures of the README, as printed there, each read from one file of the repository."""
 import csv
+import json
 import re
 from typing import NamedTuple
 
@@ -61,6 +62,9 @@ FILE = "crates/tacosgpu-cli/src/model.rs"
 PLAN = "fixtures/bonsai-1.7b/memory_plan.tsv"
 KEYS = "fixtures/bonsai-1.7b/configuration.tsv"
 MODELS = "web/site/models.mjs"
+PROBE = "research/horizonkv/data"  # the two pairs of texts of the KV study
+BUDGET = "research/horizonkv/budget.csv"
+ROUNDED = "kv8_t16"  # 8 bits, one scale for each channel and page of 16 positions
 LANES = (("native", "Native ARM64"), ("wasm", "Chrome WASM"), ("generic.taco", "TacosGPU WebGPU, generic"),
          ("generic.bit", "BitGPU"), ("four.taco", "TacosGPU WebGPU, four-lane"), ("four.bit", "BitGPU"))
 
@@ -96,6 +100,7 @@ def model(root):
         yield f"kv.{slots}", Fact(mebibytes(cache), PLAN)
         yield f"total.{slots}", Fact(mebibytes(size + cache), FILE)
     yield "slot", Fact(kibibytes(cache / slots), PLAN)
+    yield "kv.trained", Fact(mebibytes(int(find(root, PLAN, r"^kv\tF32\t32768\t(\d+)$"))), PLAN)
     yield "scores", Fact(kibibytes(int(find(root, PLAN, r"^item\tlogits\t(\d+)$"))), PLAN)
     for name, key in (("blocks", "block_count"), ("hidden", "embedding_length"), ("trained", "context_length"), ("heads", "attention.head_count"),
                       ("kv_heads", "attention.head_count_kv"), ("key", "attention.key_length")):
@@ -107,6 +112,19 @@ def model(root):
     yield "vocabulary", Fact(f"{tokens:,}", KEYS)
 
 
+def probe(root):
+    """What a shorter KV cache keeps of the first choices of F32, and its size."""
+    for name, pair in (("first", "selection"), ("second", "holdout")):
+        source = f"{PROBE}/{pair}.json"
+        matches = {row["mode"]: sum(row["matches"]) for row in json.loads((root / source).read_text(encoding="utf-8"))["quality"]}
+        yield f"probe.{name}", Fact(f"{matches[ROUNDED]:,}", source)
+    # F32 agrees with itself everywhere: its count is the number of positions of a pair.
+    yield "probe.positions", Fact(f"{matches['f32']:,}", source)
+    with (root / BUDGET).open(encoding="utf-8", newline="") as stream:
+        sizes = {row["cache"]: float(row["mib_at_2048"]) for row in csv.DictReader(stream)}
+    yield "kv8.2048", Fact(f"{number(sizes[ROUNDED])} MiB", BUDGET)
+
+
 def models(root):
     listed = re.findall(r'\{ id: "[^"]+", name: "([^"]+)".*engine: (null|"\w+")', (root / MODELS).read_text(encoding="utf-8"))
     for name, waits in (("models.run", False), ("models.wait", True)):
@@ -116,6 +134,6 @@ def models(root):
 
 def load(root):
     facts = {name: Fact(show(find(root, source, pattern)), source) for name, source, pattern, show in QUOTED}
-    for part in (measured, model, models):
+    for part in (measured, model, probe, models):
         facts.update(part(root))
     return facts
