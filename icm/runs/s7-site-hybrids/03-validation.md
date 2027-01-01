@@ -39,8 +39,7 @@ Nine faults planted in the growth, five by the author and four by the reviewer, 
 
 ## Limits
 
-- No real phone, no real Firefox or Safari, no screen reader. On a phone the three larger models stay
-  closed.
+- No real phone, no real Firefox or Safari, no screen reader.
 - On a processor, the 32-bit addresses of the module end a text of the 1.7B near 9,359 tokens, and the
   page says so only then.
 - A model that the card refused stays open in the list. The reason is said, and the page goes on.
@@ -48,3 +47,15 @@ Nine faults planted in the growth, five by the author and four by the reviewer, 
 - The whole page was not run in Chrome without a card on this head, nor the block of
   [context-browser.mjs](../../../web/tests/context-browser.mjs) that changed.
 - Rust 1.81, ARM64 and the WASI build run in the hosted checks of the pull request.
+
+## On a phone
+
+On `feature/tg-013-site-phone`. The gate of this part is open.
+
+| Check | Result |
+| :--- | :--- |
+| W141 under Node: the three models offered on a phone with their warning, closed by the same limits as on a computer | Not run on the desk computer, at the word of the owner. The hosted checks of the pull request run it |
+| A real phone | Not run. The owner tries it once the page is online |
+
+Not known: how long a text a phone holds, and whether it closes the page rather than refuse when it has
+no more room. The table above records the page as it was before, when a phone opened the 1.7B alone.

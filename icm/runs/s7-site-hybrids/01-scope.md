@@ -30,5 +30,11 @@ question of twenty tokens. The places now follow the text there too (W142).
 Acceptance: W105 to W107, W115, W116, W140 and W141 of
 [site.feature](../../../features/site.feature), W142 of [worker.feature](../../../features/worker.feature).
 
-Outside: the phone, where the three larger models stay closed until they are checked; the 27B; a
-cache in fewer bits; any speed.
+Outside: the 27B; a cache in fewer bits; any speed.
+
+## On a phone
+
+Added on 2027-01-01 at the word of the owner, on `feature/tg-013-site-phone`. The three larger models
+were closed on a phone until somebody checked them there. They now follow the limits that the page
+reads, as on a computer, and the menu says that nobody checked them on a phone yet. W141 changes its
+sentence and keeps its number. The trial on a real phone is the owner's.

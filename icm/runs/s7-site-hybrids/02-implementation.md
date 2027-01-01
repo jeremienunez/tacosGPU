@@ -24,3 +24,9 @@ Three choices:
 
 [The guide](../../../docs/WEB.md#home-page) says what a visitor finds, and
 [its section on the context](../../../docs/WEB.md#context) how the memory follows the text.
+
+## On a phone
+
+`fit`, in [models.mjs](../../../web/site/models.mjs), no longer closes a model because the browser says that
+it is on a phone. The same limits are read in the same order, and the sentence of an offered model says
+that nobody checked it there. Nothing changes in the engine, in the download nor in Auto.
