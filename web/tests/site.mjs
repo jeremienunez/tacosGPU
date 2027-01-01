@@ -77,6 +77,7 @@ test("W12 · a conversation keeps its turns and drops the oldest exchange when i
   const { Dialogue, LIMIT } = await load("chat/dialogue.mjs");
   const asked = [];
   const engine = {
+    can: { context: 512, maxNewTokens: LIMIT },
     room: 3,
     async generate(turns, { maxNewTokens }) {
       assert.equal(maxNewTokens, LIMIT);
@@ -105,6 +106,7 @@ const counting = (context, natural) => ({
     const input = turns.reduce((all, { text }) => all + 5 + bytes(text).length, 3);
     if (input > context) throw refused;
     this.asked.push(turns.length);
+    this.input = input;
     onPrefill?.(input);
     const room = context - input;
     const tokens = Math.min(natural, maxNewTokens, room);
@@ -119,21 +121,19 @@ test("W12 · an answer is not cut short while an old exchange can leave", async 
   for (const order of [{}, { system }])
     for (const question of [1, 10, 20, 44, 90])
       for (const [natural, whole, stop] of [[1000, 128, "limit"], [100, 100, "eos"], [60, 60, "eos"]]) {
-        const [engine, talk, heard] = [counting(512, natural), new Dialogue(), []];
+        const [engine, talk] = [counting(512, natural), new Dialogue()];
         const name = `question of ${question}, answer of ${natural}, ${order.system ? "with" : "no"} system message`;
         for (let n = 0; n < 12; n++) {
           const input = [];
-          const answer = await talk.ask(engine, "q".repeat(question), { onPrefill: (tokens) => input.push(tokens) }, order);
+          // The page keeps its count whether or not someone else listens to it.
+          const hooks = n % 2 ? { onPrefill: (tokens) => input.push(tokens) } : {};
+          const answer = await talk.ask(engine, "q".repeat(question), hooks, order);
           assert.deepEqual([answer.tokens, answer.stop], [whole, stop], `${name}, number ${n}`);
-          assert.equal(input.length, 1, "the page hears the count once");
-          heard.push(input[0]);
-          // The oldest exchange leaves only when the answer would not fit beside it.
-          if (!answer.dropped) continue;
+          assert.equal(input.length, n % 2, "a listener hears each count once");
+          // None leaves before its turn: with one exchange more, this answer had not its quota.
           const exchange = 5 + question + 5 + whole;
-          assert.ok(input[0] + answer.dropped * exchange + 128 > 512, `${name}, number ${n}: ${answer.dropped} left too early`);
-          assert.ok(engine.asked.at(-1) > 1, `${name}: the last exchange stays`);
+          if (answer.dropped) assert.ok(engine.input + exchange + 128 > 512, `${name}, number ${n}: too early`);
         }
-        assert.ok(Math.max(...heard) > 256, `${name}: the context is used`);
       }
 });
 

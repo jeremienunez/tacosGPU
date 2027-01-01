@@ -28,6 +28,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand j'envoie un nouveau message
     Alors le moteur relit les échanges précédents avant de répondre
     Et les plus anciens sont retirés un par un quand la fenêtre est pleine
+    Et aucune réponse n'est coupée court tant qu'un ancien échange peut partir
     Et un message refusé, trop long à lui seul, laisse la conversation intacte
 
   @planned @bdd_w13_live_figures
