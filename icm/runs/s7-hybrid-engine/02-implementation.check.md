@@ -14,3 +14,6 @@ Third slice, 2027-01-01: W108 was written before this code, in the first slice. 
 feature file with its proof, after the code that it holds. `check_bdd.py`, `check_layout.py`,
 `check_literals.py` and `git diff --check` pass. The Rust tests at the head of the slice are left to
 the validation.
+
+Fourth slice, 2027-01-01: the files changed are in the scope, and each code file holds at most 200 lines. The
+corrections of the review are listed. `check_bdd.py`, `check_layout.py` and `check_literals.py` pass.

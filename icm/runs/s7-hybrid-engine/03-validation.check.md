@@ -19,3 +19,6 @@ Third slice, 2027-01-01: pass. W49, W50, W108 and W109 pass, the real files hold
 needs, and the short trial of the bench and the local run of the hosted checks pass. The two gaps of
 the 4B are the same as in the second slice. What is not shown is listed. The hosted checks of the
 pull request, ARM64 among them, are read before its merge.
+
+Fourth slice, 2027-01-01: pass. Each kernel of a batch gives the words of one token on the two cards named, and
+the proofs that were there before pass again. Nothing calls these kernels yet, and what did not run is listed.
