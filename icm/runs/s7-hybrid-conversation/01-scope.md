@@ -4,8 +4,9 @@ Today the engine writes the conversation of the 1.7B alone. The 2B, 4B, 9B and 2
 plain text: their chat templates are not among those that the engine knows. This run teaches it
 these two templates, and the thinking that they open.
 
-On `feature/tg-013-hybrid-conversation` from `e5c6ea7`. Two slices: the core and the command line,
-then the web module.
+On `feature/tg-013-hybrid-conversation` from `e5c6ea7`: the core, then the web module. The command
+line follows on `feature/tg-013-conversation-command`, with L20 and W138. It was cut from this
+branch so that the page could open the models first.
 
 ## The core and the command line
 
@@ -35,10 +36,12 @@ closed, and the 1.7B gives its earlier outputs, byte for byte.
 | Refusal | Reason given |
 | :--- | :--- |
 | thinking asked of a model whose template has no such mode | the name of the setting, and that the template has no thinking |
-| an answer that carries its thinking, for the same model | that the template has no thinking |
 | no message that is a question | that the template wants one |
 | a system message that is not the first one | its place |
-| the mark that ends a thinking, in an answer of the 2B, 4B or 9B given without its thinking | its place: the template would cut the answer there |
+
+Two refusals of the first scope are gone. An answer always has two fields, its text and its
+thinking, which may be empty: the templates then cut nothing, and the 1.7B leaves out what another
+model thought, as its own template does.
 
 ## The web module
 
