@@ -3,8 +3,10 @@
 [gpu_batch.tsv](gpu_batch.tsv) is the reference of the plan of a batch: what reading several
 known tokens at once asks of a card, beyond the plan of one token that
 [GPU_PLAN.md](GPU_PLAN.md) describes. [gpu_batch.py](../../scripts/gpu_batch.py) computes it from
-that plan of one token and from the text of the shaders, and shares no code with the engine. The
-Rust planner must find the same.
+that plan of one token, with lists and numbers of the shaders copied by hand, and shares no code
+with the engine. Its [test](../../scripts/tests/test_gpu_batch.py) compares with the text of the
+shaders which kernels take the rank of a token, the words of a token, the packets and what each
+kernel of a batch declares. The Rust planner must find the same.
 
 ```sh
 python3 scripts/gpu_batch.py --batches 2,8,32 --tokens 2,7,8,9,32 --steps 32 \
@@ -38,8 +40,9 @@ The parts of a batch are those of a token: `start`, then `recurrent` or `attenti
 `feed_forward` for each block, then `end`, which stands in place of `choice` and `no_choice`: a
 batch reads tokens that are all known, and computes no score. The part `pieces` of `binds` stands in
 place of the attention of each token when the text holds several pieces: `score` and `mix` once for
-each piece that holds a token, `share` once. All the tokens of a batch go into the same piece, so
-the run of each token is the same.
+each piece that holds a token, `share` once. The three run on the groups of `attention`, one group
+for each head. All the tokens of a batch go into the same piece, so the run of each token is the
+same.
 
 ## How a batch changes the calls of one token
 
@@ -55,3 +58,8 @@ A row of a block holds one row for each token, and so grows with the batch: `hid
 `turned`, `packed`, `projected`, `gates`, `up`, `convolved`, `rates`, `reads`, `mixed`, `query`,
 `key` and `value`. The scores and their shortlist, the shares of the attention, the turns of the
 positions and the memories do not.
+
+No batch of the record passes a limit that every card gives: at most 31,040 groups on an axis of
+65,535, 256 lanes of 256, 16,384 bytes of group memory of 16,384 and 6 bindings of 8. Only a table
+of weights asks for a larger buffer than every card gives, and one token asks for it too. So no
+line refuses a batch for a limit.

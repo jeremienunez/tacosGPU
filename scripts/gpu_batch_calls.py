@@ -1,7 +1,7 @@
 """The calls of a batch of known tokens, and what each one is given.
 
 A batch reads several tokens at once. Its calls are those of one token, from gpu_hybrid.py and
-gpu_binds.py, changed as the text of the shaders of crates/tacosgpu-gpu/kernels says:
+gpu_binds.py, changed as the shaders of crates/tacosgpu-gpu/kernels do, which are read by hand:
 - a kernel that takes the rank of its token from the second axis of the groups runs on the
   groups of one token by the count of tokens;
 - `pack` gives way to `pack_bytes`, on the same axes;

@@ -6,9 +6,9 @@
 
 For each hybrid model: the kernels that only a batch has, the calls of each count of tokens
 and what each one is given, the rows that grow and the buffer that the host writes, the limits
-to ask and the batches that cannot be. Built from the plan of one token, gpu_plan.py, and from
-the text of the shaders. fixtures/hybrid/GPU_BATCH.md describes the lines. Shares no code with
-the engine. Needs Python 3.9 and nothing else.
+to ask and the batches that cannot be. Built from the plan of one token, gpu_plan.py, with what
+the shaders say of a batch copied by hand. fixtures/hybrid/GPU_BATCH.md describes the lines.
+Shares no code with the engine. Needs Python 3.9 and nothing else.
 """
 import argparse
 import sys
@@ -31,6 +31,8 @@ KEPT = ("logits", "winners")
 PLACE = BEFORE * WORD
 # The floats of a `vec2f`.
 PAIR = 2
+# A batch holds so many tokens or more: one token alone has the plan of one token.
+FEWEST = 2
 # What the language of the shaders must have for `batch_product`.
 LANGUAGE = "packed_4x8_integer_dot_product"
 HEADER = ("# What reading known tokens by batches asks of a card, beyond the plan of one token.",
@@ -181,9 +183,9 @@ def main():
     parser.add_argument("record", type=Path)
     options = parser.parse_args()
     # A batch is brought down to a submission, and a batch of one token is the plan of one token.
-    if min(options.batches) < PAIR or max(options.batches) > options.steps:
+    if min(options.batches) < FEWEST or max(options.batches) > options.steps:
         parser.error("--batches: two tokens or more, and no more than --steps")
-    if min(options.tokens) < PAIR or max(options.tokens) > max(options.batches):
+    if min(options.tokens) < FEWEST or max(options.tokens) > max(options.batches):
         parser.error("--tokens: two or more, and no more than the largest batch")
     lines = build(options)
     if options.check:

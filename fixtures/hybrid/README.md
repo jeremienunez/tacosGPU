@@ -21,7 +21,7 @@ settings.
 | `configuration_2b.tsv`, `configuration_4b.tsv`, `configuration_9b.tsv`, `configuration_27b.tsv` | script, from the real file | the same for the four pinned files |
 | [memory.tsv](memory.tsv) | script | the bytes that each pinned file and a session of each offered context fix |
 | [gpu_plan.tsv](gpu_plan.tsv) | script, from the configuration records | what each pinned file, the two small models and the pinned 1.7B ask of a graphics card. [GPU_PLAN.md](GPU_PLAN.md) describes its lines |
-| [gpu_batch.tsv](gpu_batch.tsv) | script, from the configuration records and the text of the shaders | what reading known tokens by batches asks of a card beyond that plan. [GPU_BATCH.md](GPU_BATCH.md) describes its lines |
+| [gpu_batch.tsv](gpu_batch.tsv) | script, from the configuration records and what it copies of the shaders | what reading known tokens by batches asks of a card beyond that plan. [GPU_BATCH.md](GPU_BATCH.md) describes its lines |
 | [settings_defaults.tsv](settings_defaults.tsv) | hand | what stood for each setting of the command line before the table of settings |
 | [dense_commands.tsv](dense_commands.tsv) | Rust test, from the program of before | what 39 commands gave with the pinned 1.7B file |
 
