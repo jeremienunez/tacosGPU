@@ -1,0 +1,419 @@
+//! A text on a card, from its first token to its last. The card of these tests holds WebGPU's
+//! rules and the limits that the plan asked for, and its tokens follow from the whole text.
+#[path = "support/small_files.rs"]
+#[allow(dead_code)]
+mod small_files;
+
+use small_files::strict_card::{words, Script, Seen, StrictCard, Submission};
+use small_files::{choices, file, loaded, offer, script, with, DENSE, HYBRIDS};
+use tacosgpu_core::{Error, GenerationStep, GreedyRequest};
+use tacosgpu_gpu::{
+    Answer, CardFault, Choices, Limit, Model, Offer, OnCard, Part, Plan, Setting, Trouble,
+};
+
+type Ready = OnCard<StrictCard>;
+
+/// A small model with a context that its texts fill, and a card whose bindings are no larger
+/// than its largest buffer: the keys and values of the context take several pieces there when
+/// the model allows it.
+fn each(mut test: impl FnMut(&str, &dyn Model, &[u8], &Choices, &Offer)) {
+    for (name, context) in HYBRIDS.into_iter().map(|name| (name, 32)).chain([(DENSE, 96)]) {
+        let bytes = file(name);
+        with(name, &bytes, |_, model| {
+            let choices = choices(model, context);
+            let plan = Plan::new(model, &choices, &offer()).expect("a plan");
+            let largest = plan.buffers().iter().map(|buffer| buffer.bytes).max().unwrap();
+            let narrow = |limit: Limit| match limit {
+                Limit::BufferSize | Limit::BindingSize => Some(largest),
+                other => Some(other.guaranteed()),
+            };
+            test(name, model, &bytes, &choices, &Offer::new(narrow, &[]));
+        });
+    }
+}
+
+/// The model on a card of `offer`, its file loaded.
+fn ready(
+    name: &str,
+    bytes: &[u8],
+    choices: &Choices,
+    offer: &Offer,
+    script: Script,
+) -> (Result<Ready, Trouble>, Seen) {
+    with(name, bytes, |gguf, model| loaded((gguf, bytes), model, choices, offer, script))
+}
+
+/// A prompt of this model: its tokens are all different from one place to the next.
+fn prompt(model: &dyn Model, seed: u32, length: u32) -> Vec<u32> {
+    (0..length).map(|at| (seed + 3 * at) % model.vocabulary() as u32).collect()
+}
+
+/// Every token of an answer, and how it ended.
+fn answered(
+    card: &mut Ready,
+    request: &GreedyRequest<'_>,
+) -> (Vec<u32>, Result<GenerationStep, Trouble>) {
+    let mut tokens = Vec::new();
+    let mut answer = match Answer::new(card, request, &|| false) {
+        Ok(answer) => answer,
+        Err(trouble) => return (tokens, Err(trouble)),
+    };
+    loop {
+        match answer.step() {
+            Ok(GenerationStep::Token(token)) => tokens.push(token),
+            end => {
+                assert_eq!(answer.step(), end, "an end is said again");
+                return (tokens, end);
+            }
+        }
+    }
+}
+
+/// The same, from the script alone.
+fn expected(
+    script: &Script,
+    request: &GreedyRequest<'_>,
+    context: u64,
+) -> (Vec<u32>, GenerationStep) {
+    let (mut text, mut tokens) = (request.prompt.to_vec(), Vec::new());
+    loop {
+        if tokens.len() == request.limit {
+            return (tokens, GenerationStep::Limit);
+        }
+        let token = script.chosen(&text);
+        if request.stops.contains(&token) {
+            return (tokens, GenerationStep::Eos);
+        }
+        if text.len() as u64 == context {
+            return (tokens, GenerationStep::ContextFull);
+        }
+        text.push(token);
+        tokens.push(token);
+    }
+}
+
+/// Without a stop token, and as far as the context goes.
+fn on_and_on(prompt: &[u32]) -> GreedyRequest<'_> {
+    GreedyRequest { prompt, stops: &[], limit: usize::MAX }
+}
+
+#[test]
+fn bdd_w132_card_asked_as_planned() {
+    let mut cut = Vec::new();
+    each(|name, model, bytes, choices, offer| {
+        let script = script(model);
+        let (card, seen) = ready(name, bytes, choices, offer, script.clone());
+        let mut card = card.expect("a model on its card");
+        let plan = card.plan().clone();
+        // The buffers of the plan, in their order, then the places of every block.
+        let (places, buffers) = (plan.places(), plan.buffers());
+        let taken: Vec<_> =
+            seen.borrow().buffers.iter().map(|held| held.bytes.len() as u64).collect();
+        let (own, pieces) = taken.split_at(buffers.len());
+        assert_eq!(own, buffers.iter().map(|buffer| buffer.bytes).collect::<Vec<_>>(), "{name}");
+        assert!(pieces.iter().all(|&piece| piece <= places.most * places.bytes), "{name}");
+        assert_eq!(taken.iter().sum::<u64>(), plan.whole().unwrap(), "{name}");
+        cut.push(pieces.len() / places.blocks.len());
+
+        // A prompt longer than four submissions, and an answer that fills the context.
+        let prompt = prompt(model, 1, 23);
+        seen.borrow_mut().submissions.clear();
+        let (tokens, end) = answered(&mut card, &on_and_on(&prompt));
+        let (wanted, full) = expected(&script, &on_and_on(&prompt), choices.context);
+        assert_eq!((&tokens, end), (&wanted, Ok(full)), "{name}");
+        let text = [prompt.clone(), tokens].concat();
+        assert_eq!(text.len() as u64, choices.context, "{name}: the whole context");
+
+        let (mut place, known) = (0, prompt.len() - 1);
+        for Submission { place: first, tokens, chosen, kernels } in &seen.borrow().submissions {
+            let (first, count) = (*first as usize, tokens.len());
+            assert_eq!(first, place, "{name}: each place once, in order");
+            assert!((1..=choices.steps as usize).contains(&count), "{name}: {count} tokens");
+            assert_eq!(tokens, &text[first..first + count], "{name}: the tokens of its places");
+            let pieces = [first, first + count - 1].map(|place| place as u64 / places.most);
+            assert_eq!(pieces[0], pieces[1], "{name}: one piece for a submission");
+            // The prompt is known but for what follows its last token.
+            assert_eq!(chosen.is_some(), first >= known, "{name}: {first}");
+            assert!(first >= known || first + count <= known, "{name}: {first}");
+            let calls = plan.token(|_| pieces[0] as usize + 1, chosen.is_some());
+            let names = calls.iter().map(|call| &plan.pipelines()[call.pipeline].name);
+            assert!(names.eq(kernels), "{name}: {kernels:?}");
+            place += count;
+        }
+        assert_eq!(place as u64, choices.context, "{name}: every place");
+    });
+    assert!(cut.iter().any(|&pieces| pieces > 1), "a text over several pieces: {cut:?}");
+}
+
+#[test]
+fn a_buffer_without_room_is_named_with_the_setting_behind_it() {
+    each(|name, model, bytes, choices, offer| {
+        let plan = Plan::new(model, choices, offer).expect("a plan");
+        let whole = plan.whole().unwrap();
+        let (_, seen) = ready(name, bytes, choices, offer, script(model));
+        // The sizes as they are asked for, from a run where all of them had room.
+        let taken: Vec<_> = {
+            let (card, seen) = ready(name, bytes, choices, offer, script(model));
+            let _open = card.expect("a model on its card");
+            let seen = seen.borrow();
+            seen.buffers.iter().map(|held| held.bytes.len() as u64).collect()
+        };
+        assert!(seen.borrow().closed, "{name}: a card that is dropped is given back");
+        let (mut before, mut settings) = (0, Vec::new());
+        for (at, &wanted) in taken.iter().enumerate() {
+            let room = before + wanted - 1;
+            let script = Script { room: Some(room), ..script(model) };
+            let (refused, seen) = ready(name, bytes, choices, offer, script);
+            let Err(Trouble::Memory { by, bytes: missed, whole: all, setting }) = refused else {
+                panic!("{name}: no room for buffer {at}");
+            };
+            let wanted_setting = match plan.buffers().get(at) {
+                Some(buffer) => {
+                    assert_eq!(by, buffer.full_name(), "{name}");
+                    match buffer.part {
+                        Part::Angles | Part::Text => Some(Setting::CONTEXT),
+                        Part::Sent | Part::Readers => Some(Setting::STEPS),
+                        _ => None,
+                    }
+                }
+                None => {
+                    assert!(by.starts_with("the keys and values of block "), "{name}: {by}");
+                    Some(Setting::CONTEXT)
+                }
+            };
+            assert_eq!((missed, all, setting), (wanted, whole, wanted_setting), "{name}: {by}");
+            let seen = seen.borrow();
+            assert!(seen.closed && seen.buffers.is_empty(), "{name}: everything is given back");
+            assert!(seen.submissions.is_empty(), "{name}: no token");
+            settings.push(setting);
+            before += wanted;
+        }
+        assert!(settings.contains(&Some(Setting::CONTEXT)), "{name}: a shorter context helps");
+        // A shorter context has room where the whole one had none.
+        let shorter = Choices { context: choices.context / 2, ..choices.clone() };
+        let least = Plan::new(model, &shorter, offer).expect("a plan").whole().unwrap();
+        assert!(least < whole, "{name}");
+        let script = Script { room: Some(least), ..script(model) };
+        assert!(ready(name, bytes, choices, offer, script.clone()).0.is_err(), "{name}");
+        assert!(ready(name, bytes, &shorter, offer, script).0.is_ok(), "{name}");
+    });
+}
+
+#[test]
+fn a_card_that_fails_ends_the_text_once_and_for_all() {
+    let faults = [CardFault::Lost, CardFault::Refused("its driver says why".to_owned())];
+    each(|name, model, bytes, choices, offer| {
+        let prompt = prompt(model, 2, 22);
+        let request = on_and_on(&prompt);
+        let (card, seen) = ready(name, bytes, choices, offer, script(model));
+        let (right, _) = answered(&mut card.expect("a model on its card"), &request);
+        let waits = seen.borrow().waits.clone();
+        for what in ["open", "compile", "take", "settle", "read"] {
+            assert!(waits.contains(&what), "{name}: {what} is never asked");
+        }
+        let mut given = Vec::new();
+        for (rank, what) in waits.iter().enumerate() {
+            for fault in &faults {
+                let script = Script { fails: Some((rank, fault.clone())), ..script(model) };
+                let trouble = Trouble::from(fault.clone());
+                let (card, seen) = ready(name, bytes, choices, offer, script);
+                let mut card = match card {
+                    Ok(card) => card,
+                    Err(refused) => {
+                        assert_eq!(refused, trouble, "{name}: {what}");
+                        let seen = seen.borrow();
+                        let back = seen.closed || *what == "open";
+                        assert!(back && seen.buffers.is_empty(), "{name}: {what}");
+                        continue;
+                    }
+                };
+                let (tokens, end) = answered(&mut card, &request);
+                assert_eq!(end, Err(trouble.clone()), "{name}: {what}, number {rank}");
+                assert!(right.starts_with(&tokens), "{name}: {tokens:?}");
+                given.push(tokens.len());
+                // Nobody knows what the card did: it is asked nothing more.
+                let asked = (seen.borrow().waits.len(), seen.borrow().submissions.len());
+                assert_eq!(answered(&mut card, &request), (Vec::new(), Err(trouble)), "{name}");
+                let after = (seen.borrow().waits.len(), seen.borrow().submissions.len());
+                assert_eq!(after, asked, "{name}: a card that broke");
+            }
+        }
+        assert!(given.contains(&0) && given.iter().any(|&count| count > 0), "{name}: {given:?}");
+    });
+}
+
+#[test]
+fn a_text_leaves_nothing_to_the_next_one() {
+    each(|name, model, bytes, choices, offer| {
+        let (script, context) = (script(model), choices.context);
+        let fresh = || ready(name, bytes, choices, offer, script.clone());
+        let (wanted, longer, shorter) =
+            (prompt(model, 3, 9), prompt(model, 4, 27), prompt(model, 5, 1));
+        let request = GreedyRequest { prompt: &wanted, stops: &[], limit: 11 };
+        let (right, end) = expected(&script, &request, context);
+        let right = (right, Ok(end));
+        let (card, seen) = fresh();
+        let mut card = card.expect("a model on its card");
+        let calls = |from: usize| seen.borrow().submissions[from..].to_vec();
+        let start = seen.borrow().submissions.len();
+        assert_eq!(answered(&mut card, &request), right, "{name}: alone");
+        let alone = calls(start);
+        let again = |card: &mut Ready, after: &str| {
+            let start = seen.borrow().submissions.len();
+            assert_eq!(answered(card, &request), right, "{name}: after {after}");
+            assert_eq!(calls(start), alone, "{name}: the work after {after}");
+        };
+        for (after, prompt) in [("a longer one", &longer), ("a shorter one", &shorter)] {
+            let found = answered(&mut card, &on_and_on(prompt));
+            let (tokens, end) = expected(&script, &on_and_on(prompt), context);
+            assert_eq!(found, (tokens, Ok(end)), "{name}: {after}");
+            again(&mut card, after);
+        }
+        // Dropped while the card has two submissions that nobody read.
+        let mut dropped = Answer::new(&mut card, &on_and_on(&shorter), &|| false).expect("a text");
+        for _ in 0..3 {
+            assert!(matches!(dropped.step(), Ok(GenerationStep::Token(_))), "{name}");
+        }
+        drop(dropped);
+        again(&mut card, "a dropped one");
+        // Refused before the card is asked anything.
+        let before = (seen.borrow().waits.len(), seen.borrow().submissions.len());
+        let past = vec![0; context as usize + 1];
+        let outside = [0, model.vocabulary() as u32];
+        let refusals = [
+            (on_and_on(&[]), Error::InvalidLength),
+            (on_and_on(&past), Error::ContextFull { context: context as usize }),
+            (on_and_on(&outside), Error::RowOutOfRange),
+            (GreedyRequest { stops: &outside, ..request }, Error::RowOutOfRange),
+        ];
+        for (refused, error) in refusals {
+            let found = answered(&mut card, &refused);
+            assert_eq!(found, (Vec::new(), Err(Trouble::Request(error))), "{name}");
+        }
+        let after = (seen.borrow().waits.len(), seen.borrow().submissions.len());
+        assert_eq!(after, before, "{name}: a refused request never reaches the card");
+        again(&mut card, "a refused one");
+    });
+}
+
+#[test]
+fn a_text_that_is_no_longer_wanted_stops_where_it_is() {
+    each(|name, model, bytes, choices, offer| {
+        let (card, seen) = ready(name, bytes, choices, offer, script(model));
+        let mut card = card.expect("a model on its card");
+        let prompt = prompt(model, 6, 21);
+        let request = on_and_on(&prompt);
+        let cancelled = Err(Trouble::Request(Error::Cancelled));
+        for allowed in 0..8 {
+            let asked = std::cell::Cell::new(0);
+            let no_longer = || {
+                asked.set(asked.get() + 1);
+                asked.get() > allowed
+            };
+            let start = seen.borrow().submissions.len();
+            let answer = Answer::new(&mut card, &request, &no_longer);
+            let end = answer.and_then(|mut answer| loop {
+                match answer.step() {
+                    Ok(GenerationStep::Token(_)) => {}
+                    end => {
+                        assert_eq!(answer.step(), end, "{name}: an end is said again");
+                        break end;
+                    }
+                }
+            });
+            assert_eq!(end, cancelled, "{name}: after {allowed} questions");
+            // Five submissions read the prompt: each is preceded by one question.
+            let sent = seen.borrow().submissions.len() - start;
+            assert!(sent >= allowed.min(5) && sent <= allowed + 1, "{name}: {sent}, {allowed}");
+        }
+        let (tokens, end) = expected(&script(model), &request, choices.context);
+        assert_eq!(answered(&mut card, &request), (tokens, Ok(end)), "{name}: the next text");
+    });
+}
+
+#[test]
+fn no_token_comes_from_scores_that_are_not_finite() {
+    each(|name, model, bytes, choices, offer| {
+        let prompt = prompt(model, 7, 12);
+        let request = on_and_on(&prompt);
+        let (right, _) = expected(&script(model), &request, choices.context);
+        for place in 11..choices.context as u32 {
+            let script = Script { broken: Some(place), ..script(model) };
+            let (card, _) = ready(name, bytes, choices, offer, script);
+            let mut card = card.expect("a model on its card");
+            let (tokens, end) = answered(&mut card, &request);
+            assert_eq!(end, Err(Trouble::NotFinite), "{name}: {place}");
+            // The token that place 11 chooses is the first one: none follows the broken place.
+            assert!(right.starts_with(&tokens), "{name}: {place}");
+            assert!(tokens.len() <= place as usize - 11, "{name}: {place}, {tokens:?}");
+            // The card is sound: a text that does not go that far has its answer.
+            let short = GreedyRequest { prompt: &prompt[..5], stops: &[], limit: 3 };
+            let (wanted, end) = expected(&small_files::script(model), &short, choices.context);
+            assert_eq!(answered(&mut card, &short), (wanted, Ok(end)), "{name}: {place}");
+        }
+    });
+}
+
+#[test]
+fn the_card_has_the_angles_of_the_places_that_it_computes() {
+    each(|name, model, bytes, choices, offer| {
+        let (card, seen) = ready(name, bytes, choices, offer, script(model));
+        let mut card = card.expect("a model on its card");
+        let of = |part| card.plan().buffers().iter().position(|buffer| buffer.part == part);
+        let (kept, sent) = (of(Part::Angles), of(Part::Sent));
+        let turns = model.turns();
+        let row = |place: u32, values: usize| {
+            let mut row = vec![0.0; values];
+            turns.write(place, &mut row).expect("a place of the context");
+            row.iter().map(|value| value.to_bits()).collect::<Vec<_>>()
+        };
+        let held = |buffer: usize| words(&seen.borrow().buffers[buffer].bytes);
+        if let Some(kept) = kept {
+            let rows = held(kept);
+            let values = rows.len() / choices.context as usize;
+            for (place, found) in rows.chunks_exact(values).enumerate() {
+                assert_eq!(found, row(place as u32, values), "{name}: place {place}");
+            }
+        }
+        let Some(sent) = sent else {
+            assert!(kept.is_some(), "{name}: its angles are somewhere");
+            return;
+        };
+        // Four places go together: three of the prompt, its last token, then twice four.
+        let prompt = prompt(model, 8, 4);
+        let mut answer = Answer::new(&mut card, &on_and_on(&prompt), &|| false).expect("a text");
+        let check = |places: &[u32]| {
+            let rows = held(sent);
+            let values = rows.len() / choices.steps as usize;
+            for (found, &place) in rows.chunks_exact(values).zip(places) {
+                assert_eq!(found, row(place, values), "{name}: place {place}");
+            }
+        };
+        check(&[0, 1, 2]);
+        answer.step().expect("a token");
+        check(&[3, 1, 2]);
+        answer.step().expect("a token");
+        check(&[8, 9, 10, 11]);
+    });
+}
+
+#[test]
+fn a_long_prompt_waits_for_the_card_now_and_then() {
+    each(|name, model, bytes, choices, offer| {
+        let (card, seen) = ready(name, bytes, choices, offer, script(model));
+        let mut card = card.expect("a model on its card");
+        let before = seen.borrow().waits.len();
+        // Four places go together, unless a piece ends before: a wait for each four submissions.
+        let prompt = prompt(model, 9, 26);
+        let request = GreedyRequest { prompt: &prompt, stops: &[], limit: 1 };
+        let (tokens, end) = answered(&mut card, &request);
+        assert_eq!((tokens.len(), end), (1, Ok(GenerationStep::Limit)), "{name}");
+        let waits = seen.borrow().waits[before..].to_vec();
+        let (read, settled) = waits.split_last().expect("a token is read");
+        assert_eq!((*read, settled), ("read", &["settle"][..]), "{name}");
+        let tally = card.tally();
+        let submissions = seen.borrow().submissions.len() as u64;
+        assert_eq!((tally.tokens, tally.chosen, tally.read_back), (26, 1, 1), "{name}");
+        assert!(tally.submissions < submissions && tally.calls > tally.tokens, "{name}");
+    });
+}

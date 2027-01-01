@@ -72,3 +72,12 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Alors le contexte est cette longueur dans le premier cas
     Et dans le second la création est refusée avec la raison et le nom du réglage, sans contexte plus petit
     Et le chemin de calcul et la précision, que le fichier ne dit pas, sont refusés par leur nom quand ils manquent
+
+  # Un modèle hybride sur la carte : le fichier, puis le texte.
+
+  @implemented @bdd_w45_import_any_cut
+  Scénario: Préparer les poids quel que soit le découpage
+    Étant donné un fichier hybride d'essai
+    Quand je le donne d'un seul morceau, octet par octet, ou coupé à chaque place d'un bloc
+    Alors les plans de signes, les échelles et les poids flottants sont identiques
+    Et la mémoire de travail est celle d'un morceau mis en forme pour la carte, jamais celle du fichier

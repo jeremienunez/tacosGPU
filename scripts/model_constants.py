@@ -73,6 +73,11 @@ CARD = {
     "src/kernel/tests.rs": dict.fromkeys(("UNEVEN", "THIRDS", "WHOLE", "LONG", "LENGTHS"), TEST),
     "src/plan/setting.rs": {"ALL": LISTED, "EVERYTHING": LISTED},
     "src/plan/tests.rs": dict.fromkeys(("WIDTHS", "KERNELS", "PAST"), TEST),
+    "src/run/angles.rs": {"TOGETHER": "places whose angles are written at once"},
+    "src/run/loading.rs": {
+        "AT_ONCE": "units that are laid at a time",
+        "IN_FLIGHT": "bytes that are left to the driver before the card is waited for",
+    },
     "src/weights/ternary.rs": {"BYTES": "values of a byte", "GROUPS": "bytes of a block, and their digits"},
     "kernels/activations.wgsl": {
         **LANES, "SHARED": SCALED, "LEVELS": STEP,

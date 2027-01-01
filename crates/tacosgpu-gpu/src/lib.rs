@@ -6,6 +6,7 @@
 //! - `plan` counts, from the file, the choices of the caller and the offer of the card, every
 //!   buffer, every kernel and every call. It creates nothing and knows no driver.
 //! - `hybrid` and `dense` lay the two families of models in a plan.
+//! - `run` follows a plan on a card, whatever drives it, and decides where a text stops.
 //!
 //! The private wasm module keeps the projection of one table: it supplies a single scratch
 //! tile and the scalar Q1 path to the JavaScript bridge.
@@ -16,6 +17,7 @@ mod dense;
 mod hybrid;
 mod kernel;
 mod plan;
+mod run;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod wasm;
 mod weights;
@@ -29,6 +31,10 @@ pub use kernel::{
 pub use plan::{
     Buffer, Call, Choices, Fills, Home, Made, Model, Part, Places, Plan, PlanRefusal, Rewrite,
     Setting, Touched, Turns, Work, Zone,
+};
+pub use run::{
+    open, Adapter, Answer, Back, BufferId, Card, CardFault, Executor, Given, Kernels, ListId,
+    Loading, Memory, OnCard, Order, Queue, Source, Span, Stored, Tally, Trouble, User, Wanted,
 };
 pub use weights::{Format, Landing, Spot, BINARY, PLAIN, TERNARY};
 

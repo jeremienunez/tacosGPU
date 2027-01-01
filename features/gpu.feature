@@ -156,3 +156,12 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Et un tampon n'a qu'un seul accès dans un appel, même lié par plusieurs zones
     Et avec les tampons séparés, aucun tampon lu en lecture seule n'est réécrit dans la même passe
     Et sans ce réglage, le plan donne la liste de ces réécritures
+
+  # Suivre le plan sur une carte
+
+  @implemented @bdd_w132_card_asked_as_planned
+  Scénario: Ne demander à la carte que ce que le plan a compté
+    Étant donné un plan accepté et une carte simulée qui applique les règles de WebGPU, avec les seules limites de ce plan
+    Quand un exécutant ouvre le modèle, charge son fichier et répond à un prompt jusqu'à remplir le contexte
+    Alors la carte a reçu les tampons, les noyaux et les appels du plan, et rien d'autre
+    Et chaque token est passé une fois, à sa place, dans un envoi qui tient dans un seul morceau de contexte
