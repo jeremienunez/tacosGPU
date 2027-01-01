@@ -96,5 +96,12 @@ fn bdd_w129_plan_stable() {
         assert!(missing.is_empty(), "{} also changes {missing:?}", setting.name);
         let idle: Vec<_> = setting.touches.iter().filter(|one| !found.contains(one)).collect();
         assert!(idle.is_empty(), "{} never changes {idle:?}", setting.name);
+        // A buffer names the setting that its size follows: this one, when its part was seen to
+        // change. Where the blocks are computed changes everything, and sizes nothing.
+        for touched in Setting::EVERYTHING {
+            let Touched::Buffers(part) = touched else { continue };
+            let follows = setting != Setting::PLACEMENT && found.contains(&touched);
+            assert_eq!(part.setting() == Some(setting), follows, "{}, {part:?}", setting.name);
+        }
     }
 }

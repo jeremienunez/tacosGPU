@@ -9,7 +9,7 @@ mod pinned_models;
 #[allow(dead_code)]
 mod plan_record;
 
-use other_files::with_hybrid;
+use other_files::{with_dense, with_hybrid};
 use pinned_models::hybrid::{A, B};
 use pinned_models::{card, card_with, choices, models, with};
 use plan_record::DENSE;
@@ -71,14 +71,27 @@ fn bdd_w118_binding_limits() {
             }
         });
     }
-    // A buffer that follows the context is refused by the name of the setting: a shorter one
-    // is accepted on the same card.
-    with_hybrid(B, &[("context_length", 1 << 18)], |model| {
-        let offer = card_with(&[(Limit::BufferSize, Some(1 << 20))]);
-        let refused = whole(model, &offer).unwrap_err();
-        assert_eq!(refused.setting(), Some(Setting::CONTEXT), "{refused}");
-        assert!(refused.to_string().starts_with("context: shares needs "), "{refused}");
-        Plan::new(model, &choices(model, 1 << 10), &offer).expect("a shorter context");
+    // A buffer that follows a setting is refused by the name of this setting, and a smaller
+    // value is accepted on the same card.
+    let offer = card_with(&[(Limit::BufferSize, Some(1 << 20))]);
+    let named = |model: &dyn Model, choices: &Choices, setting: Setting, buffer: &str| {
+        let refused = Plan::new(model, choices, &offer).unwrap_err();
+        assert_eq!(refused.setting(), Some(setting), "{refused}");
+        let start = format!("{}: {buffer} needs ", setting.name);
+        assert!(refused.to_string().starts_with(&start), "{refused}");
+        Plan::new(model, &pinned_models::choices(model, 1 << 10), &offer).expect("smaller values");
+    };
+    let long = [("context_length", 1 << 18)];
+    with_hybrid(B, &long, |model| {
+        named(model, &choices(model, model.context()), Setting::CONTEXT, "shares");
+        let steps = 1 << 17;
+        named(model, &Choices { steps, ..choices(model, 1) }, Setting::STEPS, "turns");
+    });
+    let long = [long[0], ("attention.head_count", 4)];
+    with_dense(&long, |model| {
+        named(model, &choices(model, model.context()), Setting::CONTEXT, "turns");
+        let steps = 1 << 18;
+        named(model, &Choices { steps, ..choices(model, 1) }, Setting::STEPS, "reader");
     });
 }
 

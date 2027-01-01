@@ -1,5 +1,5 @@
 //! What a plan needs of each limit of a card, and the buffer or the kernel that needs it.
-use super::{Buffer, Draft, PlanRefusal, Setting};
+use super::{Draft, PlanRefusal, Setting};
 use crate::card::{Limit, Offer};
 use crate::kernel::Held;
 
@@ -15,17 +15,12 @@ struct Need {
 #[derive(Default)]
 pub(super) struct Needs([Option<Need>; Limit::ALL.len()]);
 
-/// The context, for a buffer that follows it: a shorter one makes it smaller.
-fn setting_of(buffer: &Buffer) -> Option<Setting> {
-    buffer.part.follows_context().then_some(Setting::CONTEXT)
-}
-
 impl Needs {
     /// What the buffers, the kernels and the calls of a draft need.
     pub(super) fn of(draft: &Draft) -> Self {
         let mut needs = Self::default();
         for buffer in &draft.buffers {
-            let (name, setting) = (buffer.full_name(), setting_of(buffer));
+            let (name, setting) = (buffer.full_name(), buffer.part.setting());
             needs.at_least(Limit::BufferSize, buffer.bytes, &name, setting);
         }
         for pipeline in &draft.pipelines {
@@ -48,7 +43,7 @@ impl Needs {
                     Held::Piece { .. } => continue,
                 };
                 let buffer = &draft.buffers[buffer];
-                let (name, setting) = (buffer.full_name(), setting_of(buffer));
+                let (name, setting) = (buffer.full_name(), buffer.part.setting());
                 needs.at_least(Limit::BindingSize, bytes, &name, setting);
             }
         }

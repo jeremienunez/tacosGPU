@@ -1,4 +1,5 @@
 //! What a plan creates on a card.
+use super::Setting;
 
 /// What a buffer is for. An executor knows from it how the buffer is used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -20,9 +21,13 @@ pub enum Part {
 }
 
 impl Part {
-    /// Whether its size follows the context: a shorter one makes it smaller.
-    pub const fn follows_context(self) -> bool {
-        matches!(self, Self::Angles | Self::Text)
+    /// The choice of the caller that its size follows, when there is one.
+    pub const fn setting(self) -> Option<Setting> {
+        match self {
+            Self::Angles | Self::Text => Some(Setting::CONTEXT),
+            Self::Sent | Self::Readers => Some(Setting::STEPS),
+            Self::Weights | Self::Memories | Self::Working => None,
+        }
     }
 
     /// Whether anything is written there once the model is loaded.

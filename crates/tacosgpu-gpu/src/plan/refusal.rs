@@ -42,7 +42,7 @@ pub enum PlanRefusal {
         limit: Limit,
         /// The buffer or the kernel that needs the most.
         by: String,
-        /// The context, when that buffer follows it.
+        /// The setting that the size of that buffer follows, when there is one.
         setting: Option<Setting>,
         /// What it needs.
         needed: u64,
