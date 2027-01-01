@@ -2,6 +2,8 @@
 //! what it receives is kept. The model is the small one, written in memory, with its vocabulary.
 #[path = "support/known.rs"]
 mod known;
+#[path = "support/readable.rs"]
+mod readable;
 #[path = "support/small.rs"]
 mod small;
 #[path = "../../tacosgpu-gpu/tests/support/small_files.rs"]
@@ -11,7 +13,6 @@ mod small_files;
 use known::Known;
 use small::heard::Heard;
 use small::Small;
-use small_files::hybrid::file;
 use tacosgpu_web::answer::{Book, Desk};
 use tacosgpu_web::prompt::Input;
 use tacosgpu_web::served::Asked;
@@ -164,12 +165,7 @@ fn bdd_w53_request_refused() {
 #[test]
 fn a_book_says_what_the_family_of_its_file_allows() {
     for name in small_files::HYBRIDS {
-        // The small hybrids write every token in digits: these stand for bytes, as texts ask.
-        let mut file = file::directory(name);
-        let tokens = small::vocabulary(file::small::number(name, "vocabulary"));
-        let tokens: Vec<&str> = tokens.iter().map(String::as_str).collect();
-        file.set(file::TOKENS, file::record::directory::texts(&tokens));
-        let book = Book::keep(file::written(name, &file)).unwrap();
+        let book = Book::keep(readable::hybrid(name)).unwrap();
         let (model, limits) = (book.model(), book.limits());
         assert_eq!((limits.context, limits.hybrid), (model.context(), true), "{name}");
         // Its texts end where the sessions of the processor end them.

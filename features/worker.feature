@@ -119,3 +119,10 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand le worker rend son compte
     Alors il donne les réglages résolus, leur origine, l'emplacement des blocs et la raison de l'arrêt
     Et il ne donne ni le prompt ni un chemin de fichier
+
+  @implemented @bdd_w111_web_no_hidden_bound
+  Scénario: Ne laisser aucune borne dans le budget ni dans la requête
+    Étant donné le backend WebGPU et un contexte que la carte tient
+    Quand je ne donne pas de budget, puis un budget au-delà d'un entier de 32 bits, puis un budget plus petit que le contexte entier demandé
+    Alors les deux premiers sont admis, et le troisième refusé avec les deux montants avant tout tampon
+    Et un prompt et un quota plus grands que ce que l'ancienne demande pouvait ranger sont servis
