@@ -15,11 +15,13 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "horizonkv"), str(HERE.parent / "ed
 import model_probe_math as edge  # noqa: E402
 import tiers_math as tiers  # noqa: E402
 from conditions import CANDIDATES, REFERENCE  # noqa: E402
+from control import missed  # noqa: E402
 from formats import EXACT, HALF, Format, bits_for_each_value, rounded  # noqa: E402
-from intervals import bounds, weights  # noqa: E402
-from judge import judged, verdict  # noqa: E402
+from intervals import SIDE, bounds, weights  # noqa: E402
+from judge import FAR, far, judged, verdict  # noqa: E402
+from pairs import compared, kind, refused  # noqa: E402
 from recall import DIGITS, WORDS, lines, written  # noqa: E402
-from tables import gathered  # noqa: E402
+from tables import gathered, of_the_stage  # noqa: E402
 from texts import frozen, recognized  # noqa: E402
 
 
@@ -77,6 +79,21 @@ class Intervals(unittest.TestCase):
         drawn = weights(["a"] * 3 + ["b"] * 3, draws=50)
         self.assertEqual(set(drawn.sum(1)), {6})
 
+    def test_a_bound_is_rarely_on_the_wrong_side(self):
+        """Ten texts drawn from laws whose mean is one: even, then with a few texts far above."""
+        rng = np.random.default_rng(5)
+        drawn = weights(np.repeat(np.arange(10), 4)).astype("d")
+        share = (drawn / drawn.sum(1, keepdims=True)).T
+
+        def spread(size, shape):
+            return np.exp(np.sqrt(np.log1p(size ** 2)) * rng.standard_normal(shape) - np.log1p(size ** 2) / 2)
+        even = 1 + .3 * rng.standard_normal((1000, 10, 1)) + .3 * rng.standard_normal((1000, 10, 4))
+        uneven = spread(1, (1000, 10, 1)) * spread(.5, (1000, 10, 4))
+        for values, most in ((even, .05), (uneven, .15)):
+            low, high = np.percentile(values.reshape(1000, -1) @ share, (SIDE, 100 - SIDE), axis=1)
+            self.assertLess((low > 1).mean(), most)
+            self.assertLess((high < 1).mean(), most)
+
 
 class Texts(unittest.TestCase):
     def test_a_text_that_changed_is_refused(self):
@@ -114,11 +131,14 @@ class Recall(unittest.TestCase):
         self.assertLess(max(told), min(answers))
 
 
-def table(**conditions):
-    """Losses of two texts: each condition gives its agreement and its loss for a position."""
+def table(length=8192, texts="ab", **conditions):
+    """Losses of a few texts: each condition gives its agreement and its loss for a position, or
+    how to have them from the text and the position."""
+    each = lambda given, text, start: given(text, start) if callable(given) else given
     return [{"text": text, "condition": name, "start": str(start), "positions": "512", "same": str(512 * same),
              "clear_misses": "0", "loss": str(512 * loss), "cost": "0"}
-            for name, (same, loss) in conditions.items() for text in "ab" for start in range(0, 8192, 512)]
+            for name, given in conditions.items() for text in texts for start in range(0, length, 512)
+            for same, loss in [each(given, text, start)]]
 
 
 def asked(known=300, **lost):
@@ -155,6 +175,15 @@ class Tables(unittest.TestCase):
             self.gathered(self.LOSSES + line, self.LOSSES + line)
 
 
+    def test_the_long_texts_have_their_own_table(self):
+        names = ("a", "r", "far-b")
+        rows = [dict(text=name, tokens=size) for name, size in zip(names, ("8192", "8181", "32768"))]
+        self.assertEqual(of_the_stage(rows, False), ["a", "r"])
+        self.assertEqual(of_the_stage(rows, True), ["far-b"])
+        with self.assertRaisesRegex(ValueError, "far-b: not a text of this stage"):
+            self.gathered(self.LOSSES + "a,a8,0,512,500,1,0.1,0.2\n", self.LOSSES + "far-b,a8,0,512,500,1,0.1,0.2\n")
+
+
 class Judge(unittest.TestCase):
     def verdicts(self, losses, recall):
         return {line[0]: line[-1] for line in judged(losses, recall)}
@@ -175,6 +204,34 @@ class Judge(unittest.TestCase):
         self.assertEqual(self.verdicts(losses, asked(a8=0, equal=0, under=0)),
                          {"a8": "unseen", "equal": "unseen", "under": "no"})
 
+    def test_the_bound_of_the_activations_is_asked_and_not_their_mean(self):
+        wave = lambda mean: lambda text, start: (mean + (.004 if text == "a" else -.004), 3e-4)
+        losses = table(a8=wave(.986), lower=wave(.9855), equal=wave(.986))
+        self.assertEqual(self.verdicts(losses, asked(a8=0, lower=0, equal=0)),
+                         {"a8": "unseen", "lower": "no", "equal": "unseen"})
+
+    def test_a_cache_may_lose_as_many_numbers_as_the_activations(self):
+        losses = table(a8=(.99, 4e-4), equal=(.995, 3e-4), more=(.995, 3e-4))
+        self.assertEqual(self.verdicts(losses, asked(90, a8=5, equal=5, more=6)), {"a8": "unseen", "equal": "unseen", "more": "no"})
+
+    def test_a_reference_that_finds_no_number_gives_no_verdict(self):
+        losses = table(a8=(.99, 4e-4), other=(.995, 3e-4), refused=(.98, 3e-4))
+        self.assertEqual(self.verdicts(losses, asked(0, a8=0, other=0, refused=0)),
+                         {"a8": "numbers not found", "other": "numbers not found", "refused": "no"})
+
+    def test_a_long_text_is_judged_by_itself_from_8192_on(self):
+        late = lambda text, start: (.98, 3e-3) if start < FAR else (.99, 1e-3)
+        one = lambda text, start: (.995, 3e-4) if text == "a" else (.98, 3e-4)
+        losses = table(32768, a8=(.99, 4e-4), late=late, one=one, loss=(.99, 3e-3))
+        found = {(condition, text): held for condition, text, *_, held in far(losses)}
+        self.assertEqual(found, {("a8", "a"): "holds", ("a8", "b"): "holds", ("late", "a"): "holds", ("late", "b"): "holds",
+                                 ("one", "a"): "holds", ("one", "b"): "no", ("loss", "a"): "no", ("loss", "b"): "no"})
+        self.assertEqual({line[2] for line in far(losses)}, {32768 - FAR})
+
+    def test_a_long_text_does_not_ask_for_more_than_the_activations_give(self):
+        losses = table(32768, a8=(.975, 4e-4), equal=(.975, 4e-4), under=(.974, 4e-4))
+        self.assertEqual({line[0]: line[-1] for line in far(losses)}, {"a8": "holds", "equal": "holds", "under": "no"})
+
     def test_a_missing_block_is_refused(self):
         losses = table(a8=(.99, 4e-4), other=(.99, 4e-4))
         with self.assertRaisesRegex(ValueError, "does not cover"):
@@ -189,6 +246,35 @@ class Judge(unittest.TestCase):
         lines = [dict(line, text=text) for text in "rs" for line in asked(150, a8=0, few=1, many=2)]
         losses = table(a8=(.99, 4e-4), few=(.995, 3e-4), many=(.995, 3e-4))
         self.assertEqual(self.verdicts(losses, lines), {"a8": "unseen", "few": "acceptable", "many": "no"})
+
+
+class Pairs(unittest.TestCase):
+    TEXTS = ("prose-fr-1", "prose-fr-2", "prose-en-1", "prose-en-2", "docs-fr", "docs-en", "code-rust", "code-python",
+             "talk-fr", "talk-en")
+
+    def test_two_texts_of_a_kind_make_a_pair(self):
+        kinds = [kind(text) for text in self.TEXTS]
+        self.assertEqual(kinds[::2], kinds[1::2])
+        self.assertEqual(len(set(kinds)), 5)
+
+    def test_a_pair_is_read_against_the_other_condition(self):
+        under = lambda text, start: (.98, 1e-3) if text.startswith("prose") else (.99, 1e-3)
+        higher = lambda text, start: (.99, 2e-3) if text == "docs-fr" else (.99, 1e-3)
+        losses = table(texts=self.TEXTS, other=(.99, 1e-3), same=(.99, 1e-3), under=under, higher=higher)
+        count = lambda name: sum(line[-1] for line in compared(losses, name, "other"))
+        self.assertEqual([count(name) for name in ("same", "under", "higher")], [0, 2, 1])
+
+    def test_a_pair_is_read_against_the_thresholds(self):
+        self.assertEqual([refused(*means) for means in ((.985, .002), (.9849, .002), (.985, .0021))], [False, True, True])
+
+
+class Control(unittest.TestCase):
+    def test_a_loss_away_from_its_record_is_named(self):
+        recorded = {("a8", "first"): 4e-4, ("kv8_g16", "first"): 1e-3}
+        near = {key: loss * 1.049 for key, loss in recorded.items()}
+        self.assertEqual(missed(near, recorded), [])
+        self.assertEqual(missed(near | {("a8", "first"): 3.7e-4}, recorded), [("a8", "first")])
+        self.assertEqual(missed({}, recorded), sorted(recorded))
 
 
 if __name__ == "__main__":
