@@ -46,13 +46,14 @@ python3 pairs.py data/MODEL k8p_v8p kv8_g16
 ```
 
 The second stage, for the cache that the first one retains, RETAINED being its list in
-[conditions.py](conditions.py):
+[conditions.py](conditions.py). Its runs have their own folder, and only the two models that read
+the long texts are judged:
 
 ```sh
 python3 texts.py --far MODEL.gguf TOKENIZE SOURCES LONG
-python3 run.py MODEL.gguf OUT RETAINED LONG/*
-python3 tables.py --far MODEL data OUT
-python3 judge.py --far data/*/ > data/far.csv
+python3 run.py MODEL.gguf OUT-LONG RETAINED LONG/*
+python3 tables.py --far MODEL data OUT-LONG
+python3 judge.py --far data/Bonsai-1.7B-Q1_0 data/Ternary-Bonsai-2-4B-PTQ1_0 > data/far.csv
 ```
 
 A conversation is drawn by the model with a seed: another card may write another one. The

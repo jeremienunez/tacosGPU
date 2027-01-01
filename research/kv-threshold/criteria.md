@@ -82,9 +82,10 @@ Kullback and Leibler, in nats.
 **A cache is acceptable**, and the engine may offer it as a setting, when all of this holds:
 
 1. Agreement of at least **98.5 %** and loss of at most **0.002**, in each band of
-   positions: 0 to 2,047, then 2,048 to 8,191. Where the lower bound of the 8-bit activations
-   is under 98.5 %, it is asked instead: a cache is not asked for more than what the product
-   accepts already.
+   positions: 0 to 2,047, then 2,048 to 8,191. A cache is not asked for more than what the
+   product accepts already: where the lower bound of the agreement of the 8-bit activations is
+   under 98.5 %, it is asked instead, and where the upper bound of their loss is over 0.002, it
+   is allowed instead.
 2. Both with their margin: the lower bound of the agreement and the upper bound of the
    loss are on the right side.
 3. At most **1 %** of the numbers that the reference finds are lost, or as many as the 8-bit
@@ -106,7 +107,8 @@ positions at random inside each text, 4,000 times. One draw in a hundred falls b
 Ten texts are few, so a bound is worth less than that: on texts drawn from known laws it is on
 the wrong side of the truth about once in twenty, and once in ten when a few texts lose far
 more than the others. [judge.py](judge.py) applies the rule and holds the only copy of the
-thresholds. When the reference finds no number at all, there is no verdict.
+thresholds. When the reference finds no number at all, a form that fails in a band is refused
+and the others get no verdict.
 
 ## What is tried
 
@@ -131,8 +133,9 @@ full. A cache without pages is rounded at once. Every position is read, none is 
 normal number to zero, a value too large to the largest finite one. `kv8_g32` has the scale of
 the 8-bit cache of llama.cpp. `kv4_g32` has the groups and the cost of its 4-bit cache, not its
 scale: here 15 levels on both sides of zero, there 16 levels and a scale that takes the sign of
-the largest value. Its squared error is 1.28 times larger here, and its PrismML version also
-turns the values first. So a refusal of `kv4_g32` says nothing of the 4-bit cache of llama.cpp.
+the largest value, and the squared error is 1.28 times larger here. Above all, llama.cpp turns
+the keys and the values before it rounds them, in 8 bits as in 4. So a refusal of `kv8_g32` or of
+`kv4_g32` says nothing of the caches of llama.cpp.
 
 Another session works on caches of 1 to 3 bits and on calibrated keys. Its forms will be
 judged by this same page.
@@ -140,7 +143,8 @@ judged by this same page.
 ## What a verdict changes
 
 1. The smallest form that is acceptable for the four files is the one that the engine
-   takes after the 16 bits. Ties go to the lower loss.
+   takes after the 16 bits. Between two forms of one cost, the upper bounds of the loss are
+   read, one for each file and each band: the form whose highest one is the lower is taken.
 2. It is then tried on two texts of 32,768 tokens, on the 1.7B and on the 4B, with the
    same thresholds on the positions from 8,192 on. Two texts give no margin: each one has to
    hold by itself, on its own means, and the 8-bit activations are read on that same text. No
@@ -154,33 +158,40 @@ judged by this same page.
 one for 16 values) is refuted if `k8p_v8p` gives fewer agreements or a higher loss than
 `kv8_g16` on two pairs of texts or more, of the five kinds. M1 and M3 are read on the five
 pairs in the same way, against the two thresholds ([pairs.py](pairs.py)). M7 speaks of 512 positions and of the recipes of HorizonKV: it is
-judged by its own program, run again under the control below.
+judged by its own program, run again under the control below. M8 says at least as well, and it is
+taken to the letter: two forms of one worth would refute it nine times in ten, by a position or
+two, so the size of the gaps is given with the verdict.
 
 **Control.** On the four texts of the edge study, this study must give again the mean
 losses that were recorded: `kv8_g32` 0.00155 and 0.00122 and `kv4_g32` 0.188 within 5 %,
 `a8` 0.000381 and `kv8_g16` 0.000887 and 0.000676 within 15 %. The recorded program, rerun
 five times with other kernels of its library ([control.csv](data/control.csv)), moves the first
 two by 3 % at most and `a8` by 5.7 %; `kv8_g16` was never rerun. A form with other steps or
-other groups is 28 % away or more. The agreements are reported and decide nothing.
+other groups is 28 % away or more. One that leaves the values exact is only 5.3 and 6.7 % away:
+`kv8_g32` shows it, at 5 %, and the other forms are rounded by the same code. A loss that is no
+number misses the control. The agreements are reported and decide nothing.
 [control.py](control.py) makes the four texts again and compares. The same control replaces
 rule 1 of the tiers probe for its next run.
 
 ## Changed before the first run
 
-An inspection read this page and its programs on 1 January 2027, before this study had run any
-condition on its texts, the 8-bit activations included. The author had read some figures that
-another session gives for its own caches. No threshold moved.
+An inspection read this page and its programs twice on 1 January 2027, before this study had run
+any condition on its texts, the 8-bit activations included. The author had read some figures that
+another session gives for its own caches. The thresholds kept their values, and the loss got the
+exception that the agreement had.
 
 | What | Before | Now |
 |---|---|---|
 | Rule 1, when the activations are under 98.5 % | The page spoke of their agreement, the program read its lower bound | Both speak of the lower bound, as rule 2 does |
+| Rule 1, when the activations lose more than 0.002 | The exception was written for the agreement alone: a cache cheaper than the activations was refused where they are accepted | The same exception for the loss, in the second stage too |
+| Two forms of one cost | The lower loss, without saying on which file and in which band | The highest of the eight bounds decides |
 | Margins | Bounds at 5 and 95 %, said to be wrong once in twenty. With ten texts the upper bound of the loss was wrong up to once in five | Bounds at 1 and 99 %, and the page says what they are worth |
 | Rule 3 | A flat 1 %: with fewer than 100 numbers found, one lost number refused any cache, even where the activations lose more | Or as many as the activations lose |
 | No number found by the reference | Said "numbers not asked" | Said apart, no verdict |
 | Second stage | The program also judged the first 8,192 positions of the two long texts, and gave no verdict without numbers | From 8,192 on, each text by itself |
-| `kv4_g32` | Said to be the 4-bit cache of llama.cpp | Same groups and cost, another scale |
+| `kv8_g32`, `kv4_g32` | Said to be the 8-bit and 4-bit caches of llama.cpp | The same groups and cost. llama.cpp turns the keys and the values first |
 | Control, and the reading by pairs | Described here, without a program | [control.py](control.py), [pairs.py](pairs.py) |
-| Tolerance of the control | 5 % for every loss: two of the five reruns of the recorded program missed it on `a8` | 15 % for `a8` and `kv8_g16`, 5 % for the two others |
+| Tolerance of the control | 5 % for every loss: two of the five reruns of the recorded program missed it on `a8`. A loss that was no number passed | 15 % for `a8` and `kv8_g16`, 5 % for the two others. It misses |
 
 ## Predictions, recorded before the run
 
