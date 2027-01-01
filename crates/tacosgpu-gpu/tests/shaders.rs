@@ -164,12 +164,18 @@ fn a_fault_names_the_first_place_that_has_one() {
     // Those that are given one token at a time write a word that is still zero.
     const ALONE: &str = "if (atomicLoad(&tokens.fault) == 0u) \
         { atomicStore(&tokens.fault, tokens.place + 1u); }";
-    // Those of a batch write a word that is zero or holds a later place.
-    const SMALLEST: [&str; 3] = [
-        "let raised = tokens.place + token + 1u;",
-        "while (held == 0u || held > raised) {",
-        "atomicCompareExchangeWeak(&tokens.fault, held, raised);",
-    ];
+    // Those of a batch write a word that is zero or holds a later place, by one same function. It
+    // is held whole: without `held = swapped.old_value;`, two lanes that raise the fault at once
+    // may never leave its loop.
+    const SMALLEST: &str = "fn raise_fault(token: u32) {
+  let raised = tokens.place + token + 1u;
+  var held = atomicLoad(&tokens.fault);
+  while (held == 0u || held > raised) {
+    let swapped = atomicCompareExchangeWeak(&tokens.fault, held, raised);
+    if (swapped.exchanged) { return; }
+    held = swapped.old_value;
+  }
+}";
     let sources = sources().into_iter().map(|(_, source)| source);
     let raising: Vec<_> = sources.filter(|source| source.contains("fault: atomic<u32>")).collect();
     assert_eq!(raising.len(), 4, "the norm, the activations of each family, and the choice");
@@ -185,6 +191,6 @@ fn a_fault_names_the_first_place_that_has_one() {
         let about = source.lines().next();
         assert_eq!(source.matches("atomicStore(").count(), 0, "{about:?}");
         assert_eq!(source.matches("atomicCompareExchangeWeak(").count(), 1, "{about:?}");
-        assert!(SMALLEST.iter().all(|line| source.contains(line)), "{about:?}");
+        assert!(source.contains(SMALLEST), "{about:?}");
     }
 }
