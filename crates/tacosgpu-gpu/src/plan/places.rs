@@ -1,0 +1,76 @@
+//! What the keys and values of a text take on a card.
+//!
+//! This file is all that a plan knows of them: what one place costs, which choices have
+//! kernels, and how large a piece may be. Who holds the pieces is not the business of a plan.
+use super::needs::Needs;
+use super::sizes::{product, rounded};
+use super::{Choices, Draft, Home, PlanRefusal, Setting};
+use crate::card::{Limit, Offer};
+use tacosgpu_core::KvStorage;
+
+/// What they are called in a refusal.
+const WHAT: &str = "the keys and values of a block";
+
+/// What one token keeps in one block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Place {
+    /// The bytes of its keys and of its values.
+    pub bytes: u64,
+    /// The places that the kernels lay together: a piece holds a multiple of these.
+    pub step: u64,
+}
+
+/// What the keys and values of a plan take, and how far they go.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Places {
+    /// The blocks that keep them, in order.
+    pub blocks: Vec<usize>,
+    /// The bytes of one place in one block.
+    pub bytes: u64,
+    /// The places that the kernels lay together.
+    pub step: u64,
+    /// The places of the largest piece: no larger than a binding that the plan asks for.
+    pub most: u64,
+    /// The places of the whole context, up to a multiple of `step`.
+    pub whole: u64,
+}
+
+/// Refuse the formats and the homes that have no kernel yet, by their names.
+pub(super) fn admit(choices: &Choices) -> Result<(), PlanRefusal> {
+    if choices.kv_format != KvStorage::F32 {
+        return Err(PlanRefusal::value(Setting::KV_FORMAT, "f32"));
+    }
+    if choices.kv_home != Home::Card {
+        return Err(PlanRefusal::value(Setting::KV_HOME, "keys and values that live on the card"));
+    }
+    Ok(())
+}
+
+impl Places {
+    /// What `context` places take. A piece is no larger than a binding that the plan asks for
+    /// anyway: the largest buffer, or what every card takes when that is more.
+    pub(super) fn of(draft: &Draft, context: u64, offer: &Offer) -> Result<Self, PlanRefusal> {
+        let Some(Place { bytes, step }) = draft.place else { return Ok(Self::default()) };
+        let largest = draft.buffers.iter().map(|buffer| buffer.bytes).max().unwrap_or(0);
+        let offered = [Limit::BindingSize, Limit::BufferSize].map(|limit| offer.limit(limit));
+        let offered = offered.into_iter().flatten().min().unwrap_or(0);
+        let piece = largest.max(Limit::BindingSize.guaranteed()).min(offered);
+        let (blocks, whole) = (draft.keepers.clone(), rounded(context, step)?);
+        Ok(Self { blocks, bytes, step, most: piece / bytes / step * step, whole })
+    }
+
+    /// The bytes that one token takes, in every block that keeps it.
+    pub fn token(&self) -> u64 {
+        self.blocks.len() as u64 * self.bytes
+    }
+
+    /// What the card must take for the largest piece of the whole context: one step at least.
+    pub(super) fn ask(&self, needs: &mut Needs) -> Result<(), PlanRefusal> {
+        if !self.blocks.is_empty() {
+            let largest = product(&[self.most.min(self.whole).max(self.step), self.bytes])?;
+            needs.at_least(Limit::BufferSize, largest, WHAT, None);
+            needs.at_least(Limit::BindingSize, largest, WHAT, None);
+        }
+        Ok(())
+    }
+}

@@ -1,0 +1,77 @@
+//! What a plan creates on a card.
+
+/// What a buffer is for. An executor knows from it how the buffer is used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    /// Written once from the file, then only read.
+    Weights,
+    /// What a recurrent block remembers of the text.
+    Memories,
+    /// A row that each token writes before it reads it.
+    Working,
+    /// The angles of every place of the context, written once.
+    Angles,
+    /// What a text leaves from one token to the next, for every place of the context.
+    Text,
+    /// Written by the host before each submission.
+    Sent,
+    /// What the host reads back.
+    Readers,
+}
+
+impl Part {
+    /// Whether its size follows the context: a shorter one makes it smaller.
+    pub const fn follows_context(self) -> bool {
+        matches!(self, Self::Angles | Self::Text)
+    }
+
+    /// Whether anything is written there once the model is loaded.
+    pub const fn changes(self) -> bool {
+        !matches!(self, Self::Weights | Self::Angles)
+    }
+
+    /// Whether a text leaves there what its next token needs: it is cleared before another one.
+    pub const fn remembers(self) -> bool {
+        matches!(self, Self::Memories | Self::Text)
+    }
+}
+
+/// A part of a buffer that several blocks, or several rows, share.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Zone {
+    /// What it holds.
+    pub name: String,
+    /// Its first byte in the buffer.
+    pub start: u64,
+    /// Its length.
+    pub bytes: u64,
+}
+
+/// One buffer to create.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Buffer {
+    /// The name of a tensor without its block, or of a row. A ternary table takes two buffers,
+    /// `:signs` and `:scales`.
+    pub name: String,
+    /// What it is for.
+    pub part: Part,
+    /// The block that owns it; nothing when the blocks share it.
+    pub block: Option<usize>,
+    /// What the card is asked for.
+    pub bytes: u64,
+    /// What it holds. The bytes after these are padding: they are counted, and no kernel
+    /// takes one for a value.
+    pub used: u64,
+    /// Its zones, when it is shared.
+    pub zones: Vec<Zone>,
+}
+
+impl Buffer {
+    /// Its name with its block, as the file writes it.
+    pub fn full_name(&self) -> String {
+        match self.block {
+            Some(block) => format!("blk.{block}.{}", self.name),
+            None => self.name.clone(),
+        }
+    }
+}

@@ -47,3 +47,12 @@ pub fn settings() -> Line {
     let line = RECORD.lines().find(|line| line.starts_with("settings\t")).expect("its settings");
     Line::of(&line.split('\t').collect::<Vec<_>>()[1..])
 }
+
+/// The lines of these kinds for one model, as they are written.
+pub fn written(kinds: &[&str], model: &str) -> std::collections::BTreeSet<String> {
+    let wanted = RECORD.lines().filter(|line| {
+        let mut fields = line.split('\t');
+        kinds.contains(&fields.next().unwrap_or("")) && fields.next() == Some(model)
+    });
+    wanted.map(str::to_owned).collect()
+}
