@@ -571,6 +571,7 @@ test("W140 · the thought is written apart with its count, and folds when the an
   draw();
   writing.settle("Four pens, so 12. Done.");
   assert.deepEqual([turn.thought.open, turn.thinking.textContent], [true, "Four pens, so 12. Done."]);
+  assert.match(turn.summary.textContent, /^Thought for [\d.]+ s$/, "a folded thought keeps its time");
 });
 
 test("W140 · cut or stopped while thinking, the page says so and shows no empty answer", async (t) => {
@@ -590,7 +591,8 @@ test("W140 · cut or stopped while thinking, the page says so and shows no empty
     const [copy, again] = acts.children;
     assert.deepEqual([thought.hidden, thought.open, thought.children[0].textContent, thought.children[1].textContent],
       [false, true, "Thought, 2 tokens", "Four pens"], end);
-    assert.deepEqual([words.hidden, copy.hidden, note.hidden], [true, true, false], end);
+    // Only a stopped answer has something to offer here: an empty row would push the note aside.
+    assert.deepEqual([words.hidden, copy.hidden, acts.hidden, note.hidden], [true, true, end !== "Cancelled", false], end);
     return [note.textContent, again.hidden];
   };
   assert.deepEqual(await seen("context", "a"), ["cut at 2 tokens, at the end of the context, while it was still thinking", true]);

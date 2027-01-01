@@ -119,9 +119,8 @@ export class Turn {
     if (!this.thought.hidden && !this.folded) this.summary.textContent = `Thought, ${this.count} tokens`;
     this.note.textContent = notes.filter(Boolean).join(", ");
     this.note.hidden = !this.note.textContent;
-    this.acts.hidden = false;
-    // An answer stopped before its first word has nothing to copy.
-    this.copy.hidden = !text;
+    // Without an answer there is nothing to copy, and no row of actions.
+    this.acts.hidden = this.copy.hidden = !text;
     // The sampler is greedy: a finished answer would come back word for word.
     this.again.hidden = true;
   }
@@ -130,7 +129,7 @@ export class Turn {
   stop(text) {
     const thinking = !this.thought.hidden && !this.folded;
     this.end(text, [`${thinking ? "Stopped while it was thinking" : "Stopped"}, left out of the context`]);
-    this.again.hidden = false;
+    this.acts.hidden = this.again.hidden = false;
   }
 
   // Take the exchange away. The one before leads again.

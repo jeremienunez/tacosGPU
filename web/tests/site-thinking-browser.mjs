@@ -71,10 +71,12 @@ try {
     await page.fill("#message", text);
     await page.press("#message", "Enter");
   };
-  // The answers that are over, or what the page says went wrong.
+  // The answers that are over, each with something said or offered under it, or what the page says
+  // went wrong.
   const answered = async (count) => {
-    await page.waitForFunction((n) => document.querySelectorAll("#log .turn .acts:not([hidden])").length === n ||
-      document.querySelector("#trouble").textContent, count, { timeout: 60_000 });
+    const over = "#log .turn:has(.after > :is(.acts, .note):not([hidden]))";
+    await page.waitForFunction(([turn, n]) => document.querySelectorAll(turn).length === n ||
+      document.querySelector("#trouble").textContent, [over, count], { timeout: 60_000 });
     assert.equal(await page.locator("#trouble").textContent(), "");
     step(`answer ${count}`);
   };
