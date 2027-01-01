@@ -90,10 +90,12 @@ satisfying its final acceptance criteria.
   [the model file gives the context and the generation](icm/runs/s7-default-config/03-validation.md)
   of the command line, whose other defaults stand in one file. So is 87, as `6b6651d`: [the web
   module follows the same rule](icm/runs/s7-file-capacities/03-validation.md), and the capacities
-  of the reader are counted in the file. Open: a generation past 2,048 positions compared with
-  the reference, on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is
-  computed from the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop
-  the context at 9,359 tokens.
+  of the reader are counted in the file. On `feature/tg-013-execution-plan`, [the plan of a model
+  on a graphics card](icm/runs/s7-hybrid-engine/03-validation.md) is counted from the file, for
+  the 1.7B and the hybrid files. Open: a generation past 2,048 positions compared with the
+  reference, on a GPU path; the WebGPU variant, which holds 512 tokens until a page follows that
+  plan; keys and values that follow the text on a card (W108); in the browser, rows past the
+  2 GiB of 32-bit WebAssembly, which stop the context at 9,359 tokens.
 - [ ] TG-013 — [the other engines in the bench](icm/runs/s7-competitor-baseline/01-scope.md):
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
   witness each answer a short trial on the desk computer and on the phone. The findings of the
@@ -672,7 +674,9 @@ The combined benchmark item below also requires the endurance run.
   list the five files with what runs each one today, take their figures from the records of
   the files, and let an answer run to the end of the context. The hybrid files stay closed
   there until the web module computes them (TG-013). Open: the chat takes the context that
-  the file declares, once the kernels of the graphics card hold it.
+  the file declares, once the kernels of the graphics card hold it; the web module counts the
+  tokens of a text without generating, so that the chat knows what a question takes before it
+  asks. Today it expects it from the exchanges before.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.
