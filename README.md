@@ -68,6 +68,10 @@ native CPU, WebAssembly and WebGPU. Four [hybrid files](docs/CLI.md#hybrid-files
 
 </details>
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/dance/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/dance/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/dance/dark.svg"><img src="docs/assets/readme/banners/dance/light.svg" alt="The signs n and u dance and swap places." width="100%"></picture>
+</p>
+
 ## What runs today
 
 <!--facts file file.2b file.4b file.9b file.27b-->
@@ -97,8 +101,12 @@ native CPU, WebAssembly and WebGPU. Four [hybrid files](docs/CLI.md#hybrid-files
 - **Smaller cache:** `--kv-format f16` [halves the cache](docs/KV_CACHE.md) on the
   processor. What it changes in the answers has not been tried yet.
 
-No speed is claimed for the hybrid models on this engine. The page also offers them
-on phones, where nobody has checked them yet.
+No speed is claimed for the hybrid models on this engine. On phones,
+the 9B [answered whole once](icm/runs/s7-site-hybrids/03-validation.md#on-a-phone) on the page. The 2B and the 4B have no record there yet.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/fight/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/fight/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/fight/dark.svg"><img src="docs/assets/readme/banners/fight/light.svg" alt="The signs n and u fight. The u lands upside down, one bit flipped." width="100%"></picture>
+</p>
 
 ## Measured on hardware
 
@@ -169,30 +177,48 @@ still need evidence.
 
 ## Quick start (Rust 1.81+)
 
-On Linux, install Git, Rust 1.81+ with Cargo, Bash, curl and GNU coreutils.
-The fetch script downloads the [pinned files](docs/MODEL.md) outside
-the checkout and verifies their sizes and SHA-256 digests. The GGUF
-alone is 236.8 MiB. The build and inference run offline.
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/steps/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/steps/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/steps/dark.svg"><img src="docs/assets/readme/banners/steps/light.svg" alt="Four arches, Clone, Build, Fetch and Run, with a sign hopping on each: n, u, n, u." width="100%"></picture>
+</p>
 
-```sh
-git clone https://github.com/jeremienunez/tacosGPU.git
-cd tacosGPU
-cargo build --release --locked --offline -p tacosgpu-cli
-bash scripts/fetch_pinned_model.sh "$HOME/tacosgpu-models"
-export TACOSGPU_BONSAI_GGUF="$HOME/tacosgpu-models/Bonsai-1.7B-Q1_0.gguf"
-```
+You need Linux, Git, Rust 1.81+ with Cargo, Bash, curl and GNU coreutils.
+Only the first and the third step use the network.
 
-Continue the [reference sequence](features/cli.feature) without adding
-a newline to the prompt.
+1. **Clone** the repository.
 
-```sh
-printf '%s' '2, 4, 6, 8, 10,' | target/release/tacosgpu \
-  --model "$TACOSGPU_BONSAI_GGUF" --context 34 --max-new-tokens 8
-```
+   ```sh
+   git clone https://github.com/jeremienunez/tacosGPU.git
+   cd tacosGPU
+   ```
+
+2. **Build** the command, offline.
+
+   ```sh
+   cargo build --release --locked --offline -p tacosgpu-cli
+   ```
+
+3. **Fetch** the [pinned files](docs/MODEL.md), <!--facts file-->236.8 MiB<!--/facts--> for the GGUF. The script puts
+   them outside the checkout and verifies their sizes and SHA-256 digests.
+
+   ```sh
+   bash scripts/fetch_pinned_model.sh "$HOME/tacosgpu-models"
+   export TACOSGPU_BONSAI_GGUF="$HOME/tacosgpu-models/Bonsai-1.7B-Q1_0.gguf"
+   ```
+
+4. **Run** it, and let it go on with the list. `printf` adds no newline to the prompt.
+
+   ```sh
+   printf '%s' '2, 4, 6, 8, 10,' | target/release/tacosgpu \
+     --model "$TACOSGPU_BONSAI_GGUF" --context 34 --max-new-tokens 8
+   ```
 
 Expect ` 12, 14,` on stdout, including the leading space and no final
-newline. The CLI writes `stop Limit` to stderr. On x86-64, the default
-scalar path can take tens of seconds to print the first number.
+newline. The CLI writes `stop Limit` to stderr. This is the [reference sequence](features/cli.feature)
+of the tests. On x86-64, the default scalar path can take tens of seconds
+to print the first number.
+
+**Next:** [ask your own question](docs/CLI.md), [hold a conversation](docs/CLI.md#hold-a-conversation-of-several-turns),
+[take a larger model](docs/CLI.md#hybrid-files) or [use your graphics card](docs/NATIVE_CARD.md).
 
 <details>
 <summary><strong>Chat, threads and context limits</strong></summary>
@@ -554,41 +580,62 @@ ternary files on a phone GPU. There TacosGPU handles the streaming import
 and BitGPU computes the tokens. It is separate from
 [what runs today](#what-runs-today), where TacosGPU computes the tokens itself.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/leapfrog/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/leapfrog/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/leapfrog/dark.svg"><img src="docs/assets/readme/banners/leapfrog/light.svg" alt="The signs n and u play leapfrog and move ahead." width="100%"></picture>
+</p>
+
 ## Roadmap
 
 **Web MVP target · S6.** The [progress bar](docs/ROADMAP_STATUS.md) tracks
 weighted backlog items. Release depends on correctness, offline use and
-sustained device tests.
+sustained device tests. The points below follow the [backlog](TODO.md).
 
-<details>
-<summary><strong>Stage-by-stage progress and remaining checks</strong></summary>
+| Stage | Points | Runs today | Still open |
+| :--- | ---: | :--- | :--- |
+| **S0 · Foundations** | <!--facts stage.s0-->27 of 28<!--/facts--> | Pinned files, reference records, [phone baseline](research/baseline/README.md) | Inventory of the target devices |
+| **S1 · Files** | <!--facts stage.s1-->10 of 10<!--/facts--> | GGUF reader, borrowed weights | Nothing |
+| **S2 · CPU reference** | <!--facts stage.s2-->57 of 62<!--/facts--> | Command line, JSON and CSV benchmark, ARM64 | A physical 4 GB device, the 30-minute run |
+| **S3 · ARM** | <!--facts stage.s3-->5 of 10<!--/facts--> | Four-row projections, shared workers | Comparison with llama.cpp at matched settings |
+| **S4 · Browser** | <!--facts stage.s4-->5 of 10<!--/facts--> | [Page online](https://jeremienunez.github.io/tacosGPU/) and [offline HTML](docs/WEB.md) | Offline file, cancellation and restart on Android |
+| **S5 · WebGPU** | <!--facts stage.s5-->0 of 8<!--/facts--> | [Resident decoding](docs/WEBGPU_GENERATION.md) on NVIDIA, Intel and Adreno | Limited adapters, recovery |
+| **S6 · Web MVP** | <!--facts stage.s6-->0 of 10<!--/facts--> | Nothing closed yet | Quality and sustained comparisons, 30-minute stability |
+| **S7–S9 · Mobile beta** | – | 2B, 4B and 9B on the page, 27B on the command line, [conversation and thinking](docs/CLI.md#let-the-model-think-first) | Records on phones, effect of a [smaller cache](docs/KV_CACHE.md) |
+| **S10+ · Further platforms** | – | [Native command](docs/NATIVE_CARD.md) on Vulkan | iOS, multiple sessions |
 
-| Stage | Status and next evidence |
-| :--- | :--- |
-| **S0–S1 · Foundations** | MIT, pinned files, GGUF reader and reference records are available. The [OnePlus baseline](research/baseline/README.md) and KV decision are recorded. Complete the device inventory. |
-| **S2 · CPU reference** | The CLI and JSON/CSV benchmark run on ARM64. Validate a physical 4 GB device and finish endurance. |
-| **S3 · ARM** | Four-row projections, worker reuse and buffer admission are integrated. Compare with compatible llama.cpp at matched settings. |
-| **S4 · Browser** | [WASM and offline HTML](docs/WEB.md) run on desktop. Verify the offline file, cancellation and restart on Android. |
-| **S5 · WebGPU** | [Resident decoding](docs/WEBGPU_GENERATION.md) ran on NVIDIA, Intel and Adreno. Extend constrained-adapter and recovery coverage. |
-| **S6 · Web MVP** | Extend quality checks and sustained BitGPU comparisons. Finish SDK packaging and 30-minute stability runs. |
-| **S7–S9 · Mobile beta** | Validate the 2B hybrid states, test Android and compare paged Q8 KV. |
-| **S10+ · Further platforms** | Evaluate iOS, native GPU paths and multiple sessions against real workloads. |
-
-</details>
+A stage earns its points when a task closes, so S5 reads zero while its code already runs.
 
 **Mobile research outside the MVP.** The [test plan](TODO.md#mobile-scaling-experiments)
-starts with 4B and 9B on OnePlus, then a memory check before attempting
-27B. It includes multi-turn conversations, reasoning and post-V1 MoE
-expert offloading. [Desktop controls and limitations](research/scaling/README.md)
+covers the larger models on a phone, a memory check before the 27B, and expert
+offloading after the first version. [Desktop controls and limitations](research/scaling/README.md)
 
 [Current tasks](TODO.md) · [Product specification](docs/PO.md) · [Device and browser scenarios](features/roadmap.feature)
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/tower/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/tower/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/tower/dark.svg"><img src="docs/assets/readme/banners/tower/light.svg" alt="Three n and a u climb on each other to build a tower." width="100%"></picture>
+</p>
+
 ## Contributing
 
-[Report a problem or suggest a change](https://github.com/jeremienunez/tacosGPU/issues/new/choose).
-For a first pull request, the [contribution guide](CONTRIBUTING.md)
-covers local checks, branch names and review. The [development guide](docs/DEVELOPMENT.md)
-lists the full build and test commands. Please read the [Code of Conduct](CODE_OF_CONDUCT.md)
+Found a problem, or have an idea? [Open an issue](https://github.com/jeremienunez/tacosGPU/issues/new/choose).
+For a first pull request:
+
+1. **Pick** a task in the [backlog](TODO.md), or agree on one in an issue.
+2. **Branch** from `main`, as in `feature/tg-003-docs`. The task ID goes [in the name](CONTRIBUTING.md#branch-names).
+3. **Describe** a change of behavior in a [scenario](docs/BDD.md), before its code.
+4. **Check** it. Nothing here downloads a model.
+
+   ```sh
+   python3 scripts/check_icm.py
+   python3 scripts/check_layout.py
+   python3 scripts/check_bdd.py
+   python3 scripts/readme_facts.py
+   cargo test --workspace --locked --offline
+   ```
+
+5. **Open** the pull request with the commands you ran and what is left to check.
+
+The [contribution guide](CONTRIBUTING.md) has the full list of checks and the review, and the
+[development guide](docs/DEVELOPMENT.md) the builds. Please read the [Code of Conduct](CODE_OF_CONDUCT.md)
 before participating.
 
 <details>
@@ -606,10 +653,13 @@ before participating.
 
 ## License
 
-TacosGPU code and documentation are available under the [MIT License](LICENSE).
-Keep the license and [third-party notices](THIRD_PARTY_NOTICES) with
-redistributed copies. Model weights, tokenizer files and external datasets
-retain their own terms. See the [licensing guide](docs/LICENSING.md).
+| What | Terms |
+| :--- | :--- |
+| Code and documentation of TacosGPU | [MIT License](LICENSE) |
+| Third-party parts | [Notices](THIRD_PARTY_NOTICES), to keep with the license in redistributed copies |
+| Model weights, tokenizer files, external datasets | Their own terms, listed in the [licensing guide](docs/LICENSING.md) |
+
+The repository holds no model weights.
 
 ---
 

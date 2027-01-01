@@ -4,6 +4,8 @@ import json
 import re
 from typing import NamedTuple
 
+from roadmap.tasks import STAGES, parse, totals
+
 
 class Fact(NamedTuple):
     text: str
@@ -63,6 +65,7 @@ PLAN = "fixtures/bonsai-1.7b/memory_plan.tsv"
 KEYS = "fixtures/bonsai-1.7b/configuration.tsv"
 MODELS = "web/site/models.mjs"
 ADMITTED = "crates/tacosgpu-cli/src/admitted.rs"
+BACKLOG = "TODO.md"
 ROOM = "research/hybrid/engine/KV-ROOM.md"
 PROBE = "research/horizonkv/data"  # the two pairs of texts of the KV study
 BUDGET = "research/horizonkv/budget.csv"
@@ -147,8 +150,16 @@ def models(root):
         yield name, Fact(series(names) if names else "None", MODELS, words=True)
 
 
+def stages(root):
+    """Points of the backlog, for each stage of the roadmap."""
+    tasks = parse((root / BACKLOG).read_text(encoding="utf-8"))
+    for stage in STAGES:
+        done, total = totals(tasks, stage)
+        yield f"stage.{stage.lower()}", Fact(f"{done} of {total}", BACKLOG, words=True)
+
+
 def load(root):
     facts = {name: Fact(show(find(root, source, pattern)), source) for name, source, pattern, show in QUOTED}
-    for part in (measured, model, hybrids, probe, models):
+    for part in (measured, model, hybrids, probe, models, stages):
         facts.update(part(root))
     return facts

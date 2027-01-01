@@ -13,8 +13,10 @@ Workspace version: `0.1.0` (development; no release asserted).
 - On `feature/tg-010-readme-progress`: [scope](icm/runs/s4-readme-progress/01-scope.md),
   [changes](icm/runs/s4-readme-progress/02-implementation.md). A section gives the five models,
   their files, their contexts and where each one runs, from the lists of the code.
-- Two drawings: the models true to size, and the wall of signs at the end.
-- Checked locally only. Quick start, Roadmap, Contributing and License are not touched.
+- Quick start, Roadmap, Contributing and License rewritten. The points of each stage come from the backlog.
+- Seven drawings: the models true to size, the wall of signs, the steps of the quick start, and four
+  scenes where the signs n and u dance, fight, play leapfrog and climb between the sections.
+- Checked locally only, not seen on GitHub.
 - Next: the owner decides on a pull request.
 
 ## 2027-01-02 — TG-013 · The home page reads a question by batches

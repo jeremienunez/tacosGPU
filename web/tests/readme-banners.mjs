@@ -8,7 +8,8 @@ import { test } from "node:test";
 const root = new URL("../..", import.meta.url).pathname;
 const folder = "docs/assets/readme/banners";
 const TONES = ["light", "dark", "light-mobile", "dark-mobile"];
-const NAMES = ["answer", "door-rust", "door-speed", "door-start", "door-try", "family", "fold", "hero", "measurements", "race", "steps", "unfolded", "wall"];
+const NAMES = ["answer", "dance", "door-rust", "door-speed", "door-start", "door-try", "family", "fight", "fold", "hero", "leapfrog", "measurements", "race", "steps", "tower", "unfolded", "wall"];
+const SCENES = ["dance", "fight", "leapfrog", "tower"];
 const readme = await readFile(join(root, "README.md"), "utf8");
 const draw = (name, tone) => readFile(join(root, folder, name, `${tone}.svg`), "utf8");
 const every = async (look) => { for (const name of NAMES) for (const tone of TONES) look(await draw(name, tone), `${name}/${tone}`, name); };
@@ -86,7 +87,7 @@ test("W41 · a banner loads nothing, runs nothing and comes to rest", async () =
     assert.doesNotMatch(svg, /<script|<foreignObject|<image|\son\w+=|@import|url\(|(?:src|href)="(?!#)/, file);
     assert.match(svg, /^<svg [^>]*role="img" aria-labelledby="t d"><title id="t">[^<]+<\/title><desc id="d">[^<]+<\/desc>/, file);
     if (!svg.includes("animation:")) return;
-    if (name === "steps") return; // RD11 reads its hops.
+    if (name === "steps" || SCENES.includes(name)) return; // RD11 and RD13 read their moves.
     assert.match(svg, /@media\(prefers-reduced-motion:reduce\)\{(\*|\.k)\{animation:none/, file);
     const last = Math.max(...[...svg.matchAll(/--d:([\d.]+)s/g)].map(([, d]) => Number(d)));
     const [, period] = svg.match(/animation:k ([\d.]+)s linear var\(--d\) infinite/) ?? [];
@@ -139,6 +140,33 @@ test("RD10 · the wall spells the sentence of the project", async () => {
   }
 });
 
+// Each sign of a scene: its letter, its pose at rest, and its frames.
+function actors(svg) {
+  return [...svg.matchAll(/<g class="(a\d)" data-sign="(n|u)" transform="([^"]+)">/g)].map(([, id, sign, pose]) => {
+    const [, seconds] = svg.match(new RegExp(`\\.${id}\\{animation:${id} (\\d+)s linear infinite\\}`));
+    const [, body] = svg.match(new RegExp(`@keyframes ${id}\\{(.*?\\})\\}`));
+    const frames = [...body.matchAll(/([\d.]+)%\{transform:([^}]+)\}/g)].map(([, at, to]) => [Number(at), to]);
+    return { sign, pose, frames, seconds: Number(seconds) };
+  });
+}
+
+function rests(svg, file) {
+  const cast = actors(svg);
+  const busy = new Set();
+  for (const { pose, frames, seconds } of cast) {
+    const bare = (to) => to.replace(/px|deg/g, "").replace(/rotate\((-?\d+)\)/, (_, r) => `rotate(${r % 360 + 0})`);
+    assert.equal(seconds, 9, file);
+    assert.equal(bare(frames[0][1]), bare(pose), `${file}: still pose`);
+    assert.equal(bare(frames.at(-1)[1]), bare(pose), `${file}: ends as it starts`);
+    frames.slice(1).forEach(([at, to], n) => {
+      if (to !== frames[n][1]) for (let t = Math.floor(frames[n][0] * 10); t < at * 10; t++) busy.add(t);
+    });
+  }
+  assert.ok(busy.size > 200 && busy.size <= 600, `${file}: moves ${busy.size / 10}% of the time`);
+  assert.match(svg, /@media\(prefers-reduced-motion:reduce\)\{\*\{animation:none/);
+  return cast;
+}
+
 test("RD11 · the signs n u n u hop on the steps of the quick start, then rest", async () => {
   const part = readme.slice(readme.indexOf("## Quick start"), readme.indexOf("## Generate from Rust"));
   const steps = [...part.matchAll(/^\d\. \*\*(\w+)/gm)].map(([, name]) => name);
@@ -146,15 +174,20 @@ test("RD11 · the signs n u n u hop on the steps of the quick start, then rest",
   for (const tone of TONES) {
     const svg = await draw("steps", tone);
     assert.match(words(svg), new RegExp(steps.join(", ")), tone);
-    const signs = [...svg.matchAll(/<g class="nunu" style="--d:([\d.]+)s" data-sign="(n|u)">/g)];
-    assert.equal(signs.map(([, , sign]) => sign).join(""), "nunu");
-    const late = signs.map(([, d]) => Number(d));
-    assert.ok(late.every((d, n) => n === 0 || d > late[n - 1]), "one after the other");
-    const [, period] = svg.match(/\.nunu\{animation:nunu ([\d.]+)s linear var\(--d\) infinite backwards/);
-    const hops = [...svg.matchAll(/([\d.]+)%\{transform:translateY\(0px\) rotate\(-?\d+deg\);animation-timing-function:[^}]+\}[\d.]+%\{[^}]+\}([\d.]+)%/g)].map(([, a, b]) => b - a);
-    assert.equal(hops.length, 3);
-    const moving = hops.reduce((a, b) => a + b) + late.at(-1) / period * 100;
-    assert.ok(moving < 50, `${tone}: moves ${moving}% of the time`);
-    assert.match(svg, /@media\(prefers-reduced-motion:reduce\)\{\*\{animation:none/);
+    const cast = rests(svg, `steps ${tone}`);
+    assert.equal(cast.map(({ sign }) => sign).join(""), "nunu");
+    for (const { frames } of cast) assert.ok(frames.some(([, to]) => to.includes("rotate(180deg)")), "a sign turns over");
+  }
+});
+
+test("RD13 · n and u act between the sections, then rest", async () => {
+  for (const name of SCENES) {
+    assert.match(readme, new RegExp(`${name}/light\\.svg"[^>]*></picture>\\n</p>\\n\\n## `), `${name} opens a section`);
+    for (const tone of TONES) {
+      const svg = await draw(name, tone);
+      const cast = rests(svg, `${name} ${tone}`);
+      assert.deepEqual([...new Set(cast.map(({ sign }) => sign))].sort(), ["n", "u"]);
+      assert.doesNotMatch(words(svg), /\d/);
+    }
   }
 });

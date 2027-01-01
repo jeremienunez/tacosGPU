@@ -79,6 +79,15 @@ Fonctionnalité: Un README qui suit le dépôt
     Et avec un mouvement réduit ils restent posés et se lisent n u n u
     Et les quatre arches portent les titres des étapes du README, dans le même ordre
 
+  @planned @bdd_rd13_band
+  Scénario: Voir n et u agir entre les sections
+    Étant donné les bannières posées entre deux sections, avec les signes n et u comme personnages
+    Quand elles jouent
+    Alors n et u dansent, se battent, jouent à saute-mouton et montent une tour
+    Et chaque scène finit comme elle a commencé, puis se repose au moins quatre dixièmes du temps
+    Et avec un mouvement réduit chaque signe garde sa pose de départ
+    Et aucune scène ne porte de chiffre ni de texte à lire
+
   @planned @bdd_rd12_stages
   Scénario: Lire l'avancement de chaque étape
     Étant donné les tâches pondérées de TODO.md

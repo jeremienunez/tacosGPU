@@ -20,10 +20,11 @@ python3 scripts/readme_facts.py --write  # write the figures of the sources
 | Minimum Rust, its badge, headings and the links to them | [Cargo.toml](../Cargo.toml) | `--write`, without a marker |
 | Models that run on the page, and those that wait | [models.mjs](../web/site/models.mjs) | `--write`, CI refuses a difference |
 | Models that run today, with their files and contexts | [admitted.rs](../crates/tacosgpu-cli/src/admitted.rs) and the [records](../fixtures/hybrid/README.md) | `--write`. CI refuses a missing model, or one promised online without an engine |
+| Points of each stage in the Roadmap | [TODO](../TODO.md) | `--write`, CI refuses a difference |
 | Figures without a marker | Any fact of the same value | CI refuses a figure that no source gives |
 | Figures drawn in an image, and its alternative text | The same facts | CI asks for a new drawing. `--write` leaves the text alone |
 | Links to files and headings | The files | CI refuses a missing one |
-| Sentences, stage table, linked CI runs, other sites | None | By hand |
+| Sentences, state of each stage, linked CI runs, other sites | None | By hand |
 
 ## Mark a figure
 
