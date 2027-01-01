@@ -273,3 +273,18 @@ run.
   not as `memory`. The model is then to be opened again.
 - While a block is copied, the card holds one piece of it more.
 - Keys and values stay in 32 bits. No phone ran. No speed is claimed.
+
+### Corrected after the merge
+
+Pull request 92 added the end `memory` to the types of the web module. The example that uses these
+types, `web/tests/api.mts`, still expected three ends, so the check of the types failed on `main`. It
+was a command to run by hand: it was not run for that pull request, and no hosted job knew it. Nothing
+that runs was wrong.
+
+| Check, on `correction/tg-013-kv-follows-text/pr-92` | Result |
+| :--- | :--- |
+| `npm run types --prefix web/standalone`, TypeScript 7.1.2, on the example of `main` | fails: `"memory"` is not assignable to `"context" \| "eos" \| "limit"` |
+| the same, on the corrected example | pass, with the example of the projection |
+
+`npm test --prefix web/standalone`, which the hosted checks run on every pull request, now begins with
+this command.
