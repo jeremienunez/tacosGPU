@@ -1,6 +1,9 @@
-//! The shaders, read as texts, against what the record of the plans says of them.
+//! The shaders, read as texts, against what the records of plans and of batches say of them.
 #[path = "support/batch_kernels.rs"]
 mod batch_kernels;
+#[path = "support/batch_record.rs"]
+#[allow(dead_code)]
+mod batch_record;
 #[path = "support/plan_record.rs"]
 #[allow(dead_code)]
 mod plan_record;
@@ -12,9 +15,8 @@ use shader::Entry;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// The entries of a batch, which no plan of the record calls: they are held to their objects
-/// instead of it.
-const APART: [&str; 5] =
+/// The entries that only a batch calls, one object for each.
+const OF_A_BATCH: [&str; 5] =
     ["pack_bytes", "batch_product", "batch_convolution", "batch_recurrence", "batch_next"];
 
 /// Every shader of the crate, with the folder that holds it when it has one of its own.
@@ -48,23 +50,23 @@ fn entries() -> BTreeMap<(Option<String>, String), Entry> {
 }
 
 /// The folders that `model` looks in for a kernel, the first one that has it. The tables of a
-/// hybrid are ternary, those of the first family binary, and its keys go by stripes.
+/// hybrid are ternary, those of the first family binary, and its keys go by stripes. Those that
+/// only a batch calls have a folder of their own.
 fn folders(model: &str) -> Vec<Option<String>> {
     let own = ["binary", "striped"].map(|name| Some(name.to_owned()));
     let own = own.into_iter().filter(|_| model == DENSE);
-    own.chain([None]).collect()
+    own.chain([None, Some("batch".to_owned())]).collect()
 }
 
-/// The Python reference and the shaders were written apart: what the record says of a kernel
-/// is what its entry uses, no more and no less. Those of a batch are in the shaders, and not yet
-/// in the record.
+/// The Python reference and the shaders were written apart: what the records say of a kernel
+/// is what its entry uses, no more and no less.
 #[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn the_record_describes_each_shader() {
     let (entries, mut called) = (entries(), BTreeMap::new());
     // The products of the first family have one name for two entries, by the form of the row.
     let named = HYBRIDS.into_iter().chain([DENSE]).flat_map(|model| {
-        let kernels = lines("kernel", model).into_iter();
+        let kernels = lines("kernel", model).into_iter().chain(batch_record::kernels(model));
         kernels.flat_map(move |kernel| {
             let key = kernel.plain[0].split(':').next().unwrap();
             let second = (model == DENSE && key == "product").then_some("product_of_sums");
@@ -77,7 +79,12 @@ fn the_record_describes_each_shader() {
             .into_iter()
             .find_map(|folder| entries.get_key_value(&(folder, key.to_owned())));
         let (key, entry) = found.unwrap_or_else(|| panic!("no shader for {name}"));
-        let open = |name: &str| kernel.named.get(name).and_then(|value| value.parse().ok());
+        // A length is a field of the record, or one that the file computes, as PARTS.
+        let fixed = |name: &str| entry.fixed.get(name).map(|one| shader::whole(one, &|_| None));
+        let open = |name: &str| match kernel.named.get(name) {
+            Some(value) => value.parse().ok(),
+            None => entry.fixed.get(name).map(|one| u64::from(shader::whole(one, &fixed))),
+        };
         let found = [
             ("lanes", entry.count(&entry.lanes, &open)),
             ("memory", entry.memory(&open)),
@@ -92,21 +99,18 @@ fn the_record_describes_each_shader() {
         assert_eq!(wanted, given, "{model}, {name}: its constants");
         let valued = entry.constants.iter().find(|(_, (_, valued))| *valued);
         assert_eq!(valued, None, "{model}, {name}: a shader gives a value to its constant");
-        assert!(!APART.contains(&key.1.as_str()), "{model}, {name}: a plan calls it now");
         called.insert(key, ());
     }
-    for name in APART {
-        assert!(entries.keys().any(|(_, entry)| entry == name), "no shader for {name}");
-    }
-    assert_eq!(called.len() + APART.len(), entries.len(), "a shader that no model calls");
+    assert_eq!(called.len(), entries.len(), "a shader that no model calls");
 }
 
-/// The kernels of a batch, which the record does not hold, are held to what their objects say.
+/// No record says which bindings a kernel writes: the object of each kernel of a batch does, and
+/// is held to its shader.
 #[test]
 fn each_kernel_of_a_batch_describes_its_shader() {
     let kernels = batch_kernels::all();
     let entries: Vec<_> = kernels.iter().map(|one| one.entry().name).collect();
-    assert_eq!(entries, APART, "one object for each entry of a batch");
+    assert_eq!(entries, OF_A_BATCH, "one object for each entry of a batch");
     for kernel in kernels {
         batch_kernels::hold(kernel.as_ref());
     }
