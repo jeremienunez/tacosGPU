@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { read } from "./records.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,5 +46,12 @@ for (const [family, name, weights] of fonts) {
   }
 }
 await writeFile(join(output, "fonts.css"), css);
-const html = await readFile(join(output, "index.html"), "utf8");
+// The sentences of the page leave a place for each figure. Written here, they are whole before
+// any script runs.
+const { said } = await import(pathToFileURL(join(output, "pictures/claims.mjs")));
+const html = (await readFile(join(output, "index.html"), "utf8")).replace(/(<span data-figure="(\w+)">)(?=<)/g, (place, _, name) => {
+  assert.ok(said[name], `index.html: no figure "${name}"`);
+  return place + said[name];
+});
+await writeFile(join(output, "index.html"), html);
 console.log("Site", Buffer.byteLength(html), "bytes of HTML,", output);

@@ -1,5 +1,5 @@
-// A conversation in the window of the engine, 512 tokens today. The engine reads the whole of it
-// for each answer. When it no longer fits, the oldest exchange goes first.
+// A conversation in the context of the engine, which reads the whole of it for each answer.
+// When it no longer fits, the oldest exchange goes first.
 import { decodeRate } from "../measurements.mjs";
 
 export const LIMIT = 128;

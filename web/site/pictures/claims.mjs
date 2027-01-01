@@ -1,13 +1,27 @@
 // Four claims, each shown by one movement. The markup is the final state, so
 // nothing is missing without motion. A movement plays when it comes into view,
 // and again on a click.
+import { GPU_BUDGET, NOW } from "../chat/engine.mjs";
+import { files, plan as total } from "../files.mjs";
+import { MIB } from "../machine.mjs";
+import { size } from "../models.mjs";
 import { CELL, bow, bytes, field, shape, stack, svg } from "./signs.mjs";
 
-// Sources: q1.rs of the core for the block, docs/WEBGPU.md for the plan, docs/DEVICES.md for
-// the session. The speeds are the 128-token row of the shared KV trial.
+// Sources: q1.rs of the core for the block, files.mjs for the plan, docs/DEVICES.md for the
+// session. The speeds are the 128-token row of the shared KV trial.
 export const BLOCK = { weights: 128, packed: 18, plain: 512 };
-export const PLAN = { fixed: 232, cache: 112, budget: 384 };
+// The plan of a graphics card: the KV cache of the context that the chat holds, and the rest.
+const cache = NOW.context * files["1.7b"].slot;
+const rest = total - cache;
+const mib = (held) => Math.round(held / MIB);
+export const PLAN = { fixed: mib(rest), cache: mib(cache), budget: mib(GPU_BUDGET) };
 export const SESSION = [["TacosGPU", 118.72], ["BitGPU", 93.41]];
+// The figures that the sentences of the page say. The build writes each one in its place.
+const tokens = (context) => context.toLocaleString("en");
+export const said = {
+  fixed: size(rest), slot: size(files["1.7b"].slot), cache: size(cache),
+  held: tokens(NOW.context), allowed: tokens(files["1.7b"].context), others: tokens(files["2b"].context),
+};
 const SECOND = 1000;
 const LANE = { places: 120, columns: 30 };
 const PLAN_COLUMNS = 32;
