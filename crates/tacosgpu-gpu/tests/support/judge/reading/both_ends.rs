@@ -6,6 +6,7 @@ use super::super::small_files;
 use super::super::Machine;
 use super::setup::{choices, grown, is_lot, lots, submissions, text};
 use super::setup::{BATCHES, CONTEXT, FEWEST, PACKED_BLOCK, WORD};
+use core::iter::once;
 use core::ops::Range;
 use tacosgpu_gpu::{Adapter, BufferId, Executor, Plan, Words};
 
@@ -33,7 +34,7 @@ fn at_places<M: Machine>(small: &Small<'_, M>, first: usize, end: usize) -> Vec<
     for (buffer, bytes) in small.pieces() {
         let (what, words) = ("the keys and values".to_owned(), (bytes / WORD) as usize);
         assert_eq!(words, context * place, "a piece of the whole context");
-        let marked = vec![first * place..end * place];
+        let marked = once(first * place..end * place).collect();
         all.push(Marked { what, buffer, words, marked });
     }
     for one in plan.buffers().iter().filter(|one| one.name == "shares") {
@@ -54,7 +55,8 @@ fn past_the_choice<M: Machine>(small: &Small<'_, M>, length: usize) -> Marked {
     let found = small.plan().buffers().iter().find(|one| one.name == "tokens");
     let one = found.expect("the words of the text");
     let (what, buffer) = (one.full_name(), small.place(one.block, &one.name).0);
-    let (words, marked) = ((one.used / WORD) as usize, vec![(first + length).min(end)..end]);
+    let words = (one.used / WORD) as usize;
+    let marked = once((first + length).min(end)..end).collect();
     Marked { what, buffer, words, marked }
 }
 
@@ -71,7 +73,7 @@ fn past_the_lot<M: Machine>(small: &Small<'_, M>, one: &Plan, lot: usize) -> Vec
                 .filter(|block| block % batch >= lot)
                 .map(|block| block * PACKED_BLOCK..(block + 1) * PACKED_BLOCK)
                 .collect(),
-            _ => vec![(lot * row).min(words)..words],
+            _ => once((lot * row).min(words)..words).collect(),
         };
         let what = buffer.full_name();
         let buffer = small.place(buffer.block, &buffer.name).0;
