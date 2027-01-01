@@ -44,7 +44,8 @@ pub struct List {
     queries: u32,
     keys: u32,
     looks: u32,
-    /// The word that says how many tokens there are, and the zone of the words of the last one.
+    /// The word that says how many tokens there are, and the zone of the words that goes
+    /// furthest in the order of the tokens: that of the last one, once it was seen.
     count: Option<Span>,
     last: Option<Span>,
 }
@@ -114,7 +115,9 @@ impl List {
         assert_eq!(read, [place, end, start], "{name}: the words of token {rank}");
         if self.batch() {
             assert_eq!(words[Words::FAULT as usize], 0, "{name}: a fault in the zone {rank}");
-            if rank == self.tokens - 1 {
+            let rows = self.last.map_or(span.buffer, |zone| zone.buffer);
+            assert_eq!(span.buffer, rows, "{name}: the zones of a batch in one buffer");
+            if rank == self.tokens - 1 || self.last.is_none() {
                 self.last = Some(span);
             }
         }
