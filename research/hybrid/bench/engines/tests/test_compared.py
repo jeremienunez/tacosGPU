@@ -243,6 +243,13 @@ def what_adds_up():
     told = compared.gains(records + first)
     assert {told[record["session"]] for record in records} == {said}
     assert all("1 paired" in told[record["session"]] for record in first)
+    # Another setting, or other sizes for both sides, are another comparison too.
+    for what in ("settings", "point"):
+        other = again(records, rate=SLOWER)
+        for record in other:
+            record[what]["changed"] = {"value": 1}
+        told = compared.gains(records + other)
+        assert {told[record["session"]] for record in records} == {said}, what
     # A side that changed in the middle of a launch does not add up with what it became.
     moved = copy.deepcopy(records)
     for record in moved:

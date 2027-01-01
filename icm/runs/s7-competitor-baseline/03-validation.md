@@ -132,7 +132,8 @@ The scenarios and the Rust commands ran on the second x86-64 machine, from the c
 
 72 deliberate faults were planted one by one in a copy of the bench, among them the 16 of the
 inspection that no scenario saw before. The scenarios see 71. The last one removes the cleaning that
-the next step makes again.
+the next step makes again. The second reading of the inspection found two more that passed: what a side
+ran without its settings, or without its sizes. E49 now sees both; the 72 others were not planted again.
 
 ## Not run
 
