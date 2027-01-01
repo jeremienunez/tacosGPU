@@ -663,9 +663,12 @@ The combined benchmark item below also requires the endurance run.
   the wall, the loader and the typefaces, and [W25 to W28](icm/runs/s4-home-page-box/03-validation.md)
   for the chat box and [W29](icm/runs/s4-home-page-again/03-validation.md) for
   Copy and Try again, on Node or desktop Chrome, without a graphics card.
-  [W30](icm/runs/s4-home-page-online/03-validation.md) sends it to GitHub Pages,
-  once the owner turns Pages on. Its menu
-  lists the 4B, 9B and 27B, closed until TacosGPU runs them itself (TG-013).
+  [W30](icm/runs/s4-home-page-online/03-validation.md) puts it online on GitHub Pages.
+  [W105 to W107](icm/runs/s4-home-page-models/03-validation.md)
+  list the five files with what runs each one today, take their figures from the records of
+  the files, and let an answer run to the end of the context. The hybrid files stay closed
+  there until the web module computes them (TG-013). Open: the chat takes the context that
+  the file declares, once the kernels of the graphics card hold it.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.

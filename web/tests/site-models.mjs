@@ -1,0 +1,180 @@
+// What the page says of the models, under Node: which files the engine admits and what runs
+// each one today, then their figures against the records of these files.
+// site-browser.mjs reads the same on the page in Chrome.
+import assert from "node:assert/strict";
+import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const site = resolve(process.env.TACOSGPU_SITE ?? join(root, "artifacts/site"));
+const load = (name) => import(pathToFileURL(`${site}/${name}`));
+const text = (name) => readFile(join(root, name), "utf8");
+const whole = (digits) => Number(digits.replace(/[_,]/g, ""));
+const english = (value) => value.toLocaleString("en");
+
+// The files that the command line admits, each with the length of what comes before its
+// tensors, and the only one that the web module takes.
+const admitted = [...(await text("crates/tacosgpu-cli/src/admitted.rs"))
+  .matchAll(/name: "Ternary-(.+)-PTQ1_0\.gguf",\s+size: ([\d_]+),\s+directory: ([\d_]+),/g)]
+  .map(([, name, size, directory]) => ({ name: name.replaceAll("-", " "), bytes: whole(size), directory: whole(directory) }));
+const here = whole((await text("web/index.mjs")).match(/file\.size !== (\d+)/)[1]);
+
+test("W105 · each file that the engine admits is listed once, with what runs it today", async () => {
+  const { fit, models, pick } = await load("models.mjs");
+  assert.deepEqual(models.map(({ bytes }) => bytes), [here, ...admitted.map(({ bytes }) => bytes)].sort((a, b) => a - b));
+  for (const { name, bytes } of admitted) assert.equal(models.find((model) => model.bytes === bytes).name, name);
+  const gpu = { software: false, binding: 2 ** 31 };
+  const devices = [{ gpu, memory: 32 }, { gpu: null, memory: null }, { gpu, memory: 8, mobile: true }, { gpu, memory: 32, saveData: true }];
+  for (const device of devices) {
+    for (const model of models) {
+      const { fits, why } = fit(model, device);
+      assert.equal(fits, model.bytes === here ? "yes" : "no", model.name);
+      assert.match(why, model.bytes === here ? /^runs here/ : /^command line only/, model.name);
+    }
+    const auto = pick(device);
+    assert.equal(auto.model.bytes, here);
+    assert.match(auto.why, /the only one that runs here/);
+  }
+});
+
+// A second reading of the records, that shares no code with the build and takes other lines
+// wherever they exist: the dimensions of a file rather than the plan made from them.
+const F32 = 4;
+const PTQ1_0 = { weights: 128, bytes: 28 };
+async function recorded(id) {
+  const first = id === "1.7b";
+  const keys = Object.fromEntries([...(await text(first ? "fixtures/bonsai-1.7b/configuration.tsv" : `fixtures/hybrid/configuration_${id}.tsv`))
+    .matchAll(/^key\tqwen\d+\.([\w.]+)\tUINT32\t(\d+)$/gm)].map(([, key, value]) => [key, Number(value)]));
+  // One block in so many keeps a cache. The others keep a state that does not grow.
+  const cached = keys.block_count / (keys.full_attention_interval ?? 1);
+  const common = { context: keys.context_length,
+    slot: cached * 2 * keys["attention.head_count_kv"] * keys["attention.key_length"] * F32 };
+  if (first) {
+    const directory = await text("fixtures/bonsai-1.7b/reference_directory.tsv");
+    return { bytes: here, ...common, weights: whole(directory.match(/tensor_bytes=(\d+)/)[1]), state: 0,
+      table: Math.max(...[...directory.matchAll(/^tensor\t[^\t]+\t[^\t]+\t[^\t]+\t\d+\t(\d+)/gm)].map(([, bytes]) => whole(bytes))) };
+  }
+  const { bytes, directory } = admitted.find(({ name }) => name.toLowerCase().endsWith(` ${id}`));
+  const [, convolution, recurrent] = (await text("fixtures/hybrid/memory.tsv"))
+    .match(new RegExp(`^plan\t${id}\tcontext=8192\t.*\tconvolution=(\\d+)\trecurrent=(\\d+)\t`, "m"));
+  const [, columns, rows] = (await text(`fixtures/hybrid/configuration_${id}.tsv`)).match(/^tensor\ttoken_embd\.weight\tPTQ1_0\t(\d+)x(\d+)$/m);
+  return { bytes, ...common, weights: bytes - directory, state: whole(convolution) + whole(recurrent),
+    table: (columns * rows * PTQ1_0.bytes) / PTQ1_0.weights };
+}
+
+test("W106 · the figures of each model are those of its file", async () => {
+  const { files } = await load("files.mjs");
+  const { models } = await load("models.mjs");
+  assert.deepEqual(Object.keys(files), models.map(({ id }) => id));
+  for (const [id, figures] of Object.entries(files)) assert.deepEqual({ id, ...figures }, { id, ...(await recorded(id)) });
+});
+
+// The page takes the plan of a graphics card from a table of the documentation. Nothing else
+// ties that table to the code: the binary that the page serves is asked for the same figure.
+test("W106 · the engine of the page confirms its plan and the context of the chat", async () => {
+  const { files, plan } = await load("files.mjs");
+  const { NOW } = await load("chat/engine.mjs");
+  const [table] = (await text("docs/WEBGPU_GENERATION.md")).split("| Device buffers | Bytes |")[1].split("\n\n");
+  const buffers = [...table.matchAll(/^\| ([^|]+) \| ([\d,]+) \|$/gm)].filter(([, name]) => name !== "Total");
+  assert.equal(buffers.reduce((sum, [, , bytes]) => sum + whole(bytes), 0), plan);
+  assert.equal(whole(buffers.find(([, name]) => name.startsWith("Keys and values"))[2]), NOW.context * files["1.7b"].slot);
+  const [card, processor] = await Promise.all(["webgpu", "simd"].map(async (name) => {
+    const module = await WebAssembly.compile(await readFile(`${site}/engine/${name}.wasm`));
+    const env = Object.fromEntries(WebAssembly.Module.imports(module).map((item) => [item.name, () => assert.fail("nothing was asked")]));
+    return (await WebAssembly.instantiate(module, { env })).exports;
+  }));
+  assert.deepEqual([card.gpu_bytes(), card.model_bytes()], [plan, files["1.7b"].bytes]);
+  // What the worker asks before it takes a context: zero, the kernels of a card hold it.
+  assert.equal(processor.device_admits(NOW.context), 0);
+});
+
+test("W106 · a record that changes is followed, and one that contradicts itself is refused", async (t) => {
+  const { read } = await import(pathToFileURL(join(root, "web/site/records.mjs")));
+  const work = await mkdtemp(join(tmpdir(), "records-"));
+  t.after(() => rm(work, { recursive: true }));
+  const [keys, memory, card] = ["fixtures/hybrid/configuration_2b.tsv", "fixtures/hybrid/memory.tsv", "docs/WEBGPU_GENERATION.md"];
+  for (const name of ["fixtures/bonsai-1.7b", "fixtures/hybrid", card]) await cp(join(root, name), join(work, name), { recursive: true });
+  const change = async (name, from, to) => {
+    const before = await text(name);
+    assert.ok(before.includes(from), `${name}: ${from}`);
+    await writeFile(join(work, name), before.replace(from, to));
+    return () => writeFile(join(work, name), before);
+  };
+  const today = await read(root);
+  const { files, plan } = await load("files.mjs");
+  assert.deepEqual(today, { files, plan }, "the built page is not the one of these records: npm run build --prefix web/site");
+  assert.deepEqual(await read(work), today);
+  const back = await change(keys, "context_length\tUINT32\t262144", "context_length\tUINT32\t131072");
+  const after = await read(work);
+  assert.equal(after.files["2b"].context, 131072);
+  after.files["2b"].context = today.files["2b"].context;
+  assert.deepEqual(after, today, "and nothing else moves");
+  await back();
+  // A token costs the same at every context, or the page cannot say what one adds.
+  const again = await change(memory, "attention_cache=25165824", "attention_cache=25165825");
+  await assert.rejects(read(work), /2b/);
+  await again();
+  // A record that is worded otherwise is named, rather than read as nothing.
+  await change(card, "| Total |", "| Sum |");
+  await assert.rejects(read(work), /WEBGPU_GENERATION\.md/);
+});
+
+// The page online is built again when one of the files named by its workflows changes.
+test("W106 · a record that changes alone builds the page again", async () => {
+  const read = [...(await text("web/site/records.mjs")).matchAll(/["`]((?:fixtures|docs)\/[\w./-]+)/g)].map(([, path]) => path);
+  assert.deepEqual([...new Set(read.map((path) => path.split("/")[0]))].sort(), ["docs", "fixtures"]);
+  for (const [name, event] of [["site", "push"], ["site", "pull_request"], ["pages", "push"]]) {
+    const [, list] = (await text(`.github/workflows/${name}.yml`)).match(new RegExp(`^  ${event}:\n(?:    .+\n)*?    paths:\n((?:      - .+\n)+)`, "m"));
+    const paths = list.trim().split("\n").map((line) => line.replace(/^ *- /, ""));
+    const starts = (file) => paths.some((path) => (path.endsWith("/**") ? file.startsWith(path.slice(0, -2)) : file === path));
+    assert.deepEqual(read.filter((file) => !starts(file)), [], `${name}.yml, ${event}`);
+  }
+});
+
+test("W106 · the page types none of these figures", async () => {
+  const { files, plan } = await load("files.mjs");
+  const { NOW } = await load("chat/engine.mjs");
+  const folder = join(root, "web/site");
+  const names = (await readdir(folder, { recursive: true })).filter((name) => /\.(mjs|html)$/.test(name) && !name.startsWith("node_modules"));
+  const values = [plan, ...Object.values(files).flatMap(Object.values)].filter(Boolean);
+  const asked = [];
+  for (const name of names) {
+    const code = await readFile(join(folder, name), "utf8");
+    assert.deepEqual(code.match(/\d[\d.,]*(?: |&nbsp;)?(?:[KMG]i?B|tokens|slots)\b/g) ?? [], [], name);
+    for (const value of values)
+      for (const form of [String(value), english(value), english(value).replaceAll(",", "_")]) assert.ok(!code.includes(form), `${name} types ${form}`);
+    // A product is a figure too: it is how the page used to write the cache of a token.
+    for (const [product] of code.matchAll(/\b\d+(?: \* \d+)+\b/g))
+      assert.ok(!values.includes(product.split(" * ").reduce((all, factor) => all * factor, 1)), `${name} types ${product}`);
+    for (const [hit] of code.matchAll(/\bcontext: \d+/g)) asked.push(`${name}, ${hit}`);
+  }
+  // The context that the chat asks for is a setting of the page, written at one place.
+  assert.deepEqual(asked, [`chat/engine.mjs, context: ${NOW.context}`]);
+});
+
+test("W106 · the sentences say what the chat holds beside what the files allow", async () => {
+  const { said } = await load("pictures/claims.mjs");
+  const { NOW } = await load("chat/engine.mjs");
+  const { files } = await load("files.mjs");
+  const [source, built] = await Promise.all([text("web/site/index.html"), readFile(`${site}/index.html`, "utf8")]);
+  const places = (html) => [...html.matchAll(/<span data-figure="(\w+)">([^<]*)<\/span>/g)].map(([, name, figure]) => [name, figure]);
+  const names = places(source).map(([name]) => name);
+  // Nobody fills a place by hand. The build does, so a sentence is whole before any script runs.
+  assert.equal(names.length, source.match(/data-figure/g).length);
+  assert.deepEqual([...new Set(names)].sort(), Object.keys(said).sort());
+  assert.deepEqual(places(source), names.map((name) => [name, ""]));
+  assert.deepEqual(places(built), names.map((name) => [name, said[name]]));
+  const [first, ...others] = Object.values(files).map(({ context }) => context);
+  assert.equal(new Set(others).size, 1, "one sentence speaks for the other files");
+  assert.deepEqual(said, { fixed: "232 MiB", slot: "224 KiB", cache: "112 MiB", held: english(NOW.context),
+    allowed: english(first), others: english(others[0]) });
+  // As a visitor reads them.
+  const read = [...built.matchAll(/<p[ >][\s\S]*?<\/p>/g)].map(([part]) => part.replace(/<[^>]+>/g, ""));
+  for (const sentence of [
+    "On WebGPU, 232 MiB of tables, gains and state, then 224 KiB of F32 KV cache for each token of context: 112 MiB for the 512 that this chat holds for now.",
+    "The file of Bonsai 1.7B allows 32,768 tokens, the others 262,144. This chat holds 512 for now."])
+    assert.ok(read.some((part) => part.includes(sentence)), sentence);
+});

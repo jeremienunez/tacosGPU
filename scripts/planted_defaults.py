@@ -38,10 +38,8 @@ KNOWN = {
     ("crates/tacosgpu-cli/src/hybrid/mod.rs", "threads: thread::available_parallelism().map_or(1"):
         "no default: one thread, on a system that cannot say how many it offers",
     ("crates/tacosgpu-web/src/resident.rs", "CONTEXT: usize = 512"): CARD,
-    ("web/site/chat/dialogue.mjs", "maxNewTokens ?? LIMIT"): SITE,
     ("web/site/chat/engine.mjs", "GPU_BUDGET = 402653184"): SITE,
     ("web/site/chat/engine.mjs", "context: 512"): SITE,
-    ("web/site/chat/engine.mjs", "maxNewTokens: LIMIT"): SITE,
     ("web/site/page.mjs", "threads ?? 1"): SHOWN,
     ("web/standalone/measurements.mjs", 'precision ?? "f32"'): SHOWN,
     ("web/standalone/page.html", '<select id="quota"'): PAGE,

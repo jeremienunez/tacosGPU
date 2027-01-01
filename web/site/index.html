@@ -83,7 +83,7 @@
 </section>
 <section class="off plan" data-claim="plan">
 <div class="claim"><h2>Planned before the first token</h2>
-<p>On WebGPU, 232 MiB of tables, gains and state, then 112 MiB of F32 KV cache for 512 slots. One byte over budget is refused.</p></div>
+<p>On WebGPU, <span data-figure="fixed"></span> of tables, gains and state, then <span data-figure="slot"></span> of F32 KV cache for each token of context: <span data-figure="cache"></span> for the <span data-figure="held"></span> that this chat holds for now. One byte over budget is refused.</p></div>
 <div class="proof" title="Play again"></div>
 </section>
 <section class="arcade">
@@ -95,6 +95,7 @@
 <i class="here" id="here" aria-hidden="true"></i>
 </div>
 <p class="note"><span id="device">Checking this browser.</span> <span id="why"></span></p>
+<p class="note">Weights and state of each model, then the KV cache that a token of context adds. The file of Bonsai 1.7B allows <span data-figure="allowed"></span> tokens, the others <span data-figure="others"></span>. This chat holds <span data-figure="held"></span> for now.</p>
 <dl class="fits" id="models"></dl>
 </article>
 <article class="bay speed night copper" data-claim="speed">
@@ -105,7 +106,7 @@
 </section>
 <section class="floor night">
 <div class="claim"><h2>Native, seven lines</h2>
-<p>Rust 1.81 or later on Linux, no dependency to fetch. It prints <code>12, 14,</code> and stops.</p></div>
+<p>Rust 1.81 or later on Linux, no dependency to fetch. It prints <code>12, 14,</code> and stops. The <a href="https://github.com/jeremienunez/tacosgpu/blob/main/docs/CLI.md#hybrid-files">larger Bonsai files</a> open with the same program, on the processor.</p></div>
 <div class="code"><pre id="commands">git clone https://github.com/jeremienunez/tacosgpu.git
 cd tacosgpu
 cargo build --release --locked --offline -p tacosgpu-cli

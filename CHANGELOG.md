@@ -36,6 +36,36 @@ Workspace version: `0.1.0` (development; no release asserted).
   piece of the vocabulary in the file, in place of `PLACES` and `PIECE`, and let the web module
   answer from the file as the command line does.
 
+## 2027-01-01 — TG-010 · The home page says what each file of the engine is
+
+- The owner looked at the page online and asked for the other models, and for the generation, the
+  memory and the KV cache as they are. Then: nothing is typed, the GGUF file says it. On
+  `feature/tg-010-site-models` from `6ac0dc3`, no line of the web module or of a crate,
+  [record](icm/runs/s4-home-page-models/04-delivery.md).
+- **Models.** The 2B enters the list. The 1.7B runs in the page. The 2B, 4B, 9B and 27B are
+  "command line only, for now" and stay closed there (W105).
+- **Figures.** The build reads the records written from the headers of the files and gives the page
+  one data file, which is not in Git. The sentences, the picture of the plan and the memory of the
+  processor path follow it. The test reads the records another way and asks the engine of the page
+  for its plan (W106). The figures of the desktop study, computed by other kernels, leave the page.
+  A record that changes alone now starts the workflows that test the page and put it online.
+- **Generation.** Our quota of 128 tokens is gone. An answer runs to the end of its text or of the
+  context, and a cut says how far from the end it was. The oldest exchange leaves when the room
+  would cut an answer as long as those of the conversation. So does an answer that the context cut,
+  when there is no room for another as long: kept, it left 9 tokens to the next one (W107).
+- The chat still holds the context of the WebGPU kernels, and the page says so beside what the file
+  allows. [The places that change](icm/runs/s4-home-page-models/02-implementation.md#when-the-chat-takes-the-context-of-the-open-file)
+  once the kernels hold more are listed.
+- Checked: 57 tests under Node, 20 changes made on purpose that each fail, the whole visit in Chrome
+  with the model that the page downloads, and the same real questions on the processor and on an
+  NVIDIA card. The hosted checks of [#81](https://github.com/jeremienunez/tacosGPU/pull/81) pass.
+  No physical phone.
+- Open: a refusal of the engine gives no count of the prompt, so the page finds the room that is left
+  by asking for less each time. On the processor the engine reads the whole conversation again for
+  each question: after a long answer, the next first word waits for it.
+- Next: the owner's review of the page, then the context of the open file in the chat, after the
+  kernels.
+
 ## 2026-12-31 — TG-017 · Check the observations behind conjectures
 
 - Follow-up to [#79](https://github.com/jeremienunez/tacosGPU/pull/79) for the feature of

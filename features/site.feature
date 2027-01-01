@@ -23,12 +23,11 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et aucune requête ne sort de la page avant cette action
 
   @planned @bdd_w12_conversation
-  Scénario: Tenir une conversation dans 512 tokens
+  Scénario: Tenir une conversation dans le contexte du moteur
     Étant donné une conversation commencée
     Quand j'envoie un nouveau message
     Alors le moteur relit les échanges précédents avant de répondre
-    Et les plus anciens sont retirés un par un quand la fenêtre est pleine
-    Et aucune réponse n'est coupée court tant qu'un ancien échange peut partir
+    Et les plus anciens sont retirés un par un quand le contexte est plein
     Et un message refusé, trop long à lui seul, laisse la conversation intacte
 
   @planned @bdd_w13_live_figures
@@ -91,14 +90,15 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
 
   @planned @bdd_w20_model_menu
   Scénario: Choisir le modèle en Auto selon le matériel
-    Étant donné un menu avec Auto, Bonsai 1.7B, 4B, 9B et 27B
+    Étant donné un menu avec Auto, Bonsai 1.7B, 2B, 4B, 9B et 27B
     Et une vraie carte graphique dont les limites acceptent chaque table
-    Quand les moteurs de la page savent exécuter les quatre modèles
-    Alors Auto prend le plus grand dont le plan tient dans un quart de la mémoire
+    Quand les moteurs de la page savent exécuter les cinq modèles
+    Alors Auto prend le plus grand dont les poids et l'état tiennent dans un quart de la mémoire
       | mémoire annoncée | modèle      |
       | inconnue         | Bonsai 1.7B |
-      | 4 Gio            | Bonsai 1.7B |
-      | 8 Gio            | Bonsai 4B   |
+      | 2 Gio            | Bonsai 2B   |
+      | 4 Gio            | Bonsai 4B   |
+      | 8 Gio            | Bonsai 9B   |
       | 16 Gio           | Bonsai 9B   |
       | 32 Gio           | Bonsai 27B  |
 
@@ -317,3 +317,36 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et le débit grandit avec sa valeur, au rythme de son anneau et pas à chaque token
     Et il reste lisible quand il est lent, sans déplacer le reste de la ligne
     Et le premier mot, la lecture, la mémoire et le contexte gardent leur taille
+
+  @planned @bdd_w105_models_today
+  Scénario: Voir ce qui fait tourner chaque modèle aujourd'hui
+    Étant donné les fichiers que le moteur accepte, en ligne de commande et dans le navigateur
+    Quand je lis la liste des modèles de la page et son menu
+    Alors chaque fichier y est une fois, du plus petit au plus grand, et aucun autre
+    Et seul celui que le navigateur accepte peut servir ici
+    Et chaque autre est fermé, et dit qu'il tourne en ligne de commande
+    Et Auto dit qu'il prend le seul qui tourne ici
+
+  @planned @bdd_w106_figures_of_the_files
+  Scénario: Lire les chiffres que les fichiers disent
+    Étant donné les relevés du dépôt, écrits depuis l'en-tête de chaque fichier GGUF
+    Quand la page est construite
+    Alors le poids, le contexte, la mémoire et le cache par token de chaque modèle en viennent
+    Et aucun de ces chiffres n'est écrit à la main dans la page
+    Et la page dit combien de tokens son chat tient, à côté de ce que chaque fichier permet
+    Quand un relevé change et que la page construite ne le suit pas
+    Alors son test échoue en nommant le modèle
+    Et ce changement, même seul, fait construire de nouveau la page en ligne
+
+  @planned @bdd_w107_whole_answer
+  Scénario: Laisser une réponse aller à son terme
+    Étant donné une question posée au modèle
+    Quand il répond
+    Alors sa réponse s'arrête à la fin de son texte ou du contexte, et la page ne fixe aucune autre limite
+    Et sur le processeur, où chaque essai coûte, elle peut s'arrêter un peu avant la fin du contexte
+    Et la page dit alors combien de tokens restaient
+    Quand la conversation ne laisse plus la place de sa plus longue réponse
+    Alors les échanges les plus anciens sortent, un par un
+    Et le dernier échange reste tant que la question tient à côté de lui
+    Et il sort aussi quand le contexte a coupé sa réponse et ne laisse pas la place d'une autre aussi longue
+    Et la page dit si toute la conversation est sortie, ou seulement le début

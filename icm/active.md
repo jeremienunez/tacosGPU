@@ -59,6 +59,13 @@ run_id: s7-default-config
   `correction/tg-013-competitor-baseline/pr-72-03`, pull request 79.
   Next: the owner ranks the tests that the tree leaves open.
 
+- TG-010 · [What the home page says of the models, of memory and of generation](runs/s4-home-page-models/04-delivery.md)
+  on `feature/tg-010-site-models` from `6ac0dc3`, open as
+  [#81](https://github.com/jeremienunez/tacosGPU/pull/81). The five files with what runs each
+  one today, figures taken from the records of the files, answers that run to the end of the
+  context, seen in Chrome on the processor and on a graphics card. Next: the owner's review, then
+  the chat takes the context of the open file, once the kernels hold it.
+
 - TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
   on `feature/tg-010-figures` from `bc3056c`, local only.
 

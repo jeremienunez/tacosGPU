@@ -174,7 +174,7 @@ export class Chat {
           this.view.engine(this.engine);
         },
       }, order);
-      turn.end(done.said.trim(), notes(done, this.can().maxNewTokens));
+      turn.end(done.said.trim(), notes(done));
     } catch (error) {
       if (error.code === "Cancelled") turn.stop(writing.text);
       else {
