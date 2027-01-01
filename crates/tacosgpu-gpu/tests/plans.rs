@@ -7,7 +7,8 @@ mod pinned_models;
 #[allow(dead_code)]
 mod plan_record;
 
-use pinned_models::{card, choices, models, with, INT8};
+use pinned_models::hybrid::fields;
+use pinned_models::{card, choices, models, record, with, INT8};
 use plan_record::{lines, written, DENSE};
 use std::collections::{BTreeMap, BTreeSet};
 use tacosgpu_core::Activation;
@@ -208,6 +209,10 @@ fn computed(name: &str, model: &dyn Model) -> BTreeSet<String> {
             }
             whole_is_counted(name, &plan);
             pieces_in_order(name, &plan);
+            token_in_order(&text);
+            if name != DENSE {
+                weights_are_tensors(name, &plan);
+            }
         }
     }
     out
@@ -261,6 +266,52 @@ fn pieces_in_order(name: &str, plan: &Plan) {
         }
     }
     assert_eq!(found.collect::<Vec<_>>(), wanted, "{name}");
+}
+
+/// A token runs the start, the parts of each block by its kind, then one of the two ends: when
+/// the scores choose the next token, or when it is known. The blocks come in their order, each
+/// with its own buffers.
+fn token_in_order(text: &Written<'_>) {
+    let (name, plan) = (text.name, text.plan);
+    let of = |kind| match kind {
+        'R' => &["recurrent", "feed_forward"][..],
+        'A' => &["attention", "feed_forward"],
+        other => panic!("{name}: a block of kind {other}"),
+    };
+    let blocks: Vec<&[&str]> = match name {
+        DENSE => vec![&["block"]; lines("place", name)[0].count("blocks") as usize],
+        _ => fields(record(name), "kinds")[0][1].chars().map(of).collect(),
+    };
+    let recorded: BTreeMap<&str, &str> =
+        lines("calls", name).iter().map(|line| (line.plain[0], line.plain[1])).collect();
+    for (chosen, end) in [(true, "choice"), (false, "no_choice")] {
+        let mut parts = vec!["start"];
+        parts.extend(blocks.iter().copied().flatten());
+        parts.push(end);
+        let wanted: Vec<&str> = parts.iter().flat_map(|part| recorded[part].split(' ')).collect();
+        let calls = plan.token(|_| 1, chosen);
+        assert_eq!(calls.iter().map(|call| text.call(call)).collect::<Vec<_>>(), wanted, "{name}");
+        let given = calls.iter().flat_map(|call| &call.held).filter_map(|held| match *held {
+            Held::Buffer(buffer) => plan.buffers()[buffer].block,
+            Held::Zone { .. } | Held::Piece { .. } => None,
+        });
+        let mut given: Vec<usize> = given.collect();
+        given.dedup();
+        assert_eq!(given, (0..blocks.len()).collect::<Vec<_>>(), "{name}: {end}");
+    }
+}
+
+/// The weights of a hybrid bear the names of the tensors of its file, each with its block. The
+/// signs of a rotation are no tensor.
+fn weights_are_tensors(name: &str, plan: &Plan) {
+    let weights = plan.buffers().iter().filter(|buffer| buffer.part == Part::Weights);
+    let names = weights.map(tacosgpu_gpu::Buffer::full_name);
+    let named: BTreeSet<String> = names
+        .filter(|name| !name.starts_with("rotation:"))
+        .map(|name| name.split(':').next().unwrap().to_owned())
+        .collect();
+    let tensors = fields(record(name), "tensor").into_iter().map(|line| line[0].to_owned());
+    assert_eq!(named, tensors.collect(), "{name}");
 }
 
 /// The record and the plans hold the same lines: none is missing on either side.

@@ -235,6 +235,8 @@ fn bdd_w122_partial_groups() {
     refused(with_dense(&[], planned), takes, 384, Rule::MultipleOf(256));
     let wide = [("attention.head_count", 2), ("attention.key_length", 256)];
     refused(with_dense(&wide, planned), "a head of attention", 256, Rule::AtMost(128));
+    let thirds = [("attention.head_count", 8), ("attention.key_length", 96)];
+    refused(with_dense(&thirds, planned), "a head of attention", 96, Rule::PowerOfTwo);
     // Two rows share a group, and a group has room for more than the five tokens of the file.
     let small = with_dense(&[("attention.head_count", 4)], planned).expect("its plan");
     let scores = products(&small).pop().unwrap();
