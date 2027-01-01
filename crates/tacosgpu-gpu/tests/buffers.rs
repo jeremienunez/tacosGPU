@@ -160,6 +160,12 @@ fn a_size_that_cannot_be_counted_is_refused_by_its_name() {
             refused(model, with(steps), "reader", Some(Setting::STEPS));
         }
     });
+    // More heads than one of them has values: a row of the arena is the first to pass.
+    let heads = [("attention.head_count", 64), ("attention.key_length", 4)];
+    with_dense(&[heads[0], heads[1], ("context_length", 1 << 26)], |model| {
+        assert!(Plan::new(model, &choices(model, (1 << 26) - 3), &card).is_ok());
+        refused(model, choices(model, (1 << 26) - 2), "shares", Some(Setting::CONTEXT));
+    });
     with_hybrid(A, &[], |model| {
         for steps in [1 << 32, 1 << 62, u64::MAX] {
             let choices = Choices { steps, ..choices(model, 1) };

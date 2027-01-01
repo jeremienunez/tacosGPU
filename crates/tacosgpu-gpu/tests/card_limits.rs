@@ -131,6 +131,14 @@ fn bdd_w118_binding_limits() {
         let many = Choices { steps: 1 << 18, ..choices(model, 1) };
         named(model, &many, Limit::BufferSize, Setting::STEPS, "reader");
     });
+    // More heads than one of them has values: the arena is the largest buffer, and a kernel is
+    // given one of its rows, never the whole.
+    let heads = [("attention.head_count", 64), ("attention.key_length", 4)];
+    with_dense(&[long[0], heads[0], heads[1]], |model| {
+        let whole = choices(model, model.context());
+        named(model, &whole, Limit::BufferSize, Setting::CONTEXT, "arena");
+        named(model, &whole, Limit::BindingSize, Setting::CONTEXT, "shares");
+    });
 }
 
 #[test]

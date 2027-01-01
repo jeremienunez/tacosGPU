@@ -148,6 +148,32 @@ fn a_kernel_refuses_the_sizes_that_its_shader_does_not_take() {
     }
 }
 
+/// The plan of the first family binds as written all that changes, and would hide a kernel that
+/// does not say what it writes. Each one says it by itself, as its shader does.
+#[test]
+fn a_kernel_says_which_bindings_it_writes() {
+    let written = |kernel: &dyn Kernel| -> Vec<u32> {
+        let bindings = kernel.bindings().into_iter();
+        bindings.filter(|one| one.access == Access::Write).map(|one| one.number).collect()
+    };
+    let (text, row, into, form) = (row(1), row(1), row(1), binary::Form::Planes);
+    let (kv, shares) = (Held::Piece { block: 0, piece: 0 }, into);
+    let (context, scale) = (1, 1.0);
+    let table = binary::Table { columns: 1, rows: 1, held: row };
+    let heads = striped::Heads { values: 1, queries: 1, keys: 1 };
+    assert_eq!(written(&binary::Embedding { text, table, into }), [2]);
+    assert_eq!(written(&binary::Pack { form, row, into, text }), [1, 2]);
+    let (ready, goal, lanes) = (row, binary::Goal::Written, 1);
+    assert_eq!(written(&binary::Product { form, ready, table, into, goal, lanes }), [2]);
+    let (projected, query_gain, key_gain, turns, epsilon) = (row, row, row, row, 0.0);
+    let turned =
+        striped::Positions { text, projected, query_gain, key_gain, turns, kv, heads, epsilon };
+    assert_eq!(written(&turned), [1, 5]);
+    let look = striped::Look { text, projected, kv, shares, into, heads, context, scale };
+    let each: Vec<_> = look.step().each().into_iter().map(|one| written(one.as_ref())).collect();
+    assert_eq!(each, [vec![3, 4], vec![3], vec![3], vec![3, 4]]);
+}
+
 /// The gate takes a row of any length: its last group may be part full, and it runs.
 #[test]
 fn the_last_group_of_a_gate_may_be_part_full() {

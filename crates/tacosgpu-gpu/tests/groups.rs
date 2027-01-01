@@ -140,14 +140,17 @@ fn bdd_w121_dispatch_cover() {
 /// The groups that cover what a kernel works on, from the constants that it receives: none is
 /// left out, and there is no empty one.
 fn exact_groups(plan: &Plan, name: &str) {
-    for call in plan.work().calls() {
+    let calls: Vec<&Call> = plan.work().calls().collect();
+    for (at, &call) in calls.iter().enumerate() {
         let (kernel, count) =
             (&plan.pipelines()[call.pipeline], |name: &str| count(plan, call, name));
         let wanted = match kernel.entry.name {
             // `dense_rows_once` follows these, whose groups may take two axes.
             "product" if kernel.entry.file == "binary/product" => continue,
-            // Their rows have no length of their own: `uses` follows what they fill.
-            "pack" if kernel.entry.file == "binary/activations" => u64::from(call.groups[0]),
+            // It has no length of its own: its row is what the table after it takes.
+            "pack" if kernel.entry.file == "binary/activations" => {
+                self::count(plan, calls[at + 1], "WIDTH") / 2
+            }
             "embedding" if kernel.entry.file == "binary/embedding" => count("WIDTH").div_ceil(64),
             "positions" => count("HEADS") + count("KEY_HEADS"),
             "product" => count("ROWS").div_ceil(8),
@@ -258,4 +261,6 @@ fn bdd_w122_partial_groups() {
     assert_eq!((count(&small, scores, "ROWS"), scores.groups), (5, [1, 1]));
     assert_eq!(small.pipelines()[0].constants[1], ("VOCABULARY", Constant::Count(5)));
     dense_rows_once(&small);
+    let narrow = [("attention.head_count", 8), ("feed_forward_length", 256)];
+    with_dense(&narrow, |model| exact(model, "a feed-forward layer narrower than the queries"));
 }

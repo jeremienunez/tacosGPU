@@ -94,7 +94,13 @@ fn bdd_w127_state_owners() {
             for (block, calls) in plan.work().blocks.iter().enumerate() {
                 let calls = calls.iter().flat_map(tacosgpu_gpu::Step::each);
                 for held in calls.flat_map(|call| &call.held) {
-                    assert_eq!(owner(&plan, *held).unwrap_or(block), block, "{name}: {held:?}");
+                    let owner = owner(&plan, *held);
+                    assert_eq!(owner.unwrap_or(block), block, "{name}: {held:?}");
+                    // A zone of the weights is a tensor of the file, which names its block.
+                    if let Held::Zone { buffer, .. } = *held {
+                        let weights = plan.buffers()[buffer].part == Part::Weights;
+                        assert!(!weights || owner.is_some(), "{name}: {held:?}");
+                    }
                 }
             }
             let ends = [&plan.work().start, &plan.work().choice, &plan.work().no_choice];
@@ -228,11 +234,12 @@ fn bdd_w126_no_alias() {
                 assert_eq!(apart.rewrites(&pass(&apart)), [], "{name}");
                 assert_eq!(rewritten(&apart, &pass(&apart)), [], "{name}");
             }
-            // The weights stay read only, and nothing else does.
+            // What is written once, from the file or from the table of angles, stays read only.
+            // Nothing else does: the host writes what it sends again before each submission.
             for (held, access) in apart.work().calls().flat_map(|call| given(&apart, call)) {
                 let changes = match held {
                     Held::Buffer(buffer) | Held::Zone { buffer, .. } => {
-                        apart.buffers()[buffer].part.changes()
+                        !matches!(apart.buffers()[buffer].part, Part::Weights | Part::Angles)
                     }
                     Held::Piece { .. } => true,
                 };

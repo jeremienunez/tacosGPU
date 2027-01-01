@@ -9,7 +9,9 @@ mod plan_record;
 use pinned_models::{card, choices, with, INT8};
 use std::collections::BTreeMap;
 use tacosgpu_core::{Activation, KvStorage};
-use tacosgpu_gpu::{Buffer, Choices, Feature, Home, Limit, Offer, Part, Plan, Setting, Touched};
+use tacosgpu_gpu::{
+    Buffer, Call, Choices, Entry, Feature, Home, Limit, Offer, Part, Plan, Setting, Touched,
+};
 
 /// The other values that a test gives to a setting.
 fn others(setting: Setting, base: &Choices, declared: u64) -> Vec<Choices> {
@@ -87,6 +89,25 @@ fn every_choice_is_named_by_a_setting() {
         "timed",
     ];
     assert_eq!(Setting::ALL.map(|setting| setting.name), names);
+}
+
+/// A binary table reads the form that the row before it was brought to: planes of bits, or sums.
+#[test]
+fn a_binary_table_takes_its_row_in_its_form() {
+    let forms = [(INT8, "pack", "product"), (Activation::Float, "sums", "product_of_sums")];
+    for (activation, form, table) in forms {
+        with("1.7b", |model| {
+            let choices = Choices { activation, ..choices(model, 1) };
+            let plan = Plan::new(model, &choices, &card()).unwrap();
+            let entry = |call: &Call| plan.pipelines()[call.pipeline].entry;
+            let calls: Vec<_> = plan.token(|_| 1, true).iter().map(entry).collect();
+            let binary = |entry: &Entry, name| *entry == Entry { file: "binary/product", name };
+            let tables = calls.iter().filter(|entry| entry.file == "binary/product").count();
+            let taken = |pair: &&[Entry]| pair[0].name == form && binary(&pair[1], table);
+            assert_eq!(calls.windows(2).filter(taken).count(), tables, "{form}");
+            assert_eq!(tables, 4 * model.blocks() + 1, "{form}");
+        });
+    }
 }
 
 #[test]
