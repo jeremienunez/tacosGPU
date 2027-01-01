@@ -10,6 +10,8 @@ how to do better. Nothing of that repository was built or run.
 | [SOURCES.md](SOURCES.md) | Every claim about HorizonKV with a permanent link to its lines |
 | [criteria.md](criteria.md) | The decision rule and the predictions of the probe, written before its first run |
 | [tiers.py](tiers.py) | The probe on the real weights: fourteen KV caches against the 32-bit reference |
+| [data/](data/) | What the probe printed on 1 January 2027, one record for each pair of texts |
+| [record.py](record.py) | Keeps the printed lines of a probe as such a record |
 | [tiers_math.py](tiers_math.py) | Its arithmetic: the roundings, the rule of the near cache, the attention on two caches |
 | [rounding.py](rounding.py), [rounding.csv](rounding.csv) | What each rounding loses on synthetic values |
 | [budget.py](budget.py), [budget.csv](budget.csv) | Bytes of each cache and what a decode step reads with it |
@@ -47,13 +49,19 @@ python3 -I research/horizonkv/digit_recall.py qwen25_7b.json deepseek_v2_lite.js
 ```
 
 The probe needs the pinned model, `Bonsai-1.7B-Q1_0.gguf` (248,302,272 bytes, SHA-256
-`3d7c6c90…e5f7e3`, checked at start) and NumPy 2.3.5. It has not run yet: about 6 GB of
-memory and twenty minutes on three cores for both pairs of texts are estimates.
+`3d7c6c90…e5f7e3`, checked at start), NumPy 2.3.5 and the texts of commit `94ccf76`: they
+have changed since, and the program prints their hashes. It ran on 1 January 2027, in ten
+minutes for each pair of texts on four threads of a Xeon with AVX-512.
 
 ```sh
-OPENBLAS_NUM_THREADS=3 python3 -u research/horizonkv/tiers.py MODEL.gguf
-OPENBLAS_NUM_THREADS=3 python3 -u research/horizonkv/tiers.py MODEL.gguf --holdout
+OPENBLAS_NUM_THREADS=4 python3 -u research/horizonkv/tiers.py MODEL.gguf > selection.log
+OPENBLAS_NUM_THREADS=4 python3 -u research/horizonkv/tiers.py MODEL.gguf --holdout > holdout.log
+python3 research/horizonkv/record.py selection.log > research/horizonkv/data/selection.json
+python3 research/horizonkv/record.py holdout.log > research/horizonkv/data/holdout.json
 ```
+
+Rule 1 discards a run whose 4-bit control moves by more than one position. It moves by 4 to
+14 with the AVX2 kernels of OpenBLAS, so a run there does not count.
 
 It imports the [edge probe](../edge/model_probe.py) and changes none of its files: same
 weights, same texts, same reference, same two thresholds.
