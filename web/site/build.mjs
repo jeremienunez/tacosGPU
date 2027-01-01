@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { read } from "./records.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -23,6 +24,9 @@ await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "fonts"), { recursive: true });
 for (const name of pages) await cp(join(here, name), join(output, name), { recursive: true });
 await cp(join(here, "../standalone/measurements.mjs"), join(output, "measurements.mjs"));
+// What the files of the models say, from the records of the repository.
+const figures = Object.entries(await read(root)).map(([name, value]) => `export const ${name} = ${JSON.stringify(value, null, 2)};\n`);
+await writeFile(join(output, "files.mjs"), `// Written by web/site/build.mjs from the records of the files.\n${figures.join("")}`);
 // The wall of the page spells the README, from its title on.
 const readme = await readFile(join(root, "README.md"), "utf8");
 await writeFile(join(output, "words.mjs"), `export const words = ${JSON.stringify(readme.slice(readme.indexOf("# TacosGPU")))};\n`);
