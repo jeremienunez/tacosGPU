@@ -1,0 +1,43 @@
+//! The proofs that a card computes what the processor computes.
+//!
+//! They are written once for every card: a machine gives them one, and says what it holds.
+//!
+//! - `machine` is all that a proof asks of the machine that runs it.
+//! - `watched` is a card seen from outside, and `small` a small model that is whole on it.
+//! - `gaps` measures how far two rows are, and reads the named bounds. `levels` holds a rounded
+//!   row to the values that it was rounded from.
+//! - `follow` looks at the calls of a card one after the other, and names the first wrong one.
+//! - `hybrids` holds the two small hybrids to the record of their states.
+//! - `first_family` holds the small model of the first family to the processor, and `first_steps`
+//!   is that processor, kernel by kernel.
+mod first_family;
+mod first_steps;
+mod follow;
+mod gaps;
+mod hybrids;
+mod levels;
+mod machine;
+mod small;
+#[path = "../small_files.rs"]
+#[allow(dead_code)]
+mod small_files;
+mod watched;
+
+pub use machine::Machine;
+
+use tacosgpu_core::Activation;
+
+/// A proof: its name, and what it does. It says a wrong line when it fails, or panics.
+pub type Proof<M> = (&'static str, fn(&M));
+
+/// Every proof, in the order that they are worth running.
+pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
+    vec![
+        ("small-hybrid-a", |machine| hybrids::as_recorded(machine, "a")),
+        ("small-hybrid-b", |machine| hybrids::as_recorded(machine, "b")),
+        ("small-dense-float", |machine| first_family::as_computed(machine, Activation::Float)),
+        ("small-dense-int8", |machine| {
+            first_family::as_computed(machine, Activation::Int8 { group: 32 })
+        }),
+    ]
+}
