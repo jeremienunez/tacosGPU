@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 export const dir = resolve(process.argv[2] ?? "artifacts/web");
 export const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
 // The ways to compute, with all that each asks of its caller beside the context.
-export const AUTO = { backend: "auto" };
+export const AUTO = { backend: "auto", settings: { "kv-format": "f32" } };
 export const CARD = { backend: "webgpu", settings: { activation: "int8", "activation-group": 32,
   "kv-format": "f32", "kv-home": "card", placement: "card", steps: 8, lanes: 16 } };
 

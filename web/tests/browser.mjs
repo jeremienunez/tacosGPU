@@ -48,7 +48,7 @@ try {
     window.api = await import("./index.mjs");
     window.file = document.querySelector("input").files[0];
     // The context of the recorded outputs, and a way to compute: the module has none of its own.
-    window.given = { backend: "auto", context: 512 };
+    window.given = { backend: "auto", settings: { "kv-format": "f32" }, context: 512 };
     const controller = new AbortController();
     const loading = api.loadBonsai(file, { ...given, signal: controller.signal });
     controller.abort();

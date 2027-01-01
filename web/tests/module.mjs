@@ -35,7 +35,7 @@ function declared(bytes) {
 }
 const dir = resolve(process.argv[2] ?? "artifacts/web");
 const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
-const AUTO = { backend: "auto" };
+const AUTO = { backend: "auto", settings: { "kv-format": "f32" } };
 
 for (const name of ["simd", "scalar", "webgpu"]) {
   test(name + " module, memory without a ceiling of ours and unopened state", async () => {
@@ -142,7 +142,7 @@ async function reading(t, file, load) {
   globalThis.self = { postMessage: m => posted.push(m) };
   t.after(() => { delete globalThis.self; delete globalThis.FileReaderSync; });
   await import(pathToFileURL(dir + "/worker.mjs") + "?reading=" + t.name.length);
-  await self.onmessage({ data: { type: "load", file, backend: "auto", context: 512 } });
+  await self.onmessage({ data: { type: "load", file, ...AUTO, context: 512 } });
   return { fetched, posted, memory };
 }
 

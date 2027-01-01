@@ -20,9 +20,10 @@ export async function prepare(job) {
   const context = job.point.context;
   const backend = options.asked[job.backend];
   try {
-    // Only a graphics card follows the plan of these settings.
-    engine = await loadBonsai(await answer.blob(), {backend, context,
-      ...(backend === "webgpu" && {settings: options.settings})});
+    // Only a graphics card follows the plan of these settings. The processor reads one of them.
+    const settings = backend === "webgpu" ? options.settings
+      : {"kv-format": options.settings["kv-format"]};
+    engine = await loadBonsai(await answer.blob(), {backend, context, settings});
   } catch (error) {
     // A refusal of the engine names the setting it is about: the line of the series keeps it.
     throw error.setting ? Error(`${error.code}: ${error.setting} ${context}`) : error;

@@ -37,8 +37,20 @@ test("without a card the processor stands in for a file that it serves, and says
     const { posted, fetched, send } = await worker(t, exports, await withCard(t, none));
     await send({ type: "load", file, ...CARD, context: 1024 });
     assert.deepEqual(posted, [{ type: "ready", backend: "scalar", fallback: why, context: 1024, room: 3072 }]);
-    // The plan of a card is not told to it.
-    assert.deepEqual([fetched, seen.lines], [["scalar.wasm"], ["context=1024\n"]]);
+    // The plan of a card is not told to it: only the format of the keys and values, which it reads too.
+    assert.deepEqual([fetched, seen.lines], [["scalar.wasm"], ["kv-format=f32\ncontext=1024\n"]]);
+  }
+});
+
+test("asked for itself, the processor hears each setting as it is given", async t => {
+  // What it does not read is refused there by its name: nothing is dropped on the way.
+  for (const [settings, lines] of [[{ "kv-format": "f16" }, "kv-format=f16\n"], [undefined, ""],
+    [{ "kv-format": "f32", lanes: 16 }, "kv-format=f32\nlanes=16\n"]]) {
+    const file = small();
+    const { seen, exports } = engine(file);
+    const { send } = await worker(t, exports);
+    await send({ type: "load", file, backend: "auto", settings, context: 1024 });
+    assert.deepEqual(seen.lines, [lines + "context=1024\n"]);
   }
 });
 

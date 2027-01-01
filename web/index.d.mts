@@ -3,6 +3,14 @@ export type FailureCode = "InvalidModel" | "InvalidPrompt" | "InvalidSetting" | 
   "NoJSPI" | "SoftwareCard" | "DeviceLimits" | "DeviceLost" | "GPUError" | "Cancelled" | "Busy" |
   "Disposed" | "ConsumerError";
 
+/** How a key or a value of the context is kept: as a float of 32 bits, or of 16. */
+export type KvFormat = "f32" | "f16";
+
+/** What the processor of the module reads beside the context. It keeps 32 bits alone. */
+export interface ProcessorSettings {
+  "kv-format": Extract<KvFormat, "f32">;
+}
+
 /**
  * The choices of a plan on a graphics card, by the names of the engine. What the engine needs and
  * nobody gives is refused by its name.
@@ -13,7 +21,7 @@ export interface CardSettings {
   /** The values that share a scale under `int8`. */
   "activation-group"?: number;
   /** How a key or a value is kept, and where. */
-  "kv-format"?: string;
+  "kv-format"?: KvFormat;
   "kv-home"?: string;
   /** Where the blocks are computed: one word for all of them, or one for each, with commas. */
   placement?: string;
@@ -107,11 +115,12 @@ export interface Bonsai {
  * the length that the model file declares; without it, it is that length. A context outside
  * the file is refused with `InvalidContext`, one that the memory of the module does not hold
  * with `InsufficientMemory`. A refusal names its setting, and no smaller context is taken.
- * The processor serves the 1.7B file alone.
+ * The processor serves the 1.7B file alone. It reads `kv-format` among the settings, and refuses
+ * by its name any other setting, or another format than `f32`.
  */
 export function loadBonsai(
   file: Blob,
-  options: { backend: "auto" | "scalar"; context?: number; signal?: AbortSignal }
+  options: { backend: "auto" | "scalar"; settings: ProcessorSettings; context?: number; signal?: AbortSignal }
 ): Promise<Bonsai & { readonly backend: "scalar" | "simd" }>;
 
 /**

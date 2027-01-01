@@ -146,6 +146,12 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
   const fallen = new Engine(new Blob(["model"]), "webgpu", start);
   await fallen.generate([], {});
   assert.deepEqual(fallen.memory(), { bytes: 5 + NOW.context * files["1.7b"].slot, budget: null });
+  // Picked for itself, the processor reads the format of the keys and values, and no plan of a card.
+  for (const [path, asked] of [["simd", "auto"], ["scalar", "scalar"]]) {
+    await new Engine(new Blob(["model"]), path, start).generate([], {});
+    const { backend, settings } = opened.at(-1);
+    assert.deepEqual([backend, settings], [asked, { "kv-format": PLAN["kv-format"] }]);
+  }
 });
 
 test("W10 · the device decides the path, and large models are never promised", async () => {

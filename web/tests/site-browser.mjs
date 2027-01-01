@@ -195,9 +195,10 @@ try {
 
   // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves.
   const answer = await page.evaluate(async () => {
-    const [{ loadBonsai }, { saved }, { NOW }] = await Promise.all(
+    const [{ loadBonsai }, { saved }, { NOW, PLAN }] = await Promise.all(
       [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/chat/engine.mjs")]);
-    const model = await loadBonsai(await saved(), { backend: "auto", context: NOW.context });
+    const model = await loadBonsai(await saved(), { backend: "auto",
+      settings: { "kv-format": PLAN["kv-format"] }, context: NOW.context });
     const ids = [];
     const done = await model.generate([
       { role: "system", text: "You answer in one word." },

@@ -12,7 +12,7 @@ const small = () => new Blob([new Uint8Array(17)]);
 
 test("refuse a context that is not a positive integer before creating a worker", async t => {
   noWorker(t);
-  for (const given of [AUTO, { backend: "scalar" }, CARD]) {
+  for (const given of [AUTO, { ...AUTO, backend: "scalar" }, CARD]) {
     for (const context of [0, -1, 1.5, NaN, Infinity, "512", null, {}]) {
       await assert.rejects(loadBonsai(new SizedBlob(), { ...given, context }),
         refusal("InvalidContext", CONTEXT));

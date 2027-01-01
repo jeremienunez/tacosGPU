@@ -24,7 +24,7 @@ export class Engine {
     if (this.model) return this.model;
     const start = performance.now();
     const options = this.path === "webgpu" ? { backend: "webgpu", settings: PLAN }
-      : { backend: this.path === "scalar" ? "scalar" : "auto" };
+      : { backend: this.path === "scalar" ? "scalar" : "auto", settings: { "kv-format": PLAN["kv-format"] } };
     this.model = await this.load(this.file, { ...options, context: NOW.context, signal });
     this.loadMs = performance.now() - start;
     // The engine may have fallen back: what follows describes the path it opened.
