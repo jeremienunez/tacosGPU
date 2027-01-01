@@ -42,7 +42,7 @@
 <div class="dock night copper" id="dock">
 <form class="box paper" id="composer">
 <label class="hide" for="message">Your message</label>
-<textarea class="field" id="message" rows="1" maxlength="4000" placeholder="Write to Bonsai 1.7B"></textarea>
+<textarea class="field" id="message" rows="1" placeholder="Write to Bonsai 1.7B"></textarea>
 <div class="row">
 <button class="pill" type="button" id="model" aria-expanded="false" aria-controls="model-menu"><small>Model</small><b id="model-name">Auto</b></button>
 <button class="pill" type="button" id="mode" aria-expanded="false" aria-controls="mode-menu"><small>Reasoning</small><b id="mode-name">Direct</b></button>
@@ -65,7 +65,7 @@
 <div role="radiogroup" aria-label="Reasoning" id="mode-list"></div>
 <div class="cuts" role="radiogroup" aria-labelledby="length-label" id="lengths"><p id="length-label">Length of the answer</p></div>
 </div>
-<p class="facts"><span><span class="wide">Runs on this machine. </span><span id="fact"></span></span><span><i class="k2"></i><span id="used"></span></span></p>
+<p class="facts"><span><span class="wide">Runs on this machine. </span><span id="fact"></span></span><span><i class="k2"></i><span id="used"></span></span><span id="holds"></span></p>
 <p class="hide" id="status" role="status">No model yet</p>
 </div>
 <div class="ideas" id="ideas">
@@ -83,7 +83,7 @@
 </section>
 <section class="off plan" data-claim="plan">
 <div class="claim"><h2>Planned before the first token</h2>
-<p>On WebGPU, <span data-figure="fixed"></span> of tables, gains and state, then <span data-figure="slot"></span> of F32 KV cache for each token of context: <span data-figure="cache"></span> for the <span data-figure="held"></span> that this chat holds for now. One byte over budget is refused.</p></div>
+<p>On WebGPU, Bonsai 1.7B takes <span data-figure="fixed"></span> of tables, gains and state before its first token, then <span data-figure="slot"></span> of F32 KV cache for each token written: <span data-figure="cache"></span> for the <span data-figure="allowed"></span> tokens of its file. When the card has no room for more, the answer ends and says so.</p></div>
 <div class="proof" title="Play again"></div>
 </section>
 <section class="arcade">
@@ -95,7 +95,7 @@
 <i class="here" id="here" aria-hidden="true"></i>
 </div>
 <p class="note"><span id="device">Checking this browser.</span> <span id="why"></span></p>
-<p class="note">Weights and state of each model, then the KV cache that a token of context adds. The file of Bonsai 1.7B allows <span data-figure="allowed"></span> tokens, the others <span data-figure="others"></span>. This chat holds <span data-figure="held"></span> for now.</p>
+<p class="note">What a graphics card takes for each model before its first token, then what each token adds. Each model opens at the context of its file: <span data-figure="allowed"></span> tokens for Bonsai 1.7B, <span data-figure="others"></span> for the others.</p>
 <dl class="fits" id="models"></dl>
 </article>
 <article class="bay speed night copper" data-claim="speed">

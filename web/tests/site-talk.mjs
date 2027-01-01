@@ -38,38 +38,6 @@ test("W36 · the system message goes with each question and stays out of the con
   await assert.rejects(talk.ask(engine, "four", {}, { system: "Brief." }), { code: "InvalidPrompt" });
 });
 
-test("W36 · the page takes what the engine announces, and the context that it holds", async () => {
-  const { Engine, NOW } = await load("chat/engine.mjs");
-  let closed = 0;
-  let code = "Unsupported";
-  const start = (can, held) => async (_file, { context }) => ({
-    backend: "simd", context: held ?? context, ...(can && { can }),
-    // A refused request leaves the engine there. A card that fails does not.
-    get closed() { return code === "GPUError"; },
-    dispose() { closed++; },
-    async generate() { throw Object.assign(new Error(code), { code }); },
-  });
-  const plain = new Engine(new Blob(["x"]), "simd", start());
-  // What the page asks for until an engine is open: a context, and no quota.
-  assert.deepEqual([plain.can, NOW], [NOW, { context: 512 }]);
-  await plain.open();
-  assert.deepEqual(plain.can, NOW);
-  // The module that is open says what it holds, and the page follows it.
-  const larger = new Engine(new Blob(["x"]), "simd", start(undefined, 2048));
-  await larger.open();
-  assert.deepEqual(larger.can, { context: 2048 });
-  const next = new Engine(new Blob(["x"]), "simd", start({ think: { budget: [16, 256] } }));
-  await next.open();
-  assert.deepEqual(next.can, { context: 512, think: { budget: [16, 256] } });
-  // The page opens another one only when the engine says that it is gone.
-  await assert.rejects(next.generate([], {}), { code: "Unsupported" });
-  assert.equal(closed, 0);
-  code = "GPUError";
-  await assert.rejects(next.generate([], {}), { code: "GPUError" });
-  assert.equal(closed, 1);
-  assert.deepEqual(next.can.think, { budget: [16, 256] }, "what it announced holds until it opens again");
-});
-
 test("W107 · an answer runs to the end of its text or of the context", async () => {
   const { Dialogue, notes } = await load("chat/dialogue.mjs");
   const said = (done) => notes(done).filter(Boolean);

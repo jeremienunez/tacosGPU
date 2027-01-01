@@ -46,10 +46,10 @@ async function machine(chat) {
   });
   get("here").style.setProperty("--row", picked);
   get("path").classList.toggle("settled", picked > 0);
-  // Its weights and state, then what one more token of context takes.
+  // What a card takes for it before the first token, then what one more token of context takes.
   get("models").replaceChildren(...models.map((model) => {
     const row = document.createElement("div");
-    row.append(item("dt", "", model.name), item("dd", "", size(model.weights + model.state)),
+    row.append(item("dt", "", model.name), item("dd", "", size(model.fixed)),
       item("dd", "", fit(model, found).why), item("dd", "", `+ ${size(model.slot)} a token`));
     return row;
   }));

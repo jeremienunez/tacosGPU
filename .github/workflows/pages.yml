@@ -10,7 +10,6 @@ on:
       - crates/tacosgpu-web/**
       - crates/tacosgpu-core/src/**
       - fixtures/**
-      - docs/WEBGPU_GENERATION.md
       - scripts/build_web.sh
       - scripts/fetch_pinned_model.sh
       - scripts/fetch_hybrid_model.sh

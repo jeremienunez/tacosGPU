@@ -86,19 +86,10 @@ async function hybrid(root, id, memory) {
   };
 }
 
-// What the engine holds on a graphics card for the model of the page, at the context of its
-// kernels. The engine says it with an answer. Until then the page has the documented plan.
-async function documented(root) {
-  const name = "docs/WEBGPU_GENERATION.md";
-  const total = (await readFile(join(root, name), "utf8")).match(/^\| Total \| ([\d,]+) \|$/m);
-  assert.ok(total, `${name}: no total of the device buffers`);
-  return Number(total[1].replaceAll(",", ""));
-}
-
 // For each file: its name, its `address`, its `bytes`, the `context` that it declares, whether
 // it can `think`, its `weights` with their scales, the `state` that does not grow, the F32 KV
 // cache of one token of context, `slot`, then what a graphics card takes for it. All in bytes,
-// but the context. Then the plan of the graphics card.
+// but the context.
 export async function read(root) {
   const [memory, plan, spoken, pinned] = await Promise.all([lines(root, "fixtures/hybrid/memory.tsv"),
     lines(root, "fixtures/hybrid/gpu_plan.tsv"), lines(root, "fixtures/hybrid/conversation_tokens.tsv"), pins(root)]);
@@ -115,5 +106,5 @@ export async function read(root) {
     for (const name of ["bytes", "context", "weights", "state", "slot", "binding", "fixed", "whole"])
       assert.ok(Number.isSafeInteger(figures[name]), `${id}: ${name} is ${figures[name]}`);
   }
-  return { files, plan: await documented(root) };
+  return { files };
 }

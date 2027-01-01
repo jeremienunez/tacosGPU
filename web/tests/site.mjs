@@ -55,13 +55,11 @@ test("the signs of a wall read back as its text", async () => {
 
 test("W19 · each claim is drawn from its own figures, and complete without motion", async () => {
   const { BLOCK, PLAN, SESSION, landing } = await load("pictures/claims.mjs");
-  const { GPU_BUDGET } = await load("chat/engine.mjs");
-  const { plan } = await load("files.mjs");
+  const { files } = await load("files.mjs");
   const { MIB } = await load("machine.mjs");
   assert.equal(BLOCK.weights / 8 + 2, BLOCK.packed);
   assert.equal(BLOCK.weights * 4, BLOCK.plain);
-  assert.equal(PLAN.fixed + PLAN.cache, Math.round(plan / MIB));
-  assert.equal(PLAN.budget, GPU_BUDGET / MIB);
+  assert.deepEqual(PLAN, { fixed: Math.round(files["1.7b"].fixed / MIB), whole: Math.round(files["1.7b"].whole / MIB) });
   // Both speeds stand in one row of the device matrix, measured in one session.
   const devices = await readFile(new URL("../../docs/DEVICES.md", import.meta.url), "utf8");
   const row = devices.split("\n").find((line) => line.startsWith("| 128 |"));
@@ -105,15 +103,18 @@ test("W13 · figures come from the times of the tokens", async () => {
   assert.deepEqual(figures({ offsets: [] }), { first: null, speed: null, reading: null, used: 0 });
   const { count, memory, time } = await load("chat/figures.mjs");
   assert.deepEqual([count(null), count(3.456, 2), time(420), time(2500)], ["–", "3.46", "420 ms", "2.50 s"]);
-  // A card has a budget to fill. The processor path has none, and says so.
-  assert.deepEqual(memory({ bytes: 360846312, budget: 402653184 }),
-    { value: "344 / 384", name: "MiB VRAM", share: 360846312 / 402653184 });
-  assert.deepEqual(memory({ bytes: 365742784, budget: null }), { value: "349", name: "MiB RAM, estimated", share: null });
+  // A card has a whole to fill: what the whole context would take. The processor has none.
+  assert.deepEqual(memory({ bytes: 360846312, whole: 7778276328 }),
+    { value: "344 / 7,418", name: "MiB VRAM", share: 360846312 / 7778276328 });
+  assert.deepEqual(memory({ bytes: 365742784, whole: null }), { value: "349", name: "MiB RAM, estimated", share: null });
 });
 
-test("W14 · the engine opens on the picked path and again after a stop", async () => {
-  const { Engine, GPU_BUDGET, NOW, PLAN } = await load("chat/engine.mjs");
-  const { files, plan } = await load("files.mjs");
+const cancelled = () => Object.assign(new Error("Cancelled"), { code: "Cancelled" });
+
+test("W14 · the engine opens on the picked path, at the context of the file, and again after a stop", async () => {
+  const { Engine, PLAN } = await load("chat/engine.mjs");
+  const { files } = await load("files.mjs");
+  const record = files["1.7b"];
   const opened = [];
   let stop = true;
   let backend = "webgpu";
@@ -122,30 +123,97 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
     return {
       backend,
       context: options.context,
+      thinks: false,
       closed: stop,
       dispose() {},
       async generate() {
-        if (stop) throw Object.assign(new Error("Cancelled"), { code: "Cancelled" });
-        return { text: "ok", account: backend === "webgpu" ? { card: { bytes: 360000000 } } : {} };
+        if (stop) throw cancelled();
+        return { text: "ok", account: backend === "webgpu" ? { card: { bytes: 360000000, whole: 7000000000 } } : {} };
       },
     };
   };
-  const engine = new Engine(new Blob(["model"]), "webgpu", start);
+  const engine = new Engine(new Blob(["model"]), record, "webgpu", start);
+  // Before it is open, what the records of the file say.
+  assert.deepEqual([engine.can, engine.card], [{ context: record.context, think: false }, { bytes: record.fixed, whole: record.whole }]);
   await assert.rejects(engine.generate([], {}), { code: "Cancelled" });
-  assert.deepEqual(engine.memory(), { bytes: plan, budget: GPU_BUDGET });
+  assert.deepEqual(engine.memory(), { bytes: record.fixed, whole: record.whole });
   stop = false;
   await engine.generate([], {});
   await engine.generate([], {});
-  // The engine writes no default: the page gives its path, its plan and its context at each opening.
-  const given = ["webgpu", PLAN, NOW.context];
+  // The engine writes no default: the page gives its path, its plan and the context of the file.
+  const given = ["webgpu", PLAN, record.context];
   assert.deepEqual(opened.map(({ backend, settings, context }) => [backend, settings, context]), [given, given]);
-  assert.equal(PLAN["gpu-budget-bytes"], GPU_BUDGET);
-  assert.deepEqual(engine.memory(), { bytes: 360000000, budget: GPU_BUDGET });
+  assert.equal(PLAN["gpu-budget-bytes"], undefined, "the card alone limits what it takes");
+  assert.deepEqual(engine.memory(), { bytes: 360000000, whole: 7000000000 });
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";
-  const fallen = new Engine(new Blob(["model"]), "webgpu", start);
+  const fallen = new Engine(new Blob(["model"]), record, "webgpu", start);
   await fallen.generate([], {});
-  assert.deepEqual(fallen.memory(), { bytes: 5 + NOW.context * files["1.7b"].slot, budget: null });
+  assert.deepEqual(fallen.memory(), { bytes: 5 + record.context * record.slot, whole: null });
+});
+
+test("W115 · a processor that cannot hold the context of the file is asked for less", async () => {
+  const { Engine } = await load("chat/engine.mjs");
+  const { files } = await load("files.mjs");
+  const record = files["1.7b"];
+  let refusal = { code: "InsufficientMemory", setting: "context" };
+  let room = 5000;
+  const asked = [];
+  const start = async (_file, { context, backend }) => {
+    asked.push(context);
+    if (context > room) throw Object.assign(new Error(refusal.code), refusal);
+    return { backend: backend === "auto" ? "simd" : backend, context, thinks: false, dispose() {} };
+  };
+  const engine = new Engine(new Blob(["model"]), record, "simd", start);
+  await engine.open();
+  assert.deepEqual(asked, [record.context, record.context / 2, record.context / 4, record.context / 8]);
+  assert.deepEqual([engine.can.context, engine.memory().bytes], [4096, 5 + 4096 * record.slot]);
+  // What this path held is asked at once the next time, and another path starts from the file.
+  engine.close();
+  await engine.open();
+  assert.deepEqual(asked.slice(4), [4096]);
+  engine.close();
+  engine.path = "webgpu";
+  room = record.context;
+  await engine.open();
+  assert.deepEqual(asked.slice(5), [record.context]);
+  // A refusal that is not of the context is the answer.
+  for (const other of [{ code: "InsufficientMemory" }, { code: "DeviceLimits", setting: "context" }]) {
+    [refusal, room] = [other, 0];
+    const refused = new Engine(new Blob(["model"]), record, "webgpu", start);
+    asked.length = 0;
+    await assert.rejects(refused.open(), { code: other.code });
+    assert.equal(asked.length, 1);
+  }
+});
+
+test("W36 · the page takes what the open engine announces", async () => {
+  const { Engine } = await load("chat/engine.mjs");
+  const { files } = await load("files.mjs");
+  let closed = 0;
+  let code = "Unsupported";
+  const start = async () => ({
+    backend: "webgpu", context: 2048, thinks: true,
+    // A refused request leaves the engine there. A card that fails does not.
+    get closed() { return code === "GPUError"; },
+    dispose() { closed++; },
+    async generate() { throw Object.assign(new Error(code), { code }); },
+  });
+  const engine = new Engine(new Blob(["x"]), files["2b"], "webgpu", start);
+  assert.deepEqual(engine.can, { context: files["2b"].context, think: true });
+  await engine.open();
+  assert.deepEqual(engine.can, { context: 2048, think: true });
+  await assert.rejects(engine.generate([], {}), { code: "Unsupported" });
+  assert.equal(closed, 0);
+  code = "GPUError";
+  await assert.rejects(engine.generate([], {}), { code: "GPUError" });
+  assert.equal(closed, 1);
+  assert.deepEqual(engine.can, { context: 2048, think: true }, "what it announced holds until it opens again");
+});
+
+test("W115 · a message has no bound of the page", async () => {
+  const html = await readFile(`${site}/index.html`, "utf8");
+  assert.doesNotMatch(html.match(/<textarea[^>]*id="message"[^>]*>/)[0], /maxlength/);
 });
 
 test("W10 · the device decides the path, and large models are never promised", async () => {

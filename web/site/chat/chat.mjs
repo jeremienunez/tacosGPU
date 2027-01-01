@@ -14,7 +14,7 @@
 // - troubles.mjs: failures in words.
 import { ask } from "./asking.mjs";
 import { Dialogue } from "./dialogue.mjs";
-import { Engine, NOW } from "./engine.mjs";
+import { Engine } from "./engine.mjs";
 import { bind, gates, rest, tell } from "./controls.mjs";
 import { lift } from "./turn.mjs";
 import { kept, obtain } from "./model.mjs";
@@ -61,6 +61,7 @@ export class Chat {
     this.model = model;
     this.engine?.close();
     this.engine = null;
+    this.view.holds(null);
     this.state("empty");
     this.look();
   }
@@ -71,15 +72,17 @@ export class Chat {
     this.path = path;
     this.engine?.close();
     if (this.engine) this.engine.path = path;
+    this.view.holds(null);
   }
 
   can() {
-    return this.engine?.can ?? { ...NOW, ...this.model.can };
+    return this.engine?.can ?? { context: this.model.context, think: this.model.think };
   }
 
   reset() {
     this.engine?.close();
     this.engine = null;
+    this.view.holds(null);
     this.fresh();
     this.state("empty");
   }
@@ -133,7 +136,7 @@ export class Chat {
     this.trouble();
     this.state("opening", "Checking the SHA-256 and starting the engine");
     this.view.check(file);
-    const engine = (this.engine = new Engine(file, this.path));
+    const engine = (this.engine = new Engine(file, this.model, this.path));
     try {
       await engine.open();
       this.view.engine(engine);
