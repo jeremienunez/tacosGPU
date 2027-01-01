@@ -64,16 +64,13 @@ fn bdd_w123_alignment() {
         let gains = named(&plan, "gains");
         assert_eq!(zones(gains), [(0, 2_176), (2_304, 2_176), (4_608, 1_024)]);
         assert_eq!((gains.used, gains.bytes), (5_632, 5_632));
-        // A finer card changes nothing, and one that wants more than any card may is refused.
-        let offer = |alignment| card_with(&[(Limit::OffsetAlignment, Some(alignment))]);
-        let choices = choices(model, model.context());
-        let finer = Plan::new(model, &choices, &offer(32)).expect("a finer card");
-        assert_eq!(finer.buffers(), plan.buffers());
-        let refused = Plan::new(model, &choices, &offer(512)).unwrap_err().to_string();
-        assert!(
-            refused.contains("gains needs 256 of minStorageBufferOffsetAlignment"),
-            "{refused}"
-        );
+        // Nothing is asked of a card for it. One that takes finer starts, or does not say which
+        // ones it takes, is given the same plan.
+        for own in [Some(32), None] {
+            let offer = card_with(&[(Limit::OffsetAlignment, own)]);
+            let same = Plan::new(model, &choices(model, model.context()), &offer);
+            assert_eq!(same.as_ref(), Ok(&plan), "{own:?}");
+        }
     });
     // 257 blocks of a ternary table: their scales take 514 bytes, and a write takes 516.
     with_hybrid(B, &[("tokens", 257)], |model| {

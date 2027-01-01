@@ -17,7 +17,8 @@ pub enum Limit {
     LanesOnAxis,
     /// The groups of one call along one axis.
     GroupsOnAxis,
-    /// Where a zone of a shared buffer may start: a multiple of this.
+    /// Where a zone of a shared buffer may start: a multiple of this. No plan asks for it: its
+    /// zones start where every card lets one start.
     OffsetAlignment,
 }
 

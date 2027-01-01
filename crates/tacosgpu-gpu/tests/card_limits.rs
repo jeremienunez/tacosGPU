@@ -160,11 +160,8 @@ fn bdd_w120_required_limits() {
                 (Limit::LanesOnAxis, lanes),
                 (Limit::GroupsOnAxis, most(&mut calls().flat_map(|one| one.groups).map(u64::from))),
             ];
-            // Only the first family has zones in a buffer: they keep to the alignment offered.
-            let aligned = (Limit::OffsetAlignment, card().limit(Limit::OffsetAlignment).unwrap());
-            let wanted: Vec<_> =
-                needed.into_iter().chain((name == DENSE).then_some(aligned)).collect();
-            assert_eq!(plan.limits(), wanted, "{name}");
+            // And nothing more: no zone needs a card to say where it may start (W123).
+            assert_eq!(plan.limits(), needed, "{name}");
             for &(limit, value) in plan.limits() {
                 assert!(card().limit(limit).is_some_and(|offered| value <= offered), "{limit:?}");
             }
@@ -173,16 +170,11 @@ fn bdd_w120_required_limits() {
             let same = whole(model, &exact).unwrap_or_else(|refusal| panic!("{name}: {refusal}"));
             assert_eq!((same.buffers(), same.pipelines()), (plan.buffers(), plan.pipelines()));
             assert_eq!((same.work(), same.limits()), (plan.work(), plan.limits()), "{name}");
-            for (limit, value) in wanted {
+            for (limit, value) in needed {
                 let less = match limit {
                     // The keys and values are cut in smaller pieces: the tables cannot be.
                     Limit::BufferSize | Limit::BindingSize => {
                         most(&mut plan.buffers().iter().map(|one| one.bytes)) - 1
-                    }
-                    // A zone that starts at a multiple of this does not at one of twice as much.
-                    Limit::OffsetAlignment => {
-                        let starts = plan.buffers().iter().flat_map(|one| &one.zones);
-                        2 << starts.fold(0, |all, zone| all | zone.start).trailing_zeros()
                     }
                     // A long table is spread over two axes: the other kernels say what is too
                     // little.

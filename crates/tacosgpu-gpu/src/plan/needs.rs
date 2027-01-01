@@ -35,8 +35,6 @@ impl Needs {
             needs.at_least(Limit::GroupLanes, pipeline.lanes, &pipeline.name, None);
             needs.at_least(Limit::LanesOnAxis, pipeline.lanes, &pipeline.name, None);
         }
-        // One bit for each alignment that a zone breaks: the lowest one is the strictest.
-        let mut starts = 0;
         for call in draft.work.calls() {
             let name = &draft.pipelines[call.pipeline].name;
             let groups = call.groups.into_iter().max().map_or(0, u64::from);
@@ -45,13 +43,7 @@ impl Needs {
                 let (buffer, bytes) = match *held {
                     Held::Buffer(buffer) => (buffer, draft.buffers[buffer].bytes),
                     Held::Zone { buffer, zone } => {
-                        let zone = &draft.buffers[buffer].zones[zone];
-                        starts |= zone.start;
-                        if starts != 0 {
-                            let most = 1 << starts.trailing_zeros();
-                            needs.aligned(most, &draft.buffers[buffer].name);
-                        }
-                        (buffer, zone.bytes)
+                        (buffer, draft.buffers[buffer].zones[zone].bytes)
                     }
                     Held::Piece { .. } => continue,
                 };
@@ -77,29 +69,16 @@ impl Needs {
         }
     }
 
-    /// The zones of `by` start at multiples of `most`, and of nothing larger.
-    fn aligned(&mut self, most: u64, by: &str) {
-        let need = Need { value: most, by: by.to_owned(), setting: None };
-        self.0[Limit::OffsetAlignment as usize] = Some(need);
-    }
-
     /// What to ask of a card for each limit, or the first one that its offer does not meet.
     pub(super) fn met_by(self, offer: &Offer) -> Result<Vec<(Limit, u64)>, PlanRefusal> {
         let mut asked = Vec::new();
         for (limit, need) in Limit::ALL.into_iter().zip(self.0) {
             let Some(Need { value: needed, by, setting }) = need else { continue };
             let offered = offer.limit(limit);
-            let granted = offered.and_then(|offered| match limit {
-                // Less is better: a card that offers 32 takes every zone that starts at 256.
-                Limit::OffsetAlignment => {
-                    needed.checked_rem(offered).filter(|&rest| rest == 0).map(|_| offered)
-                }
-                _ => (needed <= offered).then_some(needed),
-            });
-            match granted {
-                Some(value) => asked.push((limit, value)),
-                None => return Err(PlanRefusal::Limit { limit, by, setting, needed, offered }),
+            if offered.map_or(true, |offered| offered < needed) {
+                return Err(PlanRefusal::Limit { limit, by, setting, needed, offered });
             }
+            asked.push((limit, needed));
         }
         Ok(asked)
     }
