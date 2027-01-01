@@ -6,7 +6,9 @@
 mod convolution;
 mod pack;
 mod product;
+mod recurrence;
 
 pub use convolution::BatchConvolution;
 pub use pack::PackBytes;
 pub use product::BatchProduct;
+pub use recurrence::BatchRecurrence;
