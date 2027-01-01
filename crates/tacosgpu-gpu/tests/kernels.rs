@@ -74,6 +74,7 @@ fn a_call_is_given_one_thing_for_each_binding_and_nothing_twice() {
 /// The object and its shader were written apart: the constants, the bindings and how they are
 /// used, the lanes and the memory of a group are the same on both sides. The shader gives no
 /// constant a value of its own.
+#[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn bdd_w131_shader_constants() {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("kernels");

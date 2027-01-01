@@ -30,6 +30,7 @@ fn entries() -> BTreeMap<String, Entry> {
 
 /// The Python reference and the shaders were written apart: what the record says of a kernel
 /// is what its entry uses, no more and no less.
+#[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn the_record_describes_each_shader() {
     let (entries, mut called) = (entries(), BTreeMap::new());
@@ -61,6 +62,7 @@ fn the_record_describes_each_shader() {
 
 /// A table of tokens may hold more values than 32 bits count, and a plan accepts it: its blocks
 /// fit them. Found by its values, the row of token 524,288 would be that of token 0.
+#[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn a_token_far_in_its_table_finds_its_own_row() {
     const WIDTH: u32 = 8_192;
@@ -86,6 +88,7 @@ fn a_token_far_in_its_table_finds_its_own_row() {
 }
 
 /// Subgroups and short floats, which a card may lack: a shader that used one would turn it on.
+#[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn no_shader_turns_on_an_optional_function() {
     for source in sources() {
