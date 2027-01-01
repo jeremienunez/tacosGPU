@@ -17,12 +17,6 @@ async function store() {
   }
 }
 
-// The storage of the browser, unless it says that it has no room for so many bytes.
-async function room(bytes) {
-  const { quota, usage } = (await globalThis.navigator?.storage?.estimate?.()) ?? {};
-  return quota - usage < bytes ? undefined : store();
-}
-
 export async function kept(model) {
   return Boolean(await (await store())?.match(model.address));
 }
@@ -37,49 +31,36 @@ export async function forget(model) {
   await (await store())?.delete(model.address);
 }
 
-// What the publisher sends, counted as it comes: a file of more or fewer bytes than the model
-// is refused. `failed` tells a download that broke from a browser that would not keep it.
-async function fetched(model, onProgress, signal) {
-  const answer = await fetch(model.address, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
-  if (!answer.ok || !answer.body) throw new Error("Unavailable");
-  const reader = answer.body.getReader();
-  const from = { failed: false };
+// The bytes of a model's file, counted as they come: more or fewer than it has are refused.
+function counted(bytes, onProgress) {
   let size = 0;
-  from.stream = new ReadableStream({
-    async pull(out) {
-      try {
-        const { done, value } = await reader.read();
-        size += value?.length ?? 0;
-        if (size > model.bytes || (done && size < model.bytes)) throw new Error("Unavailable");
-        if (done) return out.close();
-        onProgress(size, value);
-        out.enqueue(value);
-      } catch (error) {
-        from.failed = true;
-        reader.cancel().catch(() => {});
-        out.error(error);
-      }
+  return new TransformStream({
+    transform(piece, out) {
+      size += piece.length;
+      if (size > bytes) throw new Error("Unavailable");
+      onProgress(size, piece);
+      out.enqueue(piece);
     },
-    cancel: (reason) => reader.cancel(reason),
+    flush() {
+      if (size !== bytes) throw new Error("Unavailable");
+    },
   });
-  return from;
 }
 
-// The file, written into the browser's storage as it comes. In memory only when the browser
-// will not keep it. What is incomplete, too long or stopped is not kept.
+// The file from its publisher, whole, then kept when the browser takes it. One download:
+// what is incomplete, too long or stopped is never written, a refusal to keep still leaves
+// this visit the file, and what another tab wrote is not touched. The browser holds a large
+// file on disk as it comes, not in the page.
 export async function download(model, onProgress, signal) {
-  const cache = await room(model.bytes);
-  if (cache) {
-    const from = await fetched(model, onProgress, signal);
-    try {
-      await cache.put(model.address, new Response(from.stream));
-      return await (await cache.match(model.address)).blob();
-    } catch (error) {
-      await cache.delete(model.address);
-      if (from.failed || signal?.aborted) throw error;
-    }
+  const answer = await fetch(model.address, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+  if (!answer.ok || !answer.body) throw new Error("Unavailable");
+  const file = await new Response(answer.body.pipeThrough(counted(model.bytes, onProgress))).blob();
+  try {
+    await (await store())?.put(model.address, new Response(file));
+  } catch {
+    // Not enough room to keep it: this visit still has the file.
   }
-  return new Response((await fetched(model, onProgress, signal)).stream).blob();
+  return file;
 }
 
 // The kept file, or a download that tells each new MiB of it.

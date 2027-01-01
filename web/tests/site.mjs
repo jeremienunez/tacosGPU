@@ -277,24 +277,22 @@ test("W15 · a download is counted as it comes, and a file that the browser keep
   t.mock.method(globalThis, "fetch", async (address, options) => {
     asked.push(address);
     assert.deepEqual([options.credentials, options.referrerPolicy], ["omit", "no-referrer"]);
-    return new Response(body);
+    return typeof body === "function" ? body(options.signal) : new Response(body);
   });
-  // With no storage in the browser, the file is counted in memory.
+  // With no storage in the browser, the file is counted and given to the visit.
   const seen = [];
   await assert.rejects(download(model, (size) => seen.push(size)), { message: "Unavailable" });
   assert.deepEqual([seen, await kept(model)], [[9], false]);
   body = "more than the file has";
   await assert.rejects(download(model, () => {}), { message: "Unavailable" });
-  // A browser that keeps files takes this one as it comes, whole or not at all.
+  // A browser that keeps files takes this one whole or not at all.
   const held = new Map();
-  let refuses = false;
-  let written = 0;
+  let full = false;
   globalThis.caches = { open: async () => ({
     match: async (address) => held.has(address) ? new Response(held.get(address)) : undefined,
     put: async (address, answer) => {
-      written++;
       const file = await answer.blob();
-      if (refuses) throw new Error("QuotaExceededError");
+      if (full) throw new DOMException("no room", "QuotaExceededError");
       held.set(address, file);
     },
     delete: async (address) => held.delete(address),
@@ -317,19 +315,28 @@ test("W15 · a download is counted as it comes, and a file that the browser keep
   assert.deepEqual([await kept(model), await kept(other)], [false, true]);
   held.set(model.address, new Blob(["half"]));
   assert.equal(await saved(model), null, "a file of another length is not the model");
-  // A browser that refuses to keep still gets the file, in memory.
+  // A browser with no room for it refuses the write: the file is not asked again.
   held.clear();
-  refuses = true;
+  full = true;
   asked.length = 0;
-  assert.equal(await (await download(model, () => {})).text(), body);
-  assert.deepEqual([asked.length, held.size], [2, 0]);
-  // When the browser says that it has no room, it is not asked to write.
-  Object.defineProperty(globalThis.navigator, "storage", { configurable: true, value: { estimate: async () => ({ quota: 100, usage: 95 }) } });
-  t.after(() => delete globalThis.navigator.storage);
-  asked.length = 0;
-  written = 0;
-  assert.equal(await (await download(model, () => {})).text(), body);
-  assert.deepEqual([asked.length, written], [1, 0]);
+  const counts = [];
+  assert.equal(await (await download(model, (size) => counts.push(size))).text(), body);
+  assert.deepEqual([asked.length, held.size, counts.at(-1), new Set(counts).size], [1, 0, 12, counts.length]);
+  full = false;
+  // Two tabs take the same model at once: the one that is stopped leaves the file that the other keeps.
+  const stop = new AbortController();
+  body = (signal) => new Response(new ReadableStream({
+    start(out) {
+      out.enqueue(new TextEncoder().encode("half"));
+      signal.addEventListener("abort", () => out.error(signal.reason));
+    },
+  }));
+  const first = download(model, () => {}, stop.signal);
+  body = "twelve bytes";
+  await download(model, () => {});
+  stop.abort();
+  await assert.rejects(first, { name: "AbortError" });
+  assert.equal(await (await saved(model)).text(), body);
 });
 
 test("W11 · the page downloads the files that the project pins", async () => {
