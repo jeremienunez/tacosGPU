@@ -17,9 +17,9 @@ impl<'r> KvRoom<'r> {
     /// `words` is `KvLayout::words` long and `desk` is `KvLayout::desk_len` long: another
     /// length is refused (`InvalidLength`). So is the format `F32` (`InvalidShape`), whose
     /// numbers are computed in the row of floats that `KvCache::new` and `HybridSession::new`
-    /// take.
+    /// take, and a format in pages.
     pub fn new(layout: KvLayout, words: &'r mut [u32], desk: &'r mut [f32]) -> Result<Self, Error> {
-        if layout.storage() == KvStorage::F32 {
+        if layout.storage() != KvStorage::F16 {
             return Err(Error::InvalidShape);
         }
         if words.len() != layout.words() || desk.len() != layout.desk_len() {

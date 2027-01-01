@@ -11,6 +11,7 @@
 //! - `mix`: the change of axes of a head before its numbers are coded.
 //! - `packed`: the format of 16 bits, two numbers in a word.
 //! - `page`: 128 rows of a head in a code of 4 or of 2 bits.
+//! - `paged`: pages that fill in 16 bits, then close in 4 or in 2.
 //! - `room`: the rows that the caller lends for every format but the exact one.
 //! - `words`: numbers of a few bits in words of 32.
 mod block;
@@ -22,6 +23,7 @@ mod levels;
 mod mix;
 mod packed;
 mod page;
+mod paged;
 mod room;
 mod words;
 
@@ -33,4 +35,5 @@ pub use layout::KvLayout;
 pub use levels::KvLevels;
 pub use mix::{KvMix, MatrixMix};
 pub use page::KvPage;
+pub(crate) use paged::side_bytes;
 pub use room::KvRoom;

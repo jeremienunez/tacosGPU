@@ -122,3 +122,10 @@ Fonctionnalité: Admission mémoire avant chargement
     Quand je génère quelques tokens sans donner de contexte
     Alors la session a la place de tout le contexte déclaré
     Et la mémoire prise à la machine suit le texte, pas la longueur déclarée
+
+  @implemented @bdd_m18_kv_sizes
+  Scénario: Compter le cache de chaque fichier figé dans chaque format
+    Étant donné chaque fichier figé et tout le contexte qu'il déclare
+    Quand je compte ses clés et ses valeurs dans chaque format
+    Alors chaque nombre d'octets est celui que la règle du format donne
+    Et fermer une page emprunte trois lignes d'une tête, quel que soit le contexte
