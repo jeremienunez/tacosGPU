@@ -160,3 +160,18 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Alors chaque entier et chaque échelle sont ceux du relevé Python
     Et une valeur à mi-chemin va vers l'entier pair, dans les deux signes
     Et aucun groupe fini ne donne une échelle infinie
+
+  # La partie du cœur est tenue par q25 ; celle du noyau attend les noyaux de la carte.
+  @planned @bdd_q24_round_to_16_bits
+  Scénario: Arrondir vers 16 bits de la même façon partout
+    Étant donné des valeurs normales, à mi-chemin, trop petites et trop grandes pour un nombre 16 bits normal
+    Quand le cœur et le noyau de la carte les rangent en 16 bits, puis les relisent
+    Alors les bits rangés et les valeurs relues sont ceux de la référence Python, des deux côtés
+    Et une valeur trop petite est rangée à zéro, une valeur trop grande à la plus grande valeur finie
+
+  @implemented @bdd_q25_sixteen_bits_in_core
+  Scénario: Ranger un nombre du cache en 16 bits dans le cœur
+    Étant donné des valeurs normales, à mi-chemin, trop petites et trop grandes pour un nombre 16 bits normal
+    Quand le cœur les range en 16 bits, puis les relit
+    Alors les bits rangés et les valeurs relues sont ceux de la référence Python
+    Et une valeur trop petite est rangée à zéro, une valeur trop grande à la plus grande valeur finie

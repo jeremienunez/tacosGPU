@@ -23,6 +23,7 @@
 //! `ChatTemplate` knows the chat template of that file and writes a conversation as
 //! tokens; `JoinedText` joins the parts of a text before it is cut, and `TextOut` gives
 //! the bytes of the tokens that come out as whole characters.
+//! `Half` is a number of the KV cache in 16 bits.
 //! `Greedy` chooses the best-scoring token and feeds it back into a bounded cache.
 #![no_std]
 #![forbid(unsafe_code)]
@@ -34,6 +35,7 @@ mod elementary;
 mod gguf;
 mod hybrid;
 mod hybrid_session;
+mod kv;
 mod matrix;
 mod memory;
 mod mixer;
@@ -60,6 +62,7 @@ pub use hybrid::{
     StopTokens, TextPositions,
 };
 pub use hybrid_session::{GreedyRequest, HybridGreedy, HybridSession};
+pub use kv::Half;
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 pub use memory::{
     HybridBytes, KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, SessionLayout,
