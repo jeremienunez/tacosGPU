@@ -259,6 +259,37 @@ allocator overhead, code, stacks, channels, I/O runtime and the system.
 The default margin field is zero. This check neither reserves RAM nor
 predicts RSS. No application memory ceiling applies without a budget.
 
+### The memory of a context
+
+The command asks for the room of the whole context at once. It does not write that
+room: a system such as Linux gives the pages of a row of zeros when something is written
+in them. A generation then takes the memory of the tokens that it holds, and a long
+context costs nothing until the text is that long. The plan and the budget still count
+the whole context, as if the text filled it.
+
+Each row is asked for twice: first by a request that answers with an error when there is
+no room, then, once that room is given back, by one that gives zeros without writing
+them. One lock holds the two requests, so that no other row of the process takes the
+room between them. No row needs unsafe code.
+
+| When | What the command says |
+|---|---|
+| The budget does not hold the plan | `InsufficientMemory`, with the bytes required and the budget |
+| The system refuses the room of a row that follows the context | `cannot allocate the memory of this context: give a smaller --context` |
+| The machine cannot count these bytes, on 32 bits | the same words |
+| The system granted more room than it has memory, and the text fills it | nothing: the system may stop the program on the way |
+
+The first three end with exit code 1, and no smaller context is taken instead. The last
+one is a limit of this method: most systems grant more than they have. On a small
+machine, give `--context`, or a budget, which counts the whole context before any weight
+is read.
+
+Scenario M16 holds the rule on Linux. A small model declares 1,048,576 tokens, the
+command gives no context and generates three tokens, and
+[the test](../crates/tacosgpu-cli/tests/whole_context.rs) reads what the system counts
+for the process: the room of the whole cache, 536,870,912 bytes, and less than one eighth
+of it taken as memory.
+
 ### Cancellation and restart
 
 `Prepared::run_cancellable` accepts a cancellation predicate and a token

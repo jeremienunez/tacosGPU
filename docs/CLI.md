@@ -34,6 +34,9 @@ The continuation is ` 12, 14,` with a leading space. The program writes
 separate. No newline is added to the continuation. Input whitespace matters,
 so adding a newline to the prompt can change the answer.
 
+Both numbers may be left out. The model file then gives the context, and the
+generation goes to the end of the text or of that context.
+
 ## Ask a question
 
 Use `--chat` for one user message. To supply an optional system message,
@@ -42,8 +45,7 @@ pass its UTF-8 file separately. For example, put the system message in
 
 ```sh
 target/release/tacosgpu --model "$TACOSGPU_BONSAI_GGUF" \
-  --context 512 --max-new-tokens 128 --chat --system-file system.txt \
-  --trace-ids < question.txt
+  --chat --system-file system.txt --trace-ids < question.txt
 ```
 
 The [pinned chat test](../crates/tacosgpu-cli/tests/pinned.rs) uses the
@@ -51,17 +53,19 @@ two messages from [chat-with-system](../fixtures/bonsai-1.7b/conversations.json)
 and a context of 34. Stdout contains `Blue`. Stderr contains two lines, `token 10331` and
 `stop Eos`. The 33 input tokens include the chat template. After the
 answer the cache is full, but EOS still wins. The program never prints
-the end token as part of the answer or the trace.
+the end token as part of the answer or the trace. Another
+[test](../crates/tacosgpu-cli/tests/file_bound.rs) gives neither the context nor the
+quota, as above, and gets the same answer.
 
 ## Command contract
 
 ```text
-tacosgpu --model PATH --context N --max-new-tokens K [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--threads T] [--memory-budget-bytes B]
-tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-bytes B] [--trace-settings]
+tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--threads T] [--memory-budget-bytes B]
+tacosgpu --model PATH [--context N] --memory-plan [--threads T] [--memory-budget-bytes B] [--trace-settings]
 ```
 
-- For generation supply the model, context and token limit once. Run `tacosgpu --help` for usage.
-  For a filename beginning with a dash, use a path such as `./-model.gguf`.
+- Only the model is required. A setting is given once at most. Run `tacosgpu --help`
+  for usage. For a filename beginning with a dash, use a path such as `./-model.gguf`.
   Generation checks the file size and SHA-256 before parsing the full file.
 - `--memory-plan` prints a JSON buffer estimate without reading tensor
   payloads or stdin. Omit the token limit, chat and trace flags in this mode.
@@ -70,11 +74,20 @@ tacosgpu --model PATH --context N --memory-plan [--threads T] [--memory-budget-b
   See [buffer accounting](MEMORY.md#native-buffer-budget).
 - N is the total capacity for input and output: 1 to the context length that
   the file declares (`<architecture>.context_length` in its directory), for
-  the 1.7B file as for a [hybrid file](#hybrid-files). The directory is read
-  before any weight: a longer context is refused with that length, and the
-  memory of an accepted one is counted by the plan.
-  K is a nonnegative decimal output quota that fits the platform's
-  `usize`. K may exceed N. A zero quota still validates and prefills the prompt.
+  the 1.7B file as for a [hybrid file](#hybrid-files). Without `--context`, N is
+  that whole length. The directory is read before any weight: a longer context is
+  refused with that length, and the memory of an accepted one is counted by the plan.
+- The room of the whole context is asked for at once, and its memory is
+  [taken as the text fills it](MEMORY.md#the-memory-of-a-context): a long context
+  costs what is written in it. A context that the budget does not hold is refused
+  with the bytes that it needs. One that the machine does not hold is refused by the
+  name of the setting: `cannot allocate the memory of this context: give a smaller
+  --context`. No smaller context is taken instead. A system may also grant more room
+  than it has memory: a text that fills it is then stopped by the system on the way,
+  with no message of the command. On a small machine, give `--context` or a budget.
+- K is a nonnegative decimal output quota that fits the platform's `usize`. Without
+  `--max-new-tokens`, the generation goes to the end of the text or of the context.
+  K may exceed N. A zero quota still validates and prefills the prompt.
 - On eligible ARM64 hosts, [automatic dispatch](NATIVE.md) uses up to
   four CPU threads. Use `--threads 1` for the scalar reference or
   `--threads 2` through `--threads 4` for the four-row kernel. The
@@ -108,6 +121,22 @@ table (`Request::give`, then `Request::resolve`), and a Rust caller does the sam
 `Request::set`. A bound is a number, or it comes from the model and the machine when
 the request is resolved (`Limits`).
 
+The value of a setting comes from the first of these that gives one:
+
+1. the command, by the option or by `--set`;
+2. the [default configuration](../crates/tacosgpu-cli/default.settings) of the command
+   line, one line for each setting that no model file says: the activation rule of a
+   hybrid file, and its group;
+3. the model file, for the context that it declares. The generation then goes to its
+   end, or to the end of the text.
+
+The engine holds no default. A Rust caller reads no configuration: on a hybrid file
+(`Limits::hybrid`), `Request::resolve` refuses a request that does not give the
+activation rule and its group. Until the file is read (`Limits::unknown`), the context
+is absent, and no number stands for it. A [check](../scripts/planted_defaults.py) refuses
+a default written anywhere else in the code. It lists those that the web module and the
+pages still hold, each with what will remove it.
+
 `--set NAME=VALUE` gives any setting of the table by its name, without the dashes:
 `--set context=4096`, `--set model=PATH`, `--set activation=int8`. A switch takes `on`
 or `off`. The effect and the trace are those of the option; a setting is given once, by
@@ -118,9 +147,9 @@ by its option.
 | Setting | Kind | Not given | Bounds | Offered |
 |---|---|---|---|---|
 | `model` | path | required | | |
-| `context` | count | required | 1 to the context length that the file declares | 512, 1024, 2048, 4096, 8192 |
-| `max-new-tokens` | count | required, except with `memory-plan` | 0 to what `usize` counts | 16, 64, 256 |
-| `threads` | count | chosen by the engine | 1 to 4 for the 1.7B file, 1 to the threads of the machine for a hybrid file | 1, 2, 4 |
+| `context` | count | the length that the file declares | 1 to the context length that the file declares | 512, 1024, 2048, 4096, 8192 |
+| `max-new-tokens` | count | to the end of the text or of the context; nothing with `memory-plan` | 0 to what `usize` counts | 16, 64, 256 |
+| `threads` | count | counted on the machine: [four at most](NATIVE.md) for the 1.7B file, all of them for a hybrid file | 1 to 4 for the 1.7B file, 1 to the threads of the machine for a hybrid file | 1, 2, 4 |
 | `memory-budget-bytes` | count | no budget | 0 to what `usize` counts | |
 | `chat` | switch | off | | |
 | `system-file` | path | none | | |
@@ -129,8 +158,8 @@ by its option.
 | `trace-settings` | switch | off | | |
 | `ignore-end-of-text` | switch | off | | |
 | `prompt-ids` | switch | off | | |
-| `activation` | `float` or `int8` | `float` | | |
-| `activation-group` | count | 32 | 1 to the width of the model | 32 |
+| `activation` | `float` or `int8` | the default configuration, for a hybrid file | | |
+| `activation-group` | count | the default configuration, for a hybrid file | 1 to the width of the model | 32 |
 
 A setting given twice, without its value, with a value of another kind or out of its
 bounds is refused by its name, with exit code 2 and the usage. So are two settings
@@ -138,24 +167,36 @@ that cannot go together (`memory-plan` with `chat`, `trace-ids`, `max-new-tokens
 `ignore-end-of-text` or `prompt-ids`; `prompt-ids` with `chat`) and `system-file`
 without `chat`. No value is corrected in silence. The 1.7B file bounds the context
 alone: every other setting, then a budget smaller than the file and its probe byte, is
-judged before the file is opened. A context that is absent, zero or longer than the file
-declares is refused with that length, which takes one read of the directory. A hybrid
+judged before the file is opened. A context of zero, or longer than the file
+declares, is refused with that length, which takes one read of the directory. A hybrid
 file gives its own bounds: its directory is read first, its weights are not.
 
 `--trace-settings` writes one line per setting on stderr, before any token:
-`setting <name> <given|default|absent> <value>`. A switch is `on` or `off`, an absent
-value is `-`, and `threads` shows the count that the request is settled on. On a hybrid
-file, when the machine starts fewer threads than that, a generation adds one line
-before any token, `setting threads started <count>`: the threads that compute, the
-caller included. Without that line every thread started.
+`setting <name> <origin> <value>`.
+
+| Origin | Who gives the value |
+|---|---|
+| `given` | the command, by the option or by `--set` |
+| `config` | the default configuration of the command line |
+| `file` | the model file: the context that it declares |
+| `context` | the context of this request: the generation may go to its end |
+| `default` | `threads` only: the count comes from the machine |
+| `absent` | nobody: the setting has no value, and a switch is off |
+
+A switch is `on` or `off`, an absent value is `-`, and `threads` shows the count that
+the request is settled on. On a hybrid file, when the machine starts fewer threads than
+that, a generation adds one line before any token, `setting threads started <count>`:
+the threads that compute, the caller included. Without that line every thread started.
 
 Eight diagnostics of the 1.7B file changed with the table, and only their first line:
 the name of the setting now comes first. `unknown, misplaced or repeated argument` is
 now `--<name>: repeated argument` or `unknown or misplaced argument`;
 `expected an unsigned decimal integer` and `expected a file path` are prefixed with
 `--<name>: `; `--memory-plan cannot be combined with generation options` names the
-other setting; and `unexpected model size` now points to the admitted files. Exit
-codes, outputs and every other diagnostic are those of before:
+other setting; and `unexpected model size` now points to the admitted files. Three
+commands are no longer refused for their settings, because the file answers: no context,
+no quota, and a context above 2,048. Exit codes, outputs and every other diagnostic are
+those of before:
 [39 recorded commands](../fixtures/hybrid/README.md#the-records-of-the-command-line)
 hold them, byte for byte.
 
@@ -205,10 +246,12 @@ byte before the first tensor.
   weights nor stdin are read.
 - `--threads T` cuts each product of a ternary table into stripes of rows, one per
   thread, the caller included. Every count gives the same bits as one thread. Without
-  it the engine takes the threads of the machine, four at most. A thread that the
-  machine does not start is not waited for: each helper that started keeps the rows
-  planned for T threads, the caller computes the rows that are left, and the tokens are
-  the same.
+  it the command takes every thread that the system offers to the program. The tokens do
+  not change with that count; the speed and the rows of the helpers do, and `--threads`
+  sets it. No measurement says yet which count is the fastest for a hybrid file. A thread
+  that the machine does not start is not waited for: each helper that started keeps the
+  rows planned for T threads, the caller computes the rows that are left, and the tokens
+  are the same.
 
 Limits:
 

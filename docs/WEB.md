@@ -233,11 +233,12 @@ Any length from 1 to the one that the model file declares is taken: 32,768
 for the pinned file. Nothing of ours bounds it: no constant in the module, no
 ceiling on its memory, no count of bytes or of messages in a request.
 
-The module writes no value of its own, as the [table of the
-settings](CLI.md#settings) says: `context` and `max-new-tokens` are required
-there, with no default. A page gives the context when it creates the module,
-and `maxNewTokens` with each request; the context is the only bound of that
-quota. Without one or the other nothing is created or computed.
+The module writes no value of its own. In the [table of the
+settings](CLI.md#settings) the model file answers for a context that nobody
+gives, and the context for the quota. The command line does so; the module does
+not ask the file yet. A page gives the context when it creates the module, and
+`maxNewTokens` with each request; the context is the only bound of that quota.
+Without one or the other nothing is created or computed.
 
 The refusals name their setting in `error.setting`, and no smaller context is
 taken instead.
