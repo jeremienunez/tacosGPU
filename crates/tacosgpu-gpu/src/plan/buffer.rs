@@ -59,8 +59,8 @@ pub struct Buffer {
     pub block: Option<usize>,
     /// What the card is asked for.
     pub bytes: u64,
-    /// What it holds. The bytes after these are padding: they are counted, and no kernel
-    /// takes one for a value.
+    /// What it holds, up to the end of its last zone. The bytes after these, like those between
+    /// two zones, are padding: they are counted, and no kernel takes one for a value.
     pub used: u64,
     /// Its zones, when it is shared.
     pub zones: Vec<Zone>,

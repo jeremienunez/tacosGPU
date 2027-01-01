@@ -79,18 +79,20 @@ impl Draft {
     }
 
     /// A buffer that holds these zones one after the other, and what a kernel is given for each.
+    /// A zone starts where every card lets one start: what is left before it is padding.
     pub fn zones(
         &mut self,
         part: Part,
         name: impl Into<String>,
         zones: impl IntoIterator<Item = (String, u64)>,
     ) -> Result<Vec<Held>, PlanRefusal> {
-        let (mut all, mut start) = (Vec::new(), 0);
+        let (mut all, mut end) = (Vec::new(), 0);
         for (name, bytes) in zones {
+            let start = rounded(end, Limit::OffsetAlignment.guaranteed())?;
             all.push(Zone { name, start, bytes });
-            start = sum([start, bytes])?;
+            end = sum([start, bytes])?;
         }
-        self.buffer(part, None, name, start, WORD)?;
+        self.buffer(part, None, name, end, WORD)?;
         let buffer = self.buffers.len() - 1;
         let held = (0..all.len()).map(|zone| Held::Zone { buffer, zone }).collect();
         self.buffers[buffer].zones = all;
