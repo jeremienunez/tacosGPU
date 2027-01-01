@@ -4,12 +4,17 @@
 //! It computes nothing: where the kernels move the place of a text on, or write the token of
 //! highest score, it does so itself. That token follows from the whole text that the card
 //! holds then: a word left by another text gives another token. It also follows the keys and
-//! values: a kernel that looks back must find there every place of the text, once.
+//! values: a kernel that looks back must find there every place of the text, once. The list of a
+//! batch is held to the same, token by token: `strict_batch.rs` says how.
 #![allow(dead_code)]
+
+#[path = "strict_batch.rs"]
+mod strict_batch;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
+use strict_batch::{counting, for_one_token, List};
 use tacosgpu_gpu::{
     Access, Adapter, Back, BufferId, CardFault, Feature, Given, Kernels, Limit, ListId, Memory,
     Offer, Order, Pipeline, Queue, Span, User, Wanted, Words,
@@ -51,12 +56,14 @@ pub struct Submission {
     pub chosen: Option<Vec<u32>>,
     /// The place after the piece of keys and values that receives them, as the kernels read it.
     pub end: u32,
-    /// The names of the kernels of its last token.
+    /// The names of the kernels of its last list: its last token, or its whole batch.
     pub kernels: Vec<String>,
     /// The groups of each of these kernels, along two axes.
     pub groups: Vec<[u32; 2]>,
     /// The buffers that these kernels are given, by their ranks.
     pub given: BTreeSet<usize>,
+    /// Whether it read its tokens in one list, that of a batch.
+    pub batch: bool,
 }
 
 /// What the card holds and what it did. A test looks at it while an executor has the card.
@@ -81,8 +88,11 @@ pub struct State {
     pub most_held: u64,
     /// The tokens of the text, up to the one that is computed.
     text: Vec<u32>,
-    /// The places that the kernels of this token found in each buffer of keys and values.
-    found: BTreeMap<usize, u64>,
+    /// The places that the kernels found in each buffer of keys and values, by the place that
+    /// looked, since the last kernel that moves the text on.
+    found: BTreeMap<(usize, u32), u64>,
+    /// What the host wrote since the submission before.
+    since: Vec<Span>,
     /// The most bytes that the host wrote between two waits.
     pub most_in_flight: u64,
     in_flight: u64,
@@ -172,6 +182,11 @@ impl State {
         self.buffers.iter().map(|held| held.bytes.len() as u64).sum()
     }
 
+    /// Every list of calls made so far: whether the card still holds it.
+    pub fn lists_held(&self) -> Vec<bool> {
+        self.lists.iter().map(Option::is_some).collect()
+    }
+
     fn kernels_buffer(&mut self, buffer: BufferId) -> &mut Held {
         assert!(!self.gone.contains(&(buffer.0 as usize)), "buffer {}: given back", buffer.0);
         let held = &mut self.buffers[buffer.0 as usize];
@@ -217,20 +232,20 @@ impl State {
 
     /// What a kernel does with the keys and values that it is given. The one that lays those of
     /// a token leaves in their row the place, from one on, and the token.
-    fn follow(&mut self, script: &Script, order: &Order, submission: &Submission) {
+    fn follow(&mut self, script: &Script, order: &Order, place: u32, end: u32) {
         let Some((row, _)) = script.kept else { return };
         let own = self.own;
         let mut pieces = order.given.iter().map(|given| given.span);
         let Some(span) = pieces.rfind(|span| span.buffer.0 as usize >= own) else { return };
         let name = &self.kernels[order.kernel].name;
         assert_eq!(span.bytes % row, 0, "{name}: {span:?}, a part of a place");
-        let place = self.text.len() - 1;
+        let place = place as usize;
         let lays = ["keys", "positions"].contains(&self.kernels[order.kernel].entry.name);
         let held = &mut self.buffers[span.buffer.0 as usize].bytes[..span.bytes as usize];
         let rows = (span.bytes / row) as usize;
         if lays {
             // The piece ends where the text says, and its length gives its start.
-            let at = (place + rows).checked_sub(submission.end as usize).expect("its piece");
+            let at = (place + rows).checked_sub(end as usize).expect("its piece");
             let mark = [place as u32 + 1, self.text[place]].map(u32::to_le_bytes).concat();
             held[at * row as usize..][..mark.len()].copy_from_slice(&mark);
             return;
@@ -243,7 +258,7 @@ impl State {
             assert_eq!(words(&held[..8]), wanted, "{name}: place {at}, seen from {place}");
             found += 1;
         }
-        self.found.insert(span.buffer.0 as usize, found);
+        self.found.insert((span.buffer.0 as usize, place as u32), found);
     }
 
     /// The words of the text that a kernel is given first.
@@ -253,59 +268,93 @@ impl State {
         Text(&mut held.bytes[start as usize..][..bytes as usize])
     }
 
-    /// What a kernel does to the words of the text, and the token that it read or chose.
-    fn play(&mut self, script: &Script, order: &Order, submission: &mut Submission) {
+    /// The words that a span holds.
+    fn words_of(&self, span: Span) -> Vec<u32> {
+        let held = &self.buffers[span.buffer.0 as usize].bytes;
+        words(&held[span.start as usize..][..span.bytes as usize])
+    }
+
+    /// What a list of calls does: the one of a token, or the one of a batch.
+    fn play(&mut self, script: &Script, list: &[Order], submission: &mut Submission) {
+        let first = self.kernels[list[0].kernel].entry.name;
+        assert_eq!(first, "embedding", "a list starts with the rows of its tokens");
+        let place = self.text(&list[0]).word(Words::PLACE);
+        let mut judged = List::new(place, list[0].groups[1]);
+        submission.kernels.clear();
+        submission.groups.clear();
+        submission.given.clear();
+        for order in list {
+            self.call(script, order, &mut judged, submission);
+        }
+        judged.finish(script.kept.map(|(_, blocks)| blocks), &self.since);
+    }
+
+    /// What a kernel does to the words of the text, and to the tokens that it reads or chooses.
+    fn call(&mut self, script: &Script, order: &Order, list: &mut List, into: &mut Submission) {
         let kernel = &self.kernels[order.kernel];
         let (name, full_name) = (kernel.entry.name, kernel.name.clone());
-        if name == "embedding" {
-            submission.kernels.clear();
-            submission.groups.clear();
-            submission.given.clear();
-        }
-        submission.kernels.push(full_name);
-        submission.groups.push(order.groups);
+        list.admit(name, order);
+        into.kernels.push(full_name);
+        into.groups.push(order.groups);
         for (slot, given) in kernel.slots.iter().zip(&order.given) {
             let buffer = given.span.buffer.0 as usize;
-            submission.given.insert(buffer);
+            into.given.insert(buffer);
             self.buffers[buffer].left |= slot.access == Access::Write;
         }
-        self.follow(script, order, submission);
-        if let ("winner" | "next", Some((_, blocks))) = (name, script.kept) {
-            let found = std::mem::take(&mut self.found).into_values().sum::<u64>();
-            let all = (blocks * self.text.len()) as u64;
-            assert_eq!(found, all, "the places seen from {}", self.text.len() - 1);
+        if let Some(binding) = counting(name) {
+            let count = order.given.iter().find(|given| given.binding == binding);
+            let span = count.expect("the count of a batch").span;
+            list.counted(name, span, self.words_of(span)[0]);
         }
-        if !["embedding", "shortlist", "winner", "next"].contains(&name) {
+        if for_one_token(name) {
+            let span = order.given[0].span;
+            let submitted = [into.end, into.place];
+            let place = list.token(name, span, &self.words_of(span), submitted);
+            self.follow(script, order, place, into.end);
+        }
+        let moves = ["winner", "next", "batch_next"].contains(&name);
+        if let (true, Some((_, blocks))) = (moves, script.kept) {
+            let found = std::mem::take(&mut self.found).into_values().sum::<u64>();
+            // Each token sees every place up to its own, its own among them.
+            let places = list.first..list.first + list.tokens;
+            let all = blocks as u64 * places.map(|place| u64::from(place) + 1).sum::<u64>();
+            assert_eq!(found, all, "the places seen from {}, {} tokens", list.first, list.tokens);
+        }
+        if !moves && !["embedding", "shortlist"].contains(&name) {
             return;
         }
         let broken = self.broken;
         let mut text = self.text(order);
         let place = text.word(Words::PLACE);
         let so_far = || (0..=u64::from(place)).map(|place| Words::TOKENS + place);
-        let sound = !broken.is_some_and(|first| first <= place);
+        let sound = |place: u32| !broken.is_some_and(|first| first <= place);
         match name {
             "embedding" => {
                 let (end, start) = (text.word(Words::END), text.word(Words::START));
-                let before = submission.tokens.len() as u32;
+                let before = into.tokens.len() as u32;
                 assert_eq!(start + before, place, "where a submission starts");
-                assert!(place < end, "place {place}: past the piece that ends at {end}");
-                submission.tokens.push(text.word(Words::TOKENS + u64::from(place)));
-                // The kernels that judge the values of a token come after this one. The first
-                // place that is not sound keeps the word.
-                if !sound && text.word(Words::FAULT) == 0 {
-                    text.set(Words::FAULT, place + 1);
+                for at in place..place + list.tokens {
+                    assert!(at < end, "place {at}: past the piece that ends at {end}");
+                    into.tokens.push(text.word(Words::TOKENS + u64::from(at)));
+                    // The kernels that judge the values of a token come after this one. The
+                    // first place that is not sound keeps the word.
+                    if !sound(at) && text.word(Words::FAULT) == 0 {
+                        text.set(Words::FAULT, at + 1);
+                    }
                 }
-                let known = so_far().map(|at| text.word(at)).collect();
+                let read = u64::from(place + list.tokens);
+                let known = (0..read).map(|at| text.word(Words::TOKENS + at)).collect();
                 self.text = known;
             }
             "winner" => {
                 let text_so_far: Vec<_> = so_far().map(|at| text.word(at)).collect();
                 // Among scores that are no numbers, the kernel finds no token at all.
-                let chosen = if sound { script.chosen(&text_so_far) } else { NOBODY };
+                let chosen = if sound(place) { script.chosen(&text_so_far) } else { NOBODY };
                 text.set(Words::TOKENS + u64::from(place) + 1, chosen);
                 text.set(Words::PLACE, place + 1);
             }
             "next" => text.set(Words::PLACE, place + 1),
+            "batch_next" => text.set(Words::PLACE, place + list.tokens),
             _ => {}
         }
     }
@@ -385,6 +434,7 @@ impl Memory for StrictCard {
         let mut seen = self.seen.borrow_mut();
         let span = Span { buffer, start, bytes: bytes.len() as u64 };
         seen.inside(span, "a write");
+        seen.since.push(span);
         let before = seen.submissions.len();
         let held = seen.kernels_buffer(buffer);
         held.reached.get_or_insert(before);
@@ -469,11 +519,11 @@ impl Queue for StrictCard {
             return;
         }
         let list = |list: &ListId| seen.lists[list.0 as usize].clone().expect("a list to run");
-        let orders: Vec<_> = lists.iter().flat_map(list).collect();
-        for span in orders.iter().flat_map(|order| &order.given).map(|given| given.span) {
+        let lists: Vec<Vec<Order>> = lists.iter().map(list).collect();
+        for span in lists.iter().flatten().flat_map(|order| &order.given).map(|given| given.span) {
             assert!(!seen.gone.contains(&(span.buffer.0 as usize)), "{span:?}: given back");
         }
-        let text = seen.text(&orders[0]);
+        let text = seen.text(&lists[0][0]);
         let (place, end) = (text.word(Words::PLACE), text.word(Words::END));
         if place == 0 {
             let left = seen.buffers.iter().enumerate().filter(|(_, held)| held.left);
@@ -481,11 +531,15 @@ impl Queue for StrictCard {
             seen.starts.push(left);
         }
         let mut submission = Submission { place, end, ..Submission::default() };
-        for order in &orders {
-            seen.play(&self.script, order, &mut submission);
+        for list in &lists {
+            seen.play(&self.script, list, &mut submission);
         }
-        assert_eq!(submission.tokens.len(), lists.len(), "one token for each list");
+        seen.since.clear();
+        submission.batch = lists.len() == 1 && submission.tokens.len() > 1;
+        let alone = submission.tokens.len() == lists.len();
+        assert!(submission.batch || alone, "lists of one token each, or the one list of a batch");
         if let Some(Back { parts, into }) = back {
+            assert!(!submission.batch, "a batch chooses no token");
             let mut copied = Vec::new();
             for &part in parts {
                 seen.inside(part, "what is brought back");
