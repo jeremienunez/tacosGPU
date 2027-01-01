@@ -17,6 +17,11 @@ pub struct Product {
     pub add: bool,
 }
 
+impl Product {
+    /// The lanes that share one row of the table: this kernel has no other way.
+    pub const SHARING: u64 = LANES / TOGETHER;
+}
+
 impl Kernel for Product {
     fn entry(&self) -> Entry {
         shader!("product").entry("product")

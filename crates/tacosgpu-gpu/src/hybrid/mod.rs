@@ -11,7 +11,7 @@ mod figures;
 mod recurrent;
 mod tables;
 
-use crate::kernel::Pack;
+use crate::kernel::{Pack, Product};
 use crate::plan::{Choices, Draft, Model, PlanRefusal, Setting, Stage, Turns};
 use attention::Attention;
 use common::Common;
@@ -99,8 +99,12 @@ impl Turns for TextPositions {
     }
 }
 
-/// Refuse the rules of activation that the ternary kernels do not have, by their settings.
+/// Refuse what the ternary kernels do not have, by its setting.
 fn admit(choices: &Choices) -> Result<(), PlanRefusal> {
+    if choices.lanes != Product::SHARING {
+        let takes = format!("{} lanes to a row", Product::SHARING);
+        return Err(PlanRefusal::value(Setting::LANES, takes));
+    }
     match choices.activation {
         Activation::Int8 { group } if group as u64 == Pack::GROUP => Ok(()),
         Activation::Int8 { .. } => {

@@ -31,6 +31,7 @@ placement: block 3 is on the processor and others are on the card
 timed: the card has no timestamp-query
 gpu-budget-bytes: the whole context takes 360846312 bytes, and the budget is 360846311 bytes
 activation: the kernels of the card take int8 for a ternary file
+lanes: the kernels of the card take 16 lanes to a row
 the values of a head of attention: 96, and the kernels of the card need a power of two
 the values of a head of attention: 512, and the kernels of the card need 256 or less
 the taps of the convolution: 1, and the kernels of the card need 2 or more
@@ -75,7 +76,9 @@ fn a_refusal_says_what_is_wrong_and_what_would_be_taken() {
         |one| (one.context, one.budget) = (512, Some(360_846_311)),
     ];
     let mut all = with(DENSE, |model| changes.map(|change| told(model, &card(), change)).to_vec());
-    all.push(with("a", |model| told(model, &card(), |one| one.activation = Activation::Float)));
+    let ternary: [fn(&mut Choices); 2] =
+        [|one| one.activation = Activation::Float, |one| one.lanes = 4];
+    all.extend(with("a", |model| ternary.map(|change| told(model, &card(), change))));
     // A size of the file that no kernel takes.
     let sizes: [Changed<'_>; 3] = [
         &[("attention.key_length", 96)],
@@ -147,11 +150,12 @@ fn a_value_without_a_kernel_is_refused_by_its_setting() {
         (|one| one.lanes = 8, Setting::LANES, LANES),
         (|one| one.lanes = 32, Setting::LANES, LANES),
     ];
-    let hybrid: [Untaken; 1] = [(
-        |one| one.activation = Activation::Float,
-        Setting::ACTIVATION,
-        "int8 for a ternary file",
-    )];
+    let float: fn(&mut Choices) = |one| one.activation = Activation::Float;
+    let hybrid: [Untaken; 3] = [
+        (float, Setting::ACTIVATION, "int8 for a ternary file"),
+        (|one| one.lanes = 4, Setting::LANES, "16 lanes to a row"),
+        (|one| one.lanes = 32, Setting::LANES, "16 lanes to a row"),
+    ];
     for (name, own) in [(DENSE, &dense[..]), ("a", &hybrid[..]), ("b", &hybrid[..])] {
         with(name, |model| {
             for &(change, setting, takes) in all.iter().chain(own) {

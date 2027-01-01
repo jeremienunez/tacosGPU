@@ -27,7 +27,7 @@ pub struct Choices {
     pub homes: Vec<Home>,
     /// The most bytes of all the buffers together. Without it the card alone decides.
     pub budget: Option<u64>,
-    /// The lanes that share one row of a binary table. The ternary kernels have their own.
+    /// The lanes that share one row of a table.
     pub lanes: u64,
     /// Bind as written every buffer that is not a weight, where a kernel only reads it. Some
     /// cards give stale values when a buffer that was bound to be read is then written.
