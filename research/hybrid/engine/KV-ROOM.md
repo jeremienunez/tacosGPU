@@ -36,6 +36,21 @@ The card held 3 to 6 sizes in turn. A planted fault, a copy 16 bytes short, is s
 On the real 1.7B, with a context of 512 and 128 new tokens, the answer has the digest of the
 reference. The card ends with 302,126,056 bytes, where the whole context takes 360,846,312.
 
+## At the whole context of the files
+
+Opened at the whole context of their files, with short texts, the three models give the recorded
+tokens and hold what these texts need:
+
+| File | Context | Held at most, bytes | Whole context, bytes |
+| :--- | ---: | ---: | ---: |
+| 1.7B | 32,768 | 438,244,328 | 7,778,276,328 |
+| 4B | 262,144 | 1,240,826,244 | 18,387,140,996 |
+| 9B | 262,144 | 2,511,265,540 | 19,657,580,292 |
+
+The weights are in these numbers. The longest text had 512 tokens for the 1.7B, and 323 for the 4B
+and the 9B. The whole context of the 4B and of the 9B does not fit on this card, of 12 GiB: a text
+that gets there ends with its tokens and the reason.
+
 ## What this does not show
 
 - The time that a copy takes: it was not measured.
