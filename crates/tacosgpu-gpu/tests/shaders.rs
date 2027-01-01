@@ -128,3 +128,20 @@ fn no_shader_turns_on_an_optional_function() {
         assert!(!source.lines().any(|line| line.trim_start().starts_with("enable ")), "{source}");
     }
 }
+
+/// The host gives the tokens chosen before the place that the fault names: each kernel that
+/// raises it writes the place plus one, and leaves the one that an earlier token wrote.
+#[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
+#[test]
+fn a_fault_names_the_first_place_that_has_one() {
+    const RAISED: &str = "if (atomicLoad(&tokens.fault) == 0u) \
+        { atomicStore(&tokens.fault, tokens.place + 1u); }";
+    let sources = sources().into_iter().map(|(_, source)| source);
+    let raising: Vec<_> = sources.filter(|source| source.contains("fault: atomic<u32>")).collect();
+    assert_eq!(raising.len(), 4, "the norm, the activations of each family, and the choice");
+    for source in raising {
+        let about = source.lines().next();
+        assert_eq!(source.matches("atomicStore(").count(), 1, "{about:?}");
+        assert!(source.contains(RAISED), "{about:?}");
+    }
+}

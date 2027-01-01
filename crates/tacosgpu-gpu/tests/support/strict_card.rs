@@ -14,13 +14,14 @@ use tacosgpu_gpu::{
     Offer, Order, Pipeline, Queue, Span, User, Wanted, Words,
 };
 
+/// What the card writes where no token has the highest score.
+const NOBODY: u32 = u32::MAX;
+
 /// What a script does to a run.
 #[derive(Debug, Clone, Default)]
 pub struct Script {
     /// The tokens that the card may choose: every one below this.
     pub vocabulary: u32,
-    /// The place whose scores are not finite.
-    pub broken: Option<u32>,
     /// The demand that fails, by its rank among those that wait for the card, and how.
     pub fails: Option<(usize, CardFault)>,
     /// The bytes that the card has. Without it, as many as it is asked for.
@@ -56,6 +57,9 @@ pub struct State {
     /// Every buffer, in the order that they were taken.
     pub buffers: Vec<Held>,
     pub submissions: Vec<Submission>,
+    /// The first place whose values are not finite, which a test may change from one text to the
+    /// next. Those of every place after it are not either: the text that they follow holds them.
+    pub broken: Option<u32>,
     /// The most bytes that the host wrote between two waits.
     pub most_in_flight: u64,
     in_flight: u64,
@@ -196,8 +200,10 @@ impl State {
         if !["embedding", "shortlist", "winner", "next"].contains(&name) {
             return;
         }
+        let broken = self.broken;
         let mut text = self.text(order);
         let place = text.word(Words::PLACE);
+        let sound = !broken.is_some_and(|first| first <= place);
         match name {
             "embedding" => {
                 let (end, start) = (text.word(Words::END), text.word(Words::START));
@@ -205,13 +211,18 @@ impl State {
                 assert_eq!(start + before, place, "where a submission starts");
                 assert!(place < end, "place {place}: past the piece that ends at {end}");
                 submission.tokens.push(text.word(Words::TOKENS + u64::from(place)));
+                // The kernels that judge the values of a token come after this one. The first
+                // place that is not sound keeps the word.
+                if !sound && text.word(Words::FAULT) == 0 {
+                    text.set(Words::FAULT, place + 1);
+                }
             }
-            "shortlist" if script.broken == Some(place) => text.set(Words::FAULT, 1),
             "winner" => {
                 let places = 0..=u64::from(place);
                 let text_so_far: Vec<_> =
                     places.map(|place| text.word(Words::TOKENS + place)).collect();
-                let chosen = script.chosen(&text_so_far);
+                // Among scores that are no numbers, the kernel finds no token at all.
+                let chosen = if sound { script.chosen(&text_so_far) } else { NOBODY };
                 text.set(Words::TOKENS + u64::from(place) + 1, chosen);
                 text.set(Words::PLACE, place + 1);
             }

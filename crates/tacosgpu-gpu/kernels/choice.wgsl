@@ -1,7 +1,7 @@
 // The next token: the highest score, and the smallest token when several have it. `shortlist`
 // keeps the best of each 512 scores, `winner` the best of these and writes it after the text.
 // `next` goes to the next token of a prompt, which is known. A score that is infinite or no
-// number raises the fault of the text.
+// number raises the fault of the text, which names the first place that has one.
 override VOCABULARY: u32;
 // The groups of `shortlist`.
 override GROUPS: u32;
@@ -29,6 +29,12 @@ const INFINITE = 0x7f800000u;
 const NOBODY = vec2u(0xff7fffffu, 0xffffffffu);
 var<workgroup> best: array<vec2u, LANES>;
 
+// Raises the fault of the text: the place of the token, plus one. The fault of an earlier token
+// stays. The lanes that find one in the same call all write the same word.
+fn raise_fault() {
+  if (atomicLoad(&tokens.fault) == 0u) { atomicStore(&tokens.fault, tokens.place + 1u); }
+}
+
 fn better(a: vec2u, b: vec2u) -> vec2u {
   let x = bitcast<f32>(a.x);
   let y = bitcast<f32>(b.x);
@@ -52,7 +58,7 @@ fn shortlist(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_inde
     let token = group.x * TOGETHER + i;
     if (token < VOCABULARY) {
       let score = logits[token];
-      if ((score & INFINITE) == INFINITE) { atomicStore(&tokens.fault, 1u); }
+      if ((score & INFINITE) == INFINITE) { raise_fault(); }
       own = better(own, vec2u(score, token));
     }
   }

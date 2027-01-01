@@ -40,12 +40,18 @@ var<workgroup> masks: array<u32, LANES>;
 var<workgroup> scales: array<f32, UNITS>;
 var<workgroup> sums_of_levels: array<u32, UNITS>;
 
+// Raises the fault of the text: the place of the token, plus one. The fault of an earlier token
+// stays. The lanes that find one in the same call all write the same word.
+fn raise_fault() {
+  if (atomicLoad(&tokens.fault) == 0u) { atomicStore(&tokens.fault, tokens.place + 1u); }
+}
+
 // The four values of a lane. They are judged on their bits: a card may take for granted that no
 // number is infinite.
 fn four_of(lane: u32) -> vec4f {
   let first = lane * TOGETHER;
   let bits = vec4u(row[first], row[first + 1u], row[first + 2u], row[first + 3u]);
-  if (any((bits & vec4u(INFINITE)) == vec4u(INFINITE))) { atomicStore(&tokens.fault, 1u); }
+  if (any((bits & vec4u(INFINITE)) == vec4u(INFINITE))) { raise_fault(); }
   return bitcast<vec4f>(bits);
 }
 

@@ -339,26 +339,57 @@ fn a_text_that_is_no_longer_wanted_stops_where_it_is() {
     });
 }
 
+/// The same, when the values of `broken` and of every place after it are not finite: the tokens
+/// chosen before that place are right, and the text has its own end when it never gets there.
+fn expected_before(
+    broken: u32,
+    script: &Script,
+    request: &GreedyRequest<'_>,
+    context: u64,
+) -> (Vec<u32>, Result<GenerationStep, Trouble>) {
+    let (mut tokens, end) = expected(script, request, context);
+    // The last token of the prompt chooses the first one. A quota asks for no token after it,
+    // and any other end is seen on one.
+    let sound = (broken as usize + 1).saturating_sub(request.prompt.len());
+    let asked = tokens.len() + usize::from(end != GenerationStep::Limit);
+    if request.limit == 0 || asked <= sound {
+        return (tokens, Ok(end));
+    }
+    tokens.truncate(sound);
+    (tokens, Err(Trouble::NotFinite))
+}
+
 #[test]
-fn no_token_comes_from_scores_that_are_not_finite() {
+fn a_place_that_is_not_finite_ends_only_the_texts_that_get_there() {
     each(|name, model, bytes, choices, offer| {
-        let prompt = prompt(model, 7, 12);
-        let request = on_and_on(&prompt);
-        let (right, _) = expected(&script(model), &request, choices.context);
-        for place in 11..choices.context as u32 {
-            let script = Script { broken: Some(place), ..script(model) };
-            let (card, _) = ready(name, bytes, choices, offer, script);
+        let (script, context) = (script(model), choices.context);
+        let prompt = prompt(model, 7, 8);
+        let (right, _) = expected(&script, &on_and_on(&prompt), context);
+        // A stop token that comes third or soon after, another that comes seventh or soon after,
+        // a quota, then no end but the one of the context.
+        let new = |&at: &usize| !right[..at].contains(&right[at]);
+        let stops = [2, 6].map(|from| [right[(from..right.len()).find(new).expect("a new token")]]);
+        let quota = GreedyRequest { limit: 5, ..on_and_on(&prompt) };
+        let stopped = stops.each_ref().map(|stops| GreedyRequest { stops, ..on_and_on(&prompt) });
+        let requests = [stopped[0], stopped[1], quota, on_and_on(&prompt)];
+        let mut ends = Vec::new();
+        for steps in [1, 4, 8] {
+            let choices = Choices { steps, ..choices.clone() };
+            // The card stays sound: one text after another, each has its own answer.
+            let (card, seen) = ready(name, bytes, &choices, offer, script.clone());
             let mut card = card.expect("a model on its card");
-            let (tokens, end) = answered(&mut card, &request);
-            assert_eq!(end, Err(Trouble::NotFinite), "{name}: {place}");
-            // The token that place 11 chooses is the first one: none follows the broken place.
-            assert!(right.starts_with(&tokens), "{name}: {place}");
-            assert!(tokens.len() <= place as usize - 11, "{name}: {place}, {tokens:?}");
-            // The card is sound: a text that does not go that far has its answer.
-            let short = GreedyRequest { prompt: &prompt[..5], stops: &[], limit: 3 };
-            let (wanted, end) = expected(&small_files::script(model), &short, choices.context);
-            assert_eq!(answered(&mut card, &short), (wanted, Ok(end)), "{name}: {place}");
+            for broken in 0..context as u32 {
+                seen.borrow_mut().broken = Some(broken);
+                for request in &requests {
+                    let wanted = expected_before(broken, &script, request, context);
+                    let found = answered(&mut card, request);
+                    assert_eq!(found, wanted, "{name}: place {broken}, {steps} at a time");
+                    ends.push(found.1);
+                }
+            }
         }
+        let wanted = [Ok(GenerationStep::Eos), Ok(GenerationStep::Limit), Err(Trouble::NotFinite)];
+        assert!(wanted.iter().all(|end| ends.contains(end)), "{name}: each kind of end");
     });
 }
 

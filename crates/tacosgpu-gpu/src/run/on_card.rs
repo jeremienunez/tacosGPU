@@ -129,9 +129,7 @@ impl<C: Card> OnCard<C> {
 
     /// Forget the text, and wait for what it left in flight: its tokens are nobody's.
     fn forget(&mut self) -> Result<(), Trouble> {
-        while !self.flights.is_empty() {
-            self.flights.land(&mut self.card)?;
-        }
+        self.flights.forget(&mut self.card)?;
         let text = self.taken.each(&self.plan).filter(|(buffer, _)| buffer.part.remembers());
         self.card.clear(&text.map(|(_, id)| id).collect::<Vec<_>>());
         (self.place, self.left) = (0, 0);
@@ -175,22 +173,28 @@ impl<C: Card> Executor for OnCard<C> {
     }
 
     fn next(&mut self, tokens: &mut Vec<u32>) -> Result<(), Trouble> {
+        if self.flights.broken() {
+            return Err(Trouble::NotFinite);
+        }
         // The first token goes alone, for it is waited for. Then every reader has its own.
         let first = self.tally.chosen == 0;
         while self.left > 0 && (self.flights.is_empty() || !first) {
             let Some(reader) = self.flights.free() else { break };
             let most = if first { 1 } else { self.left as u64 };
+            let place = self.place;
             let sent = self.submit(most, Some(reader))?;
-            self.flights.leave(reader, sent);
+            self.flights.leave(reader, place, sent);
             self.left -= sent;
             self.tally.chosen += sent as u64;
             self.tally.read_back += 1;
         }
-        match self.flights.land(&mut self.card)?.split_first() {
-            Some((0, chosen)) => tokens.extend(chosen),
-            Some(_) => return Err(Trouble::NotFinite),
-            None => {}
+        let chosen = self.flights.land(&mut self.card)?;
+        // The tokens before the fault are right, and the text may end on one of them: the fault
+        // is told when it asks for another.
+        if chosen.is_empty() && self.flights.broken() {
+            return Err(Trouble::NotFinite);
         }
+        tokens.extend(chosen);
         Ok(())
     }
 }

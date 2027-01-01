@@ -33,7 +33,8 @@ pub enum Trouble {
         /// The first byte that was given, or the end of what was given.
         given: u64,
     },
-    /// A score was infinite or no number: no token is chosen among such scores.
+    /// The text came to a place whose values are infinite or no number: no token is chosen
+    /// there. Those before it were given.
     NotFinite,
     /// A demand that no executor takes: why.
     Request(Error),
