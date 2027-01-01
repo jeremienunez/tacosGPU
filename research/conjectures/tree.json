@@ -2244,11 +2244,12 @@
           "M2",
           "M3",
           "M4",
-          "M6"
+          "M6",
+          "M7"
         ],
-        "why": "M2 : pris seuls, deux textes sur quatre passent sous le seuil. La phrase dit donc que les seuils se jugent sur les positions réunies. M3, M4 et M6 portent sur d'autres réglages du cache.",
+        "why": "M2 : pris seuls, deux textes sur quatre passent sous le seuil. La phrase dit donc que les seuils se jugent sur les positions réunies. M3, M4, M6 et M7 portent sur d'autres réglages du cache.",
         "before": "Sur Bonsai 1.7B, le cache KV en 8 bits par groupes de 16 valeurs tient les seuils de qualité du PO et sa taille suit la formule à l'octet près.",
-        "sha256": "2aa1241eb3fe2026e5de4dc5ca113b7c86f2f1b8f99bc11b5c45d3a20d4a21d6"
+        "sha256": "2aceb6c94f2195ae0d885738e832c0197dc6226fafff00a62b4fc06497543b6d"
       },
       "bears": true,
       "revised_by": null
@@ -2372,12 +2373,13 @@
           ],
           "text": [
             "PO.md",
-            "FORMAT.md"
+            "FORMAT.md",
+            "BDD.md",
+            "q1.rs"
           ]
         }
       ],
-      "lesson": "On cesse de croire que garder les premières positions en FP16 améliore l'accord : on lit 1 005 accords sans protection contre 1 002 et 1 002 avec. Aucune règle ne prend sa place, car le relevé ne porte que sur un couple de textes.",
-      "next_test": "Sur Bonsai 1.7B, à 512 positions, comparer le cache Q8 avec et sans protection FP16 des premières positions sur les quatre textes, en trois sessions appariées où l'ordre alterne. Relever l'accord top-1 et la KL moyenne par texte et par paire. La conjecture est réfutée si la protection ne gagne pas sur au moins deux paires de textes indépendantes."
+      "lesson": "On cesse de croire que garder les premières positions en FP16 améliore l'accord. Première paire de textes : 1 005 accords sans protection contre 1 002 et 1 002 avec. Seconde paire : 1 006 contre 999 et 1 004. La perte moyenne baisse un peu avec la protection, mais le choix du modèle ne change pas en mieux. Aucune règle ne prend sa place."
     },
     {
       "id": "M5",
@@ -2441,22 +2443,37 @@
       "id": "M7",
       "parent": "M",
       "kind": "leaf",
-      "check": null,
-      "bears": true,
-      "revised_by": null,
+      "check": "horizonkv.four_bits_turned_or_centred",
+      "bears": false,
+      "revised_by": "M8",
       "statement": "Sur Bonsai 1.7B, un cache KV en 4 bits tourné ou centré selon HorizonKV atteint au moins 98,5 % d'accord et garde une KL moyenne de 0,002 au plus sur les vrais poids.",
       "forbids": "Sur Bonsai 1.7B, le cache KV en 4 bits tourné ou centré obtient moins de 98,5 % d'accord ou plus de 0,002 de KL sur les vrais poids dans au moins deux paires de textes indépendantes.",
       "threshold": "criteria.md de l'étude HorizonKV, écrit avant la mesure : NFR-02 sur les positions réunies de deux textes, top-1 au moins 98,5 % (1 009 sur 1 024) et KL moyenne au plus 0,002",
       "evidence": {
         "kind": "independent"
       },
-      "next_test": "Sur Bonsai 1.7B, à 512 positions, lire tout le cache arrondi et le prompt, sur PO.md, FORMAT.md, BDD.md et q1.rs, contre les mêmes poids avec activations et cache 32 bits. Vérifier d'abord les contrôles de criteria.md : kv8_g16 rend 1 010 accords et KL 0,000887, kv4 rend 789 accords ; écarter le passage si l'écart dépasse une position ou 2 % sur la KL. La conjecture est réfutée si le cache 4 bits tourné ou centré manque 98,5 % d'accord ou 0,002 de KL sur les positions réunies."
+      "needs": [
+        {
+          "mode": [
+            "rot4",
+            "c4",
+            "hkv4"
+          ],
+          "text": [
+            "PO.md",
+            "FORMAT.md",
+            "BDD.md",
+            "q1.rs"
+          ]
+        }
+      ],
+      "lesson": "On cesse de croire qu'une rotation ou un centrage suffit à rendre 4 bits acceptables sur ces poids. La meilleure des trois formes, tournée et centrée, obtient 922 puis 962 accords pour 1 009 exigés, avec une perte moyenne 13 à 16 fois trop haute. Le centrage gagne peu : la moyenne des clés vaut au plus deux fois leur écart, et il en faudrait environ vingt. L'échelle par canal et par page en 8 bits, portée par M8, prend sa place."
     },
     {
       "id": "M8",
       "parent": "M",
       "kind": "leaf",
-      "check": "memory.scale_per_channel_and_page",
+      "check": "horizonkv.scale_per_channel_and_page",
       "bears": true,
       "revised_by": null,
       "statement": "Sur Bonsai 1.7B, une échelle par canal et par page pour le cache KV Q8 fait au moins aussi bien qu'une échelle pour 16 valeurs sur l'accord top-1 et la KL moyenne.",
@@ -2467,12 +2484,19 @@
       },
       "needs": [
         {
-          "weights": [
-            "Bonsai 1.7B"
+          "mode": [
+            "kv8_t16",
+            "kv8_t64"
+          ],
+          "text": [
+            "PO.md",
+            "FORMAT.md",
+            "BDD.md",
+            "q1.rs"
           ]
         }
       ],
-      "next_test": "Sur Bonsai 1.7B, à 512 positions, comparer l'échelle par canal et par page à l'échelle pour 16 valeurs sur les quatre textes, en trois sessions appariées avec ordre alterné. Relever l'accord top-1 et la KL moyenne contre les mêmes poids avec activations et cache F32. La conjecture est réfutée si l'échelle par canal et par page donne moins d'accords ou une KL plus haute que l'échelle pour 16 valeurs dans au moins deux paires de textes."
+      "next_test": "La même comparaison sur dix textes de 8 192 positions, avec le rappel de longs nombres, sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2 : essai kv_threshold, feuille K3. La conjecture est réfutée si l'échelle par canal et par page donne moins d'accords ou une perte plus haute que l'échelle pour 16 valeurs sur le 1.7B."
     },
     {
       "id": "M9",
@@ -2834,6 +2858,198 @@
         "kind": "independent"
       },
       "next_test": "Sur le OnePlus 15 (Adreno 840) et sur Xe-LPG, écrire un plan apparié à l'avance et lancer au moins trois sessions par appareil, dans un même worker, en alternant l'ordre des deux réglages de Bonsai 1.7B Q1_0. Mesurer l'écart de débit ou de durée entre les réglages dans chaque session. Un écart d'au moins 2 % dont le signe change entre deux sessions réfute la conjecture."
+    },
+    {
+      "id": "K",
+      "parent": "T",
+      "kind": "all",
+      "bears": true,
+      "revised_by": null,
+      "statement": "Le cache KV peut être raccourci sans changer ce que le modèle répond, sur Bonsai 1.7B comme sur les fichiers hybrides, sur de longs textes."
+    },
+    {
+      "id": "K1",
+      "parent": "K",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur Bonsai 1.7B, jusqu'à 8 192 positions, un cache KV en 16 bits arrondi selon la règle du moteur est invisible.",
+      "forbids": "Sur Bonsai 1.7B, le verdict du cache KV en 16 bits est moindre qu'« invisible ».",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
+      "evidence": {
+        "kind": "rule",
+        "by": [
+          "model"
+        ],
+        "refutes": 1
+      },
+      "rule": {
+        "trial": "kv_threshold",
+        "sha256": "dc997751d5f4186fc18bdf0ff1fdb9386fa361e57afa4caa463b79e1428d8514"
+      },
+      "next_test": "Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si le verdict du 1.7B est moindre qu'« invisible »."
+    },
+    {
+      "id": "K2",
+      "parent": "K",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 16 bits arrondi selon la règle du moteur est invisible.",
+      "forbids": "Sur l'un des trois fichiers hybrides, le verdict du cache KV en 16 bits est moindre qu'« invisible ».",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
+      "evidence": {
+        "kind": "rule",
+        "by": [
+          "model"
+        ],
+        "refutes": 1
+      },
+      "rule": {
+        "trial": "kv_threshold",
+        "sha256": "dc997751d5f4186fc18bdf0ff1fdb9386fa361e57afa4caa463b79e1428d8514"
+      },
+      "next_test": "Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un seul des trois fichiers a un verdict moindre."
+    },
+    {
+      "id": "K3",
+      "parent": "K",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 8 bits avec une échelle par canal et par page de 16 positions est invisible.",
+      "forbids": "Sur l'un des quatre fichiers, le verdict de ce cache en 8 bits par page est moindre qu'« invisible ».",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
+      "evidence": {
+        "kind": "rule",
+        "by": [
+          "model"
+        ],
+        "refutes": 1
+      },
+      "rule": {
+        "trial": "kv_threshold",
+        "sha256": "dc997751d5f4186fc18bdf0ff1fdb9386fa361e57afa4caa463b79e1428d8514"
+      },
+      "next_test": "Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un seul des quatre fichiers a un verdict moindre."
+    },
+    {
+      "id": "K4",
+      "parent": "K",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 6 bits, clés par page de 16 positions et valeurs par groupe de 16 canaux, est acceptable.",
+      "forbids": "Sur l'un des quatre fichiers, ce cache en 6 bits n'est pas acceptable.",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, ou les bornes des activations en 8 bits là où elles font moins bien ; et 1 % des nombres perdus au plus, ou autant que les activations en 8 bits",
+      "evidence": {
+        "kind": "rule",
+        "by": [
+          "model"
+        ],
+        "refutes": 1
+      },
+      "rule": {
+        "trial": "kv_threshold",
+        "sha256": "dc997751d5f4186fc18bdf0ff1fdb9386fa361e57afa4caa463b79e1428d8514"
+      },
+      "next_test": "Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un seul des quatre fichiers le refuse."
+    },
+    {
+      "id": "K5",
+      "parent": "K",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV avec clés en 6 bits par page de 16 positions et valeurs en 4 bits par groupe de 16 canaux est acceptable.",
+      "forbids": "Sur l'un des trois fichiers hybrides, ce cache en 6 et 4 bits n'est pas acceptable.",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, ou les bornes des activations en 8 bits là où elles font moins bien ; et 1 % des nombres perdus au plus, ou autant que les activations en 8 bits",
+      "evidence": {
+        "kind": "rule",
+        "by": [
+          "model"
+        ],
+        "refutes": 1
+      },
+      "rule": {
+        "trial": "kv_threshold",
+        "sha256": "dc997751d5f4186fc18bdf0ff1fdb9386fa361e57afa4caa463b79e1428d8514"
+      },
+      "next_test": "Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un seul des trois fichiers le refuse."
+    },
+    {
+      "id": "K6",
+      "parent": "K",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 8 bits avec une échelle pour 32 canaux est acceptable, alors que le 1.7B le refuse.",
+      "forbids": "Sur l'un des trois fichiers hybrides, ce cache en 8 bits par groupe de 32 n'est pas acceptable, ou Bonsai 1.7B l'accepte.",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, ou les bornes des activations en 8 bits là où elles font moins bien ; et 1 % des nombres perdus au plus, ou autant que les activations en 8 bits",
+      "evidence": {
+        "kind": "rule",
+        "by": [
+          "model"
+        ],
+        "refutes": 1
+      },
+      "rule": {
+        "trial": "kv_threshold",
+        "sha256": "dc997751d5f4186fc18bdf0ff1fdb9386fa361e57afa4caa463b79e1428d8514"
+      },
+      "next_test": "Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si un fichier hybride le refuse ou si le 1.7B l'accepte."
+    },
+    {
+      "id": "K7",
+      "parent": "K",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, la perte d'un cache KV arrondi par pages grandit avec la position : elle est plus haute de 2 048 à 8 191 qu'avant.",
+      "forbids": "Sur au moins deux des quatre fichiers, la KL moyenne des positions 2 048 à 8 191 n'est pas au-dessus de celle des positions d'avant, en 8 bits par page ou en 6 bits par page.",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : signe de l'écart entre les deux bandes, pour k8p_v8p et k6p_v6p",
+      "evidence": {
+        "kind": "rule",
+        "by": [
+          "model"
+        ],
+        "refutes": 2
+      },
+      "rule": {
+        "trial": "kv_threshold",
+        "sha256": "dc997751d5f4186fc18bdf0ff1fdb9386fa361e57afa4caa463b79e1428d8514"
+      },
+      "next_test": "Sur la carte du PC, lire dix textes de 8 192 tokens et 320 nombres à retrouver par fichier avec ce cache, contre le même fichier en 32 bits, puis lire le verdict de research/kv-threshold/judge.py. La conjecture est réfutée si l'écart manque sur deux fichiers ou plus."
+    },
+    {
+      "id": "K8",
+      "parent": "K",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur Bonsai 1.7B et sur le 4B de Ternary-Bonsai-2, le cache KV que l'étude retient à 8 192 positions tient les mêmes seuils de 8 192 à 32 768 positions.",
+      "forbids": "Sur l'un des deux fichiers, le cache retenu passe sous 98,5 % de premiers choix ou au-dessus de 0,002 de KL entre 8 192 et 32 768 positions, et fait moins bien que les activations en 8 bits sur ce texte.",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : mêmes seuils que pour « acceptable », sur les positions à partir de 8 192, chaque texte à lui seul",
+      "evidence": {
+        "kind": "rule",
+        "by": [
+          "model"
+        ],
+        "refutes": 1
+      },
+      "rule": {
+        "trial": "kv_threshold",
+        "sha256": "dc997751d5f4186fc18bdf0ff1fdb9386fa361e57afa4caa463b79e1428d8514"
+      },
+      "next_test": "Sur la carte du PC, lire deux textes de 32 768 tokens avec le cache retenu, sur le 1.7B et sur le 4B, contre le même fichier en 32 bits. La conjecture est réfutée si un seul des deux fichiers passe un seuil."
     }
   ]
 }

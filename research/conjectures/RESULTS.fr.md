@@ -6,6 +6,8 @@ Deux essais ont suivi, chacun avec une règle écrite avant la mesure. Le premie
 
 > **Note du 31 décembre 2026.** Les règles de verdict ont été durcies après la rédaction de cette page, dont le texte n'a pas été repris. Le compte est maintenant de 19 réfutées, 6 contestées, 26 debout et 14 à éprouver ; T reste contestée. N6 passe de réfutée à contestée : ses relevés contraires viennent d'une seule session. M9 passe de « tient » à « à éprouver » : les 49 tailles ont été calculées par la même formule, aucune n'a été relevée. Les phrases de T, X2, X3, W, N, M, H et B ont été corrigées après relecture ; l'[arbre calculé](ARBRE.fr.md) garde les anciennes.
 
+> **Note du 1er janvier 2027.** Le programme de l'étude HorizonKV a tourné sur les vrais poids, à 512 positions ([relevé](../horizonkv/RESULTS.fr.md)). M7 est réfutée : aucun cache en 4 bits tourné ou centré ne tient les seuils, sur les deux paires de textes. M8 tient, et ne repose plus sur des valeurs synthétiques : une échelle par canal et par page perd 24 à 30 fois moins qu'une échelle pour 16 valeurs. M4 passe de contestée à réfutée : une seconde paire de textes donne le même signe. Huit feuilles, K1 à K8, attendent l'essai du [seuil du cache](../kv-threshold/README.md). Le compte est de 21 réfutées, 5 contestées, 27 debout et 20 à éprouver, sur 73 ; T reste contestée.
+
 ## Ce que contient ce dossier
 
 Ce dossier contient un arbre de conjectures sur le moteur TacosGPU. Un programme tente de réfuter chaque conjecture sur les mesures déjà enregistrées. Les mêmes données donnent les mêmes verdicts. Le [guide](README.md) dit comment tout relancer ; l'[arbre calculé](ARBRE.fr.md) donne chaque feuille avec ce qu'elle interdit, son relevé et ses données.

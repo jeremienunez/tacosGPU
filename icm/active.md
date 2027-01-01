@@ -16,6 +16,14 @@ run_id: s7-file-capacities
   the text or of that context. Its other defaults stand in one file, and the memory of a context
   is taken as the text fills it. Checked on the desk computer, with the real files.
 
+- TG-015 · [The acceptable threshold of a KV cache](runs/s7-kv-threshold/03-validation.md)
+  on `feature/tg-015-kv-threshold` from `6ac0dc3`. The rule and eight conjectures are written
+  before any shorter cache runs. At 512 positions, the probe of HorizonKV keeps one 8-bit scale for
+  each channel and page, and refuses 3, 4 and 6 bits. An inspection of pull request 82 corrected the
+  rule before its first run, on `correction/tg-015-kv-threshold/pr-82` from `17d7a85`. Next: the
+  control, what the 8-bit activations and the 16-bit cache move, then the eleven caches on the four
+  files.
+
 - TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
   Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.
   [Local checks](runs/s7-conjecture-inputs/03-validation.md) passed for all five cases.

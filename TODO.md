@@ -57,11 +57,11 @@ satisfying its final acceptance criteria.
   from that KV cache, its [lines](research/horizonkv/SOURCES.md), what each rounding
   loses and what each cache weighs. Six ranked experiments.
 - [ ] With the long contexts and the compaction, model by model (owner's decision of
-  31 December 2026): run the [KV tiers probe](research/horizonkv/README.md), first at
-  512 positions to find its two controls again, then at 2,048 and more, and judge it
-  with its [rule](research/horizonkv/criteria.md), written before any run. Compare
-  there the three ways to shorten a context (part 8 of the findings), and add a recall
-  test on long numbers placed far: next-token agreement does not judge a far memory.
+  31 December 2026): the [KV tiers probe](research/horizonkv/RESULTS.fr.md) ran at 512
+  positions on 1 January 2027, found its two controls again and was judged by its
+  [rule](research/horizonkv/criteria.md). Open: 8,192 positions, four models and the recall
+  of numbers placed far, in the [threshold study](research/kv-threshold/criteria.md); then
+  the three ways to shorten a context (part 8 of the findings).
 - [x] [Tree of conjectures](research/conjectures/RESULTS.fr.md) over the whole R&D record:
   65 conjectures, each with what it forbids and a test on the recorded data. The
   [computed tree](research/conjectures/ARBRE.fr.md) gives 19 refuted, 6 contested, 26
@@ -776,7 +776,9 @@ The combined benchmark item below also requires the endurance run.
   and sustained throughput before the beta decision.
   The [HorizonKV study](research/horizonkv/RESULTS.fr.md) proposes the page of 16
   positions as the unit of rounding, of saving and of upload, one scale per channel
-  and per page, and a prompt prefilled on exact values; its probe tests the scale.
+  and per page, and a prompt prefilled on exact values. Its probe keeps that scale on 8 bits
+  and refuses every form on 3, 4 or 6 bits, at 512 positions. The
+  [threshold study](icm/runs/s7-kv-threshold/01-scope.md) decides at 8,192 positions.
 - [ ] **S10+ · TG-016** — evaluate iOS, Vulkan, Metal, NPU and INT4 separately
   on supported hardware. Before exposing concurrent sessions, test shared
   weights, admission limits and isolation of prompts and caches (US-18).

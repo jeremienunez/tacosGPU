@@ -8,6 +8,38 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-015 · The rule of a KV cache is corrected before its first run
+
+- Inspection of [#82](https://github.com/jeremienunez/tacosGPU/pull/82), on
+  `correction/tg-015-kv-threshold/pr-82` from `17d7a85`:
+  [list](icm/runs/s7-kv-threshold/01-scope.md#correction-before-the-first-run). The programs of the
+  card did not compile, and the page and its judge did not ask the same of a cache. No condition had
+  run on the texts of the study, and the thresholds kept their values:
+  [what changed](research/kv-threshold/criteria.md#changed-before-the-first-run).
+- A second reading gave the loss the exception that the agreement had: where the 8-bit activations
+  lose more than 0.002, a cache may lose as much as they do. A cache proposed as a default has no
+  exception.
+- The bounds are further out, a lost number no longer refuses a cache that loses as few as the 8-bit
+  activations, and the second stage reads each long text by itself from 8,192 on. The two long texts
+  are cut and their hashes recorded. `control.py` and `pairs.py` give the two readings that the page
+  promised.
+- The tree keeps its 73 verdicts; four of its leaves repeat the new words of the rule. Nothing changes
+  in the engine. Next: the control, then the yardsticks on the graphics card.
+
+## 2027-01-01 — TG-015 · The threshold of a KV cache is written, and the HorizonKV probe has run
+
+- On `feature/tg-015-kv-threshold` from `6ac0dc3`:
+  [record](icm/runs/s7-kv-threshold/02-implementation.md). The
+  [rule](research/kv-threshold/criteria.md) of an acceptable cache is committed before any shorter
+  cache runs on 8,192 positions: no verdict of it exists yet, and leaves K1 to K8 are untested.
+- The [HorizonKV probe](research/horizonkv/RESULTS.fr.md) ran on the real weights of the 1.7B at 512
+  positions, with its two controls found again. On 8 bits, one scale for each channel and page
+  holds both thresholds and loses 24 to 30 times less than the cache of the edge study. No form on
+  3, 4 or 6 bits holds them.
+- The tree reads it: M7 is refuted, M8 stands, and M4 goes from contested to refuted on a second
+  pair of texts. 73 leaves: 21 refuted, 5 contested, 27 standing, 20 untested.
+- Nothing changes in the engine. Next: the yardsticks on the graphics card, then the eleven caches.
+
 ## 2027-01-01 — TG-013 · A gain adds up only the rounds that ran the same
 
 - Correction of [#83](https://github.com/jeremienunez/tacosGPU/pull/83) after an inspection, on

@@ -82,11 +82,14 @@ bash research/edge/probe.sh --refine
 bash research/edge/probe.sh --holdout
 ```
 
+[first_positions.py](first_positions.py) relance les dix conditions de `--long` sur les deux
+textes de `--holdout`, à partir d'un modèle déjà présent.
+
 Le modèle numérique Python lit les plages exactes d'un seul artefact. Il
 décompresse une matrice à la fois et simule la quantification suivie de la
 déquantification. La mémoire du processus NumPy ne représente pas celle du
 futur moteur. Aucun jeton privé, poids ou vecteur intermédiaire n'est versionné.
-Les journaux conservés dans les quatre JSON de [data/](data/) donnent l'identifiant de job,
+Les journaux conservés dans les cinq JSON de [data/](data/) donnent l'identifiant de job s'il existe,
 les empreintes du modèle et des entrées, la version de NumPy, les contrôles
 intermédiaires et les mesures de qualité. Les entrées longues dépendent de la
 révision des documents sources. Pour comparer à l'identique, revenir au commit de
@@ -101,6 +104,7 @@ choix proches d'une égalité. Comparer les modes au sein d'une même exécution
 | 2 × 512 | [probe512.json](data/probe512.json) | [ab57d12](https://github.com/jeremienunez/tacosGPU/actions/runs/51393436160) |
 | 2 × 512 sélection | [refine.json](data/refine.json) | [94ccf76](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722/job/158798116463) |
 | 2 × 512 contrôle | [holdout.json](data/holdout.json) | [94ccf76](https://github.com/jeremienunez/tacosGPU/actions/runs/51394689722/job/158798117088) |
+| 2 × 512 premières positions | [probe512_holdout.json](data/probe512_holdout.json) | textes de 94ccf76, Xeon AVX-512 à quatre fils, le 1er janvier 2027 |
 
 La première campagne précède l'ajout de la [relecture Rust](replay.rs).
 Les autres incluent cette comparaison. Les fichiers JSON reprennent les

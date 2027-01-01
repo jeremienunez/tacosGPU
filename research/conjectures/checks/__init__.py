@@ -9,6 +9,7 @@ what the conjecture forbids. It never returns a verdict: evidence.judge weighs t
     browser_levers  KV sharing, calibration, fused passes
     native          processor kernels
     memory          KV cache and byte counts
+    horizonkv       the KV caches of HorizonKV on the real weights
     hybrid          4B, 9B and 27B on the phone and the desktop
     method          what every comparison takes for granted
     phone           native kernels measured on the phone, read in their validation records
@@ -26,5 +27,5 @@ def check(name):
     return bind
 
 
-from . import (browser_levers, browser_speed, exactness, hybrid, memory,  # noqa: E402,F401
-               method, native, phone, trials, witness)
+from . import (browser_levers, browser_speed, exactness, horizonkv, hybrid,  # noqa: E402,F401
+               memory, method, native, phone, trials, witness)
