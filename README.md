@@ -264,7 +264,8 @@ The command line takes the [Bonsai 1.7B Q1_0](docs/MODEL.md) and four
 [hybrid files](docs/CLI.md#hybrid-files), Ternary-Bonsai-2 2B, 4B and 9B and
 Ternary-Bonsai-2.5 27B. TacosGPU computes them on the CPU, one token at a
 time. No GPU path computes them yet, and no speed is claimed. They take
-plain text only, since `--chat` is refused for now. From the checkout,
+plain text, or a [conversation](docs/CLI.md#hold-a-conversation-of-several-turns) with
+`--chat`, and they can think before they answer. From the checkout,
 fetch the smallest one and run it.
 
 ```sh
