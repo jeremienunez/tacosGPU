@@ -1,6 +1,6 @@
 //! A single caller-owned F32 row per greedy session. Every segment is
 //! checked before borrowing it, including the combined slice limit on wasm32.
-use crate::{Error, ModelConfiguration, ModelRefusal};
+use crate::{Error, KvLayout, ModelConfiguration, ModelRefusal};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SessionLayout {
@@ -20,7 +20,20 @@ pub struct SessionRows<'a> {
 
 impl SessionLayout {
     pub fn new(config: &ModelConfiguration, context: usize) -> Result<Self, ModelRefusal> {
-        let cache = config.cache_len(context)?;
+        Self::cut(config, context, config.cache_len(context)?)
+    }
+
+    /// The same for a session that keeps its keys and its values apart, in
+    /// the format of `kept`: the row `cache` is empty.
+    pub fn beside(config: &ModelConfiguration, kept: &KvLayout) -> Result<Self, ModelRefusal> {
+        Self::cut(config, kept.context(), 0)
+    }
+
+    fn cut(
+        config: &ModelConfiguration,
+        context: usize,
+        cache: usize,
+    ) -> Result<Self, ModelRefusal> {
         let state = config.shape().embedding;
         let work = config.block_working_len(context).map_err(|_| ModelRefusal::SizeOverflow)?;
         let values = total([cache, state, work, config.shape().vocabulary])?;

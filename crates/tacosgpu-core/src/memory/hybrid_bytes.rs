@@ -3,7 +3,7 @@ use super::ledger::MemoryPlan;
 use super::model_bytes::{payload_bytes, WorkingBytes};
 use super::refusal::ModelRefusal;
 use super::tokenizer_bytes::tokenizer_bytes;
-use crate::{Gguf, HybridConfiguration};
+use crate::{Gguf, HybridConfiguration, KvStorage};
 
 /// The bytes of one 32-bit value.
 const F32_BYTES: usize = core::mem::size_of::<f32>();
@@ -25,14 +25,15 @@ pub struct HybridBytes {
     pub tokenizer: usize,
     /// One row of scores: vocabulary times four bytes.
     pub logits: usize,
-    /// The attention cache: `cache_len(context)` times four bytes.
+    /// The attention cache, in its format: `cache_len(context)` times four
+    /// bytes in 32 bits.
     pub attention_cache: usize,
     /// The convolution memory: `convolution_len()` times four bytes.
     pub convolution: usize,
     /// The recurrent memory: `recurrent_len()` times four bytes.
     pub recurrent: usize,
-    /// The working row plus the sums: `(working_len(context) + sums_len())`
-    /// times four bytes.
+    /// The working row, the sums and the desk of the format of the cache:
+    /// `(working_len(context) + sums_len() + desk_len())` times four bytes.
     pub working: usize,
 }
 
@@ -45,13 +46,24 @@ impl HybridBytes {
     /// (`ContextOutOfRange`), and a count that does not fit is refused
     /// (`SizeOverflow`).
     pub fn count(gguf: &Gguf<'_, '_>, context: usize) -> Result<Self, ModelRefusal> {
+        Self::count_in(gguf, context, KvStorage::F32)
+    }
+
+    /// The same with the keys and the values of the attention in a format of
+    /// the caller's: only their cache and the working bytes follow it.
+    pub fn count_in(
+        gguf: &Gguf<'_, '_>,
+        context: usize,
+        storage: KvStorage,
+    ) -> Result<Self, ModelRefusal> {
         let configuration = HybridConfiguration::read(gguf)?;
-        let attention_cache = f32_bytes(configuration.cache_len(context)?)?;
+        let cache = configuration.kv_layout(storage, context)?;
         let convolution = f32_bytes(configuration.convolution_len()?)?;
         let recurrent = f32_bytes(configuration.recurrent_len()?)?;
         let working_values = configuration
             .working_len(context)?
             .checked_add(configuration.sums_len()?)
+            .and_then(|values| values.checked_add(cache.desk_len()))
             .ok_or(ModelRefusal::SizeOverflow)?;
         let working = f32_bytes(working_values)?;
         let logits = f32_bytes(configuration.shape().vocabulary())?;
@@ -62,7 +74,7 @@ impl HybridBytes {
             scales,
             tokenizer,
             logits,
-            attention_cache,
+            attention_cache: cache.bytes(),
             convolution,
             recurrent,
             working,

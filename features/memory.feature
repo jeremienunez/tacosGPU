@@ -99,6 +99,7 @@ Fonctionnalité: Admission mémoire avant chargement
     Et le cache d'attention ne compte que les blocs d'attention et suit le contexte
     Et la mémoire de convolution et la mémoire récurrente ne dépendent pas du contexte
     Et le total exact est admis, un octet de moins est refusé avant la lecture des poids
+    Et en 16 bits le cache en prend la moitié, et un token une clé et une valeur de plus pour les calculer
 
   # Revue de la PR #72 : le 1.7B était ouvert et son répertoire lu avant de regarder le budget, puis relu pour le plan.
   @implemented @bdd_m14_budget_before_opening
