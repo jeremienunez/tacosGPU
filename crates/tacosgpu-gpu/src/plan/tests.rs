@@ -1,7 +1,7 @@
 //! What a plan does with kernels that no file asks of it yet. Those of real files are tried in
 //! `tests/`, from outside the crate.
 use super::*;
-use crate::kernel::{Constant, Gate, Held, Row, Steps};
+use crate::kernel::{Binding, Constant, Entry, Gate, Held, Kernel, Row, Steps};
 use tacosgpu_core::{Activation, KvStorage};
 
 /// A model of one block, which runs the kernels that a test gives it.
@@ -56,6 +56,34 @@ fn two_kernels_of_one_entry_bear_two_names() {
     assert_eq!(kernels.collect::<Vec<_>>(), wanted);
     let run = plan.work().calls().map(|call| call.pipeline);
     assert_eq!(run.collect::<Vec<_>>(), [0, 1, 0, 2, 1]);
+}
+
+/// A kernel without a constant, with the lanes that a test gives it.
+struct Lanes(u64);
+
+impl Kernel for Lanes {
+    fn entry(&self) -> Entry {
+        Entry::named("gate")
+    }
+
+    fn lanes(&self) -> u64 {
+        self.0
+    }
+
+    fn bindings(&self) -> Vec<Binding> {
+        Vec::new()
+    }
+}
+
+/// The constants alone do not make a kernel: a card compiles its lanes and its bindings too.
+#[test]
+fn two_kernels_of_the_same_constants_are_told_apart() {
+    let plan = plan(|_| [4, 8, 4].map(|lanes| Lanes(lanes).into()).into());
+    let plan = plan.unwrap_or_else(|refusal| panic!("{refusal}"));
+    let kernels = plan.pipelines().iter().map(|one| (one.name.as_str(), one.lanes));
+    assert_eq!(kernels.collect::<Vec<_>>(), [("gate", 4), ("gate:2", 8)]);
+    let run = plan.work().calls().map(|call| call.pipeline);
+    assert_eq!(run.collect::<Vec<_>>(), [0, 1, 0]);
 }
 
 /// A shader counts on 32 bits: a kernel whose row is longer is refused by its name.
