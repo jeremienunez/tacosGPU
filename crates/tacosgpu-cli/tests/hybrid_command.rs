@@ -276,7 +276,7 @@ fn bdd_l11_settings_trace() {
         let wanted = match (given.iter().find(|(given, _)| *given == name), configured(name)) {
             (Some((_, value)), _) => format!("given {value}"),
             (None, Some(value)) => format!("config {value}"),
-            (None, None) if setting.standing == Standing::Off => "default off".into(),
+            (None, None) if setting.standing == Standing::Off => "absent off".into(),
             (None, None) => "absent -".into(),
         };
         assert_eq!(*line, format!("setting {name} {wanted}"));
