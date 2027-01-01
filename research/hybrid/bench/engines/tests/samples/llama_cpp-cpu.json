@@ -64,5 +64,5 @@
   "tokens_evaluated": 16,
   "truncated": false
  },
- "log": "I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 5070 Ti Laptop GPU)\nI load_tensors: offloaded 0/33 layers to GPU\nI llama_context: n_ctx                 = 512\n"
+ "log": "I llama_prepare_model_devices: using device CUDA0 (NVIDIA GeForce RTX 5070 Ti Laptop GPU)\nI load_tensors: offloaded 0/33 layers to GPU\nI llama_context: n_ctx                 = 512\nI llama_kv_cache: size =   16.00 MiB (   512 cells,   8 layers,  1/1 seqs), K (f16):    8.00 MiB, V (f16):    8.00 MiB\n"
 }

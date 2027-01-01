@@ -22,6 +22,15 @@ impl TextOut {
         Self { waiting: [0; 3], count: 0 }
     }
 
+    /// Bytes of a row that holds the text of any `bytes` bytes, whatever waits
+    /// before them: each may take the place of a replacement character.
+    pub const fn row_len(bytes: usize) -> Option<usize> {
+        match bytes.checked_add(Self::new().waiting.len()) {
+            Some(bytes) => bytes.checked_mul(REPLACEMENT.len()),
+            None => None,
+        }
+    }
+
     /// The bytes that wait for the end of their character.
     pub fn waiting(&self) -> &[u8] {
         self.waiting.get(..self.count).unwrap_or_default()

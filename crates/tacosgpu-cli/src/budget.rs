@@ -1,6 +1,9 @@
 //! Admission for the pinned CLI. Only the directory and tokenizer are
 //! materialized here. Both are dropped before the full-file loader runs.
-use crate::{engine, model, request::helper_shape, row, Model, Result};
+use crate::output::stream_len;
+use crate::{
+    at_context, engine, index_len, model, request::helper_shape, row, Model, Result, NO_ROOM,
+};
 use std::io::Read;
 use std::path::Path;
 use tacosgpu_core::{
@@ -13,10 +16,8 @@ const PREFIX_SHA: [u8; 32] = [
     0x2d, 0x62, 0xb6, 0x51, 0x6b, 0x91, 0xaa, 0xcc, 0xa7, 0xc7, 0xd0, 0xae, 0xab, 0x72, 0xd2, 0xec,
     0x6a, 0x4f, 0xc6, 0x11, 0x0d, 0x7e, 0x65, 0x57, 0x74, 0x64, 0x72, 0x98, 0x21, 0x70, 0x88, 0x96,
 ];
+/// A file whose parts count more than the whole.
 const OVERFLOW: &str = "memory plan overflow";
-/// What the output keeps beside its longest token: three pending bytes, each
-/// written as a replacement character of three bytes.
-const PENDING: usize = 9;
 
 #[derive(Debug)]
 pub enum PlanError {
@@ -34,7 +35,8 @@ impl std::fmt::Display for PlanError {
 }
 
 /// A conservative buffer budget. Use the resolved thread count for the
-/// subsequent request. No thread stack or OS allocation is represented.
+/// subsequent request. No thread stack or OS allocation is represented, nor is
+/// the index of the reader: a word for each entry of the pinned directory.
 #[derive(Clone, Copy, Debug)]
 pub struct NativePlan {
     pub threads: usize,
@@ -62,8 +64,8 @@ impl Directory {
     }
 
     fn parsed<T>(&self, run: impl FnOnce(Gguf<'_, '_>) -> Result<T>) -> Result<T> {
-        let mut places = [0; model::PLACES];
-        let gguf = Gguf::parse_directory(&self.0, &GgufLimits::default(), &mut places)
+        let mut index = row(index_len(&self.0)?)?;
+        let gguf = Gguf::parse_directory(&self.0, &GgufLimits::default(), &mut index)
             .map_err(|_| "invalid GGUF directory")?;
         if gguf.data_offset() != DIRECTORY {
             return Err("unexpected first tensor offset");
@@ -100,11 +102,11 @@ pub(crate) fn hold_file(budget: Option<usize>) -> std::result::Result<(), PlanEr
 }
 
 fn sum(values: &[usize]) -> Result<usize> {
-    values.iter().copied().try_fold(0usize, usize::checked_add).ok_or(OVERFLOW)
+    values.iter().copied().try_fold(0usize, usize::checked_add).ok_or(NO_ROOM)
 }
 
 fn words(n: usize) -> Result<usize> {
-    n.checked_mul(4).ok_or(OVERFLOW)
+    n.checked_mul(4).ok_or(NO_ROOM)
 }
 
 impl NativePlan {
@@ -142,21 +144,22 @@ impl NativePlan {
         let gguf = &model.gguf;
         let n = model.context;
         let config = ModelConfiguration::read(gguf).map_err(|_| "invalid configuration")?;
-        let layout = SessionLayout::new(&config, n).map_err(|_| "invalid session layout")?;
-        let fixed = ModelBytes::count(gguf, n, KvStorage::F32).map_err(|_| OVERFLOW)?;
+        let refused = |refusal| at_context(refusal, "invalid session layout");
+        let layout = SessionLayout::new(&config, n).map_err(refused)?;
+        let fixed = ModelBytes::count(gguf, n, KvStorage::F32).map_err(refused)?;
         let arena_bytes = layout.bytes();
         let working =
             arena_bytes.checked_sub(sum(&[fixed.kv_cache, fixed.logits])?).ok_or(OVERFLOW)?;
         let (x, y) = helper_shape(&config, threads);
-        let helper_bytes = words(sum(&[x, y])?)?.checked_mul(threads - 1).ok_or(OVERFLOW)?;
+        let helper_bytes = words(sum(&[x, y])?)?.checked_mul(threads - 1).ok_or(NO_ROOM)?;
 
         // Reserve both input buffers at their maximum and enough space
         // for markers, IDs and replacement characters even in plain mode.
         let rows = Tokenizer::rows(gguf).map_err(|_| "invalid vocabulary")?;
         let template = ChatTemplate::read(gguf).map_err(|_| "unknown chat template")?;
-        let limit = n.checked_mul(model.longest).ok_or(OVERFLOW)?;
-        let merging = words(template.working_len(limit).ok_or(OVERFLOW)?)?;
-        let stream = sum(&[words(model.longest)?, PENDING])?;
+        let limit = n.checked_mul(model.longest).ok_or(NO_ROOM)?;
+        let merging = words(template.working_len(limit).ok_or(NO_ROOM)?)?;
+        let stream = stream_len(model.longest).ok_or(NO_ROOM)?;
         let text_bytes = sum(&[limit, limit, 2, merging, words(n)?, stream])?;
 
         // Weights, scales and stored vocabulary are views into one file.
@@ -167,7 +170,7 @@ impl NativePlan {
             staging: sum(&[extra, words(rows.building)?])?,
             margin: 0,
         });
-        let required_bytes = ledger.total_bytes().map_err(|_| OVERFLOW)?;
+        let required_bytes = ledger.total_bytes().map_err(|_| NO_ROOM)?;
         Ok(Self { threads, ledger, arena_bytes, helper_bytes, text_bytes, required_bytes })
     }
 }

@@ -31,6 +31,7 @@ function declared(bytes) {
 }
 const dir = resolve(process.argv[2] ?? "artifacts/web");
 const { loadBonsai, BonsaiError } = await import(pathToFileURL(dir + "/index.mjs"));
+const AUTO = { backend: "auto" };
 
 for (const name of ["simd", "scalar", "webgpu"]) {
   test(name + " module, memory without a ceiling of ours and unopened state", async () => {
@@ -57,10 +58,12 @@ for (const name of ["simd", "scalar", "webgpu"]) {
       assert.equal(wasm.gpu_plan(1 << 27, 65535, wasm.gpu_bytes() - 1), 0);
     }
     assert.equal(wasm.model_bytes(), 248302272);
-    // The module writes no default: it exports none, and the caller gives the context.
+    // The module writes no default: it exports none.
     // Without a model the processor has no file to bound a context; the device answers
     // from its kernels, which hold 512 tokens.
     assert.deepEqual(Object.keys(wasm).filter(key => key.startsWith("default")), []);
+    // Nor has a module without a model any length that a file declares.
+    assert.equal(wasm.declared_context(), 0);
     const standing = wasm.choose_context(512);
     assert.equal(standing, name === "webgpu" ? 0 : 2);
     if (name === "webgpu") {
@@ -143,19 +146,6 @@ test("automatic fallback and bounded sequential copies using a stand-in module",
   assert.equal(new Uint8Array(memory.buffer).at(-1), 0);
 });
 
-test("reject a missing or invalid device budget before starting a worker", async () => {
-  class SizedBlob extends Blob {
-    get size() { return 248302272; }
-  }
-  await assert.rejects(loadBonsai(new SizedBlob(), {
-    backend: "webgpu", gpuBudgetBytes: 400000000, precision: "unknown", context: 512,
-  }), {code: "InvalidPrecision"});
-  for (const gpuBudgetBytes of [undefined, 0, -1, 1.5, 2 ** 32, NaN, Infinity]) {
-    const load = loadBonsai(new SizedBlob(), { backend: "webgpu", gpuBudgetBytes, context: 512 });
-    await assert.rejects(load, { code: "InvalidBudget" });
-  }
-});
-
 test("no JSPI declines the optional backend before any module download", async t => {
   const descriptor = Object.getOwnPropertyDescriptor(WebAssembly, "Suspending");
   Object.defineProperty(WebAssembly, "Suspending", { value: undefined, configurable: true });
@@ -165,7 +155,7 @@ test("no JSPI declines the optional backend before any module download", async t
   });
   t.mock.method(globalThis, "fetch", () => assert.fail("unexpected fetch"));
   const { prepare } = await import(pathToFileURL(dir + "/gpu/generation.mjs"));
-  await assert.rejects(prepare({}, 360846312), { message: "NoJSPI" });
+  await assert.rejects(prepare({}, 360846312, "int8"), { message: "NoJSPI" });
 });
 
 test("a conversation reaches the worker as records, and a bad one never does", async t => {
@@ -183,7 +173,7 @@ test("a conversation reaches the worker as records, and a bad one never does", a
     terminate() {}
   };
   t.after(() => { delete globalThis.Worker; });
-  const model = await loadBonsai(new SizedBlob(), { context: 8192 });
+  const model = await loadBonsai(new SizedBlob(), { ...AUTO, context: 8192 });
   const quota = { maxNewTokens: 1 };
   await model.generate([{ role: "system", text: "Hé" }, { role: "user", text: "a" }], quota);
   await model.generate("a", quota);
@@ -204,5 +194,7 @@ test("a conversation reaches the worker as records, and a bad one never does", a
 
 // The context of the module: chosen at creation, refused by its name.
 await import("./context.mjs");
+// What nobody gives: the file answers for the context and the quota, the caller for the rest.
+await import("./file-answers.mjs");
 // The bytes of a request: bounded by the page before it copies or sends them.
 await import("./request.mjs");

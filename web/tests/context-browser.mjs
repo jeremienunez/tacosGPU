@@ -1,6 +1,7 @@
 // The context of the web module in Chrome, on the pinned file. Run by hand, never by a
 // hosted workflow: it computes. TACOSGPU_BONSAI_GGUF is the file, CHROME the browser and
 // TACOSGPU_CLI the command line built from the same tree, which gives the tokens to match.
+// LONG=1 adds a prompt of 513 tokens, which one thread of a processor reads in three minutes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
@@ -31,11 +32,14 @@ const tokens = 513;
 const added = 4;
 // Contexts that the ceiling of 512 MiB of the build refused before: each is created now.
 const beyond = [2048, 4096, 8192];
+// A context that the list of even numbers fills in a few tokens.
+const small = 32;
 const SERVED = /^\/(index\.mjs|worker\.mjs|(simd|scalar|webgpu)\.wasm|gpu\/[a-z]+\.(mjs|wgsl))$/;
 
+// Without a quota, the command line too goes to the end of the text or of the context.
 function commandLine(context, text, quota) {
-  const args = ["--model", model, "--context", String(context), "--max-new-tokens", String(quota),
-    "--threads", "4", "--trace-ids"];
+  const args = ["--model", model, "--context", String(context), "--threads", "4", "--trace-ids",
+    ...(quota === undefined ? [] : ["--max-new-tokens", String(quota)])];
   const run = spawnSync(cli, args, { input: text, encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   return [...run.stderr.matchAll(/^token (\d+)$/gm)].map(found => Number(found[1]));
@@ -81,37 +85,66 @@ try {
     window.refusal = promise => promise.then(() => "created", e => [e.code, e.setting]);
   });
 
-  // The module writes no default: without a context nothing is created, and a request
-  // without a quota is refused; each refusal names its setting. At 512 tokens the module
-  // gives the recorded answer, takes a quota of 300, and refuses the long prompt.
-  const missing = await page.evaluate(() => refusal(api.loadBonsai(file)));
-  assert.deepEqual(missing, ["InvalidContext", "context"]);
+  // The module writes no default. Without a way to compute nothing is created: no file says it.
+  const missing = await page.evaluate(() => refusal(api.loadBonsai(file, { context: 512 })));
+  assert.deepEqual(missing, ["BackendUnavailable", "backend"]);
   await noWorker(page);
-  const standing = await page.evaluate(async ([asked, long, added]) => {
-    const engine = await api.loadBonsai(file, { context: 512 });
-    const unasked = await refusal(engine.generate(asked));
-    const answer = await engine.generate(asked, { maxNewTokens: 300 });
-    const refused = await engine.generate(long, { maxNewTokens: added }).catch(e => e.code);
+  // A module that holds the recorded answer gives it without a quota, and with one past the
+  // context: the text ends first. Only the prompt longer than the context is refused.
+  const standing = await page.evaluate(async ([asked, long]) => {
+    const engine = await api.loadBonsai(file, { backend: "auto", context: 512 });
+    const answers = [await engine.generate(asked), await engine.generate(asked, { maxNewTokens: 600 })];
+    const refused = await engine.generate(long).catch(e => e.code);
     engine.dispose();
-    return { context: engine.context, backend: engine.backend, unasked, answer, refused };
-  }, [asked, long, added]);
-  assert.deepEqual(standing, { context: 512, backend: "simd", refused: "InvalidPrompt",
-    unasked: ["InvalidPrompt", "maxNewTokens"], answer: { text: "Blue", tokens: 1, stop: "eos" } });
-  console.log("no default: a module without a context and a request without a quota are refused",
-    "by name; at 512 a quota of 300 is taken, the long prompt refused");
+    return { context: engine.context, backend: engine.backend, answers, refused };
+  }, [asked, long]);
+  const blue = { text: "Blue", tokens: 1, stop: "eos" };
+  assert.deepEqual(standing, { context: 512, backend: "simd", answers: [blue, blue], refused: "InvalidPrompt" });
+  console.log("at 512: no quota, then one of 600, both end with the text; the long prompt is refused");
 
-  // Past the file: the setting. At the length of the file, the F32 rows of this model pass
-  // the address space of 32-bit WebAssembly: the memory, a limit of the machine and not a
-  // number of ours. Each refusal names the setting, and leaves no module behind.
+  // W112: a text that does not end stops at the end of the context, and says so. No quota, or
+  // one past the room, gives the tokens of the command line at the same context. A quota that
+  // fills the room exactly is still a quota.
+  const filled = commandLine(small, listed);
+  const ends = await page.evaluate(async ([listed, small]) => {
+    const engine = await api.loadBonsai(file, { backend: "auto", context: small });
+    const run = async maxNewTokens => {
+      const ids = [];
+      let read;
+      const { tokens, stop } = await engine.generate(listed, { maxNewTokens,
+        onPrefill: count => { read = count; }, onToken: token => ids.push(token.id) });
+      return { read, ids, tokens, stop };
+    };
+    const open = await run();
+    const room = small - open.read;
+    const made = { open, past: await run(room + 1), exact: await run(room) };
+    engine.dispose();
+    return made;
+  }, [listed, small]);
+  const whole = { read: small - filled.length, ids: filled, tokens: filled.length };
+  assert.ok(filled.length > 1);
+  assert.deepEqual(ends, { open: { ...whole, stop: "context" }, past: { ...whole, stop: "context" },
+    exact: { ...whole, stop: "limit" } });
+  console.log("at", small, "tokens:", filled.length, "added as the command line, stopped at the end of the context");
+
+  // W113: past the file, the setting. Without a context, it is the length of the file, whole:
+  // the F32 rows of this model pass the address space of 32-bit WebAssembly there, a limit of
+  // the machine and not a number of ours. The device holds the context of its kernels, and the
+  // processor does not stand in for another. Each refusal names the setting, and leaves no
+  // module behind.
   const refusals = await page.evaluate(async declared => {
+    const auto = { backend: "auto" };
+    const device = { backend: "webgpu", precision: "int8", gpuBudgetBytes: 2 ** 32 - 1 };
     const given = {};
-    for (const context of [declared + 1, declared]) {
-      given[context] = await refusal(api.loadBonsai(file, { context }));
+    for (const [name, options] of Object.entries({ past: { ...auto, context: declared + 1 },
+      whole: { ...auto, context: declared }, file: auto, device })) {
+      given[name] = await refusal(api.loadBonsai(file, options));
     }
     return given;
   }, declared);
-  assert.deepEqual(refusals, { [declared + 1]: ["InvalidContext", "context"],
-    [declared]: ["InsufficientMemory", "context"] });
+  const held = ["InsufficientMemory", "context"];
+  assert.deepEqual(refusals, { past: ["InvalidContext", "context"], whole: held, file: held,
+    device: ["UnsupportedContext", "context"] });
   await noWorker(page);
   console.log("refused by name:", JSON.stringify(refusals));
 
@@ -120,7 +153,7 @@ try {
   const created = await page.evaluate(async beyond => {
     const given = [];
     for (const context of beyond) {
-      const engine = await api.loadBonsai(file, { context });
+      const engine = await api.loadBonsai(file, { backend: "auto", context });
       const served = context === beyond.at(-1) && await engine.generate("Hello", { maxNewTokens: 1 });
       given.push([engine.context, engine.backend, served && served.text]);
       engine.dispose();
@@ -132,61 +165,46 @@ try {
   await noWorker(page);
   console.log("created past the ceiling of before:", beyond.join(", "));
 
-  // A larger context takes the prompt and the quota that the default refused, and gives the
-  // tokens of the command line. Its own length is then its only bound.
-  const expected = commandLine(1024, long, added);
-  assert.equal(expected.length, added);
-  const larger = await page.evaluate(async ([asked, long, added]) => {
-    window.engine = await api.loadBonsai(file, { context: 1024 });
-    const ids = [];
-    let promptTokens;
-    // W100: a request far past what the context holds is refused, and the next one is served.
-    const past = await engine.generate("a".repeat(2 ** 24), { maxNewTokens: 1 }).catch(e => e.code);
-    const started = performance.now();
-    const text = await engine.generate(long, { maxNewTokens: added,
-      onPrefill: count => { promptTokens = count; }, onToken: token => ids.push(token.id) });
-    const seconds = (performance.now() - started) / 1000;
-    const answer = await engine.generate(asked, { maxNewTokens: 600 });
-    const over = await engine.generate(long, { maxNewTokens: engine.context - promptTokens + 1 })
-      .catch(e => e.code);
-    return { context: engine.context, backend: engine.backend, promptTokens, ids,
-      stop: text.stop, seconds, answer, over, past };
-  }, [asked, long, added]);
-  assert.deepEqual({ ...larger, seconds: 0 }, { context: 1024, backend: "simd", promptTokens: tokens,
-    ids: expected, stop: "limit", seconds: 0, over: "InvalidPrompt", past: "InvalidPrompt",
-    answer: { text: "Blue", tokens: 1, stop: "eos" } });
-  console.log("context 1024:", long.length, "bytes,", larger.promptTokens, "tokens read,", added,
-    "added as the command line,", larger.seconds.toFixed(1), "s");
-
-  // A generation past the 128 tokens of before gives the tokens of the command line too.
+  // W100: a request far past what the context holds is refused, and the next one is served. A
+  // generation past the 128 tokens of before gives the tokens of the command line.
   const numbers = commandLine(1024, listed, many);
   assert.equal(numbers.length, many);
   const longer = await page.evaluate(async ([listed, many]) => {
+    window.engine = await api.loadBonsai(file, { backend: "auto", context: 1024 });
+    const past = await engine.generate("a".repeat(2 ** 24), { maxNewTokens: 1 }).catch(e => e.code);
     const ids = [];
     const made = await engine.generate(listed, { maxNewTokens: many, onToken: token => ids.push(token.id) });
-    return { ids, tokens: made.tokens, stop: made.stop };
+    return { context: engine.context, backend: engine.backend, past, ids, tokens: made.tokens, stop: made.stop };
   }, [listed, many]);
-  assert.deepEqual(longer, { ids: numbers, tokens: many, stop: "limit" });
+  assert.deepEqual(longer, { context: 1024, backend: "simd", past: "InvalidPrompt", ids: numbers,
+    tokens: many, stop: "limit" });
   console.log("context 1024:", many, "tokens added to the list of numbers, as the command line");
 
-  // The quota that fills the context exactly is taken: the prefill starts, then is stopped.
-  const closed = page.workers()[0].waitForEvent("close", { timeout: 60000 });
-  const exact = await page.evaluate(async ([long, room]) => {
-    const controller = new AbortController();
-    let admitted;
-    const stopped = await engine.generate(long, { maxNewTokens: room, signal: controller.signal,
-      onPrefill(count) { admitted = count; controller.abort(); } }).catch(e => e.code);
-    return { admitted, stopped };
-  }, [long, 1024 - larger.promptTokens]);
-  assert.deepEqual(exact, { admitted: tokens, stopped: "Cancelled" });
-  await closed;
-  console.log("a prompt and a quota that fill the context exactly are taken");
+  // LONG=1: three minutes more. This context takes the prompt that 512 tokens refused, and gives
+  // the tokens of the command line. Its own length is its only bound.
+  if (process.env.LONG === "1") {
+    const expected = commandLine(1024, long, added);
+    assert.equal(expected.length, added);
+    const larger = await page.evaluate(async ([long, added]) => {
+      const ids = [];
+      let promptTokens;
+      const started = performance.now();
+      const { stop } = await engine.generate(long, { maxNewTokens: added,
+        onPrefill: count => { promptTokens = count; }, onToken: token => ids.push(token.id) });
+      return { promptTokens, ids, stop, seconds: (performance.now() - started) / 1000 };
+    }, [long, added]);
+    assert.deepEqual({ ...larger, seconds: 0 }, { promptTokens: tokens, ids: expected, stop: "limit", seconds: 0 });
+    console.log("context 1024:", long.length, "bytes,", larger.promptTokens, "tokens read,", added,
+      "added as the command line,", larger.seconds.toFixed(1), "s");
+  }
+  await page.evaluate(() => engine.dispose());
+  await noWorker(page);
 
   // The WebGPU variant holds the context of its kernels: another one is refused before any
   // device is asked for, and neither module of the processor is fetched in its place.
   const before = requests.length;
   const device = await page.evaluate(() => refusal(api.loadBonsai(file,
-    { backend: "webgpu", gpuBudgetBytes: 2 ** 32 - 1, context: 1024 })));
+    { backend: "webgpu", precision: "int8", gpuBudgetBytes: 2 ** 32 - 1, context: 1024 })));
   assert.deepEqual(device, ["UnsupportedContext", "context"]);
   const fetched = requests.slice(before).filter(path => path.endsWith(".wasm"));
   assert.deepEqual(fetched, ["/webgpu.wasm"]);

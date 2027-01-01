@@ -47,8 +47,8 @@ try {
   const stoppedLoad = await page.evaluate(async () => {
     window.api = await import("./index.mjs");
     window.file = document.querySelector("input").files[0];
-    // The context of the recorded outputs: the module has none of its own.
-    window.given = { context: 512 };
+    // The context of the recorded outputs, and a way to compute: the module has none of its own.
+    window.given = { backend: "auto", context: 512 };
     const controller = new AbortController();
     const loading = api.loadBonsai(file, { ...given, signal: controller.signal });
     controller.abort();
@@ -56,13 +56,13 @@ try {
   });
   assert.equal(stoppedLoad, "Cancelled");
   const backend = await page.evaluate(async () => {
-    const missing = await api.loadBonsai(file).catch(e => [e.code, e.setting]);
-    if (String(missing) !== "InvalidContext,context") throw Error("created without a context");
+    const missing = await api.loadBonsai(file, { context: 512 }).catch(e => [e.code, e.setting]);
+    if (String(missing) !== "BackendUnavailable,backend") throw Error("created without a way to compute");
     window.engine = await api.loadBonsai(file, given);
     return engine.backend;
   });
   assert.equal(backend, "simd");
-  // Created without a context, the module has the default of the engine.
+  // The module says the context that it was given.
   assert.equal(await page.evaluate(() => engine.context), 512);
   assert.equal(page.workers().length, 1);
   assert.equal(await page.workers()[0].evaluate(() => navigator.gpu === undefined), true);
@@ -70,14 +70,13 @@ try {
   await page.context().setOffline(true);
   const before = requests.length;
   const failures = await page.evaluate(async () => {
-    // A quota is bounded by the context alone: one that fills it leaves no place to a prompt.
-    const limits = [0, -1, 0.1, engine.context, Number.NaN, Number.MAX_SAFE_INTEGER];
-    const denied = limits.map(maxNewTokens => engine.generate("x", { maxNewTokens }));
-    denied.push(engine.generate("", { maxNewTokens: 1 }), engine.generate("x"),
-      engine.generate("é".repeat(32769), { maxNewTokens: 1 }));
+    // A quota is a count of tokens. No quota, or one past the context, is no fault:
+    // context-browser.mjs runs them to the end of a small context.
+    const denied = [0, -1, 0.1, Number.NaN].map(maxNewTokens => engine.generate("x", { maxNewTokens }));
+    denied.push(engine.generate("", { maxNewTokens: 1 }), engine.generate("é".repeat(32769), { maxNewTokens: 1 }));
     return Promise.all(denied.map(p => p.catch(e => e.code)));
   });
-  assert.deepEqual(failures, Array(9).fill("InvalidPrompt"));
+  assert.deepEqual(failures, Array(6).fill("InvalidPrompt"));
   const result = await page.evaluate(async text => {
     let ticks = 0;
     const interval = setInterval(() => ticks++, 30);

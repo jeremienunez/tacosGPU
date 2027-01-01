@@ -5,6 +5,7 @@ body { margin: 0; background: var(--surface); color: var(--text); font: var(--ty
 h1, h2, h3, p, ol, dl, dd, pre { margin: 0; padding: 0; }
 ol { list-style: none; }
 a { color: inherit; }
+[data-figure] { white-space: nowrap; }
 svg { display: block; }
 h1 { font: var(--type-hero); letter-spacing: var(--tracking-display); text-wrap: balance; }
 h2 { font: var(--type-title); letter-spacing: var(--tracking-display); text-wrap: balance; }

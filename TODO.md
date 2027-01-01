@@ -85,10 +85,13 @@ satisfying its final acceptance criteria.
   17 hosted checks on the result. The rest of that review is corrected and merged there
   too: [the page](icm/runs/s7-request-capacity/03-validation.md) by pull request 76,
   [the command line](icm/runs/s7-budget-before-opening/03-validation.md) by 77, the bench by 78
-  and the tree of conjectures by 79. Open: the merge of pull request 73 into `main`,
-  which is the owner's; a default configuration of the command line, the only place where the
-  owner wants defaults; the capacities `PLACES` and `PIECE`, which can be counted in the
-  file; a generation past 2,048 positions compared with the reference,
+  and the tree of conjectures by 79. Pull request 73 is in `main`, as `6ac0dc3`. On
+  `feature/tg-013-default-config`,
+  [the model file gives the context and the generation](icm/runs/s7-default-config/03-validation.md)
+  of the command line, whose other defaults stand in one file. On
+  `feature/tg-013-file-capacities`, [the web module follows the same
+  rule](icm/runs/s7-file-capacities/03-validation.md), and the capacities of the reader are
+  counted in the file. Open: a generation past 2,048 positions compared with the reference,
   on a GPU path; the WebGPU variant, which holds 512 tokens until its plan is computed from
   the file; in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the context
   at 9,359 tokens.
@@ -96,9 +99,13 @@ satisfying its final acceptance criteria.
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
   witness each answer a short trial on the desk computer and on the phone. The findings of the
   review of 2026-12-31 are corrected by pull request 78. Open: the removal checked on the real
-  phone; the short trials of the phone and the choices of threads, made again; the points
-  of the campaign, set again with larger loads for the GPU engines; the campaign itself on
-  both devices; its table.
+  phone; the short trials of the phone and the choices of threads, made again; the 16-bit cache
+  of our engine and the pair against the laboratory witness, written in the campaign once both
+  exist; the format of our cache, printed by our command line and our web module and sent to the
+  page, without which a pair of ours stays inconclusive; the share of an engine that sits in the
+  swap of the phone, written for each pass; the campaign itself on both devices; its table. Done on
+  2027-01-01: the points of load, the format of the cache on each line, and the rule for a gain
+  (E45 to E49), corrected after the inspection of pull request 83.
 - [x] TG-017 — [the tree as a check of the repository](icm/runs/s7-conjecture-tree/01-scope.md):
   `scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that names a
   missing scenario, a measured scenario given as passed too early, or a trial rule changed
@@ -661,9 +668,12 @@ The combined benchmark item below also requires the endurance run.
   the wall, the loader and the typefaces, and [W25 to W28](icm/runs/s4-home-page-box/03-validation.md)
   for the chat box and [W29](icm/runs/s4-home-page-again/03-validation.md) for
   Copy and Try again, on Node or desktop Chrome, without a graphics card.
-  [W30](icm/runs/s4-home-page-online/03-validation.md) sends it to GitHub Pages,
-  once the owner turns Pages on. Its menu
-  lists the 4B, 9B and 27B, closed until TacosGPU runs them itself (TG-013).
+  [W30](icm/runs/s4-home-page-online/03-validation.md) puts it online on GitHub Pages.
+  [W105 to W107](icm/runs/s4-home-page-models/03-validation.md)
+  list the five files with what runs each one today, take their figures from the records of
+  the files, and let an answer run to the end of the context. The hybrid files stay closed
+  there until the web module computes them (TG-013). Open: the chat takes the context that
+  the file declares, once the kernels of the graphics card hold it.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
   a rate exists. Label estimated memory separately from measured values.

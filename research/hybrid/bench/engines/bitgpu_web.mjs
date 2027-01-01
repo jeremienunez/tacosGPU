@@ -20,8 +20,8 @@ export async function prepare(job) {
   worker.onmessage = heard;
   worker.onerror = event => waiting?.reject(Error(event.message || "the worker failed"));
   const ready = await ask({type: "load", job});
-  return {version: `loader=${ready.loader} compute=${ready.compute} gpu=${ready.gpu} hardware=${ready.hardware}`,
-    context: ready.context};
+  const gpu = `gpu=${ready.gpu} hardware=${ready.hardware}`;
+  return {version: `loader=${ready.loader} compute=${ready.compute} ${gpu} kv=${ready.kv}`, context: ready.context};
 }
 
 export async function generate(job, onToken) {

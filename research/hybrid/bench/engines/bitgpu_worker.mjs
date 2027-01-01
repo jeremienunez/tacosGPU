@@ -13,12 +13,12 @@ async function read(name) {
 async function load(job) {
   const options = job.options;
   state = await setup({size: options.size, fileBytes: job.bytes.weights, available: job.available_bytes,
-    reserve: options.reserve_bytes, context: job.point.context, ceiling: options.context_ceiling,
+    reserve: options.reserve_bytes, context: job.point.context, ceiling: job.point.context,
     manifest: await (await read("manifest.json")).json(), aux: await (await read("aux.bin")).arrayBuffer(),
     wasm: options.importer ? await (await read("ptq.wasm")).arrayBuffer() : null,
     source: async () => (await read("weights")).body, backend: "./engine.mjs"});
-  const {hw, loader, compute, maxSeqLen} = state.meta;
-  self.postMessage({type: "ready", context: maxSeqLen, loader, compute,
+  const {hw, loader, compute, maxSeqLen, kvCache} = state.meta;
+  self.postMessage({type: "ready", context: maxSeqLen, loader, compute, kv: kvCache,
     gpu: `${hw.vendor}/${hw.architecture}`, hardware: hw.available && !hw.isFallback});
 }
 

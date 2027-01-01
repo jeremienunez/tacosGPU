@@ -88,7 +88,7 @@ Fonctionnalité: Admission mémoire avant chargement
   Scénario: Libérer les ressources au fil de dix sessions
     Étant donné le modèle Bonsai chargé et les contextes 512 et 2048
     Quand je lance dix sessions scalaires successives à chaque taille
-    Alors chaque arène est allouée une fois puis libérée sans allocation par token
+    Alors la place de chaque arène est demandée, puis prise une fois et libérée, sans allocation par token
     Et un arrêt pendant le prompt ou le décodage rejoint les auxiliaires avant la reprise
 
   @implemented @bdd_m13_hybrid_ledger
@@ -113,3 +113,10 @@ Fonctionnalité: Admission mémoire avant chargement
     Étant donné un fichier admis et un budget qui tient son plan
     Quand je demande le plan mémoire
     Alors le répertoire du fichier est lu une seule fois
+
+  @implemented @bdd_m16_pages_as_written
+  Scénario: Prendre la mémoire du contexte à mesure du texte
+    Étant donné un petit modèle dont le fichier déclare un contexte très long
+    Quand je génère quelques tokens sans donner de contexte
+    Alors la session a la place de tout le contexte déclaré
+    Et la mémoire prise à la machine suit le texte, pas la longueur déclarée

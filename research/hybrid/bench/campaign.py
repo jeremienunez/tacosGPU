@@ -1,15 +1,15 @@
 """Read the campaign, apply --set, refuse what is wrong, unroll the series."""
 import hashlib
 import json
-import math
 import pathlib
 
+import pairs
+import points
+from faults import SEPARATOR, cross_checks, fault_of, rule_for
+
 DEFAULTS = pathlib.Path(__file__).with_name("campaign.json")
-SEPARATOR = "."
-ANY = "*"
-TYPES = {"int": int, "number": (int, float), "bool": bool, "text": str, "list": list}
 # Read by the campaign as a whole: changing one never changes what a series does.
-CAMPAIGN_LEVEL = ("about", "series.anchor_point", "series.rotate_engines")
+CAMPAIGN_LEVEL = ("about", "series.anchor_point", "series.rotate_engines", "series.processor_context_at_most")
 
 
 class Refused(Exception):
@@ -51,35 +51,6 @@ def leaves(tree, prefix=""):
             yield prefix + key, value
 
 
-def rule_for(name, rules):
-    parts = name.split(SEPARATOR)
-    for pattern, rule in rules.items():
-        wanted = pattern.split(SEPARATOR)
-        if len(wanted) == len(parts) and all(w in (ANY, p) for w, p in zip(wanted, parts)):
-            return rule
-    return None
-
-
-def fault_of(name, value, rule):
-    if rule is None:
-        return f"{name}: unknown setting"
-    kind = rule["type"]
-    if kind == "any":
-        return None
-    numeric = kind in ("int", "number")
-    if not isinstance(value, TYPES[kind]) or (numeric and isinstance(value, bool)):
-        return f"{name}: expected {kind}, got {value!r}"
-    if numeric and not math.isfinite(value):
-        return f"{name}: expected a finite number"
-    if numeric and not rule.get("min", value) <= value <= rule.get("max", value):
-        return f"{name}: {value} is outside {rule.get('min')}..{rule.get('max')}"
-    if "choices" in rule and value not in rule["choices"]:
-        return f"{name}: {value!r} is not one of {rule['choices']}"
-    if kind == "list" and len(value) != len({json.dumps(item) for item in value}):
-        return f"{name}: an entry is listed twice"
-    return None
-
-
 def assign(tree, name, value):
     *path, last = name.split(SEPARATOR)
     for part in path:
@@ -87,32 +58,6 @@ def assign(tree, name, value):
         if not isinstance(tree, dict):
             raise Refused([f"{name}: {part} is a value, not a group"])
     tree[last] = value
-
-
-def cross_checks(values):
-    """Rules between settings. Each fault names every key involved."""
-    points, engines = values["points"], values["engines"]
-    for name, point in points.items():
-        if not {"input", "output", "context"} <= set(point):
-            yield f"points.{name}: needs input, output and context"
-        elif point["input"] + point["output"] > point["context"]:
-            yield f"points.{name}.input + points.{name}.output exceed points.{name}.context"
-    if values["series"]["anchor_point"] not in points:
-        yield "series.anchor_point: not a declared point"
-    for small, full in (("reduced_warmups", "warmups"), ("reduced_measures", "measures")):
-        if values["series"][small] > values["series"][full]:
-            yield f"series.{small}: larger than series.{full}"
-    for name, entry in engines.items():
-        missing = {"module", "devices", "backends", "best", "models"} - set(entry)
-        if missing:
-            yield f"engines.{name}: needs {', '.join(sorted(missing))}"
-            continue
-        if entry["best"] not in entry["backends"]:
-            yield f"engines.{name}.best: not in engines.{name}.backends"
-        for group, known in (("devices", values["devices"]), ("models", values["models"])):
-            for item in entry[group]:
-                if item not in known:
-                    yield f"engines.{name}.{group}: {item!r} is not declared in {group}"
 
 
 def load(overlay=None, sets=(), base=DEFAULTS):
@@ -157,10 +102,12 @@ def load(overlay=None, sets=(), base=DEFAULTS):
 
 
 def series(campaign):
-    """Every requested combination once, in a fixed order. Within a device
-    the first engine changes from one point to the next."""
+    """Every requested combination once, in a fixed order, then the rounds of each pair: a
+    combination that a pair holds is measured there alone. Within a device the first engine
+    changes from one point to the next."""
     values, out = campaign.values, []
-    names = sorted(values["engines"])
+    names, planned = sorted(values["engines"]), pairs.rounds(values)
+    held = [pairs.combination(item) for item in planned]
     for device in values["devices"]:
         for index, point in enumerate(values["points"]):
             shift = index % len(names) if names and values["series"]["rotate_engines"] else 0
@@ -168,18 +115,20 @@ def series(campaign):
                 entry = values["engines"][engine]
                 if device not in entry["devices"]:
                     continue
-                for backend in entry["backends"]:
-                    if backend != entry["best"] and point != values["series"]["anchor_point"]:
-                        continue
-                    out += [{"device": device, "engine": engine, "backend": backend,
-                             "model": model, "point": point} for model in entry["models"]]
-    return out
+                out += [{"device": device, "engine": engine, "backend": backend, "model": model,
+                         "kv": kv, "point": point}
+                        for backend in entry["backends"] for kv in points.formats(entry, backend)
+                        if points.falls(values, device, entry, backend, kv, point) for model in entry["models"]]
+    return [item for item in out if item not in held] + planned
 
 
 def reads(item, campaign):
     """The settings one series reads, with their origin."""
     prefixes = [f"devices.{item['device']}.", f"points.{item['point']}.", "series.", "prompt.",
-                "server.", f"engines.{item['engine']}.", f"models.{item['model']}."]
+                "server.", f"engines.{item['engine']}.", f"models.{item['model']}.",
+                f"backends.{item['backend']}.", f"kv_formats.{item['kv']}."]
+    if item.get("pair"):  # its plan and its rule are part of it: neither changes once it is measured
+        prefixes += [f"pairs.{item['pair']}.", "gain."]
     if campaign.values["devices"][item["device"]]["kind"] == "phone":
         prefixes.append("thermal.")
     return {name: {"value": value, "origin": campaign.origins.get(name, "default")}

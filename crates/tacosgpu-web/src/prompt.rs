@@ -45,8 +45,8 @@ pub fn messages(mut bytes: &[u8]) -> Result<Vec<Message<'_>>, Failure> {
     Ok(found)
 }
 
-/// Write the tokens of a request and give their count, with room for `limit`
-/// in the context that `ids` is the row of.
+/// Write the tokens of a request in `ids`, the row of the context, and give
+/// their count. One token too many refuses the request.
 pub(super) fn encode(
     gguf: &Gguf<'_, '_>,
     tokenizer: &Tokenizer<'_, '_>,

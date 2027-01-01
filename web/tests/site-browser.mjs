@@ -51,7 +51,7 @@ try {
   };
   const address = `http://127.0.0.1:${server.address().port}/`;
   await page.goto(address);
-  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
+  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 5);
   assert.deepEqual([...hosts], ["127.0.0.1"], "nothing leaves before a click");
   await page.evaluate(() => document.fonts.ready);
   // The typefaces of the page, and digits of one width where a figure moves.
@@ -71,7 +71,7 @@ try {
   await everySize(page, shot);
   // Its made-up conversation goes away with the page: what follows is a first visit.
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
+  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 5);
   const picked = await page.locator("[data-path][aria-current] b").textContent();
   console.log("picked", picked, "|", await value("why"), "|", await value("device"));
 
@@ -82,7 +82,20 @@ try {
   for (const [role, name, id] of [["textbox", "Your message", "message"], ["button", /^Model/, "model"], ["button", /^Reasoning/, "mode"], ["button", "Ask", "send"]])
     assert.equal(await page.locator("#composer").getByRole(role, { name, exact: typeof name === "string" }).getAttribute("id"), id);
   assert.match(await value("fact"), /first question downloads 237 MiB, once/);
-  // The menu: Auto and four models. What nothing here can run is closed, with
+  // What runs each model today, and what its file says. The chat holds less, and the page says so.
+  const listed = await page.locator("#models div").evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)));
+  assert.deepEqual(listed, [
+    ["Bonsai 1.7B", "231 MiB", "runs here, on every path", "+ 224 KiB a token"],
+    ["Bonsai 2 2B", "418 MiB", "command line only, for now", "+ 24 KiB a token"],
+    ["Bonsai 2 4B", "945 MiB", "command line only, for now", "+ 64 KiB a token"],
+    ["Bonsai 2 9B", "1.9 GiB", "command line only, for now", "+ 64 KiB a token"],
+    ["Bonsai 2.5 27B", "5.7 GiB", "command line only, for now", "+ 128 KiB a token"],
+  ]);
+  assert.match(await page.locator("#path .note").last().textContent(), /Bonsai 1\.7B allows 32,768 tokens, the others 262,144\. This chat holds 512 for now\.$/);
+  assert.match(await page.locator(".plan .claim p").textContent(),
+    /^On WebGPU, 232 MiB of .* 224 KiB of F32 KV cache for each token of context: 112 MiB for the 512 that this chat holds for now\./);
+  passed("W106");
+  // The menu: Auto and five models. What nothing here can run is closed, with
   // its reason. A choice is found again on the next visit.
   const chosen = (group) => page.locator(`input[name="${group}"]:checked`).getAttribute("value");
   const choose = async (menu, group, id) => {
@@ -91,12 +104,13 @@ try {
   };
   await page.click("#model");
   const rows = await page.locator("#model-list label").evaluateAll((all) => all.map((row) => [row.control.value, row.control.disabled, row.textContent]));
-  assert.deepEqual(rows.map(([id]) => id), ["auto", "1.7b", "4b", "9b", "27b"]);
+  assert.deepEqual(rows.map(([id]) => id), ["auto", "1.7b", "2b", "4b", "9b", "27b"]);
   for (const [id, disabled, text] of rows) {
     assert.equal(disabled, !["auto", "1.7b"].includes(id), text);
-    if (id !== "auto") assert.match(text, /\d(MiB|GiB)$|\d (MiB|GiB)$/);
-    assert.ok(text.length > 20, `${id} has a reason: ${text}`);
+    if (id !== "auto") assert.match(text, /\d (MiB|GiB)$/);
+    assert.match(text, { auto: /Takes Bonsai 1\.7B: the only one that runs here/, "1.7b": /Runs here/ }[id] ?? /Command line only/);
   }
+  passed("W105");
   assert.equal(await chosen("model"), "auto");
   // From the keyboard: the choice has the focus, Escape gives it back to the button.
   assert.equal(await page.evaluate(() => document.activeElement.value), "auto");
@@ -112,7 +126,7 @@ try {
   assert.equal(await page.locator("#mode-menu").isVisible(), false, "a click elsewhere closes it");
   passed("W35");
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll("#model-list label").length === 5);
+  await page.waitForFunction(() => document.querySelectorAll("#model-list label").length === 6);
   assert.equal(await chosen("model"), "1.7b");
   await choose("model", "model", "auto");
   // A choice closes the menu, once its click is over.
@@ -140,7 +154,7 @@ try {
   await page.waitForFunction(() => !document.body.classList.contains("full"));
   await page.fill("#message", "");
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
+  await page.waitForFunction(() => document.querySelectorAll("#models dt").length === 5);
   // The first message fetches the model from its repository, then gets its answer.
   await page.fill("#message", "Say hello.");
   await page.evaluate(() => {
@@ -157,7 +171,7 @@ try {
   await page.click("#back");
   await page.waitForFunction(() => !document.body.classList.contains("full"));
   await page.click("#open");
-  await state("busy", minutes(6));
+  // On a graphics card the answer may be over already: only its end is waited for.
   await state("ready", minutes(6));
   assert.ok(await page.locator("#log .ans").first().textContent());
   passed("W11");
@@ -183,12 +197,12 @@ try {
   const answer = await page.evaluate(async () => {
     const [{ loadBonsai }, { saved }, { NOW }] = await Promise.all(
       [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/chat/engine.mjs")]);
-    const model = await loadBonsai(await saved(), { context: NOW.context });
+    const model = await loadBonsai(await saved(), { backend: "auto", context: NOW.context });
     const ids = [];
     const done = await model.generate([
       { role: "system", text: "You answer in one word." },
       { role: "user", text: "What colour is the sky on a clear day?" },
-    ], { maxNewTokens: NOW.maxNewTokens, onToken: ({ id }) => ids.push(id) });
+    ], { maxNewTokens: 8, onToken: ({ id }) => ids.push(id) });
     model.dispose();
     return { ids, text: done.text, stop: done.stop };
   });
@@ -326,6 +340,16 @@ try {
   await page.keyboard.press("Escape");
   passed("W36");
   passed("W38");
+  // An answer longer than the 128 tokens that the page used to allow goes to its end, or to the
+  // end of the context, which is then full, and the cut is said.
+  await page.click("#new");
+  await send("Count from one to one hundred.");
+  await state("ready", minutes(6));
+  const [written, cut] = await page.locator("#log .last").evaluate((turn) => [turn.querySelector(".ans").dataset.said, turn.querySelector(".note").textContent]);
+  console.log("whole", JSON.stringify([await value("used"), cut, written.slice(-40)]));
+  assert.ok(await slots() > 200, await value("used"));
+  if (cut) assert.deepEqual([/^cut at \d+ tokens, at the end of the context$/.test(cut), await value("used")], [true, "512 of 512 tokens"]);
+  passed("W107");
   // Another path opens at the next message, from the file that is already here.
   hosts.clear();
   await choose("model", "path", "cpu");
@@ -351,7 +375,7 @@ try {
   assert.equal(await page.locator(".armed, .play").count(), 0);
   const moving = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   await moving.goto(address);
-  await moving.waitForFunction(() => document.querySelectorAll("#models dt").length === 4);
+  await moving.waitForFunction(() => document.querySelectorAll("#models dt").length === 5);
   await motion(moving);
   passed("W28");
   for (const claim of ["pack", "plan", "path", "speed"]) {

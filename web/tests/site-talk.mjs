@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { counted, words } from "./site-engine.mjs";
 import { paper } from "./site-paper.mjs";
 
 const site = resolve(process.env.TACOSGPU_SITE ?? new URL("../../artifacts/site", import.meta.url).pathname);
@@ -34,18 +35,19 @@ test("W36 · the system message goes with each question and stays out of the con
   const asked = [];
   const engine = {
     room: 9,
-    can: { context: 512, maxNewTokens: 64 },
+    can: { context: 512 },
+    async open() {},
     async generate(turns, options) {
-      asked.push([turns.map(({ role, text }) => `${role}: ${text}`), options.think, options.maxNewTokens]);
+      asked.push([turns.map(({ role, text }) => `${role}: ${text}`), options.think]);
       if (turns.length > this.room) throw refused;
       return { text: "22", tokens: 1, stop: "eos" };
     },
   };
   const talk = new Dialogue();
   await talk.ask(engine, "one", {}, { system: "Think step by step." });
-  assert.deepEqual(asked.at(-1), [["system: Think step by step.", "user: one"], undefined, 64]);
+  assert.deepEqual(asked.at(-1), [["system: Think step by step.", "user: one"], undefined]);
   await talk.ask(engine, "two", {}, { think: { budget: 32 } });
-  assert.deepEqual(asked.at(-1), [["user: one", "assistant: 22", "user: two"], { budget: 32 }, 64]);
+  assert.deepEqual(asked.at(-1), [["user: one", "assistant: 22", "user: two"], { budget: 32 }]);
   assert.deepEqual(talk.turns.map(({ role }) => role), ["user", "assistant", "user", "assistant"]);
   // A full window drops exchanges, never the system message.
   engine.room = 2;
@@ -55,28 +57,181 @@ test("W36 · the system message goes with each question and stays out of the con
   await assert.rejects(talk.ask(engine, "four", {}, { system: "Brief." }), { code: "InvalidPrompt" });
 });
 
-test("W36 · the page takes what the engine announces, and today's limits without it", async () => {
+test("W36 · the page takes what the engine announces, and the context that it holds", async () => {
   const { Engine, NOW } = await load("chat/engine.mjs");
   let closed = 0;
   let code = "Unsupported";
-  const start = (can) => async () => ({
-    backend: "simd", ...(can && { can }),
+  const start = (can, held) => async (_file, { context }) => ({
+    backend: "simd", context: held ?? context, ...(can && { can }),
     dispose() { closed++; },
     async generate() { throw Object.assign(new Error(code), { code }); },
   });
   const plain = new Engine(new Blob(["x"]), "simd", start());
+  // What the page asks for until an engine is open: a context, and no quota.
+  assert.deepEqual([plain.can, NOW], [NOW, { context: 512 }]);
+  await plain.open();
   assert.deepEqual(plain.can, NOW);
-  assert.deepEqual([NOW.context, NOW.maxNewTokens, NOW.think], [512, 128, undefined]);
-  const next = new Engine(new Blob(["x"]), "simd", start({ maxNewTokens: 512, think: { budget: [16, 256] } }));
+  // The module that is open says what it holds, and the page follows it.
+  const larger = new Engine(new Blob(["x"]), "simd", start(undefined, 2048));
+  await larger.open();
+  assert.deepEqual(larger.can, { context: 2048 });
+  const next = new Engine(new Blob(["x"]), "simd", start({ think: { budget: [16, 256] } }));
   await next.open();
-  assert.deepEqual(next.can, { context: 512, maxNewTokens: 512, think: { budget: [16, 256] } });
+  assert.deepEqual(next.can, { context: 512, think: { budget: [16, 256] } });
   // A refused request leaves the worker open. Any other failure has closed it.
   await assert.rejects(next.generate([], {}), { code: "Unsupported" });
   assert.equal(closed, 0);
   code = "GPUError";
   await assert.rejects(next.generate([], {}), { code: "GPUError" });
   assert.equal(closed, 1);
-  assert.equal(next.can.maxNewTokens, 512, "what it announced holds until it opens again");
+  assert.deepEqual(next.can.think, { budget: [16, 256] }, "what it announced holds until it opens again");
+});
+
+test("W107 · an answer runs to the end of its text or of the context", async () => {
+  const { Dialogue, notes } = await load("chat/dialogue.mjs");
+  const said = (done) => notes(done).filter(Boolean);
+  // A text that ends by itself is whole, far past the quota that the page had.
+  const whole = await new Dialogue().ask(counted({ long: 400 }), words(20));
+  assert.deepEqual([whole.tokens, whole.stop, said(whole)], [400, "eos", []]);
+  // One that does not end has all the room beside the question and what the template adds. The
+  // page asks once, and gives no quota.
+  for (const length of [1, 20, 60, 200, 400, 490, 499]) {
+    const engine = counted({ long: 9999 });
+    const done = await new Dialogue().ask(engine, words(length));
+    assert.deepEqual([done.tokens, done.stop], [512 - (length + 12), "context"]);
+    assert.deepEqual(said(done), [`cut at ${done.tokens} tokens, at the end of the context`]);
+    assert.deepEqual(engine.asked, [{ messages: 1, input: length + 12, maxNewTokens: undefined }]);
+  }
+  // A question that leaves no room for a first token is too long, like one that is refused.
+  const talk = new Dialogue();
+  for (const length of [500, 501]) await assert.rejects(talk.ask(counted({ long: 5 }), words(length)), { code: "InvalidPrompt" });
+  assert.deepEqual([talk.turns, talk.taken], [[], []]);
+  // The page asks for no other limit. An engine that has one is heard too.
+  assert.deepEqual(said({ stop: "limit", tokens: 128, dropped: 0 }), ["cut at 128 tokens"]);
+});
+
+test("W107 · the oldest exchanges leave for an answer as long as the longest, the last one stays", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const engine = counted();
+  const talk = new Dialogue();
+  const next = async (long, question = words(20)) => {
+    Object.assign(engine, { long, asked: [] });
+    const done = await talk.ask(engine, question);
+    assert.equal(engine.asked.length, 1, "the page knew before it asked");
+    return [done.dropped, engine.asked[0].messages, done.tokens];
+  };
+  assert.deepEqual(await next(100), [0, 1, 100]);
+  assert.deepEqual(await next(60), [0, 3, 60]);
+  assert.deepEqual(await next(100), [0, 5, 100]);
+  // 352 tokens of conversation and 32 of question leave room for an answer of 100.
+  assert.deepEqual(await next(10), [0, 7, 10]);
+  // Forty more do not. The oldest exchange goes, the two others stay.
+  assert.deepEqual(await next(100, words(60)), [1, 7, 100]);
+  // In a larger context they all stay: the page asks the engine for its length.
+  const [larger, other] = [counted({ context: 1024, long: 200 }), new Dialogue()];
+  for (let n = 0; n < 4; n++) assert.equal((await other.ask(larger, words(20))).dropped, 0, `number ${n}`);
+});
+
+test("W107 · no answer is cut while an exchange older than the last one can leave", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const system = "Give the answer in one sentence.";
+  for (const order of [{}, { system }])
+    for (const question of [1, 10, 20, 44, 90])
+      for (const long of [30, 60, 100, 140]) {
+        const [engine, talk] = [counted({ long }), new Dialogue()];
+        const name = `question of ${question}, answer of ${long}, ${order.system ? "with" : "no"} system message`;
+        for (let n = 0; n < 12; n++) {
+          const heard = [];
+          // The page keeps its count whether or not someone else listens to it.
+          const hooks = n % 2 ? { onPrefill: (tokens) => heard.push(tokens) } : {};
+          engine.asked = [];
+          const done = await talk.ask(engine, words(question), hooks, order);
+          const [{ input }] = engine.asked;
+          assert.deepEqual([done.tokens, done.stop, engine.asked.length], [long, "eos", 1], `${name}, number ${n}`);
+          assert.deepEqual(heard, n % 2 ? [input] : [], "a listener hears each count once");
+          // None leaves before its turn: with one exchange more, this answer had not its room, but
+          // for the seven tokens that the template adds once and the page counts with a question.
+          if (done.dropped) assert.ok(input + question + 5 + long + 5 + long > 512 - 7, `${name}, number ${n}: too early`);
+        }
+      }
+});
+
+test("W107 · what was just said stays, and an answer that the context cut does not take the room of the next one", async () => {
+  const { Dialogue, notes } = await load("chat/dialogue.mjs");
+  const start = () => {
+    const [engine, talk] = [counted(), new Dialogue()];
+    const next = async (long, question = words(20)) => {
+      Object.assign(engine, { long, asked: [] });
+      const done = await talk.ask(engine, question);
+      return [done.dropped, engine.asked.at(-1).messages, done.tokens, notes(done)[2] || undefined];
+    };
+    return { engine, talk, next };
+  };
+  // After an answer that fills the context almost whole, the last exchange stays whatever room
+  // is left beside it.
+  const { engine, talk, next } = start();
+  await next(400);
+  assert.deepEqual(await next(400), [0, 3, 50, undefined]);
+  // Beside a question that leaves no room at all, it goes too.
+  assert.deepEqual(await next(5, words(450)), [2, 1, 5, "all earlier messages were dropped to make room"]);
+  // Too long alone, a question is refused, and the conversation stays as it was.
+  const before = structuredClone([talk.turns, talk.taken]);
+  await assert.rejects(talk.ask(engine, words(600)), { code: "InvalidPrompt" });
+  assert.deepEqual([talk.turns, talk.taken], before);
+  // Stopped or broken, it is not asked again, and nothing leaves.
+  for (const code of ["Cancelled", "DeviceLost"]) {
+    let asked = 0;
+    const broken = { ...engine, async generate() { asked++; throw Object.assign(new Error(code), { code }); } };
+    await assert.rejects(talk.ask(broken, words(20)), { code });
+    assert.deepEqual([asked, talk.turns, talk.taken], [1, ...before]);
+  }
+  // Cut beside a short exchange, an answer takes the context almost whole. The next question
+  // starts without it rather than get the few tokens that are left, and the page says that
+  // nothing of the conversation remains.
+  const short = start();
+  await short.next(10);
+  assert.deepEqual(await short.next(9999), [0, 3, 440, undefined]);
+  assert.deepEqual(await short.next(100), [2, 1, 100, "all earlier messages were dropped to make room"]);
+  // Cut beside a long exchange, it stays once that one has left: another as long has its room.
+  const long = start();
+  await long.next(300);
+  assert.deepEqual(await long.next(9999), [0, 3, 150, undefined]);
+  assert.deepEqual(await long.next(60, "continue"), [1, 3, 60, "the oldest messages were dropped to make room"]);
+});
+
+test("W107 · nothing leaves because of one message unlike the others", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  // A digit is a token for its one byte. After an answer of one digit, the bytes of a long
+  // question do not say that the last exchange has to go: the engine does.
+  const [engine, talk] = [counted({ long: 1, word: "4" }), new Dialogue()];
+  await talk.ask(engine, "2+2");
+  Object.assign(engine, { long: 50, word: "word" });
+  const long = await talk.ask(engine, words(300));
+  assert.deepEqual([long.dropped, long.tokens], [0, 50]);
+  // After a question in digits that took most of the context, a short one is still short. The
+  // conversation holds 432 tokens, and an answer as long as the others fits beside it.
+  const [other, next] = [counted({ long: 50 }), new Dialogue()];
+  await next.ask(other, words(20));
+  await next.ask(other, words(290, "7"));
+  const short = await next.ask(other, "ok");
+  assert.deepEqual([short.dropped, short.tokens, other.asked.at(-1).input], [0, 50, 443]);
+});
+
+test("W107 · a question longer than its bytes say leaves one exchange more, and the clock runs on", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  // One letter a word: more tokens for its bytes than the conversation had. Beside the last
+  // exchange it does not fit, or leaves no room for a first token. Then it is asked alone.
+  for (const letters of [150, 70]) {
+    const [engine, talk] = [counted({ long: 400 }), new Dialogue()];
+    await talk.ask(engine, words(20));
+    Object.assign(engine, { long: 30, asked: [], opened: 0 });
+    const heard = [];
+    const hooks = { onReady: () => heard.push("ready"), onPrefill: (tokens) => heard.push(tokens) };
+    const done = await talk.ask(engine, words(letters, "a"), hooks);
+    assert.deepEqual([engine.asked.map(({ messages }) => messages), done.dropped, done.tokens], [[3, 1], 1, 30]);
+    // The engine was ready once, before the first request.
+    assert.deepEqual([heard[0], heard.at(-1), heard.filter((one) => one === "ready").length, engine.opened], ["ready", letters + 12, 1, 1]);
+  }
 });
 
 test("W38 · lists and bold are read from Markdown, the rest stays text", async () => {

@@ -12,8 +12,8 @@ Settings of the entry (options): adapter (the module of the engine for the page)
 and pass_seconds (how long the page may stay silent); arguments (of the desk browser);
 devtools (the debugging socket of the phone browser); proofs ({backend: pattern}, read in
 what the page says when it is ready; a page that says fallback=... did not hold the backend
-asked, whatever it names); available_bytes (told to the page when the device
-has no reading of its own). The adapter reads the others.
+asked, whatever it names); available_bytes (the memory that a page may count on, told to it
+as it is written: what the device has free at one instant is no limit). The adapter reads the others.
 """
 import atexit
 import json
@@ -95,12 +95,11 @@ class Page:
 
     def told(self):
         """What the page receives of a job: the point, the backend, the settings, the prompt,
-        the sizes of the model files, and the memory that the device has free."""
+        the sizes of the model files, and the memory that its entry lets it count on."""
         job = self.job
-        free = self.session.phone.snapshot().get("available_bytes", job["options"].get("available_bytes"))
         return {"point": job["point"], "backend": job["backend"], "options": job["options"],
                 "prompt": {name: job["prompt"][name] for name in ("text", "identifiers")},
-                "bytes": self.sizes, "available_bytes": free}
+                "bytes": self.sizes, "available_bytes": job["options"].get("available_bytes")}
 
     def ask(self, order, seconds):
         """Give one order and wait for what the page says. A failure or a silence is told."""

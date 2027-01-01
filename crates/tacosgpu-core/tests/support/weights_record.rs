@@ -39,7 +39,7 @@ pub fn digest(bytes: &[u8]) -> u64 {
 }
 
 /// The bytes that a source names: drawn bytes, or drawn values low byte first.
-fn payload(field: &str) -> Vec<u8> {
+pub fn payload(field: &str) -> Vec<u8> {
     if field.starts_with("draw:") {
         words::row(field).iter().flat_map(|value| value.to_le_bytes()).collect()
     } else {

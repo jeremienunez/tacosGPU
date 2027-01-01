@@ -339,7 +339,9 @@ keeps the tokens as their count alone.
 [settings_defaults.tsv](settings_defaults.tsv) is written by hand: one line per setting
 that the command line knew before the table of settings, with what stood when it was
 not given: `required`, `absent` or `off`. `bdd_n04_defaults` holds the table to it: a
-new setting may be added, an old one keeps its standing.
+new setting may be added, and a request that gives what was required finds every other
+value as it stood. Two settings are required no more, `context` and `max-new-tokens`:
+the model file answers for them, and `bdd_n13_file_gives_context` holds that answer.
 
 [dense_commands.tsv](dense_commands.tsv) holds what the program of before gave for 39
 commands with the pinned 1.7B file. That program is built from the last commit before
@@ -350,10 +352,12 @@ its standard output and its diagnostic in hexadecimal digits (`-` for nothing). 
 commands are the list `CASES` of
 [dense_unchanged.rs](../../crates/tacosgpu-cli/tests/dense_unchanged.rs); its test
 `record_before` wrote the record and `bdd_l15_dense_unchanged` plays it again on the
-program under test. The head of that file lists the variables that both read, and the
+program under test. `bdd_l18_dense_same_output` holds the commands that were refused for
+what the file answers now: no context, no quota, and a context above the bound that the
+program of before wrote. The head of that file lists the variables that they read, and the
 eight first lines of diagnostics that changed on purpose.
 
 ```sh
 TACOSGPU_BONSAI_GGUF=/path/outside/Bonsai-1.7B-Q1_0.gguf \
-  cargo test --release -p tacosgpu-cli --test dense_unchanged -- --ignored bdd_l15
+  cargo test --release -p tacosgpu-cli --test dense_unchanged -- --ignored bdd_l15 bdd_l18
 ```

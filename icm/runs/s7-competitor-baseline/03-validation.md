@@ -86,12 +86,63 @@ A first run was stopped by hand. The record of provenance had been named through
 the shell reads the `..` of its paths from the folder of the link, the server of llama.cpp never
 started, and the bench tried again without giving the cause. Name the record by its real path.
 
+## Second slice · the points of load and the rules of a campaign
+
+On 2027-01-01, on `feature/tg-013-campaign-rules` at `4f6bd5a`. Nothing in this section is a measure.
+
+| Command | Result |
+| :--- | :--- |
+| `python3 research/hybrid/bench/tests.py` | 38 scenarios pass here, 3 are proved by other suites, none is planned |
+| each command of `research/hybrid/check.sh`, one by one | pass |
+| the six `scripts/check_*.py` | pass |
+| `python3 scripts/tests/test_generation.py` | 11 tests pass; the new one failed before its code |
+| `cargo test --locked --offline -p tacosgpu-bench`, Rust 1.100.1 and 1.81.0 | pass; 4 tests need the pinned model and are ignored |
+| `cargo clippy --locked --offline -p tacosgpu-bench --all-targets -- -D warnings` | pass |
+| `cargo fmt --check` | pass |
+| the real `campaign.json`, listed without a launch | 84 series on the desk computer, 112 on the phone; no point of load on a processor |
+
+The Rust commands ran on a second x86-64 machine, from the files of `2619e74`. No Rust file changed
+since.
+
+41 deliberate faults were planted one by one in a copy of the bench. Its scenarios see 40. The last
+one removes a cleaning that the next step makes again: nothing that a reader could see changes.
+
+The proof of the format of the cache was read in 19 outputs of llama.cpp kept from the short trials,
+on both devices: all say F16.
+
+llama.cpp was made to refuse a context on purpose, on the processor, with the 1.7B and with the 2B:
+both caches were too large for the memory, and both refusals end on the same words. The bench reads
+them, keeps them as the reason, and does not launch that server again.
+
+## After the inspection of pull request 83
+
+The [correction](02-implementation.md#correction-after-the-inspection-of-pull-request-83) at `db26b34`.
+Nothing in this section is a measure.
+
+| Command | Result |
+| :--- | :--- |
+| the 38 scenarios of the bench, in four parts | pass; 3 more are proved by other suites |
+| each command of `research/hybrid/check.sh`, one by one | pass |
+| the six `scripts/check_*.py` | pass |
+| `cargo test --locked --offline -p tacosgpu-bench`, Rust 1.100.1 and 1.81.0 | pass; 4 tests need the pinned model and are ignored |
+| `cargo clippy --locked --offline -p tacosgpu-bench --all-targets -- -D warnings` | pass |
+| `cargo fmt --check` | pass |
+
+The scenarios and the Rust commands ran on the second x86-64 machine, from the committed files.
+
+72 deliberate faults were planted one by one in a copy of the bench, among them the 16 of the
+inspection that no scenario saw before. The scenarios see 71. The last one removes the cleaning that
+the next step makes again. The second reading of the inspection found two more that passed: what a side
+ran without its settings, or without its sizes. E49 now sees both; the 72 others were not planted again.
+
 ## Not run
 
 - The corrected bench on the phone: its removal, after one `engines.install` that lists what is
   there; its short trials; the corrected launcher of LiteRT-LM.
 - The choice of the number of threads, on both devices.
 - A campaign to its end, on either device. There is no table and no figure.
+- Since the second slice: the 14 short trials of the desk computer, whose key has changed; the short
+  trial of the 27B; the witness in a browser, which now writes the format of its cache.
 - The public text of the real campaign: the trials used the `counted` vocabulary.
 
 ## Limits

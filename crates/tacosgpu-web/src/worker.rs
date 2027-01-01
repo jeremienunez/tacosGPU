@@ -47,6 +47,16 @@ pub extern "C" fn model_bytes() -> usize {
     MODEL_BYTES
 }
 
+/// The length of context that the sealed file declares: the context of a
+/// module that is given none. 0 before the file is sealed.
+#[no_mangle]
+pub extern "C" fn declared_context() -> usize {
+    WORKER.with(|w| {
+        let w = w.borrow();
+        w.model.as_ref().and_then(|model| model.declared_context().ok()).unwrap_or(0)
+    })
+}
+
 /// Take the rows of the context of this module, once, after the file is
 /// sealed. 0, or why the context is refused: nothing smaller is taken.
 #[cfg(not(feature = "webgpu"))]
@@ -79,7 +89,8 @@ pub extern "C" fn request_bytes() -> usize {
 }
 
 /// The device serves the context of its kernels: 0 for that one, or why any
-/// other is refused. Asked before the device is prepared.
+/// other is refused. Asked before the device is prepared when a context is
+/// given, and once the file is sealed when it is the one that it declares.
 #[cfg(feature = "webgpu")]
 #[no_mangle]
 pub extern "C" fn choose_context(context: usize) -> u32 {

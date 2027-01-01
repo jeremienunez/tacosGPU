@@ -21,10 +21,11 @@ fn refused(args: &[&str], code: i32, reason: &str) {
 fn bdd_l01_arguments() {
     // Invalid commands must fail before attempting to open the missing model.
     let base = ["--model", "private.gguf", "--context", "512", "--max-new-tokens", "8"];
-    for missing in [0, 2, 4] {
-        let mut args = base.to_vec();
-        args.drain(missing..missing + 2);
-        refused(&args, 2, "Usage:");
+    refused(&base[2..], 2, "Usage:");
+    // The model alone must be named. Without a context or a quota its file answers, and it
+    // is the file that fails here.
+    for args in [&base[..2], &base[..4], &[&base[..2], &base[4..]].concat()] {
+        refused(args, 1, "open model");
     }
     for extra in [
         &["--chat", "--chat"][..],

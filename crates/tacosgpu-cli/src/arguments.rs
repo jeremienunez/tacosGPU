@@ -15,6 +15,7 @@ const ON: &str = "on";
 const OFF: &str = "off";
 
 /// The options of one command: the request, and each path as it was given.
+#[derive(Default)]
 pub struct Asked<'a> {
     pub request: Request<'a>,
     paths: Vec<(&'static str, &'a OsStr)>,
@@ -30,7 +31,7 @@ impl<'a> Asked<'a> {
     /// for a switch. A refusal quotes nothing of what was written: a name that
     /// the table does not hold is refused under `--set` itself. A path that is
     /// not UTF-8 is given by its option.
-    fn set(&mut self, written: Option<&'a str>) -> Result<(), Stop> {
+    pub fn set(&mut self, written: Option<&'a str>) -> Result<(), Stop> {
         let written = written.ok_or_else(|| refused("--set: expected NAME=VALUE".into()))?;
         let (name, value) = match written.split_once('=') {
             Some((name, value)) => (name, Some(value)),
@@ -67,7 +68,7 @@ pub fn parse(args: &[OsString]) -> Result<Option<Asked<'_>>, Stop> {
             return Ok(None);
         }
     }
-    let mut asked = Asked { request: Request::new(), paths: Vec::new() };
+    let mut asked = Asked::default();
     let mut rest = args.iter();
     while let Some(flag) = rest.next() {
         if flag.to_str() == Some(SET) {

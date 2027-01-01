@@ -1,6 +1,8 @@
 // What went wrong, in words, and what to do next.
+import { SIZE } from "./model.mjs";
+
 export const troubles = {
-  InvalidModel: "This is not the expected file. Bonsai-1.7B-Q1_0.gguf weighs 248,302,272 bytes.",
+  InvalidModel: `This is not the expected file. Bonsai-1.7B-Q1_0.gguf weighs ${SIZE.toLocaleString("en")} bytes.`,
   InvalidPrompt: "This message is too long. The question and its answer share one window of tokens.",
   Unsupported: "This engine cannot answer that way. Choose another reasoning mode.",
   InsufficientMemory: "There is not enough memory for the model on this device.",

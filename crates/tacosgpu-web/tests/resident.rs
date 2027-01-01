@@ -1,7 +1,7 @@
 use tacosgpu_core::setting;
 use tacosgpu_web::resident::{
-    admit, fits, ARENA_BYTES, BATCH, CONTEXT, GAINS, GPU_BYTES, HEAD_BYTES, KV_BYTES, TURNS,
-    WEIGHT_BYTES,
+    admit, fits, passes, ARENA_BYTES, BATCH, CONTEXT, GAINS, GPU_BYTES, HEAD_BYTES, KV_BYTES,
+    TURNS, WEIGHT_BYTES,
 };
 use tacosgpu_web::Failure;
 
@@ -51,4 +51,21 @@ fn bdd_w96_webgpu_waits() {
         refused += 1;
     }
     assert!(refused > 5, "an offered context other than the one of the kernels is tried");
+}
+
+#[test]
+fn a_quota_past_the_room_asks_for_one_token_more_than_it() {
+    // The stop of the engine itself: crates/tacosgpu-web/tests/generation_end.rs. A token given
+    // takes a place of the cache, and the one chosen when none is left tells how the text ends.
+    for prompt in [1, 2, CONTEXT - 1, CONTEXT] {
+        let room = CONTEXT - prompt;
+        for quota in 1..=room {
+            assert_eq!(passes(prompt, quota), quota, "{prompt} {quota}");
+        }
+        for quota in [room + 1, room + 2, CONTEXT + 1, usize::MAX] {
+            assert_eq!(passes(prompt, quota), room + 1, "{prompt} {quota}");
+        }
+    }
+    // No pass reads a place that the cache does not have.
+    assert!((1..=CONTEXT).all(|prompt| prompt + passes(prompt, usize::MAX) - 2 < CONTEXT));
 }

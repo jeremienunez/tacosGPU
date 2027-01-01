@@ -1,6 +1,6 @@
 //! One generation of a hybrid model: the rows of its session, its helpers,
 //! and the steps that a consumer asks for.
-use crate::{engine, row, Result};
+use crate::{at_context, context_row, engine, row, Result};
 use tacosgpu_core::{
     Activation, Error, GenerationStep, GreedyRequest, HybridConfiguration, HybridGreedy,
     HybridSession, HybridWeights,
@@ -23,7 +23,7 @@ pub(crate) fn helper_shape(
     (columns, rows.div_ceil(threads))
 }
 
-/// The rows of one request on a hybrid model, allocated before any token.
+/// The rows of one request on a hybrid model, asked for before any token.
 pub struct HybridPrepared<'w, 'a, 'i> {
     weights: &'w HybridWeights<'a, 'i>,
     activation: Activation,
@@ -45,17 +45,18 @@ impl<'w, 'a, 'i> HybridPrepared<'w, 'a, 'i> {
         threads: usize,
     ) -> Result<Self> {
         let configuration = weights.configuration();
-        let session = configuration.session_len(context).map_err(|_| "invalid session layout")?;
-        let working = configuration.working_len(context).map_err(|_| "invalid session layout")?;
+        let refused = |refusal| at_context(refusal, "invalid session layout");
+        let session = configuration.session_len(context).map_err(refused)?;
+        let working = configuration.working_len(context).map_err(refused)?;
         let shape = configuration.shape();
         Ok(Self {
             weights,
             activation,
             context,
             threads: threads.max(1),
-            session: row(session)?,
+            session: context_row(session)?,
             state: row(shape.embedding())?,
-            working: row(working)?,
+            working: context_row(working)?,
             scores: row(shape.vocabulary())?,
         })
     }

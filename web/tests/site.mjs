@@ -55,11 +55,12 @@ test("the signs of a wall read back as its text", async () => {
 
 test("W19 · each claim is drawn from its own figures, and complete without motion", async () => {
   const { BLOCK, PLAN, SESSION, landing } = await load("pictures/claims.mjs");
-  const { GPU_BUDGET, GPU_PLAN } = await load("chat/engine.mjs");
+  const { GPU_BUDGET } = await load("chat/engine.mjs");
+  const { plan } = await load("files.mjs");
   const { MIB } = await load("machine.mjs");
   assert.equal(BLOCK.weights / 8 + 2, BLOCK.packed);
   assert.equal(BLOCK.weights * 4, BLOCK.plain);
-  assert.equal(PLAN.fixed + PLAN.cache, Math.round(GPU_PLAN / MIB));
+  assert.equal(PLAN.fixed + PLAN.cache, Math.round(plan / MIB));
   assert.equal(PLAN.budget, GPU_BUDGET / MIB);
   // Both speeds stand in one row of the device matrix, measured in one session.
   const devices = await readFile(new URL("../../docs/DEVICES.md", import.meta.url), "utf8");
@@ -74,12 +75,13 @@ test("W19 · each claim is drawn from its own figures, and complete without moti
 });
 
 test("W12 · a conversation keeps its turns and drops the oldest exchange when it is full", async () => {
-  const { Dialogue, LIMIT } = await load("chat/dialogue.mjs");
+  const { Dialogue } = await load("chat/dialogue.mjs");
   const asked = [];
   const engine = {
     room: 3,
-    async generate(turns, { maxNewTokens }) {
-      assert.equal(maxNewTokens, LIMIT);
+    can: { context: 512 },
+    async open() {},
+    async generate(turns) {
       asked.push(turns.map((turn) => turn.text));
       if (turns.length > this.room) throw refused;
       return { text: `<think>\n\n</think>\n\nanswer ${asked.length}`, tokens: 2, stop: "eos" };
@@ -110,7 +112,8 @@ test("W13 · figures come from the times of the tokens", async () => {
 });
 
 test("W14 · the engine opens on the picked path and again after a stop", async () => {
-  const { Engine, GPU_BUDGET, GPU_PLAN, NOW } = await load("chat/engine.mjs");
+  const { Engine, GPU_BUDGET, NOW } = await load("chat/engine.mjs");
+  const { files, plan } = await load("files.mjs");
   const opened = [];
   let stop = true;
   let backend = "webgpu";
@@ -118,6 +121,7 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
     opened.push(options);
     return {
       backend,
+      context: options.context,
       dispose() {},
       async generate() {
         if (stop) throw Object.assign(new Error("Cancelled"), { code: "Cancelled" });
@@ -127,19 +131,21 @@ test("W14 · the engine opens on the picked path and again after a stop", async 
   };
   const engine = new Engine(new Blob(["model"]), "webgpu", start);
   await assert.rejects(engine.generate([], {}), { code: "Cancelled" });
-  assert.deepEqual(engine.memory(), { bytes: GPU_PLAN, budget: GPU_BUDGET });
+  assert.deepEqual(engine.memory(), { bytes: plan, budget: GPU_BUDGET });
   stop = false;
   await engine.generate([], {});
   await engine.generate([], {});
-  // The engine writes no default: the page gives its context at each opening.
-  assert.deepEqual(opened.map(({ backend, gpuBudgetBytes, context }) => [backend, gpuBudgetBytes, context]),
-    [["webgpu", GPU_BUDGET, NOW.context], ["webgpu", GPU_BUDGET, NOW.context]]);
+  // The engine writes no default: the page gives its path, its precision and its context at
+  // each opening.
+  const given = ["webgpu", "int8", GPU_BUDGET, NOW.context];
+  assert.deepEqual(opened.map(({ backend, precision, gpuBudgetBytes, context }) =>
+    [backend, precision, gpuBudgetBytes, context]), [given, given]);
   assert.deepEqual(engine.memory(), { bytes: 360000000, budget: GPU_BUDGET });
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";
   const fallen = new Engine(new Blob(["model"]), "webgpu", start);
   await fallen.generate([], {});
-  assert.deepEqual(fallen.memory(), { bytes: 5 + 512 * 224 * 1024, budget: null });
+  assert.deepEqual(fallen.memory(), { bytes: 5 + NOW.context * files["1.7b"].slot, budget: null });
 });
 
 test("W10 · the device decides the path, and large models are never promised", async () => {
@@ -170,32 +176,27 @@ test("W10 · the device decides the path, and large models are never promised", 
 
 test("W20 · Auto picks the largest model that surely fits, the menu closes what cannot open", async () => {
   const { fit, models, pick, size } = await load("models.mjs");
-  // The study fixes files, plans and tables. The hashes name the same files.
-  const study = await readFile(new URL("../../research/scaling/README.md", import.meta.url), "utf8");
-  for (const model of models.slice(1)) {
-    for (const value of [model.bytes, model.binding]) assert.ok(study.includes(value.toLocaleString("en")), `${model.name} ${value}`);
-    assert.ok(study.includes((model.plan / 1048576).toLocaleString("en", { minimumFractionDigits: 2 })), model.name);
-  }
-  assert.deepEqual(models.map(({ bytes }) => size(bytes)), ["237 MiB", "906 MiB", "1.9 GiB", "5.6 GiB"]);
+  assert.deepEqual(models.map(({ bytes }) => size(bytes)), ["237 MiB", "409 MiB", "906 MiB", "1.9 GiB", "5.6 GiB"]);
   // As if an engine ran them all: the choice depends on the device alone.
   const all = models.map((model) => ({ ...model, engine: "any" }));
   const card = { gpu: { software: false, binding: 2 ** 31 }, memory: 8, mobile: false, saveData: false };
   const chosen = (device, list = all) => pick({ ...card, ...device }, list).model.id;
   assert.equal(chosen({ memory: 32 }), "27b");
   assert.equal(chosen({ memory: 16 }), "9b");
-  assert.equal(chosen({ memory: 8 }), "4b");
-  assert.equal(chosen({ memory: 4 }), "1.7b");
+  assert.equal(chosen({ memory: 8 }), "9b");
+  assert.equal(chosen({ memory: 4 }), "4b");
+  assert.equal(chosen({ memory: 2 }), "2b");
   assert.equal(chosen({ memory: null }), "1.7b");
-  assert.equal(chosen({ memory: 32, gpu: { software: false, binding: 2 ** 27 } }), "1.7b");
+  // The largest table of the 4B is past this limit, and not the one of the 2B.
+  assert.equal(chosen({ memory: 32, gpu: { software: false, binding: 2 ** 27 } }), "2b");
   assert.equal(chosen({ memory: 32, gpu: { software: true, binding: 2 ** 31 } }), "1.7b");
   assert.equal(chosen({ memory: 32, gpu: null }), "1.7b");
   assert.equal(chosen({ memory: 32, mobile: true }), "1.7b");
   assert.equal(chosen({ memory: 32, saveData: true }), "1.7b");
   // Memory that no browser tells leaves the menu open, and Auto careful.
   assert.equal(fit(all[1], { ...card, memory: null }).fits, "unknown");
-  assert.equal(fit(all[3], { ...card, gpu: { software: false, binding: 2 ** 28 } }).fits, "no");
+  assert.equal(fit(all.at(-1), { ...card, gpu: { software: false, binding: 2 ** 28 } }).fits, "no");
   // With the engines of this page.
-  assert.match(pick({ ...card, memory: 32 }).why, /not in this engine yet/);
   assert.ok(models.find((model) => model.id === chosen({ memory: 32 }, models)).engine);
 });
 

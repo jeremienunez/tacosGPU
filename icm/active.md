@@ -1,6 +1,20 @@
 # Active work item
 
-run_id: s7-kv-threshold
+run_id: s7-file-capacities
+
+- TG-013 · [The web module answers from the file](runs/s7-file-capacities/03-validation.md)
+  on `feature/tg-013-file-capacities`, stacked on the branch of the item below: the next slice of
+  the values read in the file. The module takes the context that the file declares and goes to the
+  end of the text or of that context; it asks its caller for what no file says. The places of the
+  directory and the longest token are counted in the file. The home page of #81 is in it, and its
+  chat follows the three ends of a generation. Next: the plan of the graphics card counted from
+  the file, for any context.
+
+- TG-013 · [The model file gives the context and the generation](runs/s7-default-config/03-validation.md)
+  on `feature/tg-013-default-config` from `6ac0dc3`: the next slice of the values read in the
+  file. The command line takes the context that the file declares, and generates to the end of
+  the text or of that context. Its other defaults stand in one file, and the memory of a context
+  is taken as the text fills it. Checked on the desk computer, with the real files.
 
 - TG-015 · [The acceptable threshold of a KV cache](runs/s7-kv-threshold/03-validation.md)
   on `feature/tg-015-kv-threshold` from `6ac0dc3`. The rule and eight conjectures are written
@@ -50,8 +64,10 @@ run_id: s7-kv-threshold
   desk computer and on a OnePlus 15, each on the backend asked. Its validation gate is failed:
   no campaign has run to its end, the owner stopped the first one. The findings of the review
   of 2026-12-31 are corrected on `correction/tg-013-competitor-baseline/pr-72`, merged into the
-  feature as `4e94aa3` by pull request 78. Next: check the removal on the real phone, make its
-  short trials again, then set the points of the campaign and run it.
+  feature as `4e94aa3` by pull request 78. Its second slice, on `feature/tg-013-campaign-rules`
+  from `6ac0dc3`, gives the campaign its
+  [points of load and its rules](runs/s7-competitor-baseline/02-implementation.md#second-slice--the-points-of-load-and-the-rules-of-a-campaign).
+  Next: check the removal on the real phone, make its short trials again, then run the campaign.
 
 - TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/03-validation.md)
   in `main` by pull request 72, which carried `feature/tg-017-conjecture-tree`; its 22 hosted
@@ -59,6 +75,13 @@ run_id: s7-kv-threshold
   [What a verdict may rest on](runs/s7-conjecture-evidence/03-validation.md) is corrected on
   `correction/tg-013-competitor-baseline/pr-72-03`, pull request 79.
   Next: the owner ranks the tests that the tree leaves open.
+
+- TG-010 · [What the home page says of the models, of memory and of generation](runs/s4-home-page-models/04-delivery.md)
+  on `feature/tg-010-site-models` from `6ac0dc3`, open as
+  [#81](https://github.com/jeremienunez/tacosGPU/pull/81). The five files with what runs each
+  one today, figures taken from the records of the files, answers that run to the end of the
+  context, seen in Chrome on the processor and on a graphics card. Next: the owner's review, then
+  the chat takes the context of the open file, once the kernels hold it.
 
 - TG-010 · [Sizes of the figures](runs/s4-home-page-sizes/01-scope.md)
   on `feature/tg-010-figures` from `bc3056c`, local only.
@@ -313,4 +336,4 @@ run_id: s7-kv-threshold
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: bring the WebGPU prototype into `research/hybrid/engine` unchanged and replay its requests as a witness.
+Next action: in `crates/tacosgpu-gpu`, count the plan of the graphics card from the model file, for any context.

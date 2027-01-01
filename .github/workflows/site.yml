@@ -8,6 +8,8 @@ on:
       - web/**
       - crates/tacosgpu-web/**
       - crates/tacosgpu-core/src/**
+      - fixtures/**
+      - docs/WEBGPU_GENERATION.md
       - scripts/build_web.sh
       - .github/workflows/site.yml
   pull_request:
@@ -15,6 +17,8 @@ on:
       - web/**
       - crates/tacosgpu-web/**
       - crates/tacosgpu-core/src/**
+      - fixtures/**
+      - docs/WEBGPU_GENERATION.md
       - scripts/build_web.sh
       - .github/workflows/site.yml
   workflow_dispatch:

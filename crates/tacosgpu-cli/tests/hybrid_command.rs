@@ -10,7 +10,9 @@ mod small;
 use small::file::record::directory::{text, u32_value};
 use small::file::record::{directory, fields, PINNED};
 use small::file::{self, END};
-use small::{gave, kept, readable, set, small, stated, text_of, tokens, traced, written, Gave};
+use small::{
+    gave, kept, readable, set, small, stated, text_of, tokens, traced, worded, written, Gave,
+};
 use small::{A_FLOAT, A_INT8, B_FLOAT, B_INT8, CONTEXT, DONE, FAILED, REFUSED};
 use std::fs;
 use std::io::{Read, Seek};
@@ -20,7 +22,10 @@ use tacosgpu_core::{setting, Activation, GenerationStep, Gguf, GgufError, GgufLi
 use tacosgpu_core::{GreedyRequest, Limits, Standing, SETTINGS};
 
 const DENSE: &str = "Bonsai-1.7B-Q1_0.gguf";
-/// The index that the program lent the reader before it asked for its length.
+/// The defaults of the command line, for what a model file does not say.
+const CONFIG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/default.settings");
+/// The index that the program lent the reader before it asked for its length, and the bytes
+/// that the web module lent to a token.
 const FORMER_INDEX: usize = 512;
 const TRAINED: &str = "qwen35.context_length";
 const TEMPLATE: &str = "tokenizer.chat_template";
@@ -117,6 +122,22 @@ fn bdd_l08_large_directory() {
     assert!(index_len(b"not a directory").is_err());
 }
 
+/// The command line of N12: the web module has the scenario.
+#[test]
+fn a_directory_and_a_token_past_the_former_capacities_are_read() {
+    let answer = tokens(A_FLOAT, "generated");
+    let long = "x".repeat(FORMER_INDEX + 1);
+    let mut directory = worded("a", &[(answer[0], &long)]);
+    for more in 0..FORMER_INDEX {
+        directory.pairs.insert(1, (format!("test.more.{more}"), u32_value(more as u32)));
+    }
+    assert!(directory.pairs.len() + directory.tensors.len() > FORMER_INDEX);
+    let model = written("a", &file::written("a", &directory));
+    let found = gave(&model.path, &model.list, &FEW, &prompt(A_FLOAT));
+    let out = text_of(&answer).replacen(&answer[0].to_string(), &long, 1);
+    assert_eq!(found, Gave { code: DONE, out, log: traced(&answer, "Limit") });
+}
+
 #[test]
 fn bdd_l09_context_choice() {
     // Étant donné chaque contexte proposé
@@ -187,9 +208,11 @@ fn rule(record: &str) -> (Activation, Vec<&'static str>) {
 #[test]
 fn bdd_l10_threads_same_words() {
     // Étant donné un petit modèle hybride et chaque nombre de threads proposé
-    let threads: Vec<u64> =
+    let mut threads: Vec<u64> =
         setting("threads").expect("the setting").offered_within(&machine()).collect();
     assert_eq!(threads.first(), Some(&1), "one thread is offered, and comes first");
+    // All those of the machine too: what a command that gives no count runs on.
+    threads.push(machine().threads);
     let context: usize = CONTEXT.parse().unwrap();
     for (name, record) in [("a", A_FLOAT), ("a", A_INT8), ("b", B_FLOAT), ("b", B_INT8)] {
         let (model, (activation, options)) = (small(name), rule(record));
@@ -266,15 +289,16 @@ fn bdd_l11_settings_trace() {
     let (settings, rest): (Vec<&str>, Vec<&str>) =
         found.log.lines().partition(|line| line.starts_with("setting "));
     assert_eq!(settings.len(), SETTINGS.len());
+    let config = fs::read_to_string(CONFIG).expect("the default configuration");
+    let configured =
+        |name: &str| config.lines().find_map(|line| line.strip_prefix(name)?.strip_prefix('='));
     for (line, setting) in settings.iter().zip(&SETTINGS) {
         let name = setting.name;
-        let wanted = match (given.iter().find(|(given, _)| *given == name), setting.standing) {
+        let wanted = match (given.iter().find(|(given, _)| *given == name), configured(name)) {
             (Some((_, value)), _) => format!("given {value}"),
-            (None, Standing::Off) => "default off".into(),
-            (None, Standing::Count(count)) => format!("default {count}"),
-            (None, Standing::Choice(choice)) => format!("default {choice}"),
-            (None, Standing::Absent) => "absent -".into(),
-            (None, Standing::Required) => panic!("{name} is required, and not given"),
+            (None, Some(value)) => format!("config {value}"),
+            (None, None) if setting.standing == Standing::Off => "absent off".into(),
+            (None, None) => "absent -".into(),
         };
         assert_eq!(*line, format!("setting {name} {wanted}"));
     }
@@ -285,16 +309,14 @@ fn bdd_l11_settings_trace() {
     assert_eq!(rest.join("\n") + "\n", plain.log, "the trace only adds its lines");
     assert!(!plain.log.contains("setting "));
 
-    // The threads that the engine chooses are written with where they come from.
+    // Not given, the threads are all those that the machine offers: no number of ours stands
+    // in for them. A machine of four threads or fewer cannot tell this from a limit of four.
     let chosen =
         gave(&model.path, &model.list, &with(&FEW, &["--trace-settings"]), &prompt(A_FLOAT));
+    let offered = machine().threads;
     let line = chosen.log.lines().find(|line| line.starts_with("setting threads "));
-    let count: u64 = line
-        .and_then(|line| line.strip_prefix("setting threads default "))
-        .unwrap()
-        .parse()
-        .unwrap();
-    assert!((1..=machine().threads).contains(&count));
+    assert_eq!(line, Some(format!("setting threads default {offered}").as_str()));
+    println!("l11\t{offered} threads offered");
     // The plan is traced as a generation is, and stays alone on the output.
     let plan = gave(
         &model.path,
@@ -305,6 +327,13 @@ fn bdd_l11_settings_trace() {
     assert_eq!(plan.code, DONE);
     assert_eq!(plan.log.lines().count(), SETTINGS.len());
     assert!(plan.out.starts_with("{\"context\":32,") && plan.out.ends_with("}\n"));
+    // It counts the rows of every one of these threads.
+    let counted = |threads: &str| {
+        let options = ["--context", CONTEXT, "--memory-plan", "--threads", threads];
+        gave(&model.path, &model.list, &options, "").out
+    };
+    assert_eq!(plan.out, counted(&offered.to_string()));
+    assert_eq!(plan.out == counted("1"), offered == 1);
 }
 
 #[test]

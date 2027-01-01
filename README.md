@@ -251,7 +251,7 @@ from the `tacosGPU` directory.
 The CLI and browser worker check the exact [Bonsai 1.7B Q1_0](docs/MODEL.md)
 file. If verification fails, rerun the download command above.
 The [page online](https://jeremienunez.github.io/tacosGPU/) runs <!--facts models.run-->Bonsai 1.7B<!--/facts-->.
-In its menu, <!--facts models.wait-->Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts--> do
+In its menu, <!--facts models.wait-->Bonsai 2 2B, Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts--> do
 not run there yet.
 The [4B, 9B and 27B measurements](research/scaling/README.md) used
 external inference engines on desktop.

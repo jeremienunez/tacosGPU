@@ -138,6 +138,29 @@ try {
   assert.equal(info.optional, false);
   await check("even-numbers", process.env.LONG === "1" ? 128 : 8);
 
+  // W112 on the device: 384 recorded tokens leave a room of 128. A quota of that room is a
+  // quota. One token more, or none, stops at the end of the context, and says so: the device
+  // chose one token more than it gave. A prompt that fills the context leaves no room at all.
+  const { workload } = await import("./workload.mjs");
+  const { prompt: filling, digest } = workload("384");
+  const ends = await page.evaluate(async filling => {
+    const run = async (text, maxNewTokens) => {
+      const ids = [];
+      const { tokens, stop, gpu } = await engine.generate(text, { maxNewTokens, onToken: t => ids.push(t.id) });
+      return { ids: ids.join(" "), tokens, stop, chosen: gpu.heads };
+    };
+    return { exact: await run(filling, 128), past: await run(filling, 129), open: await run(filling),
+      none: await run(" a".repeat(512)),
+      over: await engine.generate(" a".repeat(513)).catch(e => e.code) };
+  }, filling);
+  const given = { ids: digest, tokens: 128 };
+  for (const end of [ends.exact, ends.past, ends.open])
+    end.ids = createHash("sha256").update(end.ids).digest("hex");
+  assert.deepEqual(ends, { exact: { ...given, stop: "limit", chosen: 128 },
+    past: { ...given, stop: "context", chosen: 129 }, open: { ...given, stop: "context", chosen: 129 },
+    none: { ids: "", tokens: 0, stop: "context", chosen: 1 }, over: "InvalidPrompt" });
+  console.log("a quota past the room, or none, stops at the end of the context");
+
   if (lab) {
     const { checkContext } = await import("../../../research/prefill/tests/context.mjs");
     await checkContext(page);
