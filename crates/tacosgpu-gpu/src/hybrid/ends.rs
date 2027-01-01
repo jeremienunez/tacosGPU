@@ -22,7 +22,7 @@ impl Start {
             text: common.text,
             tokens: table(draft, None, "token_embd.weight", [wide, vocabulary])?,
             stored: common.normed,
-            signs: signs(draft, common.rotation, wide)?,
+            signs: signs(draft, wide)?,
             hidden: common.hidden,
             block: common.figures.fold,
         })

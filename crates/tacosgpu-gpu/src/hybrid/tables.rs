@@ -5,7 +5,6 @@ use crate::kernel::{Norm, Pack, Product, Row, Steps, Table, Turn, Way, WORD};
 use crate::plan::sizes::{product, Overflow};
 use crate::plan::{full_name, Draft, Part, PlanRefusal};
 use crate::weights::TERNARY;
-use tacosgpu_core::{fold_f32, Rotation};
 
 /// A ternary table of the file: its two planes of signs, then its scales.
 pub fn table(
@@ -28,15 +27,9 @@ pub fn table(
     Ok(Table { columns, rows, signs, scales })
 }
 
-/// The signs that turn the rows of one width.
-pub fn signs(draft: &mut Draft, rotation: Rotation<'_>, width: u64) -> Result<Row, PlanRefusal> {
-    draft.made(&format!("rotation:{width}"), width, || {
-        // A group of one value makes no sum: a row of ones comes back as its signs.
-        let mut ones = vec![1.0; width as usize];
-        let signs = rotation.signs(ones.len());
-        fold_f32(&mut ones, signs, 1).expect("whole groups, and one sign for each value");
-        ones
-    })
+/// The signs that turn the rows of one width: `Hybrid::made` gives them.
+pub fn signs(draft: &mut Draft, width: u64) -> Result<Row, PlanRefusal> {
+    draft.made(&format!("rotation:{width}"), width)
 }
 
 /// The way of the rows of one width to the tables that read them: turned, then rounded.
@@ -53,7 +46,7 @@ impl Ready {
     /// The way of the rows of `width` values.
     pub fn new(draft: &mut Draft, common: &Common, width: u64) -> Result<Self, PlanRefusal> {
         Ok(Self {
-            signs: signs(draft, common.rotation, width)?,
+            signs: signs(draft, width)?,
             turned: draft.shared(Part::Working, "turned", &[width])?,
             packed: draft.shared(Part::Working, "packed", &[Pack::words(width)])?,
             text: common.text,

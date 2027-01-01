@@ -5,13 +5,14 @@ use super::{Draft, Part, PlanRefusal, Shelf};
 use crate::kernel::Row;
 use crate::weights::{Format, Landing, Spot, PLAIN};
 
-/// A row that the engine computes once for the whole model.
-#[derive(Debug, Clone, PartialEq)]
+/// A row that the engine computes once for the whole model. The plan counts it, and the model
+/// gives its values when they are written: a refusal computes nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Made {
     /// The buffer that receives it, by its place in the plan.
     pub buffer: usize,
-    /// Its values.
-    pub values: Vec<f32>,
+    /// How many values it has.
+    pub values: u64,
 }
 
 /// Everything that fills the weights of a plan.
@@ -62,18 +63,12 @@ impl Draft {
         Ok(row)
     }
 
-    /// A row that the stages share by its name, and that the engine computes the first time
-    /// that it is asked for.
-    pub fn made(
-        &mut self,
-        name: &str,
-        count: u64,
-        values: impl FnOnce() -> Vec<f32>,
-    ) -> Result<Row, PlanRefusal> {
+    /// A row of `values` values that the stages share by its name. `Model::made` computes it.
+    pub fn made(&mut self, name: &str, values: u64) -> Result<Row, PlanRefusal> {
         let known = self.buffers.len();
-        let row = self.shared(Part::Weights, name, &[count])?;
+        let row = self.shared(Part::Weights, name, &[values])?;
         if self.buffers.len() > known {
-            self.fills.made.push(Made { buffer: known, values: values() });
+            self.fills.made.push(Made { buffer: known, values });
         }
         Ok(row)
     }

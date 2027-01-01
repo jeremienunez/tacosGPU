@@ -21,6 +21,12 @@ pub trait Model {
 
     /// The angles of its places.
     fn turns(&self) -> Box<dyn Turns>;
+
+    /// The row of `values` values that the model asked its draft to have computed. It is asked
+    /// for when it is written, once its plan is accepted.
+    fn made(&self, values: u64) -> Vec<f32> {
+        unreachable!("this model has no row of {values} values to compute")
+    }
 }
 
 /// The angles that turn the queries and the keys of a text. The engine computes them and the

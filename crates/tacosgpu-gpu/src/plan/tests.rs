@@ -103,3 +103,16 @@ fn a_count_past_the_bits_of_a_shader_is_refused_by_its_kernel() {
     let wanted = PlanRefusal::SizeOverflow { by: "gate".to_owned(), setting: None };
     assert_eq!(refused, Err(wanted));
 }
+
+/// A plan counts the rows that the engine computes, and computes none: a file may declare one of
+/// gigabytes, and its refusal costs nothing. This model has no row to give.
+#[test]
+fn a_plan_computes_no_row() {
+    const VALUES: u64 = 1 << 30;
+    let plan = plan(|draft| {
+        let ones = draft.made("ones", VALUES).expect("a row");
+        vec![Gate { gates: ones, up: ones }.into()]
+    });
+    let plan = plan.unwrap_or_else(|refusal| panic!("{refusal}"));
+    assert_eq!(plan.fills().made, [Made { buffer: 0, values: VALUES }]);
+}

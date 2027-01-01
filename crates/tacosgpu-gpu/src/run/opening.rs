@@ -24,7 +24,8 @@ pub fn open<A: Adapter>(
     card.compile(plan.pipelines())?;
     let taken = Taken::new(&mut card, &plan)?;
     for made in &plan.fills().made {
-        let values = bytes_of(made.values.iter().map(|value| value.to_bits()));
+        let values = model.made(made.values);
+        let values = bytes_of(values.iter().map(|value| value.to_bits()));
         card.write(taken.buffer(made.buffer), 0, &values);
     }
     let angles = Angles::new(&plan, &taken, model.turns());

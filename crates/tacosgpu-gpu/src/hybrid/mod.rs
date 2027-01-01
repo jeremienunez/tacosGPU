@@ -19,7 +19,7 @@ use ends::{Choice, Skip, Start};
 use feed_forward::FeedForward;
 use figures::Figures;
 use recurrent::Recurrent;
-use tacosgpu_core::{Activation, BlockKind, Error, HybridConfiguration, TextPositions};
+use tacosgpu_core::{fold_f32, Activation, BlockKind, Error, HybridConfiguration, TextPositions};
 
 /// A hybrid model, as its file declares it.
 pub struct Hybrid<'a> {
@@ -63,7 +63,7 @@ impl Model for Hybrid<'_> {
 
     fn lay(&self, choices: &Choices, draft: &mut Draft) -> Result<(), PlanRefusal> {
         admit(choices)?;
-        let common = Common::new(draft, self.figures, self.file.rotation(), choices)?;
+        let common = Common::new(draft, self.figures, choices)?;
         let start = Start::new(draft, &common)?;
         draft.start(&start.steps())?;
         for (block, kind) in self.kinds().enumerate() {
@@ -81,6 +81,15 @@ impl Model for Hybrid<'_> {
 
     fn turns(&self) -> Box<dyn Turns> {
         Box::new(self.file.positions())
+    }
+
+    /// The signs that turn the rows of one width.
+    fn made(&self, values: u64) -> Vec<f32> {
+        // A group of one value makes no sum: a row of ones comes back as its signs.
+        let mut ones = vec![1.0; values as usize];
+        let signs = self.file.rotation().signs(ones.len());
+        fold_f32(&mut ones, signs, 1).expect("whole groups, and one sign for each value");
+        ones
     }
 }
 

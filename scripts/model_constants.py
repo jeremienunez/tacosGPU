@@ -76,7 +76,7 @@ CARD = {
     "src/kernel/table.rs": {"BLOCK": BLOCK, "SIGNS": "bytes of the signs of a block"},
     "src/kernel/tests.rs": dict.fromkeys(("UNEVEN", "THIRDS", "WHOLE", "LONG", "LENGTHS"), TEST),
     "src/plan/setting.rs": {"ALL": LISTED, "EVERYTHING": LISTED},
-    "src/plan/tests.rs": dict.fromkeys(("WIDTHS", "KERNELS", "PAST"), TEST),
+    "src/plan/tests.rs": dict.fromkeys(("WIDTHS", "KERNELS", "PAST", "VALUES"), TEST),
     "src/run/angles.rs": {"TOGETHER": "places whose angles are written at once"},
     "src/run/loading.rs": {
         "AT_ONCE": "units that are laid at a time",
