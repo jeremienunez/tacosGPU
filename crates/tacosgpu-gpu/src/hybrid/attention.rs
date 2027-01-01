@@ -100,16 +100,16 @@ impl Together for Attention {
         all.push(packets(|| enter.ready.product(self.query_table, look.projected), batch));
         all.push(packets(|| enter.ready.product(self.key_table, keys.keys), batch));
         all.push(packets(|| enter.ready.product(self.value_table, keys.values), batch));
-        let mut tokens = Vec::new();
-        for (token, &text) in (0..).zip(&batch.places) {
-            let mut cut = |row| draft.of_token(row, token);
-            let (projected, query) = (cut(look.projected)?, cut(look.query)?);
-            let (into, kept, values) = (cut(look.into)?, cut(keys.keys)?, cut(keys.values)?);
+        let mut cut = |row| draft.of_tokens(row);
+        let (projected, query) = (cut(look.projected)?, cut(look.query)?);
+        let (into, kept, values) = (cut(look.into)?, cut(keys.keys)?, cut(keys.values)?);
+        let tokens = batch.places.iter().enumerate().map(|(token, &text)| {
+            let (projected, query, into) = (projected[token], query[token], into[token]);
             let look = Look { text, projected, query, into, ..*look };
-            let keys = Keys { text, keys: kept, values, ..*keys };
-            tokens.push(self.looked(&look, &keys));
-        }
-        all.push(Follows::Alone(tokens));
+            let keys = Keys { text, keys: kept[token], values: values[token], ..*keys };
+            self.looked(&look, &keys)
+        });
+        all.push(Follows::Alone(tokens.collect()));
         all.extend(ready.take_together(look.into, batch));
         all.push(packets(|| ready.added(self.output, self.hidden), batch));
         Ok(all)

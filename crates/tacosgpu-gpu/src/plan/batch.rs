@@ -39,10 +39,11 @@ impl Draft {
         Ok(row.first(row.values() / self.batch()))
     }
 
-    /// The row of token `token` in a buffer that holds one for each: a zone of as many values
-    /// as `row`, which is that of the first one. It starts where every card lets a zone start,
+    /// The rows of the tokens in a buffer that holds one for each, in their order: zones of as
+    /// many values as `row`, which is that of the first one. They are cut together, once for all
+    /// the blocks that ask for rows of this size. Each starts where every card lets a zone start,
     /// or the plan is refused by its batch.
-    pub fn of_token(&mut self, row: Row, token: u64) -> Result<Row, PlanRefusal> {
+    pub fn of_tokens(&mut self, row: Row) -> Result<Vec<Row>, PlanRefusal> {
         let (values, step) = (row.values(), Limit::OffsetAlignment.guaranteed());
         let bytes = values * WORD;
         if bytes % step != 0 {
@@ -53,16 +54,24 @@ impl Draft {
             );
             return Err(PlanRefusal::value(Setting::BATCH, takes));
         }
-        let first = self.spot(row);
-        let (at, start) = (first.buffer, first.start + token * bytes);
-        let buffer = &mut self.buffers[at];
-        let known = buffer.zones.iter().position(|one| (one.start, one.bytes) == (start, bytes));
-        let zone = known.unwrap_or_else(|| {
-            let name = format!("{}:{token}", buffer.name);
-            buffer.zones.push(Zone { name, start, bytes });
-            buffer.zones.len() - 1
+        let (first, tokens) = (self.spot(row), self.batch());
+        let buffer = &mut self.buffers[first.buffer];
+        // The zone of the first token stands for all of them.
+        let sized = |zone: &Zone| (zone.start, zone.bytes) == (first.start, bytes);
+        let cut = buffer.zones.iter().position(sized).unwrap_or_else(|| {
+            let cut = buffer.zones.len();
+            let zones = (0..tokens).map(|token| {
+                let (name, start) =
+                    (format!("{}:{token}", buffer.name), first.start + token * bytes);
+                Zone { name, start, bytes }
+            });
+            buffer.zones.extend(zones);
+            cut
         });
-        Ok(Row::new(Held::Zone { buffer: at, zone }, values))
+        let rows = (0..tokens)
+            .zip(cut..)
+            .map(|(_, zone)| Row::new(Held::Zone { buffer: first.buffer, zone }, values));
+        Ok(rows.collect())
     }
 
     /// Write, after all else, how a batch is read: the row that the host writes before it, then
