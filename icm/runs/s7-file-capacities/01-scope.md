@@ -42,8 +42,12 @@ With the 1.7B file, which declares 32,768 tokens, both paths of a browser still 
 context: the kernels hold 512, and the F32 cache passes the address space of 32-bit WebAssembly.
 The refusal says so, and no smaller context is taken. The next slices lift both.
 
+Added when the home page of [#81](https://github.com/jeremienunez/tacosGPU/pull/81) was merged
+here: its chat counts on the refusal that point 4 removes. It makes the room before it asks and
+reads `context` as a cut, [W107](../../../features/site.feature). Nothing else of that page changes.
+
 Outside: the plan of the card counted from the file, a cache in 16 bits, the hybrid files in a
-browser, the words of the site.
+browser, the other words of the site.
 
 No speed is claimed: no leaf of the [tree of conjectures](../../../research/conjectures/README.md)
 is tested.
