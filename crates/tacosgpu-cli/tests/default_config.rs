@@ -27,10 +27,6 @@ const SHORTER: u32 = 20;
 const OTHER_GROUP: &str = "64";
 const ODD_GROUP: &str = "3";
 
-/// What Linux writes when it is set to grant any room that is asked for.
-#[cfg(any(target_os = "linux", target_os = "android"))]
-const GRANTS_ALL: &str = "1";
-
 /// The lines of the default configuration: a name, then its value.
 fn config() -> Vec<(String, String)> {
     let text = fs::read_to_string(CONFIG).expect("the default configuration");
@@ -254,24 +250,39 @@ fn a_file_that_is_not_read_answers_nothing() {
     }
 }
 
+/// What says to the next test that it runs in the process of little room.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+const HELD: &str = "TACOSGPU_TEST_HELD";
+/// The room that the system grants to that process, in KiB: it holds a small request, and
+/// nothing near the context that the file of the test declares.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+const GRANTED: &str = "4000000";
+
 #[cfg(any(target_os = "linux", target_os = "android"))]
 #[test]
 fn a_context_that_the_machine_refuses_is_named() {
+    // A system may grant any room, and a program that writes the whole of it would then take
+    // the memory of the machine. The test runs again alone, in a process that is granted
+    // little: the refusal is the same everywhere, and a fault costs nothing.
+    if std::env::var_os(HELD).is_none() {
+        let mut shell = std::process::Command::new("sh");
+        shell.args(["-c", "ulimit -v \"$0\" && exec \"$@\"", GRANTED]);
+        shell.arg(std::env::current_exe().expect("this program"));
+        shell.args(["--exact", "a_context_that_the_machine_refuses_is_named"]);
+        let held = shell.env(HELD, "1").output().expect("a shell");
+        let said = String::from_utf8_lossy(&held.stdout);
+        assert!(held.status.success() && said.contains(" 1 passed"), "{said}");
+        return;
+    }
     // The longest context that a file can declare: terabytes of cache, for a small model.
     let model = declaring("a-endless", u32::MAX);
     let found = run(&model, &["--max-new-tokens", "1"]);
     assert_eq!(line(&found, "context"), format!("file {}", u32::MAX));
-    let policy = fs::read_to_string("/proc/sys/vm/overcommit_memory").unwrap_or_default();
-    if policy.trim() == GRANTS_ALL {
-        // No room is refused here: the text takes the little that it writes.
-        assert_eq!(found.code, DONE, "{}", found.log);
-    } else {
-        // The reason names the setting to give, nothing is generated, and the process goes on.
-        assert_eq!((found.code, found.out.as_str()), (FAILED, ""), "{}", found.log);
-        let reason = words(&found).2;
-        assert!(reason.starts_with("tacosgpu: ") && reason.contains("--context"), "{reason}");
-        assert_eq!(reason.lines().count(), 1, "{reason}");
-    }
+    // The reason names the setting to give, nothing is generated, and the process goes on.
+    assert_eq!((found.code, found.out.as_str()), (FAILED, ""), "{}", found.log);
+    let reason = words(&found).2;
+    assert!(reason.starts_with("tacosgpu: ") && reason.contains("--context"), "{reason}");
+    assert_eq!(reason.lines().count(), 1, "{reason}");
     let held = run(&model, &["--context", CONTEXT, "--max-new-tokens", "3"]);
     assert_eq!(words(&held).2, traced(&tokens(A_FLOAT, "generated"), "Limit"));
 }
