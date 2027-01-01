@@ -268,6 +268,7 @@ fn a_page_whose_card_cannot_compute_a_batch_is_refused_before_the_card_is_asked(
 
 /// `w136` on the account: no submission holds more tokens than `steps`, and the account says the
 /// batch that held, and why it is not the one that was asked. The settings keep what was asked.
+/// Known tokens are read in batches when the held batch is more than one token, and never else.
 #[test]
 fn the_account_says_the_batch_that_held_and_the_setting_that_brought_it_there() {
     let steps = 4;
@@ -288,6 +289,8 @@ fn the_account_says_the_batch_that_held_and_the_setting_that_brought_it_there() 
         let account = module.account().unwrap().ended(&text(b"a longer text", 9), &end);
         let card = format!(r#""batch":{held},"batchHeldBy":{by},"#);
         assert!(account.contains(&card), "{card}: {account}");
+        let no_batch = account.contains(r#""batches":0,"#);
+        assert_eq!(no_batch, held == 1, "{account}");
         let value = asked.map_or_else(|| "null".into(), |batch| format!(r#""{batch}""#));
         let origin = if asked.is_some() { "given" } else { "absent" };
         let setting = format!(r#"{{"name":"batch","origin":"{origin}","value":{value}}}"#);
