@@ -20,6 +20,11 @@ export interface CardSettings {
   /** The most tokens of one submission, and the lanes that share one row of a table. */
   steps?: number;
   lanes?: number;
+  /**
+   * The most tokens of the prompt that are read together. Without it, each goes alone. No
+   * submission holds more than `steps`: a larger batch is brought to it.
+   */
+  batch?: number;
   /** The most bytes of all the buffers together. Without it, the card alone is the limit. */
   "gpu-budget-bytes"?: number;
   separate?: boolean;
@@ -37,9 +42,10 @@ export interface Account {
   blocks: ("card" | "processor")[];
   /**
    * On a graphics card: the bytes of its buffers once the request ended, what they would be for
-   * the whole context, and what this request asked of it.
+   * the whole context, and what this request asked of it. `batch` is the batch that held, and
+   * `batchHeldBy` the setting that brought it under the one of `settings`, or null.
    */
-  card?: { bytes: number; whole: number; tokens: number; chosen: number; calls: number; batches: number; submissions: number; readBack: number };
+  card?: { bytes: number; whole: number; batch: number; batchHeldBy: "steps" | null; tokens: number; chosen: number; calls: number; batches: number; submissions: number; readBack: number };
 }
 
 export class BonsaiError extends Error {

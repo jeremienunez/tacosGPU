@@ -11,7 +11,7 @@ use small::heard::Heard;
 use small::paper::{published, Paper};
 use small_files::hybrid::file;
 use small_files::strict_card::{Script, Seen, StrictAdapter};
-use tacosgpu_gpu::{CardFault, Offer};
+use tacosgpu_gpu::{CardFault, LanguageFeature, Offer};
 use tacosgpu_web::card::Graphics;
 use tacosgpu_web::file::PIECE;
 use tacosgpu_web::prompt::Input;
@@ -44,8 +44,17 @@ fn written() -> Vec<u8> {
 
 /// A module on a card that follows `script`, what that card sees, and the bytes of its file.
 fn module(script: Script) -> (Graphics<StrictAdapter>, Seen, Vec<u8>) {
+    module_speaking(&[], script)
+}
+
+/// The same, on a card whose shader language has these.
+fn module_speaking(
+    language: &[LanguageFeature],
+    script: Script,
+) -> (Graphics<StrictAdapter>, Seen, Vec<u8>) {
     let bytes = written();
-    let adapter = StrictAdapter::new(Offer::new(|limit| Some(limit.guaranteed()), &[]), script);
+    let offer = Offer::new(|limit| Some(limit.guaranteed()), &[]).with_language(language);
+    let adapter = StrictAdapter::new(offer, script);
     let seen = adapter.seen.clone();
     (Graphics::new(adapter, vec![published(&bytes)].leak()), seen, bytes)
 }
@@ -84,8 +93,9 @@ fn the_card_answers_one_request_after_the_other() {
         let account = module.account().unwrap().ended(&text(prompt, 9), &Ok(Stop::Limit));
         let (held, whole) = held_by(&account);
         assert_eq!((held, held < whole), (seen.borrow().held(), true), "{account}");
-        let asked = format!(r#""whole":{whole},"tokens":{},"chosen":9,"#, prompt.len() + 8);
-        assert!(account.contains(&asked), "{account}");
+        let asked = format!(r#""tokens":{},"chosen":9,"#, prompt.len() + 8);
+        let batch = format!(r#""whole":{whole},"batch":1,"batchHeldBy":null,"#);
+        assert!(account.contains(&format!("{batch}{asked}")), "{account}");
     }
     // The card is asked nothing by a request that the context cannot hold: its account does not
     // give what the one before asked. Found by the inspection of the executor.
@@ -231,5 +241,56 @@ fn a_card_that_fails_while_the_file_comes_says_why() {
         // It serves nothing, and takes no other file.
         assert_eq!((module.declared_context(), module.request_bytes()), (None, 0));
         assert!(module.load(&Paper::by(PIECE, &bytes)).is_err());
+    }
+}
+
+/// `w135` on the page: the shaders of this card have not the product that a batch needs. The
+/// batch is refused by its name before the card is asked for anything, and one token at a time is
+/// served, with the line or without it.
+#[test]
+fn a_page_whose_card_cannot_compute_a_batch_is_refused_before_the_card_is_asked() {
+    let (mut refusing, seen, bytes) = module(script());
+    refusing.choose(format!("{GIVEN}batch=8\n").as_bytes()).unwrap();
+    let refused = refusing.load(&Paper::by(PIECE, &bytes)).unwrap_err();
+    let about = (refused.code, refused.setting);
+    assert_eq!(about, (Failure::InvalidSetting, Some("batch")), "{refused}");
+    let seen = seen.borrow();
+    assert!(seen.waits.is_empty() && seen.buffers.is_empty(), "{:?}", seen.waits);
+    for line in ["batch=1\n", ""] {
+        let (mut module, _, bytes) = module(script());
+        module.choose(format!("{GIVEN}{line}").as_bytes()).unwrap();
+        module.load(&Paper::by(PIECE, &bytes)).unwrap();
+        let heard = Heard::all();
+        assert_eq!(module.answer(&text(b"a", 2), &heard), Ok(Stop::Limit), "{line}");
+        assert_eq!(heard.ids.take(), chain(b"a", 2), "{line}");
+    }
+}
+
+/// `w136` on the account: no submission holds more tokens than `steps`, and the account says the
+/// batch that held, and why it is not the one that was asked. The settings keep what was asked.
+#[test]
+fn the_account_says_the_batch_that_held_and_the_setting_that_brought_it_there() {
+    let steps = 4;
+    assert!(GIVEN.contains(&format!("steps={steps}\n")));
+    for (asked, held, by) in [
+        (Some(8), steps, r#""steps""#),
+        (Some(4), 4, "null"),
+        (Some(1), 1, "null"),
+        (None, 1, "null"),
+    ] {
+        let line = asked.map_or_else(String::new, |batch| format!("batch={batch}\n"));
+        let product = [LanguageFeature::PackedDotProduct];
+        let (mut module, _, bytes) = module_speaking(&product, script());
+        module.choose(format!("{GIVEN}{line}").as_bytes()).unwrap();
+        module.load(&Paper::by(PIECE, &bytes)).unwrap();
+        let end = module.answer(&text(b"a longer text", 9), &Heard::all());
+        assert_eq!(end, Ok(Stop::Limit));
+        let account = module.account().unwrap().ended(&text(b"a longer text", 9), &end);
+        let card = format!(r#""batch":{held},"batchHeldBy":{by},"#);
+        assert!(account.contains(&card), "{card}: {account}");
+        let value = asked.map_or_else(|| "null".into(), |batch| format!(r#""{batch}""#));
+        let origin = if asked.is_some() { "given" } else { "absent" };
+        let setting = format!(r#"{{"name":"batch","origin":"{origin}","value":{value}}}"#);
+        assert!(account.contains(&setting), "{setting}: {account}");
     }
 }

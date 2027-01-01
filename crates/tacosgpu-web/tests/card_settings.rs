@@ -92,6 +92,7 @@ fn a_word_that_the_engine_has_not_is_refused_by_its_name() {
         ("activation", "int4"),
         ("activation-group", "0"),
         ("steps", "four"),
+        ("batch", "many"),
         ("lanes", ""),
         ("kv-format", "F32"),
         ("kv-home", "disk"),

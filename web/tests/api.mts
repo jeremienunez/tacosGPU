@@ -23,6 +23,8 @@ const plan: CardSettings = { activation: "int8", "activation-group": 32, "kv-for
 void loadBonsai(new Blob(), { backend: "webgpu", settings: { ...plan, "gpu-budget-bytes": 360846312 }, context: 512 });
 // Without a budget, the card alone is the limit.
 void loadBonsai(new Blob(), { backend: "webgpu", settings: plan });
+// A page may ask that the tokens of a prompt be read together.
+void loadBonsai(new Blob(), { backend: "webgpu", settings: { ...plan, batch: 8 }, context: 512 });
 // @ts-expect-error Remote paths cannot stand in for local files.
 void loadBonsai("model.gguf", { backend: "auto" });
 // @ts-expect-error A context is a number of tokens.
@@ -48,8 +50,10 @@ async function quota(file: File): Promise<void> {
   const end: "eos" | "limit" | "context" = made.stop;
   const refused: Setting | undefined = new BonsaiError("InvalidPrompt", { setting: "maxNewTokens" }).setting;
   const bytes: number | undefined = made.account.card?.bytes;
+  const batch: number | undefined = made.account.card?.batch;
+  const heldBy: "steps" | null | undefined = made.account.card?.batchHeldBy;
   const says: string | undefined = new BonsaiError("DeviceLimits", { says: "context: 8193" }).says;
-  void [end, refused, bytes, says];
+  void [end, refused, bytes, batch, heldBy, says];
 }
 void quota;
 void example;
