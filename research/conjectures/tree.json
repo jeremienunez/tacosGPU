@@ -2876,7 +2876,7 @@
       "revised_by": null,
       "statement": "Sur Bonsai 1.7B, jusqu'à 8 192 positions, un cache KV en 16 bits arrondi selon la règle du moteur est invisible.",
       "forbids": "Sur Bonsai 1.7B, le verdict du cache KV en 16 bits est moindre qu'« invisible ».",
-      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, ou les bornes des activations en 8 bits là où elles font moins bien ; perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
       "evidence": {
         "kind": "rule",
         "by": [
@@ -2899,7 +2899,7 @@
       "revised_by": null,
       "statement": "Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 16 bits arrondi selon la règle du moteur est invisible.",
       "forbids": "Sur l'un des trois fichiers hybrides, le verdict du cache KV en 16 bits est moindre qu'« invisible ».",
-      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, ou les bornes des activations en 8 bits là où elles font moins bien ; perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
       "evidence": {
         "kind": "rule",
         "by": [
@@ -2922,7 +2922,7 @@
       "revised_by": null,
       "statement": "Sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 8 bits avec une échelle par canal et par page de 16 positions est invisible.",
       "forbids": "Sur l'un des quatre fichiers, le verdict de ce cache en 8 bits par page est moindre qu'« invisible ».",
-      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, ou les bornes des activations en 8 bits là où elles font moins bien ; perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : invisible = au moins 98,5 % de premiers choix et 0,002 de KL au plus, bornes comprises, perte au plus égale à celle des activations en 8 bits, pas un nombre perdu de plus",
       "evidence": {
         "kind": "rule",
         "by": [

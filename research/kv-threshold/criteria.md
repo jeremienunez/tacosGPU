@@ -91,9 +91,10 @@ Kullback and Leibler, in nats.
 3. At most **1 %** of the numbers that the reference finds are lost, or as many as the 8-bit
    activations lose when that is more.
 
-**A cache is unseen**, and it may be proposed as the default, when it is acceptable and it
-also costs no more than the rounding that the browser already applies to the activations
-of the 1.7B, and that the engine offers for the hybrid files:
+**A cache is unseen**, and it may be proposed as the default, when it is acceptable without the
+exceptions of rule 1, and it also costs no more than the rounding that the browser already applies
+to the activations of the 1.7B, and that the engine offers for the hybrid files. That rounding is
+no default for the hybrid files: where it is seen, it excuses no default.
 
 4. In each band, its loss is not above the loss of the 8-bit activations at the same
    positions, upper bound of the difference included.
@@ -184,6 +185,7 @@ exception that the agreement had.
 |---|---|---|
 | Rule 1, when the activations are under 98.5 % | The page spoke of their agreement, the program read its lower bound | Both speak of the lower bound, as rule 2 does |
 | Rule 1, when the activations lose more than 0.002 | The exception was written for the agreement alone: a cache cheaper than the activations was refused where they are accepted | The same exception for the loss, in the second stage too |
+| The verdict "unseen" | A cache could take the exception of rule 1, and be proposed as a default because the activations are worse | 98.5 % and 0.002 for every file, without exception |
 | Two forms of one cost | The lower loss, without saying on which file and in which band | The highest of the eight bounds decides |
 | Margins | Bounds at 5 and 95 %, said to be wrong once in twenty. With ten texts the upper bound of the loss was wrong up to once in five | Bounds at 1 and 99 %, and the page says what they are worth |
 | Rule 3 | A flat 1 %: with fewer than 100 numbers found, one lost number refused any cache, even where the activations lose more | Or as many as the activations lose |
