@@ -13,6 +13,7 @@ what the conjecture forbids. It never returns a verdict: evidence.judge weighs t
     horizonkv       the KV caches of HorizonKV on the real weights
     hybrid          4B, 9B and 27B on the phone and the desktop
     method          what every comparison takes for granted
+    native_card     the engine on a graphics card without a browser
     phone           native kernels measured on the phone, read in their validation records
     trials          measurements made for the tree after its first pass
 """
@@ -29,4 +30,4 @@ def check(name):
 
 
 from . import (browser_levers, browser_speed, exactness, executor, horizonkv,  # noqa: E402,F401
-               hybrid, memory, method, native, phone, trials, witness)
+               hybrid, memory, method, native, native_card, phone, trials, witness)

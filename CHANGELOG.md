@@ -8,6 +8,22 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The engine on a graphics card, without a browser
+
+- On `feature/tg-013-native-card`, from the slice below:
+  [scope](icm/runs/s7-native-gpu/01-scope.md#the-program),
+  [checks](icm/runs/s7-native-gpu/03-validation.md#the-program).
+- `crates/tacosgpu-native`, outside the workspace, builds the same command with a graphics card:
+  the plan and the shaders of a page, through `wgpu` 31.0.1 on Vulkan. [The guide](docs/NATIVE_CARD.md)
+  says how to build it and what it refuses. No other crate takes one from elsewhere.
+- Every option keeps its meaning on a card. A missing, lost or too small card is refused by the name of
+  the option, and the processor computes nothing in its place.
+- [Its judge](crates/tacosgpu-native/tests/judge.rs) runs the proofs of a page, then the command beside
+  the processor: W101, W102, W104 and L19 pass.
+- The bench has an entry for it, `tacosgpu-pc-wgpu`. No speed was measured.
+- A ternary file on a card takes `--activation int8`, which must be written: the default is `float`.
+- Next: the formats of the keys and values.
+
 ## 2027-01-01 — TG-013 · A setting says what computes the tokens
 
 - On `feature/tg-013-native-gpu`, from the slice below:

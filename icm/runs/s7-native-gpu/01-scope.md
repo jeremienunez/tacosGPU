@@ -31,3 +31,28 @@ Every other command gives what it gave. `--trace-settings` has one more line.
 
 Outside: the program itself, which comes next. No speed is claimed: no leaf of the tree of
 conjectures is tested.
+
+## The program
+
+On `feature/tg-013-native-card`, from the slice above.
+
+1. `crates/tacosgpu-native`, outside the workspace: a driver of a card through `wgpu` 31.0.1, Vulkan
+   and WGSL alone, and the program `tacosgpu`. It follows the plan and the shaders that a page
+   follows. It decides nothing, and sets no threshold of memory.
+2. The command of `tacosgpu-cli` takes the card that a program finds (`command_on`). Every option
+   keeps its meaning on a card. A card that is missing, lost or too small refuses by the name of the
+   option, and the processor computes nothing in its place. A card that is full on the way ends the
+   text, with its tokens.
+3. The proofs that a page runs on a card run on this one too, then on the card that Vulkan makes in
+   software. A kind of card that the machine has not is said to be ignored.
+4. A hosted job of its own compiles the crate and runs nothing of it. The records of the plan and of
+   its memory, and the tests of the web module on 32 bits, enter the hosted checks.
+
+Acceptance: W101, W102 and W104 of [gpu.feature](../../../features/gpu.feature), then L19 of
+[cli.feature](../../../features/cli.feature) on the published 1.7B file.
+
+`steps` and `lanes` of the plan stay in [a file](../../../crates/tacosgpu-cli/card.settings) of the
+command line. To make options of them is to open the table of the settings, which the web module
+reads too: it comes with the formats of the keys and values.
+
+Outside: the bench, which comes next; a phone; any claim of speed.

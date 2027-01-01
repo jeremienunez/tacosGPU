@@ -3,6 +3,7 @@
 //! - open reads the directory alone, then the whole file, with an index of
 //!   the length that the reader asks for.
 //! - plan counts the memory of a request from the directory.
+//! - rules says which settings a file takes, on the processor as on a card.
 //! - run holds the rows of a generation and gives its steps.
 //!
 //! In this order: a budget that cannot hold the file is refused, before the
@@ -14,24 +15,20 @@
 //! only a generation proves that a file is the admitted one.
 pub(crate) mod open;
 mod plan;
+mod rules;
 pub(crate) mod run;
+
+pub(crate) use rules::{activation, held};
 
 use crate::arguments::Asked;
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
-use crate::{backend, stream, trace, Admitted, Mode, PlanError, Result};
+use crate::{stream, trace, Admitted, PlanError, Result};
 use run::HybridPrepared;
 use std::io::{Read, Write};
-use std::path::Path;
 use std::thread;
-use tacosgpu_core::{
-    Activation, ChatTemplate, Error, GreedyRequest, HybridConfiguration, Limits, Resolved,
-};
+use tacosgpu_core::{Activation, Error, GreedyRequest, HybridConfiguration, Limits, Resolved};
 
-const CLOSED: &str = "--chat: the chat template of this file is not proven against the \
-                      reference; plain text stays available";
-const GROUP_ALONE: &str = "--activation-group requires --activation int8";
-const INT8: &str = "int8";
 /// What a rule says when its groups leave a remainder in a width of the model.
 pub(crate) const NO_GROUP: &str = "the activation group does not divide the model";
 
@@ -90,7 +87,6 @@ pub(crate) fn command(
     log: &mut impl Write,
 ) -> std::result::Result<(), Stop> {
     let settings = Settings::of(asked, &[])?;
-    backend::hold(&settings)?;
     let path = settings.path(MODEL).ok_or("missing --model")?;
     let size = usize::try_from(entry.size).map_err(|_| "model too large")?;
     hold_file(&settings, size)?;
@@ -117,12 +113,7 @@ fn settle<'a>(
     let limits = limits(&configuration);
     let resolved = settings.under(&limits)?;
     let options = Options::of(&resolved);
-    if resolved.switch("chat") && ChatTemplate::read(&model.gguf).is_err() {
-        return Err(Stop::Refused(CLOSED.into()));
-    }
-    if settings.given("activation-group") && resolved.text("activation") != Some(INT8) {
-        return Err(Stop::Refused(GROUP_ALONE.into()));
-    }
+    held(settings, &resolved, &model.gguf)?;
     // A plan is not counted, and no weight is read, for a rule that cannot run.
     let rule = activation(&resolved)?;
     rule.fits(&configuration).map_err(|_| NO_GROUP)?;
@@ -130,7 +121,7 @@ fn settle<'a>(
     let offered = usize::try_from(limits.threads).unwrap_or(usize::MAX);
     let threads = options.threads.unwrap_or(offered);
     if options.settings {
-        trace::write(log, &resolved, settings, threads)?;
+        trace::write(log, &resolved, settings, Some(threads))?;
     }
     let done = options.plan;
     if done || options.budget.is_some() {
@@ -146,15 +137,6 @@ fn settle<'a>(
     Ok(Settled { resolved, rule, threads, done })
 }
 
-/// The rule that the settings ask for.
-fn activation(resolved: &Resolved<'_>) -> Result<Activation> {
-    if resolved.text("activation") != Some(INT8) {
-        return Ok(Activation::Float);
-    }
-    let group = resolved.count("activation-group").and_then(|group| usize::try_from(group).ok());
-    Ok(Activation::Int8 { group: group.ok_or("no activation group")? })
-}
-
 /// Read the weights, then the prompt, then compute the tokens.
 fn generate(
     settings: &Settings<'_>,
@@ -166,14 +148,9 @@ fn generate(
 ) -> Result<()> {
     let (resolved, options) = (&settled.resolved, Options::of(&settled.resolved));
     let path = settings.path(MODEL).ok_or("missing --model")?;
-    let system = settings.path("system-file").map(Path::to_path_buf);
     open::with_file(path, entry, options.context, |model| {
         let weights = model.hybrid_weights()?;
-        let prompt = match (options.ids, resolved.switch("chat")) {
-            (true, _) => model.prompt_ids(input)?,
-            (false, true) => model.prompt(input, Mode::Chat(system))?,
-            (false, false) => model.prompt(input, Mode::Plain)?,
-        };
+        let prompt = model.asked(settings, resolved, input)?;
         let stops = weights.stops();
         let stops = match resolved.switch("ignore-end-of-text") {
             true => &[][..],

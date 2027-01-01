@@ -71,17 +71,22 @@ pub fn with_admitted<T>(
     }
 }
 
+/// Every byte of the pinned 1.7B file, held to its SHA-256.
+pub(crate) fn proven(path: &Path) -> Result<Vec<u8>> {
+    let bytes = bounded(open(path)?, SIZE, row)?;
+    match bytes.len() == SIZE && sha256(&bytes) == DIGEST {
+        true => Ok(bytes),
+        false => Err(NOT_PINNED),
+    }
+}
+
 /// The pinned 1.7B file, by the loader that it always had.
 pub(crate) fn with_dense<T>(
     path: &Path,
     context: usize,
     run: impl FnOnce(&Model<'_, '_>) -> Result<T>,
 ) -> Result<T> {
-    let file = open(path)?;
-    let bytes = bounded(file, SIZE, row)?;
-    if bytes.len() != SIZE || sha256(&bytes) != DIGEST {
-        return Err(NOT_PINNED);
-    }
+    let bytes = proven(path)?;
     let mut index = row(index_len(&bytes)?)?;
     let gguf =
         Gguf::parse(&bytes, &GgufLimits::default(), &mut index).map_err(|_| "invalid GGUF")?;
@@ -102,6 +107,11 @@ pub(crate) fn with_tokenizer<T>(
 }
 
 impl<'a, 'i> Model<'a, 'i> {
+    /// The same model, for texts of `context` tokens. It was read without one.
+    pub(crate) fn at(&self, context: usize) -> Self {
+        Self { gguf: self.gguf, tokenizer: self.tokenizer.clone(), longest: self.longest, context }
+    }
+
     /// Read checked weight views without allocating a generation session.
     pub fn weights(&self) -> Result<ModelWeights<'a, 'i>> {
         ModelWeights::read(&self.gguf).map_err(|_| "invalid model weights")

@@ -5,35 +5,38 @@ use tacosgpu_core::{Resolved, Standing, Value};
 
 /// The name of the setting whose value the engine may choose.
 const THREADS: &str = "threads";
+/// What is written for a setting without a value.
+const ABSENT: &str = "-";
 
 /// One line for each setting of the table, in its order: `setting`, the name,
 /// where the value comes from, then the value. `given`: the command. `config`: its
 /// default configuration. `file`: the model file. `context`: the context of this
 /// request. `absent`: nobody, so a switch is off and the rest has no value. `default`:
-/// only `threads`, counted on the machine. A path is written as it was given.
+/// only `threads`, counted on the machine; a card that computes alone has none. A path is
+/// written as it was given.
 pub(crate) fn write(
     log: &mut impl Write,
     resolved: &Resolved<'_>,
     settings: &Settings<'_>,
-    threads: usize,
+    threads: Option<usize>,
 ) -> Result<()> {
     for (setting, value) in resolved.each() {
         let name = setting.name;
         let origin = match (setting.standing, value) {
             _ if settings.given(name) => "given",
             _ if resolved.given(name) => "config",
-            _ if name == THREADS => "default",
+            _ if name == THREADS && threads.is_some() => "default",
             (Standing::File, Some(_)) => "file",
             (Standing::Context, Some(_)) => "context",
             _ => "absent",
         };
         let written = match (value, settings.path(name)) {
-            _ if name == THREADS => threads.to_string(),
+            _ if name == THREADS => threads.map_or(ABSENT.into(), |threads| threads.to_string()),
             (_, Some(path)) => path.display().to_string(),
             (Some(Value::Switch(on)), _) => String::from(if on { "on" } else { "off" }),
             (Some(Value::Count(count)), _) => count.to_string(),
             (Some(Value::Text(text)), _) => text.to_owned(),
-            (None, _) => String::from("-"),
+            (None, _) => ABSENT.into(),
         };
         writeln!(log, "setting {name} {origin} {written}").map_err(|_| "cannot trace settings")?;
     }
@@ -48,6 +51,12 @@ pub(crate) fn started(log: &mut impl Write, settled: usize, started: usize) -> R
         return Ok(());
     }
     writeln!(log, "setting {THREADS} started {started}").map_err(|_| "cannot trace settings")
+}
+
+/// What a generation on a card adds once its text ended: `card holds <bytes> of <whole>`, the
+/// memory that the card holds then, and what it would hold with the whole context.
+pub(crate) fn held(log: &mut impl Write, bytes: u64, whole: u64) -> Result<()> {
+    writeln!(log, "card holds {bytes} of {whole}").map_err(|_| "cannot trace settings")
 }
 
 #[cfg(test)]

@@ -67,6 +67,8 @@ jobs:
           python3 scripts/model_configuration.py --manifest fixtures/configuration/small_manifest.tsv
           --check fixtures/configuration/small_model.tsv
       - run: python3 scripts/tests/test_model_configuration.py
+      - run: scripts/check_gpu_records.sh
+      - run: python3 scripts/tests/test_native_requests.py
       - run: python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv
       - run: python3 scripts/tests/test_model_weights.py
       - run: python3 scripts/tests/test_block_reference.py
@@ -128,9 +130,16 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown wasm32-wasip1
       - run: scripts/build_gpu.sh
       - run: node web/gpu/tests/module.mjs
-      - run: cargo test --locked --offline -p tacosgpu-gpu --target wasm32-wasip1 --test tiles
+      - run: cargo test --locked --offline -p tacosgpu-gpu --target wasm32-wasip1
         env:
           CARGO_TARGET_WASM32_WASIP1_RUNNER: node --no-incremental-marking ${{ github.workspace }}/scripts/wasi_runner.mjs
+  # The program of a graphics card without a browser, the only one with crates from elsewhere.
+  native-gpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: scripts/check_native.sh
   wasm-check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -179,7 +188,11 @@ jobs:
       - run: >-
           RUSTFLAGS="-C target-feature=+simd128"
           cargo test --release --locked --offline -p tacosgpu-core --target wasm32-wasip1 --test q1_panel
-      - run: cargo test --locked --offline -p tacosgpu-web --target wasm32-wasip1 --test worker --test resident
+      - run: >-
+          cargo test --locked --offline -p tacosgpu-web --target wasm32-wasip1
+          --test worker --test resident --test directory --test file --test refusal --test file_answers
+          --test served --test card_settings --test card_served --test answer --test admitted
+          --test account --test no_hidden_bound
       # The cut of a text into pieces, measured with each table under Node.
       - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --target wasm32-wasip1
       - run: >-

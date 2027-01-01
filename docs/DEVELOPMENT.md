@@ -70,6 +70,11 @@ a model until someone does one or the other: a pull request that changes it says
 which, and where the result is. [A test](../scripts/tests/test_workflow_models.py)
 holds the rule for every workflow and says what counts as running a model.
 
+The [program of a graphics card](NATIVE_CARD.md) is outside the workspace, with crates from elsewhere.
+The job `native-gpu` runs [one script](../scripts/check_native.sh): its form, its lints, and a build
+with the oldest Rust that it declares. A hosted machine has no graphics card, so no test of it runs
+there.
+
 The page in Chrome went with the model: [one script](../web/tests/site-browser.mjs)
 holds its layout, its motion and its talk with the real file. Its checks that need no
 model are not cut out of it yet.

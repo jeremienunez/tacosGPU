@@ -26,7 +26,7 @@ mod follow;
 mod gaps;
 mod growth;
 mod hybrid_steps;
-mod hybrids;
+pub mod hybrids;
 mod levels;
 mod machine;
 mod rounding;

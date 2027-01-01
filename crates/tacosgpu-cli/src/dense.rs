@@ -8,9 +8,8 @@ use crate::arguments::Asked;
 use crate::budget::{hold_file, Directory};
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
-use crate::{backend, engine, model, trace, Mode, NativePlan};
+use crate::{engine, model, trace, NativePlan};
 use std::io::{Read, Write};
-use std::path::Path;
 use tacosgpu_core::SettingRefusal::OutOfBounds;
 
 /// The settings that only a hybrid file takes.
@@ -23,7 +22,6 @@ pub(crate) fn command(
     log: &mut impl Write,
 ) -> Result<(), Stop> {
     let settings = Settings::of(asked, &HYBRID_ONLY)?;
-    backend::hold(&settings)?;
     let path = settings.path(MODEL).ok_or("missing --model");
     let read = || path.and_then(Directory::open);
     let unread = match settings.under(&model::OPEN) {
@@ -43,7 +41,7 @@ pub(crate) fn command(
     };
     let options = Options::of(&resolved);
     if options.settings {
-        trace::write(log, &resolved, &settings, threads)?;
+        trace::write(log, &resolved, &settings, Some(threads))?;
     }
     // The directory ends with the plan: the loader takes the whole file.
     if let (true, directory) = (options.plan || options.budget.is_some(), directory?) {
@@ -52,15 +50,8 @@ pub(crate) fn command(
             return write_plan(out, options.context, &plan);
         }
     }
-    let mode = match resolved.switch("chat") {
-        true => Mode::Chat(settings.path("system-file").map(Path::to_path_buf)),
-        false => Mode::Plain,
-    };
     model::with_dense(path?, options.context, |model| {
-        let prompt = match options.ids {
-            true => model.prompt_ids(input)?,
-            false => model.prompt(input, mode)?,
-        };
+        let prompt = model.asked(&settings, &resolved, input)?;
         // The admitted count of threads is kept even if the CPU set changes.
         model.generate_with_threads(&prompt, options.limit, options.trace, out, log, Some(threads))
     })?;

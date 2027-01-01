@@ -13,6 +13,11 @@
       }
     }
   },
+  "backends": {
+    "wgpu": {
+      "graphics": true
+    }
+  },
   "models": {
     "bonsai-1_7b-q1": {
       "vocabulary": "counted",
@@ -507,6 +512,44 @@
           "one process for each pass: the first token counts the load of the model"
         ],
         "own_prompt": "token identifiers counted from zero, sent as they are"
+      }
+    },
+    "tacosgpu-pc-wgpu": {
+      "module": "tacosgpu",
+      "devices": [
+        "pc"
+      ],
+      "backends": [
+        "wgpu"
+      ],
+      "best": "wgpu",
+      "models": [
+        "bonsai-1_7b-q1",
+        "bonsai-2-4b-ptq1",
+        "bonsai-2-9b-ptq1"
+      ],
+      "ours": true,
+      "kv": {
+        "wgpu": [
+          "f32"
+        ]
+      },
+      "options": {
+        "arguments": [
+          "--backend",
+          "gpu",
+          "--activation",
+          "int8"
+        ],
+        "proofs": {
+          "wgpu": "card holds \\d+ of \\d+",
+          "cpu": "setting threads \\w+ \\d+"
+        },
+        "notes": [
+          "one process for each pass: the first token counts the load of the model"
+        ],
+        "own_prompt": "token identifiers counted from zero, sent as they are",
+        "refusals": "--\\w[\\w-]*: the card has no room for [\\w ]+"
       }
     },
     "tacosgpu-android": {

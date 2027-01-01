@@ -22,13 +22,14 @@ NOWHERE = "absent.json"
 REAL = {"llama_cpp-cuda.json": ("llama-cpp-pc", "cuda"), "llama_cpp-cpu.json": ("llama-cpp-pc", "cpu"),
         "litert_lm-gpu.txt": ("litert-lm-pc-gpu", "gpu"), "litert_lm-cpu.txt": ("litert-lm-pc-cpu", "cpu"),
         "mnn-cpu.txt": ("mnn-android", "cpu"), "executorch-cpu.txt": ("executorch-android-check", "cpu"),
-        "mlx_lm-cuda.txt": ("mlx-lm-pc", "cuda"),
+        "mlx_lm-cuda.txt": ("mlx-lm-pc", "cuda"), "tacosgpu-wgpu.txt": ("tacosgpu-pc-wgpu", "wgpu"),
         # read on the phone itself: OpenCL for LiteRT-LM and for MNN, Vulkan for llama.cpp
         "litert_lm-opencl.txt": ("litert-lm-android-gpu", "gpu"), "mnn-opencl.txt": ("mnn-android", "opencl"),
         "llama_cpp-vulkan.json": ("llama-cpp-android-vulkan", "vulkan")}
 SAYS_ITS_CACHE, IN_16_BITS = "llama_cpp", "f16"  # the one tool whose output gives the format of its cache
 COMPUTED = ("mnn", "mlx_lm")  # tools that give no time of a first token: it is computed, and said so
-FELL_BACK = {"llama_cpp-cpu.json": ("llama-cpp-pc", "cuda"), "litert_lm-cpu.txt": ("litert-lm-pc-gpu", "gpu")}
+FELL_BACK = {"llama_cpp-cpu.json": ("llama-cpp-pc", "cuda"), "litert_lm-cpu.txt": ("litert-lm-pc-gpu", "gpu"),
+             "tacosgpu-cpu.txt": ("tacosgpu-pc-wgpu", "wgpu")}
 MNN_FELL = "Can't Find type=3 backend, use 0 instead\n"  # what MNN prints when OpenCL is not there
 STAND, TOOL, PATIENCE, STEP = "oneplus", "litert-lm-android-cpu", 20, 0.05
 HELD = 2  # the server sends one event out of two when a character is cut across two tokens

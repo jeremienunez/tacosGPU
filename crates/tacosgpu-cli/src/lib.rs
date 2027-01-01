@@ -1,4 +1,4 @@
-//! One invocation of the local CPU command, from its options to its exit code.
+//! One invocation of the local command, from its options to its exit code.
 //!
 //! - admitted lists the hybrid files that the command takes.
 //! - arguments reads the options into a request for settings.
@@ -8,6 +8,8 @@
 //! - hybrid opens an admitted hybrid file, plans its memory and runs it.
 //! - trace writes the settings of a request.
 //! - usage is the text of the help.
+//! - backend says what computes the tokens of a command.
+//! - card answers a command on a graphics card, whatever drives the card.
 //! - budget plans native buffers from the pinned directory before loading tensors.
 //! - engine selects the native projection path and owns per-request helpers.
 //! - input reads bounded text and encodes a prompt.
@@ -20,6 +22,7 @@ mod admitted;
 mod arguments;
 mod backend;
 mod budget;
+mod card;
 mod command;
 mod defaults;
 mod dense;
@@ -34,7 +37,7 @@ mod usage;
 
 pub use admitted::{Admitted, ADMITTED};
 pub use budget::{NativePlan, PlanError};
-pub use command::command;
+pub use command::{command, command_on};
 pub use engine::{EngineStats, Ternary};
 pub use hybrid::open::{index_len, read_directory};
 pub use hybrid::run::HybridPrepared;

@@ -3,10 +3,11 @@
 run_id: s7-native-gpu
 
 - TG-013 · [A graphics card without a browser](runs/s7-native-gpu/01-scope.md)
-  on `feature/tg-013-native-gpu`, from the item below: the first slice. A setting, `backend`, says
-  what computes the tokens, and the usual program refuses a card that it has not. The hosted
-  commands run here and the recorded commands of the 1.7B file pass. The validation gate is passed.
-  Next: the program that has a graphics card.
+  on `feature/tg-013-native-gpu`, from the item below: a setting, `backend`, says what computes the
+  tokens, and the usual program refuses a card that it has not. Then, on
+  `feature/tg-013-native-card`, the program that has one: the plan and the shaders of a page through
+  Vulkan, held to the tokens of the processor and to those of the page. The validation gate is passed.
+  Next: the formats of the keys and values.
 
 - TG-013 · [The keys and values that follow a text](runs/s7-hybrid-engine/03-validation.md#the-keys-and-values-that-follow-a-text)
   on `feature/tg-013-kv-follows-text`, from the item below: the third slice. The card takes the

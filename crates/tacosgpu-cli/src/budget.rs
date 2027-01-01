@@ -73,6 +73,12 @@ impl Directory {
         run(gguf)
     }
 
+    /// Give `run` the directory as a model. No context is asked of it: the settings are not
+    /// read yet.
+    pub(crate) fn with_model<T>(&self, run: impl FnOnce(&Model<'_, '_>) -> Result<T>) -> Result<T> {
+        self.parsed(|gguf| model::with_tokenizer(gguf, 0, run))
+    }
+
     /// The bounds that the pinned file gives to the settings: the context is the
     /// length that its directory declares, the rest is what stands before it is
     /// read. A file that was not read, or does not say it, leaves the context open.

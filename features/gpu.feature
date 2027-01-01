@@ -183,13 +183,13 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
 
   # Le même plan, suivi par un programme sans navigateur
 
-  @planned @bdd_w101_native_same_tokens
+  @implemented @bdd_w101_native_same_tokens @carte
   Scénario: Rendre en natif les tokens du chemin CPU
     Étant donné un modèle d'essai, un plan calculé depuis son fichier et une règle d'activation
     Quand je génère par l'exécutant natif, puis par le chemin CPU sous la même règle
     Alors les tokens sont les mêmes
 
-  @planned @bdd_w102_native_refuses_without_fallback
+  @implemented @bdd_w102_native_refuses_without_fallback
   Scénario: Refuser quand le GPU natif ne peut pas servir
     Étant donné le backend GPU demandé par son nom
     Quand la carte manque, se perd, ou refuse au chargement la mémoire ou une limite du plan
@@ -204,7 +204,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Alors aucune crate externe n'est compilée
     Et la demande du backend GPU est refusée par le nom du réglage
 
-  @planned @bdd_w104_one_plan_every_executor
+  @implemented @bdd_w104_one_plan_every_executor @carte
   Scénario: Donner le même plan à chaque exécutant
     Étant donné un plan et ses entrées
     Quand l'exécutant simulé, celui du navigateur et le natif l'appliquent
