@@ -1,5 +1,9 @@
 # language: fr
-Fonctionnalité: Projection de lignes Q1_0 sur un appareil WebGPU limité
+Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
+  Avant de créer quoi que ce soit sur la carte, le moteur calcule un plan depuis le fichier, les
+  réglages et les limites de la carte : chaque tampon, chaque noyau avec ses constantes, chaque
+  appel et ce qu'il reçoit. Les valeurs attendues viennent d'une référence Python qui ne partage
+  aucun code avec le moteur. Un plan refusé dit pourquoi, et rien n'a été créé.
 
   @implemented @bdd_w07_row_tiles
   Scénario: Borner les transferts sans découper de bloc ni de ligne
@@ -16,3 +20,139 @@ Fonctionnalité: Projection de lignes Q1_0 sur un appareil WebGPU limité
     Alors le plan de 360846312 octets accepte la limite exacte et refuse un octet de moins
     Et il vérifie que la table de sortie tient dans une liaison et accepte la grille de calcul
     Et il refuse un appareil qui ne peut pas projeter une matrice de bloc entière
+
+  # Ce que le plan contient
+
+  @planned @bdd_w117_plan_sizes
+  Scénario: Calculer le plan de chaque modèle
+    Étant donné chaque fichier figé et chaque contexte proposé
+    Quand je calcule le plan d'exécution
+    Alors la taille de chaque tampon et les constantes de chaque noyau sont celles de la référence Python
+    Et chaque appel d'un token a ses groupes et reçoit les tampons que dit la référence
+    Et le total est la somme des tampons, sans tampon oublié
+
+  @planned @bdd_w97_dense_plan_from_file
+  Scénario: Calculer le plan du 1.7B depuis son fichier
+    Étant donné le fichier 1.7B et chaque contexte proposé
+    Quand le plan d'exécution est calculé
+    Alors au contexte que ses anciens noyaux tenaient, ses tampons ont les tailles du plan figé d'avant
+    Et aux autres contextes ils suivent la référence Python
+
+  @planned @bdd_w130_dense_plan_frozen
+  Scénario: Laisser le plan du 1.7B intact
+    Étant donné le plan WebGPU du 1.7B relevé avant ce run
+    Quand je le recalcule
+    Alors ses tailles, ses limites et ses refus sont ceux du relevé
+
+  @planned @bdd_w131_shader_constants
+  Scénario: Exiger chaque constante des noyaux
+    Étant donné les fichiers WGSL hybrides et le plan
+    Quand je compare les constantes déclarées et les constantes fournies
+    Alors les deux listes sont les mêmes pour chaque noyau
+    Et aucune constante de dimension n'a de valeur par défaut dans le shader
+    Et les liaisons, leur accès et la mémoire de groupe du shader sont ceux que le plan annonce
+
+  @planned @bdd_w129_plan_stable
+  Scénario: Obtenir le même plan des mêmes entrées
+    Étant donné une configuration, des limites et des réglages
+    Quand je calcule le plan deux fois, puis en changeant un seul réglage
+    Alors les deux premiers plans sont identiques
+    Et le troisième ne diffère que dans les parties que ce réglage déclare toucher
+
+  # Ce que la carte accorde
+
+  @planned @bdd_w118_binding_limits
+  Scénario: Respecter la taille des tampons et des liaisons
+    Étant donné une limite de tampon et une limite de liaison réglées séparément
+    Quand la plus grande table égale exactement la plus basse des deux, puis la dépasse du plus petit pas
+    Alors le premier plan est accepté
+    Et le second est refusé avec le tenseur et la limite en cause
+
+  @planned @bdd_w119_group_memory
+  Scénario: Compter la mémoire de groupe de chaque noyau
+    Étant donné chaque contexte proposé et la mémoire de groupe accordée
+    Quand je calcule le plan
+    Alors chaque noyau annonce sa mémoire de groupe, celle de l'attention et celle de la rotation comprises
+    Et un noyau exactement à la limite est accepté
+    Et au-delà le plan est refusé en nommant le contexte ou le noyau, avant toute création de shader
+
+  @planned @bdd_w120_required_limits
+  Scénario: Demander au GPU les limites utiles
+    Étant donné les limites offertes par l'adaptateur
+    Quand le plan est accepté
+    Alors il liste chaque limite à demander, avec la valeur dont ses noyaux ont besoin
+    Et il ne demande rien au-dessus de l'offre
+    Et une limite absente ou insuffisante est refusée par son nom
+
+  @planned @bdd_w121_dispatch_cover
+  Scénario: Couvrir chaque ligne une seule fois
+    Étant donné des tables dont le nombre de groupes est juste sous, égal ou juste au-dessus de la limite par axe
+    Quand le plan découpe leurs appels
+    Alors chaque ligne est calculée une fois et une seule
+    Et aucun axe ne dépasse la limite
+
+  @planned @bdd_w122_partial_groups
+  Scénario: Traiter les dimensions qui ne remplissent pas un groupe
+    Étant donné une largeur, un nombre de lignes, de têtes ou de tokens qui n'est pas multiple de la taille de groupe d'un noyau
+    Quand je calcule le plan
+    Alors le noyau reçoit le compte exact et ne lit rien au-delà
+    Ou le plan est refusé avec la dimension et le multiple exigé
+    Et le nombre de groupes d'un appel n'est jamais nul ni arrondi vers le bas
+
+  @planned @bdd_w123_alignment
+  Scénario: Aligner chaque zone d'un tampon partagé
+    Étant donné l'alignement exigé par l'appareil
+    Quand plusieurs zones partagent un tampon ou qu'une table a un nombre impair d'échelles
+    Alors chaque décalage et chaque écriture sont alignés
+    Et le remplissage est compté dans le budget et jamais lu comme un poids
+
+  @planned @bdd_w128_optional_features
+  Scénario: Se passer des fonctions facultatives
+    Étant donné un appareil sans horodatage GPU, sans sous-groupes et sans flottants courts
+    Quand je calcule le plan
+    Alors il est accepté et n'exige aucune des trois
+    Et un réglage qui en exige une est refusé avec le nom de la fonction
+
+  # La mémoire, et le texte qui s'allonge
+
+  @planned @bdd_w124_gpu_budget
+  Scénario: Tenir le budget du GPU à l'octet
+    Étant donné un plan avec ses poids développés, ses états, ses tampons de travail et de lecture
+    Quand je présente un budget égal au total, puis un octet de moins
+    Alors le premier est admis et le second refusé avec les deux montants
+    Et le total du plus grand fichier est exact, même au-delà d'un entier de 32 bits
+
+  @planned @bdd_w108_plan_grows_kv
+  Scénario: Prévoir un KV qui suit le texte
+    Étant donné un modèle, le contexte que son fichier déclare et un texte qui s'allonge jusqu'à le remplir
+    Quand je demande le plan du départ, puis celui de chaque agrandissement
+    Alors le départ prend la place du prompt, jamais celle de tout le contexte
+    Et chaque agrandissement donne les tampons, les copies et le total de la référence Python, sans dépasser le contexte
+    Et aucune constante de noyau ni aucun autre tampon ne change
+    Et si la carte refuse, le plan demande moins, jusqu'au plus petit pas, et ne tient jamais plus d'un bloc en double
+    Et sans budget le plan dit ce que prend le départ, ce que coûte un token et ce que prendrait tout le contexte
+
+  # Qui possède quoi
+
+  @planned @bdd_w125_placement
+  Scénario: Porter l'emplacement de chaque bloc
+    Étant donné un plan « tout GPU », un plan « tout CPU » et un plan mélangé
+    Quand je les calcule
+    Alors chaque bloc porte son emplacement
+    Et le plan « tout CPU » n'a ni tampon ni appel GPU
+    Et le plan mélangé est refusé avec le premier bloc en cause, tant que le déport n'existe pas
+
+  @planned @bdd_w127_state_owners
+  Scénario: Donner chaque état à un seul bloc
+    Étant donné le plan de chaque fichier figé
+    Quand je liste les tampons qui survivent à un token
+    Alors chaque mémoire de convolution, mémoire récurrente et cache d'attention appartient à un seul bloc
+    Et la liste de remise à zéro les contient tous
+
+  @planned @bdd_w126_no_alias
+  Scénario: Déclarer les lectures et les écritures de chaque appel
+    Étant donné le plan d'un token
+    Quand je suis les tampons d'un appel à l'autre
+    Alors aucun tampon n'est lié deux fois dans un appel dont l'un des accès écrit
+    Et avec les tampons séparés, aucun tampon lu en lecture seule n'est réécrit dans la même passe
+    Et sans ce réglage, le plan donne la liste de ces réécritures
