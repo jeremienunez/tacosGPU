@@ -9,10 +9,6 @@ use tacosgpu_gpu::{Choices, Home, Setting};
 /// The words of a setting, each with what it stands for.
 type Words<T> = &'static [(&'static str, T)];
 
-const FORMATS: Words<KvStorage> = &[
-    ("f32", KvStorage::F32), // One line for each word.
-    ("f16", KvStorage::F16),
-];
 const HOMES: Words<Home> = &[
     ("card", Home::Card), // One line for each word.
     ("processor", Home::Processor),
@@ -28,7 +24,7 @@ impl Settled {
             context: self.context(),
             steps: self.count(Setting::STEPS)?,
             activation: self.activation()?,
-            kv_format: word(Setting::KV_FORMAT, FORMATS, self.given(Setting::KV_FORMAT)?)?,
+            kv_format: self.kv_format()?,
             kv_home: word(Setting::KV_HOME, HOMES, self.given(Setting::KV_HOME)?)?,
             homes: self.homes(blocks)?,
             budget: self
@@ -39,6 +35,19 @@ impl Settled {
             separate: self.switch(Setting::SEPARATE)?,
             timed: self.switch(Setting::TIMED)?,
         })
+    }
+
+    /// The format of the keys and values, by the words of the engine.
+    pub(crate) fn kv_format(&self) -> Result<KvStorage, Refusal> {
+        let format = self.resolved.text(Setting::KV_FORMAT.name).and_then(KvStorage::named);
+        format.ok_or_else(|| missing(Setting::KV_FORMAT))
+    }
+
+    /// The processor of a module keeps the values as they are computed, and in no other format.
+    pub(crate) fn keeps_exact(&self) -> Result<(), Refusal> {
+        let (name, only) = (Setting::KV_FORMAT.name, KvStorage::F32);
+        let says = || refused(Some(name), format!("{name}: the processor takes {}", only.name()));
+        (self.kv_format()? == only).then_some(()).ok_or_else(says)
     }
 
     /// What the page wrote for a setting of the plan.

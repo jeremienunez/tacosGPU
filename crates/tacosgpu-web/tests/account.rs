@@ -28,8 +28,8 @@ const SETTLED: &str = r#"{"settings":[
 {"name":"ignore-end-of-text","origin":"absent","value":"off"},
 {"name":"activation","origin":"given","value":"int8"},
 {"name":"activation-group","origin":"given","value":"32"},
-{"name":"steps","origin":"given","value":"4"},
 {"name":"kv-format","origin":"given","value":"f16"},
+{"name":"steps","origin":"given","value":"4"},
 {"name":"kv-home","origin":"given","value":"card"},
 {"name":"placement","origin":"given","value":"card,processor"},
 {"name":"gpu-budget-bytes","origin":"absent","value":null},
@@ -85,12 +85,14 @@ fn bdd_w54_result_trace() {
     let bytes = Small::new().declaring(48).bytes();
     let mut module = Processor::admitting(vec![published(&bytes)].leak());
     assert!(module.account().is_none(), "there is no model yet");
+    module.choose(b"kv-format=f32").unwrap();
     module.load(&Paper::by(PIECE, &bytes)).unwrap();
     let asked = Asked { input: Input::Text, bytes: PROMPT.as_bytes(), quota: Some(1) };
     let end = module.answer(&asked, &Heard::all());
     let blocks = vec![r#""processor""#; book.model().blocks()].join(",");
     let expected = [
         r#"{"settings":[{"name":"context","origin":"file","value":"48"},"#,
+        r#"{"name":"kv-format","origin":"given","value":"f32"},"#,
         r#"{"name":"max-new-tokens","origin":"given","value":"1"}],"blocks":["#,
         &blocks,
         r#"],"stop":"limit"}"#,

@@ -15,6 +15,8 @@ use tacosgpu_web::{account, Failure, Refusal, Stop};
 /// What the small file declares, and a smaller context.
 const DECLARED: u32 = 48;
 const CONTEXT: u64 = 24;
+/// The one format of the keys and values that the processor keeps.
+const EXACT: &str = "kv-format=f32\n";
 
 /// A module that takes the small file alone, and that file.
 fn module() -> (Processor, Paper) {
@@ -36,6 +38,7 @@ fn a_setting_is_refused_by_its_name_before_the_file_is_read() {
         ("context=-1\n", Some("context")),
         ("context=1e3\n", Some("context")),
         ("context=18446744073709551616\n", Some("context")),
+        ("kv-format=F32\n", Some("kv-format")),
         // Those that the processor does not read, and those of a request.
         ("activation=int8\n", Some("activation")),
         ("threads=2\n", Some("threads")),
@@ -61,7 +64,7 @@ fn the_page_gives_the_context_or_the_file_does() {
     for (written, context) in [("context=24\n", CONTEXT), ("", u64::from(DECLARED))] {
         let (mut module, paper) = module();
         assert_eq!((module.declared_context(), module.request_bytes()), (None, 0));
-        module.choose(written.as_bytes()).unwrap();
+        module.choose(format!("{EXACT}{written}").as_bytes()).unwrap();
         module.load(&paper).unwrap();
         assert_eq!(module.declared_context(), Some(u64::from(DECLARED)));
         assert!(module.request_bytes() as u64 >= context);
@@ -79,7 +82,7 @@ fn the_page_gives_the_context_or_the_file_does() {
 fn a_context_past_the_file_is_refused_by_its_name_and_none_is_taken_instead() {
     for context in [0, u64::from(DECLARED) + 1, u64::MAX] {
         let (mut module, paper) = module();
-        module.choose(format!("context={context}").as_bytes()).unwrap();
+        module.choose(format!("{EXACT}context={context}").as_bytes()).unwrap();
         let refused = module.load(&paper).unwrap_err();
         assert_eq!((refused.code, refused.setting), (Failure::InvalidContext, Some("context")));
         assert_eq!(refused.says, "expected context 1..=48");
@@ -89,8 +92,33 @@ fn a_context_past_the_file_is_refused_by_its_name_and_none_is_taken_instead() {
 }
 
 #[test]
+fn bdd_w143_processor_kv_format() {
+    // Étant donné un fichier que le processeur du module sert
+    // Quand je l'ouvre sans format du KV, puis en 16 bits
+    for (written, says) in
+        [("", "missing kv-format"), ("kv-format=f16\n", "kv-format: the processor takes f32")]
+    {
+        let (mut module, paper) = module();
+        module.choose(written.as_bytes()).unwrap();
+        let refused = module.load(&paper).unwrap_err();
+        // Alors chaque ouverture est refusée par le nom du réglage
+        let why = (refused.code, refused.setting, refused.says.as_str());
+        assert_eq!(why, (Failure::InvalidSetting, Some("kv-format"), says));
+        // et le KV n'est gardé dans aucun autre format à la place
+        let none = module.answer(&asked(None), &Heard::all()).unwrap_err();
+        assert_eq!((none.code, module.request_bytes()), (Failure::InvalidModel, 0));
+    }
+    // Et le même fichier ouvert en 32 bits répond
+    let (mut module, paper) = module();
+    module.choose(EXACT.as_bytes()).unwrap();
+    module.load(&paper).unwrap();
+    assert_eq!(module.answer(&asked(Some(2)), &Heard::all()), Ok(Stop::Limit));
+}
+
+#[test]
 fn a_page_that_wants_no_more_ends_the_answer_and_not_the_module() {
     let (mut module, paper) = module();
+    module.choose(EXACT.as_bytes()).unwrap();
     module.load(&paper).unwrap();
     for most in [0, 3] {
         let heard = Heard::until(most);

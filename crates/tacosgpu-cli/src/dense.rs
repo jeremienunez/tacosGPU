@@ -8,7 +8,7 @@ use crate::arguments::Asked;
 use crate::budget::{hold_file, Directory};
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
-use crate::{engine, model, trace, NativePlan};
+use crate::{engine, kv, model, trace, NativePlan};
 use std::io::{Read, Write};
 use tacosgpu_core::SettingRefusal::OutOfBounds;
 
@@ -39,13 +39,14 @@ pub(crate) fn command(
         Ok(directory) => settings.under(&Directory::limits(directory))?,
         Err(_) => unread,
     };
-    let options = Options::of(&resolved);
+    let (options, storage) = (Options::of(&resolved), kv::format(&resolved)?);
     if options.settings {
         trace::write(log, &resolved, &settings, Some(threads))?;
     }
     // The directory ends with the plan: the loader takes the whole file.
     if let (true, directory) = (options.plan || options.budget.is_some(), directory?) {
-        let plan = NativePlan::of(&directory?, options.context, threads, options.budget)?;
+        let held = (options.context, storage);
+        let plan = NativePlan::of(&directory?, held, threads, options.budget)?;
         if options.plan {
             return write_plan(out, options.context, &plan);
         }
@@ -53,7 +54,8 @@ pub(crate) fn command(
     model::with_dense(path?, options.context, |model| {
         let prompt = model.asked(&settings, &resolved, input)?;
         // The admitted count of threads is kept even if the CPU set changes.
-        model.generate_with_threads(&prompt, options.limit, options.trace, out, log, Some(threads))
+        let prepared = model.prepare_in(storage, Some(threads))?;
+        model.write(prepared, &prompt, options.limit, options.trace, out, log)
     })?;
     Ok(())
 }

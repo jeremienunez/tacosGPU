@@ -1,3 +1,4 @@
 backend=cpu
 activation=float
 activation-group=32
+kv-format=f32

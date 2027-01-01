@@ -87,8 +87,9 @@ Fonctionnalité: Admission mémoire avant chargement
   @implemented @bdd_m12_session_allocations
   Scénario: Libérer les ressources au fil de dix sessions
     Étant donné le modèle Bonsai chargé et les contextes 512 et 2048
-    Quand je lance dix sessions scalaires successives à chaque taille
-    Alors la place de chaque arène est demandée, puis prise une fois et libérée, sans allocation par token
+    Quand je lance dix sessions scalaires successives à chaque taille, en 32 bits puis en 16
+    Alors la place de chaque rangée est demandée, puis prise une fois et libérée, sans allocation par token
+    Et chaque requête prend la place qu'elle annonce
     Et un arrêt pendant le prompt ou le décodage rejoint les auxiliaires avant la reprise
 
   @implemented @bdd_m13_hybrid_ledger

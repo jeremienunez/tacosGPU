@@ -71,7 +71,8 @@ fn bdd_w111_web_no_hidden_bound() {
     let (bytes, quota) = (FORMER_BYTES + 1, FORMER_QUOTA + 1);
     let context = bytes + quota;
     let book = Book::keep(Small::new().declaring(context as u32).bytes()).unwrap();
-    let settled = Settings::read(b"", Backend::Card).unwrap().settle("small", book.limits());
+    let settled =
+        Settings::read(b"kv-format=f32", Backend::Card).unwrap().settle("small", book.limits());
     let mut desk = Desk::open(book, &settled.unwrap()).unwrap();
     let choices = vec![u32::from(b'b'); quota + 1];
     let mut known = Known::new(context as u64, 600, &choices, &[64]);

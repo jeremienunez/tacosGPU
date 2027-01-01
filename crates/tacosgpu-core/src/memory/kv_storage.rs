@@ -10,6 +10,22 @@ pub enum KvStorage {
 }
 
 impl KvStorage {
+    /// The words that the setting `kv-format` takes.
+    pub const NAMES: &'static [&'static str] = &[Self::F32.name(), Self::F16.name()];
+
+    /// The word of this format.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::F32 => "f32",
+            Self::F16 => "f16",
+        }
+    }
+
+    /// The format of a word of the setting.
+    pub fn named(name: &str) -> Option<Self> {
+        [Self::F32, Self::F16].into_iter().find(|storage| storage.name() == name)
+    }
+
     pub const fn bytes_per_value(self) -> usize {
         match self {
             Self::F32 => 4,

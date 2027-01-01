@@ -17,6 +17,9 @@ from kv_sixteen_bits import opened, rounded
 from operator_oracle import field
 
 GENERATED = 3
+# A model, and a text whose next token is not the same once its cache has 16 bits. A search of
+# 2,532 tokens found none for model `a`, where one block in four keeps keys and values.
+PARTED = "b", [76]
 
 
 def stored(row):
@@ -92,3 +95,8 @@ def hybrid():
                 "last": session.trace["last"]}
         for state, values in rows.items():
             yield f"state\t{name}\t{state}\t{len(values)}\t{''.join(map(word, values))}"
+        if name == PARTED[0]:
+            pair = Session(session.model, "float"), SixteenBits(session.model)
+            exact, half = ([first_choice(one.step(token)) for token in PARTED[1]][-1] for one in pair)
+            assert exact != half
+            yield f"parted\t{name}\t{','.join(map(str, PARTED[1]))}\t{exact}\t{half}"

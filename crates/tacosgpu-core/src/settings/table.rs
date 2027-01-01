@@ -1,9 +1,10 @@
 //! The one table of the settings of the engine, and what its settings forbid or
 //! need of one another.
 use super::kinds::{Bound, Setting, SettingKind, Standing};
+use crate::KvStorage;
 
 /// The number of settings in the table.
-pub const SETTINGS_LEN: usize = 15;
+pub const SETTINGS_LEN: usize = 16;
 /// The name of `context`.
 pub(super) const CONTEXT: &str = "context";
 /// The name of `memory-plan`.
@@ -156,6 +157,15 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
         Bound::Width,
         &[32],
         "Values of a group of the rule int8.",
+    ),
+    row(
+        "kv-format",
+        SettingKind::Choice(KvStorage::NAMES),
+        Standing::Required,
+        Bound::Fixed(0),
+        Bound::Fixed(0),
+        &[],
+        "Format of the keys and values that a text keeps.",
     ),
 ];
 /// Pairs of settings that cannot be given together.

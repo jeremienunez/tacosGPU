@@ -103,3 +103,13 @@ Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l
     Alors le contexte est la longueur que le fichier déclare, et la génération va jusqu'à la fin du texte ou de ce contexte
     Et la trace des réglages dit d'où vient chacun des deux
     Et un contexte que le budget ne tient pas est refusé avec la raison, sans qu'un plus petit soit pris
+
+  @implemented @bdd_n14_kv_format
+  Scénario: Choisir le format du KV
+    Étant donné un fichier admis et chaque format de KV que la table des réglages propose
+    Quand je demande ce format par son option, puis par --set
+    Alors le plan mémoire compte le KV dans ce format, et la trace le nomme
+    Et sans format demandé, le KV reste en 32 bits, et la trace dit qui l'a choisi
+    Et un budget entre les deux formats admet l'un et refuse l'autre
+    Et un format que la table ne propose pas est refusé par le nom du réglage
+    Et un texte que les 16 bits font continuer autrement a dans chaque format le token de sa référence

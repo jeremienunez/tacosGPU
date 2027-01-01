@@ -44,6 +44,7 @@ rule `float`.
 | Line | Fields |
 |---|---|
 | `text` | the model, the tokens given, the tokens chosen after them |
+| `parted` | the model, a text whose next token is not the same in both formats, that token in 32 bits, then in 16 |
 | `state` | the model, the name of a row, how many values it has, and the values |
 
 | Row | What it holds |

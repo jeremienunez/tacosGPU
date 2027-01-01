@@ -1,5 +1,6 @@
 //! Admission for the pinned CLI. Only the directory and tokenizer are
 //! materialized here. Both are dropped before the full-file loader runs.
+use crate::kv::desk_bytes;
 use crate::output::stream_len;
 use crate::{
     at_context, engine, index_len, model, request::helper_shape, row, Model, Result, NO_ROOM,
@@ -127,33 +128,35 @@ impl NativePlan {
         let threads = engine::threads(requested).map_err(PlanError::Model)?;
         hold_file(budget)?;
         let directory = Directory::open(path).map_err(PlanError::Model)?;
-        Self::of(&directory, context, threads, budget)
+        Self::of(&directory, (context, KvStorage::F32), threads, budget)
     }
 
-    /// The plan of a directory that is already read, held to the budget.
+    /// The plan of a directory that is already read, held to the budget, for a context whose
+    /// keys and values are kept in this format.
     pub(crate) fn of(
         directory: &Directory,
-        context: usize,
+        (context, storage): (usize, KvStorage),
         threads: usize,
         budget: Option<usize>,
     ) -> std::result::Result<Self, PlanError> {
         let plan = directory
             .parsed(|gguf| {
-                model::with_tokenizer(gguf, context, |model| Self::count(model, threads))
+                model::with_tokenizer(gguf, context, |model| Self::count(model, storage, threads))
             })
             .map_err(PlanError::Model)?;
         plan.ledger.admit(budget.unwrap_or(usize::MAX)).map_err(PlanError::Memory)?;
         Ok(plan)
     }
 
-    fn count(model: &Model<'_, '_>, threads: usize) -> Result<Self> {
+    fn count(model: &Model<'_, '_>, storage: KvStorage, threads: usize) -> Result<Self> {
         let gguf = &model.gguf;
         let n = model.context;
         let config = ModelConfiguration::read(gguf).map_err(|_| "invalid configuration")?;
         let refused = |refusal| at_context(refusal, "invalid session layout");
-        let layout = SessionLayout::new(&config, n).map_err(refused)?;
-        let fixed = ModelBytes::count(gguf, n, KvStorage::F32).map_err(refused)?;
-        let arena_bytes = layout.bytes();
+        let kept = config.kv_layout(storage, n).map_err(refused)?;
+        let fixed = ModelBytes::count(gguf, n, storage).map_err(refused)?;
+        let beside = SessionLayout::beside(&config, &kept).map_err(refused)?.bytes();
+        let arena_bytes = sum(&[beside, kept.bytes(), desk_bytes(&kept)])?;
         let working =
             arena_bytes.checked_sub(sum(&[fixed.kv_cache, fixed.logits])?).ok_or(OVERFLOW)?;
         let (x, y) = helper_shape(&config, threads);

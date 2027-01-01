@@ -23,7 +23,7 @@ pub(crate) use rules::{activation, held};
 use crate::arguments::Asked;
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
-use crate::{stream, trace, Admitted, PlanError, Result};
+use crate::{kv, stream, trace, Admitted, PlanError, Result};
 use run::HybridPrepared;
 use std::io::{Read, Write};
 use std::thread;
@@ -125,7 +125,8 @@ fn settle<'a>(
     }
     let done = options.plan;
     if done || options.budget.is_some() {
-        let plan = plan::count(model, (options.context, threads), file)?;
+        let request = (options.context, kv::format(&resolved)?, threads);
+        let plan = plan::count(model, request, file)?;
         let budget = options.budget.unwrap_or(usize::MAX);
         plan.ledger
             .admit(budget)
@@ -157,8 +158,8 @@ fn generate(
             false => stops.as_slice(),
         };
         let request = GreedyRequest { prompt: &prompt, stops, limit: options.limit };
-        let mut prepared =
-            HybridPrepared::new(&weights, settled.rule, options.context, settled.threads)?;
+        let held = (options.context, kv::format(resolved)?);
+        let mut prepared = HybridPrepared::stored(&weights, settled.rule, held, settled.threads)?;
         prepared.run_on(
             &request,
             |_| (),

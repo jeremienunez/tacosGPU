@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::hint::black_box;
 use std::path::PathBuf;
 use tacosgpu_cli::{with_model, Completion};
-use tacosgpu_core::GenerationStep;
+use tacosgpu_core::{GenerationStep, KvStorage};
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 struct Counts {
@@ -78,15 +78,19 @@ fn measure(f: impl FnOnce()) -> Counts {
 #[test]
 fn bdd_m12_session_allocations() {
     let path: PathBuf = std::env::var_os("TACOSGPU_BONSAI_GGUF").unwrap().into();
-    let expected = |calls, n| Counts { calls, bytes: calls * n, frees: calls, released: calls * n };
+    let expected = |calls, bytes| Counts { calls, bytes, frees: calls, released: bytes };
     assert_eq!(measure(|| drop(black_box(vec![0u8; 64]))), expected(1, 64));
     // One-token record in fixtures/bonsai-1.7b/reference_outputs.tsv.
     for n in [512usize, 2048] {
         let size = 4 * (57_344 * n + 2_048 + 22_784 + n + 151_669);
+        // In 16 bits the cache is half as long, in a row of its own, and a token is computed in
+        // another: a key and a value of eight heads of 128 numbers.
+        let half = size - 2 * 57_344 * n + 4 * 2 * 8 * 128;
         with_model(&path, n, |model| {
-            for _ in 0..10 {
+            let asked = [(KvStorage::F32, 1, size), (KvStorage::F16, 3, half)];
+            for (storage, rows, size) in asked.into_iter().flat_map(|one| [one; 10]) {
                 let counted = measure(|| {
-                    let mut request = model.prepare_with_threads(Some(1)).unwrap();
+                    let mut request = model.prepare_in(storage, Some(1)).unwrap();
                     assert_eq!(request.arena_bytes(), size);
                     let allocated = counts();
                     let mut emitted = 0;
@@ -105,10 +109,10 @@ fn bdd_m12_session_allocations() {
                     assert_eq!((emitted, stats.head_projections), (1, 1));
                     assert_eq!(counts(), allocated);
                 });
-                // The room of the arena is asked for and given back, then the arena takes it.
-                assert_eq!(counted, expected(2, size));
+                // The room of each row is asked for and given back, then the row takes it.
+                assert_eq!(counted, expected(2 * rows, 2 * size));
             }
-            eprintln!("context={n} sessions=10 bytes={size} arenas=10 frees=10 in_loop=0");
+            eprintln!("context={n} sessions=10 for each format, bytes={size} then {half}");
 
             // Check helper teardown separately. Thread runtimes are outside
             // the scope of the scalar allocation counter.
