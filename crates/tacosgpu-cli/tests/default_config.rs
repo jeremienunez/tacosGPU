@@ -250,28 +250,10 @@ fn a_file_that_is_not_read_answers_nothing() {
     }
 }
 
-/// What says to the next test that it runs in the process of little room.
-#[cfg(any(target_os = "linux", target_os = "android"))]
-const HELD: &str = "TACOSGPU_TEST_HELD";
-/// The room that the system grants to that process, in KiB: it holds a small request, and
-/// nothing near the context that the file of the test declares.
-#[cfg(any(target_os = "linux", target_os = "android"))]
-const GRANTED: &str = "4000000";
-
 #[cfg(any(target_os = "linux", target_os = "android"))]
 #[test]
 fn a_context_that_the_machine_refuses_is_named() {
-    // A system may grant any room, and a program that writes the whole of it would then take
-    // the memory of the machine. The test runs again alone, in a process that is granted
-    // little: the refusal is the same everywhere, and a fault costs nothing.
-    if std::env::var_os(HELD).is_none() {
-        let mut shell = std::process::Command::new("sh");
-        shell.args(["-c", "ulimit -v \"$0\" && exec \"$@\"", GRANTED]);
-        shell.arg(std::env::current_exe().expect("this program"));
-        shell.args(["--exact", "a_context_that_the_machine_refuses_is_named"]);
-        let held = shell.env(HELD, "1").output().expect("a shell");
-        let said = String::from_utf8_lossy(&held.stdout);
-        assert!(held.status.success() && said.contains(" 1 passed"), "{said}");
+    if !small::in_little_room("a_context_that_the_machine_refuses_is_named") {
         return;
     }
     // The longest context that a file can declare: terabytes of cache, for a small model.
