@@ -1,8 +1,8 @@
 //! One suspension per batch. Only completed IDs cross back to Rust.
 #![allow(unsafe_code)]
 use super::prompt::{encode, Input};
-use super::{resident::*, row, Failure, Stop, PLACES};
-use tacosgpu_core::{Gguf, GgufLimits, ModelWeights, Q1Matrix, TextOut, Tokenizer};
+use super::{resident::*, row, Failure, Stop};
+use tacosgpu_core::{Gguf, ModelWeights, Q1Matrix, TextOut, Tokenizer};
 
 #[no_mangle]
 pub extern "C" fn gpu_plan(binding: u32, groups: u32, budget: u32) -> u32 {
@@ -20,6 +20,12 @@ pub extern "C" fn gpu_arena() -> u32 {
 pub extern "C" fn gpu_batch() -> usize {
     BATCH
 }
+
+/// One request in one word, from web/gpu/generation.mjs: the bytes of the
+/// input, then the quota, then a bit that tells a conversation from a text.
+const QUOTA: u32 = 17;
+const CHAT: u32 = 31;
+const BYTES: usize = (1 << QUOTA) - 1;
 
 #[link(wasm_import_module = "env")]
 extern "C" {
@@ -42,14 +48,49 @@ pub(super) fn serve(
     input: &mut [u8],
     mut emit: impl FnMut(Option<u32>, &str),
 ) -> Result<(), Failure> {
+    file.read(|gguf, tokenizer| {
+        let Tables { pointers, gains, turns } = tables(gguf)?;
+        // The longest token of the file, and the text that it gives.
+        let longest = tokenizer.longest_token();
+        let mut token = row(longest)?;
+        let mut text = row(TextOut::row_len(longest).ok_or(Failure::InsufficientMemory)?)?;
+        let mut status = 0;
+        loop {
+            // SAFETY: JSPI holds this single worker stack between requests.
+            // The host may only write the fixed input row while it is borrowed.
+            // Metadata and weights are read-only and have the same lifetime.
+            let word = unsafe {
+                let (gains, turns) = (gains.as_ptr(), turns.as_ptr());
+                request(input.as_mut_ptr(), status, pointers.as_ptr(), gains, turns)
+            };
+            if word == 0 {
+                return Ok(());
+            }
+            let n = word & BYTES;
+            // The top bit tells a conversation from a text to continue.
+            let kind = if word >> CHAT == 1 { Input::Chat } else { Input::Text };
+            let limit = (word & !(1 << CHAT)) >> QUOTA;
+            let Some(bytes) = input.get(..n) else { return Err(Failure::InvalidPrompt) };
+            let rows = (&mut token[..], &mut text[..]);
+            status = match decode((gguf, tokenizer), (bytes, kind), limit, rows, &mut emit) {
+                Ok(stop) => stop as u32,
+                Err(error) => error as u32,
+            };
+        }
+    })
+}
+
+/// What the kernels read beside the weights: where each matrix starts, the
+/// gains of every norm, and the turns of each position.
+struct Tables {
+    pointers: [u32; LAYERS * 7 + 1],
+    gains: Vec<f32>,
+    turns: Vec<f32>,
+}
+
+fn tables(gguf: &Gguf<'_, '_>) -> Result<Tables, Failure> {
     let bad = Failure::InvalidModel;
-    let mut places = [0; PLACES];
-    let gguf = Gguf::parse(&file.0, &GgufLimits::default(), &mut places).map_err(|_| bad)?;
-    let rows = Tokenizer::rows(&gguf).map_err(|_| bad)?;
-    let mut index = row(rows.index)?;
-    let tokenizer =
-        Tokenizer::read(&gguf, &mut index, &mut row(rows.building)?).map_err(|_| bad)?;
-    let model = ModelWeights::read(&gguf).map_err(|_| bad)?;
+    let model = ModelWeights::read(gguf).map_err(|_| bad)?;
     let mut pointers = [0u32; LAYERS * 7 + 1];
     let mut gains: Vec<f32> = row(GAINS)?;
     let mut turns: Vec<f32> = row(TURNS)?;
@@ -68,47 +109,23 @@ pub(super) fn serve(
     pointers[LAYERS * 7] = offset(model.tokens());
     model.output_gains().write(left).map_err(|_| bad)?;
     let config = model.configuration();
-    for pos in 0..CONTEXT {
-        config
-            .positions()
-            .write_table(pos as u32, &mut turns[pos * 128..][..128])
-            .map_err(|_| bad)?;
+    for (position, row) in turns.chunks_exact_mut(TURNS / CONTEXT).enumerate() {
+        config.positions().write_table(position as u32, row).map_err(|_| bad)?;
     }
-    let mut status = 0;
-    loop {
-        // SAFETY: JSPI holds this single worker stack between requests.
-        // The host may only write the fixed input row while it is borrowed.
-        // Metadata and weights are read-only and have the same lifetime.
-        let word = unsafe {
-            request(input.as_mut_ptr(), status, pointers.as_ptr(), gains.as_ptr(), turns.as_ptr())
-        };
-        if word == 0 {
-            return Ok(());
-        }
-        let n = word & 0x1ffff;
-        // The top bit tells a conversation from a text to continue.
-        let kind = if word >> 31 == 1 { Input::Chat } else { Input::Text };
-        let limit = (word & 0x7fff_ffff) >> 17;
-        let Some(bytes) = input.get(..n) else { return Err(Failure::InvalidPrompt) };
-        status = match decode((&gguf, &tokenizer), (bytes, kind), limit, &mut emit) {
-            Ok(stop) => stop as u32,
-            Err(error) => error as u32,
-        };
-    }
+    Ok(Tables { pointers, gains, turns })
 }
 
 fn decode(
     (gguf, tokenizer): (&Gguf<'_, '_>, &Tokenizer<'_, '_>),
     input: (&[u8], Input),
     limit: usize,
+    (token, whole): (&mut [u8], &mut [u8]),
     emit: &mut impl FnMut(Option<u32>, &str),
 ) -> Result<Stop, Failure> {
     let bad = Failure::InvalidModel;
     let mut tokens = [0; CONTEXT];
     let n = encode(gguf, tokenizer, input, limit, &mut tokens)?;
     let ids = &tokens[..n];
-    let mut piece = [0; 512];
-    let mut whole = [0; (512 + 3) * 3];
     let mut text = TextOut::new();
     let mut done = 0;
     let mut batch = [0u32; BATCH];
@@ -126,9 +143,8 @@ fn decode(
                 emit(None, text.end());
                 return Ok(Stop::Eos);
             }
-            let len = tokenizer.token_bytes(id, &mut piece).map_err(|_| bad)?;
-            let chunk =
-                text.push(&piece[..len], &mut whole).map_err(|_| Failure::GenerationFailed)?;
+            let len = tokenizer.token_bytes(id, token).map_err(|_| bad)?;
+            let chunk = text.push(&token[..len], whole).map_err(|_| Failure::GenerationFailed)?;
             emit(Some(id), chunk);
             done += 1;
         }

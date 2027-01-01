@@ -22,6 +22,8 @@ pub use ternary::Ternary;
 /// The most threads on the 1.7B file. A hybrid file takes those of the machine.
 pub(crate) const MAX_THREADS: usize = 4;
 const HELPERS: usize = MAX_THREADS - 1;
+/// The stack of a helper, in bytes: its rows are not on it.
+const HELPER_STACK: usize = 1 << 18;
 
 /// Counts describe the executed request. A startup fallback may have launched
 /// and joined some helpers before beginning a scalar request.
@@ -135,7 +137,7 @@ pub(super) fn with_engine<'a, T>(
             let Ok(rows) = allocate() else { break };
             let (endpoint, worker) = Port::new(rows);
             let Ok(helper) =
-                thread::Builder::new().stack_size(256 * 1024).spawn_scoped(scope, worker)
+                thread::Builder::new().stack_size(HELPER_STACK).spawn_scoped(scope, worker)
             else {
                 break;
             };

@@ -2,6 +2,7 @@
 //! weight is read. The items are those of the 1.7B plan, with the figures of
 //! the hybrid configuration.
 use super::run::helper_shape;
+use crate::output::stream_len;
 use crate::{at_context, Model, NativePlan, Result, NO_ROOM};
 use tacosgpu_core::{HybridBytes, HybridConfiguration, Tokenizer, WorkingBytes};
 
@@ -10,9 +11,6 @@ const OVERFLOW: &str = "memory plan overflow";
 /// The bytes of one 32-bit value, and of one place of the index of the reader.
 const WORD: usize = core::mem::size_of::<f32>();
 const PLACE: usize = core::mem::size_of::<usize>();
-/// What a stream of text keeps beside one token: three bytes kept back, each
-/// worth three once replaced.
-const STREAM_SPARE: usize = 9;
 
 fn sum(values: &[usize]) -> Result<usize> {
     values.iter().copied().try_fold(0usize, usize::checked_add).ok_or(NO_ROOM)
@@ -46,7 +44,7 @@ pub(crate) fn count(
     let tokenizer = Tokenizer::rows(gguf).map_err(|_| "invalid vocabulary")?;
     let limit = times(context, model.longest)?;
     let cutting = times(Tokenizer::working_len(limit).ok_or(NO_ROOM)?, WORD)?;
-    let stream = sum(&[times(model.longest, WORD)?, STREAM_SPARE])?;
+    let stream = stream_len(model.longest).ok_or(NO_ROOM)?;
     let text_bytes = sum(&[limit, 1, cutting, times(context, WORD)?, stream])?;
 
     // Weights, scales and stored vocabulary are views into one file.

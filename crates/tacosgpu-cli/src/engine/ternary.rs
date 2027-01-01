@@ -9,12 +9,10 @@
 //! fewer helpers start, each keeps that share and the caller computes every
 //! row that is left: no helper is given more rows than it holds.
 use super::jobs::{Port, Rows};
+use super::HELPER_STACK;
 use crate::Result;
 use std::thread;
 use tacosgpu_core::{Error, Ptq1Matrix, TableProduct};
-
-/// The stack of a helper, in bytes: its rows are not on it.
-const HELPER_STACK: usize = 1 << 18;
 
 /// The product of a request: the caller, and the helpers that started.
 pub struct Ternary<'a> {

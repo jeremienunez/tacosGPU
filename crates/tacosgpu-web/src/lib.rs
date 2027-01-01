@@ -1,5 +1,6 @@
 //! Single-threaded backend for one dedicated worker.
-//! - context counts and takes the rows of the context chosen at creation.
+//! - model admits the file and reads its directory, its vocabulary and its length.
+//! - context counts and takes the rows of the context of the module.
 //! - generation runs the existing tokenizer, greedy session and text decoder.
 //! - prompt reads a text or a conversation and writes its tokens.
 //! - resident plans device buffers for the optional WebGPU variant.
@@ -13,6 +14,7 @@ mod context;
 mod device;
 #[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 mod generation;
+mod model;
 pub mod prompt;
 pub mod resident;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
@@ -20,16 +22,7 @@ mod worker;
 
 #[cfg(not(all(feature = "webgpu", target_arch = "wasm32", target_os = "unknown")))]
 pub use context::Rows;
-use tacosgpu_core::sha256;
-
-pub const MODEL_BYTES: usize = 248_302_272;
-/// Places lent to the reader of the directory of the file.
-const PLACES: usize = 512;
-
-const DIGEST: [u8; 32] = [
-    0x3d, 0x7c, 0x6c, 0x90, 0xdd, 0x98, 0x71, 0x7a, 0x20, 0x3a, 0xdb, 0x22, 0xd5, 0xea, 0xcd, 0x25,
-    0x81, 0x85, 0x0e, 0x40, 0xaa, 0x53, 0x27, 0xe1, 0x44, 0xb9, 0x77, 0x66, 0xca, 0xe5, 0xf7, 0xe3,
-];
+pub use model::{Bonsai, MODEL_BYTES};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -78,27 +71,5 @@ pub fn check_request(
     match tokens.checked_add(limit) {
         Some(end) if tokens != 0 && end <= context => Ok(()),
         _ => Err(Failure::InvalidPrompt),
-    }
-}
-
-/// The model is immutable after admission. A request borrows the rows of the
-/// context of its module, and reads nothing that an earlier one left there.
-pub struct Bonsai(Vec<u8>);
-
-impl Bonsai {
-    /// The pinned file of the 1.7B model, and no other.
-    pub fn load(bytes: Vec<u8>) -> Result<Self, Failure> {
-        if bytes.len() != MODEL_BYTES {
-            return Err(Failure::InvalidModel);
-        }
-        Self::admitted(bytes, &DIGEST)
-    }
-
-    /// The file that has this SHA-256.
-    pub fn admitted(bytes: Vec<u8>, digest: &[u8; DIGEST.len()]) -> Result<Self, Failure> {
-        if sha256(&bytes) != *digest {
-            return Err(Failure::InvalidModel);
-        }
-        Ok(Self(bytes))
     }
 }

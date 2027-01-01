@@ -1,7 +1,6 @@
 """The check of hard-coded numbers: every way to write one, what is allowed, what is watched.
 It also refuses a default written for a setting, wherever it is planted."""
 import atexit
-import importlib.util
 import pathlib
 import shutil
 import subprocess
@@ -9,9 +8,9 @@ import sys
 import tempfile
 
 SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "check_literals.py"
-spec = importlib.util.spec_from_file_location("check_literals", SCRIPT)
-literals = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(literals)
+sys.path.insert(0, str(SCRIPT.parent))
+import check_literals as literals  # noqa: E402
+import model_constants  # noqa: E402
 
 WATCHED = ("watched",)
 # One forbidden number per line: (file, source, line of the number, how it is written).
@@ -51,37 +50,6 @@ ACCEPTED = {
 }
 
 
-# The files of the command line and of the web module that serve the 1.7B file and read its
-# values in the file. Each constant of theirs that holds a number, and what the number is:
-# none is a value that the file of the model declares.
-JOINED = {
-    "crates/tacosgpu-cli/src/arguments.rs": {},
-    "crates/tacosgpu-cli/src/command.rs": {},
-    "crates/tacosgpu-cli/src/defaults.rs": {},
-    "crates/tacosgpu-cli/src/dense.rs": {},
-    "crates/tacosgpu-cli/src/budget.rs": {
-        "DIRECTORY": "length of the directory of the admitted file: its identity",
-        "PREFIX_SHA": "SHA-256 of that directory: its identity",
-        "PENDING": "bytes of the output format: three replacement characters",
-    },
-    "crates/tacosgpu-cli/src/model.rs": {
-        "SIZE": "length of the admitted file: its identity",
-        "DIGEST": "SHA-256 of the admitted file: its identity",
-        "PLACES": "capacity of the index lent to the reader of the format",
-        "NOT_PINNED": "a diagnostic that names SHA-256",
-    },
-    "crates/tacosgpu-web/src/lib.rs": {
-        "MODEL_BYTES": "length of the admitted file: its identity",
-        "DIGEST": "SHA-256 of the admitted file: its identity",
-        "PLACES": "capacity of the index lent to the reader of the format",
-    },
-    "crates/tacosgpu-web/src/context.rs": {},
-    "crates/tacosgpu-web/src/generation.rs": {
-        "PIECE": "bytes lent to the longest token of the vocabulary",
-    },
-    "crates/tacosgpu-web/src/prompt.rs": {},
-    "crates/tacosgpu-web/src/worker.rs": {},
-}
 PLANTED = "\nfn planted() -> usize {\n    2048\n}\n"
 PLANTED_LINE, OLD_BOUND = 3, "2048"
 # What the files that read a model wrote before they counted it in the file: the places of its
@@ -158,21 +126,18 @@ NO_DEFAULT = {
              "const length = (asked, file) => asked.context === undefined ? file.context : asked.context;"],
 }
 COPIED = ("crates", "web", "scripts")
-LEFT_OUT = shutil.ignore_patterns("tests", "node_modules", "target", "__pycache__")
+LEFT_OUT = shutil.ignore_patterns("node_modules", "target", "__pycache__")
 
 
-def constants(source):
-    """Each named constant of a Rust file: its name and its whole declaration."""
-    for declared in literals.DECLARED[literals.LINE_COMMENT].finditer(source):
-        end, level = declared.end(), 0
-        while level or source[end] != ";":
-            level += (source[end] in literals.OPEN) - (source[end] in literals.CLOSE)
-            end += 1
-        yield declared[0].split()[-1], source[declared.start():end]
+def folder():
+    """A folder of its own for a case, removed when the tests end."""
+    root = pathlib.Path(tempfile.mkdtemp())
+    atexit.register(shutil.rmtree, root, ignore_errors=True)
+    return root
 
 
 def tree(files):
-    root = pathlib.Path(tempfile.mkdtemp())
+    root = folder()
     for name, source in files.items():
         (root / "watched" / name).parent.mkdir(parents=True, exist_ok=True)
         (root / "watched" / name).write_text(source, encoding="utf-8")
@@ -180,9 +145,8 @@ def tree(files):
 
 
 def copied():
-    """The code of the repository in a folder of its own, removed when the tests end."""
-    root = pathlib.Path(tempfile.mkdtemp())
-    atexit.register(shutil.rmtree, root, ignore_errors=True)
+    """The code of the repository in a folder of its own."""
+    root = folder()
     for part in COPIED:
         shutil.copytree(literals.ROOT / part, root / part, ignore=LEFT_OUT)
     return root
@@ -238,18 +202,33 @@ def bdd_n08_no_model_value():
         fault = f"{name}:{kept.count(chr(10)) + 1}: {line[:-1]}"
         assert not passed and f"  {fault}" in diagnostic.splitlines(), (fault, diagnostic)
         place.write_text(kept, encoding="utf-8")
-    assert set(JOINED) <= set(literals.WATCHED) and not set(JOINED) & set(literals.EXEMPT)
     assert literals.check()[1] == []  # no number outside a named constant
-    for name, allowed in JOINED.items():
+    read, faults = model_constants.check()
+    assert faults == []  # and none in a constant that the list does not explain
+    serving = [path.relative_to(literals.ROOT).as_posix()
+               for path in literals.watched_files(literals.ROOT, model_constants.WATCHED)]
+    serving = [name for name in serving if name not in literals.EXEMPT]
+    assert len(serving) == read and {name for name, _ in CAPACITIES} <= set(serving)
+    for name in serving:
         source = (literals.ROOT / name).read_text(encoding="utf-8")
-        holding = {name for name, written in constants(source) if literals.forbidden(written)}
-        assert holding == set(allowed) and all(allowed.values()), (name, holding)
         assert OLD_BOUND not in source, name  # the bound of before is written nowhere
-        root = pathlib.Path(tempfile.mkdtemp())  # a number planted there fails the check, which names it
-        (root / name).parent.mkdir(parents=True)
-        (root / name).write_text(source + PLANTED, encoding="utf-8")
-        line = source.count("\n") + PLANTED_LINE
+        place = folder() / name  # a number planted there fails the check, which names it
+        place.parent.mkdir(parents=True)
+        place.write_text(source + PLANTED, encoding="utf-8")
+        line, root = source.count("\n") + PLANTED_LINE, place.parents[len(pathlib.PurePath(name).parts) - 1]
         assert literals.check(root, (name,), {}) == (1, [f"{name}:{line}: {OLD_BOUND}"]), name
+
+
+def the_list_of_constants_follows_the_code():
+    """A constant that the list does not explain, a reason that says nothing, a line too many."""
+    (name, listed), *others = model_constants.ALLOWED.items()
+    (constant, reason), *more = listed.items()
+    unlisted = model_constants.check(allowed=dict(others, **{name: dict(more)}))[1]
+    assert len(unlisted) == 1 and unlisted[0].startswith(f"{name}:") and constant in unlisted[0], unlisted
+    for wrong, said in (({constant: " "}, f"listed without a reason: {name}: {constant}"),
+                        ({"GONE": reason}, f"listed, and written there no more: {name}: GONE")):
+        faults = model_constants.check(allowed=dict(others, **{name: {**listed, **wrong}}))[1]
+        assert faults == [said], faults
 
 
 def bdd_n11_no_default_outside_config():
@@ -270,16 +249,18 @@ def bdd_n11_no_default_outside_config():
         assert not passed and f"  {fault}" in diagnostic.splitlines(), (fault, diagnostic)
         place.write_text(kept, encoding="utf-8")
     # A default that the check knows, and that its slice has removed, leaves the list too.
-    place = root / "web/index.mjs"
+    name, known = "crates/tacosgpu-web/src/resident.rs", "CONTEXT: usize = 512"
+    place = root / name
     kept = place.read_text(encoding="utf-8")
-    place.write_text(kept.replace('precision = "int8"', "precision"), encoding="utf-8")
+    assert kept.count(known) == 1
+    place.write_text(kept.replace(known, "CONTEXT: usize = 0"), encoding="utf-8")
     passed, diagnostic = judged(root)
-    assert not passed and 'web/index.mjs: precision = "int8"' in diagnostic, diagnostic
+    assert not passed and f"written there no more: {name}: {known}" in diagnostic, diagnostic
 
 
 if __name__ == "__main__":
     for name, test in sorted(globals().items()):
-        if name.startswith("bdd_"):
+        if name.startswith("bdd_") or name == the_list_of_constants_follows_the_code.__name__:
             test()
     print("Literals check: every way to write a number is seen, new files are watched, the "
           "1.7B command and web module hold no value of its model, and a default planted in the "

@@ -3,6 +3,12 @@ use crate::{row, Result};
 use std::io::Write;
 use tacosgpu_core::{Error, GenerationStep, TextOut, TokenizerRefusal};
 
+/// Bytes that a stream of text takes for a token of `longest` bytes: the token,
+/// and the text that it gives.
+pub(crate) fn stream_len(longest: usize) -> Option<usize> {
+    TextOut::row_len(longest)?.checked_add(longest)
+}
+
 fn send(out: &mut impl Write, fragment: &str) -> Result<()> {
     if !fragment.is_empty() {
         out.write_all(fragment.as_bytes()).map_err(|_| "cannot write stdout")?;

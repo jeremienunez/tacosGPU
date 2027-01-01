@@ -1,6 +1,8 @@
 //! One pinned GGUF, one tokenizer, one session. Weights borrow the file.
 //! The 1.7B file keeps its loader; an admitted hybrid file is opened by hybrid.
-use crate::{engine, hybrid, input::bounded, row, stream, Admitted, Prepared, Result, ADMITTED};
+use crate::{
+    engine, hybrid, index_len, input::bounded, row, stream, Admitted, Prepared, Result, ADMITTED,
+};
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -13,9 +15,6 @@ const DIGEST: [u8; 32] = [
     0x81, 0x85, 0x0e, 0x40, 0xaa, 0x53, 0x27, 0xe1, 0x44, 0xb9, 0x77, 0x66, 0xca, 0xe5, 0xf7, 0xe3,
 ];
 
-/// The places of the index that the reader is lent for the pinned file: its
-/// directory has 32 metadata entries and 310 tensors.
-pub(crate) const PLACES: usize = 512;
 const NOT_PINNED: &str = "model does not match the pinned Bonsai SHA-256";
 /// What the settings of a request on the 1.7B file may be before its file is
 /// read: the threads that its command always had, and a context that only
@@ -83,9 +82,9 @@ pub(crate) fn with_dense<T>(
     if bytes.len() != SIZE || sha256(&bytes) != DIGEST {
         return Err(NOT_PINNED);
     }
-    let mut places = [0; PLACES];
+    let mut index = row(index_len(&bytes)?)?;
     let gguf =
-        Gguf::parse(&bytes, &GgufLimits::default(), &mut places).map_err(|_| "invalid GGUF")?;
+        Gguf::parse(&bytes, &GgufLimits::default(), &mut index).map_err(|_| "invalid GGUF")?;
     with_tokenizer(gguf, context, run)
 }
 

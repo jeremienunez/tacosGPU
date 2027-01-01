@@ -1,6 +1,9 @@
 //! Admission for the pinned CLI. Only the directory and tokenizer are
 //! materialized here. Both are dropped before the full-file loader runs.
-use crate::{at_context, engine, model, request::helper_shape, row, Model, Result, NO_ROOM};
+use crate::output::stream_len;
+use crate::{
+    at_context, engine, index_len, model, request::helper_shape, row, Model, Result, NO_ROOM,
+};
 use std::io::Read;
 use std::path::Path;
 use tacosgpu_core::{
@@ -15,9 +18,6 @@ const PREFIX_SHA: [u8; 32] = [
 ];
 /// A file whose parts count more than the whole.
 const OVERFLOW: &str = "memory plan overflow";
-/// What the output keeps beside its longest token: three pending bytes, each
-/// written as a replacement character of three bytes.
-const PENDING: usize = 9;
 
 #[derive(Debug)]
 pub enum PlanError {
@@ -63,8 +63,8 @@ impl Directory {
     }
 
     fn parsed<T>(&self, run: impl FnOnce(Gguf<'_, '_>) -> Result<T>) -> Result<T> {
-        let mut places = [0; model::PLACES];
-        let gguf = Gguf::parse_directory(&self.0, &GgufLimits::default(), &mut places)
+        let mut index = row(index_len(&self.0)?)?;
+        let gguf = Gguf::parse_directory(&self.0, &GgufLimits::default(), &mut index)
             .map_err(|_| "invalid GGUF directory")?;
         if gguf.data_offset() != DIRECTORY {
             return Err("unexpected first tensor offset");
@@ -158,7 +158,7 @@ impl NativePlan {
         let template = ChatTemplate::read(gguf).map_err(|_| "unknown chat template")?;
         let limit = n.checked_mul(model.longest).ok_or(NO_ROOM)?;
         let merging = words(template.working_len(limit).ok_or(NO_ROOM)?)?;
-        let stream = sum(&[words(model.longest)?, PENDING])?;
+        let stream = stream_len(model.longest).ok_or(NO_ROOM)?;
         let text_bytes = sum(&[limit, limit, 2, merging, words(n)?, stream])?;
 
         // Weights, scales and stored vocabulary are views into one file.
