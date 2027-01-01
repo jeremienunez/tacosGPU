@@ -586,6 +586,25 @@
       "next_test": "Sur le 4B, à ces deux places et après le même préfixe, lire les scores de la carte et ceux du processeur sous la règle int8, en deux sessions. Comparer la marge des deux premiers candidats des deux côtés ; le test échoue si le processeur ne prend pas le token du runtime CUDA."
     },
     {
+      "id": "X7",
+      "parent": "X",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Sur la RTX 5070 Ti Laptop, le programme natif du moteur, qui passe par Vulkan sans navigateur, rend sur les 56 lignes du 4B de Ternary Bonsai 2 les réponses que l'exécutant WebGPU rend dans Chrome.",
+      "forbids": "Une seule ligne où le programme natif quitte le runtime CUDA alors que la page Chrome lui est égale, ou le quitte à une autre place ou pour un autre token qu'elle : le compte est exact.",
+      "threshold": "trials/criteria.md, écrit avant la mesure",
+      "evidence": {
+        "kind": "exact"
+      },
+      "next_test": "Sur la RTX 5070 Ti Laptop, jouer les 56 lignes du 4B avec le programme natif, un processus par ligne, sous la règle int8 et un contexte de 512, puis comparer chaque premier écart à ceux de research/hybrid/engine/EXECUTOR.md.",
+      "rule": {
+        "trial": "native_card",
+        "sha256": "0c1074fa3f45902830faf257a68bb7019ed225b4d14cb5beef394039a4c06559"
+      }
+    },
+    {
       "id": "W",
       "parent": "T",
       "kind": "all",
@@ -2665,6 +2684,25 @@
         }
       ],
       "next_test": "Le temps que prend la copie n'est pas mesuré. Sur le 1.7B, le 4B et le 9B, générer le même texte avec un KV qui grandit, puis avec toutes ses places, en trois sessions et en alternant l'ordre. Comparer les tokens et les scores, et relever la durée de chaque agrandissement ; le test échoue si un token ou un bit d'un score diffère."
+    },
+    {
+      "id": "M13",
+      "parent": "M",
+      "kind": "leaf",
+      "check": null,
+      "bears": true,
+      "revised_by": null,
+      "statement": "Dans le programme natif, sur la RTX 5070 Ti Laptop, le 1.7B, le 4B et le 9B s'ouvrent au contexte entier de leur fichier, et la carte ne tient à la fin d'un texte que les poids et au plus deux fois le KV des tokens de ce texte.",
+      "forbids": "Une seule ligne au-dessus de cette borne, ou un seul des trois fichiers qui ne s'ouvre pas à son contexte entier : le compte est exact.",
+      "threshold": "trials/criteria.md, écrit avant la mesure ; le facteur deux est la règle du plan de croissance",
+      "evidence": {
+        "kind": "exact"
+      },
+      "next_test": "Sur la RTX 5070 Ti Laptop, jouer quatre demandes sur le 4B et sur le 9B et un prompt court sur le 1.7B, sans donner de contexte, puis comparer les octets tenus à la fin à ceux du modèle qui s'ouvre et au KV d'un token.",
+      "rule": {
+        "trial": "native_card",
+        "sha256": "0c1074fa3f45902830faf257a68bb7019ed225b4d14cb5beef394039a4c06559"
+      }
     },
     {
       "id": "H",

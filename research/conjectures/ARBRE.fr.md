@@ -8,7 +8,7 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
 | ✗ réfutée | 22 |
 | ≈ contestée | 5 |
 | ✓ tient | 30 |
-| ? à éprouver | 20 |
+| ? à éprouver | 22 |
 
 ✗ réfutée : les données consignées contiennent ce que la conjecture interdit, aussi souvent que sa preuve le demande : une fois pour un compte exact, dans deux observations indépendantes pour une mesure, autant de fois que sa règle le dit pour un essai. ≈ contestée : elles le contiennent moins souvent, ou par les répétitions d'une seule session, ou par une comparaison non appariée. ✓ tient : les données couvrent ce que le test demande, pouvaient la réfuter et ne l'ont pas fait. ? à éprouver : aucune donnée, ou pas assez, ne peut encore la réfuter. « Écartée » : la branche ne pèse pas sur son parent, dont la phrase est relue quand elle est réfutée ou contestée. « Appui » dit ce qui porte le verdict : une seule observation, plusieurs, ou plusieurs appareils. Une observation est ce que le dossier compte pour une : un lancement du navigateur, une campagne sur le téléphone, une requête, un texte.
 
@@ -150,6 +150,12 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
         - Seuil : exact : token du runtime CUDA
         - Données : [EXECUTOR.md](../../research/hybrid/engine/EXECUTOR.md), [settings.json](../../research/hybrid/engine/settings.json)
         - Test suivant : Sur le 4B, à ces deux places et après le même préfixe, lire les scores de la carte et ceux du processeur sous la règle int8, en deux sessions. Comparer la marge des deux premiers candidats des deux côtés ; le test échoue si le processeur ne prend pas le token du runtime CUDA.
+    - ? **X7** · à éprouver — Sur la RTX 5070 Ti Laptop, le programme natif du moteur, qui passe par Vulkan sans navigateur, rend sur les 56 lignes du 4B de Ternary Bonsai 2 les réponses que l'exécutant WebGPU rend dans Chrome.
+      - Interdit : Une seule ligne où le programme natif quitte le runtime CUDA alors que la page Chrome lui est égale, ou le quitte à une autre place ou pour un autre token qu'elle : le compte est exact.
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : trials/criteria.md, écrit avant la mesure
+      - Règle écrite avant la mesure : essai `native_card` de [criteria.md](trials/criteria.md), empreinte 0c1074fa3f45
+      - Test suivant : Sur la RTX 5070 Ti Laptop, jouer les 56 lignes du 4B avec le programme natif, un processus par ligne, sous la règle int8 et un contexte de 512, puis comparer chaque premier écart à ceux de research/hybrid/engine/EXECUTOR.md.
   - ≈ **W** · contestée · toutes ses branches — Dans le navigateur, avec le profil retenu pour chaque GPU, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.
     - Phrase relue après W2, W4, W5 : W4 : avec seize voies, l'Adreno 840 décode moins vite que BitGPU ; la phrase suppose donc le profil retenu pour chaque GPU. W2 et W5 ne la contredisent pas : elle ne promet ni +20 % dans chaque session, ni un premier token plus tôt.
     - Phrase d'avant : Dans le navigateur, Bonsai 1.7B Q1_0 décode plus vite que BitGPU avec les mêmes tokens.
@@ -453,6 +459,12 @@ Ne pas le modifier à la main : relancer le script. Lecture et suite dans [RESUL
       - Seuil : scénario bdd_w109, écrit avant la mesure : identiques au bit, et la mémoire suit le texte ; le facteur deux est la règle du plan de croissance
       - Données : [KV-ROOM.md](../../research/hybrid/engine/KV-ROOM.md)
       - Test suivant : Le temps que prend la copie n'est pas mesuré. Sur le 1.7B, le 4B et le 9B, générer le même texte avec un KV qui grandit, puis avec toutes ses places, en trois sessions et en alternant l'ordre. Comparer les tokens et les scores, et relever la durée de chaque agrandissement ; le test échoue si un token ou un bit d'un score diffère.
+    - ? **M13** · à éprouver — Dans le programme natif, sur la RTX 5070 Ti Laptop, le 1.7B, le 4B et le 9B s'ouvrent au contexte entier de leur fichier, et la carte ne tient à la fin d'un texte que les poids et au plus deux fois le KV des tokens de ce texte.
+      - Interdit : Une seule ligne au-dessus de cette borne, ou un seul des trois fichiers qui ne s'ouvre pas à son contexte entier : le compte est exact.
+      - Relevé : aucune donnée consignée ne peut encore la réfuter
+      - Seuil : trials/criteria.md, écrit avant la mesure ; le facteur deux est la règle du plan de croissance
+      - Règle écrite avant la mesure : essai `native_card` de [criteria.md](trials/criteria.md), empreinte 0c1074fa3f45
+      - Test suivant : Sur la RTX 5070 Ti Laptop, jouer quatre demandes sur le 4B et sur le 9B et un prompt court sur le 1.7B, sans donner de contexte, puis comparer les octets tenus à la fin à ceux du modèle qui s'ouvre et au KV d'un token.
   - ≈ **H** · contestée · toutes ses branches — Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC. Leur débit change d'une session à l'autre sans que la cause soit établie, et leurs sorties WebGPU ne sont pas toutes celles du runtime CUDA.
     - Phrase relue après H2, H4 : H2 : le débit du téléphone change de plus de 24 % entre deux états de charge, et sa leçon dit que la cause n'est pas établie ; les mesures n'expliquent donc pas les débits. H4 : les sorties diffèrent du runtime CUDA sur 4, 3 et 2 des 56 requêtes.
     - Phrase d'avant : Les modèles Bonsai 2 4B, Bonsai 2 9B et Bonsai 2.5 27B tournent sur le OnePlus 15 et sur le PC avec des débits que les mesures expliquent.

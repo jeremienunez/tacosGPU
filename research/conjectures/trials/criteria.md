@@ -94,3 +94,29 @@ agreement or the loss refutes it.
 
 **Discard the run and say so** if the study's own control misses, if the hash of a text is
 not the recorded one, or if two conditions did not read the same tokens.
+
+## 4. `native_card` — the engine on a graphics card, with and without a browser
+
+Written on 1 January 2027, before the first run of this trial. It reads the model files, on the
+graphics card of the desk computer. It measures no speed.
+
+**Conjectures under test.** X7: the native program gives the answers that the page gives in Chrome.
+M13: when a file is opened at its whole context, the card holds what the text needs.
+
+**Design.** The program of `crates/tacosgpu-native`, through Vulkan, one process for each row, under
+the 8-bit rule. Its requests are those of [the page](../../hybrid/engine/EXECUTOR.md): the 56 rows of
+the 4B with a context of 512. Then four of these requests on the 4B and on the 9B, and one short
+prompt on the 1.7B, each without a context given, so that the one of the file is taken.
+`scripts/native_requests.py --record` writes one line for each row.
+
+**Rule for X7.** A row that the page gives equal to the CUDA runtime must be equal to it here too. A
+row that parts there must part here at the same place, for the same token. One row that does
+otherwise refutes the conjecture: the count is exact.
+
+**Rule for M13.** At the end of a text, the card holds, above the bytes of a model that opens, at most
+twice the keys and values of the tokens of this text, prompt included. One row above this bound, or
+one file that does not open at its whole context, refutes the conjecture.
+
+**Reported, and deciding nothing.** The bytes that the whole context would take.
+
+**Discard the run and say so** if the program is not the one of the recorded commit.
