@@ -28,6 +28,25 @@ fn asked(plan: &Plan, limit: Limit) -> Option<u64> {
     plan.limits().iter().find(|(other, _)| *other == limit).map(|one| one.1)
 }
 
+/// The names of the standard, and what it promises on every card: its table of limits, where a
+/// shader is not compiled for the compatibility mode.
+#[test]
+fn a_card_is_asked_by_the_names_of_the_standard() {
+    let limits = [
+        (Limit::BufferSize, "maxBufferSize", 268_435_456),
+        (Limit::BindingSize, "maxStorageBufferBindingSize", 134_217_728),
+        (Limit::Bindings, "maxStorageBuffersPerShaderStage", 8),
+        (Limit::GroupMemory, "maxComputeWorkgroupStorageSize", 16_384),
+        (Limit::GroupLanes, "maxComputeInvocationsPerWorkgroup", 256),
+        (Limit::LanesOnAxis, "maxComputeWorkgroupSizeX", 256),
+        (Limit::GroupsOnAxis, "maxComputeWorkgroupsPerDimension", 65_535),
+        (Limit::OffsetAlignment, "minStorageBufferOffsetAlignment", 256),
+    ];
+    assert_eq!(Limit::ALL.map(|limit| (limit, limit.name(), limit.guaranteed())), limits);
+    let features = [Feature::Timestamps, Feature::Subgroups, Feature::ShortFloats];
+    assert_eq!(features.map(Feature::name), ["timestamp-query", "subgroups", "shader-f16"]);
+}
+
 #[test]
 fn bdd_w118_binding_limits() {
     // One token more makes the table of the tokens, the largest one, longer by its smallest
@@ -71,27 +90,46 @@ fn bdd_w118_binding_limits() {
             }
         });
     }
-    // A buffer that follows a setting is refused by the name of this setting, and a smaller
-    // value is accepted on the same card.
-    let offer = card_with(&[(Limit::BufferSize, Some(1 << 20))]);
-    let named = |model: &dyn Model, choices: &Choices, setting: Setting, buffer: &str| {
+    // The binary tables are longer than what they hold: the card must take their padding too.
+    let (used, bytes) = (72_036, 72_048);
+    with_dense(&[("attention.head_count", 4), ("tokens", 2_001)], |model| {
+        let offer = |bytes| card_with(&[(Limit::BufferSize, Some(bytes))]);
+        let plan = |offered| Plan::new(model, &choices(model, 1), &offer(offered));
+        let accepted = plan(bytes).unwrap_or_else(|refusal| panic!("{refusal}"));
+        let table = accepted.buffers().iter().find(|one| one.name == "head").unwrap();
+        assert_eq!((table.used, table.bytes), (used, bytes));
+        let (limit, by) = (Limit::BufferSize, "head".to_owned());
+        let (needed, offered) = (bytes, Some(bytes - 1));
+        let wanted = PlanRefusal::Limit { limit, by, setting: None, needed, offered };
+        assert_eq!(plan(bytes - 1), Err(wanted));
+    });
+    // A buffer that follows a setting is refused by the name of this setting, whichever limit
+    // it passes, and a smaller value is accepted on the same card.
+    let named = |model: &dyn Model, choices: &Choices, limit, setting: Setting, buffer: &str| {
+        let offer = card_with(&[(limit, Some(1 << 20))]);
         let refused = Plan::new(model, choices, &offer).unwrap_err();
+        assert!(matches!(refused, PlanRefusal::Limit { limit: low, .. } if low == limit));
         assert_eq!(refused.setting(), Some(setting), "{refused}");
         let start = format!("{}: {buffer} needs ", setting.name);
         assert!(refused.to_string().starts_with(&start), "{refused}");
         Plan::new(model, &pinned_models::choices(model, 1 << 10), &offer).expect("smaller values");
     };
-    let long = [("context_length", 1 << 18)];
+    let (sizes, long) = ([Limit::BufferSize, Limit::BindingSize], [("context_length", 1 << 18)]);
     with_hybrid(B, &long, |model| {
-        named(model, &choices(model, model.context()), Setting::CONTEXT, "shares");
-        let steps = 1 << 17;
-        named(model, &Choices { steps, ..choices(model, 1) }, Setting::STEPS, "turns");
+        for limit in sizes {
+            let whole = choices(model, model.context());
+            named(model, &whole, limit, Setting::CONTEXT, "shares");
+            let many = Choices { steps: 1 << 17, ..choices(model, 1) };
+            named(model, &many, limit, Setting::STEPS, "turns");
+        }
     });
-    let long = [long[0], ("attention.head_count", 4)];
-    with_dense(&long, |model| {
-        named(model, &choices(model, model.context()), Setting::CONTEXT, "turns");
-        let steps = 1 << 18;
-        named(model, &Choices { steps, ..choices(model, 1) }, Setting::STEPS, "reader");
+    with_dense(&[long[0], ("attention.head_count", 4)], |model| {
+        for limit in sizes {
+            named(model, &choices(model, model.context()), limit, Setting::CONTEXT, "turns");
+        }
+        // No kernel is given what the host reads back: it passes no binding.
+        let many = Choices { steps: 1 << 18, ..choices(model, 1) };
+        named(model, &many, Limit::BufferSize, Setting::STEPS, "reader");
     });
 }
 

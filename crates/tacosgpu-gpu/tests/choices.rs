@@ -57,6 +57,38 @@ fn differences(one: &Plan, other: &Plan) -> Vec<Touched> {
     Setting::EVERYTHING.into_iter().filter(differs).collect()
 }
 
+/// Each choice of a caller has its setting, under the name that the caller writes. A field
+/// that is added does not compile here until this list says its name.
+#[test]
+fn every_choice_is_named_by_a_setting() {
+    let Choices {
+        context: _,
+        steps: _,
+        activation: _,
+        kv_format: _,
+        kv_home: _,
+        homes: _,
+        budget: _,
+        lanes: _,
+        separate: _,
+        timed: _,
+    } = with("a", |model| choices(model, 1));
+    let names = [
+        "context",
+        "steps",
+        "activation",
+        "activation-group",
+        "kv-format",
+        "kv-home",
+        "placement",
+        "gpu-budget-bytes",
+        "lanes",
+        "separate",
+        "timed",
+    ];
+    assert_eq!(Setting::ALL.map(|setting| setting.name), names);
+}
+
 #[test]
 fn bdd_w129_plan_stable() {
     let bare = card();
