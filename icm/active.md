@@ -1,6 +1,11 @@
 # Active work item
 
-run_id: s7-native-gpu
+run_id: s7-kv-16-bits
+
+- TG-015 · [The format of the keys and values](runs/s7-kv-16-bits/01-scope.md)
+  on `feature/tg-015-kv-16-bits`, after the item below: a setting, `kv-format`, keeps the KV cache of a
+  text in 32 bits or in 16, on the processor. The validation gate is passed; the trial that judges the
+  format is not run. Next: pages of 4 and of 2 bits, on the word of the owner.
 
 - TG-013 · [A graphics card without a browser](runs/s7-native-gpu/01-scope.md)
   on `feature/tg-013-native-gpu`, from the item below: a setting, `backend`, says what computes the

@@ -22,6 +22,18 @@ On the published files, in a release build:
 | [pinned.rs](../../../crates/tacosgpu-cli/tests/pinned.rs) | 1.7B | 7 pass. In 16 bits, the eight tokens of the short record, a plan with half the cache, and a request that answers in a room too small for 32 bits |
 | [allocation.rs](../../../crates/tacosgpu-cli/tests/allocation.rs): M12 | 1.7B | 1 pass: in both formats, at 512 and 2,048 tokens of context, the request takes the bytes that it states |
 | [hybrid_pinned.rs](../../../crates/tacosgpu-cli/tests/hybrid_pinned.rs), in 32 bits | 2B and 4B | 1 pass: on each file, the eight recorded tokens, in a context of 31 |
+| the command line, the same request with `--kv-format f32`, then `f16` | 2B, 4B and 9B | in both formats, the eight recorded tokens. The cache takes half the bytes: 761,856 then 380,928 on the 2B, 2,031,616 then 1,015,808 on the 4B and the 9B |
+
+Eight tokens do not judge a format.
+
+In desktop Chrome, with the 1.7B on the processor of the web module, after the commits of the web:
+
+| Test | Result |
+| :--- | :--- |
+| [browser.mjs](../../../web/tests/browser.mjs) | pass: the recorded tokens, the account of the answer, a request that is stopped, then a fresh model |
+| [context-browser.mjs](../../../web/tests/context-browser.mjs) | pass: the end of a context of 32 tokens as the command line, contexts of 2,048 to 8,192, and the refusals by the name of the setting |
+
+Both failed first: they compared a whole answer, and did not expect the account that comes with it.
 
 ## Faults planted
 
@@ -33,7 +45,8 @@ then planted again, with a default of 16 bits beside them, and N14 sees the thre
 - a default of 16 bits.
 
 The other four are on the path of the 1.7B: a text computed in 32 bits, a plan that ignores the format, a plan
-and a request that forget that same row. The reviewer plants them again. Their result is not read here.
+and a request that forget that same row. The reviewer planted them again on the real file: each is seen, and the
+same tests pass without them. They start by hand, so a green pull request has not run them.
 
 ## On earlier states
 
@@ -42,23 +55,24 @@ and a request that forget that same row. The reviewer plants them again. Their r
 | the tests of the core: Q26 to Q29 | the same core, file for file, on the former base. The record of the hybrid text has one more line since | 172 pass |
 | the tests of the web module: W143 | the same module, W143 under another name | 45 pass, 4 ignored for want of the real file |
 | the Python commands of the hosted checks | the same scripts and expected words | 54 of 55 pass, and the 7 of the small models. `check_icm.py` failed for want of this record |
-| the 2B and the 4B in 16 bits, 31 positions | with the pages of 4 and of 2 bits, before this slice was cut out | the eight tokens of 32 bits, with half the cache |
-| the 9B in 16 bits, by the reviewer | the same | the twelve tokens of 32 bits |
+| the 9B in 16 bits, by the reviewer | with the pages of 4 and of 2 bits, before this slice was cut out | the twelve tokens of 32 bits |
 
-Eight or twelve tokens do not judge a format.
+## Hosted checks
 
-## To read on the pull request
+On the last commit of the web, « expect the account that comes with an answer », before the pull request: the
+eight jobs of « Core correctness » and the home page pass. They ran what was not run here on the last commit:
+the tests of the workspace on x86-64 and on ARM64, the oldest Rust, the lints, the plan of the card, and the
+core and the web module in WebAssembly. They run no inference on a published file, and start neither
+`kv_oracle.py --check` nor the tests kept for the real 1.7B.
 
-Hosted checks: to read. They run on the whole branch what was not run here on the last commit: the tests of the
-workspace with both versions of Rust, the core and the web module as 32-bit WebAssembly, the release build, the tiny
-table of characters, ARM64, and the JavaScript of the web module. The gate of this stage stays open until then:
-`03-validation.check.md` is not written.
+They run again on the pull request, once this branch stands on the `main` of that day.
 
 ## Not run
 
 - Each commit alone. The four commits of code before the last one had the checks of the repository, not a build of
   their own on this base.
-- The 2B, the 4B and the 9B in 16 bits on the last commit, and the 27B in any state.
+- The 27B in any state, and a text longer than 31 tokens on a hybrid file in 16 bits.
+- Six faults that the reviewer prepared for the web module and the card, which refuse 16 bits.
 - The trial of 16 bits: K1 and K2 have no verdict, and no line of
   [verdicts.csv](../../../research/conjectures/verdicts.csv) moved.
 - A phone, and a graphics card: its kernels take 32 bits alone.
