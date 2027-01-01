@@ -20,7 +20,7 @@ pub struct Norm {
 
 impl Kernel for Norm {
     fn entry(&self) -> Entry {
-        Entry::named("norm")
+        shader!("norm").entry("norm")
     }
 
     fn lanes(&self) -> u64 {

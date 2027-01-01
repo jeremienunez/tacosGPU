@@ -1,7 +1,7 @@
 //! What a plan does with kernels that no file asks of it yet. Those of real files are tried in
 //! `tests/`, from outside the crate.
 use super::*;
-use crate::kernel::{Binding, Constant, Entry, Gate, Held, Kernel, Row, Steps};
+use crate::kernel::{Binding, Constant, Entry, Gate, Held, Kernel, Row, Shader, Steps};
 use tacosgpu_core::{Activation, KvStorage};
 
 /// A model of one block, which runs the kernels that a test gives it.
@@ -71,7 +71,7 @@ struct Lanes(u64);
 
 impl Kernel for Lanes {
     fn entry(&self) -> Entry {
-        Entry::named("gate")
+        Shader { file: "gate", text: "" }.entry("gate")
     }
 
     fn lanes(&self) -> u64 {

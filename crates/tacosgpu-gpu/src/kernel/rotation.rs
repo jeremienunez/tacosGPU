@@ -32,7 +32,7 @@ impl Kernel for Turn {
             Way::Fold => "fold",
             Way::Unfold => "unfold",
         };
-        Entry { file: "rotation", name }
+        shader!("rotation").entry(name)
     }
 
     fn lanes(&self) -> u64 {

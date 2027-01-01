@@ -15,7 +15,7 @@ pub struct Embedding {
 
 impl Kernel for Embedding {
     fn entry(&self) -> Entry {
-        Entry::named("embedding")
+        shader!("embedding").entry("embedding")
     }
 
     fn lanes(&self) -> u64 {

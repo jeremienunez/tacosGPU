@@ -30,7 +30,7 @@ impl Heads {
 
 impl Kernel for Heads {
     fn entry(&self) -> Entry {
-        Entry::named("heads")
+        shader!("heads").entry("heads")
     }
 
     /// One lane for each value of a head.

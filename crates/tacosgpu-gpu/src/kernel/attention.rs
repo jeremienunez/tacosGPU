@@ -3,9 +3,9 @@
 //! A text is a list of pieces. With one piece `Whole` does it all. With more, `Score` runs on
 //! each piece that holds a token, `Share` once, then `Mix` on each: the same terms, added in
 //! the same order.
-use super::{Binding, Constant, Entry, Kernel, Look, Misfit, WORD};
+use super::{Binding, Constant, Entry, Kernel, Look, Misfit, Shader, WORD};
 
-const FILE: &str = "attention";
+const SHADER: Shader = shader!("attention");
 pub(super) const LANES: u64 = 128;
 
 /// The whole work, on a text of one piece.
@@ -22,7 +22,7 @@ pub struct Mix(pub Look);
 
 impl Kernel for Whole {
     fn entry(&self) -> Entry {
-        Entry::named(FILE)
+        SHADER.entry("attention")
     }
 
     fn lanes(&self) -> u64 {
@@ -61,7 +61,7 @@ impl Kernel for Whole {
 
 impl Kernel for Score {
     fn entry(&self) -> Entry {
-        Entry { file: FILE, name: "score" }
+        SHADER.entry("score")
     }
 
     fn lanes(&self) -> u64 {
@@ -89,7 +89,7 @@ impl Kernel for Score {
 
 impl Kernel for Share {
     fn entry(&self) -> Entry {
-        Entry { file: FILE, name: "share" }
+        SHADER.entry("share")
     }
 
     fn lanes(&self) -> u64 {
@@ -116,7 +116,7 @@ impl Kernel for Share {
 
 impl Kernel for Mix {
     fn entry(&self) -> Entry {
-        Entry { file: FILE, name: "mix" }
+        SHADER.entry("mix")
     }
 
     fn lanes(&self) -> u64 {

@@ -19,7 +19,7 @@ pub struct Product {
 
 impl Kernel for Product {
     fn entry(&self) -> Entry {
-        Entry::named("product")
+        shader!("product").entry("product")
     }
 
     fn name(&self) -> String {

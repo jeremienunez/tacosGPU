@@ -26,7 +26,7 @@ pub use card::{Feature, Limit, Offer};
 pub use dense::Dense;
 pub use hybrid::Hybrid;
 pub use kernel::{
-    Access, Attention, Constant, Entry, Held, Misfit, Pipeline, Rule, Slot, Step, Words,
+    Access, Attention, Constant, Entry, Held, Misfit, Pipeline, Rule, Shader, Slot, Step, Words,
 };
 pub use plan::{
     Buffer, Call, Choices, Fills, Home, Made, Model, Part, Places, Plan, PlanRefusal, Rewrite,

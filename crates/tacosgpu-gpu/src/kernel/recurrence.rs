@@ -31,7 +31,7 @@ pub fn check_state(state: u64) -> Result<(), Misfit> {
 
 impl Kernel for Recurrence {
     fn entry(&self) -> Entry {
-        Entry::named("recurrence")
+        shader!("recurrence").entry("recurrence")
     }
 
     fn lanes(&self) -> u64 {

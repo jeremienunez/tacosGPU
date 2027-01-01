@@ -146,12 +146,14 @@ fn exact_groups(plan: &Plan, name: &str) {
             (&plan.pipelines()[call.pipeline], |name: &str| count(plan, call, name));
         let wanted = match kernel.entry.name {
             // `dense_rows_once` follows these, whose groups may take two axes.
-            "product" if kernel.entry.file == "binary/product" => continue,
+            "product" if kernel.entry.shader.file == "binary/product" => continue,
             // It has no length of its own: its row is what the table after it takes.
-            "pack" if kernel.entry.file == "binary/activations" => {
+            "pack" if kernel.entry.shader.file == "binary/activations" => {
                 self::count(plan, calls[at + 1], "WIDTH") / 2
             }
-            "embedding" if kernel.entry.file == "binary/embedding" => count("WIDTH").div_ceil(64),
+            "embedding" if kernel.entry.shader.file == "binary/embedding" => {
+                count("WIDTH").div_ceil(64)
+            }
             "positions" => count("HEADS") + count("KEY_HEADS"),
             "product" => count("ROWS").div_ceil(8),
             "pack" => count("VALUES").div_ceil(16 * 32),

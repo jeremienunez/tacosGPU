@@ -30,7 +30,7 @@ pub struct Positions {
 
 impl Kernel for Positions {
     fn entry(&self) -> Entry {
-        Entry { file: "striped/positions", name: "positions" }
+        shader!("striped/positions").entry("positions")
     }
 
     fn lanes(&self) -> u64 {

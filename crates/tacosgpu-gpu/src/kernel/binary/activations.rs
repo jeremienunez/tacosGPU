@@ -44,7 +44,7 @@ impl Kernel for Pack {
             Form::Planes => "pack",
             Form::Sums => "sums",
         };
-        Entry { file: "binary/activations", name }
+        shader!("binary/activations").entry(name)
     }
 
     fn lanes(&self) -> u64 {

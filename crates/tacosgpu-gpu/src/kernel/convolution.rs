@@ -21,7 +21,7 @@ pub struct Convolution {
 
 impl Kernel for Convolution {
     fn entry(&self) -> Entry {
-        Entry::named("convolution")
+        shader!("convolution").entry("convolution")
     }
 
     fn lanes(&self) -> u64 {

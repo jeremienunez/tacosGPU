@@ -53,7 +53,7 @@ pub fn uses(plan: &Plan, call: &Call, choices: &Choices) -> Vec<Use> {
     // The words that say where a token is, those of a text, and one place of keys and values.
     let (place, text) = (BEFORE * WORD, (BEFORE + choices.context) * WORD);
     let pair = plan.places().bytes;
-    match (kernel.entry.file, kernel.entry.name) {
+    match (kernel.entry.shader.file, kernel.entry.name) {
         ("binary/embedding", _) => {
             let blocks = count("shortlist", "VOCABULARY") * own("WIDTH") / BLOCK;
             vec![read(text), read(blocks * BINARY), fill(covered(64, "WIDTH") * WORD)]
