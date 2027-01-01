@@ -12,6 +12,8 @@ on:
       - fixtures/**
       - docs/WEBGPU_GENERATION.md
       - scripts/build_web.sh
+      - scripts/fetch_pinned_model.sh
+      - scripts/fetch_hybrid_model.sh
       - scripts/pages_ready.sh
       - README.md
       - LICENSE

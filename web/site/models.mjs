@@ -30,8 +30,8 @@ export function fit(model, { gpu, memory }) {
   if (model.cpu) return { fits: "yes", why: "runs here, on every path" };
   if (!gpu) return { fits: "no", why: "needs WebGPU" };
   if (gpu.software) return { fits: "no", why: "the adapter is emulated" };
-  if (gpu.binding < model.table)
-    return { fits: "no", why: `needs a ${size(model.table)} buffer, this GPU allows ${size(gpu.binding)}` };
+  if (gpu.binding < model.binding)
+    return { fits: "no", why: `needs a ${size(model.binding)} buffer, this GPU allows ${size(gpu.binding)}` };
   // The weights and state may take a quarter of the memory that is reported.
   if (memory !== null && model.weights + model.state <= (memory * GIB) / SHARE) return { fits: "yes", why: `fits ${memory} GiB of memory` };
   return { fits: "unknown", why: "memory unknown until it loads" };
