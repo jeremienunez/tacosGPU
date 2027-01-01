@@ -8,6 +8,8 @@ mod next;
 mod pack;
 mod product;
 mod recurrence;
+#[cfg(test)]
+mod tests;
 
 pub use convolution::BatchConvolution;
 pub use next::BatchNext;

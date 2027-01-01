@@ -50,6 +50,9 @@ CARD = {
     "src/dense/arena.rs": {"PAGE": "bytes of a page: the arena takes whole ones"},
     "src/kernel/activations.rs": {**LANES, "GROUP": SCALED, "PACKED": "words of a packed block"},
     "src/kernel/attention.rs": LANES,
+    "src/kernel/batch/tests.rs": dict.fromkeys(
+        ("BATCH", "WIDTH", "HIDDEN", "STATE", "MOST", "ROWS", "UNEVEN", "THIRDS"), TEST
+    ),
     "src/kernel/binary/activations.rs": {**LANES, "GROUP": SCALED},
     "src/kernel/binary/embedding.rs": LANES,
     "src/kernel/binary/product.rs": {
