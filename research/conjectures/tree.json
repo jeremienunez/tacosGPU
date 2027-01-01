@@ -589,7 +589,7 @@
       "id": "X7",
       "parent": "X",
       "kind": "leaf",
-      "check": null,
+      "check": "trial.native_gives_the_page",
       "bears": true,
       "revised_by": null,
       "statement": "Sur la RTX 5070 Ti Laptop, le programme natif du moteur, qui passe par Vulkan sans navigateur, rend sur les 56 lignes du 4B de Ternary Bonsai 2 les réponses que l'exécutant WebGPU rend dans Chrome.",
@@ -598,7 +598,12 @@
       "evidence": {
         "kind": "exact"
       },
-      "next_test": "Sur la RTX 5070 Ti Laptop, jouer les 56 lignes du 4B avec le programme natif, un processus par ligne, sous la règle int8 et un contexte de 512, puis comparer chaque premier écart à ceux de research/hybrid/engine/EXECUTOR.md.",
+      "needs": [
+        {
+          "row": "0..55"
+        }
+      ],
+      "next_test": "Jouer les mêmes 56 lignes sur une deuxième carte graphique, avec la même compilation, puis comparer chaque premier écart à ceux de la page sur cette carte. Un seul écart à une autre place ou pour un autre token réfute la conjecture hors de la RTX 5070 Ti Laptop.",
       "rule": {
         "trial": "native_card",
         "sha256": "0c1074fa3f45902830faf257a68bb7019ed225b4d14cb5beef394039a4c06559"
@@ -2689,7 +2694,7 @@
       "id": "M13",
       "parent": "M",
       "kind": "leaf",
-      "check": null,
+      "check": "trial.native_memory_follows_the_text",
       "bears": true,
       "revised_by": null,
       "statement": "Dans le programme natif, sur la RTX 5070 Ti Laptop, le 1.7B, le 4B et le 9B s'ouvrent au contexte entier de leur fichier, et la carte ne tient à la fin d'un texte que les poids et au plus deux fois le KV des tokens de ce texte.",
@@ -2698,7 +2703,24 @@
       "evidence": {
         "kind": "exact"
       },
-      "next_test": "Sur la RTX 5070 Ti Laptop, jouer quatre demandes sur le 4B et sur le 9B et un prompt court sur le 1.7B, sans donner de contexte, puis comparer les octets tenus à la fin à ceux du modèle qui s'ouvre et au KV d'un token.",
+      "needs": [
+        {
+          "file": [
+            "1.7B"
+          ],
+          "row": [
+            "0"
+          ]
+        },
+        {
+          "file": [
+            "4B",
+            "9B"
+          ],
+          "row": "0..3"
+        }
+      ],
+      "next_test": "Sur le 9B, jouer un texte de plus de 8 192 tokens au contexte entier du fichier, puis comparer les octets tenus à la fin à ceux du modèle qui s'ouvre et au KV des tokens du texte. Un seul texte au-dessus de deux fois ce KV réfute la conjecture.",
       "rule": {
         "trial": "native_card",
         "sha256": "0c1074fa3f45902830faf257a68bb7019ed225b4d14cb5beef394039a4c06559"

@@ -22,6 +22,7 @@ TIERS = [f"research/horizonkv/data/{name}.json" for name in ("selection", "holdo
 SUMMARY, POLICIES, BYTES = (f"research/edge/data/{name}.csv" for name in ("summary", "policies", "memory"))
 FLOORS, AGAIN = "research/magnitude/floors.csv", "research/conjectures/trials/floors.csv"
 CROSSOVER = "research/conjectures/trials/crossover.csv"
+NATIVE_CARD = "research/conjectures/trials/native_card.csv"
 FIRST_BLOCK = "icm/runs/s3-arm-panels/03-validation.md"
 GENERATION, REUSE = "icm/runs/s3-arm-generation/03-validation.md", "icm/runs/s3-thread-reuse/03-validation.md"
 HYBRID, TIMINGS, SCALING = "research/hybrid/oneplus.csv", "research/scaling/timings.csv", "research/scaling/README.md"
@@ -152,6 +153,7 @@ RED = {
     "X4e": ("refuted", page(FIRST_BLOCK, ("All 32 replays", "31 of 32 replays"))),
     "X6b": ("refuted", parted("| 11 | 105 | 2 | 7 | 9 | 0.0900 | 7 | 9 |", "| 12 | 38 | 19 | 7 | 9 | 0.0500 | 7 | 9 |")),
     "X6c": ("refuted", page(EXECUTOR, ("| 38 | 0 | int8 | 16 |", "| 38 | 0 | int8 | 18 |"))),
+    "X7": ("refuted", cells(NATIVE_CARD, {"context": "512", "row": "20"}, place="3", token="7")),
     "W1": ("refuted", cells(CALIBRATION, {"device": "intel", "version": "final"}, decode_tps_delta_pct="-3")),
     "W3a": ("refuted", cells(SHARING, {"device": "oneplus"}, decode_tps_vs_BitGPU_pct="10"),
             cells(CALIBRATION, {"device": "oneplus", "version": "final"}, decode_tps_delta_pct="10")),
@@ -173,6 +175,7 @@ RED = {
     "M8": ("refuted", *(quality(path, "kv8_t16", [500, 500]) for path in TIERS)),
     "M9": ("refuted", cells(BYTES, {"mode": "kv8", "context": "512"}, kv_bytes="1")),
     "M12": ("refuted", page(ROOM, ("| hybrid b | 3 | 27 | 0 | 0 |", "| hybrid b | 3 | 27 | 0 | 1 |"))),
+    "M13": ("refuted", cells(NATIVE_CARD, {"context": "file", "row": "0"}, held="9e9")),
     "H1": ("refuted", cells(HYBRID, {"phase": "timed"}, ttft_ms="1")),
 }
 
