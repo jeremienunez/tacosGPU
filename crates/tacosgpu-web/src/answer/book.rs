@@ -1,7 +1,8 @@
 //! What every request reads of a model file: its directory, its vocabulary and its family.
 use crate::{row, Failure};
 use tacosgpu_core::{
-    Gguf, GgufLimits, HybridConfiguration, Limits, ModelConfiguration, StopTokens, Tokenizer,
+    ChatTemplate, Gguf, GgufLimits, HybridConfiguration, Limits, ModelConfiguration, StopTokens,
+    Tokenizer,
 };
 use tacosgpu_gpu::{Dense, Hybrid, Model};
 
@@ -24,6 +25,9 @@ pub struct Book {
     pub tokenizer: Tokenizer<'static, 'static>,
     /// Its family.
     pub family: Family,
+    /// The layout of its conversations. None when the engine does not know it: a text is still
+    /// continued.
+    pub template: Option<ChatTemplate>,
 }
 
 impl Book {
@@ -44,7 +48,13 @@ impl Book {
         let dense = ModelConfiguration::read(&gguf).map(Family::Dense);
         let family = dense.or_else(|_| HybridConfiguration::read(&gguf).map(Family::Hybrid));
         let family = family.map_err(|_| Failure::InvalidModel)?;
-        Ok(Box::leak(Box::new(Self { start: bytes, gguf, tokenizer, family })))
+        let template = ChatTemplate::read(&gguf).ok();
+        Ok(Box::leak(Box::new(Self { start: bytes, gguf, tokenizer, family, template })))
+    }
+
+    /// Whether the answers of a conversation may think first.
+    pub fn thinks(&self) -> bool {
+        self.template.is_some_and(ChatTemplate::thinks)
     }
 
     /// The model, as a card plans it.

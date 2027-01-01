@@ -1,4 +1,4 @@
-//! What a generation chooses at each step: the token of highest score, or why it stops.
+//! What a step of a session gives: the token of highest score, or why none follows.
 use crate::Error;
 
 /// Select the first maximum. Both signs of zero compare equal. Check even

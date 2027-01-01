@@ -1,5 +1,5 @@
-import { BonsaiError, loadBonsai, type CardSettings, type Generation, type ProcessorSettings,
-  type Setting } from "../index.mjs";
+import { BonsaiError, loadBonsai, type CardSettings, type Generation, type Message,
+  type ProcessorSettings, type Setting } from "../index.mjs";
 
 const exact: ProcessorSettings = { "kv-format": "f32" };
 
@@ -54,11 +54,25 @@ async function quota(file: File): Promise<void> {
   await model.generate("Hello", { maxNewTokens: 8 });
   // @ts-expect-error A quota is a number of tokens.
   await model.generate("Hello", { maxNewTokens: "8" });
-  const end: "eos" | "limit" | "context" = made.stop;
+  const end: "eos" | "limit" | "memory" | "context" = made.stop;
   const refused: Setting | undefined = new BonsaiError("InvalidPrompt", { setting: "maxNewTokens" }).setting;
   const bytes: number | undefined = made.account.card?.bytes;
   const says: string | undefined = new BonsaiError("DeviceLimits", { says: "context: 8193" }).says;
   void [end, refused, bytes, says];
 }
+// What the model thought goes back with its answer, and the next one may be asked not to think.
+async function talk(file: File): Promise<string> {
+  const model = await loadBonsai(file, { backend: "webgpu", settings: plan });
+  const turns: Message[] = [{ role: "system", text: "Be brief." }, { role: "user", text: "Hello" }];
+  const { text, thinking } = await model.generate(turns, { think: model.thinks ? true : undefined,
+    onToken({ text, part }) { const where: "thinking" | "answer" = part; void [text, where]; } });
+  turns.push({ role: "assistant", text, thinking }, { role: "user", text: "Why?" });
+  // @ts-expect-error The model alone thinks.
+  turns.push({ role: "user", text: "Hello", thinking: "a" });
+  // @ts-expect-error A thinking is asked or refused.
+  await model.generate(turns, { think: "on" });
+  return (await model.generate(turns, { think: false })).text;
+}
 void quota;
+void talk;
 void example;

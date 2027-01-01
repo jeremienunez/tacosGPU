@@ -170,7 +170,7 @@ each of them, and the tokens of that text.
   first line `model` in the place of `vocabulary` and `template`, and no `text` line:
   the name of the file, its size in bytes and its SHA-256.
 - Where no user-defined marker is in the text of a message, the engine must give the
-  tokens of the parts, one after the other. Four conversations hold one: there, the
+  tokens of the parts, one after the other. Five conversations hold one: there, the
   engine reads it as text, and the record of the small vocabulary holds what it gives.
 
 ```sh

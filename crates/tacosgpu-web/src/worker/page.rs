@@ -1,12 +1,13 @@
 //! The page of the module: the file that it gives, and what it hears.
 use crate::file::File;
 use crate::{account, served::Listener, Refusal};
+use tacosgpu_core::{ReplyPart, ReplyPiece};
 
 mod import {
     #[link(wasm_import_module = "env")]
     extern "C" {
         pub(super) fn prefill(tokens: usize);
-        pub(super) fn fragment(id: i32, offset: *const u8, size: usize);
+        pub(super) fn fragment(id: i32, offset: *const u8, size: usize, thinking: bool);
         pub(super) fn read(start: u64, offset: *mut u8, size: usize) -> usize;
         pub(super) fn refused(offset: *const u8, size: usize);
         pub(super) fn ended(offset: *const u8, size: usize);
@@ -40,10 +41,11 @@ impl Listener for Page {
         unsafe { import::prefill(tokens) }
     }
 
-    fn fragment(&self, token: Option<u32>, text: &str) {
+    fn fragment(&self, token: Option<u32>, ReplyPiece { part, text }: ReplyPiece<'_>) {
+        let (id, thinking) = (token.map_or(-1, |n| n as i32), part == ReplyPart::Thinking);
         // SAFETY: the matching import reads exactly this live UTF-8 slice during the
         // synchronous call. It does not write, retain pointers or reenter WASM.
-        unsafe { import::fragment(token.map_or(-1, |n| n as i32), text.as_ptr(), text.len()) }
+        unsafe { import::fragment(id, text.as_ptr(), text.len(), thinking) }
     }
 
     /// The page says so while the module waits for a card. Nothing reaches a module that

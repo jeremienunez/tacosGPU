@@ -57,10 +57,60 @@ the end token as part of the answer or the trace. Another
 [test](../crates/tacosgpu-cli/tests/file_bound.rs) gives neither the context nor the
 quota, as above, and gets the same answer.
 
+## Hold a conversation of several turns
+
+With `--chat --turns`, stdin is a whole conversation, one message a line: a word, a tab, then
+the text. The word is `system`, `user` or `assistant`. What the model thought before an
+answer is a `thinking` line, right before its `assistant` line.
+
+```sh
+printf '%s\t%s\n' \
+  user 'Name one colour of the sky.' \
+  thinking 'They want one word.\n' \
+  assistant 'Blue.' \
+  user 'Another?' |
+  target/release/tacosgpu --chat --turns --think --context 1024 \
+    --model "$HOME/tacosgpu-models/Ternary-Bonsai-2-2B-PTQ1_0.gguf"
+```
+
+In a text, `\n`, `\t`, `\r` and `\\` stand for a line end, a tab, a carriage return and a
+backslash. Everything else is the text as it is, and a marker typed there stays text. The
+last line may have its end or not: the conversation is the same. A line that cannot be read
+is refused with its number, and its word when it is one of the four. The rest is never
+quoted:
+
+```text
+line 2 of the conversation: it starts by no system, user, assistant or thinking
+```
+
+The command keeps nothing between two runs: give the earlier turns again each time, with
+their thinking. The [chat template](TEXT.md) of the file keeps that thinking or leaves it out.
+`--system-file` goes with one message alone: here the system message is a line.
+
+## Let the model think first
+
+The [hybrid files](#hybrid-files) can think before they answer. `--think` asks for it and
+`--set think=off` refuses it. Without either the template of the file decides, and these
+models do think.
+
+The answer goes to stdout and the thinking to stderr, each as it comes. With `--trace-ids` the
+lines `token <id>` are on stderr too, each on a line of its own, so a thinking is cut by them.
+If the quota stops the model while it thinks, stdout stays empty.
+
+The 1.7B has no thinking. It refuses `--think` before its weights are read, with exit code 2:
+
+```text
+--think: the chat template of this model has no thinking
+```
+
+The command and the web module write one conversation with the same tokens: a
+[test](../crates/tacosgpu-cli/tests/same_conversation.rs) holds them together on a small model,
+thinking included, with the prompt that llama.cpp writes.
+
 ## Command contract
 
 ```text
-tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--kv-format F] [--trace-ids] [--trace-settings] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B]
+tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH | --turns] [--think]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--kv-format F] [--trace-ids] [--trace-settings] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B]
 tacosgpu --model PATH [--context N] --memory-plan [--kv-format F] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--trace-settings]
 ```
 
@@ -161,6 +211,8 @@ by its option.
 | `memory-budget-bytes` | count | no budget | 0 to what `usize` counts | |
 | `chat` | switch | off | | |
 | `system-file` | path | none | | |
+| `turns` | switch | off | | |
+| `think` | switch | the chat template of the file decides | | |
 | `trace-ids` | switch | off | | |
 | `memory-plan` | switch | off | | |
 | `trace-settings` | switch | off | | |
@@ -173,12 +225,13 @@ by its option.
 A setting given twice, without its value, with a value of another kind or out of its
 bounds is refused by its name, with exit code 2 and the usage. So are two settings
 that cannot go together (`memory-plan` with `chat`, `trace-ids`, `max-new-tokens`,
-`ignore-end-of-text` or `prompt-ids`; `prompt-ids` with `chat`) and `system-file`
-without `chat`. No value is corrected in silence. The 1.7B file bounds the context
-alone: every other setting, then a budget smaller than the file and its probe byte, is
-judged before the file is opened. A context of zero, or longer than the file
-declares, is refused with that length, which takes one read of the directory. A hybrid
-file gives its own bounds: its directory is read first, its weights are not.
+`ignore-end-of-text` or `prompt-ids`; `prompt-ids` with `chat`; `turns` with
+`system-file`) and `system-file`, `turns` or `think` without `chat`. No value is
+corrected in silence. The 1.7B file bounds the context alone: every other setting, then
+a budget smaller than the file and its probe byte, is judged before the file is opened.
+A context of zero, or longer than the file declares, is refused with that length, which
+takes one read of the directory. A hybrid file gives its own bounds: its directory is
+read first, its weights are not.
 
 `backend` says what computes the tokens: `cpu`, the processor, or `gpu`, a graphics card. The
 program built here has no graphics card: it refuses `gpu` by the name of the setting, with exit
@@ -270,13 +323,12 @@ byte before the first tensor.
 
 Limits:
 
-- **No conversation with a hybrid file yet.** `--chat` is refused with its reason, exit
-  code 2, before the weights are read. The engine knows one chat template, that of the
-  1.7B file, by its SHA-256. The templates of the hybrid files (ChatML markers and a
-  thinking block in the turn of the assistant; reasoning instructions more in the 27B
-  file) are not compared with the reference program yet: scenario `x11` of
-  [text.feature](../features/text.feature) stays planned. Plain text and `--prompt-ids`
-  are available.
+- **The plan does not count all that `--turns` reads.** The conversation is read whole, and
+  the plan counts two copies of the longest text that the context can hold. A past thinking,
+  which the template can leave out, and the backslashes of the lines may pass that: these
+  bytes are in no plan.
+- **A thinking can look like the trace.** Both go to stderr: a model that writes a line
+  `token 12` while it thinks gives a line that nothing tells from a traced one.
 - **The plan is counted before the SHA-256.** `--memory-plan` reads the directory of a
   file of an admitted length, not the whole file. A changed directory of the same
   length gets its own plan or a refusal. Only a generation proves the file.

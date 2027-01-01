@@ -14,7 +14,7 @@ acceptance stay open.
   in chunks, in one dedicated worker. Cap linear memory at 512 MiB.
   Reject wrong size before allocation and wrong hash before any parsing.
   Preserve the CLI plain-text semantics of ordinary markers.
-- Drive [Greedy](../../../crates/tacosgpu-core/src/session/greedy.rs)
+- Drive [Greedy](../../../crates/tacosgpu-core/src/session/greedy/mod.rs)
   with one request at a time, 512 slots, up to 128 new tokens, at most
   65,536 UTF-8 prompt bytes. Refuse an empty input or a context overflow.
   Stream IDs and text through a typed module API. Abort terminates this

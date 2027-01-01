@@ -160,7 +160,7 @@ fn bdd_w102_native_refuses_without_fallback() {
     assert!(opening < whole, "{plan}");
     let short = Script { room: Some(opening - 1), ..script.clone() };
     let (gave, _) = on(&model, (offer(), short), &IDS, input);
-    refused(&gave, "tacosgpu: --context: the card has no room for the ", "no room");
+    refused(&gave, "tacosgpu: --context: there is no room for the ", "no room");
 
     // ou une limite du plan
     let narrow = |limit: Limit| match limit {
@@ -196,7 +196,7 @@ fn a_card_that_is_full_on_the_way_ends_the_text_and_keeps_its_tokens() {
             continue;
         }
         assert_eq!((gave.code, gave.out), (DONE, text_of(&right[..given])), "{room}");
-        assert!(reason.starts_with("the card has no room for the "), "{reason}");
+        assert!(reason.starts_with("there is no room for the "), "{reason}");
         assert!(reason.ends_with("\nstop Memory\n"), "{reason}");
         ended.push(given);
     }

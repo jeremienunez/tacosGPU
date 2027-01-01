@@ -13,6 +13,7 @@
 //! - budget plans native buffers from the pinned directory before loading tensors.
 //! - engine selects the native projection path and owns per-request helpers.
 //! - input reads bounded text and encodes a prompt.
+//! - turns reads a conversation of several messages.
 //! - kv holds the keys and values of a request, in the format that it asks for.
 //! - model loads the pinned file and runs the greedy session.
 //! - request owns the session arena, generation and cancellation.
@@ -35,6 +36,7 @@ mod model;
 mod output;
 mod request;
 mod trace;
+mod turns;
 mod usage;
 
 pub use admitted::{Admitted, ADMITTED};
@@ -47,6 +49,7 @@ pub use input::{read_text, Mode};
 pub use model::{with_admitted, with_model, Model};
 pub use output::stream;
 pub use request::{Completion, Prepared};
+pub use turns::Turns;
 pub use usage::USAGE;
 
 use std::sync::{Mutex, PoisonError};

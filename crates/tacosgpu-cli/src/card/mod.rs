@@ -6,9 +6,9 @@
 //! - words says why a card did not answer, with the names of the options.
 //!
 //! In this order: the directory is read, and gives the bounds of the settings; the card is
-//! found; the plan is made and opened, which takes its memory; the prompt is read; the file is
-//! proven, laid on the card and let go; only then are the tokens computed. The processor
-//! computes none of them, whatever goes wrong.
+//! found; a conversation of several turns is read; the plan is made and opened, which takes its
+//! memory; any other prompt is read; the file is proven, laid on the card and let go; only then
+//! are the tokens computed. The processor computes none of them, whatever goes wrong.
 mod choices;
 mod family;
 mod pinned;
@@ -17,12 +17,13 @@ mod words;
 use crate::arguments::Asked;
 use crate::command::{Options, Stop, MODEL};
 use crate::defaults::Settings;
+use crate::input::Given;
 use crate::output::text_of;
 use crate::{hybrid, trace, Admitted, Model};
 use family::Family;
 use pinned::Pinned;
 use std::io::{Read, Write};
-use tacosgpu_core::{GenerationStep, GreedyRequest, Limits};
+use tacosgpu_core::{GenerationStep, GreedyRequest, Limits, ReplyOut};
 use tacosgpu_gpu::{open, Adapter, Answer, Plan, Trouble};
 
 const NO_CARD: &str = "no graphics card was found on this machine";
@@ -71,10 +72,11 @@ fn answer<A: Adapter>(
         let plan = Plan::new(&*described, &choices, &found.offer());
         return write_plan(out, &plan.map_err(|refusal| words::stopped(&refusal.into()))?);
     }
+    let given = Given::of(&resolved, input)?;
     let mut loading =
         open(&*described, &choices, &model.gguf, found).map_err(|why| words::stopped(&why))?;
     let model = model.at(options.context);
-    let prompt = model.asked(settings, &resolved, input)?;
+    let (prompt, reply) = (model.asked(settings, &resolved, given)?, model.reply(&resolved)?);
     let stops = match resolved.switch("ignore-end-of-text") {
         true => Vec::new(),
         false => family.stops(&model)?,
@@ -85,7 +87,7 @@ fn answer<A: Adapter>(
     let request = GreedyRequest { prompt: &prompt, stops: &stops, limit: options.limit };
     let answer = Answer::new(&mut card, &request, &|| false);
     let answer = answer.map_err(|why| words::stopped(&why))?;
-    let stop = write_answer(&model, options.trace, answer, out, log)?;
+    let stop = write_answer(&model, (options.trace, reply), answer, out, log)?;
     if options.settings {
         let whole = card.plan().whole().map_err(|no| words::stopped(&no.into()))?;
         trace::held(log, card.bytes(), whole)?;
@@ -97,7 +99,7 @@ fn answer<A: Adapter>(
 /// started ends it, as the context does: the tokens that were given stay, and the reason is told.
 fn write_answer(
     model: &Model<'_, '_>,
-    trace: bool,
+    (trace, reply): (bool, ReplyOut),
     mut answer: Answer<'_>,
     out: &mut impl Write,
     log: &mut impl Write,
@@ -111,7 +113,7 @@ fn write_answer(
         })
     };
     let decode = |id, bytes: &mut [u8]| model.tokenizer.token_bytes(id, bytes);
-    text_of(model.longest, trace, out, log, next, decode)?;
+    text_of(model.longest, (trace, reply), out, log, next, decode)?;
     match end {
         Ok(stop) => Ok(format!("stop {stop:?}")),
         Err(why @ Trouble::Memory { .. }) => Ok(format!("{}\nstop Memory", words::said(&why))),

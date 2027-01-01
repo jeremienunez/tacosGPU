@@ -13,3 +13,6 @@ constants of `resident.rs` leave with the page, not with the first commit.
 Third slice, 2027-01-01, written after its commits. W108 stood in a feature file since the first
 slice. What is left out is named: keys and values in fewer than 32 bits, the native program, the
 phone, any speed.
+
+Fourth slice, 2027-01-01, written after its commits. What is kept to and the proofs are those of the plan that the
+owner approved. What is left out is named: the setting, the plan of a batch, the phone, any speed.

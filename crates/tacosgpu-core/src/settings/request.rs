@@ -1,11 +1,10 @@
 //! The settings that an entry asks for, and their resolution under the limits of
 //! the model and of the machine.
 use super::kinds::{Limits, Setting, SettingKind, Standing, Value};
+use super::pairs::{CONTRADICTIONS, REQUIREMENTS};
 use super::refusal::SettingRefusal;
 use super::resolved::Resolved;
-use super::table::{
-    position, CONTEXT, CONTRADICTIONS, MEMORY_PLAN, REQUIREMENTS, SETTINGS, SETTINGS_LEN,
-};
+use super::table::{position, CONTEXT, MEMORY_PLAN, SETTINGS, SETTINGS_LEN};
 
 /// A set of requested settings, by place in `SETTINGS`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

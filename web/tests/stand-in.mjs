@@ -38,8 +38,8 @@ export function answering(t, ready = {}, done = { stop: "limit" }) {
     postMessage(message) {
       sent.push(message);
       const reply = message.type === "load"
-        ? { type: "ready", backend: "simd", context: message.context, room: message.context, ...ready }
-        : { type: "done", tail: "", ...done };
+        ? { type: "ready", backend: "simd", context: message.context, room: message.context, thinks: false, ...ready }
+        : { type: "done", tail: "", part: "answer", ...done };
       queueMicrotask(() => this.onmessage({ data: reply }));
     }
     terminate() {}
@@ -72,9 +72,10 @@ export async function started(t, posted, from = dir) {
 }
 
 // An engine without a model. Its file declares `declared` tokens; `refused` is why it takes no
-// context, `status` how each of its generations ends, and `takes` whether it serves that file.
-export function engine(file, { declared = 32768, refused, status = () => 0, takes = true } = {}) {
-  const seen = { lines: [], contexts: [], quotas: [] };
+// context, `status` how each of its generations ends, `takes` whether it serves that file, and
+// `thinks` whether its answers may think first.
+export function engine(file, { declared = 32768, refused, status = () => 0, takes = true, thinks = false } = {}) {
+  const seen = { lines: [], contexts: [], quotas: [], thinking: [] };
   const memory = { buffer: new ArrayBuffer(2 ** 16) };
   const run = (bytes, quota) => (seen.quotas.push(quota), status());
   // Say why, where the page reads it, before the export returns.
@@ -102,7 +103,9 @@ export function engine(file, { declared = 32768, refused, status = () => 0, take
     declared_context: () => declared,
     // What one request may send is counted by the engine from its context.
     request_bytes: () => seen.contexts.at(-1) * 3,
-    generate: run, chat: run,
+    generate: run,
+    chat: (bytes, quota, think) => (seen.thinking.push(think), run(bytes, quota)),
+    thinks: () => Number(thinks),
     takes: size => takes && size === BigInt(file.size),
   };
   return { seen, exports };

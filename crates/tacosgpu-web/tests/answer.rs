@@ -135,7 +135,7 @@ fn bdd_w53_request_refused() {
         (Input::Ids, b"-1", 1, ids, place),
         (Input::Ids, b"1,2\xff", 1, None, "UTF-8"),
         (Input::Ids, many.as_bytes(), 1, context, "has 25 tokens, and the context holds 24"),
-        (Input::Chat, &[1, 9, 0, 0, 0, b'a'], 1, None, "cannot be read"),
+        (Input::Chat(None), &[1, 9, 0, 0, 0, b'a'], 1, None, "cannot be read"),
         (Input::Text, b"a", 0, quota, "one token or more"),
         (Input::Ids, b"1", 0, quota, "one token or more"),
     ] {

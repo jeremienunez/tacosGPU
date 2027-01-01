@@ -438,3 +438,27 @@ fn bdd_q29_room_of_another_model_refused() {
         });
     });
 }
+
+/// A text goes on in a longer row in 32 bits alone. A cache of 16 bits neither gives its tokens
+/// nor takes any: refused, with nothing written.
+#[test]
+fn a_cache_of_sixteen_bits_is_not_copied() {
+    with_dense(&ModelFile::small(), |weights| {
+        let configuration = weights.configuration();
+        let layout = configuration.kv_layout(KvStorage::F16, 3).unwrap();
+        let (mut words, mut desk) = rows(layout);
+        let room = KvRoom::new(layout, &mut words, &mut desk).unwrap();
+        let mut stored = KvCache::stored(&configuration, room).unwrap();
+        let mut row = vec![-7.5; configuration.cache_len(3).unwrap()];
+        let mut exact = KvCache::new(&configuration, &mut row).unwrap();
+        let mut state = vec![0.0; configuration.shape().embedding];
+        let mut working = vec![0.0; configuration.block_working_len(3).unwrap()];
+        weights.advance(4, &mut stored, &mut state, &mut working).unwrap();
+        assert_eq!(stored.copy_to(&mut exact), Err(Error::InvalidLength));
+        assert_eq!(exact.tokens(), 0);
+        weights.advance(4, &mut exact, &mut state, &mut working).unwrap();
+        weights.advance(0, &mut exact, &mut state, &mut working).unwrap();
+        assert_eq!(exact.copy_to(&mut stored), Err(Error::InvalidLength));
+        assert_eq!(stored.tokens(), 1);
+    });
+}

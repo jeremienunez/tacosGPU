@@ -16,14 +16,17 @@
 //! What each file of this folder holds:
 //!
 //! - `cache`: `KvCache`, the keys and the values of the tokens of a text, cut
-//!   in rows of the caller, and how long these rows are for a context.
+//!   in rows of the caller.
+//! - `length`: how long these rows are, for a context and a format.
 //! - `advance`: one token through every block.
-//! - `choice`: the token of highest score, and what a step of a generation gives.
-//! - `greedy`: choose and feed back one token, or return the reason for stopping.
+//! - `choice`: the token of highest score, and what a step gives.
+//! - `greedy`: open a stream, then choose and feed back one token, or return the
+//!   reason for stopping.
 mod advance;
 mod cache;
 mod choice;
 mod greedy;
+mod length;
 
 pub use cache::KvCache;
 pub use choice::{greedy_token, GenerationStep};

@@ -7,6 +7,25 @@ run_id: s7-kv-16-bits
   text in 32 bits or in 16, on the processor. The validation gate is passed; the trial that judges the
   format is not run. Next: pages of 4 and of 2 bits, on the word of the owner.
 
+- TG-013 · [The same conversation on the command line](runs/s7-hybrid-conversation/03-validation.md#the-command-line)
+  on `feature/tg-013-conversation-command`, from the two items below: `--turns` and `--think`, with the
+  tokens of a page. The validation gate is passed. Next: the keys and values in 16 bits on a card.
+
+- TG-013 · [The home page opens the 2B, the 4B and the 9B](runs/s7-site-hybrids/01-scope.md)
+  on `feature/tg-013-site-hybrids`, from the item below: the menu opens them on the graphics card of a
+  computer, at the context of their file and with their thinking, and the processor takes the memory of
+  a text as it goes on. The validation gate is passed. Next: merge it, which puts the page online.
+
+- TG-013 · [The conversation of the hybrid models](runs/s7-hybrid-conversation/01-scope.md)
+  on `feature/tg-013-hybrid-conversation`: the core and the web module write the two templates of the
+  hybrid files and give the thinking apart from the answer. The tokens are those of llama.cpp for the
+  four files. The validation gate is passed.
+
+- TG-013 · [The kernels that read a batch](runs/s7-hybrid-engine/03-validation.md#the-kernels-that-read-a-batch)
+  in `main` at `04a41de` by pull request 97: the fourth slice, and the first of the reading
+  of a prompt by batches. The kernels give the words of one token on two cards; no plan calls them yet. The
+  validation gate is passed. Next: the plan of a batch, then what submits it.
+
 - TG-013 · [A graphics card without a browser](runs/s7-native-gpu/01-scope.md)
   on `feature/tg-013-native-gpu`, from the item below: a setting, `backend`, says what computes the
   tokens, and the usual program refuses a card that it has not. Then, on

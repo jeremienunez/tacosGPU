@@ -16,7 +16,7 @@ before the final documentation edits, relative to the project root.
 ee157989f81ebdce86d8f1791506422f73f5a113bc41d9c58b195930c040603f  .github/workflows/ci.yml
 85171a790f4660d7c91afcbc48d89ceabeee0a8e676df3cd1b19acb4bf8c3a97  .github/workflows/model.yml
 133e1c2def9922d92d1734c7dfd40e9a675df4a3f596846256ffd0ebebb3209b  crates/tacosgpu-core/src/lib.rs
-cb7f310a07052274c355462a2db2b8b1b622a030db3d60beb51a32c7b27a35dc  crates/tacosgpu-core/src/session/greedy.rs
+cb7f310a07052274c355462a2db2b8b1b622a030db3d60beb51a32c7b27a35dc  crates/tacosgpu-core/src/session/greedy/mod.rs
 70b33fa5fab5ad7b877fede5e7843a17e5f3fc8bd7619933f70c9579d3f66da7  crates/tacosgpu-core/src/session/mod.rs
 845274cb66ea5657d684b072ecfef40e02eaa06a0b00855b14163db393db4fc8  crates/tacosgpu-core/tests/generation.rs
 40d1670e736bde2468ec22bc61790e2bd568306dd1aebd61626add9e18a09563  crates/tacosgpu-core/tests/model_text.rs

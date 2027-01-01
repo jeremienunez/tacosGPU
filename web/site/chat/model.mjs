@@ -1,11 +1,8 @@
-// The model file: from the browser's own storage, from its publisher, or from
-// the disk. The worker checks its SHA-256 before use, whatever the source.
-import { files } from "../files.mjs";
+// The file of a model: from the browser's own storage, from its publisher, or from
+// the disk. The worker checks its SHA-256 before use, whatever the source. Each model
+// keeps its own file, at its pinned address.
 import { MIB } from "../machine.mjs";
 
-export const SIZE = files["1.7b"].bytes;
-export const ADDRESS =
-  "https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/resolve/210a9e99f79cb184909d49595906526eb2b3dd9a/Bonsai-1.7B-Q1_0.gguf";
 const STORE = "tacosgpu-model";
 
 async function store() {
@@ -17,42 +14,46 @@ async function store() {
   }
 }
 
-export async function kept() {
-  return Boolean(await (await store())?.match(ADDRESS));
+export async function kept(model) {
+  return Boolean(await (await store())?.match(model.address));
 }
 
-export async function saved() {
-  const answer = await (await store())?.match(ADDRESS);
+export async function saved(model) {
+  const answer = await (await store())?.match(model.address);
   const file = await answer?.blob();
-  return file?.size === SIZE ? file : null;
+  return file?.size === model.bytes ? file : null;
 }
 
-export async function forget() {
-  await globalThis.caches?.delete(STORE);
+export async function forget(model) {
+  await (await store())?.delete(model.address);
 }
 
-// The file in memory. `onProgress` gets the size so far and the last bytes.
-export async function download(onProgress, signal) {
-  const answer = await fetch(ADDRESS, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
-  if (!answer.ok || !answer.body) throw new Error("Unavailable");
-  const reader = answer.body.getReader();
-  const parts = [];
+// The bytes of a model's file, counted as they come: more or fewer than it has are refused.
+function counted(bytes, onProgress) {
   let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > SIZE) {
-      await reader.cancel();
-      throw new Error("Unavailable");
-    }
-    parts.push(value);
-    onProgress(size, value);
-  }
-  if (size !== SIZE) throw new Error("Unavailable");
-  const file = new Blob(parts, { type: "application/octet-stream" });
+  return new TransformStream({
+    transform(piece, out) {
+      size += piece.length;
+      if (size > bytes) throw new Error("Unavailable");
+      onProgress(size, piece);
+      out.enqueue(piece);
+    },
+    flush() {
+      if (size !== bytes) throw new Error("Unavailable");
+    },
+  });
+}
+
+// The file from its publisher, whole, then kept when the browser takes it. One download:
+// what is incomplete, too long or stopped is never written, a refusal to keep still leaves
+// this visit the file, and what another tab wrote is not touched. The browser holds a large
+// file on disk as it comes, not in the page.
+export async function download(model, onProgress, signal) {
+  const answer = await fetch(model.address, { signal, credentials: "omit", referrerPolicy: "no-referrer" });
+  if (!answer.ok || !answer.body) throw new Error("Unavailable");
+  const file = await new Response(answer.body.pipeThrough(counted(model.bytes, onProgress))).blob();
   try {
-    await (await store())?.put(ADDRESS, new Response(file));
+    await (await store())?.put(model.address, new Response(file));
   } catch {
     // Not enough room to keep it: this visit still has the file.
   }
@@ -60,14 +61,14 @@ export async function download(onProgress, signal) {
 }
 
 // The kept file, or a download that tells each new MiB of it.
-export async function obtain(onStep, signal) {
-  const file = await saved();
+export async function obtain(model, onStep, signal) {
+  const file = await saved(model);
   if (file) return file;
   let shown = 0;
-  return download((size, piece) => {
+  return download(model, (size, piece) => {
     const mib = Math.floor(size / MIB);
     if (mib === shown) return;
     shown = mib;
-    onStep(mib, size / SIZE, piece);
+    onStep(mib, size / model.bytes, piece);
   }, signal);
 }

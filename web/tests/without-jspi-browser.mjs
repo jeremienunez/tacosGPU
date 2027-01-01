@@ -17,6 +17,10 @@ const fixture = new URL("../../fixtures/bonsai-1.7b/", import.meta.url);
 const { conversations } = JSON.parse(await readFile(new URL("conversations.json", fixture), "utf8"));
 const asked = conversations.find(c => c.name === "chat-with-system").messages;
 const context = 1024;
+// The length that the file declares, in its record.
+const configuration = await readFile(new URL("configuration.tsv", fixture), "utf8");
+const declared = Number(configuration.split("\n")
+  .find(row => row.startsWith("key\tqwen3.context_length\t")).split("\t")[3]);
 // What the page asks of a card.
 const PLAN = { activation: "int8", "activation-group": 32, "kv-format": "f32", "kv-home": "card",
   placement: "card", steps: 8, lanes: 16 };
@@ -79,16 +83,20 @@ try {
   assert.deepEqual(binaries(before), ["/simd.wasm"]);
   console.log("WebGPU by name without JSPI: the processor stood in, and said why");
 
-  // The length that the file declares passes the memory of the processor: refused by the name of
-  // the setting, and no smaller context is taken.
-  const refused = await page.evaluate(settings => api.loadBonsai(file, { backend: "webgpu", settings })
-    .then(engine => ["created", engine.context], e => [e.code, e.setting]), PLAN);
-  assert.deepEqual(refused, ["InsufficientMemory", "context"]);
+  // The length that the file declares passes the memory of the processor. A text takes its places
+  // as it goes on (W142): a short one is served there, and no smaller context stood in.
+  const whole = await page.evaluate(async ([asked, settings]) => {
+    const engine = await api.loadBonsai(file, { backend: "webgpu", settings });
+    const { text, account } = await engine.generate(asked, { maxNewTokens: 4 });
+    engine.dispose();
+    return [engine.context, text, account.memory < 2 * file.size];
+  }, [asked, PLAN]);
+  assert.deepEqual(whole, [declared, "Blue", true]);
   for (let tries = 0; tries < 100 && page.workers().length; tries++) {
     await new Promise(done => setTimeout(done, 50));
   }
   assert.equal(page.workers().length, 0);
-  console.log("the whole context of the file there: refused, nothing smaller stood in");
+  console.log("the whole context of the file there: served in less than twice the bytes of the file");
 } finally {
   await browser.close();
   server.close();

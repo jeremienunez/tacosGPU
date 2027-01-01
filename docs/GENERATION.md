@@ -7,7 +7,7 @@ winner through the model before returning it. Call again for the next
 token. The caller can stop between calls and never has to store a full
 answer.
 
-See the [implementation](../crates/tacosgpu-core/src/session/greedy.rs),
+See the [implementation](../crates/tacosgpu-core/src/session/greedy/mod.rs),
 the [scenarios](../features/generation.feature) and the [pinned-model
 test](../crates/tacosgpu-core/tests/model_text.rs). The model and tokenizer
 must come from the same file. Give `Tokenizer::end_token()` to the session.
@@ -25,6 +25,8 @@ At the end, drain `TextOut::end()` once.
    token in the quota. Only this result changes the number held.
 
 Repeated calls after a stop return the same reason without reading scratch.
+A caller that has a longer row goes on there: `KvCache::copy_to` writes the tokens
+in it, and `Greedy::resume` continues the text with nothing computed again.
 A bad length on an active step returns `InvalidLength` and is retryable.
 An arithmetic error is terminal. Drop that session and discard its scratch.
 The original [cache contract](SESSION.md) preserves the visible prefix

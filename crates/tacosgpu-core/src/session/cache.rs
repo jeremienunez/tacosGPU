@@ -1,32 +1,7 @@
 //! `KvCache`: the keys and the values of the tokens of a text, cut in rows
-//! of the caller, and how long these rows are for a context.
+//! of the caller.
 use crate::kv::{ExactBlock, KvBlock};
-use crate::{Error, KvLayout, KvRoom, KvStorage, ModelConfiguration, ModelRefusal};
-
-impl ModelConfiguration {
-    /// How many values the row of a cache holds for a text of at most
-    /// `context` tokens: for every block and every token, one key and one
-    /// value per head of keys.
-    ///
-    /// Four bytes a value: it is the count of the memory plan in 32-bit
-    /// values, `ModelShape::kv_cache_bytes`. A context of zero or past the
-    /// trained context is refused (`ContextOutOfRange`). So is a count whose
-    /// bytes no row can hold (`SizeOverflow`): a row is at most `isize::MAX`
-    /// bytes long, half of what the machine addresses. The plan counts bytes
-    /// up to twice that, so it gives figures that no row of a cache has.
-    pub fn cache_len(&self, context: usize) -> Result<usize, ModelRefusal> {
-        Ok(self.kv_layout(KvStorage::F32, context)?.words())
-    }
-
-    /// How much a cache takes in a format, for a text of at most `context`
-    /// tokens. Refused as `cache_len`.
-    pub fn kv_layout(&self, storage: KvStorage, context: usize) -> Result<KvLayout, ModelRefusal> {
-        let (shape, heads) = (self.shape(), self.attention());
-        // The plan refuses a context before it counts.
-        shape.kv_cache_bytes(context, storage)?;
-        KvLayout::new(storage, [shape.blocks, heads.kv_heads(), heads.head()], context)
-    }
-}
+use crate::{Error, KvRoom, ModelConfiguration};
 
 /// Where the keys and the values are.
 #[derive(Debug)]
@@ -97,6 +72,48 @@ impl<'r> KvCache<'r> {
             return Err(Error::InvalidLength);
         }
         Ok(Self { blocks, key, context, tokens: 0, kept: Kept::Stored(room) })
+    }
+
+    /// Take back `row`, in which a cache of the same context held `tokens` tokens: the text goes
+    /// on after them. The caller answers for what the row holds, and nothing of it is read here.
+    ///
+    /// Refused as [Self::new] does, and with `InvalidLength` for more tokens than the row has
+    /// places.
+    pub fn resume(
+        configuration: &ModelConfiguration,
+        row: &'r mut [f32],
+        tokens: usize,
+    ) -> Result<Self, Error> {
+        let empty = Self::new(configuration, row)?;
+        if tokens > empty.context {
+            return Err(Error::InvalidLength);
+        }
+        Ok(Self { tokens, ..empty })
+    }
+
+    /// Write the tokens that this cache holds in `other`, which then holds them and no more: a
+    /// text that needs a longer row goes on there.
+    ///
+    /// Refused with `InvalidLength`, and nothing written: a cache of another model, one with
+    /// fewer places than there are tokens, or a cache whose format is not the 32 bits.
+    pub fn copy_to(&self, other: &mut KvCache<'_>) -> Result<(), Error> {
+        if !other.fits(self.blocks, self.key) || other.context < self.tokens {
+            return Err(Error::InvalidLength);
+        }
+        let each = other.context * other.key;
+        let Kept::Exact { keys: to_keys, values: to_values } = &mut other.kept else {
+            return Err(Error::InvalidLength);
+        };
+        for block in 0..self.blocks {
+            let (Some(keys), Some(values)) = (self.keys(block), self.values(block)) else {
+                return Err(Error::InvalidLength);
+            };
+            let to = block * each..block * each + keys.len();
+            to_keys[to.clone()].copy_from_slice(keys);
+            to_values[to].copy_from_slice(values);
+        }
+        other.tokens = self.tokens;
+        Ok(())
     }
 
     /// How many tokens the cache can hold.

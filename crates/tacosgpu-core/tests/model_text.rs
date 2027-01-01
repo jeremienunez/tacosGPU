@@ -19,7 +19,9 @@ mod support;
 
 use support::vocabulary::recorded as recorded_texts;
 use support::{bytes_of_tokens, lines, named, recorded, tokens_of, FILL, PINNED};
-use tacosgpu_core::{ChatTemplate, ConversationRefusal, Gguf, GgufLimits, KvCache, Markers};
+use tacosgpu_core::{
+    ChatTemplate, Conversation, ConversationRefusal, Gguf, GgufLimits, KvCache, Markers,
+};
 use tacosgpu_core::{ModelWeights, TextOut, TokenKind, Tokenizer};
 
 const OUTPUTS: &str = include_str!("../../../fixtures/bonsai-1.7b/reference_outputs.tsv");
@@ -35,9 +37,14 @@ const TURN: u32 = 151_644;
 const TURN_END: u32 = 151_645;
 const THINK: [u32; 2] = [151_667, 151_668];
 const PINNED_TEMPLATE: ChatTemplate = ChatTemplate::PinnedBonsai;
-const ALTERED: [&str; 2] = ["answer-last", "answer-closes-think"];
-const USER_TYPED: [&str; 4] =
-    ["typed-think", "typed-tool-call", "answer-opens-think", "tool-response-question"];
+const ALTERED: [&str; 1] = ["answer-last"];
+const USER_TYPED: [&str; 5] = [
+    "typed-think",
+    "typed-tool-call",
+    "answer-opens-think",
+    "tool-response-question",
+    "answer-closes-think",
+];
 
 /// Tokens separated by spaces.
 fn numbers(list: &str) -> Vec<u32> {
@@ -92,7 +99,7 @@ fn bdd_x10_pinned_text_through_model() {
     let typed = named(&talks, "looks-like-a-turn");
     assert_eq!((count_of(&typed.whole, TURN), count_of(&typed.apart(), TURN)), (3, 2));
 
-    // Et pour les 4 où un tel marqueur est écrit, les seuls tokens de marqueurs sont ceux du gabarit, et les octets des tokens sont le texte que le gabarit a écrit
+    // Et pour les 5 où un tel marqueur est écrit, les seuls tokens de marqueurs sont ceux du gabarit, et les octets des tokens sont le texte que le gabarit a écrit
     for name in USER_TYPED {
         let talk = named(&talks, name);
         let tokens = tokens_of(&tokenizer, &talk.messages()).expect(name);
@@ -105,11 +112,9 @@ fn bdd_x10_pinned_text_through_model() {
         assert_ne!(tokens, talk.apart(), "{name}");
     }
 
-    // Et les deux conversations que le gabarit écrit autrement sont refusées
+    // Et la conversation que le gabarit écrit autrement est refusée
     let refused = |name| tokens_of(&tokenizer, &named(&talks, name).messages());
     assert_eq!(refused("answer-last"), Err(ConversationRefusal::AnswerLast));
-    let thinks = ConversationRefusal::AnswerThinks { message: 1 };
-    assert_eq!(refused("answer-closes-think"), Err(thinks));
 
     // Et « chat-with-system », donnée en deux messages, donne les 33 tokens de l'exécution de référence : 3, 6, 3, 1, 1, 10 et 9 par morceau, dans une rangée de 132 octets, avec une rangée de travail de 266 nombres, 1 064 octets, pour son plus long texte de 38 octets
     let outputs = lines(OUTPUTS);
@@ -121,7 +126,7 @@ fn bdd_x10_pinned_text_through_model() {
     assert_eq!(prompt[2..4], ["special", "33"]);
     let talk = named(&talks, "chat-with-system");
     let messages = talk.messages();
-    let longest = messages.iter().map(|message| message.text.len()).max();
+    let longest = messages.iter().map(|message| message.text().len()).max();
     assert_eq!(
         (messages.len(), longest, PINNED_TEMPLATE.working_len(38)),
         (2, Some(38), Some(266))
@@ -131,7 +136,8 @@ fn bdd_x10_pinned_text_through_model() {
     let (mut working, mut tokens) = (vec![FILL; 266], vec![FILL; 33]);
     let bytes = [std::mem::size_of_val(&tokens[..]), std::mem::size_of_val(&working[..])];
     assert_eq!(bytes, [132, 1064]);
-    let count = PINNED_TEMPLATE.write(&tokenizer, &messages, &mut working, &mut tokens);
+    let count =
+        PINNED_TEMPLATE.write(&tokenizer, &Conversation::new(&messages), &mut working, &mut tokens);
     assert_eq!((count, &tokens), (Ok(33), &numbers(prompt[4])));
 
     // Et après ces 33 tokens, le score le plus haut désigne le token 10331 ; après lui, le token de fin 151645 : toute la réponse de l'exécution de référence

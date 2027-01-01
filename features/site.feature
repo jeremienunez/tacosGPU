@@ -89,18 +89,14 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et sans animation, l'état final est affiché directement
 
   @planned @bdd_w20_model_menu
-  Scénario: Choisir le modèle en Auto selon le matériel
+  Scénario: Ne rien promettre en Auto
     Étant donné un menu avec Auto, Bonsai 1.7B, 2B, 4B, 9B et 27B
-    Et une vraie carte graphique dont les limites acceptent chaque table
-    Quand les moteurs de la page savent exécuter les cinq modèles
-    Alors Auto prend le plus grand dont les poids et l'état tiennent dans un quart de la mémoire
-      | mémoire annoncée | modèle      |
-      | inconnue         | Bonsai 1.7B |
-      | 2 Gio            | Bonsai 2B   |
-      | 4 Gio            | Bonsai 4B   |
-      | 8 Gio            | Bonsai 9B   |
-      | 16 Gio           | Bonsai 9B   |
-      | 32 Gio           | Bonsai 27B  |
+    Et un navigateur, dont aucun ne dit la mémoire libre d'une carte graphique
+    Quand je laisse Auto
+    Alors il prend le modèle qui s'ouvre sur tout appareil, et le dit
+    Et chaque modèle plus grand que l'appareil peut ouvrir dit la mémoire qu'il lui faut, à un clic
+    Quand je change de modèle pendant qu'un autre se charge
+    Alors rien de l'autre ne reste, ni son fichier ni son refus
 
   @planned @bdd_w21_model_choice
   Scénario: Choisir le modèle et la voie soi-même
@@ -244,10 +240,23 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Alors un message système demande les étapes, et la conversation gardée ne le contient pas
     Quand je choisis One sentence
     Alors un message système demande une seule phrase
-    Et Think first reste fermé, avec sa raison, tant que le moteur ne l'annonce pas
-    Quand le moteur l'annonce
-    Alors la demande porte un budget de réflexion
-    Et la réflexion s'écrit à part, puis se replie avec sa durée quand la réponse commence
+    Et Think first reste fermé, avec sa raison, pour un modèle qui ne réfléchit pas
+    Quand le modèle sait réfléchir
+    Alors Think first demande la réflexion et les autres modes la refusent, sans budget
+    Et la réflexion s'écrit à part avec son nombre de tokens, puis se replie avec sa durée quand la réponse commence
+    Et une réponse coupée ou arrêtée pendant la réflexion le dit, sans rester vide et muette
+    Et Think first reste choisi d'une question à l'autre, jusqu'à ce que je le retire
+    Et il reste choisi après une nouvelle conversation, un Stop, une erreur et un moteur rouvert
+    Quand je passe à un modèle qui ne réfléchit pas, puis reviens à un modèle qui réfléchit
+    Alors mon choix revient
+
+  @implemented @bdd_w140_site_shows_thinking_apart @navigateur
+  Scénario: Montrer la réflexion à part de la réponse
+    Étant donné un modèle hybride ouvert sur le site
+    Quand le visiteur pose plusieurs questions de suite avec la réflexion, puis sans
+    Alors chaque réponse a sa réflexion tant que le mode est activé, et aucune ensuite
+    Et la réflexion se lit à part de la réponse, repliée pour les tours d'avant
+    Et la page ne propose ce choix qu'aux modèles qui l'ont
 
   @planned @bdd_w37_full_screen
   Scénario: Écrire en plein écran, puis revenir au site
@@ -266,6 +275,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand elle s'affiche, même à moitié écrite
     Alors je vois des listes et du gras, sans astérisques
     Et une puissance comme 2**3, une balise ou un lien restent du texte
+    Et une ligne en retrait, comme dans du code, garde ses espaces
     Et Copy prend le texte tel que le modèle l'a écrit
 
   @planned @bdd_w39_readme_banners
@@ -323,9 +333,9 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Étant donné les fichiers que le moteur accepte, en ligne de commande et dans le navigateur
     Quand je lis la liste des modèles de la page et son menu
     Alors chaque fichier y est une fois, du plus petit au plus grand, et aucun autre
-    Et seul celui que le navigateur accepte peut servir ici
-    Et chaque autre est fermé, et dit qu'il tourne en ligne de commande
-    Et Auto dit qu'il prend le seul qui tourne ici
+    Et le menu n'ouvre que ceux que le navigateur et la machine peuvent tenir
+    Et chaque autre est fermé, avec sa raison
+    Et Auto dit qu'il prend le modèle qui s'ouvre sur tout appareil
 
   @planned @bdd_w106_figures_of_the_files
   Scénario: Lire les chiffres que les fichiers disent
@@ -333,7 +343,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand la page est construite
     Alors le poids, le contexte, la mémoire et le cache par token de chaque modèle en viennent
     Et aucun de ces chiffres n'est écrit à la main dans la page
-    Et la page dit combien de tokens son chat tient, à côté de ce que chaque fichier permet
+    Et la page dit que le chat a le contexte du fichier, sur toute voie
     Quand un relevé change et que la page construite ne le suit pas
     Alors son test échoue en nommant le modèle
     Et ce changement, même seul, fait construire de nouveau la page en ligne
@@ -349,3 +359,25 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et le dernier échange reste tant que la question tient à côté de lui
     Et il sort aussi quand le contexte a coupé sa réponse et ne laisse pas la place d'une autre aussi longue
     Et la page dit si toute la conversation est sortie, ou seulement le début
+
+  @planned @bdd_w115_site_opens_file_context @navigateur
+  Scénario: Ouvrir le contexte du fichier dans la conversation du site
+    Étant donné un modèle que le navigateur tient
+    Quand je l'ouvre et que la conversation s'allonge
+    Alors le contexte est celui que le fichier déclare, et une réponse n'a pas d'autre borne
+    Et le KV et la mémoire affichés sont ceux que le moteur a pris
+    Et sans WebGPU aussi, la mémoire suit le texte, et la page dit quand il n'y en a plus
+
+  @planned @bdd_w116_site_offers_what_opens @navigateur
+  Scénario: Ne proposer que ce que l'appareil ouvre
+    Étant donné les modèles du moteur et l'appareil du visiteur
+    Quand la page dresse sa liste
+    Alors chaque modèle proposé s'ouvre et répond sur cet appareil
+    Et un modèle que l'appareil ne tient pas reste dans la liste, avec la raison
+
+  @planned @bdd_w141_closed_on_unchecked_device @navigateur
+  Scénario: Garder fermé sur un téléphone ce qui n'y est pas contrôlé
+    Étant donné un navigateur qui se dit sur un téléphone, et la liste des modèles
+    Quand la page dresse sa liste
+    Alors seuls les modèles contrôlés sur un téléphone s'y ouvrent
+    Et chaque autre reste dans la liste, avec cette raison et ce qui l'ouvre aujourd'hui

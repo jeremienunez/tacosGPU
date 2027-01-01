@@ -901,9 +901,6 @@ of that program, and the two differ by the second and third lines of the table.
   (`nextn_predict_layers`), a scaled rotary base, a list of recurrent blocks given by
   the file, and tensors of scales or biases other than `ssm_dt.bias`: a file that asks
   for one of them is refused, not guessed.
-- **No conversation yet.** The chat templates of these files are not compared with the
-  reference program: the [command line](CLI.md#hybrid-files) refuses `--chat` for them
-  and takes plain text or token IDs.
 - **Short texts.** A record covers six tokens and three generated ones. It proves each
   formula and each memory, not a long context. [The real files](#the-real-files) are
   taken through longer texts.

@@ -57,6 +57,25 @@ same tests pass without them. They start by hand, so a green pull request has no
 | the Python commands of the hosted checks | the same scripts and expected words | 54 of 55 pass, and the 7 of the small models. `check_icm.py` failed for want of this record |
 | the 9B in 16 bits, by the reviewer | with the pages of 4 and of 2 bits, before this slice was cut out | the twelve tokens of 32 bits |
 
+## Joined with the conversation and the home page
+
+The branch then took the one of the conversation of the hybrid models, their home page and the kernels of a
+batch. Twenty-three files had changed on both sides. One point was more than text: a cache of the processor now
+goes on in a longer row, which the page uses for the 1.7B. That copy is for 32 bits alone. A cache of 16 bits is
+refused there, with nothing written, and a test of [kv_sessions.rs](../../../crates/tacosgpu-core/tests/kv_sessions.rs)
+says so. No caller asks for it: the web module refuses `f16` when it opens.
+
+| What ran on the joined code | Result |
+| :--- | :--- |
+| the tests of the workspace on x86-64, in release | 365 pass |
+| the lints of the workspace, every target, and the format | pass |
+| the tests of the page and of the worker in Node, and the types of the web module | 121 pass, and the types |
+| the scenarios, the layout, the constants and the figures of the README | pass |
+| the real page in Chrome, 1.7B on the processor, without WebGPU | opens in 1.5 s and answers, 258 MiB |
+| the real page in Chrome, 2B on an NVIDIA card | answers, with its thinking and without |
+
+The [checks on the real files](#on-earlier-states) in 16 bits were not run again on the joined code.
+
 ## Hosted checks
 
 On the last commit of the web, « expect the account that comes with an answer », before the pull request: the

@@ -38,8 +38,6 @@ KNOWN = {
         "no default: the scalar engine counts its one thread",
     ("crates/tacosgpu-cli/src/hybrid/mod.rs", "threads: thread::available_parallelism().map_or(1"):
         "no default: one thread, on a system that cannot say how many it offers",
-    ("web/site/chat/engine.mjs", "GPU_BUDGET = 402653184"): SITE,
-    ("web/site/chat/engine.mjs", "context: 512"): SITE,
     ("web/site/chat/engine.mjs", 'activation-group": 32'): SITE,
     ("web/site/page.mjs", "threads ?? 1"): SHOWN,
     ("web/standalone/measurements.mjs", 'activation") ?? "float"'): SHOWN,

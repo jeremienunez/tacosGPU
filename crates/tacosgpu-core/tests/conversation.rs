@@ -16,7 +16,9 @@ use support::vocabulary::directory::{text, texts, u32_value};
 use support::vocabulary::{stored, CONTROL, ORDINARY, USER_DEFINED};
 use support::{bytes_of_tokens, fingerprint, lines, named, recorded, small, tokens_of};
 use support::{with_tokenizer, Recorded, Vocabulary, FILL, ROWS, SMALL, TEMPLATE, VOCABULARY};
-use tacosgpu_core::{ChatTemplate, ConversationRefusal, Gguf, GgufLimits, Message, Role};
+use tacosgpu_core::{
+    ChatTemplate, Conversation, ConversationRefusal, Gguf, GgufLimits, Message, Role,
+};
 use tacosgpu_core::{TokenKind, Tokenizer, TokenizerRefusal};
 
 const KEY: &str = "tokenizer.chat_template";
@@ -25,20 +27,25 @@ const END: &str = "tokenizer.ggml.eos_token_id";
 const MARKERS: [(&str, u32); 4] =
     [("<|im_start|>", 1), ("<|im_end|>", 2), ("<think>", 7), ("</think>", 8)];
 /// The conversations that the template writes otherwise than the engine.
-const ALTERED: [&str; 2] = ["answer-last", "answer-closes-think"];
+const ALTERED: [&str; 1] = ["answer-last"];
 /// The conversations in which a control marker is typed, then those in which
 /// a user-defined marker is.
 const CONTROL_TYPED: [&str; 4] =
     ["looks-like-a-turn", "typed-end-of-text", "typed-in-system", "typed-in-answer"];
-const USER_TYPED: [&str; 4] =
-    ["typed-think", "typed-tool-call", "answer-opens-think", "tool-response-question"];
+const USER_TYPED: [&str; 5] = [
+    "typed-think",
+    "typed-tool-call",
+    "answer-opens-think",
+    "tool-response-question",
+    "answer-closes-think",
+];
 
 fn user(text: &str) -> Message<'_> {
-    Message { role: Role::User, text }
+    Message::new(Role::User, text)
 }
 
 fn answer(text: &str) -> Message<'_> {
-    Message { role: Role::Assistant, text }
+    Message::new(Role::Assistant, text)
 }
 
 /// The template that a vocabulary file stores, as the engine reads it.
@@ -57,7 +64,8 @@ fn template_of(vocabulary: &Vocabulary) -> Result<ChatTemplate, ConversationRefu
 fn asked(vocabulary: &Vocabulary, messages: &[Message<'_>]) -> Result<usize, ConversationRefusal> {
     with_tokenizer(vocabulary, |tokenizer| {
         let mut tokens = [FILL; 64];
-        let found = TEMPLATE.write(tokenizer, messages, &mut [FILL; 63], &mut tokens);
+        let found =
+            TEMPLATE.write(tokenizer, &Conversation::new(messages), &mut [FILL; 63], &mut tokens);
         assert!(found.is_ok() || tokens == [FILL; 64], "a refusal writes nothing");
         found
     })
@@ -170,8 +178,8 @@ fn bdd_x03_conversation_tokens() {
             .map(|talk| tokens_of(tokenizer, &talk.messages()).expect(talk.name))
             .collect();
 
-        // Alors chacune des 29 donne les tokens que llama.cpp donne quand aucun marqueur n'est lu dans un message, et sans rangée leur compte
-        assert_eq!(accepted.len(), 29);
+        // Alors chacune des 30 donne les tokens que llama.cpp donne quand aucun marqueur n'est lu dans un message, et sans rangée leur compte
+        assert_eq!(accepted.len(), 30);
         for (talk, tokens) in accepted.iter().zip(&written) {
             assert_eq!(Some(tokens), talk.text.as_ref(), "{}", talk.name);
         }
@@ -220,14 +228,19 @@ fn bdd_x03_conversation_tokens() {
 
         // Et une rangée plus longue garde sa fin intacte
         let mut longer = [FILL; 23];
-        let count = TEMPLATE.write(tokenizer, &shortest.messages(), &mut [FILL; 63], &mut longer);
+        let count = TEMPLATE.write(
+            tokenizer,
+            &Conversation::new(&shortest.messages()),
+            &mut [FILL; 63],
+            &mut longer,
+        );
         assert_eq!((count, &longer[..21], &longer[21..]), (Ok(21), &tokens[..], &[FILL; 2][..]));
     });
 }
 
 #[test]
 fn bdd_x04_typed_markers_are_text() {
-    // Étant donné le petit vocabulaire et les 8 conversations du relevé où un marqueur est écrit dans un message : un marqueur de contrôle dans une question, un message système et une réponse, un marqueur défini par l'utilisateur dans chacun des trois rôles
+    // Étant donné le petit vocabulaire et les 9 conversations du relevé où un marqueur est écrit dans un message : un marqueur de contrôle dans une question, un message système et une réponse, un marqueur défini par l'utilisateur dans chacun des trois rôles
     let talks = recorded(SMALL);
     let markers: Vec<String> = Vocabulary::read(VOCABULARY).tokens[..9]
         .iter()
@@ -307,7 +320,8 @@ fn bdd_x05_conversation_refused() {
         // Quand j'écris une conversation que le gabarit n'écrit pas comme le moteur
         let refused = |messages: &[Message<'_>]| {
             let mut tokens = [FILL; 64];
-            let found = TEMPLATE.write(tokenizer, messages, &mut [], &mut tokens);
+            let found =
+                TEMPLATE.write(tokenizer, &Conversation::new(messages), &mut [], &mut tokens);
             assert_eq!(tokens, [FILL; 64], "nothing is written");
             found.expect_err("a conversation that is refused")
         };
@@ -315,25 +329,15 @@ fn bdd_x05_conversation_refused() {
         // Alors une conversation sans message est refusée
         assert_eq!(refused(&[]), ConversationRefusal::NoMessage);
 
-        // Et une conversation qui finit par une réponse est refusée, même quand une réponse d'avant tient la fin d'un bloc de réflexion
+        // Et une conversation qui finit par une réponse est refusée
         assert_eq!(refused(&[answer("Hello")]), ConversationRefusal::AnswerLast);
         assert_eq!(refused(&[user("Hello"), answer("")]), ConversationRefusal::AnswerLast);
-        let both = [answer("a</think>b"), user("Hello"), answer("Hello")];
-        assert_eq!(refused(&both), ConversationRefusal::AnswerLast);
         let last = named(&talks, "answer-last");
         assert_eq!(refused(&last.messages()), ConversationRefusal::AnswerLast);
 
-        // Et une réponse qui tient la fin d'un bloc de réflexion est refusée avec la place de son message, la première s'il y en a deux
-        let thinks = |message| ConversationRefusal::AnswerThinks { message };
-        let closes = named(&talks, "answer-closes-think");
-        assert_eq!(refused(&closes.messages()), thinks(1));
-        assert_eq!(refused(&[answer("</think>"), user("Hello")]), thinks(0));
-        let twice = [user("a"), user("b"), answer("c</think>"), answer("</think>d"), user("e")];
-        assert_eq!(refused(&twice), thinks(2));
-
-        // Et la même fin dans une question ou dans un message système est du texte : la conversation est écrite
-        let system = Message { role: Role::System, text: "a</think>b" };
-        for messages in [[system, user("Hello")], [user("a</think>b"), user("Hello")]] {
+        // Et la fin d'un bloc de réflexion écrite dans une réponse, une question ou un message système est du texte : la conversation est écrite
+        for role in [Role::System, Role::User, Role::Assistant] {
+            let messages = [Message::new(role, "a</think>b"), user("Hello")];
             let tokens = tokens_of(tokenizer, &messages).expect("a text");
             assert_eq!(count_of(&tokens, 8), 1);
         }
@@ -342,16 +346,13 @@ fn bdd_x05_conversation_refused() {
         // `refused` lends no working row and holds the row of tokens after each call.
     });
 
-    // Et le relevé montre ce que llama.cpp écrit pour les deux cas qu'il accepte : la réponse en dernière place perd ses premiers sauts de ligne et reçoit un bloc de réflexion ; de « a</think>b » il ne reste que « b »
+    // Et le relevé montre ce que llama.cpp écrit pour le cas qu'il accepte : la réponse en dernière place perd ses premiers sauts de ligne et reçoit un bloc de réflexion
     let last = named(&talks, "answer-last");
     assert_eq!(last.given[1], (Role::Assistant, "\n\nHello user".to_string()));
     let written = String::from_utf8(last.written()).unwrap();
     let block = "<|im_start|>assistant\n<think>\n\n</think>\n\nHello user<|im_end|>\n";
     assert!(written.contains(block), "{written}");
     assert_eq!(last.message_parts().last(), Some(&&b"Hello user"[..]));
-    let closes = named(&talks, "answer-closes-think");
-    assert_eq!(closes.given[1], (Role::Assistant, "a</think>b".to_string()));
-    assert_eq!(closes.message_parts()[3], b"b");
 }
 
 #[test]
@@ -364,7 +365,7 @@ fn bdd_x06_rows_of_a_conversation() {
     small(|tokenizer| {
         // Quand je l'écris avec des rangées de plusieurs longueurs
         let write = |working: &mut [u32], tokens: &mut [u32]| {
-            TEMPLATE.write(tokenizer, &messages, working, tokens)
+            TEMPLATE.write(tokenizer, &Conversation::new(&messages), working, tokens)
         };
 
         // Alors une rangée de tokens plus courte d'un token est refusée avec le compte de la conversation, et tient ses premiers tokens
@@ -412,15 +413,15 @@ fn bdd_x06_rows_of_a_conversation() {
         let long = "a".repeat(1 << 20);
         let mut many = vec![user(&long); 511];
         many.push(user(&long[..1_034_198]));
-        let write = |many: &[Message<'_>]| TEMPLATE.write(tokenizer, many, &mut [], &mut []);
+        let write = |many: &[Message<'_>]| {
+            TEMPLATE.write(tokenizer, &Conversation::new(many), &mut [], &mut [])
+        };
         let first_piece = TokenizerRefusal::WorkingTooShort { numbers: 28 };
         assert_eq!(write(&many), Err(ConversationRefusal::Tokenizer(first_piece)));
         many[511] = user(&long[..1_034_199]);
         assert_eq!(write(&many), Err(ConversationRefusal::SizeOverflow));
         let mut beyond = vec![user(&long); 4097];
         assert_eq!(write(&beyond), Err(ConversationRefusal::SizeOverflow));
-        beyond[1] = answer("a</think>b");
-        assert_eq!(write(&beyond), Err(ConversationRefusal::AnswerThinks { message: 1 }));
         beyond.push(answer("Hello"));
         assert_eq!(write(&beyond), Err(ConversationRefusal::AnswerLast));
     });
@@ -429,7 +430,9 @@ fn bdd_x06_rows_of_a_conversation() {
     #[cfg(target_pointer_width = "32")]
     small(|tokenizer| {
         let letters = "a".repeat(76_695_845);
-        let write = |text: &str| TEMPLATE.write(tokenizer, &[user(text)], &mut [FILL; 63], &mut []);
+        let write = |text: &str| {
+            TEMPLATE.write(tokenizer, &Conversation::new(&[user(text)]), &mut [FILL; 63], &mut [])
+        };
         let asked = TokenizerRefusal::WorkingTooShort { numbers: 536_870_908 };
         assert_eq!(write(&letters[..76_695_844]), Err(ConversationRefusal::Tokenizer(asked)));
         assert_eq!(write(&letters), Err(ConversationRefusal::SizeOverflow));

@@ -21,14 +21,13 @@ Needs Python 3.9 and nothing else. See docs/TEXT.md.
 """
 import argparse
 import hashlib
-import json
-import re
 import tempfile
 from pathlib import Path
 
 import vocabulary_file
 from reference_chat_answer import asked
-from reference_record import LONGEST_RECORD, fnv1a64, read_bytes, read_lines, read_pinned, settle, stop
+from reference_record import fnv1a64, read_lines, read_pinned, settle, stop
+from reference_talks import conversations_of
 from reference_tokens import without_markers
 
 SCRIPT = "reference_chat.py"
@@ -37,7 +36,6 @@ HEADER = [
     "# Written by scripts/reference_chat.py: do not edit by hand.",
     "# Lines and fields are described in the README.md of this folder.",
 ]
-ROLES, MOST_MESSAGES = ("system", "user", "assistant"), 64
 # The chat template of the pinned model, as docs/MODEL.md pins it, and its key in a file.
 TEMPLATE = (4063, "30a75d10e60b57e2f260420163dd59720dacf9f63b9a8de070d65dd80a7b30f7")
 TEMPLATE_KEY = "tokenizer.chat_template"
@@ -48,37 +46,6 @@ REFERENCE = ("chat", "chat-in-french", "chat-with-system")
 def require(condition, message):
     if not condition:
         stop(SCRIPT, message)
-
-
-def conversations_of(path):
-    """The conversations that a JSON file lists, each name once: a name, what it shows,
-    and messages, each a role and a text. Roles and texts are given back as bytes."""
-    try:
-        entries = json.loads(read_bytes(SCRIPT, path, LONGEST_RECORD).decode("utf-8"))["conversations"]
-    except (ValueError, KeyError, TypeError):
-        stop(SCRIPT, f"{path}: not a JSON file with `conversations`")
-    require(isinstance(entries, list) and entries, f"{path}: `conversations` lists nothing")
-    found = []
-    for entry in entries:
-        require(isinstance(entry, dict) and isinstance(entry.get("name"), str)
-                and re.fullmatch(r"[a-z0-9-]+", entry["name"]) is not None, f"{path}: an entry has no name")
-        name, messages = entry["name"], entry.get("messages")
-        require(isinstance(entry.get("shows"), str) and entry["shows"] != "", f"{name}: nothing says what it shows")
-        require(isinstance(messages, list) and 0 < len(messages) <= MOST_MESSAGES,
-                f"{name}: no message, or more than {MOST_MESSAGES}")
-        for message in messages:
-            require(isinstance(message, dict) and set(message) == {"role", "text"} and message["role"] in ROLES
-                    and isinstance(message["text"], str), f"{name}: a message is not a role and a text")
-        try:
-            found.append({"name": name, "messages": [
-                {"role": message["role"].encode("ascii"), "text": message["text"].encode("utf-8")}
-                for message in messages]})
-        except UnicodeEncodeError:
-            stop(SCRIPT, f"{name}: a text is not made of whole characters")
-    names = [entry["name"] for entry in found]
-    twice = sorted({name for name in names if names.count(name) > 1})
-    require(not twice, f"several conversations have the same name: {', '.join(twice)}")
-    return found
 
 
 def numbers(tokens):
@@ -187,7 +154,7 @@ def main():
     require((arguments.vocabulary is None) == (arguments.template is None), "give --vocabulary and --template together")
     require((arguments.model is None) == (arguments.outputs is None), "give --model and --outputs together")
     recorded = read_lines(SCRIPT, arguments.check) if arguments.check else None
-    conversations = conversations_of(arguments.conversations)
+    conversations = conversations_of(SCRIPT, arguments.conversations)
     if arguments.vocabulary:
         first, found, plain = with_vocabulary(arguments, conversations)
     else:

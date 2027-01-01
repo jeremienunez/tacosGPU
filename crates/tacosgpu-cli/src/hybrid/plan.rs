@@ -5,7 +5,9 @@ use super::run::helper_shape;
 use crate::kv::desk_bytes;
 use crate::output::stream_len;
 use crate::{at_context, Model, NativePlan, Result, NO_ROOM};
-use tacosgpu_core::{HybridBytes, HybridConfiguration, KvStorage, Tokenizer, WorkingBytes};
+use tacosgpu_core::{
+    ChatTemplate, HybridBytes, HybridConfiguration, KvStorage, Tokenizer, WorkingBytes,
+};
 
 /// A file whose parts count more than the whole.
 const OVERFLOW: &str = "memory plan overflow";
@@ -22,11 +24,12 @@ fn times(count: usize, each: usize) -> Result<usize> {
 }
 
 /// The plan of a request of `context` tokens, whose keys and values are kept
-/// in the format `storage`, and of `threads` threads on the file of `model`,
-/// which has `size` bytes and whose index takes `places` places.
+/// in the format `storage`, and of `threads` threads, a text or a `chat`, on
+/// the file of `model`, which has `size` bytes and whose index takes `places`
+/// places.
 pub(crate) fn count(
     model: &Model<'_, '_>,
-    (context, storage, threads): (usize, KvStorage, usize),
+    (context, storage, threads, chat): (usize, KvStorage, usize, bool),
     (size, places): (usize, usize),
 ) -> Result<NativePlan> {
     let gguf = &model.gguf;
@@ -42,12 +45,20 @@ pub(crate) fn count(
     let helper_bytes = times(times(sum(&[columns, rows])?, WORD)?, threads - 1)?;
 
     // The text of the prompt, the row that cuts it, its tokens, and the text
-    // that goes out, each at its longest.
+    // that goes out, each at its longest. A chat reads a system message too,
+    // and its template cuts more than the texts.
     let tokenizer = Tokenizer::rows(gguf).map_err(|_| "invalid vocabulary")?;
     let limit = times(context, model.longest)?;
-    let cutting = times(Tokenizer::working_len(limit).ok_or(NO_ROOM)?, WORD)?;
+    let (texts, cutting) = match chat {
+        false => (sum(&[limit, 1])?, Tokenizer::working_len(limit)),
+        true => {
+            let template = ChatTemplate::read(gguf).map_err(|_| "unknown chat template")?;
+            (sum(&[limit, limit, 2])?, template.working_len(limit))
+        }
+    };
+    let cutting = times(cutting.ok_or(NO_ROOM)?, WORD)?;
     let stream = stream_len(model.longest).ok_or(NO_ROOM)?;
-    let text_bytes = sum(&[limit, 1, cutting, times(context, WORD)?, stream])?;
+    let text_bytes = sum(&[texts, cutting, times(context, WORD)?, stream])?;
 
     // Weights, scales and stored vocabulary are views into one file.
     let recorded = sum(&[fixed.weights, fixed.scales, fixed.tokenizer])?;

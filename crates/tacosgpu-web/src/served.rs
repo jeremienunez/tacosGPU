@@ -4,15 +4,16 @@ use super::account::Account;
 use super::file::File;
 use super::prompt::Input;
 use super::{Refusal, Stop};
+use tacosgpu_core::ReplyPiece;
 
 /// What the page hears while an answer is made. It keeps nothing of what it is lent.
 pub trait Listener {
     /// The prompt is taken, and has this many tokens: its computation starts.
     fn prefill(&self, tokens: usize);
 
-    /// The next token, with the whole characters that it ends. At the end of the text, no token
-    /// and what was left of a character.
-    fn fragment(&self, token: Option<u32>, text: &str);
+    /// The next token, with the whole characters that it ends, said to be thinking or answer. At
+    /// the end of the text, no token and what was left of a character.
+    fn fragment(&self, token: Option<u32>, piece: ReplyPiece<'_>);
 
     /// Whether the page wants no more of it.
     fn cancelled(&self) -> bool;
@@ -44,8 +45,12 @@ pub trait Served {
     /// The longest context that the file declares, once it was read.
     fn declared_context(&self) -> Option<u64>;
 
-    /// The bytes that a request may have: a longer one cannot fit the context. None before there
-    /// is a model.
+    /// Whether its answers may think first: the thinking can then be asked, and is told apart.
+    fn thinks(&self) -> bool;
+
+    /// The bytes that a request may have beside what the model thought in it: a longer one is
+    /// refused, and could fit the context only by the white space at the ends of its texts. None
+    /// before there is a model.
     fn request_bytes(&self) -> usize;
 
     /// The empty row that its requests are laid in, with room for the longest. It is taken with

@@ -8,18 +8,28 @@ on:
       - web/**
       - crates/tacosgpu-web/**
       - crates/tacosgpu-core/src/**
+      - crates/tacosgpu-gpu/**
+      - crates/tacosgpu-cli/src/admitted.rs
+      - Cargo.toml
+      - Cargo.lock
       - fixtures/**
-      - docs/WEBGPU_GENERATION.md
       - scripts/build_web.sh
+      - scripts/fetch_pinned_model.sh
+      - scripts/fetch_hybrid_model.sh
       - .github/workflows/site.yml
   pull_request:
     paths:
       - web/**
       - crates/tacosgpu-web/**
       - crates/tacosgpu-core/src/**
+      - crates/tacosgpu-gpu/**
+      - crates/tacosgpu-cli/src/admitted.rs
+      - Cargo.toml
+      - Cargo.lock
       - fixtures/**
-      - docs/WEBGPU_GENERATION.md
       - scripts/build_web.sh
+      - scripts/fetch_pinned_model.sh
+      - scripts/fetch_hybrid_model.sh
       - .github/workflows/site.yml
   workflow_dispatch:
 permissions:

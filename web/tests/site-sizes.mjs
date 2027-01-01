@@ -31,11 +31,11 @@ test("W43 · the plan shows its two real steps, and the block its two real weigh
   const { BLOCK, PLAN, pictures, sizes } = await load("pictures/claims.mjs");
   const words = (name) => pictures[name]().replace(/<svg.*?<\/svg>/gs, "");
   // No count between two values: every number that can be seen has a source.
-  assert.deepEqual(numbers(words("plan")), [PLAN.fixed, PLAN.fixed + PLAN.cache, PLAN.budget]);
-  near(sizes.plan()[0], PLAN.fixed / (PLAN.fixed + PLAN.cache));
+  assert.deepEqual(numbers(words("plan")), [PLAN.fixed, PLAN.whole]);
+  near(sizes.plan()[0], PLAN.fixed / PLAN.whole);
   assert.deepEqual(numbers(words("pack")).filter((n) => n !== 32), [BLOCK.packed, BLOCK.plain]);
   // A reader hears the total once, and never the step on the way.
-  assert.match(words("plan"), /<i class="part" aria-hidden="true">232<\/i><b>344<\/b>/);
+  assert.match(words("plan"), /<i class="part" aria-hidden="true">250<\/i><b>7418<\/b>/);
 });
 
 test("W43 · a figure is laid out at its full size, and only scaled", async () => {

@@ -67,6 +67,8 @@ fn the_page_gives_the_context_or_the_file_does() {
         module.choose(format!("{EXACT}{written}").as_bytes()).unwrap();
         module.load(&paper).unwrap();
         assert_eq!(module.declared_context(), Some(u64::from(DECLARED)));
+        // Its file names no template: nothing says that it thinks.
+        assert!(!module.thinks());
         assert!(module.request_bytes() as u64 >= context);
         // The whole context is there, and no more: the text goes to its end.
         let heard = Heard::all();

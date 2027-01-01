@@ -1,10 +1,9 @@
-//! The one table of the settings of the engine, and what its settings forbid or
-//! need of one another.
+//! The one table of the settings of the engine.
 use super::kinds::{Bound, Setting, SettingKind, Standing};
 use crate::KvStorage;
 
 /// The number of settings in the table.
-pub const SETTINGS_LEN: usize = 16;
+pub const SETTINGS_LEN: usize = 18;
 /// The name of `context`.
 pub(super) const CONTEXT: &str = "context";
 /// The name of `memory-plan`.
@@ -96,6 +95,24 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
         "System message file for chat.",
     ),
     row(
+        "think",
+        SettingKind::Switch,
+        Standing::Absent,
+        Bound::Fixed(0),
+        Bound::Fixed(0),
+        &[],
+        "Have the model think before it answers a chat, or not.",
+    ),
+    row(
+        "turns",
+        SettingKind::Switch,
+        Standing::Off,
+        Bound::Fixed(0),
+        Bound::Fixed(0),
+        &[],
+        "Read a chat of several messages, one a line.",
+    ),
+    row(
         "trace-ids",
         SettingKind::Switch,
         Standing::Off,
@@ -168,17 +185,6 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
         "Format of the keys and values that a text keeps.",
     ),
 ];
-/// Pairs of settings that cannot be given together.
-pub static CONTRADICTIONS: [(&str, &str); 6] = [
-    (MEMORY_PLAN, "chat"),
-    (MEMORY_PLAN, "trace-ids"),
-    (MEMORY_PLAN, "max-new-tokens"),
-    (MEMORY_PLAN, "ignore-end-of-text"),
-    (MEMORY_PLAN, "prompt-ids"),
-    ("prompt-ids", "chat"),
-];
-/// Pairs (setting, the setting it needs).
-pub static REQUIREMENTS: [(&str, &str); 1] = [("system-file", "chat")];
 /// Find a setting by name.
 pub fn setting(name: &str) -> Option<&'static Setting> {
     SETTINGS.iter().find(|setting| setting.name == name)

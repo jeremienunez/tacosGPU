@@ -80,6 +80,11 @@ impl Directory {
         self.parsed(|gguf| model::with_tokenizer(gguf, 0, run))
     }
 
+    /// Whether the chat template of the file lets its model think before it answers.
+    pub(crate) fn thinks(&self) -> Result<bool> {
+        self.parsed(|gguf| Ok(ChatTemplate::read(&gguf).is_ok_and(ChatTemplate::thinks)))
+    }
+
     /// The bounds that the pinned file gives to the settings: the context is the
     /// length that its directory declares, the rest is what stands before it is
     /// read. A file that was not read, or does not say it, leaves the context open.

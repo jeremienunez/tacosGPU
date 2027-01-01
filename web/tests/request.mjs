@@ -23,7 +23,7 @@ async function page(t, room) {
       sent.push(message);
       const reply = message.type === "load"
         ? { type: "ready", backend: "simd", context: message.context, room }
-        : { type: "done", stop: "eos", tail: "" };
+        : { type: "done", stop: "eos", tail: "", part: "answer" };
       queueMicrotask(() => this.onmessage({ data: reply }));
     }
     terminate() {}
@@ -87,6 +87,17 @@ test("a request of the exact size passes, past 65,536 bytes too, and no smaller 
   assert.deepEqual(sent.map(message => message.input.length), [65536, 65536, 65537, 65537, room, room]);
   await assert.rejects(model.generate("a".repeat(room + 1), quota), refused);
   assert.equal(sent.length, 6);
+});
+
+test("the bytes of a thinking are left to the engine: its template may leave them out", async t => {
+  const room = 64;
+  const { model, sent } = await page(t, room);
+  const talk = thinking => [{ role: "user", text: "a" }, { role: "assistant", text: "b", thinking }, { role: "user", text: "c" }];
+  await model.generate(talk("é".repeat(4 * room)), quota);
+  assert.equal(sent.pop().input.length, 4 * HEADER + 3 + 8 * room);
+  // Without a thinking the page knows that the context cannot hold it.
+  await assert.rejects(model.generate([...talk(""), { role: "user", text: "a".repeat(room) }], quota), refused);
+  assert.equal(sent.length, 0);
 });
 
 test("a bad message is refused before anything is encoded, wherever it stands", async t => {

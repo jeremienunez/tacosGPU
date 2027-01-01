@@ -204,7 +204,7 @@ with TemporaryDirectory() as temporary:
                          ("fails", "failed with code 1"), ("a mark of 2", "last: part 10 has the mark 2"),
                          ("half a character", "part 10 of last is not made of whole characters"),
                          ("a token too large", "a token of the whole text of last is no token"),
-                         ("no part", "last: 0 parts"), ("1,001 parts", "last: 1001 parts"),
+                         ("no part", "last: the template refuses it: no part"), ("1,001 parts", "last: 1001 parts"),
                          ("one conversation less", "stops inside the parts of last"),
                          ("one conversation more", "answered for more than 4 conversations"),
                          ("one byte more", "answered for more than 4 conversations"),
@@ -290,8 +290,8 @@ with TemporaryDirectory() as temporary:
                     failures.append(f"{what}: not refused with `{words}`: {stopped}")
 
 # The two committed records, held against the conversations they were written from.
-ALTERED = ["answer-last", "answer-closes-think"]
-TYPED = ["typed-think", "typed-tool-call", "answer-opens-think", "tool-response-question"]
+ALTERED = ["answer-last"]
+TYPED = ["typed-think", "typed-tool-call", "answer-opens-think", "tool-response-question", "answer-closes-think"]
 OTHER_WHOLE = ["new-line-first", "only-new-lines", "answer-with-new-lines", "looks-like-a-turn",
                "typed-end-of-text", "typed-in-system", "typed-in-answer"]
 MARKERS = [b"<tool_call>", b"</tool_call>", b"<tool_response>", b"</tool_response>", b"<think>", b"</think>"]

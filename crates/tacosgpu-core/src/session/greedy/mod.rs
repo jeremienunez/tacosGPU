@@ -1,6 +1,10 @@
 //! Greedy decoding on a borrowed model. The cache and state belong to
 //! one session. Only the working row and scores can serve the next one.
-use super::{greedy_token, GenerationStep};
+//!
+//! `open` reads the prompt, or takes a text back. Here are the steps.
+mod open;
+
+use super::choice::{greedy_token, GenerationStep};
 use crate::block::projection::Scalar;
 use crate::{Error, KvCache, ModelWeights, Projection};
 
@@ -15,91 +19,7 @@ pub struct Greedy<'s, 'a, 'i> {
     terminal: Option<Result<GenerationStep, Error>>,
 }
 
-impl<'s, 'a, 'i> Greedy<'s, 'a, 'i> {
-    /// Read all of a nonempty prompt, including any earlier end markers.
-    /// The limit counts only new tokens. Supply the end ID of this model.
-    ///
-    /// The cache row fixes the context. The state has one embedding's
-    /// width. Lend the full block working row for this context, now and
-    /// at each step. A bad length, a prompt past context, or a bad token
-    /// is refused before prefill. Discard the rows on arithmetic failure.
-    pub fn new(
-        weights: &'s ModelWeights<'a, 'i>,
-        prompt: &[u32],
-        eos: u32,
-        limit: usize,
-        row: &'s mut [f32],
-        state: &'s mut [f32],
-        working: &mut [f32],
-    ) -> Result<Self, Error> {
-        Self::new_with(weights, prompt, eos, limit, (row, state, working), &mut Scalar)
-    }
-
-    /// As [Self::new], with the cache, state and working rows grouped in
-    /// that order. Use the same strategy for [Self::step_with].
-    pub fn new_with(
-        weights: &'s ModelWeights<'a, 'i>,
-        prompt: &[u32],
-        eos: u32,
-        limit: usize,
-        rows: (&'s mut [f32], &'s mut [f32], &mut [f32]),
-        projection: &mut impl Projection<'a>,
-    ) -> Result<Self, Error> {
-        Self::new_interruptible(weights, prompt, eos, limit, rows, projection, || false)
-    }
-
-    /// Check for cancellation before each prompt token, after validating
-    /// the complete prompt. A subsequent call starts with an empty cache.
-    pub fn new_interruptible(
-        weights: &'s ModelWeights<'a, 'i>,
-        prompt: &[u32],
-        eos: u32,
-        limit: usize,
-        rows: (&'s mut [f32], &'s mut [f32], &mut [f32]),
-        projection: &mut impl Projection<'a>,
-        cancelled: impl FnMut() -> bool,
-    ) -> Result<Self, Error> {
-        let (row, state, working) = rows;
-        let cache = KvCache::new(&weights.configuration(), row)?;
-        Self::in_cache(weights, prompt, eos, limit, (cache, state, working), projection, cancelled)
-    }
-
-    /// The same in an empty cache of the caller's, whatever its format.
-    pub fn in_cache(
-        weights: &'s ModelWeights<'a, 'i>,
-        prompt: &[u32],
-        eos: u32,
-        limit: usize,
-        rows: (KvCache<'s>, &'s mut [f32], &mut [f32]),
-        projection: &mut impl Projection<'a>,
-        mut cancelled: impl FnMut() -> bool,
-    ) -> Result<Self, Error> {
-        let (mut cache, state, working) = rows;
-        let config = weights.configuration();
-        let (shape, context) = (config.shape(), cache.context());
-        if prompt.is_empty()
-            || cache.tokens() != 0
-            || state.len() != shape.embedding
-            || working.len() < config.block_working_len(context)?
-        {
-            return Err(Error::InvalidLength);
-        }
-        if prompt.len() > context {
-            return Err(Error::ContextFull { context });
-        }
-        let outside = |id: u32| id as u64 >= shape.vocabulary as u64;
-        if outside(eos) || prompt.iter().copied().any(outside) {
-            return Err(Error::RowOutOfRange);
-        }
-        for &token in prompt {
-            if cancelled() {
-                return Err(Error::Cancelled);
-            }
-            weights.advance_with(token, &mut cache, state, working, projection)?;
-        }
-        Ok(Self { weights, cache, state, eos, left: limit, terminal: None })
-    }
-
+impl<'a> Greedy<'_, 'a, '_> {
     /// The prompt and all emitted tokens have contributed to this cache.
     pub fn cache(&self) -> &KvCache<'_> {
         &self.cache

@@ -89,7 +89,7 @@ try {
       onToken: t => tokens.push({ ...t, ticks }),
     });
     const overlap = await engine.generate(text).catch(e => e.code);
-    const answer = await sequence;
+    const { account, ...answer } = await sequence;
     clearInterval(interval);
     return { invalid, overlap, answer, tokens, ticks, promptTokens };
   }, prompt("even-numbers"));
@@ -100,7 +100,7 @@ try {
   assert.equal(result.answer.text, result.tokens.map(t => t.text).join(""));
   // Nothing of the answer was computed elsewhere, and the account says so.
   const { account, ...answer } = result.answer;
-  assert.deepEqual(answer, { text: " 12, 14,", tokens: 8, stop: "limit" });
+  assert.deepEqual(answer, { text: " 12, 14,", thinking: "", tokens: 8, stop: "limit" });
   assert.deepEqual([...new Set(account.blocks)], ["processor"]);
   assert.equal(account.settings.find(({ name }) => name === "context").value, "512");
   assert.ok(result.tokens[0].ticks > 0 && result.tokens[7].ticks > result.tokens[0].ticks);
@@ -129,7 +129,7 @@ try {
     return { backend: next.backend, seen, result };
   }, prompt("one-token"));
   assert.deepEqual(restart, {
-    backend: "scalar", seen: ids("one-token"), result: { text: ":", tokens: 1, stop: "limit" },
+    backend: "scalar", seen: ids("one-token"), result: { text: ":", thinking: "", tokens: 1, stop: "limit" },
   });
   console.log("fresh scalar load matched", restart.seen.length, "token");
 

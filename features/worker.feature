@@ -28,11 +28,22 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
 
   @implemented @bdd_w95_web_memory_refusal
   Scénario: Refuser un contexte que la mémoire ne tient pas
-    Étant donné un contexte que le fichier permet mais que la mémoire accordée ne tient pas
+    Étant donné un contexte que le fichier permet mais que le budget accordé ne tient pas
     Quand je crée le module
     Alors la création est refusée avec la raison et le nom du réglage
     Et aucun contexte plus petit n'est pris à la place
     Et le module construit sans réglage n'écrit aucun plafond de mémoire : seule la machine refuse
+
+  @implemented @bdd_w142_processor_follows_the_text
+  Scénario: Prendre la mémoire d'un texte sur le processeur quand il avance
+    Étant donné un fichier qui déclare un contexte, et le processeur
+    Quand j'ouvre le modèle, puis que je demande des textes courts et longs
+    Alors l'ouverture ne prend la place d'aucun token, et le contexte est celui demandé
+    Et un texte prend au plus deux fois ses places
+    Et des places pleines sont doublées, et non prises une à une
+    Et chaque token est celui d'une session qui a pris toutes ses places d'abord
+    Et quand la machine n'a plus de place, la réponse le dit et garde ce qui précède
+    Et un prompt sans place est refusé, puis le modèle répond encore
 
   # Son nom date d'avant le plan calculé, que le WebGPU du 1.7B attendait. Il ne change pas.
   @implemented @bdd_w96_webgpu_waits
@@ -154,6 +165,12 @@ Fonctionnalité: Admission d'une génération dans le worker CPU
     Quand je ne donne pas de budget, puis un budget au-delà d'un entier de 32 bits, puis un budget plus petit que le contexte entier demandé
     Alors les deux premiers sont admis, et le troisième refusé avec les deux montants avant tout tampon
     Et un prompt et un quota plus grands que ce que l'ancienne demande pouvait ranger sont servis
+  @implemented @bdd_w138_same_conversation_in_worker
+  Scénario: Tenir la même conversation dans le worker
+    Étant donné un fichier hybride et une conversation de plusieurs tours, réflexion comprise
+    Quand la ligne de commande et le worker l'écrivent
+    Alors ils donnent les mêmes identifiants et s'arrêtent au même token
+
   # Quand la carte manque de mémoire ou se perd
 
   @implemented @bdd_w49_load_memory @navigateur

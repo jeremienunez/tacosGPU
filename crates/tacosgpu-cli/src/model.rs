@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 use tacosgpu_core::{
-    sha256, Gguf, GgufLimits, HybridWeights, KvStorage, Limits, ModelWeights, Tokenizer,
+    sha256, Gguf, GgufLimits, HybridWeights, KvStorage, Limits, ModelWeights, ReplyOut, Tokenizer,
 };
 
 // Bonsai-1.7B-Q1_0.gguf, see docs/MODEL.md.
@@ -180,7 +180,7 @@ impl<'a, 'i> Model<'a, 'i> {
         log: impl Write,
     ) -> Result<()> {
         prepared.run(prompt, limit, |step| {
-            stream(self.longest, trace, out, log, step, |id, bytes| {
+            stream(self.longest, trace, ReplyOut::plain(), out, log, step, |id, bytes| {
                 self.tokenizer.token_bytes(id, bytes)
             })
         })

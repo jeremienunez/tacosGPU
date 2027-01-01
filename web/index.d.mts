@@ -35,7 +35,7 @@ export interface CardSettings {
 }
 
 /** The settings that a refusal names. */
-export type Setting = "backend" | "context" | "maxNewTokens" | keyof CardSettings;
+export type Setting = "backend" | "context" | "maxNewTokens" | "think" | keyof CardSettings;
 
 /** What held for one request, whatever its end. It holds neither the prompt nor the file. */
 export interface Account {
@@ -48,6 +48,11 @@ export interface Account {
    * the whole context, and what this request asked of it.
    */
   card?: { bytes: number; whole: number; tokens: number; chosen: number; calls: number; submissions: number; readBack: number };
+  /**
+   * On a processor: the bytes of memory that the module holds, its weights included. It grows with
+   * the longest text, and never shrinks.
+   */
+  memory?: number;
 }
 
 export class BonsaiError extends Error {
@@ -68,22 +73,41 @@ export interface GenerationOptions {
    */
   maxNewTokens?: number;
   signal?: AbortSignal;
+  /**
+   * Whether the model thinks before it answers a conversation. Without it, the chat template of
+   * the file decides: the models that can think do. Asked of a model that cannot, or given with
+   * a prompt that is no conversation, it is refused with `InvalidPrompt`, and the refusal names it.
+   */
+  think?: boolean;
   onPrefill?: (promptTokens: number) => void;
-  onToken?: (token: { id: number; text: string }) => void;
+  /**
+   * Each token, with the whole characters that it ends: none while a character waits for its
+   * end, and none for the marker that ends the thinking. `part` says what they belong to.
+   */
+  onToken?: (token: { id: number; text: string; part: "thinking" | "answer" }) => void;
 }
 
 /** One turn. Markers typed in a text stay ordinary text. */
-export interface Message {
-  role: "system" | "user" | "assistant";
+export type Message = { role: "system" | "user"; text: string } | {
+  role: "assistant";
   text: string;
-}
+  /**
+   * What the model thought before this answer, as `Generation` gives it: empty when it did not.
+   * The chat template keeps it or leaves it out.
+   */
+  thinking?: string;
+};
 
 export interface Generation {
+  /** The answer alone: empty when the end came while the model was thinking. */
   text: string;
+  /** What the model thought before it. Empty when it did not. */
+  thinking: string;
+  /** The tokens of both. */
   tokens: number;
   /**
-   * The end of the text, the quota, a graphics card without memory for more, or the end of the
-   * context: the one that came first.
+   * The end of the text, the quota, a card or a module without memory for more, or the end of
+   * the context: the one that came first.
    */
   stop: "eos" | "limit" | "memory" | "context";
   account: Account;
@@ -93,6 +117,8 @@ export interface Bonsai {
   readonly backend: "scalar" | "simd" | "webgpu";
   /** The context that was given, or the length that the model file declares. */
   readonly context: number;
+  /** Whether the chat template of the file lets the model think before it answers. */
+  readonly thinks: boolean;
   /**
    * Why the processor computes when a graphics card was asked for: this browser has none for the
    * engine. It never stands in for a card that refuses the model.
@@ -113,8 +139,9 @@ export interface Bonsai {
  * The module writes no default. `backend` says how to compute, which no file says: without it
  * the creation is refused with `BackendUnavailable`. `context` is given once, here, from 1 to
  * the length that the model file declares; without it, it is that length. A context outside
- * the file is refused with `InvalidContext`, one that the memory of the module does not hold
- * with `InsufficientMemory`. A refusal names its setting, and no smaller context is taken.
+ * the file is refused with `InvalidContext`, one that the card or its budget does not hold with
+ * `InsufficientMemory`. A refusal names its setting, and no smaller context is taken. On a
+ * processor a text takes its memory as it goes on, and `stop` says when there is no more.
  * The processor serves the 1.7B file alone. It reads `kv-format` among the settings, and refuses
  * by its name any other setting, or another format than `f32`.
  */

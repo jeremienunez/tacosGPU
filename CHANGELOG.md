@@ -20,6 +20,61 @@ Workspace version: `0.1.0` (development; no release asserted).
   `kv-format`: the engine writes no value in its place.
 - Next: the trial of 16 bits, then the kernels of the card read them.
 
+## 2027-01-01 — TG-013 · The command line holds a conversation of several turns, and lets a model think
+
+- On `feature/tg-013-conversation-command`, from the home page below:
+  [checks](icm/runs/s7-hybrid-conversation/03-validation.md#the-command-line).
+- `--chat` takes the hybrid files. `--turns` reads a whole conversation, one message a line, and
+  `--think` asks for the thinking, which goes to stderr. [The guide](docs/CLI.md#hold-a-conversation-of-several-turns)
+  has an example.
+- A model without thinking refuses it by the name of the setting, before its weights are read.
+- The command and a page give the same tokens for the same conversation, with the real 2B too.
+- Next: the keys and values in 16 bits on a card.
+
+## 2027-01-01 — TG-013 · The home page opens the 2B, the 4B and the 9B
+
+- On `feature/tg-013-site-hybrids`, from the conversation below:
+  [scope](icm/runs/s7-site-hybrids/01-scope.md), [checks](icm/runs/s7-site-hybrids/03-validation.md).
+- On the graphics card of a computer, the menu opens the 2B, the 4B and the 9B beside the 1.7B. What a
+  device cannot open stays listed, with the reason. Auto takes the 1.7B, which opens everywhere.
+- The chat has the context that the file declares, 32,768 or 262,144 tokens, with no quota and no budget.
+- Think first holds at every answer until the visitor takes it off. The thought is written apart.
+- On a processor the keys and values now follow the text, as on a card: the 1.7B holds 258 MiB in the
+  page after a short question, and 2.2 GiB before. `account.memory` gives the bytes of the module.
+- Next: merge it, and the Pages workflow puts it online. Then the command line of the conversation.
+
+## 2027-01-01 — TG-013 · The hybrid models hold a conversation, and think before they answer
+
+- On `feature/tg-013-hybrid-conversation`, from `main`:
+  [scope](icm/runs/s7-hybrid-conversation/01-scope.md),
+  [checks](icm/runs/s7-hybrid-conversation/03-validation.md).
+- The core knows the chat template of the 2B, 4B and 9B files and the one of the 27B, and writes the
+  tokens of llama.cpp for both. [The guide](docs/TEXT.md#the-hybrid-files) says what each one does.
+- In the web module, `think` asks for the thinking or refuses it. It opens at every answer while it is
+  asked. Each token says its `part`, and a result has `thinking` beside `text`.
+- A past answer always has these two fields. A tag such as `</think>` in an answer is text: it no longer
+  closes the conversation of the 1.7B.
+- Next: the home page opens the 2B, the 4B and the 9B, then the command line holds the same conversation.
+
+## 2027-01-01 — TG-013 · The kernels that read a batch of tokens
+
+- On `feature/tg-013-batch-kernels`, from `main`:
+  [scope](icm/runs/s7-hybrid-engine/01-scope.md#the-kernels-that-read-a-batch),
+  [checks](icm/runs/s7-hybrid-engine/03-validation.md#the-kernels-that-read-a-batch).
+- Eight kernels take the rank of a token from the second axis of their groups, and five new ones are for a
+  batch alone. Each gives the words of one token, on an NVIDIA card and on the software one.
+- No plan calls them yet: no answer and no speed changes.
+- Next: the plan of a batch, then what submits it.
+
+## 2027-01-01 — TG-013 · The types of the web module are checked on every pull request
+
+- On `correction/tg-013-kv-follows-text/pr-92`, from `main`:
+  [what failed, and the check](icm/runs/s7-hybrid-engine/03-validation.md#corrected-after-the-merge).
+- The example that uses the types still expected three ends of a generation, without `memory`. The
+  module was right: nothing that runs changes.
+- The check of the types was a command to run by hand. `npm test` of the offline page now begins with
+  it, so the hosted checks run it. TypeScript is pinned beside the builder of that page; no page takes it.
+
 ## 2027-01-01 — TG-013 · The engine on a graphics card, without a browser
 
 - On `feature/tg-013-native-card`, from the slice below:
