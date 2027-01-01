@@ -79,6 +79,7 @@ try {
     passed("bdd_w58_small_models_states");
   }
   if (all("contexts-of-a", "contexts-of-b", "contexts-of-dense")) passed("bdd_w59_same_scores_any_context");
+  if (all("growth-of-a", "growth-of-b", "growth-of-dense")) passed("bdd_w109_kv_grows_same_scores");
   if (all("equal-scores")) passed("bdd_w61_ties");
   if (all("wrong-scores", "spoiled-a", "spoiled-b", "spoiled-dense", "spoiled-place")) {
     passed("bdd_w62_nonfinite");

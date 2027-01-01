@@ -15,10 +15,10 @@ const DECLARED: u32 = 262_144;
 /// The places beside the last whole piece of a text that fills three of them.
 const BESIDE: u64 = 7;
 /// The tokens of a request, before those that follow it.
-const FIRST: u64 = 5;
+pub const FIRST: u64 = 5;
 
 /// The file of a small model. A hybrid declares a long context there, the other one has its own.
-fn file(name: &str) -> Vec<u8> {
+pub fn file(name: &str) -> Vec<u8> {
     if name == DENSE {
         return small_files::file(name);
     }
@@ -36,17 +36,17 @@ pub fn text(name: &str, model: &dyn Model, length: usize) -> Vec<u32> {
 }
 
 /// A card whose bindings are as small as a model allows.
-struct Narrow {
+pub struct Narrow {
     /// The bytes of a binding, and the places that a piece of keys and values then holds.
-    binding: u64,
-    piece: u64,
+    pub binding: u64,
+    pub piece: u64,
     /// The places of a text that fills two pieces and a part of a third.
-    text: u64,
+    pub text: u64,
 }
 
 /// The card that holds the keys and values of this model in the smallest pieces, for contexts of
 /// up to twice its text. The rows that follow the context are small beside a table.
-fn narrow(model: &dyn Model, of: impl Fn(u64) -> Choices) -> Narrow {
+pub fn narrow(model: &dyn Model, of: impl Fn(u64) -> Choices) -> Narrow {
     let at = |context| {
         let plan = Plan::new(model, &of(context), &small_files::offer()).expect("a plan");
         let largest = plan.buffers().iter().map(|buffer| buffer.bytes).max().expect("a buffer");

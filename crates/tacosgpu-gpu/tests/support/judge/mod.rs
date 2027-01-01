@@ -10,6 +10,7 @@
 //! - `hybrids` holds the two small hybrids to the record of their states, then to the processor.
 //!   `hybrid_steps` is that processor, kernel by kernel.
 //! - `contexts` holds a text in several pieces, then in larger contexts: nothing changes.
+//! - `growth` holds a text whose places came while it went on to one that had them all: the same.
 //! - `workbench` runs one kernel alone. `choice` chooses among scores there, and `spoiled` puts a
 //!   value that is not finite in the way of a text.
 //! - `rounding` holds the activations of 8 bits to the processor, and the guards of a text.
@@ -23,6 +24,7 @@ mod first_family;
 mod first_steps;
 mod follow;
 mod gaps;
+mod growth;
 mod hybrid_steps;
 mod hybrids;
 mod levels;
@@ -63,6 +65,9 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("contexts-of-a", |machine| contexts::at_every_context(machine, "a")),
         ("contexts-of-b", |machine| contexts::at_every_context(machine, "b")),
         ("contexts-of-dense", |machine| contexts::at_every_context(machine, DENSE)),
+        ("growth-of-a", |machine| growth::same_scores(machine, "a")),
+        ("growth-of-b", |machine| growth::same_scores(machine, "b")),
+        ("growth-of-dense", |machine| growth::same_scores(machine, DENSE)),
         ("equal-scores", choice::as_the_processor),
         ("wrong-scores", choice::never_among_wrong_scores),
         ("spoiled-a", |machine| spoiled::stops(machine, "a")),
