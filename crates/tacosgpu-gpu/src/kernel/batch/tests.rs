@@ -9,9 +9,16 @@ const BATCH: u64 = 19;
 const WIDTH: u64 = 256;
 const HIDDEN: u64 = 384;
 const STATE: u64 = 16;
+const KEY_HEADS: u64 = 2;
+const VALUE_HEADS: u64 = 2;
+/// The values of the projection of one token: queries, keys, then values.
+const PROJECTED: u64 = (2 * KEY_HEADS + VALUE_HEADS) * STATE;
 const EPSILON: f32 = 1.0;
 /// What a card takes along one axis, so that a table goes on one line or on several.
 const MOST: [u64; 2] = [3, 65_535];
+
+/// A kernel, the name of a size that it refuses, that size and what it must be.
+type Refused = (Box<dyn Kernel>, &'static str, u64, Rule);
 
 /// As many values, wherever they are.
 fn row(values: u64) -> Row {
@@ -36,8 +43,9 @@ fn convolution(taps: u64) -> BatchConvolution {
 
 fn recurrence(state: u64, batch: u64) -> BatchRecurrence {
     let [memory, rates] = [row(1), row(2)];
-    let (projected, into) = (row(HIDDEN), row(2 * state));
-    let one = Recurrence { projected, rates, memory, into, state, key_heads: 2, epsilon: EPSILON };
+    let projected = row((2 * KEY_HEADS + VALUE_HEADS) * state);
+    let (into, key_heads) = (row(VALUE_HEADS * state), KEY_HEADS);
+    let one = Recurrence { projected, rates, memory, into, state, key_heads, epsilon: EPSILON };
     BatchRecurrence { one, count: row(1), batch }
 }
 
@@ -84,11 +92,11 @@ fn each_object_says_what_its_entry_takes() {
     assert_eq!(memory.name(), "batch:recurrence");
     let constants = [
         ("STATE", Count(STATE)),
-        ("KEY_HEADS", Count(2)),
+        ("KEY_HEADS", Count(KEY_HEADS)),
         ("SCALE", Float(inverse_root(STATE))),
         ("EPSILON", Float(EPSILON)),
-        ("VALUE_HEADS", Count(2)),
-        ("PROJECTED", Count(HIDDEN)),
+        ("VALUE_HEADS", Count(VALUE_HEADS)),
+        ("PROJECTED", Count(PROJECTED)),
         ("BATCH", Count(BATCH)),
     ];
     assert_eq!(memory.constants(), constants);
@@ -126,10 +134,20 @@ fn every_row_is_computed_once_for_each_token() {
 fn an_object_refuses_what_its_entry_does_not_take() {
     const UNEVEN: u64 = 130;
     const THIRDS: u64 = 48;
+    const LENGTH: &str = "the values of the projection of a token";
+    // A value short, and the projections of a whole batch, as a caller that does not cut its
+    // row would give them.
+    const SHORT: u64 = PROJECTED - 1;
+    const UNCUT: u64 = BATCH * PROJECTED;
     let blocks = Rule::MultipleOf(Table::BLOCK);
     let packing = |values, batch| PackBytes { one: pack(values), batch };
     let many = |tokens| product(WIDTH, 8, tokens);
-    let refused: [(Box<dyn Kernel>, &str, u64, Rule); 8] = [
+    let projected = |values| {
+        let mut memory = recurrence(STATE, BATCH);
+        memory.one.projected = row(values);
+        memory
+    };
+    let refused: Vec<Refused> = vec![
         (Box::new(packing(UNEVEN, 1)), "the values that a table takes", UNEVEN, blocks),
         (Box::new(packing(WIDTH, 0)), "the tokens of a batch", 0, Rule::AtLeast(1)),
         (Box::new(product(UNEVEN, 8, 1)), "the columns of a table", UNEVEN, blocks),
@@ -143,6 +161,8 @@ fn an_object_refuses_what_its_entry_does_not_take() {
             Rule::PowerOfTwo,
         ),
         (Box::new(recurrence(STATE, 0)), "the tokens of a batch", 0, Rule::AtLeast(1)),
+        (Box::new(projected(SHORT)), LENGTH, SHORT, Rule::AtLeast(PROJECTED)),
+        (Box::new(projected(UNCUT)), LENGTH, UNCUT, Rule::AtMost(PROJECTED)),
     ];
     for (kernel, dimension, found, rule) in refused {
         let wanted = Misfit { dimension, found, rule };

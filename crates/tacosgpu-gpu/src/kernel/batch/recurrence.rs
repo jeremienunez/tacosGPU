@@ -11,6 +11,13 @@ pub struct BatchRecurrence {
     pub batch: u64,
 }
 
+impl BatchRecurrence {
+    /// The heads of values of the block.
+    fn value_heads(&self) -> u64 {
+        self.one.into.values() / self.one.state
+    }
+}
+
 impl Kernel for BatchRecurrence {
     fn entry(&self) -> Entry {
         shader!("batch/recurrence").entry("batch_recurrence")
@@ -29,10 +36,9 @@ impl Kernel for BatchRecurrence {
     }
 
     fn constants(&self) -> Vec<(&'static str, Constant)> {
-        let heads = self.one.into.values() / self.one.state;
         let mut constants = self.one.constants();
         constants.extend([
-            ("VALUE_HEADS", Constant::Count(heads)),
+            ("VALUE_HEADS", Constant::Count(self.value_heads())),
             ("PROJECTED", Constant::Count(self.one.projected.values())),
             ("BATCH", Constant::Count(self.batch)),
         ]);
@@ -51,6 +57,13 @@ impl Kernel for BatchRecurrence {
 
     fn check(&self) -> Result<(), Misfit> {
         self.one.check()?;
-        Rule::AtLeast(1).check("the tokens of a batch", self.batch)
+        Rule::AtLeast(1).check("the tokens of a batch", self.batch)?;
+        // The length of `projected` is the step from a token to the next in the shader: with
+        // another one, the next token would read at the wrong place, and the card would not say.
+        let token = (2 * self.one.key_heads + self.value_heads()) * self.one.state;
+        for rule in [Rule::AtLeast(token), Rule::AtMost(token)] {
+            rule.check("the values of the projection of a token", self.one.projected.values())?;
+        }
+        Ok(())
     }
 }
