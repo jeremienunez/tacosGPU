@@ -72,6 +72,8 @@ def of_engine(values, name, entry):
             if device not in kept:
                 yield f"engines.{name}: {model} is not measured on {device} (models.{model}.devices)"
     told = entry.get("options", {}).get("kv_arguments", {})
+    if told and entry.get("browser"):  # they would be arguments of the browser, not of the engine
+        yield f"engines.{name}.options.kv_arguments: a page receives no argument"
     for backend, formats in entry.get("kv", {}).items():
         if backend not in entry["backends"]:
             yield f"engines.{name}.kv.{backend}: not in engines.{name}.backends"

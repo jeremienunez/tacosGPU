@@ -97,6 +97,16 @@ fn bdd_gb03_refusals() {
         assert_eq!(error.contains("unexpected model size"), valid, "{context} {limit}: {error}");
         assert!(!error.contains("panicked"), "{error}");
     }
+    // Nothing of ours bounds the text either. An empty one, and bytes that are no text, are refused.
+    for (text, told) in [
+        (vec![b'a'; 1 << 20], "unexpected model size"),
+        (Vec::new(), "empty input"),
+        (vec![0xff; 8], "input is not UTF-8"),
+    ] {
+        let output = trial(file, "512", "3", &text);
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(!output.status.success() && error.contains(told), "{} bytes: {error}", text.len());
+    }
 }
 
 #[ignore = "needs TACOSGPU_BONSAI_GGUF"]

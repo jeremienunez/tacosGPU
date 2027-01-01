@@ -50,7 +50,9 @@ def model_class(values, name):
 
 
 def leaves():
-    return {node["id"] for node in json.loads(TREE.read_text())["conjectures"] if node["kind"] == "leaf"}
+    """{leaf of the tree: the leaf that took its place, or None while it stands}."""
+    return {node["id"]: node.get("revised_by") for node in json.loads(TREE.read_text())["conjectures"]
+            if node["kind"] == "leaf"}
 
 
 def side_faults(values, plan, side):
@@ -83,6 +85,8 @@ def faults(values):
                  if plan[key] not in values[key + "s"]]
         if plan["leaf"] not in known:
             found.append(f"leaf: {plan['leaf']!r} is not a leaf of the tree of conjectures")
+        elif known[plan["leaf"]]:
+            found.append(f"leaf: {plan['leaf']!r} was refuted, {known[plan['leaf']]!r} took its place")
         if not found:
             found += [fault for side in SIDES for fault in side_faults(values, plan, side)]
         if plan["first"] == plan["second"]:

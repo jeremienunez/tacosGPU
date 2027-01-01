@@ -10,10 +10,11 @@ from engines import conditions, control as controls, kv_format, provenance, tria
 from figures import SUMMARY, public
 
 IDENTITY = ("device_model", "browser", "version", "threads", "threads_from")
+MEMORY = ("before", "after", "needed")  # free before and after the other apps are closed, and the need
 COLUMNS = ("session", "campaign", "status", "cause", "device", "engine", "backend", "asked_backend", "model",
            "point", "kv", "asked_kv", "pair", "round", "ours", "gain", *IDENTITY, "model_version",
            "files_sha256", "prompt_sha256", "prompt_tokens", "prompt_gap",
-           "reduced", *SUMMARY, "first_token", "answers", "start", "end", "peaks", "memory_before", "memory_after",
+           "reduced", *SUMMARY, "first_token", "answers", "start", "end", "peaks", *("memory_" + name for name in MEMORY),
            "gaps", "control", "changed", "fingerprint")
 
 
@@ -51,7 +52,7 @@ def row(record):
             "first_token": " | ".join(sorted({e["first_token"] for e in record["passes"] if e.get("first_token")})),
             "start": state(record["passes"][:1], "start"), "end": state(record["passes"][-1:], "end"),
             "gaps": conditions.SEPARATOR.join(conditions.gaps(record)), "control": "", "ours": "", "gain": "",
-            "memory_before": memory.get("before_bytes"), "memory_after": memory.get("after_bytes"),
+            **{"memory_" + name: memory.get(name + "_bytes") for name in MEMORY},
             "changed": json.dumps(changed, sort_keys=True), "fingerprint": record["fingerprint"]}
     return {name: line.get(name) for name in COLUMNS}
 

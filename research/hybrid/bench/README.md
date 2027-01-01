@@ -25,27 +25,35 @@ the modules of the other runtimes and those of our engine as it is today.
   point takes the whole context that the model file declares (`whole_context`): the bench
   reads it in the header of the file, and no smaller one is measured in its place.
 - **A refusal has its line.** An engine that does not set its context is refused on every
-  point of load. A point whose model and cache do not fit in the free memory is refused with
-  both figures, and so is a point that the engine itself refuses, in its own words
-  (`engines.<name>.options.refusals`, a pattern taken from a real refusal). The same refusal
-  is written once, however many times the campaign is launched again.
+  point of load, and so is a point that the engine itself refuses, in its own words
+  (`engines.<name>.options.refusals`, a pattern taken from a real refusal). A refusal that
+  the bench makes before it launches anything is written once, however many times the campaign
+  is launched again. One that the engine makes is a try, and a new launch tries again.
 - **The cache is on the line.** An entry states the formats of its KV cache by backend
   (`engines.<name>.kv`), and each format is a series of its own. `asked_kv` holds the format
   stated, `kv` the one that the output proves (`options.kv_proof`), or `unconfirmed`. On the
-  line of another engine, `ours` names our session at the same point, on the same model and
-  in the same format, or says that there is none.
+  line of another engine, `ours` names our session at the same point and sizes, on the same
+  model and in the same format, or says that there is none. An engine that runs in a page takes
+  one format for now: a page receives no argument.
 - **A gain is a pair planned in advance.** `pairs.<name>` holds two sides, a point and a
   leaf of the [tree of conjectures](../../conjectures/). The bench runs both sides in each
   of `gain.sessions` rounds and changes the one that starts. The `gain` column announces a
-  gap only when every round is whole, the backends are proved, the gap keeps its sign and
-  its median reaches `gain.gap`; otherwise it says `inconclusive` and everything that is
-  missing. One session announces nothing. A rate is never held against one of another
-  launch directory: each line carries its `campaign`.
+  gap only when every round is whole, the backends and the formats of cache are proved, the
+  two sides had the same sizes, the gap keeps its sign and its median reaches `gain.gap`;
+  otherwise it says `inconclusive` and everything that is missing. Rounds add up only when
+  each side ran the same version, files and settings in all of them: after a change of the
+  engine, the new rounds are another comparison, and the old lines keep theirs. One session
+  announces nothing. A rate is never held against one of another launch directory: each line
+  carries its `campaign`. Each side runs in its own process or page; leaf B3 of the tree also
+  asks one worker for both, which the bench does not do.
 - **Stated conditions.** A pass during which the screen locks or the charge is unplugged
   is discarded, with the cause. The browser in front is asked only of an engine that runs
   in the browser (`engines.<name>.browser`): a native engine has none.
-- **Memory first.** Before each series the bench closes the background apps, except those
-  of `devices.<name>.keep_apps`, and refuses the series if the model still does not fit.
+- **Memory is noted, never a refusal.** Before each series on the phone the bench closes the
+  background apps, except those of `devices.<name>.keep_apps`, and writes what is free before
+  and after beside what the model and its cache need. Too little free does not hold a series
+  back: the phone moves other apps to its swap when an engine asks for the room, and an engine
+  that does not get it says so on its line.
 - **A series has a time.** Its engine may run for `series.max_seconds`. Each pass spends
   its own time, and what is left is judged again after each pass: if the passes still to
   run, each as long as the last one, do not fit, the series is reduced once
@@ -210,7 +218,7 @@ keeps fingerprints and lengths, never a prompt, an answer, a path or a device nu
 | `interrupted` | A declared stop, a blind sensor or a lost link during a pass. Tried again. |
 | `abandoned` | The phone was not ready in time, the series cannot fit `series.max_seconds`, or a pass reached it. Not tried again. |
 | `unmeasured` | The output of the engine cannot be trusted. |
-| `refused` | Not measured: the point does not fit the engine or the memory, a sensor or a browser version is unreadable, a file is missing, or the other side of its pair was refused. Written once. |
+| `refused` | Not measured: the engine does not take the point or refuses it in its own words, a sensor or a browser version is unreadable, a file is missing, or the other side of its pair was refused. Written once when nothing was launched. |
 | `started` | The bench was cut during this session. The series starts again in a new one. |
 
 A series is tried up to `series.attempts` times in one launch. A refusal before any

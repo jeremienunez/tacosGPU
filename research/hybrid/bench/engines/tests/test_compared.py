@@ -22,6 +22,7 @@ GAIN, PAIR = VALUES["gain"], "ours-first"
 FORMATS = (f'engines.{THEIRS}.kv.gpu=["f16"]', f'engines.{OURS}.kv.gpu=["f16","f32"]', f"engines.{OURS}.ours=true",
            f'engines.{OURS}.options.kv_arguments={{"f16":[],"f32":["--exact"]}}')
 LATER = 1000  # seconds: another campaign starts later than the first one
+WINDOW, FAR = 512, 9  # a context that a file fixes; how far one session may be from the others
 ASKED_BY_THE_LEAF = {"sessions": 3, "gap": 0.02}  # B3, which also asks one worker for both sides
 STRICTER, LOOSER = ("gain.gap", 0.05), (("gain.sessions", 2), ("gain.gap", 0.01))
 
@@ -270,14 +271,14 @@ def what_adds_up():
     one = {record["series"]["engine"]: record for record in level if record["series"]["round"] == 1}
     one[OURS]["median_rate"] = one[THEIRS]["median_rate"]
     assert "sign" in verdict(level)
-    next(record for record in far if record["median_rate"] == most)["median_rate"] *= 9
+    next(record for record in far if record["median_rate"] == most)["median_rate"] *= FAR
     assert verdict(far).split(" against ")[0] == said.split(" against ")[0]
 
 
 def one_side_cannot_run():
     """A side that cannot run refuses its round, with the reason on both lines. A side that
     does not end leaves the other unlaunched: half a round measures nothing."""
-    gone = f"engines.{THEIRS}.options.fixed_context=512"
+    gone = f"engines.{THEIRS}.options.fixed_context={WINDOW}"
     made, records, _ = measured(gone, point="charge-8k")
     assert made and set(statuses(made)) == {"refused"} and not any(record["passes"] for record in made)
     causes = {record["series"]["engine"]: record["cause"] for record in records}

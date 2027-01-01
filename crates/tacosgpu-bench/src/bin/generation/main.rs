@@ -6,13 +6,13 @@
 use std::cell::Cell;
 use std::env;
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 use tacosgpu_bench::memory::{address_limit, peak_bytes};
 use tacosgpu_bench::timing::{ms, rate, timing};
-use tacosgpu_cli::{read_text, with_model, Mode, Result};
+use tacosgpu_cli::{with_model, Mode, Result};
 use tacosgpu_core::GenerationStep;
 
 /// A count of one or more. Nothing here bounds a context: the model file does.
@@ -23,6 +23,16 @@ fn number(arg: Option<std::ffi::OsString>) -> Result<usize> {
         .and_then(|v| v.parse().ok())
         .filter(|n| *n > 0)
         .ok_or("invalid context or token quota")
+}
+
+/// The whole text given on stdin. Nothing here bounds it: the context refuses what it cannot hold.
+fn given() -> Result<String> {
+    let mut bytes = Vec::new();
+    io::stdin().lock().read_to_end(&mut bytes).map_err(|_| "cannot read input")?;
+    if bytes.is_empty() {
+        return Err("empty input");
+    }
+    String::from_utf8(bytes).map_err(|_| "input is not UTF-8")
 }
 
 fn nullable(value: Option<impl ToString>) -> String {
@@ -52,7 +62,7 @@ fn run() -> Result<()> {
     if env::var_os("TACOSGPU_CAP_4GB").is_some() && cap != Some(4_000_000_000) {
         return Err("4 GB process limit is not active");
     }
-    let text = read_text(io::stdin().lock(), 65536)?;
+    let text = given()?;
     let (mut ids, mut offsets) = (Vec::new(), Vec::new());
     let room = ids.try_reserve_exact(limit).and_then(|()| offsets.try_reserve_exact(limit));
     room.map_err(|_| "cannot hold the tokens of this quota")?;

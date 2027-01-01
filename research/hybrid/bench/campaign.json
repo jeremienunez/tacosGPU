@@ -6,7 +6,6 @@
       "model": "CPH2747",
       "browser": "com.android.chrome",
       "keep_apps": [],
-      "memory_margin_bytes": 314572800,
       "guard_seconds": 30,
       "command_seconds": 12, "push_seconds": 1800,
       "remote_dir": "/data/local/tmp/tacosgpu-bench"
@@ -16,7 +15,6 @@
       "model": "",
       "browser": "google-chrome",
       "keep_apps": [],
-      "memory_margin_bytes": 0,
       "guard_seconds": 30,
       "command_seconds": 12, "push_seconds": 1800,
       "remote_dir": ""
@@ -105,7 +103,6 @@
     "devices.*.model": {"type": "text"},
     "devices.*.browser": {"type": "text"},
     "devices.*.keep_apps": {"type": "list"},
-    "devices.*.memory_margin_bytes": {"type": "int", "min": 0, "max": 68719476736},
     "devices.*.guard_seconds": {"type": "number", "min": 1, "max": 3600},
     "devices.*.command_seconds": {"type": "number", "min": 1, "max": 600},
     "devices.*.push_seconds": {"type": "number", "min": 1, "max": 86400},

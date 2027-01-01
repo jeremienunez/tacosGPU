@@ -247,10 +247,11 @@ def given_back_by_the_phone():
     """On the phone the page comes through a tunnel and opens in a tab: both are recorded,
     and removed with the series, the tab first. A stop closes the tab at once."""
     program, phone, session, job, module = stand("sound", PHONE)
+    job["options"]["available_bytes"] = allowed = FREE + 1
     found = module.parse(one_pass(module, job, session), job)
     assert figures.measure(found, job["point"])["valid"] and found["backend"] == ASKED
     told = json.loads(pathlib.Path(str(program) + ".job").read_text())
-    assert told["available_bytes"] == FREE  # what the phone has free goes with the order
+    assert told["available_bytes"] == allowed  # what the entry says: what the phone has free is no limit
     address = pathlib.Path(str(program) + ".runs").read_text().split()[-1]
     port = "tcp:" + address.split(":")[2].split("/")[0]
     tab = tabs.named(job["options"]["devtools"], address.rsplit("/", 1)[0] + "/")
