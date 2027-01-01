@@ -1,6 +1,6 @@
 # Records of a conversation
 
-Four small text files say what the engine must make of a conversation, and how it must
+Seven small text files say what the engine must make of a conversation, and how it must
 compute the fingerprint of a chat template. None of them was written by the engine. The
 [text page](../../docs/TEXT.md) explains each rule.
 
@@ -9,12 +9,16 @@ compute the fingerprint of a chat template. None of them was written by the engi
 | `small_vocabulary.tsv` | a vocabulary of 280 tokens and 15 merges, made for the tests of a conversation | hand; a throwaway loop laid out the 256 lines of the bytes |
 | `small_conversations.json` | 31 conversations for this vocabulary, each with what it is there for | hand |
 | `small_tokens.tsv` | the text that the pinned chat template writes for each of them, part by part, and its tokens, read three ways | [reference_chat.py](../../scripts/reference_chat.py), from the program [reference_chat](../../reference/reference_chat.cpp), built with llama.cpp |
+| `thinking_vocabulary.tsv` | a vocabulary of 292 tokens and 27 merges, cut as the hybrid files cut, made for conversations with thinking | hand, from the lines of `small_vocabulary.tsv` |
+| `thinking_conversations.json` | 59 conversations, each with what it is there for; an answer may carry its thinking | hand |
+| `thinking_tokens.tsv` | the tokens that the two chat templates of the hybrid files give for each of them with this vocabulary, with the thinking asked, refused and not chosen | [reference_thinking.py](../../scripts/reference_thinking.py), from the program [reference_chat](../../reference/reference_chat.cpp), built with the llama.cpp of the hybrid files |
 | `fingerprints.tsv` | the SHA-256 of 205 messages | [text_fingerprints.py](../../scripts/text_fingerprints.py), from the `hashlib` of Python |
 
 Fields are separated by tabs. Lines that start with `#` are comments. Do not edit the
 two written records by hand: the "Reference runtime" workflow writes `small_tokens.tsv`
 again and wants the same lines, on x86-64 and on ARM64, and the usual CI does the same
-for `fingerprints.tsv`.
+for `fingerprints.tsv`. `thinking_tokens.tsv` is written on the desk computer, where the hybrid
+files are: no hosted run has them.
 
 The Rust tests of scenarios X01 to X09 read them: [tests/fingerprint.rs](../../crates/tacosgpu-core/tests/fingerprint.rs),
 [tests/conversation.rs](../../crates/tacosgpu-core/tests/conversation.rs), [tests/text.rs](../../crates/tacosgpu-core/tests/text.rs) and [tests/text_allocation.rs](../../crates/tacosgpu-core/tests/text_allocation.rs). They
@@ -133,3 +137,46 @@ FIPS 180-4 is known by.
 ```sh
 python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
 ```
+
+## Conversations with thinking
+
+The chat templates of the hybrid files open a think block, and may write the thinking of an
+earlier answer again. Two records hold what llama.cpp makes of the same 59 conversations:
+`thinking_tokens.tsv` with the small vocabulary below, and
+[conversation_tokens.tsv](../hybrid/conversation_tokens.tsv) with the vocabulary of the four
+published files. The script reads the chat template in each model file, and no weight.
+
+| First field | Then |
+|---|---|
+| `vocabulary` | the record of the vocabulary, the length of the file built from it without a template, and the fingerprint of its bytes |
+| `model` | a model file, its length in bytes, the template that it stores |
+| `layout` | the name that these records give to a template, its length in bytes, its SHA-256 |
+| `count` | how many conversations were written |
+| `message` | the name of a conversation; the place of a message; its role; the bytes of its text, then of its thinking, in hexadecimal |
+| `whole` | a template; a conversation; what was asked of the thinking; how many tokens; the tokens of the whole text, read with every marker, as the server reads it |
+| `text` | the same, when a marker typed in a message is ordinary text, as the engine reads it; written only where it differs from `whole` |
+| `refused` | a template; a conversation; what was asked of the thinking; the reason that the template gives |
+
+What was asked is `unset`, `on` or `off`. Ways that give the same answer share a line: nothing
+chosen is always what is asked, for both templates.
+
+For `text`, the program reads the same file a second time with its markers under a disguise: the
+first byte of each is changed, in the vocabulary and where the template writes it. A marker typed
+in a message is then no marker, and llama.cpp still reads the whole text at once. The script wants
+the same text from both runs, and the same tokens wherever no marker is typed.
+
+What `thinking_vocabulary.tsv` adds to the small vocabulary: the cut of the hybrid files, and
+merges that join a line end to what may stand before it. The template writes a line end after a
+thinking. Those that the cut allows, a point, an apostrophe, `>`, and the last bytes of a picture,
+of an ideographic space and of a wide mark, are one token with it; `a` and `1` have such a merge
+too, that the cut must never let happen. In the published vocabulary no token joins a text and a
+line end: there, only an empty thinking shows the join, as the token of two line ends.
+
+```sh
+python3 scripts/reference_thinking.py <build>/reference_chat \
+  --model <Ternary-Bonsai-2-2B-PTQ1_0.gguf> --model <Ternary-Bonsai-2.5-27B-PTQ1_0.gguf> \
+  --vocabulary fixtures/text/thinking_vocabulary.tsv \
+  --conversations fixtures/text/thinking_conversations.json --write fixtures/text/thinking_tokens.tsv
+```
+
+Without `--vocabulary`, and with the four files, it writes the record of the published vocabulary.

@@ -1,18 +1,22 @@
 // Records what the reference runtime makes of a conversation: the text that
 // the chat template stored in a model file writes for it, part by part, and
 // the tokens of that text, read the two ways that its server reads it.
-// Built against llama.cpp at the pinned revision (see docs/TEXT.md).
+// Built against llama.cpp at one of its two pinned revisions: the one of the
+// 1.7B file, or the one of the hybrid files (see docs/TEXT.md).
 // It is a measuring tool beside the engine, never a part of it.
 //
 //   reference_chat <file.gguf> < conversations > parts
 //
 // The input holds conversations one after the other: the count of the
-// messages, then for each message its role and its text, each as its length
-// in bytes followed by its bytes. The output holds, for each conversation:
-// the count of the parts; for each part, 0 if the template wrote it or 1 if
-// it comes from a message, then its length and its bytes, then the count of
-// its tokens and its tokens, the part cut alone; and last the count and the
-// tokens of the whole text. Every number is little-endian, on 32 bits.
+// messages; whether the model thinks, 0 if nothing is chosen, 1 if it is
+// asked, 2 if it is refused; then for each message its role, its text and its
+// thinking, each as its length in bytes followed by its bytes. The output
+// holds, for each conversation: the count of the parts; for each part, 0 if
+// the template wrote it or 1 if it comes from a message, then its length and
+// its bytes, then the count of its tokens and its tokens, the part cut alone;
+// and last the count and the tokens of the whole text. A conversation that
+// the template refuses has no part: 0, then the length and the bytes of the
+// reason. Every number is little-endian, on 32 bits.
 //
 // A part is cut alone as the server cuts it when it is started with
 // --no-chat-input-special: a part that comes from a message without the
@@ -74,6 +78,13 @@ static void write_number(size_t number) {
     }
 }
 
+static void write_text(const std::string & text) {
+    write_number(text.size());
+    if (fwrite(text.data(), 1, text.size(), stdout) != text.size()) {
+        fail("the output cannot be written");
+    }
+}
+
 static void write_tokens(const std::vector<llama_token> & tokens) {
     write_number(tokens.size());
     for (const llama_token token : tokens) {
@@ -82,6 +93,18 @@ static void write_tokens(const std::vector<llama_token> & tokens) {
         }
         write_number((size_t) token);
     }
+}
+
+// Whether a part comes from a message. One revision says it by a function of
+// the part, the other by a flag.
+template <typename Part>
+static auto of_message(const Part & part, int) -> decltype(part.is_input()) {
+    return part.is_input();
+}
+
+template <typename Part>
+static bool of_message(const Part & part, long) {
+    return part.is_input;
 }
 
 int main(int argc, char ** argv) {
@@ -112,31 +135,36 @@ int main(int argc, char ** argv) {
         }
         // Everything else is left as the runtime sets it: the answer is opened, no tool.
         common_chat_templates_inputs inputs;
+        uint32_t think = 0;
+        if (!read_number(think) || think > 2) {
+            fail("a conversation does not say whether the model thinks");
+        }
+        if (think != 0) {
+            inputs.enable_thinking = think == 1;
+        }
         for (uint32_t at = 0; at < count; at++) {
             common_chat_msg message;
-            message.role    = read_text();
-            message.content = read_text();
+            message.role              = read_text();
+            message.content           = read_text();
+            message.reasoning_content = read_text();
             inputs.messages.push_back(message);
         }
         common_chat_prompt prompt;
         try {
             prompt = common_chat_templates_apply(templates.get(), inputs).prompt;
         } catch (const std::exception & error) {
-            fail(std::string("the runtime refused a conversation: ") + error.what());
+            write_number(0);
+            write_text(error.what());
+            continue;
         }
         write_number(prompt.parts.size());
         std::string together;
         for (const common_chat_prompt_part & part : prompt.parts) {
-            if (part.mark != 0 && part.mark != COMMON_CHAT_MARK_INPUT) {
-                fail("a part is neither of the template nor of a message");
-            }
-            write_number(part.mark);
-            write_number(part.text.size());
-            if (fwrite(part.text.data(), 1, part.text.size(), stdout) != part.text.size()) {
-                fail("the output cannot be written");
-            }
+            const bool given = of_message(part, 0);
+            write_number(given ? 1 : 0);
+            write_text(part.text);
             // As tokenize_chat_prompt of the server, without --chat-input-special.
-            write_tokens(common_tokenize(vocab, part.text, /* add_special */ false, /* parse_special */ !part.is_input()));
+            write_tokens(common_tokenize(vocab, part.text, /* add_special */ false, /* parse_special */ !given));
             together += part.text;
         }
         if (together != prompt.str()) {

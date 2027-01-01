@@ -81,6 +81,7 @@ jobs:
       - run: python3 scripts/tests/test_reference_tokens.py
       - run: python3 scripts/tests/test_reference_pieces.py
       - run: python3 scripts/tests/test_reference_chat.py
+      - run: python3 scripts/tests/test_reference_thinking.py
       - run: python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
       - run: python3 scripts/tests/test_text_fingerprints.py
       - run: cargo test --workspace --locked --offline
@@ -147,9 +148,7 @@ jobs:
       - uses: actions/checkout@v5
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
-      - run: >-
-          cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
-          --features tiny-character-table
+      - run: cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown --features tiny-character-table
       - run: scripts/build_web.sh
       - run: node web/tests/module.mjs
       - run: >-
