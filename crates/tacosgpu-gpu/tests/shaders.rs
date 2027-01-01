@@ -13,6 +13,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use tacosgpu_gpu::batch_proofs::Kernel as _;
 
+/// The entries of a batch, which no plan calls yet: they are held to their objects instead of
+/// the record.
+const APART: [&str; 5] =
+    ["pack_bytes", "batch_product", "batch_convolution", "batch_recurrence", "batch_next"];
+
 /// Every shader of the crate, with the folder that holds it when it has one of its own.
 fn sources() -> Vec<(Option<String>, String)> {
     let mut found = Vec::new();
@@ -52,13 +57,12 @@ fn folders(model: &str) -> Vec<Option<String>> {
 }
 
 /// The Python reference and the shaders were written apart: what the record says of a kernel
-/// is what its entry uses, no more and no less. No plan calls a kernel of a batch yet: each is
-/// in its shader, and not in the record.
+/// is what its entry uses, no more and no less. Those of a batch are in the shaders, and not yet
+/// in the record.
 #[cfg_attr(target_os = "wasi", ignore = "WASI gives no folder, and the shaders are in one")]
 #[test]
 fn the_record_describes_each_shader() {
     let (entries, mut called) = (entries(), BTreeMap::new());
-    let apart: Vec<&str> = batch_kernels::all().iter().map(|one| one.entry().name).collect();
     // The products of the first family have one name for two entries, by the form of the row.
     let named = HYBRIDS.into_iter().chain([DENSE]).flat_map(|model| {
         let kernels = lines("kernel", model).into_iter();
@@ -89,19 +93,22 @@ fn the_record_describes_each_shader() {
         assert_eq!(wanted, given, "{model}, {name}: its constants");
         let valued = entry.constants.iter().find(|(_, (_, valued))| *valued);
         assert_eq!(valued, None, "{model}, {name}: a shader gives a value to its constant");
-        assert!(!apart.contains(&key.1.as_str()), "{model}, {name}: a plan calls it now");
+        assert!(!APART.contains(&key.1.as_str()), "{model}, {name}: a plan calls it now");
         called.insert(key, ());
     }
-    for name in &apart {
+    for name in APART {
         assert!(entries.keys().any(|(_, entry)| entry == name), "no shader for {name}");
     }
-    assert_eq!(called.len() + apart.len(), entries.len(), "a shader that no model calls");
+    assert_eq!(called.len() + APART.len(), entries.len(), "a shader that no model calls");
 }
 
 /// Until a plan calls them, the kernels of a batch are held to what their objects say.
 #[test]
 fn each_kernel_of_a_batch_describes_its_shader() {
-    for kernel in batch_kernels::all() {
+    let kernels = batch_kernels::all();
+    let entries: Vec<_> = kernels.iter().map(|one| one.entry().name).collect();
+    assert_eq!(entries, APART, "one object for each entry of a batch");
+    for kernel in kernels {
         batch_kernels::hold(kernel.as_ref());
     }
 }
