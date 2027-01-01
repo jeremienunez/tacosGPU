@@ -3,7 +3,9 @@
 Written on 1 January 2027, before this study ran any cache shorter than 16 bits on its
 texts. The owner asked for the conjectures on the KV cache to be tested and for an
 acceptable threshold to be set. A rule is not edited after a run: if it turns out badly
-chosen, a new trial with a new name replaces it and this page keeps both.
+chosen, a new trial with a new name replaces it and this page keeps both. An inspection
+changed it once, on the same day and before the first run:
+[what changed](#changed-before-the-first-run).
 
 **Question.** Which form of KV cache may the engine offer, and which one may become its
 default, for the 1.7B and for the hybrid files, on long texts too?
@@ -64,10 +66,12 @@ sources and the hash of every text are in [texts.csv](data/texts.csv).
 
 - **Ten texts of 8,192 tokens** for each model, two of each kind: French novels, English
   novels, documents, programs, and conversations that the tested model wrote itself.
-- **Ten texts of 8,192 tokens with 32 numbers each.** Lines such as "The access code of
+- **Ten texts of about 8,180 tokens with 32 numbers each.** Lines such as "The access code of
   the red fox is 4829137" are spread over a novel, and the text ends with the list of the
   codes in another order. A number is found when its seven digits are, one after the
   other, the first choice of the model.
+- **Two texts of 32,768 tokens**, a French novel and programs, for the 1.7B and the 4B. They
+  only serve the second stage.
 
 ## The threshold
 
@@ -78,12 +82,13 @@ Kullback and Leibler, in nats.
 **A cache is acceptable**, and the engine may offer it as a setting, when all of this holds:
 
 1. Agreement of at least **98.5 %** and loss of at most **0.002**, in each band of
-   positions: 0 to 2,047, then 2,048 to 8,191. Where the 8-bit activations themselves do
-   not reach 98.5 %, their own lower bound is asked instead: a cache is not asked for more
-   than what the product accepts already.
+   positions: 0 to 2,047, then 2,048 to 8,191. Where the lower bound of the 8-bit activations
+   is under 98.5 %, it is asked instead: a cache is not asked for more than what the product
+   accepts already.
 2. Both with their margin: the lower bound of the agreement and the upper bound of the
-   loss are on the right side. One draw in twenty falls beyond a bound.
-3. At most **1 %** of the numbers that the reference finds are lost.
+   loss are on the right side.
+3. At most **1 %** of the numbers that the reference finds are lost, or as many as the 8-bit
+   activations lose when that is more.
 
 **A cache is unseen**, and it may be proposed as the default, when it is acceptable and it
 also costs no more than the rounding that the browser already applies to the activations
@@ -97,8 +102,11 @@ A form that is not shown to hold does not hold: when a bound falls on the wrong 
 verdict is no, whatever the mean. A verdict is given for one model at a time.
 
 The bounds are drawn by [intervals.py](intervals.py): texts at random, then blocks of 512
-positions at random inside each text, 4,000 times. [judge.py](judge.py) applies the rule
-and holds the only copy of the thresholds.
+positions at random inside each text, 4,000 times. One draw in a hundred falls beyond a bound.
+Ten texts are few, so a bound is worth less than that: on texts drawn from known laws it is on
+the wrong side of the truth about once in twenty, and once in ten when a few texts lose far
+more than the others. [judge.py](judge.py) applies the rule and holds the only copy of the
+thresholds. When the reference finds no number at all, there is no verdict.
 
 ## What is tried
 
@@ -120,9 +128,11 @@ full. A cache without pages is rounded at once. Every position is read, none is 
 | `k4p_v4g` | 4 bits by page of 16 | 4 bits, one scale for 16 channels | 5 |
 
 `kv16` rounds as the engine will: to the nearest, ties to even, a value too small for a
-normal number to zero, a value too large to the largest finite one. `kv8_g32` and
-`kv4_g32` have the scale of the 8-bit and 4-bit caches of llama.cpp, without the rotation
-that its PrismML version adds on 4 bits.
+normal number to zero, a value too large to the largest finite one. `kv8_g32` has the scale of
+the 8-bit cache of llama.cpp. `kv4_g32` has the groups and the cost of its 4-bit cache, not its
+scale: here 15 levels on both sides of zero, there 16 levels and a scale that takes the sign of
+the largest value. Its squared error is 1.28 times larger here, and its PrismML version also
+turns the values first. So a refusal of `kv4_g32` says nothing of the 4-bit cache of llama.cpp.
 
 Another session works on caches of 1 to 3 bits and on calibrated keys. Its forms will be
 judged by this same page.
@@ -132,7 +142,9 @@ judged by this same page.
 1. The smallest form that is acceptable for the four files is the one that the engine
    takes after the 16 bits. Ties go to the lower loss.
 2. It is then tried on two texts of 32,768 tokens, on the 1.7B and on the 4B, with the
-   same thresholds on the positions from 8,192 on. If it fails there, the next one is tried.
+   same thresholds on the positions from 8,192 on. Two texts give no margin: each one has to
+   hold by itself, on its own means, and the 8-bit activations are read on that same text. No
+   number is asked there. If it fails, the next one is tried.
 3. Becoming the default asks for the verdict "unseen" on the four files, and for the
    owner's word.
 4. If a form shorter than 16 bits is retained before the 16-bit cache is written, the plan
@@ -141,13 +153,30 @@ judged by this same page.
 **For the tree of conjectures.** M8 (a scale per channel and page does at least as well as
 one for 16 values) is refuted if `k8p_v8p` gives fewer agreements or a higher loss than
 `kv8_g16` on two pairs of texts or more, of the five kinds. M1 and M3 are read on the five
-pairs in the same way. M7 speaks of 512 positions and of the recipes of HorizonKV: it is
+pairs in the same way, against the two thresholds ([pairs.py](pairs.py)). M7 speaks of 512 positions and of the recipes of HorizonKV: it is
 judged by its own program, run again under the control below.
 
 **Control.** On the four texts of the edge study, this study must give again the mean
 losses that were recorded, within 5 %: `kv8_g16` 0.000887 and 0.000676, `kv8_g32` 0.00155
 and 0.00122, `a8` 0.000381, `kv4_g32` 0.188. The agreements are reported and decide
-nothing. The same control replaces rule 1 of the tiers probe for its next run.
+nothing. [control.py](control.py) makes the four texts again and compares. The same control
+replaces rule 1 of the tiers probe for its next run.
+
+## Changed before the first run
+
+An inspection read this page and its programs on 1 January 2027, before this study had run any
+condition on its texts, the 8-bit activations included. The author had read some figures that
+another session gives for its own caches. No threshold moved.
+
+| What | Before | Now |
+|---|---|---|
+| Rule 1, when the activations are under 98.5 % | The page spoke of their agreement, the program read its lower bound | Both speak of the lower bound, as rule 2 does |
+| Margins | Bounds at 5 and 95 %, said to be wrong once in twenty. With ten texts the upper bound of the loss was wrong up to once in five | Bounds at 1 and 99 %, and the page says what they are worth |
+| Rule 3 | A flat 1 %: with fewer than 100 numbers found, one lost number refused any cache, even where the activations lose more | Or as many as the activations lose |
+| No number found by the reference | Said "numbers not asked" | Said apart, no verdict |
+| Second stage | The program also judged the first 8,192 positions of the two long texts, and gave no verdict without numbers | From 8,192 on, each text by itself |
+| `kv4_g32` | Said to be the 4-bit cache of llama.cpp | Same groups and cost, another scale |
+| Control, and the reading by pairs | Described here, without a program | [control.py](control.py), [pairs.py](pairs.py) |
 
 ## Predictions, recorded before the run
 

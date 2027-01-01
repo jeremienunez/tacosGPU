@@ -14,13 +14,15 @@ acceptable threshold. The rule came first: [criteria.md](criteria.md).
 | [dense.py](dense.py) | The 1.7B, a whole text at once |
 | [hybrid.py](hybrid.py), [recurrence.py](recurrence.py) | The 2B, 4B and 9B, and the memory of their recurrent blocks |
 | [measure.py](measure.py), [run.py](run.py) | What a cache changes at each position, and the run over the texts |
-| [tables.py](tables.py) | Gathers the runs of one model into the two tables of the judge |
+| [control.py](control.py) | The losses recorded by the edge study, given again on its own texts, or the runs are discarded |
+| [tables.py](tables.py) | Gathers the runs of one model into the tables of the judge |
 | [intervals.py](intervals.py), [judge.py](judge.py) | The bounds of a mean, and the verdict. The only copy of the thresholds |
+| [pairs.py](pairs.py) | A condition read on each pair of texts, for the leaves M1, M3 and M8 |
 | [tests/test_study.py](tests/test_study.py) | Checks without a card and without a model |
 
 ## Reproduce
 
-The checks need NumPy only and run in under a second:
+The checks need NumPy only and run in two seconds:
 
 ```sh
 python3 research/kv-threshold/tests/test_study.py -v
@@ -36,9 +38,21 @@ cd research/kv-threshold
 python3 talk.py http://127.0.0.1:PORT SOURCES/talk/MODEL
 python3 texts.py MODEL.gguf TOKENIZE SOURCES TEXTS
 python3 recall.py MODEL.gguf TOKENIZE SOURCES TEXTS
+python3 control.py Bonsai-1.7B-Q1_0.gguf
 python3 run.py MODEL.gguf OUT CANDIDATES TEXTS/*
 python3 tables.py MODEL data OUT
 python3 judge.py data/*/ > data/verdicts.csv
+python3 pairs.py data/MODEL k8p_v8p kv8_g16
+```
+
+The second stage, for the cache that the first one retains, RETAINED being its list in
+[conditions.py](conditions.py):
+
+```sh
+python3 texts.py --far MODEL.gguf TOKENIZE SOURCES LONG
+python3 run.py MODEL.gguf OUT RETAINED LONG/*
+python3 tables.py --far MODEL data OUT
+python3 judge.py --far data/*/ > data/far.csv
 ```
 
 A conversation is drawn by the model with a seed: another card may write another one. The

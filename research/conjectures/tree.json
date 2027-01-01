@@ -2945,7 +2945,7 @@
       "revised_by": null,
       "statement": "Sur Bonsai 1.7B et sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 6 bits, clés par page de 16 positions et valeurs par groupe de 16 canaux, est acceptable.",
       "forbids": "Sur l'un des quatre fichiers, ce cache en 6 bits n'est pas acceptable.",
-      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus, ou autant que les activations en 8 bits",
       "evidence": {
         "kind": "rule",
         "by": [
@@ -2968,7 +2968,7 @@
       "revised_by": null,
       "statement": "Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV avec clés en 6 bits par page de 16 positions et valeurs en 4 bits par groupe de 16 canaux est acceptable.",
       "forbids": "Sur l'un des trois fichiers hybrides, ce cache en 6 et 4 bits n'est pas acceptable.",
-      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus, ou autant que les activations en 8 bits",
       "evidence": {
         "kind": "rule",
         "by": [
@@ -2991,7 +2991,7 @@
       "revised_by": null,
       "statement": "Sur les fichiers 2B, 4B et 9B de Ternary-Bonsai-2, jusqu'à 8 192 positions, un cache KV en 8 bits avec une échelle pour 32 canaux est acceptable, alors que le 1.7B le refuse.",
       "forbids": "Sur l'un des trois fichiers hybrides, ce cache en 8 bits par groupe de 32 n'est pas acceptable, ou Bonsai 1.7B l'accepte.",
-      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : acceptable = au moins 98,5 % de premiers choix et 0,002 de KL au plus dans chaque bande, bornes comprises, et 1 % des nombres perdus au plus, ou autant que les activations en 8 bits",
       "evidence": {
         "kind": "rule",
         "by": [
@@ -3037,7 +3037,7 @@
       "revised_by": null,
       "statement": "Sur Bonsai 1.7B et sur le 4B de Ternary-Bonsai-2, le cache KV que l'étude retient à 8 192 positions tient les mêmes seuils de 8 192 à 32 768 positions.",
       "forbids": "Sur l'un des deux fichiers, le cache retenu passe sous 98,5 % de premiers choix ou au-dessus de 0,002 de KL entre 8 192 et 32 768 positions.",
-      "threshold": "Essai kv_threshold, règle écrite avant la mesure : mêmes bornes que pour « acceptable », sur les positions à partir de 8 192",
+      "threshold": "Essai kv_threshold, règle écrite avant la mesure : mêmes seuils que pour « acceptable », sur les positions à partir de 8 192, chaque texte à lui seul",
       "evidence": {
         "kind": "rule",
         "by": [
