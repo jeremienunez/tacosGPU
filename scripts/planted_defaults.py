@@ -5,13 +5,14 @@ of the command line, crates/tacosgpu-cli/default.settings. The names are those o
 of the core, in the spelling of each language, and those that the web module asks for
 besides. Read: a declaration or a parameter (`context = 512`), a field (`context: 512`), a
 fallback (`context ?? 512`, `context ??= 512`, `context === undefined ? 512 : context`,
-`count("context").unwrap_or(512)`, `None => 512`), a standing of the table that holds a value,
-and a control or a `data-` attribute of a page. A named constant counts as its number. Zero is
-no value: a request that holds one is refused.
+`count("context").unwrap_or(512)`, `None => 512`), a value given to a request
+(`set("context", Value::Count(512))`), a standing of the table that holds a value, and a control
+or a `data-` attribute of a page. A named constant counts as its number. Zero is no value: a
+request that holds one is refused.
 
 Limit: the check looks for a value beside a name. It does not see a default under a name that
 the table does not hold (`contextLength ?? 512`, `const DEFAULT_QUOTA = 128`), nor one written
-where no name stands (`declared(file).or(Some(WINDOW))`).
+away from the name: in an `else` block, or where no name stands (`declared(file).or(Some(WINDOW))`).
 """
 import re
 
@@ -89,8 +90,9 @@ def patterns(kinds, language):
             yield rf"{bare}(?:\s*:\s*[\w<>&' ]+)?\s*=\s*{value}"
             yield rf"{name}[^;{{}}]*?{CALL}{INSIDE}(?:{value}|{constant})\)*"
             yield rf"{name}[^;{{}}]*?\{{[^{{}}]*?\bNone\s*=>\s*(?:{value}|{constant})"
+            yield rf"\b(?:set|give)\(\s*\"{name}\"\s*,\s*(?:\w+(?:::\w+)*\()*(?:{value}|{constant})"
             if kind == "Count":
-                yield rf"{bare}\s*:\s*{value}"
+                yield rf"{bare}\s*:\s*(?:{value}|{constant})"
             continue
         value = QUOTED if kind == "Count" else value
         yield rf"{bare}\s*=\s*(?:{value}|{constant})"
