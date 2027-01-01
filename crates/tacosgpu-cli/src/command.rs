@@ -1,13 +1,15 @@
-//! One command, from its options to its exit code. The file says which path
-//! runs: a file that has the length of an admitted hybrid file goes to hybrid,
-//! any other to dense, the loader of the 1.7B file, with the bounds, the messages
-//! and the exit codes that it always had.
-use crate::arguments::parse;
+//! One command, from its options to its exit code. What computes is asked first:
+//! a graphics card goes to card, when the program has one. On the processor the file
+//! says which path runs: a file that has the length of an admitted hybrid file goes to
+//! hybrid, any other to dense, the loader of the 1.7B file, with the bounds, the
+//! messages and the exit codes that it always had.
+use crate::arguments::{parse, Asked};
 use crate::usage::USAGE;
-use crate::{dense, hybrid, model, Admitted, NativePlan, PlanError};
+use crate::{backend, card, dense, hybrid, model, Admitted, NativePlan, PlanError};
 use std::ffi::OsString;
 use std::io::{Read, Write};
 use tacosgpu_core::{Resolved, SettingRefusal};
+use tacosgpu_gpu::Adapter;
 
 const SUCCESS: u8 = 0;
 const FAILURE: u8 = 1;
@@ -51,7 +53,6 @@ pub(crate) struct Options {
     pub(crate) budget: Option<usize>,
     pub(crate) plan: bool,
     pub(crate) threads: Option<usize>,
-    pub(crate) ids: bool,
     pub(crate) settings: bool,
 }
 
@@ -66,7 +67,6 @@ impl Options {
             budget: count("memory-budget-bytes"),
             plan: resolved.switch("memory-plan"),
             threads: count("threads"),
-            ids: resolved.switch("prompt-ids"),
             settings: resolved.switch("trace-settings"),
         }
     }
@@ -74,7 +74,7 @@ impl Options {
 
 /// Run one command: `args` are its options, without the name of the program,
 /// and `admitted` the hybrid files that it admits. The exit code: 0, 1 when
-/// the command fails, 2 when its options are refused.
+/// the command fails, 2 when its options are refused. This program has no graphics card.
 pub fn command(
     args: &[OsString],
     admitted: &[Admitted],
@@ -82,17 +82,60 @@ pub fn command(
     mut out: impl Write,
     mut log: impl Write,
 ) -> u8 {
-    let result = match parse(args) {
-        Ok(None) => writeln!(out, "{USAGE}").map_err(|_| Stop::Quiet),
-        Ok(Some(asked)) => {
-            match asked.path(MODEL).and_then(|path| model::hybrid_entry(path, admitted)) {
-                Some(entry) => hybrid::command(asked, entry, input, &mut out, &mut log),
-                None => dense::command(asked, input, &mut out, &mut log),
-            }
+    let done = asked(args, &mut out).and_then(|asked| match asked {
+        Some(asked) if backend::is_card(&asked)? => Err(backend::no_card()),
+        Some(asked) => processor(asked, admitted, input, &mut out, &mut log),
+        None => Ok(()),
+    });
+    code(done, &mut log)
+}
+
+/// The same command, in a program that has graphics cards: `find` gives the one that computes
+/// when `--backend gpu` asks for it. Nothing else differs.
+pub fn command_on<A: Adapter>(
+    args: &[OsString],
+    admitted: &[Admitted],
+    find: impl FnOnce() -> Option<A>,
+    input: impl Read,
+    mut out: impl Write,
+    mut log: impl Write,
+) -> u8 {
+    let done = asked(args, &mut out).and_then(|asked| match asked {
+        Some(asked) if backend::is_card(&asked)? => {
+            card::command(asked, admitted, find, input, (&mut out, &mut log))
         }
-        Err(stop) => Err(stop),
-    };
-    match result {
+        Some(asked) => processor(asked, admitted, input, &mut out, &mut log),
+        None => Ok(()),
+    });
+    code(done, &mut log)
+}
+
+/// What a command asks for, or nothing once the help is written.
+fn asked<'a>(args: &'a [OsString], out: &mut impl Write) -> Result<Option<Asked<'a>>, Stop> {
+    let asked = parse(args)?;
+    if asked.is_none() {
+        writeln!(out, "{USAGE}").map_err(|_| Stop::Quiet)?;
+    }
+    Ok(asked)
+}
+
+/// Answer a command on the processor, by the path of its file.
+fn processor(
+    asked: Asked<'_>,
+    admitted: &[Admitted],
+    input: impl Read,
+    out: &mut impl Write,
+    log: &mut impl Write,
+) -> Result<(), Stop> {
+    match asked.path(MODEL).and_then(|path| model::hybrid_entry(path, admitted)) {
+        Some(entry) => hybrid::command(asked, entry, input, out, log),
+        None => dense::command(asked, input, out, log),
+    }
+}
+
+/// The exit code of a command, once why it stopped is said.
+fn code(done: Result<(), Stop>, log: &mut impl Write) -> u8 {
+    match done {
         Ok(()) => SUCCESS,
         Err(Stop::Refused(reason)) => {
             let _ = writeln!(log, "{reason}\n{USAGE}");

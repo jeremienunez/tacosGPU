@@ -39,18 +39,20 @@ impl<'a> Settings<'a> {
         self.asked.request.value(name).is_some()
     }
 
-    /// The word that holds for a setting that takes one, whoever gives it.
-    pub(crate) fn word(&self, name: &str) -> Option<&'a str> {
-        match self.whole.value(name)? {
-            Value::Text(word) => Some(word),
-            _ => None,
-        }
-    }
-
     /// The path that the command gives for a setting that takes one.
     pub(crate) fn path(&self, name: &str) -> Option<&Path> {
         self.asked.path(name)
     }
+}
+
+/// The word that holds for a setting that takes one: the command gives it, or the default
+/// configuration does.
+pub(crate) fn word<'a>(asked: &Asked<'a>, name: &str) -> Result<Option<&'a str>, Stop> {
+    let given = asked.request.value(name).or(read(CONFIG)?.request.value(name));
+    Ok(given.and_then(|value| match value {
+        Value::Text(word) => Some(word),
+        _ => None,
+    }))
 }
 
 /// The settings that a configuration gives. A line that the table does not take is a

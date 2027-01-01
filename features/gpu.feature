@@ -189,7 +189,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Quand je génère par l'exécutant natif, puis par le chemin CPU sous la même règle
     Alors les tokens sont les mêmes
 
-  @planned @bdd_w102_native_refuses_without_fallback
+  @implemented @bdd_w102_native_refuses_without_fallback
   Scénario: Refuser quand le GPU natif ne peut pas servir
     Étant donné le backend GPU demandé par son nom
     Quand la carte manque, se perd, ou refuse au chargement la mémoire ou une limite du plan

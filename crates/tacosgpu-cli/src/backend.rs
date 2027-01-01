@@ -1,18 +1,21 @@
 //! What computes the tokens of a command: the setting `backend`.
 //!
-//! This program computes on the processor and depends on no other crate. A graphics card
-//! asked of it is refused by the name of the setting, before any file is opened: the
-//! processor never stands in for the card in silence.
+//! The usual program computes on the processor and depends on no crate from elsewhere. A
+//! graphics card asked of it is refused by the name of the setting, before any file is opened:
+//! the processor never stands in for the card in silence.
+use crate::arguments::Asked;
 use crate::command::Stop;
-use crate::defaults::Settings;
+use crate::defaults;
 
 const NO_CARD: &str = "--backend: this program computes on the processor alone (cpu); \
                        it is built without a graphics card";
 
-/// Refuse what this program does not have.
-pub(crate) fn hold(settings: &Settings<'_>) -> Result<(), Stop> {
-    match settings.word("backend") {
-        Some("cpu") => Ok(()),
-        _ => Err(Stop::Refused(NO_CARD.into())),
-    }
+/// Whether a command asks for a graphics card, itself or by the default configuration.
+pub(crate) fn is_card(asked: &Asked<'_>) -> Result<bool, Stop> {
+    Ok(defaults::word(asked, "backend")? == Some("gpu"))
+}
+
+/// What a program without a graphics card says when one is asked of it.
+pub(crate) fn no_card() -> Stop {
+    Stop::Refused(NO_CARD.into())
 }

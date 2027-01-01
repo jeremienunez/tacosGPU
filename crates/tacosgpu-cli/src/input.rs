@@ -1,9 +1,10 @@
 //! Bound bytes before tokenization and count the complete prompt before prefill.
+use crate::defaults::Settings;
 use crate::{context_row, row, Model, Result, NO_ROOM};
 use std::fs::File;
 use std::io::{ErrorKind, Read};
-use std::path::PathBuf;
-use tacosgpu_core::{ChatTemplate, Markers, Message, Role, Tokenizer};
+use std::path::{Path, PathBuf};
+use tacosgpu_core::{ChatTemplate, Markers, Message, Resolved, Role, Tokenizer};
 
 pub enum Mode {
     Plain,
@@ -49,6 +50,21 @@ fn text_in(source: impl Read, limit: usize, room: Room) -> Result<String> {
 }
 
 impl Model<'_, '_> {
+    /// The prompt as the settings of a command say that it is written.
+    pub(crate) fn asked(
+        &self,
+        settings: &Settings<'_>,
+        resolved: &Resolved<'_>,
+        source: impl Read,
+    ) -> Result<Vec<u32>> {
+        let system = || settings.path("system-file").map(Path::to_path_buf);
+        match (resolved.switch("prompt-ids"), resolved.switch("chat")) {
+            (true, _) => self.prompt_ids(source),
+            (false, true) => self.prompt(source, Mode::Chat(system())),
+            (false, false) => self.prompt(source, Mode::Plain),
+        }
+    }
+
     /// Preserve all user bytes, including newlines and marker-like strings.
     pub fn prompt(&self, source: impl Read, mode: Mode) -> Result<Vec<u32>> {
         let limit = self.context.checked_mul(self.longest).ok_or(NO_ROOM)?;

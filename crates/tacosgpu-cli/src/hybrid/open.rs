@@ -62,18 +62,24 @@ pub(crate) fn with_directory<T>(
     with_tokenizer(gguf, 0, |model| run(model, places))
 }
 
-/// Give `run` the whole file, held to the SHA-256 of `entry`.
+/// Every byte of the file, held to the SHA-256 of `entry`.
+pub(crate) fn proven(path: &Path, entry: &Admitted) -> Result<Vec<u8>> {
+    let size = usize::try_from(entry.size).map_err(|_| "model too large")?;
+    let bytes = bounded(open(path, entry)?, size, row)?;
+    match entry.holds(&bytes) {
+        true => Ok(bytes),
+        false => Err(NOT_THE_FILE),
+    }
+}
+
+/// Give `run` the whole file, once it is proven.
 pub(crate) fn with_file<T>(
     path: &Path,
     entry: &Admitted,
     context: usize,
     run: impl FnOnce(&Model<'_, '_>) -> Result<T>,
 ) -> Result<T> {
-    let size = usize::try_from(entry.size).map_err(|_| "model too large")?;
-    let bytes = bounded(open(path, entry)?, size, row)?;
-    if !entry.holds(&bytes) {
-        return Err(NOT_THE_FILE);
-    }
+    let bytes = proven(path, entry)?;
     let mut index = row(index_len(&bytes)?)?;
     let gguf =
         Gguf::parse(&bytes, &GgufLimits::default(), &mut index).map_err(|_| "invalid GGUF")?;
