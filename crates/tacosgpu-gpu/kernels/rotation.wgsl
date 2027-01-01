@@ -1,6 +1,8 @@
 // A row turned by the normalized Walsh-Hadamard matrix, block by block: sums and differences,
 // then one scale. `fold` takes the signs first and gives what a ternary table receives.
-// `unfold` takes them last and brings the row of a token back to the plain basis.
+// `unfold` takes them last and brings the row of a token back to the plain basis. The second axis
+// of the groups is the rank of the token in a batch, zero for one token: its rows come after those
+// of the first one, and the signs serve them all.
 override FOLD: u32;
 override SCALE: f32;
 
@@ -27,17 +29,21 @@ fn turn(lane: u32) {
 }
 
 @compute @workgroup_size(LANES)
-fn fold(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
+fn fold(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups: vec3u,
+        @builtin(local_invocation_index) lane: u32) {
   let first = group.x * FOLD;
-  for (var i = lane; i < FOLD; i += LANES) { held[i] = row[first + i] * signs[first + i]; }
+  let before = group.y * groups.x * FOLD;
+  for (var i = lane; i < FOLD; i += LANES) { held[i] = row[before + first + i] * signs[first + i]; }
   turn(lane);
-  for (var i = lane; i < FOLD; i += LANES) { turned[first + i] = held[i] * SCALE; }
+  for (var i = lane; i < FOLD; i += LANES) { turned[before + first + i] = held[i] * SCALE; }
 }
 
 @compute @workgroup_size(LANES)
-fn unfold(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
+fn unfold(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups: vec3u,
+          @builtin(local_invocation_index) lane: u32) {
   let first = group.x * FOLD;
-  for (var i = lane; i < FOLD; i += LANES) { held[i] = row[first + i]; }
+  let before = group.y * groups.x * FOLD;
+  for (var i = lane; i < FOLD; i += LANES) { held[i] = row[before + first + i]; }
   turn(lane);
-  for (var i = lane; i < FOLD; i += LANES) { turned[first + i] = held[i] * SCALE * signs[first + i]; }
+  for (var i = lane; i < FOLD; i += LANES) { turned[before + first + i] = held[i] * SCALE * signs[first + i]; }
 }

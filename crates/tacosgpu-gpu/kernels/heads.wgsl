@@ -1,5 +1,6 @@
 // What the heads of a recurrent block have read: each one is normalized, then opened by its
-// gate, and goes where the output table expects it.
+// gate, and goes where the output table expects it. The second axis of the groups is the rank of
+// the token in a batch, zero for one token: its rows come after those of the first one.
 override STATE: u32;
 override KEY_HEADS: u32;
 override VALUE_HEADS: u32;
@@ -30,9 +31,10 @@ fn sum_of(lane: u32, value: f32) -> f32 {
 fn heads(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
   let head = group.x;
   let own = head * STATE + lane;
-  let factor = inverseSqrt(sum_of(lane, reads[own] * reads[own]) / f32(STATE) + EPSILON);
+  let before = group.y * VALUE_HEADS * STATE;
+  let factor = inverseSqrt(sum_of(lane, reads[before + own] * reads[before + own]) / f32(STATE) + EPSILON);
   let grouped = head % KEY_HEADS * (VALUE_HEADS / KEY_HEADS) + head / KEY_HEADS;
   let place = select(head, grouped, GROUPED == 1u);
-  let gate = gates[own];
-  mixed[place * STATE + lane] = reads[own] * factor * gain[lane] * gate / (1.0 + exp(min(-gate, FARTHEST)));
+  let gate = gates[before + own];
+  mixed[before + place * STATE + lane] = reads[before + own] * factor * gain[lane] * gate / (1.0 + exp(min(-gate, FARTHEST)));
 }

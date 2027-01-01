@@ -96,8 +96,11 @@ fn the_record_describes_each_shader() {
 fn a_token_far_in_its_table_finds_its_own_row() {
     const WIDTH: u32 = 8_192;
     const TOKEN: &str = "tokens[BEFORE + tokens[0]]";
+    // The same word, for the token of a batch at its rank.
+    const RANKED: &str = "tokens[BEFORE + tokens[0] + id.y]";
     let sources = sources().into_iter().map(|(_, source)| source);
-    let sources: Vec<_> = sources.filter(|source| source.contains(TOKEN)).collect();
+    let named = |source: &String| source.contains(TOKEN) || source.contains(RANKED);
+    let sources: Vec<_> = sources.filter(named).collect();
     assert_eq!(sources.len(), 2, "one shader of tokens for each format of their table");
     for source in &sources {
         let block = shader::between(source, "let block =", ';').expect("the block of a value");
@@ -107,7 +110,7 @@ fn a_token_far_in_its_table_finds_its_own_row() {
                 let open = |name: &str| match name {
                     "WIDTH" => Some(WIDTH),
                     "column" => Some(column),
-                    TOKEN => Some(token),
+                    TOKEN | RANKED => Some(token),
                     name => fixed.get(name).map(|value| shader::whole(value, &|_| None)),
                 };
                 assert_eq!(
