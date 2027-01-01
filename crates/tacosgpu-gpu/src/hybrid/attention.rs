@@ -3,7 +3,7 @@ use super::common::Common;
 use super::tables::{table, Enter, Ready};
 use crate::kernel::{Head, Keys, Look, Queries, Row, Step, Steps, Table, WORD};
 use crate::kernel::{Mix, Score, Share, Whole};
-use crate::plan::sizes::product;
+use crate::plan::sizes::{product, Overflow};
 use crate::plan::{Draft, Part, Place, PlanRefusal, Stage};
 
 /// The mixer of a block of attention.
@@ -26,10 +26,13 @@ impl Attention {
         let figures = common.figures;
         let (wide, rotary) = (figures.embedding, figures.rotary);
         let (heads, key_heads, head) = (figures.heads, figures.key_value_heads, figures.head);
-        let (mixed, kept) = (product(&[heads, head])?, product(&[key_heads, head])?);
+        let past = |name: &'static str| move |over: Overflow| over.of(name, None);
+        let mixed = product(&[heads, head]).map_err(past("mixed"))?;
+        let kept = product(&[key_heads, head]).map_err(past("key"))?;
         let (own, weights) = (Some(block), Part::Weights);
         // The keys of a token, then its values, as 32-bit floats: one place follows another.
-        let kv = draft.keep(block, Place { bytes: product(&[2, kept, WORD])?, step: 1 });
+        let bytes = product(&[2, kept, WORD]).map_err(past(Place::NAME))?;
+        let kv = draft.keep(block, Place { bytes, step: 1 });
         let turns = draft.shared(Part::Sent, "turns", &[common.steps, rotary])?;
         let text = common.text;
         Ok(Self {

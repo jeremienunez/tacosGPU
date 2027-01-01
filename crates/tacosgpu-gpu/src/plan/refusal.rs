@@ -64,7 +64,12 @@ pub enum PlanRefusal {
         given: u64,
     },
     /// A size does not fit 64 bits, or a figure the 32 bits of a shader.
-    SizeOverflow,
+    SizeOverflow {
+        /// The buffer or the kernel that it belongs to.
+        by: String,
+        /// The setting that it follows, when there is one.
+        setting: Option<Setting>,
+    },
 }
 
 impl PlanRefusal {
@@ -79,9 +84,9 @@ impl PlanRefusal {
             Self::Context { .. } => Some(Setting::CONTEXT),
             Self::Value { setting, .. } | Self::Feature { setting, .. } => Some(*setting),
             Self::Homes { .. } | Self::Mixed { .. } => Some(Setting::PLACEMENT),
-            Self::Limit { setting, .. } => *setting,
+            Self::Limit { setting, .. } | Self::SizeOverflow { setting, .. } => *setting,
             Self::Budget { .. } => Some(Setting::BUDGET),
-            Self::Shape(_) | Self::SizeOverflow => None,
+            Self::Shape(_) => None,
         }
     }
 }
@@ -118,7 +123,7 @@ impl fmt::Display for PlanRefusal {
             Self::Budget { needed, given } => {
                 write!(f, "the whole context takes {needed} bytes, and the budget is {given}")
             }
-            Self::SizeOverflow => f.write_str("a size of the plan cannot be counted"),
+            Self::SizeOverflow { by, .. } => write!(f, "the size of {by} cannot be counted"),
         }
     }
 }

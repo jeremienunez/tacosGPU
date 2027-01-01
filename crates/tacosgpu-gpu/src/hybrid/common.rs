@@ -34,11 +34,14 @@ impl Common {
         choices: &Choices,
     ) -> Result<Self, PlanRefusal> {
         let (context, steps, wide) = (choices.context, choices.steps, figures.embedding);
+        let (part, name) = (Part::Text, "tokens");
+        let words = sum([BEFORE, context, AFTER]);
+        let words = words.map_err(|over| over.of(name, part.setting()))?;
         Ok(Self {
             figures,
             context,
             steps,
-            text: draft.row(Part::Text, None, "tokens", &[sum([BEFORE, context, AFTER])?])?,
+            text: draft.row(part, None, name, &[words])?,
             hidden: draft.shared(Part::Working, "hidden", &[wide])?,
             normed: draft.shared(Part::Working, "normed", &[wide])?,
         })

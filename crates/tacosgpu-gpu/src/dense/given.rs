@@ -3,7 +3,7 @@ use super::arena;
 use super::figures::Figures;
 use super::tables::Table;
 use crate::kernel::{Binding, Held, Row, WORD};
-use crate::plan::sizes::product;
+use crate::plan::sizes::{product, Overflow};
 use crate::plan::{Choices, Draft, Part, Place, PlanRefusal};
 
 /// The arena is taken by pages of this many bytes.
@@ -53,15 +53,20 @@ impl Common {
         let (places, wide, head) = (choices.context, figures.embedding, figures.head);
         // The norm before the attention, those of the queries and of the keys, then the norm
         // before the feed-forward layer.
-        let own = product(&[2, wide + head, WORD])?;
-        let last = ("output".to_owned(), product(&[wide, WORD])?);
+        let past =
+            |part: Part, name: &'static str| move |over: Overflow| over.of(name, part.setting());
+        let (weights, text) = (Part::Weights, Part::Text);
+        let own = product(&[2, wide + head, WORD]).map_err(past(weights, "gains"))?;
+        let last = product(&[wide, WORD]).map_err(past(weights, "gains"))?;
         let zones = (0..figures.blocks).map(|block| (format!("blk.{block}"), own));
-        let place = Place { bytes: product(&[2, figures.keys(), WORD])?, step: STRIPE };
-        let arena = arena::bytes(figures, places)?;
+        let zones = zones.chain([("output".to_owned(), last)]);
+        let bytes = product(&[2, figures.keys(), WORD]).map_err(|over| over.of(Place::NAME, None));
+        let place = Place { bytes: bytes?, step: STRIPE };
+        let arena = arena::bytes(figures, places).map_err(past(text, "arena"))?;
         Ok(Self {
-            gains: draft.zones(Part::Weights, "gains", zones.chain([last]))?,
+            gains: draft.zones(weights, "gains", zones)?,
             turns: draft.row(Part::Angles, None, "turns", &[places, head])?,
-            arena: draft.buffer(Part::Text, None, "arena", arena, PAGE)?,
+            arena: draft.buffer(text, None, "arena", arena, PAGE)?,
             kv: (0..figures.blocks).map(|block| draft.keep(block, place)).collect(),
         })
     }

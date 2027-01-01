@@ -11,10 +11,12 @@ mod plan_record;
 mod uses;
 
 use other_files::{with_dense, with_hybrid};
-use pinned_models::hybrid::B;
+use pinned_models::hybrid::{A, B};
 use pinned_models::{card, card_with, choices, models, with};
 use plan_record::{lines, DENSE};
-use tacosgpu_gpu::{Buffer, Choices, Constant, Limit, Model, Part, Plan, PlanRefusal};
+use tacosgpu_gpu::{
+    Buffer, Choices, Constant, Limit, Model, Offer, Part, Plan, PlanRefusal, Setting,
+};
 use uses::read_from_before;
 
 /// The bytes of one write of the host: a multiple of this.
@@ -119,18 +121,48 @@ fn held_to_the_byte(model: &dyn Model, plan: &Plan) -> u64 {
     needed
 }
 
-/// Two heads over 2^31 places take one value more than 32 bits count: a shader counts them so.
+/// A size past the 32 bits of a shader, or past 64 bits, is refused with the name of its buffer
+/// and the setting that it follows. It is never cut, whatever the card offers.
 #[test]
-fn a_size_that_cannot_be_counted_is_refused_and_never_cut() {
-    with_hybrid(B, &[("context_length", 1 << 31)], |model| {
-        let room = [Limit::BufferSize, Limit::BindingSize].map(|limit| (limit, Some(1 << 40)));
-        let plan = |context| Plan::new(model, &choices(model, context), &card_with(&room));
-        let most = (1 << 31) - 3;
-        let shares = named(&plan(most).expect("its plan"), "shares").bytes;
-        assert_eq!(shares, 4 * 2 * (most + 2));
-        for context in [most + 1, model.context()] {
-            assert_eq!(plan(context), Err(PlanRefusal::SizeOverflow), "{context}");
+fn a_size_that_cannot_be_counted_is_refused_by_its_name() {
+    let card = Offer::new(|_| Some(u64::MAX), &[]);
+    let refused = |model: &dyn Model, choices: Choices, by: &str, setting: Option<Setting>| {
+        let wanted = PlanRefusal::SizeOverflow { by: by.to_owned(), setting };
+        assert_eq!(Plan::new(model, &choices, &card), Err(wanted));
+    };
+    let counted = |model: &dyn Model, choices: Choices, name: &str, values: u64| {
+        let plan = Plan::new(model, &choices, &card).unwrap_or_else(|refusal| panic!("{refusal}"));
+        assert_eq!(named(&plan, name).used, 4 * values);
+    };
+    // The shares of four heads, and the angles of heads of 64 values: the last context that a
+    // shader counts, then the next one.
+    with_hybrid(A, &[("context_length", 1 << 30)], |model| {
+        counted(model, choices(model, (1 << 30) - 3), "shares", (1 << 32) - 4);
+        for context in [(1 << 30) - 2, 1 << 30] {
+            refused(model, choices(model, context), "shares", Some(Setting::CONTEXT));
         }
+    });
+    let dense = [("attention.head_count", 4), ("context_length", 1 << 26)];
+    with_dense(&dense, |model| {
+        counted(model, choices(model, (1 << 26) - 1), "turns", (1 << 32) - 64);
+        refused(model, choices(model, 1 << 26), "turns", Some(Setting::CONTEXT));
+        // What is read back takes one value more than the tokens of a submission.
+        let with = |steps| Choices { steps, ..choices(model, 1) };
+        counted(model, with((1 << 32) - 2), "reader", (1 << 32) - 1);
+        for steps in [(1 << 32) - 1, 1 << 32, 1 << 62, u64::MAX] {
+            refused(model, with(steps), "reader", Some(Setting::STEPS));
+        }
+    });
+    with_hybrid(A, &[], |model| {
+        for steps in [1 << 32, 1 << 62, u64::MAX] {
+            let choices = Choices { steps, ..choices(model, 1) };
+            refused(model, choices, "turns", Some(Setting::STEPS));
+        }
+    });
+    // A table of the file follows no setting. 32 bits cannot address this one.
+    #[cfg(target_pointer_width = "64")]
+    with_hybrid(A, &[("embedding_length", 1 << 24), ("tokens", 1 << 12)], |model| {
+        refused(model, choices(model, 1), "token_embd.weight:signs", None);
     });
 }
 

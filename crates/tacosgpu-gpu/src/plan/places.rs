@@ -8,9 +8,6 @@ use super::{Choices, Draft, Home, PlanRefusal, Setting};
 use crate::card::{Limit, Offer};
 use tacosgpu_core::KvStorage;
 
-/// What they are called in a refusal.
-const WHAT: &str = "the keys and values of a block";
-
 /// What one token keeps in one block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Place {
@@ -18,6 +15,11 @@ pub struct Place {
     pub bytes: u64,
     /// The places that the kernels lay together: a piece holds a multiple of these.
     pub step: u64,
+}
+
+impl Place {
+    /// What a refusal calls the keys and values.
+    pub const NAME: &'static str = "the keys and values of a block";
 }
 
 /// What the keys and values of a plan take, and how far they go.
@@ -55,7 +57,9 @@ impl Places {
         let offered = [Limit::BindingSize, Limit::BufferSize].map(|limit| offer.limit(limit));
         let offered = offered.into_iter().flatten().min().unwrap_or(0);
         let piece = largest.max(Limit::BindingSize.guaranteed()).min(offered);
-        let (blocks, whole) = (draft.keepers.clone(), rounded(context, step)?);
+        let whole = rounded(context, step);
+        let whole = whole.map_err(|over| over.of(Place::NAME, Some(Setting::CONTEXT)))?;
+        let blocks = draft.keepers.clone();
         Ok(Self { blocks, bytes, step, most: piece / bytes / step * step, whole })
     }
 
@@ -67,9 +71,10 @@ impl Places {
     /// What the card must take for the largest piece of the whole context: one step at least.
     pub(super) fn ask(&self, needs: &mut Needs) -> Result<(), PlanRefusal> {
         if !self.blocks.is_empty() {
-            let largest = product(&[self.most.min(self.whole).max(self.step), self.bytes])?;
-            needs.at_least(Limit::BufferSize, largest, WHAT, None);
-            needs.at_least(Limit::BindingSize, largest, WHAT, None);
+            let largest = product(&[self.most.min(self.whole).max(self.step), self.bytes]);
+            let largest = largest.map_err(|over| over.of(Place::NAME, None))?;
+            needs.at_least(Limit::BufferSize, largest, Place::NAME, None);
+            needs.at_least(Limit::BindingSize, largest, Place::NAME, None);
         }
         Ok(())
     }

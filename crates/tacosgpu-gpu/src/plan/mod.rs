@@ -17,7 +17,7 @@ pub mod sizes;
 mod token;
 mod work;
 
-pub use buffer::{Buffer, Part, Zone};
+pub use buffer::{full_name, Buffer, Part, Zone};
 pub use choices::{Choices, Home};
 pub use draft::Draft;
 pub use model::{Model, Stage};
@@ -61,9 +61,11 @@ impl Plan {
         let features = asked(choices, offer)?;
         let mut draft = Draft::new(offer);
         model.lay(choices, &mut draft)?;
+        // The fault of the text, then the tokens of one submission.
+        let (part, name) = (Part::Readers, "reader");
+        let words = sum([1, choices.steps]).map_err(|over| over.of(name, part.setting()))?;
         for _ in 0..READERS {
-            // The fault of the text, then the tokens of one submission.
-            draft.row(Part::Readers, None, "reader", &[sum([1, choices.steps])?])?;
+            draft.row(part, None, name, &[words])?;
         }
         let places = Places::of(&draft, choices.context, offer)?;
         let mut needs = Needs::of(&draft);
@@ -132,12 +134,16 @@ impl Plan {
 
     /// The bytes of every buffer but the keys and values.
     pub fn fixed(&self) -> Result<u64, PlanRefusal> {
-        sum(self.buffers.iter().map(|buffer| buffer.bytes))
+        let all = sum(self.buffers.iter().map(|buffer| buffer.bytes));
+        all.map_err(|over| over.of("all the buffers", None))
     }
 
     /// The bytes of every buffer, with the keys and values of the whole context.
     pub fn whole(&self) -> Result<u64, PlanRefusal> {
-        sum([self.fixed()?, product(&[self.places.whole, self.places.token()])?])
+        let fixed = self.fixed()?;
+        let text = product(&[self.places.whole, self.places.token()]);
+        let all = text.and_then(|text| sum([fixed, text]));
+        all.map_err(|over| over.of("the whole context", Some(Setting::CONTEXT)))
     }
 }
 

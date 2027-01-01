@@ -2,8 +2,7 @@
 use super::figures::Figures;
 use super::tables::BLOCK;
 use crate::kernel::WORD;
-use crate::plan::sizes::{product, rounded, sum};
-use crate::plan::PlanRefusal;
+use crate::plan::sizes::{product, rounded, sum, Overflow};
 
 /// The words of a text before its tokens, and the one after them, as in `hybrid`.
 const BEFORE: u64 = 4;
@@ -21,7 +20,7 @@ pub const SCORES: u64 = 512;
 const KEPT: u64 = 2;
 
 /// The bytes of the arena for a context of `places` places.
-pub fn bytes(figures: &Figures, places: u64) -> Result<u64, PlanRefusal> {
+pub fn bytes(figures: &Figures, places: u64) -> Result<u64, Overflow> {
     let widest = figures.widest();
     let words = [sum([BEFORE, places, AFTER])?, figures.embedding, widest, figures.projected()];
     // The packed rows are read four words at once: they start at a multiple of these.

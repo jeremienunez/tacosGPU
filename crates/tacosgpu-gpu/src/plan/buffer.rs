@@ -74,9 +74,14 @@ pub struct Buffer {
 impl Buffer {
     /// Its name with its block, as the file writes it.
     pub fn full_name(&self) -> String {
-        match self.block {
-            Some(block) => format!("blk.{block}.{}", self.name),
-            None => self.name.clone(),
-        }
+        full_name(self.block, &self.name)
+    }
+}
+
+/// The name of a row with its block, as the file writes it.
+pub fn full_name(block: Option<usize>, name: &str) -> String {
+    match block {
+        Some(block) => format!("blk.{block}.{name}"),
+        None => name.to_owned(),
     }
 }

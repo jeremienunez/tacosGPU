@@ -2,7 +2,7 @@
 use super::figures::Figures;
 use crate::kernel::Row;
 use crate::plan::sizes::product;
-use crate::plan::{Draft, Part, PlanRefusal};
+use crate::plan::{full_name, Draft, Part, PlanRefusal};
 
 /// The values of one block of a table: one scale for all of them.
 pub const BLOCK: u64 = 128;
@@ -49,8 +49,10 @@ impl Table {
         goal: Goal,
     ) -> Result<Self, PlanRefusal> {
         let width = columns / BLOCK;
-        let used = product(&[rows, width, BYTES])?;
-        let row = draft.buffer(Part::Weights, block, name, used, STEP)?;
+        let part = Part::Weights;
+        let used = product(&[rows, width, BYTES]);
+        let used = used.map_err(|over| over.of(full_name(block, name), part.setting()))?;
+        let row = draft.buffer(part, block, name, used, STEP)?;
         Ok(Self { name, rows, width, goal, row })
     }
 
@@ -89,7 +91,7 @@ impl Tables {
             block,
             qkv: table("qkv", [wide, figures.projected()], Goal::Projected)?,
             out: table("out", [figures.queries(), wide], Goal::Hidden)?,
-            gate_up: table("gateUp", [wide, product(&[2, inside])?], Goal::Gated)?,
+            gate_up: table("gateUp", [wide, 2 * inside], Goal::Gated)?,
             down: table("down", [inside, wide], Goal::Hidden)?,
         })
     }
