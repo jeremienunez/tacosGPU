@@ -96,7 +96,15 @@ impl<C: Card> OnCard<C> {
 
     /// Write every buffer of a text once, and compute one token for nothing.
     pub(super) fn warm_up(&mut self) -> Result<(), Trouble> {
-        self.card.clear(&self.taken.pieces.all());
+        let mut cleared = self.taken.pieces.all();
+        // One token reaches only the first row of what a batch fills, and a card may grant
+        // memory that it does not have.
+        if self.plan.batch() > 1 {
+            let filled = |part| matches!(part, Part::Batch | Part::Working);
+            let rows = self.taken.each(&self.plan).filter(|(buffer, _)| filled(buffer.part));
+            cleared.extend(rows.map(|(_, id)| id));
+        }
+        self.card.clear(&cleared);
         self.start(&[0], 1, &|| false)?;
         self.next(&mut Vec::new())?;
         self.recount();
