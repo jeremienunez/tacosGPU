@@ -127,8 +127,8 @@ fn the_kernels_and_limits_of_a_batch_are_those_of_the_record() {
         for kernel in added {
             let mut said: BTreeMap<_, _> = kernel.constants.iter().map(constant).collect();
             let counted = [
-                ("lanes", u64::from(kernel.lanes)),
-                ("memory", u64::from(kernel.memory)),
+                ("lanes", kernel.lanes),
+                ("memory", kernel.memory),
                 ("bindings", kernel.slots.len() as u64),
             ];
             said.extend(counted.map(|(what, count)| (what.to_owned(), count.to_string())));
