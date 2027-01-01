@@ -48,7 +48,7 @@ export async function ask(chat, text, draft = "") {
       refused = true;
       chat.view.clear();
       giveBack(chat, turn, draft || text);
-      chat.trouble(say(error));
+      chat.trouble(say(error, chat.model));
     }
   }
   writing.end(refused);

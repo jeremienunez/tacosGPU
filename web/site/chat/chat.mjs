@@ -19,7 +19,7 @@ import { bind, gates, rest, tell } from "./controls.mjs";
 import { lift } from "./turn.mjs";
 import { kept, obtain } from "./model.mjs";
 import { models, size as weight } from "../models.mjs";
-import { say, troubles } from "./troubles.mjs";
+import { say } from "./troubles.mjs";
 
 const get = (id) => document.getElementById(id);
 export class Chat {
@@ -118,7 +118,7 @@ export class Chat {
     } catch {
       this.state("empty");
       this.view.rest();
-      if (!stop.signal.aborted) this.trouble(troubles.Unavailable);
+      if (!stop.signal.aborted) this.trouble(say({ code: "Unavailable" }, this.model));
     }
   }
 
@@ -141,7 +141,7 @@ export class Chat {
       this.engine = null;
       this.state("empty");
       this.view.rest();
-      this.trouble(say(error));
+      this.trouble(say(error, this.model));
     }
   }
 

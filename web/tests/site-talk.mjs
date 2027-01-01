@@ -268,6 +268,30 @@ test("W38 · the form is made of nodes, never of markup", async (t) => {
   assert.deepEqual(root.children, [pen]);
 });
 
+test("W140 · a refusal names the chosen model, its file and weight, and gives the engine's reason", async () => {
+  const { say } = await load("chat/troubles.mjs");
+  const model = { name: "Bonsai 2 9B", file: "Ternary-Bonsai-2-9B-PTQ1_0.gguf", bytes: 1997486976 };
+  const of = (code, more) => say(Object.assign(new Error(code), { code, ...more }), model);
+  assert.match(of("InvalidModel"), /Bonsai 2 9B\. Ternary-Bonsai-2-9B-PTQ1_0\.gguf weighs 1,997,486,976 bytes\.$/);
+  assert.match(of("Unavailable"), /^Bonsai 2 9B .*Download Ternary-Bonsai-2-9B-PTQ1_0\.gguf, 1,997,486,976 bytes,/);
+  const refused = ["ModelCut", "ModelTooLarge", "InvalidPrompt", "InvalidContext", "InvalidSetting", "InsufficientMemory",
+    "DeviceLimits", "NoJSPI", "SoftwareCard", "BackendUnavailable"];
+  for (const code of refused) assert.match(of(code, { setting: "backend" }), /Bonsai 2 9B/, code);
+  // The engine's reason follows, as the engine words it, with the setting that it names.
+  const memory = "kv-home: the card has no room for the 9 bytes of the KV, out of 7";
+  assert.ok(of("InsufficientMemory", { setting: "kv-home", says: memory }).endsWith(` The engine says: ${memory}.`));
+  const long = "the prompt has 9 tokens, and the context holds 8";
+  assert.match(of("InvalidPrompt", { setting: "context", says: long }),
+    new RegExp(`is too long.* The engine says: ${long} \\(setting: context\\)\\.$`));
+  assert.match(of("InvalidPrompt", { setting: "think" }), /does not think before it answers.* Setting: think\.$/);
+  assert.match(of("DeviceLost"), /graphics card stopped answering/);
+  assert.equal(of("GenerationFailed"), "The answer stopped on an error. Send your message again.");
+  assert.match(of("GenerationFailed", { says: "a score is infinite" }), /The engine says: a score is infinite\.$/);
+  // A model whose file the page does not name: the sentences still read.
+  for (const code of ["InvalidModel", "ModelCut", "Unavailable"])
+    assert.doesNotMatch(say({ code }, { name: "Bonsai 1.7B", bytes: 1 }), /undefined/, code);
+});
+
 // A window with a history, a view and nothing else.
 function window_() {
   const heard = {};
