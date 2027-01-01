@@ -61,6 +61,8 @@ and [scope](../../icm/runs/s7-hybrid-mobile/01-scope.md).
   [comparison rules](engine/compare.py), [import scan](engine/product.py),
   [control tool](engine/control.py), [replay after other requests](engine/isolated.mjs),
   the [base of hashes](engine/base.json) and the [record of gaps](engine/EXACTITUDE.md).
+- [Record of the executor](engine/EXECUTOR.md): where the WebGPU path of the engine, not the
+  witness, parts from the CUDA runtime on the same requests.
 
 ## Run the model-free checks
 
