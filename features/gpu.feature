@@ -84,14 +84,14 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Et il ne demande rien au-dessus de l'offre
     Et une limite absente ou insuffisante est refusée par son nom
 
-  @planned @bdd_w121_dispatch_cover
+  @implemented @bdd_w121_dispatch_cover
   Scénario: Couvrir chaque ligne une seule fois
     Étant donné des tables dont le nombre de groupes est juste sous, égal ou juste au-dessus de la limite par axe
     Quand le plan découpe leurs appels
     Alors chaque ligne est calculée une fois et une seule
     Et aucun axe ne dépasse la limite
 
-  @planned @bdd_w122_partial_groups
+  @implemented @bdd_w122_partial_groups
   Scénario: Traiter les dimensions qui ne remplissent pas un groupe
     Étant donné une largeur, un nombre de lignes, de têtes ou de tokens qui n'est pas multiple de la taille de groupe d'un noyau
     Quand je calcule le plan
