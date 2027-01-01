@@ -179,6 +179,26 @@ fn the_card_holds_the_values_that_the_core_reads() {
 }
 
 #[test]
+fn the_card_holds_the_rows_that_the_engine_computes() {
+    let mut rows = 0;
+    for (name, bytes) in files() {
+        with(name, &bytes, |gguf, model| {
+            let (loading, seen) =
+                opened(gguf, model, &choices(model, model.context()), &offer(), script(model));
+            let loading = loading.expect("a card with room");
+            for made in &loading.plan().fills().made {
+                let values = model.made(made.values);
+                let wanted: Vec<_> = values.iter().map(|value| value.to_bits()).collect();
+                let held = strict_card::words(&seen.borrow().buffers[made.buffer].bytes);
+                assert_eq!(held[..wanted.len()], wanted, "{name}: {} values", made.values);
+                rows += 1;
+            }
+        });
+    }
+    assert!(rows > 0, "a model whose engine computes a row");
+}
+
+#[test]
 fn a_hole_in_the_file_is_refused_for_good() {
     let bytes = file("a");
     with("a", &bytes, |gguf, model| {

@@ -13,9 +13,10 @@ use tacosgpu_gpu::{
 
 type Ready = OnCard<StrictCard>;
 
-/// A small model with a context that its texts fill, and a card whose bindings are no larger
-/// than its largest buffer: the keys and values of the context take several pieces there when
-/// the model allows it.
+/// A small model with a context that its texts fill, and a narrow card. Its bindings are no
+/// larger than its largest buffer: the keys and values of the context take several pieces there
+/// when the model allows it. It takes the fewest groups along one axis that the model has a plan
+/// for: a table spreads its own over two axes when its kernel allows it.
 fn each(mut test: impl FnMut(&str, &dyn Model, &[u8], &Choices, &Offer)) {
     for (name, context) in HYBRIDS.into_iter().map(|name| (name, 32)).chain([(DENSE, 96)]) {
         let bytes = file(name);
@@ -23,11 +24,17 @@ fn each(mut test: impl FnMut(&str, &dyn Model, &[u8], &Choices, &Offer)) {
             let choices = choices(model, context);
             let plan = Plan::new(model, &choices, &offer()).expect("a plan");
             let largest = plan.buffers().iter().map(|buffer| buffer.bytes).max().unwrap();
-            let narrow = |limit: Limit| match limit {
-                Limit::BufferSize | Limit::BindingSize => Some(largest),
-                other => Some(other.guaranteed()),
+            let narrow = |groups: u64| {
+                let limit = |limit: Limit| match limit {
+                    Limit::BufferSize | Limit::BindingSize => Some(largest),
+                    Limit::GroupsOnAxis => Some(groups),
+                    other => Some(other.guaranteed()),
+                };
+                Offer::new(limit, &[])
             };
-            test(name, model, &bytes, &choices, &Offer::new(narrow, &[]));
+            let mut narrow = (1..=Limit::GroupsOnAxis.guaranteed()).map(narrow);
+            let narrow = narrow.find(|offer| Plan::new(model, &choices, offer).is_ok());
+            test(name, model, &bytes, &choices, &narrow.expect("a card with a plan"));
         });
     }
 }
@@ -99,7 +106,7 @@ fn on_and_on(prompt: &[u32]) -> GreedyRequest<'_> {
 
 #[test]
 fn bdd_w132_card_asked_as_planned() {
-    let mut cut = Vec::new();
+    let (mut cut, mut spread) = (Vec::new(), false);
     each(|name, model, bytes, choices, offer| {
         let script = script(model);
         let (card, seen) = ready(name, bytes, choices, offer, script.clone());
@@ -113,7 +120,8 @@ fn bdd_w132_card_asked_as_planned() {
         assert_eq!(own, buffers.iter().map(|buffer| buffer.bytes).collect::<Vec<_>>(), "{name}");
         assert!(pieces.iter().all(|&piece| piece <= places.most * places.bytes), "{name}");
         assert_eq!(taken.iter().sum::<u64>(), plan.whole().unwrap(), "{name}");
-        cut.push(pieces.len() / places.blocks.len());
+        let each_block = pieces.len() / places.blocks.len();
+        cut.push(each_block);
 
         // A prompt longer than four submissions, and an answer that fills the context.
         let prompt = prompt(model, 1, 23);
@@ -125,24 +133,37 @@ fn bdd_w132_card_asked_as_planned() {
         assert_eq!(text.len() as u64, choices.context, "{name}: the whole context");
 
         let (mut place, known) = (0, prompt.len() - 1);
-        for Submission { place: first, tokens, chosen, kernels } in &seen.borrow().submissions {
+        for submission in &seen.borrow().submissions {
+            let Submission { place: first, tokens, chosen, kernels, .. } = submission;
             let (first, count) = (*first as usize, tokens.len());
             assert_eq!(first, place, "{name}: each place once, in order");
             assert!((1..=choices.steps as usize).contains(&count), "{name}: {count} tokens");
             assert_eq!(tokens, &text[first..first + count], "{name}: the tokens of its places");
-            let pieces = [first, first + count - 1].map(|place| place as u64 / places.most);
-            assert_eq!(pieces[0], pieces[1], "{name}: one piece for a submission");
+            let ends = [first, first + count - 1].map(|place| place as u64 / places.most);
+            assert_eq!(ends[0], ends[1], "{name}: one piece for a submission");
             // The prompt is known but for what follows its last token.
             assert_eq!(chosen.is_some(), first >= known, "{name}: {first}");
             assert!(first >= known || first + count <= known, "{name}: {first}");
-            let calls = plan.token(|_| pieces[0] as usize + 1, chosen.is_some());
+            let calls = plan.token(|_| ends[0] as usize + 1, chosen.is_some());
             let names = calls.iter().map(|call| &plan.pipelines()[call.pipeline].name);
             assert!(names.eq(kernels), "{name}: {kernels:?}");
+            let groups: Vec<_> = calls.iter().map(|call| call.groups).collect();
+            assert_eq!(submission.groups, groups, "{name}: the groups of {kernels:?}");
+            spread |= groups.iter().any(|&[_, down]| down > 1);
+            // The kernels find the end of the pieces in the text, and it is the one of those
+            // that each block is given.
+            for block in 0..places.blocks.len() {
+                let ranks = (0..each_block).map(|piece| block * each_block + piece);
+                let given = ranks.filter(|rank| submission.given.contains(&(own.len() + rank)));
+                let held = given.map(|rank| pieces[rank]).sum::<u64>() / places.bytes;
+                assert_eq!(u64::from(submission.end), held, "{name}: the end at {first}");
+            }
             place += count;
         }
         assert_eq!(place as u64, choices.context, "{name}: every place");
     });
     assert!(cut.iter().any(|&pieces| pieces > 1), "a text over several pieces: {cut:?}");
+    assert!(spread, "a table whose groups take two axes");
 }
 
 #[test]
@@ -185,7 +206,10 @@ fn a_buffer_without_room_is_named_with_the_setting_behind_it() {
                     }
                 }
                 None => {
-                    assert!(by.starts_with("the keys and values of block "), "{name}: {by}");
+                    // The pieces of a block follow each other, then those of the next one.
+                    let (own, blocks) = (plan.buffers().len(), &plan.places().blocks);
+                    let block = blocks[(at - own) / ((taken.len() - own) / blocks.len())];
+                    assert_eq!(by, format!("the keys and values of block {block}"), "{name}");
                     Some(Setting::CONTEXT)
                 }
             };
@@ -250,6 +274,26 @@ fn a_card_that_fails_ends_the_text_once_and_for_all() {
     });
 }
 
+/// A card may grant memory that it does not have, and miss it at the first write: what the
+/// tokens do not write at once is written before the first of them.
+#[test]
+fn memory_is_reached_before_the_first_token() {
+    each(|name, model, bytes, choices, offer| {
+        let (card, seen) = ready(name, bytes, choices, offer, script(model));
+        let card = card.expect("a model on its card");
+        for (at, held) in seen.borrow().buffers.iter().enumerate() {
+            let row = card.plan().buffers().get(at);
+            // A row that each token writes whole, and what the host reads back.
+            if row.is_some_and(|row| matches!(row.part, Part::Working | Part::Readers)) {
+                continue;
+            }
+            let row =
+                row.map_or("a piece of the keys and values".to_owned(), |row| row.full_name());
+            assert_eq!(held.reached, Some(0), "{name}: {row}, buffer {at}");
+        }
+    });
+}
+
 #[test]
 fn a_text_leaves_nothing_to_the_next_one() {
     each(|name, model, bytes, choices, offer| {
@@ -301,6 +345,15 @@ fn a_text_leaves_nothing_to_the_next_one() {
         let after = (seen.borrow().waits.len(), seen.borrow().submissions.len());
         assert_eq!(after, before, "{name}: a refused request never reaches the card");
         again(&mut card, "a refused one");
+        // What the kernels left in the rows that remember a text is cleared before the next.
+        let (plan, seen) = (card.plan(), seen.borrow());
+        let remembers = |part| [Part::Memories, Part::Text].contains(&part);
+        for (at, row) in plan.buffers().iter().enumerate().filter(|(_, row)| remembers(row.part)) {
+            let row = row.full_name();
+            assert!(seen.buffers[at].left, "{name}: no kernel writes in {row}");
+            let dirty = seen.starts.iter().filter(|left| left.contains(&at)).count();
+            assert_eq!(dirty, 0, "{name}: texts that find {row} as another one left it");
+        }
     });
 }
 

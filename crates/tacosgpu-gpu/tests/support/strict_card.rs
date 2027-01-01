@@ -7,7 +7,7 @@
 #![allow(dead_code)]
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use tacosgpu_gpu::{
     Access, Adapter, Back, BufferId, CardFault, Feature, Given, Kernels, Limit, ListId, Memory,
@@ -37,7 +37,7 @@ impl Script {
 }
 
 /// One submission, as the card ran it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Submission {
     /// The place of its first token.
     pub place: u32,
@@ -45,8 +45,14 @@ pub struct Submission {
     pub tokens: Vec<u32>,
     /// Those that the scores chose, when it was read back.
     pub chosen: Option<Vec<u32>>,
+    /// The place after the piece of keys and values that receives them, as the kernels read it.
+    pub end: u32,
     /// The names of the kernels of its last token.
     pub kernels: Vec<String>,
+    /// The groups of each of these kernels, along two axes.
+    pub groups: Vec<[u32; 2]>,
+    /// The buffers that these kernels are given, by their ranks.
+    pub given: BTreeSet<usize>,
 }
 
 /// What the card holds and what it did. A test looks at it while an executor has the card.
@@ -57,6 +63,9 @@ pub struct State {
     /// Every buffer, in the order that they were taken.
     pub buffers: Vec<Held>,
     pub submissions: Vec<Submission>,
+    /// For each submission that starts a text, the buffers where a kernel wrote since the host
+    /// cleared them, by their ranks.
+    pub starts: Vec<Vec<usize>>,
     /// The first place whose values are not finite, which a test may change from one text to the
     /// next. Those of every place after it are not either: the text that they follow holds them.
     pub broken: Option<u32>,
@@ -78,6 +87,10 @@ pub struct Held {
     pub user: User,
     /// How many times the host wrote each word.
     pub written: Vec<u8>,
+    /// How many submissions came before the host first wrote there, or cleared it.
+    pub reached: Option<usize>,
+    /// Whether a kernel wrote there since the host cleared it.
+    pub left: bool,
     /// The words of a submission that were not read yet.
     waiting: Option<usize>,
 }
@@ -195,8 +208,16 @@ impl State {
         let (name, full_name) = (kernel.entry.name, kernel.name.clone());
         if name == "embedding" {
             submission.kernels.clear();
+            submission.groups.clear();
+            submission.given.clear();
         }
         submission.kernels.push(full_name);
+        submission.groups.push(order.groups);
+        for (slot, given) in kernel.slots.iter().zip(&order.given) {
+            let buffer = given.span.buffer.0 as usize;
+            submission.given.insert(buffer);
+            self.buffers[buffer].left |= slot.access == Access::Write;
+        }
         if !["embedding", "shortlist", "winner", "next"].contains(&name) {
             return;
         }
@@ -289,6 +310,8 @@ impl Memory for StrictCard {
         let empty = |one: &Wanted| Held {
             bytes: vec![0; one.bytes as usize],
             written: vec![0; one.bytes as usize / 4],
+            reached: None,
+            left: false,
             user: one.user,
             waiting: None,
         };
@@ -300,7 +323,9 @@ impl Memory for StrictCard {
         let mut seen = self.seen.borrow_mut();
         let span = Span { buffer, start, bytes: bytes.len() as u64 };
         seen.inside(span, "a write");
+        let before = seen.submissions.len();
         let held = seen.kernels_buffer(buffer);
+        held.reached.get_or_insert(before);
         held.bytes[start as usize..][..bytes.len()].copy_from_slice(bytes);
         for times in &mut held.written[start as usize / 4..][..bytes.len() / 4] {
             *times = times.saturating_add(1);
@@ -311,8 +336,12 @@ impl Memory for StrictCard {
 
     fn clear(&mut self, buffers: &[BufferId]) {
         let mut seen = self.seen.borrow_mut();
+        let before = seen.submissions.len();
         for &buffer in buffers {
-            seen.kernels_buffer(buffer).bytes.fill(0);
+            let held = seen.kernels_buffer(buffer);
+            held.reached.get_or_insert(before);
+            held.bytes.fill(0);
+            held.left = false;
         }
     }
 
@@ -357,9 +386,14 @@ impl Queue for StrictCard {
         }
         let orders: Vec<_> =
             lists.iter().flat_map(|list| seen.lists[list.0 as usize].clone()).collect();
-        let place = seen.text(&orders[0]).word(Words::PLACE);
-        let (tokens, kernels) = (Vec::new(), Vec::new());
-        let mut submission = Submission { place, tokens, chosen: None, kernels };
+        let text = seen.text(&orders[0]);
+        let (place, end) = (text.word(Words::PLACE), text.word(Words::END));
+        if place == 0 {
+            let left = seen.buffers.iter().enumerate().filter(|(_, held)| held.left);
+            let left = left.map(|(at, _)| at).collect();
+            seen.starts.push(left);
+        }
+        let mut submission = Submission { place, end, ..Submission::default() };
         for order in &orders {
             seen.play(&self.script, order, &mut submission);
         }
