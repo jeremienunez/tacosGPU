@@ -29,6 +29,9 @@ const COUNTS: [usize; 6] = [1, 2, 7, 8, 9, BATCH];
 const UNTOUCHED: u32 = 0x5a5a_5a5a;
 /// The place of the first token of a batch.
 const PLACE: u32 = 3;
+/// Values of a row that no group of lanes ends on: without its guard, a lane past the last one
+/// would write in the row of the next token.
+const UNEVEN: usize = 200;
 
 /// A row of `values` values, for an object that counts with it: no plan holds it.
 fn extent(values: usize) -> Extent {

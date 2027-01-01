@@ -3,7 +3,7 @@
 use super::super::rounding::of;
 use super::super::Machine;
 use super::side_by_side::{compare, Given};
-use super::{count_of, scales, values, words, Draw, Pipeline, BATCH, PLACE, UNTOUCHED};
+use super::{count_of, scales, values, words, Draw, Pipeline, BATCH, PLACE, UNEVEN, UNTOUCHED};
 use tacosgpu_gpu::batch_proofs::Pack;
 
 /// The values of a block of a table, then those of rows of three and five blocks.
@@ -60,8 +60,9 @@ pub fn by_place<M: Machine>(machine: &M) {
     let normed = [rows(&mut draw, WIDE), gain, marked(WIDE), text(&mut draw)];
     placed(machine, "the norm", of("a", "norm", &[("WIDTH", WIDE)]), &normed, 1);
 
-    let gate = [rows(&mut draw, WIDE), rows(&mut draw, WIDE)];
-    placed(machine, "the gate", of("a", "gate", &[("VALUES", WIDE)]), &gate, WIDE / BLOCK);
+    let gate = [rows(&mut draw, UNEVEN), rows(&mut draw, UNEVEN)];
+    let kernel = of("a", "gate", &[("VALUES", UNEVEN)]);
+    placed(machine, "the gate", kernel, &gate, UNEVEN.div_ceil(BLOCK));
 
     let heads = of("a", "heads", &[]);
     let (state, count) = (count_of(&heads, "STATE"), count_of(&heads, "VALUE_HEADS"));

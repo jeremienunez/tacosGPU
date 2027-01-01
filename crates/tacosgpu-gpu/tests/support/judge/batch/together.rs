@@ -3,7 +3,7 @@
 use super::super::rounding::of;
 use super::super::Machine;
 use super::side_by_side::{compare, Given};
-use super::{count_of, extent, values, Draw, Pipeline, BATCH, PLACE, UNTOUCHED};
+use super::{count_of, extent, values, Draw, Pipeline, BATCH, PLACE, UNEVEN, UNTOUCHED};
 use tacosgpu_gpu::batch_proofs::{
     BatchConvolution, BatchNext, BatchRecurrence, Convolution, Kernel, Next, Recurrence,
 };
@@ -16,7 +16,7 @@ fn ordered(machine: &impl Machine, what: &str, one: Pipeline, batch: &dyn Kernel
 }
 
 fn convolution(machine: &impl Machine, draw: &mut Draw) {
-    let one = of("a", "convolution", &[]);
+    let one = of("a", "convolution", &[("CHANNELS", UNEVEN)]);
     let (channels, taps) = (count_of(&one, "CHANNELS"), count_of(&one, "TAPS"));
     let kept = channels * (taps - 1);
     let row = extent(channels);
