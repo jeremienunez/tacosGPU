@@ -91,7 +91,7 @@ test("W12 · a conversation keeps its turns and drops the oldest exchange when i
   assert.equal((await talk.ask(engine, "one")).dropped, 0);
   assert.equal((await talk.ask(engine, "two")).dropped, 0);
   assert.equal((await talk.ask(engine, "three")).dropped, 1);
-  assert.deepEqual(asked.at(-1), ["two", "\n\nanswer 2", "three"]);
+  assert.deepEqual(asked.at(-1), ["two", "<think>\n\n</think>\n\nanswer 2", "three"]);
   const before = structuredClone(talk.turns);
   engine.room = 0;
   await assert.rejects(talk.ask(engine, "too long"), { code: "InvalidPrompt" });

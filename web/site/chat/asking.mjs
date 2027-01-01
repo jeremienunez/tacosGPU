@@ -38,7 +38,7 @@ export async function ask(chat, text, draft = "") {
       },
     }, order);
     writing.settle(done.thinking);
-    turn.end(done.said.trim(), notes(done));
+    turn.end(done.text.trim(), notes(done));
   } catch (error) {
     if (error.code === "Cancelled") {
       writing.settle();

@@ -27,8 +27,8 @@ test("W36 · the system message goes with each question and stays out of the con
   const talk = new Dialogue();
   await talk.ask(engine, "one", {}, { system: "Think step by step." });
   assert.deepEqual(asked.at(-1), [["system: Think step by step.", "user: one"], undefined]);
-  await talk.ask(engine, "two", {}, { think: { budget: 32 } });
-  assert.deepEqual(asked.at(-1), [["user: one", "assistant: 22", "user: two"], { budget: 32 }]);
+  await talk.ask(engine, "two", {}, { think: true });
+  assert.deepEqual(asked.at(-1), [["user: one", "assistant: 22", "user: two"], true]);
   assert.deepEqual(talk.turns.map(({ role }) => role), ["user", "assistant", "user", "assistant"]);
   // A full window drops exchanges, never the system message.
   engine.room = 2;
@@ -542,22 +542,23 @@ function thinker({ context = 512, thought = 0, long = 0, keeps = false } = {}) {
   return {
     can: { context, think: true }, thought, long, asked: [],
     async open() {},
-    async generate(turns, { onPrefill, onToken }) {
+    async generate(turns, { think, onPrefill, onToken }) {
       const size = ({ text, thinking = "" }) => [text, keeps ? thinking : ""].join(" ").split(" ").filter(Boolean).length + 5;
       const input = turns.reduce((sum, turn) => sum + size(turn), 7);
       this.asked.push({ messages: turns.length, input });
       if (input > context) throw Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt", setting: "context" });
       onPrefill?.(input);
-      const tokens = Math.min(this.thought + this.long, context - input);
-      const spent = Math.min(this.thought, tokens);
+      const planned = think === false ? 0 : this.thought;
+      const tokens = Math.min(planned + this.long, context - input);
+      const spent = Math.min(planned, tokens);
       for (let n = 0; n < tokens; n++) onToken?.({ id: n, text: "word ", part: n < spent ? "thinking" : "answer" });
-      const stop = tokens === this.thought + this.long ? "eos" : "context";
+      const stop = tokens === planned + this.long ? "eos" : "context";
       return { text: words(tokens - spent), thinking: words(spent), tokens, stop };
     },
   };
 }
 
-test("W140 · a thought goes back with its answer, and only to a model that thinks", { todo }, async () => {
+test("W140 · a thought goes back with its answer, and only to a model that thinks", async () => {
   const { Dialogue } = await load("chat/dialogue.mjs");
   const asked = [];
   const answers = [["22", "Four pens, so 12."], ["23", ""], ["24", ""]];
@@ -578,7 +579,7 @@ test("W140 · a thought goes back with its answer, and only to a model that thin
   assert.deepEqual(asked.at(-1), [[one, first, two], false]);
   // Another model from the menu, one that does not think: it refuses a thought, and gets none.
   await talk.ask(engine(false), "three");
-  assert.deepEqual(asked.at(-1), [[one, { role: "assistant", text: "22" }, two, { role: "assistant", text: "23" },
+  assert.deepEqual(asked.at(-1), [[one, { ...first, thinking: "" }, two, { role: "assistant", text: "23", thinking: "" },
     { role: "user", text: "three" }], undefined]);
   assert.equal(talk.turns[1].thinking, "Four pens, so 12.", "back to a model that thinks, they are still there");
   // A refusal of the choice is no matter of length: nothing leaves the conversation for it.
@@ -587,7 +588,7 @@ test("W140 · a thought goes back with its answer, and only to a model that thin
   assert.equal(asked.length, count + 1);
 });
 
-test("W140 · the tokens of a thought that the template takes away do not fill the context", { todo }, async () => {
+test("W140 · the tokens of a thought that the template takes away do not fill the context", async () => {
   const { Dialogue } = await load("chat/dialogue.mjs");
   const [engine, talk] = [thinker({ thought: 100, long: 20 }), new Dialogue()];
   const ask = () => talk.ask(engine, words(20), {}, { think: true });
@@ -601,4 +602,37 @@ test("W140 · the tokens of a thought that the template takes away do not fill t
     assert.equal(held, engine.asked.at(-1).input + 20, `number ${n}`);
   }
   assert.equal((await ask()).dropped, 1);
+});
+
+test("W140 · a thought that is no longer asked takes no room from the conversation", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const [engine, talk] = [thinker({ long: 20 }), new Dialogue()];
+  await talk.ask(engine, words(20), {}, { think: false });
+  engine.thought = 400;
+  const long = await talk.ask(engine, words(20), {}, { think: true });
+  assert.deepEqual([long.dropped, long.tokens], [0, 420]);
+  // The mode is taken off: the next answer has no thought to make room for.
+  const next = await talk.ask(engine, words(20), {}, { think: false });
+  assert.deepEqual([next.dropped, next.tokens, engine.asked.at(-1).messages], [0, 20, 5]);
+});
+
+test("W140 · an answer that speaks of the marks of a thought is kept whole", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  const said = "Write your thought between <think> and </think>.";
+  // A model that thinks, asked without its thought, then one that does not think.
+  for (const think of [true, false]) {
+    const asked = [];
+    const engine = {
+      can: { context: 512, think }, async open() {},
+      async generate(turns) {
+        asked.push(turns);
+        return { text: said, thinking: "", tokens: 9, stop: "eos" };
+      },
+    };
+    const talk = new Dialogue();
+    const order = think ? { think: false } : {};
+    assert.equal((await talk.ask(engine, "How do I mark a thought?", {}, order)).text, said);
+    assert.equal((await talk.ask(engine, "Once more?", {}, order)).dropped, 0);
+    assert.deepEqual(asked.at(-1)[1], { role: "assistant", text: said, thinking: "" });
+  }
 });
