@@ -48,6 +48,7 @@ These checks run without downloading model weights.
 ```sh
 python3 scripts/check_icm.py
 python3 scripts/check_layout.py
+python3 scripts/check_dependencies.py
 python3 scripts/check_bdd.py
 python3 scripts/check_oracle.py
 cargo test --workspace --locked --offline

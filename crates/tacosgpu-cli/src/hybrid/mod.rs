@@ -19,7 +19,7 @@ pub(crate) mod run;
 use crate::arguments::Asked;
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
-use crate::{stream, trace, Admitted, Mode, PlanError, Result};
+use crate::{backend, stream, trace, Admitted, Mode, PlanError, Result};
 use run::HybridPrepared;
 use std::io::{Read, Write};
 use std::path::Path;
@@ -90,6 +90,7 @@ pub(crate) fn command(
     log: &mut impl Write,
 ) -> std::result::Result<(), Stop> {
     let settings = Settings::of(asked, &[])?;
+    backend::hold(&settings)?;
     let path = settings.path(MODEL).ok_or("missing --model")?;
     let size = usize::try_from(entry.size).map_err(|_| "model too large")?;
     hold_file(&settings, size)?;

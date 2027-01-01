@@ -35,6 +35,8 @@ jobs:
       - run: python3 scripts/check_icm.py
       - run: python3 scripts/check_layout.py
       - run: python3 scripts/tests/test_layout.py
+      - run: python3 scripts/check_dependencies.py
+      - run: python3 scripts/tests/test_dependencies.py
       - run: python3 scripts/check_literals.py
       - run: python3 scripts/tests/test_literals.py
       # The tree of conjectures against the recorded measurements: no model, no network, no package.

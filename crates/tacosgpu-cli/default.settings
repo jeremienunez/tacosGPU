@@ -1,2 +1,3 @@
+backend=cpu
 activation=float
 activation-group=32

@@ -3,7 +3,7 @@
 use super::kinds::{Bound, Setting, SettingKind, Standing};
 
 /// The number of settings in the table.
-pub const SETTINGS_LEN: usize = 14;
+pub const SETTINGS_LEN: usize = 15;
 /// The name of `context`.
 pub(super) const CONTEXT: &str = "context";
 /// The name of `memory-plan`.
@@ -48,6 +48,15 @@ pub static SETTINGS: [Setting; SETTINGS_LEN] = [
         Bound::Machine,
         &[16, 64, 256],
         "Output token quota.",
+    ),
+    row(
+        "backend",
+        SettingKind::Choice(&["cpu", "gpu"]),
+        Standing::Absent,
+        Bound::Fixed(0),
+        Bound::Fixed(0),
+        &[],
+        "What computes the tokens: the processor, or a graphics card.",
     ),
     row(
         "threads",

@@ -60,8 +60,8 @@ quota, as above, and gets the same answer.
 ## Command contract
 
 ```text
-tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--threads T] [--memory-budget-bytes B]
-tacosgpu --model PATH [--context N] --memory-plan [--threads T] [--memory-budget-bytes B] [--trace-settings]
+tacosgpu --model PATH [--context N] [--max-new-tokens K] [--chat [--system-file PATH]] [--prompt-ids] [--ignore-end-of-text] [--activation RULE [--activation-group G]] [--trace-ids] [--trace-settings] [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B]
+tacosgpu --model PATH [--context N] --memory-plan [--backend cpu|gpu] [--threads T] [--memory-budget-bytes B] [--trace-settings]
 ```
 
 - Only the model is required. A setting is given once at most. Run `tacosgpu --help`
@@ -125,8 +125,8 @@ The value of a setting comes from the first of these that gives one:
 
 1. the command, by the option or by `--set`;
 2. the [default configuration](../crates/tacosgpu-cli/default.settings) of the command
-   line, one line for each setting that no model file says: the activation rule of a
-   hybrid file, and its group;
+   line, one line for each setting that no model file says: what computes the tokens, and
+   the activation rule of a hybrid file with its group;
 3. the model file, for the context that it declares. The generation then goes to its
    end, or to the end of the text.
 
@@ -151,6 +151,7 @@ by its option.
 | `model` | path | required | | |
 | `context` | count | the length that the file declares | 1 to the context length that the file declares | 512, 1024, 2048, 4096, 8192 |
 | `max-new-tokens` | count | to the end of the text or of the context; nothing with `memory-plan` | 0 to what `usize` counts | 16, 64, 256 |
+| `backend` | `cpu` or `gpu` | the default configuration | | |
 | `threads` | count | counted on the machine: [four at most](NATIVE.md) for the 1.7B file, all of them for a hybrid file | 1 to 4 for the 1.7B file, 1 to the threads of the machine for a hybrid file | 1, 2, 4 |
 | `memory-budget-bytes` | count | no budget | 0 to what `usize` counts | |
 | `chat` | switch | off | | |
@@ -172,6 +173,12 @@ alone: every other setting, then a budget smaller than the file and its probe by
 judged before the file is opened. A context of zero, or longer than the file
 declares, is refused with that length, which takes one read of the directory. A hybrid
 file gives its own bounds: its directory is read first, its weights are not.
+
+`backend` says what computes the tokens: `cpu`, the processor, or `gpu`, a graphics card. The
+program built here has no graphics card: it refuses `gpu` by the name of the setting, with exit
+code 2, before any file is opened, and the processor never stands in for the card. The program
+that has one is a build of its own, [not written yet](../features/gpu.feature). The web module has
+its [own words](WEBGPU_GENERATION.md) for its paths.
 
 `--trace-settings` writes one line per setting on stderr, before any token:
 `setting <name> <origin> <value>`.

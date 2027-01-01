@@ -30,6 +30,7 @@ python3 scripts/check_bdd.py
 python3 scripts/check_oracle.py
 python3 scripts/check_icm.py
 python3 scripts/check_layout.py
+python3 scripts/check_dependencies.py
 python3 scripts/check_conjectures.py
 cargo test --workspace --locked --offline
 cargo build --workspace --release --locked --offline

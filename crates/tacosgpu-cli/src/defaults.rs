@@ -4,7 +4,7 @@
 use crate::arguments::Asked;
 use crate::command::Stop;
 use std::path::Path;
-use tacosgpu_core::{Limits, Request, Resolved, SettingRefusal, SETTINGS};
+use tacosgpu_core::{Limits, Request, Resolved, SettingRefusal, Value, SETTINGS};
 
 const CONFIG: &str = include_str!("../default.settings");
 
@@ -37,6 +37,14 @@ impl<'a> Settings<'a> {
     /// Whether the command itself gives this setting.
     pub(crate) fn given(&self, name: &str) -> bool {
         self.asked.request.value(name).is_some()
+    }
+
+    /// The word that holds for a setting that takes one, whoever gives it.
+    pub(crate) fn word(&self, name: &str) -> Option<&'a str> {
+        match self.whole.value(name)? {
+            Value::Text(word) => Some(word),
+            _ => None,
+        }
     }
 
     /// The path that the command gives for a setting that takes one.

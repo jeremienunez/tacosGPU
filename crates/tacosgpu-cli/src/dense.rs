@@ -8,7 +8,7 @@ use crate::arguments::Asked;
 use crate::budget::{hold_file, Directory};
 use crate::command::{write_plan, Options, Stop, MODEL};
 use crate::defaults::Settings;
-use crate::{engine, model, trace, Mode, NativePlan};
+use crate::{backend, engine, model, trace, Mode, NativePlan};
 use std::io::{Read, Write};
 use std::path::Path;
 use tacosgpu_core::SettingRefusal::OutOfBounds;
@@ -23,6 +23,7 @@ pub(crate) fn command(
     log: &mut impl Write,
 ) -> Result<(), Stop> {
     let settings = Settings::of(asked, &HYBRID_ONLY)?;
+    backend::hold(&settings)?;
     let path = settings.path(MODEL).ok_or("missing --model");
     let read = || path.and_then(Directory::open);
     let unread = match settings.under(&model::OPEN) {
