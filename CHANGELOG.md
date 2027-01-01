@@ -8,6 +8,34 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-01 — TG-013 · The model file gives the context and the generation
+
+- On `feature/tg-013-default-config` from `6ac0dc3`: [scope](icm/runs/s7-default-config/01-scope.md),
+  [implementation](icm/runs/s7-default-config/02-implementation.md),
+  [checks](icm/runs/s7-default-config/03-validation.md). The owner's rule: no default in the
+  engine, and the context, the generation and the KV cache are those of the GGUF file.
+- **Command line.** Without `--context`, the context is the length that the file declares:
+  32,768 tokens for the 1.7B, 262,144 for the hybrid files. Without `--max-new-tokens`, the
+  generation goes to the end of the text or of that context. What no model file says, the
+  activation rule of a hybrid file and its group, stands in `default.settings`. The trace says
+  who gave each value (N09, N10, N11, N13).
+- **Memory.** The room of the whole context is asked for at once and its memory is taken as the
+  text fills it (M16). A context that the budget or the machine does not hold is refused with the
+  reason, and no smaller one is taken. Limit: a system that granted more than it has may still
+  stop the program on the way.
+- **A default changes.** A hybrid file without `--threads` takes every thread of the machine; it
+  took four at most. The tokens are the same at every count. No measurement says which count is
+  the fastest. The 1.7B file keeps its own rule: up to four on ARM64, one elsewhere.
+- **Rust callers.** On a hybrid file, a request gives the activation rule and its group or is
+  refused by their name. `Limits` has one more field, `hybrid`; `Standing::Count` and
+  `Standing::Choice` are gone.
+- `check_literals.py` refuses a default written beside the name of a setting anywhere else. It
+  lists the 12 that the web module, the card, the site and the standalone page still hold, with
+  the slice that removes each.
+- Next: on `feature/tg-013-file-capacities`, count the places of the directory and the longest
+  piece of the vocabulary in the file, in place of `PLACES` and `PIECE`, and let the web module
+  answer from the file as the command line does.
+
 ## 2026-12-31 — TG-017 · Check the observations behind conjectures
 
 - Follow-up to [#79](https://github.com/jeremienunez/tacosGPU/pull/79) for the feature of

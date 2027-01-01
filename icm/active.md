@@ -2,10 +2,12 @@
 
 run_id: s7-default-config
 
-- TG-013 · [The model file gives the context and the generation](runs/s7-default-config/01-scope.md)
+- TG-013 · [The model file gives the context and the generation](runs/s7-default-config/03-validation.md)
   on `feature/tg-013-default-config` from `6ac0dc3`: the next slice of the values read in the
   file. The command line takes the context that the file declares, and generates to the end of
-  the text or of that context. Its other defaults stand in one file. Next: the code.
+  the text or of that context. Its other defaults stand in one file, and the memory of a context
+  is taken as the text fills it. Checked on the desk computer, with the real files. Next: the
+  capacities counted in the file, and the same rule in the web module.
 
 - TG-017 · [Integrity of the tree inputs](runs/s7-conjecture-inputs/01-scope.md).
   Follow-up to #79 on `correction/tg-013-web-context/pr-73-04`, based on `047d0a6`.
@@ -310,4 +312,4 @@ run_id: s7-default-config
   merged into `main` as `b95dacd` through [pull request 1](https://github.com/jeremienunez/tacosGPU/pull/1).
 
 Derive stage status from the run's actual gate files, not from this pointer.
-Next action: bring the WebGPU prototype into `research/hybrid/engine` unchanged and replay its requests as a witness.
+Next action: on `feature/tg-013-file-capacities`, count the places of the directory and the longest piece of the vocabulary in the model file.
