@@ -17,6 +17,7 @@ use tacosgpu_gpu::{Choices, Home, Limit, Model, Offer, Plan, PlanRefusal, Settin
 
 /// The refusals of the test below, in its order: the setting to change when one is the cause,
 /// what is wrong, and what would be taken. Bytes are named, a count is not.
+/// A build of 32 bits leaves out the line of `PAST_32_BITS`.
 const TOLD: &str = "\
 context: 0 is not from 1 to the 32768 that the file declares
 context: 32769 is not from 1 to the 32768 that the file declares
@@ -45,6 +46,10 @@ blk.0.ffn_gate.weight:signs needs 65536 bytes of maxBufferSize, and the card off
 the size of blk.0.ffn_gate.weight:signs cannot be counted
 a piece of the keys and values needs 131072 bytes of maxBufferSize, and the card offers 131071 bytes
 ";
+
+/// The refusal of a table that 32 bits cannot address: there, the reader of the file refuses first.
+#[cfg(not(target_pointer_width = "64"))]
+const PAST_32_BITS: &str = "the size of blk.0.ffn_gate.weight:signs cannot be counted";
 
 /// The refusal of a model on this card, once its choices are changed.
 fn told(model: &dyn Model, card: &Offer, change: fn(&mut Choices)) -> String {
@@ -103,14 +108,17 @@ fn a_refusal_says_what_is_wrong_and_what_would_be_taken() {
         with_hybrid(A, &[("feed_forward_length", length)], |model| told(model, card, |_| ()))
     };
     all.push(block(1 << 10, &card_with(&[(Limit::BufferSize, Some(65_535))])));
+    #[cfg(target_pointer_width = "64")]
     all.push(block(1 << 30, &card()));
     // A card too small for one step of places, where they take more than any table.
     let offer = card_with(&[(Limit::BufferSize, Some(131_071))]);
     let heads = [("attention.head_count", 8), ("attention.head_count_kv", 8)];
     all.push(with_dense(&heads, |model| told(model, &offer, |_| ())));
 
-    let wanted: Vec<&str> = TOLD.lines().collect();
-    assert_eq!(all, wanted);
+    let wanted = TOLD.lines();
+    #[cfg(not(target_pointer_width = "64"))]
+    let wanted = wanted.filter(|&line| line != PAST_32_BITS);
+    assert_eq!(all, wanted.collect::<Vec<_>>());
 }
 
 /// A change of the choices that no kernel takes, its setting, and what they take.
