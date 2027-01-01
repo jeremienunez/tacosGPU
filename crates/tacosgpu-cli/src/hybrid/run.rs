@@ -1,6 +1,6 @@
 //! One generation of a hybrid model: the rows of its session, its helpers,
 //! and the steps that a consumer asks for.
-use crate::{context_row, engine, row, Result};
+use crate::{at_context, context_row, engine, row, Result};
 use tacosgpu_core::{
     Activation, Error, GenerationStep, GreedyRequest, HybridConfiguration, HybridGreedy,
     HybridSession, HybridWeights,
@@ -45,8 +45,9 @@ impl<'w, 'a, 'i> HybridPrepared<'w, 'a, 'i> {
         threads: usize,
     ) -> Result<Self> {
         let configuration = weights.configuration();
-        let session = configuration.session_len(context).map_err(|_| "invalid session layout")?;
-        let working = configuration.working_len(context).map_err(|_| "invalid session layout")?;
+        let refused = |refusal| at_context(refusal, "invalid session layout");
+        let session = configuration.session_len(context).map_err(refused)?;
+        let working = configuration.working_len(context).map_err(refused)?;
         let shape = configuration.shape();
         Ok(Self {
             weights,
