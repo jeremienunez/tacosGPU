@@ -189,6 +189,24 @@ test("W107 · what was just said stays, and an answer that the context cut does 
   assert.deepEqual(await long.next(60, "continue"), [1, 3, 60, "the oldest messages were dropped to make room"]);
 });
 
+test("W107 · nothing leaves because of one message unlike the others", async () => {
+  const { Dialogue } = await load("chat/dialogue.mjs");
+  // A digit is a token for its one byte. After an answer of one digit, the bytes of a long
+  // question do not say that the last exchange has to go: the engine does.
+  const [engine, talk] = [counted({ long: 1, word: "4" }), new Dialogue()];
+  await talk.ask(engine, "2+2");
+  Object.assign(engine, { long: 50, word: "word" });
+  const long = await talk.ask(engine, words(300));
+  assert.deepEqual([long.dropped, long.tokens], [0, 50]);
+  // After a question in digits that took most of the context, a short one is still short. The
+  // conversation holds 432 tokens, and an answer as long as the others fits beside it.
+  const [other, next] = [counted({ long: 50 }), new Dialogue()];
+  await next.ask(other, words(20));
+  await next.ask(other, words(290, "7"));
+  const short = await next.ask(other, "ok");
+  assert.deepEqual([short.dropped, short.tokens, other.asked.at(-1).input], [0, 50, 443]);
+});
+
 test("W107 · a question longer than its bytes say leaves one exchange more, and the clock runs on", async () => {
   const { Dialogue } = await load("chat/dialogue.mjs");
   // One letter a word: more tokens for its bytes than the conversation had. Beside the last
@@ -199,7 +217,7 @@ test("W107 · a question longer than its bytes say leaves one exchange more, and
     Object.assign(engine, { long: 30, asked: [], opened: 0 });
     const heard = [];
     const hooks = { onReady: () => heard.push("ready"), onPrefill: (tokens) => heard.push(tokens) };
-    const done = await talk.ask(engine, Array(letters).fill("a").join(" "), hooks);
+    const done = await talk.ask(engine, words(letters, "a"), hooks);
     assert.deepEqual([engine.asked.map(({ messages }) => messages), done.dropped, done.tokens], [[3, 1], 1, 30]);
     // The engine was ready once, before the first request.
     assert.deepEqual([heard[0], heard.at(-1), heard.filter((one) => one === "ready").length, engine.opened], ["ready", letters + 12, 1, 1]);

@@ -3,13 +3,13 @@
 // that answer is in the conversation. It ends as the real one does: at the quota of the request,
 // at the end of the text, then at the end of the context, and it says which. It refuses only a
 // prompt that is longer than the context. W112 holds the real one to the same ends.
-export const words = (count) => Array(count).fill("word").join(" ");
+export const words = (count, word = "word") => Array(count).fill(word).join(" ");
 const refusal = () => Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });
 
-// `long` is what the next answer takes when nothing cuts it.
-export function counted({ context = 512, long = 0 } = {}) {
+// `long` is what the next answer takes when nothing cuts it, and `word` what it repeats.
+export function counted({ context = 512, long = 0, word } = {}) {
   return {
-    can: { context }, long, asked: [], opened: 0,
+    can: { context }, long, word, asked: [], opened: 0,
     async open() { this.opened++; },
     async generate(turns, { maxNewTokens, onPrefill }) {
       const input = turns.reduce((sum, { text }) => sum + text.split(" ").length + 5, 7);
@@ -19,7 +19,7 @@ export function counted({ context = 512, long = 0 } = {}) {
       onPrefill?.(input);
       const tokens = Math.min(this.long, room, maxNewTokens ?? room);
       const stop = tokens === maxNewTokens ? "limit" : tokens === this.long ? "eos" : "context";
-      return { text: words(tokens), tokens, stop };
+      return { text: words(tokens, this.word), tokens, stop };
     },
   };
 }
