@@ -171,7 +171,7 @@ try {
   await page.click("#back");
   await page.waitForFunction(() => !document.body.classList.contains("full"));
   await page.click("#open");
-  await state("busy", minutes(6));
+  // On a graphics card the answer may be over already: only its end is waited for.
   await state("ready", minutes(6));
   assert.ok(await page.locator("#log .ans").first().textContent());
   passed("W11");
