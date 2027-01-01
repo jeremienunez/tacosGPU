@@ -57,3 +57,15 @@ other one in the engine. `kept` is therefore written before the rounding: the te
 number nearest to a value within the bound `states` of the
 [tolerances](../hybrid/tolerances.tsv). The same bound holds the two other rows. The exact format
 leaves it on model `b`.
+
+## levels.tsv
+
+The levels of a code of 4 and of 2 bits, for numbers of unit spread. One bit of the code is the sign.
+
+| Line | Fields |
+|---|---|
+| `cuts` | the bits of the code, and the sizes where it changes, 32-bit words one after another |
+| `sizes` | the bits of the code, and the sizes that it names, in the same order |
+
+The [script](../../scripts/kv_levels.py) finds them as the trials that judged the formats did: the
+levels of Lloyd and Max for a normal law, on a grid of 10^-4. No data of a model enters them.

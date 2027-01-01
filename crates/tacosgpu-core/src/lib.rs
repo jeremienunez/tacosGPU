@@ -66,7 +66,7 @@ pub use hybrid::{
     StopTokens, TextPositions,
 };
 pub use hybrid_session::{GreedyRequest, HybridGreedy, HybridSession};
-pub use kv::{Half, KvLayout, KvRoom};
+pub use kv::{Half, KvLayout, KvLevels, KvRoom};
 pub use matrix::{ActivationBlock, Format, PackedMatrix, GROUP_SIZE};
 pub use memory::{
     HybridBytes, KvStorage, MemoryPlan, ModelBytes, ModelRefusal, ModelShape, SessionLayout,

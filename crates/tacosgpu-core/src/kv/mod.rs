@@ -7,11 +7,13 @@
 //! - `half`: one number in 16 bits, as every other format stores some.
 //! - `packed`: the format of 16 bits, two numbers in a word.
 //! - `layout`: how much a text takes in a format.
+//! - `levels`: the sizes that a code of 4 or of 2 bits can name.
 //! - `room`: the rows that the caller lends for every format but the exact one.
 mod block;
 mod exact;
 mod half;
 mod layout;
+mod levels;
 mod packed;
 mod room;
 
@@ -19,4 +21,5 @@ pub(crate) use block::{KvBlock, KvSeen};
 pub(crate) use exact::{ExactBlock, ExactRows};
 pub use half::Half;
 pub use layout::KvLayout;
+pub use levels::KvLevels;
 pub use room::KvRoom;

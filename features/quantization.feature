@@ -204,3 +204,10 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Quand je prête une ligne trop courte ou trop longue, ou les lignes d'un autre modèle
     Alors elle est refusée
     Et le format exact, qui calcule dans sa propre ligne, n'y a pas de place
+
+  @implemented @bdd_q30_levels_of_a_code
+  Scénario: Nommer les niveaux d'un code à 4 et à 2 bits
+    Étant donné les niveaux d'un code, pour des nombres qui suivent une loi normale
+    Alors ce sont au bit ceux que la référence Python recalcule
+    Et chaque limite est à mi-chemin de deux niveaux, chaque niveau au centre de sa part de la loi
+    Et un nombre prend le signe et le niveau de sa part, à la limite celui du dessous
