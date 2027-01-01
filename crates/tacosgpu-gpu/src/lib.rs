@@ -28,8 +28,8 @@ pub use card::{Feature, Limit, Offer};
 /// of the judge: no plan lays a batch yet.
 #[doc(hidden)]
 pub mod batch_proofs {
-    pub use crate::kernel::batch::PackBytes;
-    pub use crate::kernel::{Kernel, Pack, Row};
+    pub use crate::kernel::batch::{BatchProduct, PackBytes};
+    pub use crate::kernel::{Kernel, Pack, Product, Row, Table};
 }
 pub use dense::Dense;
 pub use hybrid::Hybrid;

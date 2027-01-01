@@ -1,5 +1,6 @@
 //! The lengths that a shader writes for itself and that its object counts with, side by side. With
 //! another value the card would leave values out and say nothing.
+use super::batch::BatchProduct;
 use super::binary::{activations::TOGETHER as FOUR, Goal};
 use super::*;
 
@@ -26,6 +27,11 @@ fn a_shader_counts_the_lengths_of_its_object() {
         (shader!("product"), "MAGNITUDES", BITS - 1),
         (shader!("product"), "PACKED", packed),
         (shader!("product"), "TOGETHER", Product::SHARING),
+        (shader!("batch/product"), "BLOCK", Table::BLOCK),
+        (shader!("batch/product"), "BYTES", packed - 1),
+        (shader!("batch/product"), "PACKED", packed),
+        (shader!("batch/product"), "TOGETHER", Product::SHARING),
+        (shader!("batch/product"), "TOKENS", BatchProduct::TOKENS),
         (shader!("embedding"), "BEFORE", Words::TOKENS),
         (shader!("choice"), "TOGETHER", choice::TOGETHER),
         (shader!("binary/activations"), "TOGETHER", FOUR),

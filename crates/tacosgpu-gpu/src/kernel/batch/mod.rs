@@ -4,5 +4,7 @@
 //! rank of the token. Each object here takes the object of one token, on the rows of the first
 //! one, and adds what the batch changes. No plan lays a batch yet.
 mod pack;
+mod product;
 
 pub use pack::PackBytes;
+pub use product::BatchProduct;

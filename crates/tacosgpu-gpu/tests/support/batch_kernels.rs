@@ -2,7 +2,7 @@
 //! comparison of each with its shader. No plan calls them yet: they stand for the record.
 use crate::shader;
 use std::collections::BTreeMap;
-use tacosgpu_gpu::batch_proofs::{Kernel, Pack, PackBytes, Row};
+use tacosgpu_gpu::batch_proofs::{BatchProduct, Kernel, Pack, PackBytes, Product, Row, Table};
 use tacosgpu_gpu::{Constant, Held, Pipeline};
 
 /// The values of a row, the most tokens of a batch, and the words of a text.
@@ -17,9 +17,16 @@ fn row(place: usize, values: u64) -> Row {
 
 /// Every kernel of a batch.
 pub fn all() -> Vec<Box<dyn Kernel>> {
-    let packed = Pack::words(WIDTH);
-    let one = Pack { row: row(0, WIDTH), into: row(1, packed), text: row(2, TEXT) };
-    vec![Box::new(PackBytes { one, batch: BATCH })]
+    let packed = row(1, Pack::words(WIDTH));
+    let one = Pack { row: row(0, WIDTH), into: packed, text: row(2, TEXT) };
+    let [signs, scales] = [3, 4].map(|place| row(place, WIDTH));
+    let table = Table { columns: WIDTH, rows: WIDTH, signs, scales };
+    let product = Product { packed, table, into: row(5, WIDTH), add: true };
+    let count = row(6, 1);
+    vec![
+        Box::new(PackBytes { one, batch: BATCH }),
+        Box::new(BatchProduct { one: product, count, tokens: BATCH, batch: BATCH }),
+    ]
 }
 
 /// A length that the shader of `pipeline` writes: a constant of the pipeline, or one that the
