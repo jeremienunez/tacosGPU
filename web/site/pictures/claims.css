@@ -54,7 +54,8 @@
 }
 .fits dt { font: var(--type-strong); }
 .fits dd { font-variant-numeric: tabular-nums; }
-.fits dd + dd { grid-column: 1 / span 2; color: var(--text-soft); font: var(--type-label); }
+.fits :is(dt + dd, dd:last-child) { text-align: end; }
+.fits dd + dd { color: var(--text-soft); font: var(--type-label); }
 .path .note { margin-top: var(--space-4); }
 .mib svg { width: 100%; }
 .file, .kv { fill: none; stroke-width: 3.6; }
