@@ -41,9 +41,10 @@ M7 refuted, M8 standing. In its tests, M7 and M8 read nothing in a run that miss
 | The second stage judges the first positions, without a verdict | A cache that fails before 8,192 and holds after it, and two texts of which one fails |
 | A lost number refuses any cache | 90 numbers known, five lost by the activations: a cache may lose five, not six |
 | No number found | A reference that finds none |
-| No program for the control and the pairs | Losses moved by less and by more than 5 % of their record, and two texts of each kind |
+| No program for the control and the pairs | Losses moved by less and by more than their tolerance, and two texts of each kind |
+| A control that discards a right program | The five reruns of the recorded program, in `data/control.csv`, all hold |
 
-[test_study.py](../../../research/kv-threshold/tests/test_study.py) went from 22 to 33 checks, written
+[test_study.py](../../../research/kv-threshold/tests/test_study.py) went from 22 to 34 checks, written
 first and seen failing. 48 deliberate faults were planted one by one in a copy of the study: its checks
 see all of them.
 

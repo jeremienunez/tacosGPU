@@ -55,6 +55,7 @@ condition ran on the texts of the study. On `correction/tg-015-kv-threshold/pr-8
 | The second stage also judges the first 8,192 positions, and never gives a verdict | Each long text by itself, from 8,192 on, in its own table |
 | A lost number refuses any cache when the reference finds fewer than 100 | As many as the activations lose are allowed |
 | The control and the reading by pairs of texts have no program | `control.py` and `pairs.py` |
+| The control would discard the recorded program itself, two times in five | A tolerance for each loss, set by how far that program moves from one machine to another |
 | `kv4_g32` is said to be the 4-bit cache of llama.cpp | The page says what differs |
 
 No threshold moves. What changed is listed in the
