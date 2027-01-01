@@ -77,6 +77,71 @@ Kept as limits: a page that reports a software WebGPU adapter reads `unconfirmed
 refused; LiteRT-LM on the graphics card of the desk computer proves its backend by one line of
 its log; the marks left by the runs of another campaign file stay on the phone.
 
+## Second slice · the points of load and the rules of a campaign
+
+On `feature/tg-013-campaign-rules` from `6ac0dc3`, for the
+[scope of 2027-01-01](01-scope.md#second-slice--the-points-of-load-and-the-rules-of-a-campaign).
+The [guide](../../../research/hybrid/bench/README.md#the-rules-it-applies) says each rule.
+
+- `a083034` gives the faults, the figures and the attempts their own files; nothing changes.
+- `629540f`, `1326fa8`, `fc91328`: E45 to E49 and the new E10. `points.py` decides where a point
+  falls, `pairs.py` unrolls the rounds of a pair, `compared.py` writes what a line may be held
+  against, `engines/gguf.py` reads the context and the cache that a model file declares, and
+  `engines/kv_format.py` the format that an output proves.
+- `03317d3`, `4a0f556`: the two programs that measure our command line no longer hold a context to
+  2,048 nor an answer to 256. The model file bounds them; a quota that no memory can hold is
+  refused, where the program would have panicked.
+- `2619e74`: the checks that deliberate faults showed to be missing.
+- `8f6e8e8`, `4f6bd5a`: a llama.cpp server that refuses a context is believed once. Before, the bench
+  launched it again until its time was over.
+
+What a reader of an older campaign will notice:
+
+- A session belongs to the campaign of its directory, and to a launch of it. A series refused
+  before its start now has a session and a line.
+- The key of a short trial or of a choice of threads ends with the format of the cache. The ones
+  kept before do not match any more; the 14 of the desk computer are to be made again.
+- A temperature in `thermal.start`, `thermal.pass` or `thermal.stop` is an unknown setting, and
+  the campaign is refused.
+
+Deviations and limits:
+
+- llama.cpp alone writes the format of its cache in its output, and our witness since this slice.
+  The entries of LiteRT-LM, MNN, MLX and ExecuTorch state none: their lines are compared with none
+  of ours. Our command line and our web module state F32 and do not print it.
+- The context of a LiteRT-LM file is not read: its engine is refused at the point that takes the
+  whole context, and that is written on its line.
+- On the desk computer nothing counts the free memory of the graphics card before a series. An
+  engine that does not fit there refuses by itself, and its words are kept.
+- No pair is written yet: ours on the 4B does not run on a graphics card. The pair against the
+  laboratory witness enters with it.
+- `models.<name>.rank` is still not used by the table.
+
+## Correction after the inspection of pull request 83
+
+On `correction/tg-013-campaign-rules/pr-83` from `7f2004f`. An inspection of the second slice found
+one fault that could announce a gain nobody measured, and nine smaller points. `962321b` reproduces
+them, each test seen failing; `c2eb61d` corrects them.
+
+- **The rounds of a gain ran the same two sides** (E49). They were joined by the name of their pair:
+  after a change of the engine, the rounds of the new version mixed with those of the old one. A pair
+  is now read by what each side ran: settings, version and files, sizes. Another version is another
+  comparison, and the old lines keep theirs. A round whose side changed within its launch does not
+  count.
+- **Two sides of two sizes are never compared**, and our line is named only at equal sizes (E48, E49).
+- **A format of cache that no output proves** makes the pair inconclusive, as a backend does.
+- **Free memory refuses nothing on the phone** (E42, E46), on the owner's word: the phone moves other
+  apps to its swap when an engine asks for the room. What is free is written beside what the series
+  needs, the setting `memory_margin_bytes` is gone, and the engine's own refusal is the one on the line.
+- A pair cannot cite a refuted leaf: the message names the one that took its place. An engine that
+  runs in a page cannot be asked for a format by arguments, which only its browser would read.
+- The worker that measures our command line reads its whole text. It stopped at 65,536 bytes.
+- The pages say what the bench does not do: leaf B3 also asks one worker for both sides.
+
+Left open: our three entries do not print the format of their cache, so a pair of ours is inconclusive
+until they do; a page does not receive the format asked. Both come with the 16-bit cache. On the phone,
+nothing writes yet how much of an engine sits in the swap during a pass.
+
 ## Commands
 
 ```sh

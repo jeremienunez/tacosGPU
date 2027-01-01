@@ -56,8 +56,10 @@ run_id: s7-file-capacities
   desk computer and on a OnePlus 15, each on the backend asked. Its validation gate is failed:
   no campaign has run to its end, the owner stopped the first one. The findings of the review
   of 2026-12-31 are corrected on `correction/tg-013-competitor-baseline/pr-72`, merged into the
-  feature as `4e94aa3` by pull request 78. Next: check the removal on the real phone, make its
-  short trials again, then set the points of the campaign and run it.
+  feature as `4e94aa3` by pull request 78. Its second slice, on `feature/tg-013-campaign-rules`
+  from `6ac0dc3`, gives the campaign its
+  [points of load and its rules](runs/s7-competitor-baseline/02-implementation.md#second-slice--the-points-of-load-and-the-rules-of-a-campaign).
+  Next: check the removal on the real phone, make its short trials again, then run the campaign.
 
 - TG-017 · [The tree of conjectures as a check of the repository](runs/s7-conjecture-tree/03-validation.md)
   in `main` by pull request 72, which carried `feature/tg-017-conjecture-tree`; its 22 hosted

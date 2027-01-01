@@ -20,6 +20,7 @@ Fonctionnalité: Mesures de génération du modèle Bonsai figé
   Scénario: Refuser les essais invalides sans inventer de mesure
     Quand le contexte ou la limite est invalide ou le fichier est tronqué
     Alors le processus échoue sans résultat et sans reproduire le texte privé
+    Et une longueur valide n'est refusée que par le fichier du modèle, jamais par un nombre du programme
 
   @implemented @bdd_gb04_pinned
   Scénario: Mesurer une continuation de référence en conditions réelles

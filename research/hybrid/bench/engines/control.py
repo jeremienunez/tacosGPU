@@ -30,12 +30,12 @@ def verdict(group, figure, settings):
 
 
 def marks(records, settings):
-    """{session: label} for every record, engine by engine and device by device."""
+    """{session: label} for every record, by campaign, engine and device."""
     groups = collections.defaultdict(list)
     for record in records:
-        groups[record["series"]["engine"], record["series"]["device"]].append(record)
+        groups[record.get("campaign"), record["series"]["engine"], record["series"]["device"]].append(record)
     found = {}
-    for (engine, device), group in groups.items():
+    for (_, engine, device), group in groups.items():
         figure = settings["published"].get(engine, {}).get(device)
         found.update(dict.fromkeys((record["session"] for record in group), verdict(group, figure, settings)))
     return found

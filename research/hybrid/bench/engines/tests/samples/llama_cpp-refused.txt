@@ -1,0 +1,6 @@
+0.00.532.086 W llama_context: n_ctx_seq (4194304) > n_ctx_train (32768) -- possible training context overflow
+0.00.593.263 E ggml_aligned_malloc: insufficient memory (attempted to allocate 458752.00 MB)
+0.00.593.294 E ggml_backend_cpu_buffer_type_alloc_buffer: failed to allocate buffer of size 481036337152
+0.00.593.300 E ggml_backend_buft_alloc_buffer_n_default: failed to allocate CPU buffer of size 481036337152
+0.00.599.499 E llama_init_from_model: failed to initialize the context: failed to allocate buffer for kv cache
+0.00.599.985 E srv  server_run_i: exiting due to model loading error

@@ -99,9 +99,13 @@ satisfying its final acceptance criteria.
   llama.cpp, LiteRT-LM, MNN, ExecuTorch and MLX, our engine as it is today and the laboratory
   witness each answer a short trial on the desk computer and on the phone. The findings of the
   review of 2026-12-31 are corrected by pull request 78. Open: the removal checked on the real
-  phone; the short trials of the phone and the choices of threads, made again; the points
-  of the campaign, set again with larger loads for the GPU engines; the campaign itself on
-  both devices; its table.
+  phone; the short trials of the phone and the choices of threads, made again; the 16-bit cache
+  of our engine and the pair against the laboratory witness, written in the campaign once both
+  exist; the format of our cache, printed by our command line and our web module and sent to the
+  page, without which a pair of ours stays inconclusive; the share of an engine that sits in the
+  swap of the phone, written for each pass; the campaign itself on both devices; its table. Done on
+  2027-01-01: the points of load, the format of the cache on each line, and the rule for a gain
+  (E45 to E49), corrected after the inspection of pull request 83.
 - [x] TG-017 — [the tree as a check of the repository](icm/runs/s7-conjecture-tree/01-scope.md):
   `scripts/check_conjectures.py` fails on a stale tree, a refuted root, a leaf that names a
   missing scenario, a measured scenario given as passed too early, or a trial rule changed
