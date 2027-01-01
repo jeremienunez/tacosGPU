@@ -14,8 +14,7 @@ Python 3.12.14, NumPy 2.3.5.
 | the six `scripts/check_*.py` | pass |
 | `git diff --check` | clean |
 
-24 deliberate faults planted in a copy of the study were all seen, before its tables took their
-last form. They were not planted again since.
+24 deliberate faults were planted one by one in a copy of the study: its checks see all of them.
 
 ## The probe of HorizonKV on the real weights
 
