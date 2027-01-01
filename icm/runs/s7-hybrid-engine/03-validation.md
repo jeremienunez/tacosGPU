@@ -76,8 +76,8 @@ page has today: 34 million words, none different.
 
 ## Left open
 
-- **W108, the keys and values that follow a text**, is planned. The plan says what one place takes
-  and runs a text that is held in several pieces.
+- **W108, the keys and values that follow a text**, came with the
+  [third slice](#the-keys-and-values-that-follow-a-text).
 - No page and no program runs the plan. Until the next slice a page opens the 1.7B alone, at 512
   tokens, and reads the constants of [resident.rs](https://github.com/jeremienunez/tacosGPU/blob/1b22feeeac234d86c6550b3bb0c6e2fb8c99f9e5/crates/tacosgpu-web/src/resident.rs):
   they leave with the first commit of that slice.
@@ -210,8 +210,8 @@ ARM64 is run by the hosted workflow alone.
 
 - For a hybrid file, the web module asks for `activation-group` with the rule `float` too, which
   has no use for it. The command line refuses that pair.
-- The keys and values do not follow the text (W108): for now the card holds all the places of the
-  context from the opening.
+- The keys and values that follow the text (W108) came with the
+  [third slice](#the-keys-and-values-that-follow-a-text).
 - The pages open the 1.7B alone. The module of a card takes the hybrid files.
 - The 1.7B with activations rounded to 8 bits, in the native program on the card: 18 places of 94
   were not explained. The first slice says that on the card made in software every gap is explained.
@@ -221,3 +221,55 @@ ARM64 is run by the hosted workflow alone.
 - The two gaps of the 4B that are over the threshold: their cause is not proved, and the bound that
   lets them through was measured after they were seen. The owner says whether that is enough.
 - No phone ran. No speed is claimed.
+
+## The keys and values that follow a text
+
+Third slice, 2027-01-01. The trials of a card ran by hand, in Chrome on an NVIDIA RTX 5070 Ti Laptop.
+W109 ran in Chrome 159.0.8154.112. No speed is recorded.
+
+| Check | Result |
+| :--- | :--- |
+| the hosted commands that this slice can change, run on the same computer | pass: the workspace under Rust 1.100.1 and 1.81.0, 324 tests each, W108 among them; the analyzer, the Python checks and records, the three web modules, a build whose memory is capped, the offline page, the site, and the tests in WASI |
+| a short trial in the [bench](../../../research/hybrid/bench/README.md), 1.7B in Chrome | passes on the card and on the processor, with the same 8 tokens |
+| each of the eight first commits alone | builds, and passes the quick checks |
+| the record of the growth, compared by [its command](../../../docs/WEBGPU.md#where-the-expected-values-come-from), and `scripts/tests/test_gpu_room.py` | up to date, pass |
+| `check_icm.py`, `check_bdd.py`, `check_layout.py`, `check_literals.py`, `check_conjectures.py` | pass |
+
+### The real files
+
+| Trial | Result |
+| :--- | :--- |
+| 1.7B at a context of 512, 128 tokens | the digest of the recorded tokens, with the 19 submissions and the 17 readings that it has when all the places are there. The card holds 302,126,056 bytes at the end, where the whole context takes 360,846,312 |
+| 1.7B at the 32,768 tokens of its file, 384 tokens read and 128 written | the recorded tokens. 438,244,328 bytes on the card, where the whole context takes 7,778,276,328 |
+| 4B at the 262,144 tokens of its file, four short requests | 4 of 4 like CUDA, 128 tokens each. At most 1,240,826,244 bytes, where the whole context takes 18,387,140,996 |
+| 9B at the 262,144 tokens of its file, the same four | 4 of 4 like CUDA. At most 2,511,265,540 bytes, where the whole context takes 19,657,580,292 |
+| 4B, the 56 requests and the long ones | 52 of 56, with the same four gaps as in the [slice before](#in-chrome), and 4 of 4 |
+| 9B, the 56 requests and the long ones | 56 of 56, and 6 of 6 |
+| the offline page and the site | their trials pass with the 1.7B on the card: the page alone on the disk, and the 29 scenarios of the site, one of which goes on to the processor |
+
+### The proofs of the growth
+
+They use the small models. [The guide](../../../docs/WEBGPU.md#the-proofs-on-a-card) says how they
+run.
+
+| Scenario | Result |
+| :--- | :--- |
+| W109, a text whose places come on the way, then the same with all of them there | the same tokens, and the same bits in the scores of each. In three pieces: 131 tokens for the first hybrid, 27 for the second, 131 for the dense model. In one piece: 16, 16 and 124 |
+| W109, the memory | the card holds 3 to 6 sizes in turn, never less than the places of the text, never more than twice as many |
+| W109, a copy planted 16 bytes short | seen: the scores change from the next token on |
+| W49, a buffer refused at the opening | 114 refusals for the first hybrid, 16 for the dense model. The reason has the number of bytes |
+| W49, a buffer refused while the text goes on | 6 buffers come for the first hybrid. Without one of them, 5 answers are whole, with fewer places or with pieces that stay apart, and 1 stops with the reason |
+| W49, a card with room for 1 to 16 places | after a prompt of 5 tokens, none of the 8 tokens asked for comes with up to 4 places. Each place from the fifth on gives one more, until the 8 are there. When some are missing, the reason names `context` |
+| W49, a smaller context after a refusal | on the largest card that cannot open 32 places, 32 are refused by the name of `context`, then 16 open. There the dense model gives its 8 tokens; the first hybrid has no room for the whole prompt, and says so |
+| W49, room found missing later | 5 times before the model is ready and 11 times in its answer for the first hybrid, 5 and 5 for the dense model |
+| W50, a card that is lost, during a growth too | 116 losses before the model is ready and 50 in the answer for the first hybrid, 59 and 22 for the dense model |
+
+### Left open by the third slice
+
+- ARM64 is run by the hosted workflow alone.
+- On a real hybrid, no text was led past the memory of the card: the small models alone show that it
+  ends with `memory`, on a card made smaller for the proof.
+- Room that the driver finds missing after it has granted it ends the text as a fault of the card,
+  not as `memory`. The model is then to be opened again.
+- While a block is copied, the card holds one piece of it more.
+- Keys and values stay in 32 bits. No phone ran. No speed is claimed.

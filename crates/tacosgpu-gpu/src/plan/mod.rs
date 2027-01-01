@@ -8,6 +8,7 @@ mod buffer;
 mod choices;
 mod draft;
 mod fills;
+mod growth;
 mod model;
 mod needs;
 mod places;
@@ -19,12 +20,14 @@ pub mod sizes;
 #[cfg(test)]
 mod tests;
 mod token;
+mod totals;
 mod work;
 
 pub use buffer::{full_name, Buffer, Part, Zone};
 pub use choices::{Choices, Home};
 pub use draft::Draft;
 pub use fills::{named, Fills, Made};
+pub use growth::Growth;
 pub use model::{Model, Stage, Turns};
 pub use places::{Place, Places};
 pub use refusal::PlanRefusal;
@@ -37,7 +40,7 @@ use crate::card::{Feature, Limit, Offer};
 use crate::kernel::Pipeline;
 use crate::weights::Spot;
 use needs::Needs;
-use sizes::{product, sum};
+use sizes::sum;
 
 /// How many submissions may be read back at the same time.
 const READERS: usize = 2;
@@ -158,20 +161,6 @@ impl Plan {
     /// The functions to ask of the card. None unless a choice needs one.
     pub fn features(&self) -> &[Feature] {
         &self.features
-    }
-
-    /// The bytes of every buffer but the keys and values.
-    pub fn fixed(&self) -> Result<u64, PlanRefusal> {
-        let all = sum(self.buffers.iter().map(|buffer| buffer.bytes));
-        all.map_err(|over| over.of("all the buffers", None))
-    }
-
-    /// The bytes of every buffer, with the keys and values of the whole context.
-    pub fn whole(&self) -> Result<u64, PlanRefusal> {
-        let fixed = self.fixed()?;
-        let text = product(&[self.places.whole, self.places.token()]);
-        let all = text.and_then(|text| sum([fixed, text]));
-        all.map_err(|over| over.of("the whole context", Some(Setting::CONTEXT)))
     }
 }
 

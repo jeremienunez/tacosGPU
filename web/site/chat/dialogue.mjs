@@ -3,6 +3,10 @@
 import { decodeRate } from "../measurements.mjs";
 
 const THINK_END = "</think>";
+// What a text may fill, and how the page says it.
+const FULL = { context: "at the end of the context", memory: "as the graphics card has no memory for more" };
+// A question that does not fit beside the conversation: in the context, or on the card.
+const TOO_LONG = ["InvalidPrompt", "InsufficientMemory"];
 const length = (text) => new TextEncoder().encode(text).length;
 const sum = (sizes) => sizes.reduce((all, size) => all + size, 0);
 // The tokens that the answers had for each of their bytes.
@@ -46,13 +50,13 @@ export class Dialogue {
       const held = sum(kept.map(({ size }) => size));
       // An old exchange leaves rather than cut an answer as long as those of the conversation.
       // The last one stays as long as the question fits beside it, and the engine says so. But
-      // when the context cut its answer, it leaves too rather than cut the next one shorter.
+      // when its answer was cut for lack of room, it leaves too rather than cut the next one.
       const may = kept.length > 1 || kept[0]?.cut;
       if (may && held + expected + Math.max(1, ...kept.map(({ answer }) => answer)) > context) continue;
       const turns = [...this.turns.slice(2 * dropped), { role: "user", text }];
       try {
         const answer = await engine.generate([...order, ...turns], { ...hooks, onPrefill, ...(think && { think }) });
-        const cut = answer.stop === "context";
+        const cut = Object.hasOwn(FULL, answer.stop);
         // The question took the whole context: no first token, as if it were too long.
         if (cut && !answer.tokens) throw Object.assign(new Error("InvalidPrompt"), { code: "InvalidPrompt" });
         // The chat template keeps only what follows a think block.
@@ -64,7 +68,7 @@ export class Dialogue {
         this.taken = [...kept, one];
         return { ...answer, said, dropped, kept: kept.length };
       } catch (error) {
-        if (error.code !== "InvalidPrompt" || !kept.length) throw error;
+        if (!TOO_LONG.includes(error.code) || !kept.length) throw error;
       }
     }
   }
@@ -73,7 +77,7 @@ export class Dialogue {
 // What to say under an answer: where it was cut, and what left the conversation for it.
 export const notes = ({ stop, tokens, dropped, kept }) => [
   stop === "limit" && `cut at ${tokens} tokens`,
-  stop === "context" && `cut at ${tokens} tokens, at the end of the context`,
+  Object.hasOwn(FULL, stop) && `cut at ${tokens} tokens, ${FULL[stop]}`,
   dropped > 0 && `${kept ? "the oldest" : "all earlier"} messages were dropped to make room`,
 ];
 

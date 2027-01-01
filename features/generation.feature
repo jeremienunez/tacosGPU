@@ -93,6 +93,13 @@ Fonctionnalité: Génération déterministe en mémoire bornée
     Quand je rejoue ses requêtes, ses refus et ses replis
     Alors les identifiants, les raisons, la mémoire du contexte entier et le nombre d'appels GPU sont ceux du relevé
 
+  @implemented @bdd_w109_kv_grows_same_scores @navigateur
+  Scénario: Agrandir le KV sans changer le calcul
+    Étant donné un texte plus long que la place de départ du KV
+    Quand je le génère avec un KV agrandi en route, puis avec toute sa place dès le départ
+    Alors les scores et les tokens sont identiques au bit
+    Et la mémoire prise sur la carte suit le texte
+
   @implemented @bdd_w98_dense_kernels_context @navigateur
   Scénario: Garder les sorties WebGPU du 1.7B et ouvrir son contexte
     Étant donné les noyaux du 1.7B, qui reçoivent leurs dimensions du plan

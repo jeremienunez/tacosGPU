@@ -3,7 +3,8 @@
 //!
 //! It computes nothing: where the kernels move the place of a text on, or write the token of
 //! highest score, it does so itself. That token follows from the whole text that the card
-//! holds then: a word left by another text gives another token.
+//! holds then: a word left by another text gives another token. It also follows the keys and
+//! values: a kernel that looks back must find there every place of the text, once.
 #![allow(dead_code)]
 
 use std::cell::RefCell;
@@ -26,6 +27,9 @@ pub struct Script {
     pub fails: Option<(usize, CardFault)>,
     /// The bytes that the card has. Without it, as many as it is asked for.
     pub room: Option<u64>,
+    /// The bytes of one place in one block that keeps some, and how many blocks do. Without
+    /// it, the keys and values are not followed.
+    pub kept: Option<(u64, usize)>,
 }
 
 impl Script {
@@ -69,12 +73,22 @@ pub struct State {
     /// The first place whose values are not finite, which a test may change from one text to the
     /// next. Those of every place after it are not either: the text that they follow holds them.
     pub broken: Option<u32>,
+    /// The buffers of the plan: those of the first demand. The others hold keys and values.
+    own: usize,
+    /// The buffers that were given back, by their ranks.
+    gone: BTreeSet<usize>,
+    /// The most bytes that the card held at once.
+    pub most_held: u64,
+    /// The tokens of the text, up to the one that is computed.
+    text: Vec<u32>,
+    /// The places that the kernels of this token found in each buffer of keys and values.
+    found: BTreeMap<usize, u64>,
     /// The most bytes that the host wrote between two waits.
     pub most_in_flight: u64,
     in_flight: u64,
     limits: BTreeMap<&'static str, u64>,
     kernels: Vec<Pipeline>,
-    lists: Vec<Vec<Order>>,
+    lists: Vec<Option<Vec<Order>>>,
     lost: bool,
     /// Whether the card was given back.
     pub closed: bool,
@@ -153,7 +167,13 @@ impl State {
         }
     }
 
+    /// The bytes that the card holds.
+    pub fn held(&self) -> u64 {
+        self.buffers.iter().map(|held| held.bytes.len() as u64).sum()
+    }
+
     fn kernels_buffer(&mut self, buffer: BufferId) -> &mut Held {
+        assert!(!self.gone.contains(&(buffer.0 as usize)), "buffer {}: given back", buffer.0);
         let held = &mut self.buffers[buffer.0 as usize];
         assert_eq!(held.user, User::Kernels, "buffer {}: it is the host's", buffer.0);
         held
@@ -195,6 +215,37 @@ impl State {
         }
     }
 
+    /// What a kernel does with the keys and values that it is given. The one that lays those of
+    /// a token leaves in their row the place, from one on, and the token.
+    fn follow(&mut self, script: &Script, order: &Order, submission: &Submission) {
+        let Some((row, _)) = script.kept else { return };
+        let own = self.own;
+        let mut pieces = order.given.iter().map(|given| given.span);
+        let Some(span) = pieces.rfind(|span| span.buffer.0 as usize >= own) else { return };
+        let name = &self.kernels[order.kernel].name;
+        assert_eq!(span.bytes % row, 0, "{name}: {span:?}, a part of a place");
+        let place = self.text.len() - 1;
+        let lays = ["keys", "positions"].contains(&self.kernels[order.kernel].entry.name);
+        let held = &mut self.buffers[span.buffer.0 as usize].bytes[..span.bytes as usize];
+        let rows = (span.bytes / row) as usize;
+        if lays {
+            // The piece ends where the text says, and its length gives its start.
+            let at = (place + rows).checked_sub(submission.end as usize).expect("its piece");
+            let mark = [place as u32 + 1, self.text[place]].map(u32::to_le_bytes).concat();
+            held[at * row as usize..][..mark.len()].copy_from_slice(&mark);
+            return;
+        }
+        let first = words(&held[..4])[0] as usize;
+        assert!(first > 0, "{name}: a piece without its first place, at place {place}");
+        let (first, mut found) = (first - 1, 0);
+        for (held, at) in held.chunks_exact(row as usize).zip(first..=place) {
+            let wanted = [at as u32 + 1, self.text[at]];
+            assert_eq!(words(&held[..8]), wanted, "{name}: place {at}, seen from {place}");
+            found += 1;
+        }
+        self.found.insert(span.buffer.0 as usize, found);
+    }
+
     /// The words of the text that a kernel is given first.
     fn text(&mut self, order: &Order) -> Text<'_> {
         let Span { buffer, start, bytes } = order.given[0].span;
@@ -218,12 +269,19 @@ impl State {
             submission.given.insert(buffer);
             self.buffers[buffer].left |= slot.access == Access::Write;
         }
+        self.follow(script, order, submission);
+        if let ("winner" | "next", Some((_, blocks))) = (name, script.kept) {
+            let found = std::mem::take(&mut self.found).into_values().sum::<u64>();
+            let all = (blocks * self.text.len()) as u64;
+            assert_eq!(found, all, "the places seen from {}", self.text.len() - 1);
+        }
         if !["embedding", "shortlist", "winner", "next"].contains(&name) {
             return;
         }
         let broken = self.broken;
         let mut text = self.text(order);
         let place = text.word(Words::PLACE);
+        let so_far = || (0..=u64::from(place)).map(|place| Words::TOKENS + place);
         let sound = !broken.is_some_and(|first| first <= place);
         match name {
             "embedding" => {
@@ -237,11 +295,11 @@ impl State {
                 if !sound && text.word(Words::FAULT) == 0 {
                     text.set(Words::FAULT, place + 1);
                 }
+                let known = so_far().map(|at| text.word(at)).collect();
+                self.text = known;
             }
             "winner" => {
-                let places = 0..=u64::from(place);
-                let text_so_far: Vec<_> =
-                    places.map(|place| text.word(Words::TOKENS + place)).collect();
+                let text_so_far: Vec<_> = so_far().map(|at| text.word(at)).collect();
                 // Among scores that are no numbers, the kernel finds no token at all.
                 let chosen = if sound { script.chosen(&text_so_far) } else { NOBODY };
                 text.set(Words::TOKENS + u64::from(place) + 1, chosen);
@@ -297,7 +355,7 @@ impl Memory for StrictCard {
     fn take(&mut self, wanted: &[Wanted]) -> Result<Vec<BufferId>, CardFault> {
         let mut seen = self.seen.borrow_mut();
         seen.wait(&self.script, "take")?;
-        let mut held: u64 = seen.buffers.iter().map(|held| held.bytes.len() as u64).sum();
+        let mut held = seen.held();
         for (at, one) in wanted.iter().enumerate() {
             aligned("a buffer", one.bytes);
             assert!((1..=seen.limit(Limit::BufferSize)).contains(&one.bytes), "{one:?}");
@@ -315,7 +373,11 @@ impl Memory for StrictCard {
             user: one.user,
             waiting: None,
         };
+        if seen.buffers.is_empty() {
+            seen.own = wanted.len();
+        }
         seen.buffers.extend(wanted.iter().map(empty));
+        seen.most_held = seen.most_held.max(held);
         Ok((first..seen.buffers.len() as u32).map(BufferId).collect())
     }
 
@@ -343,6 +405,24 @@ impl Memory for StrictCard {
             held.bytes.fill(0);
             held.left = false;
         }
+    }
+
+    fn copy(&mut self, from: BufferId, into: BufferId, bytes: u64) {
+        let mut seen = self.seen.borrow_mut();
+        assert_ne!(from, into, "a copy of a buffer to itself");
+        for buffer in [from, into] {
+            seen.inside(Span { buffer, start: 0, bytes }, "a copy");
+        }
+        let (copied, before) = (seen.kernels_buffer(from).bytes.clone(), seen.submissions.len());
+        let held = seen.kernels_buffer(into);
+        held.bytes[..bytes as usize].copy_from_slice(&copied[..bytes as usize]);
+        held.reached.get_or_insert(before);
+    }
+
+    fn give_back(&mut self, buffer: BufferId) {
+        let mut seen = self.seen.borrow_mut();
+        seen.kernels_buffer(buffer).bytes = Vec::new();
+        seen.gone.insert(buffer.0 as usize);
     }
 
     fn settle(&mut self) -> Result<(), CardFault> {
@@ -373,8 +453,12 @@ impl Kernels for StrictCard {
     fn ready(&mut self, calls: &[Order]) -> ListId {
         let mut seen = self.seen.borrow_mut();
         calls.iter().for_each(|order| seen.check(order));
-        seen.lists.push(calls.to_vec());
+        seen.lists.push(Some(calls.to_vec()));
         ListId(seen.lists.len() as u32 - 1)
+    }
+
+    fn forget(&mut self) {
+        self.seen.borrow_mut().lists.fill(None);
     }
 }
 
@@ -384,8 +468,11 @@ impl Queue for StrictCard {
         if seen.lost {
             return;
         }
-        let orders: Vec<_> =
-            lists.iter().flat_map(|list| seen.lists[list.0 as usize].clone()).collect();
+        let list = |list: &ListId| seen.lists[list.0 as usize].clone().expect("a list to run");
+        let orders: Vec<_> = lists.iter().flat_map(list).collect();
+        for span in orders.iter().flat_map(|order| &order.given).map(|given| given.span) {
+            assert!(!seen.gone.contains(&(span.buffer.0 as usize)), "{span:?}: given back");
+        }
         let text = seen.text(&orders[0]);
         let (place, end) = (text.word(Words::PLACE), text.word(Words::END));
         if place == 0 {

@@ -5,3 +5,6 @@ The delivery describes the local state and the intended branch. ICM, the BDD reg
 
 Second slice, 2027-01-01: the delivery describes the local state and the intended branch. It does
 not claim that the validation gate of the slice is passed.
+
+Third slice, 2027-01-01: the delivery describes the local state and the intended branch. ICM, the BDD
+registry and `git diff --check` passed.

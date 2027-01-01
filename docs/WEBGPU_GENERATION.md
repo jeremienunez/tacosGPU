@@ -45,12 +45,14 @@ try {
 
 - The `context` is any length from 1 to the one that the file declares. Without
   it, it is that length. The card, the budget or the file may refuse it, each by
-  its name. No smaller context takes its place. Today the card holds all the
-  places of the context from the opening.
+  its name. No smaller context takes its place. The card takes the places of a
+  text [as the text goes on](WEBGPU.md#the-keys-and-values-that-follow-a-text),
+  not those of the whole context when the model opens.
 - `settings` are the choices of the plan. The module writes no default: what it
   needs and nobody gives is refused by its name. See the
   [client API](../web/index.d.mts).
-- `gpu-budget-bytes` is optional. Without it, the card alone is the limit.
+- `gpu-budget-bytes` is optional. Without it, the card alone is the limit. It
+  must hold the whole context, even for a short text.
 - `activation` says what a table receives: `int8` rounds the values to 8 bits,
   with one scale for each group of `activation-group` values, and `float` does
   not. Keys and values stay F32.
@@ -58,6 +60,10 @@ try {
   or to [that of the context](WEB.md#how-a-generation-ends). The card then
   chooses one token more than the room holds. It is only compared with the end
   of the text, never given.
+- A card may have no memory for the next token before that end. The answer keeps
+  its tokens, `stop` is `"memory"`, and the model stays open. A prompt whose
+  places have no room is refused as `InsufficientMemory`, with the setting
+  `context`.
 - WebGPU and WebAssembly JSPI must be available in the worker. The processor
   stands in only when there is no card for the engine (`NoJSPI`,
   `BackendUnavailable`, `SoftwareCard`), and only for the file that it serves,
@@ -75,7 +81,8 @@ try {
 The worker reads the file by pieces, and counts its SHA-256 on the way. Each
 piece goes to the card as it comes, so the file is never held whole. No token is
 computed before the whole file is proven. The plan counts every buffer before
-any of them is created. For the 1.7B at 512 tokens, with the settings above:
+any of them is created. For the 1.7B at 512 tokens, with the settings above, once
+a text fills the context:
 
 | Device buffers | Bytes |
 |---|---:|
@@ -85,6 +92,13 @@ any of them is created. For the 1.7B at 512 tokens, with the settings above:
 | Activations, positions, logits and reductions | 786,432 |
 | Two readbacks of nine words | 72 |
 | Total | 360,846,312 |
+
+Only the keys and values follow the text. After 15 tokens of prompt and 128 of
+answer, the card holds 256 places and 302,126,056 bytes in all. In the account of
+a request, `card.bytes` is what the card holds when the request ends, and
+`card.whole` what the whole context would take. While a text takes more places,
+the card holds [one piece of one block](WEBGPU.md#the-keys-and-values-that-follow-a-text)
+more.
 
 [The plan](WEBGPU.md#the-plan-of-a-whole-model) covers the buffers of the card.
 Allow additional room for the original file, WASM memory, JavaScript staging,
@@ -106,10 +120,11 @@ available to Node, `CHROME` set to the executable and `TACOSGPU_BONSAI_GGUF`
 set to the pinned file. `CHROME_ARGS` accepts a JSON array for a test
 browser. Set `HEADED=1 REQUIRE_HARDWARE=1 LONG=1` to require hardware and
 the full 128-ID replay. The test checks the calls and the submissions that the
-account gives, offline generation, device loss, the refusal of a budget of one
-byte less and an aborted request. `LONG=1` also opens the whole context that the
-file declares. [Recorded requests](../web/gpu/tests/requests.mjs) are played
-with the token numbers of a list, and compared with the answers of a reference.
+account gives, the bytes that the card holds, offline generation, device loss,
+the refusal of a budget of one byte less and an aborted request. `LONG=1` also
+opens the whole context that the file declares. [Recorded
+requests](../web/gpu/tests/requests.mjs) are played with the token numbers of a
+list, and compared with the answers of a reference.
 
 For the optional paired benchmark, clone [BitGPU](https://github.com/stfurkan/bitgpu)
 outside this workspace. The build below uses Node 24 and esbuild from

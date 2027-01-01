@@ -112,16 +112,17 @@ fn bdd_w132_card_asked_as_planned() {
         let (card, seen) = ready(name, bytes, choices, offer, script.clone());
         let mut card = card.expect("a model on its card");
         let plan = card.plan().clone();
-        // The buffers of the plan, in their order, then the places of every block.
+        // The buffers of the plan, in their order, then a first place or so for every block.
         let (places, buffers) = (plan.places(), plan.buffers());
         let taken: Vec<_> =
             seen.borrow().buffers.iter().map(|held| held.bytes.len() as u64).collect();
         let (own, pieces) = taken.split_at(buffers.len());
         assert_eq!(own, buffers.iter().map(|buffer| buffer.bytes).collect::<Vec<_>>(), "{name}");
-        assert!(pieces.iter().all(|&piece| piece <= places.most * places.bytes), "{name}");
-        assert_eq!(taken.iter().sum::<u64>(), plan.whole().unwrap(), "{name}");
-        let each_block = pieces.len() / places.blocks.len();
-        cut.push(each_block);
+        assert_eq!(pieces.len(), places.blocks.len(), "{name}");
+        let first = places.least(1);
+        assert!(pieces.iter().all(|&piece| piece == first * places.bytes), "{name}");
+        assert_eq!(card.bytes(), plan.with(first).unwrap(), "{name}");
+        cut.push(places.whole.div_ceil(places.most));
 
         // A prompt longer than four submissions, and an answer that fills the context.
         let prompt = prompt(model, 1, 23);
@@ -132,6 +133,8 @@ fn bdd_w132_card_asked_as_planned() {
         let text = [prompt.clone(), tokens].concat();
         assert_eq!(text.len() as u64, choices.context, "{name}: the whole context");
 
+        // The places that every block holds: those of the prompt, then more when they are full.
+        let mut room = places.least(prompt.len() as u64);
         let (mut place, known) = (0, prompt.len() - 1);
         for submission in &seen.borrow().submissions {
             let Submission { place: first, tokens, chosen, kernels, .. } = submission;
@@ -150,17 +153,25 @@ fn bdd_w132_card_asked_as_planned() {
             let groups: Vec<_> = calls.iter().map(|call| call.groups).collect();
             assert_eq!(submission.groups, groups, "{name}: the groups of {kernels:?}");
             spread |= groups.iter().any(|&[_, down]| down > 1);
-            // The kernels find the end of the pieces in the text, and it is the one of those
-            // that each block is given.
-            for block in 0..places.blocks.len() {
-                let ranks = (0..each_block).map(|piece| block * each_block + piece);
-                let given = ranks.filter(|rank| submission.given.contains(&(own.len() + rank)));
-                let held = given.map(|rank| pieces[rank]).sum::<u64>() / places.bytes;
-                assert_eq!(u64::from(submission.end), held, "{name}: the end at {first}");
+            // The kernels find in the text where its pieces end. The places of a submission that
+            // chooses are there before it: the first one is alone, the others are whole.
+            let ahead = if first == known { 1 } else { choices.steps };
+            let text = (first as u64 + ahead).min(choices.context);
+            if first >= known && room < text {
+                room = places.after(room, text);
             }
+            let end = room.min((ends[0] + 1) * places.most);
+            assert_eq!(u64::from(submission.end), end, "{name}: the end at {first}");
             place += count;
         }
         assert_eq!(place as u64, choices.context, "{name}: every place");
+        // Only the keys and values changed: the whole context now, and each buffer of the plan
+        // is the one that was taken first.
+        assert_eq!(card.bytes(), plan.whole().unwrap(), "{name}");
+        let held = seen.borrow();
+        let kept = held.buffers[..own.len()].iter().map(|held| held.bytes.len() as u64);
+        assert!(kept.eq(own.iter().copied()), "{name}");
+        assert_eq!(held.held(), plan.whole().unwrap(), "{name}");
     });
     assert!(cut.iter().any(|&pieces| pieces > 1), "a text over several pieces: {cut:?}");
     assert!(spread, "a table whose groups take two axes");
@@ -205,26 +216,28 @@ fn a_buffer_without_room_is_named_with_the_setting_behind_it() {
                         _ => None,
                     }
                 }
+                // The blocks have their first places together, or none of them has any.
                 None => {
-                    // The pieces of a block follow each other, then those of the next one.
-                    let (own, blocks) = (plan.buffers().len(), &plan.places().blocks);
-                    let block = blocks[(at - own) / ((taken.len() - own) / blocks.len())];
-                    assert_eq!(by, format!("the keys and values of block {block}"), "{name}");
+                    assert_eq!(by, "the keys and values of the text", "{name}");
                     Some(Setting::CONTEXT)
                 }
+            };
+            let wanted = match plan.buffers().get(at) {
+                Some(_) => wanted,
+                None => taken[plan.buffers().len()..].iter().sum(),
             };
             assert_eq!((missed, all, setting), (wanted, whole, wanted_setting), "{name}: {by}");
             let seen = seen.borrow();
             assert!(seen.closed && seen.buffers.is_empty(), "{name}: everything is given back");
             assert!(seen.submissions.is_empty(), "{name}: no token");
             settings.push(setting);
-            before += wanted;
+            before += taken[at];
         }
         assert!(settings.contains(&Some(Setting::CONTEXT)), "{name}: a shorter context helps");
         // A shorter context has room where the whole one had none.
         let shorter = Choices { context: choices.context / 2, ..choices.clone() };
-        let least = Plan::new(model, &shorter, offer).expect("a plan").whole().unwrap();
-        assert!(least < whole, "{name}");
+        let least = Plan::new(model, &shorter, offer).expect("a plan");
+        let least = least.with(least.places().least(1)).unwrap();
         let script = Script { room: Some(least), ..script(model) };
         assert!(ready(name, bytes, choices, offer, script.clone()).0.is_err(), "{name}");
         assert!(ready(name, bytes, &shorter, offer, script).0.is_ok(), "{name}");
@@ -307,8 +320,13 @@ fn a_text_leaves_nothing_to_the_next_one() {
         let (card, seen) = fresh();
         let mut card = card.expect("a model on its card");
         let calls = |from: usize| seen.borrow().submissions[from..].to_vec();
-        let start = seen.borrow().submissions.len();
         assert_eq!(answered(&mut card, &request), right, "{name}: alone");
+        // The places that a text needed stay there. Once one filled the context, the same work
+        // is always done in the same way.
+        let filled = answered(&mut card, &on_and_on(&shorter)).1;
+        assert_eq!(filled, Ok(GenerationStep::ContextFull), "{name}");
+        let start = seen.borrow().submissions.len();
+        assert_eq!(answered(&mut card, &request), right, "{name}: with the whole context");
         let alone = calls(start);
         let again = |card: &mut Ready, after: &str| {
             let start = seen.borrow().submissions.len();
@@ -500,7 +518,10 @@ fn a_long_prompt_waits_for_the_card_now_and_then() {
         let request = GreedyRequest { prompt: &prompt, stops: &[], limit: 1 };
         let (tokens, end) = answered(&mut card, &request);
         assert_eq!((tokens.len(), end), (1, Ok(GenerationStep::Limit)), "{name}");
+        // The places of the prompt are taken first, when the card has not as many.
         let waits = seen.borrow().waits[before..].to_vec();
+        let asked = waits.iter().skip_while(|what| **what == "take");
+        let waits: Vec<_> = asked.copied().collect();
         let (read, settled) = waits.split_last().expect("a token is read");
         assert_eq!((*read, settled), ("read", &["settle"][..]), "{name}");
         let tally = card.tally();

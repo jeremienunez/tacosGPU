@@ -35,8 +35,11 @@ export interface Account {
   settings: { name: string; origin: "given" | "file" | "context" | "absent"; value: string | null }[];
   /** Where each block of the model is computed, in their order. */
   blocks: ("card" | "processor")[];
-  /** On a graphics card: the bytes of its buffers, and what this request asked of it. */
-  card?: { bytes: number; tokens: number; chosen: number; calls: number; submissions: number; readBack: number };
+  /**
+   * On a graphics card: the bytes of its buffers once the request ended, what they would be for
+   * the whole context, and what this request asked of it.
+   */
+  card?: { bytes: number; whole: number; tokens: number; chosen: number; calls: number; submissions: number; readBack: number };
 }
 
 export class BonsaiError extends Error {
@@ -70,8 +73,11 @@ export interface Message {
 export interface Generation {
   text: string;
   tokens: number;
-  /** The end of the text, the quota, or the end of the context: the one that came first. */
-  stop: "eos" | "limit" | "context";
+  /**
+   * The end of the text, the quota, a graphics card without memory for more, or the end of the
+   * context: the one that came first.
+   */
+  stop: "eos" | "limit" | "memory" | "context";
   account: Account;
 }
 

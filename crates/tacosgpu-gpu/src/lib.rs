@@ -30,8 +30,8 @@ pub use kernel::{
     Access, Attention, Constant, Entry, Held, Misfit, Pipeline, Rule, Shader, Slot, Step, Words,
 };
 pub use plan::{
-    Buffer, Call, Choices, Fills, Home, Made, Model, Part, Places, Plan, PlanRefusal, Rewrite,
-    Setting, Touched, Turns, Work, Zone,
+    Buffer, Call, Choices, Fills, Growth, Home, Made, Model, Part, Places, Plan, PlanRefusal,
+    Rewrite, Setting, Touched, Turns, Work, Zone,
 };
 pub use run::{
     open, Adapter, Answer, Back, BufferId, Card, CardFault, Executor, Given, Kernels, ListId,

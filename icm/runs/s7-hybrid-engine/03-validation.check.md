@@ -12,3 +12,10 @@ first slice. The trials in Chrome, the proofs on a card, the short trial of the 
 run of the hosted checks pass, and the differences from the approved text are written. The point:
 two gaps of the 4B pass under a bound that was measured after they were seen, and their cause is not
 proved. The owner decides on it with the merge.
+
+The second slice is in `main` by pull request 91, which told this point. The cause stays open.
+
+Third slice, 2027-01-01: pass. W49, W50, W108 and W109 pass, the real files hold what their text
+needs, and the short trial of the bench and the local run of the hosted checks pass. The two gaps of
+the 4B are the same as in the second slice. What is not shown is listed. The hosted checks of the
+pull request, ARM64 among them, are read before its merge.

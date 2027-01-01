@@ -52,6 +52,14 @@ impl Memory for Browser {
         host::clear_buffers(&buffers.iter().map(|buffer| buffer.0).collect::<Vec<_>>());
     }
 
+    fn copy(&mut self, from: BufferId, into: BufferId, bytes: u64) {
+        host::copy_start(from.0, into.0, bytes);
+    }
+
+    fn give_back(&mut self, buffer: BufferId) {
+        host::return_buffer(buffer.0);
+    }
+
     fn settle(&mut self) -> Result<(), CardFault> {
         host::settled()
     }
@@ -64,6 +72,10 @@ impl Kernels for Browser {
 
     fn ready(&mut self, calls: &[Order]) -> ListId {
         ListId(host::hold_ready(&demand::calls(calls)))
+    }
+
+    fn forget(&mut self) {
+        host::forget_lists();
     }
 }
 

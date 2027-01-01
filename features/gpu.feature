@@ -122,7 +122,7 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Alors le premier est admis et le second refusé avec les deux montants
     Et le total du plus grand fichier est exact, même au-delà d'un entier de 32 bits
 
-  @planned @bdd_w108_plan_grows_kv
+  @implemented @bdd_w108_plan_grows_kv
   Scénario: Prévoir un KV qui suit le texte
     Étant donné un modèle, le contexte que son fichier déclare et un texte qui s'allonge jusqu'à le remplir
     Quand je demande le plan du départ, puis celui de chaque agrandissement

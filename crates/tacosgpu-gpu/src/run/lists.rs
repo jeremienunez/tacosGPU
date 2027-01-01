@@ -12,38 +12,45 @@ pub struct List {
     pub calls: u64,
 }
 
-/// The lists made so far. Two tokens have the same calls when their text takes as many pieces
-/// and when both choose the next token, or neither.
+/// The lists made so far. Two tokens have the same calls when the pieces of their text end at
+/// the same place and when both choose the next token, or neither.
 #[derive(Debug, Default)]
 pub struct Lists {
-    known: Vec<((usize, bool), List)>,
+    known: Vec<((u64, bool), List)>,
 }
 
 impl Lists {
-    /// The calls of a token that falls in the last of `pieces` pieces. With `chosen`, its
-    /// scores choose the next one.
+    /// The calls of a token whose pieces end at `end`. With `chosen`, its scores choose the
+    /// next one.
     pub fn of(
         &mut self,
         card: &mut impl Kernels,
         (plan, taken): (&Plan, &Taken),
-        (pieces, chosen): (usize, bool),
+        (end, chosen): (u64, bool),
     ) -> List {
-        if let Some(&(_, list)) = self.known.iter().find(|(of, _)| *of == (pieces, chosen)) {
+        if let Some(&(_, list)) = self.known.iter().find(|(of, _)| *of == (end, chosen)) {
             return list;
         }
-        let calls = plan.token(|_| pieces, chosen);
-        let orders: Vec<_> = calls.iter().map(|call| order(plan, taken, call)).collect();
+        let calls = plan.token(|block| taken.pieces.holding(block, end), chosen);
+        let orders: Vec<_> = calls.iter().map(|call| order(plan, taken, call, end)).collect();
         let list = List { id: card.ready(&orders), calls: orders.len() as u64 };
-        self.known.push(((pieces, chosen), list));
+        self.known.push(((end, chosen), list));
         list
+    }
+
+    /// Let go of them all: the pieces that they name change.
+    pub fn forget(&mut self, card: &mut impl Kernels) {
+        self.known.clear();
+        card.forget();
     }
 }
 
 /// A call of the plan, with the buffers that the card gave.
-fn order(plan: &Plan, taken: &Taken, call: &Call) -> Order {
+fn order(plan: &Plan, taken: &Taken, call: &Call, end: u64) -> Order {
     let slots = &plan.pipelines()[call.pipeline].slots;
-    let given = slots.iter().zip(&call.held);
-    let given =
-        given.map(|(slot, &held)| Given { binding: slot.binding, span: taken.span(plan, held) });
+    let given = slots.iter().zip(&call.held).map(|(slot, &held)| {
+        let (binding, span) = (slot.binding, taken.span(plan, held, end));
+        Given { binding, span }
+    });
     Order { kernel: call.pipeline, groups: call.groups, given: given.collect() }
 }

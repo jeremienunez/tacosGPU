@@ -19,8 +19,10 @@ pub struct Account {
 /// What a card holds for the model, and what the last request asked of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OfCard {
-    /// The bytes of its buffers.
+    /// The bytes of its buffers once the request ended: the keys and values follow the text.
     pub bytes: u64,
+    /// What they would be for the whole context.
+    pub whole: u64,
     /// What it was asked to compute.
     pub tally: Tally,
 }
@@ -60,6 +62,7 @@ impl Stop {
         match self {
             Self::Limit => "limit",
             Self::Eos => "eos",
+            Self::Memory => "memory",
             Self::Context => "context",
         }
     }
@@ -76,10 +79,10 @@ fn fields(refusal: &Refusal) -> String {
     format!(r#""code":{code},"setting":{setting},"says":{says}"#)
 }
 
-fn of_card(OfCard { bytes, tally }: &OfCard) -> String {
+fn of_card(OfCard { bytes, whole, tally }: &OfCard) -> String {
     let Tally { tokens, chosen, calls, submissions, read_back } = tally;
     format!(
-        r#""card":{{"bytes":{bytes},"tokens":{tokens},"chosen":{chosen},"calls":{calls},"submissions":{submissions},"readBack":{read_back}}},"#
+        r#""card":{{"bytes":{bytes},"whole":{whole},"tokens":{tokens},"chosen":{chosen},"calls":{calls},"submissions":{submissions},"readBack":{read_back}}},"#
     )
 }
 

@@ -101,7 +101,8 @@ try {
     const r = JSON.parse(await download("json"));
     assert.equal(r.model_load_ms, null);
     assert.equal(r.backend, "webgpu");
-    assert.equal(r.gpu_reserved_bytes, 360846312);
+    // The 143 tokens have 256 places, and not yet the 512 of the context: 360846312 bytes.
+    assert.equal(r.gpu_reserved_bytes, 302126056);
     assert.equal(r.context_used, 143);
     assert.equal(r.prompt_tokens, 15);
     assert.equal(r.output_tokens, 128);

@@ -19,7 +19,8 @@ const status = (text, state) => {
   document.body.dataset.state = state;
 };
 const names = { webgpu: "WebGPU + WASM", simd: "WASM SIMD", scalar: "WASM scalaire" };
-const ends = { limit: "Quota atteint", eos: "Fin de séquence", context: "Contexte plein" };
+const ends = { limit: "Quota atteint", eos: "Fin de séquence", memory: "Mémoire de la carte pleine",
+  context: "Contexte plein" };
 const errors = troubles(CONTEXT);
 let engine, controller, file;
 function release() {

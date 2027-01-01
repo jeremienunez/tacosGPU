@@ -79,11 +79,13 @@ fn the_card_answers_one_request_after_the_other() {
         let heard = Heard::all();
         assert_eq!(module.answer(&text(prompt, 9), &heard), Ok(Stop::Limit));
         assert_eq!(heard.ids.take(), chain(prompt, 9));
-        // Its account says what the card holds, and what this request asked of it.
+        // Its account says what the card holds, and what this request asked of it. None of these
+        // texts needs the places of the whole context.
         let account = module.account().unwrap().ended(&text(prompt, 9), &Ok(Stop::Limit));
-        let held: usize = seen.borrow().buffers.iter().map(|buffer| buffer.bytes.len()).sum();
-        let card = format!(r#""card":{{"bytes":{held},"tokens":{},"chosen":9,"#, prompt.len() + 8);
-        assert!(account.contains(&card), "{account}");
+        let (held, whole) = held_by(&account);
+        assert_eq!((held, held < whole), (seen.borrow().held(), true), "{account}");
+        let asked = format!(r#""whole":{whole},"tokens":{},"chosen":9,"#, prompt.len() + 8);
+        assert!(account.contains(&asked), "{account}");
     }
     // The card is asked nothing by a request that the context cannot hold: its account does not
     // give what the one before asked. Found by the inspection of the executor.
@@ -103,6 +105,57 @@ fn the_card_answers_one_request_after_the_other() {
     assert_eq!(heard.ids.take(), chain(b"a", 9));
     drop(module);
     assert!(seen.borrow().closed);
+}
+
+/// The bytes of the card in an account: those that it holds, and those of the whole context.
+fn held_by(account: &str) -> (u64, u64) {
+    let count = |name: &str| {
+        let (_, after) = account.split_once(&format!(r#""{name}":"#)).expect("a count");
+        after.split(',').next().unwrap().parse().expect("a whole number")
+    };
+    (count("bytes"), count("whole"))
+}
+
+/// A card that other programs fill. The text keeps what it had, and the model stays open.
+#[test]
+fn a_card_that_is_full_ends_the_text_and_keeps_the_model() {
+    let (long, all) = (vec![b'a'; declared("context") - 1], usize::MAX as u64);
+    let opened = |room: Option<u64>| {
+        let (mut module, seen, bytes) = module(Script { room, ..script() });
+        module.choose(GIVEN.as_bytes()).unwrap();
+        module.load(&Paper::by(PIECE, &bytes)).unwrap();
+        (module, seen)
+    };
+    // What the card holds for a text that fills the context, and for one of a few tokens.
+    let (mut module, seen) = opened(None);
+    let whole = Heard::all();
+    assert_eq!(module.answer(&text(b"ab", all), &whole), Ok(Stop::Context));
+    let account = module.account().unwrap().ended(&text(b"ab", all), &Ok(Stop::Context));
+    let (held, most) = held_by(&account);
+    assert_eq!((held, seen.borrow().held()), (most, most), "{account}");
+    let whole = whole.ids.take();
+
+    // Half way from the first place to the last one: the prompt fits, and not the whole text.
+    let least = opened(None).1.borrow().held();
+    let (mut module, seen) = opened(Some((least + most) / 2));
+    for _ in 0..2 {
+        let heard = Heard::all();
+        let end = module.answer(&text(b"ab", all), &heard);
+        assert_eq!(end, Ok(Stop::Memory));
+        let given = heard.ids.take();
+        assert!(given.len() > 1 && given.len() < whole.len(), "{} tokens", given.len());
+        assert!(whole.starts_with(&given));
+        let account = module.account().unwrap().ended(&text(b"ab", all), &end);
+        assert!(account.ends_with(r#""stop":"memory"}"#), "{account}");
+        assert_eq!(held_by(&account), (seen.borrow().held(), most), "{account}");
+        // A prompt that has no room there is refused, and says which setting to lower.
+        let refused = module.answer(&text(&long, 1), &Heard::all()).unwrap_err();
+        assert_eq!((refused.code, refused.setting), (Failure::InsufficientMemory, Some("context")));
+        // The next request has its usual answer.
+        let heard = Heard::all();
+        assert_eq!(module.answer(&text(b"a", 2), &heard), Ok(Stop::Limit));
+        assert_eq!(heard.ids.take(), chain(b"a", 2));
+    }
 }
 
 #[test]

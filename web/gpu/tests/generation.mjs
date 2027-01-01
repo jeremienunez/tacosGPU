@@ -69,8 +69,9 @@ try {
   assert.deepEqual(loaded, { backend: "webgpu", fallback: undefined, context });
   const [worker] = page.workers();
   await worker.evaluate(() => {
-    self.dispatched = self.reads = self.submissions = 0;
-    for (const [type, name, key] of [[GPUBuffer, "mapAsync", "reads"], [GPUQueue, "submit", "submissions"]]) {
+    self.dispatched = self.reads = self.passes = self.submissions = 0;
+    for (const [type, name, key] of [[GPUBuffer, "mapAsync", "reads"], [GPUQueue, "submit", "submissions"],
+      [GPUCommandEncoder, "beginComputePass", "passes"]]) {
       const original = type.prototype[name];
       type.prototype[name] = function (...args) {
         self[key]++;
@@ -92,7 +93,7 @@ try {
   await page.context().setOffline(true);
   const before = requests.length;
   async function check(name, limit) {
-    await worker.evaluate(() => { self.dispatched = self.reads = self.submissions = 0; });
+    await worker.evaluate(() => { self.dispatched = self.reads = self.passes = self.submissions = 0; });
     const result = await page.evaluate(async ({ text, limit }) => {
       const ids = [], ticks = [];
       let count;
@@ -115,11 +116,16 @@ try {
     assert.equal(count, name === "one-token" ? 1 : 15);
     assert.equal(result.stop, "limit");
     assert.equal(result.tokens, limit);
-    // The account of the engine is what this browser saw, with one submission more: it clears what
-    // the text before left.
-    assert.deepEqual(await worker.evaluate(() => [self.dispatched, self.submissions, self.reads]),
-      [card.calls, card.submissions + 1, card.readBack]);
-    assert.equal(card.bytes, whole);
+    // The account of the engine is what this browser saw.
+    const seen = await worker.evaluate(() => [self.dispatched, self.passes, self.reads, self.submissions]);
+    assert.deepEqual(seen.splice(0, 3), [card.calls, card.submissions, card.readBack]);
+    // What is asked beside it: to clear what the text before left, then one copy for each block
+    // when its keys and values go into a larger buffer. The text before may have left the room.
+    const copies = seen[0] - card.submissions - 1;
+    assert.ok(copies % blocks.length === 0 && (copies > 0 || limit < 128), `${copies} copies`);
+    // The keys and values have the places of the text so far, and not yet those of the context.
+    assert.equal(card.whole, whole);
+    assert.ok(card.bytes < whole, `${card.bytes} bytes`);
     assert.ok(card.tokens >= count + limit - 1 && card.chosen >= limit, "every token went through the card");
     assert.deepEqual(blocks, Array(28).fill("card"));
     const held = Object.fromEntries(settings.map(({ name, value }) => [name, value]));
@@ -202,11 +208,11 @@ try {
       const ids = [];
       const { account } = await engine.generate(text, { maxNewTokens: 128, onToken: t => ids.push(t.id) });
       engine.dispose();
-      return { context: engine.context, ids: ids.join(" "), bytes: account.card.bytes };
+      return { context: engine.context, ids: ids.join(" "), ...account.card };
     }, [PLAN, larger, given384.prompt]);
     assert.equal(made.context, larger ?? declared);
     assert.equal(createHash("sha256").update(made.ids).digest("hex"), given384.digest);
-    console.log("context", made.context, "gives the same 128 tokens, in", made.bytes, "bytes");
+    console.log("context", made.context, "gives the same 128 tokens, in", made.bytes, "bytes of", made.whole);
   }
 
   // A request that the page gives up ends there, and the next one answers.

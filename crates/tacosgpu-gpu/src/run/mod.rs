@@ -5,7 +5,8 @@
 //! - `steady` keeps the first fault of a card, and asks it nothing after that.
 //! - `opening` takes the kernels and the buffers of a plan, and nothing else.
 //! - `taken` knows which buffer of the card stands for each one of the plan.
-//! - `pieces` holds the keys and values of a text. No other file knows how they are held.
+//! - `pieces` holds the keys and values of a text, and `growing` gives them more places while it
+//!   goes on. No other file knows how they are held.
 //! - `source` says where the file holds each tensor.
 //! - `coming` finds there every tensor that the plan waits for, before the card is opened.
 //! - `loading` lays the weights while the file arrives, cut anywhere.
@@ -20,6 +21,7 @@ mod angles;
 mod answer;
 mod coming;
 mod flights;
+mod growing;
 mod lists;
 mod loading;
 mod on_card;

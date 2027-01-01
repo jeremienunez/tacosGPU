@@ -201,6 +201,26 @@ test("W107 · what was just said stays, and an answer that the context cut does 
   assert.deepEqual(await long.next(60, "continue"), [1, 3, 60, "the oldest messages were dropped to make room"]);
 });
 
+test("W107 · a card without memory for more leaves the room of the next question too", async () => {
+  const { Dialogue, notes } = await load("chat/dialogue.mjs");
+  const engine = Object.assign(counted(), { long: 30, asked: [] });
+  const talk = new Dialogue();
+  // A card that is full: it has the places of this many messages, and its texts stop there.
+  const full = (most) => ({ ...engine, generate: async (messages, options) => {
+    if (messages.length > most) throw Object.assign(new Error("InsufficientMemory"), { code: "InsufficientMemory" });
+    return { ...await engine.generate(messages, options), stop: "memory" };
+  } });
+  await talk.ask(engine, words(20));
+  const cut = await talk.ask(full(3), words(20));
+  assert.deepEqual([cut.dropped, notes(cut)[1]],
+    [0, `cut at ${cut.tokens} tokens, as the graphics card has no memory for more`]);
+  // The exchange that it cut leaves with those before it, and a question alone is refused.
+  assert.equal((await talk.ask(full(1), words(20))).dropped, 2);
+  const before = structuredClone([talk.turns, talk.taken]);
+  await assert.rejects(talk.ask(full(0), words(20)), { code: "InsufficientMemory" });
+  assert.deepEqual([talk.turns, talk.taken], before);
+});
+
 test("W107 · nothing leaves because of one message unlike the others", async () => {
   const { Dialogue } = await load("chat/dialogue.mjs");
   // A digit is a token for its one byte. After an answer of one digit, the bytes of a long

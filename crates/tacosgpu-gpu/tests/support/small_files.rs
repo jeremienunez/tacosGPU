@@ -11,7 +11,7 @@ pub mod strict_card;
 use strict_card::{Script, Seen, StrictAdapter, StrictCard};
 use tacosgpu_core::{Activation, Gguf, HybridConfiguration, KvStorage, ModelConfiguration};
 use tacosgpu_gpu::{
-    open, Choices, Dense, Home, Hybrid, Limit, Loading, Model, Offer, OnCard, Trouble,
+    open, Choices, Dense, Home, Hybrid, Limit, Loading, Model, Offer, OnCard, Plan, Trouble,
 };
 
 /// Each payload of a file starts at a multiple of this.
@@ -107,7 +107,10 @@ pub fn opened(
     offer: &Offer,
     script: Script,
 ) -> (Result<Loading<StrictCard>, Trouble>, Seen) {
-    let adapter = StrictAdapter::new(offer.clone(), script);
+    // Where there is a plan, the card follows the keys and values that it counts.
+    let plan = Plan::new(model, choices, offer).ok();
+    let kept = plan.map(|plan| (plan.places().bytes, plan.places().blocks.len()));
+    let adapter = StrictAdapter::new(offer.clone(), Script { kept, ..script });
     let seen = adapter.seen.clone();
     (open(model, choices, gguf, adapter), seen)
 }

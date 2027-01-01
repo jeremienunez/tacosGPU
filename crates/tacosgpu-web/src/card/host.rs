@@ -13,9 +13,12 @@ extern "C" {
     fn take(demand: *const u8, size: usize) -> u32;
     fn write(buffer: u32, at: u64, bytes: *const u8, size: usize);
     fn clear(buffers: *const u32, count: usize);
+    fn copy(from: u32, into: u32, size: u64);
+    fn give_back(buffer: u32);
     fn settle() -> u32;
     fn compile(demand: *const u8, size: usize) -> u32;
     fn ready(demand: *const u8, size: usize) -> u32;
+    fn forget();
     fn submit(lists: *const u32, count: usize, parts: *const u64, words: usize, into: u32);
     fn read(from: u32, words: *mut u32, count: usize) -> u32;
     fn says(text: *mut u8, room: usize) -> usize;
@@ -85,6 +88,18 @@ pub fn clear_buffers(buffers: &[u32]) {
     unsafe { clear(buffers.as_ptr(), buffers.len()) }
 }
 
+/// Copy the first bytes of a buffer to the start of another one.
+pub fn copy_start(from: u32, into: u32, bytes: u64) {
+    // SAFETY: nothing is lent.
+    unsafe { copy(from, into, bytes) }
+}
+
+/// Give a buffer back. Its number goes to no other one.
+pub fn return_buffer(buffer: u32) {
+    // SAFETY: nothing is lent.
+    unsafe { give_back(buffer) }
+}
+
 /// Wait until everything asked so far is done.
 pub fn settled() -> Result<(), CardFault> {
     // SAFETY: nothing is lent.
@@ -101,6 +116,12 @@ pub fn compile_all(demand: &str) -> Result<(), CardFault> {
 pub fn hold_ready(demand: &str) -> u32 {
     // SAFETY: the import reads this live text during its call.
     unsafe { ready(demand.as_ptr(), demand.len()) }
+}
+
+/// Let go of every list. Their numbers go to no other one.
+pub fn forget_lists() {
+    // SAFETY: nothing is lent.
+    unsafe { forget() }
 }
 
 /// Run these lists, then bring parts back in the buffer `into`: for each its buffer, its start

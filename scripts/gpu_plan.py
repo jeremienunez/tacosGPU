@@ -135,10 +135,10 @@ def check(path, lines):
     for number in range(max(len(lines), len(kept))):
         want, found = (part[number] if number < len(part) else "nothing" for part in (lines, kept))
         if want != found:
-            print(f"gpu_plan.py: {path}: line {number + 1}\n  expected: {want}\n  found:    {found}",
+            print(f"{Path(sys.argv[0]).name}: {path}: line {number + 1}\n  expected: {want}\n  found:    {found}",
                   file=sys.stderr)
             return 1
-    print(f"gpu_plan.py: {path} is up to date")
+    print(f"{Path(sys.argv[0]).name}: {path} is up to date")
     return 0
 
 

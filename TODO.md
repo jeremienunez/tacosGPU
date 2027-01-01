@@ -92,10 +92,12 @@ satisfying its final acceptance criteria.
   module follows the same rule](icm/runs/s7-file-capacities/03-validation.md), and the capacities
   of the reader are counted in the file. On `feature/tg-013-execution-plan`, [the plan of a model
   on a graphics card](icm/runs/s7-hybrid-engine/03-validation.md) is counted from the file, for
-  the 1.7B and the hybrid files. On `feature/tg-013-card-executor`, [the web module of a card
+  the 1.7B and the hybrid files; it is in `main` by 90. By 91, [the web module of a card
   follows that plan](icm/runs/s7-hybrid-engine/03-validation.md#the-kernels-and-the-page) for every
-  published file. Open: two gaps of the 4B whose cause is not proved, left to the owner; the pages,
-  which open the 1.7B alone at 512 tokens; keys and values that follow the text on a card (W108);
+  published file. On `feature/tg-013-kv-follows-text`, [the keys and values take their places as the
+  text goes on](icm/runs/s7-hybrid-engine/03-validation.md#the-keys-and-values-that-follow-a-text).
+  Open: two gaps of the 4B whose cause is not proved; the pages,
+  which open the 1.7B alone at 512 tokens; keys and values in fewer than 32 bits on a card;
   on the processor in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the
   context at 9,359 tokens.
 - [ ] TG-012 — the [files of the former page](docs/WEBGPU.md#files-of-the-former-page) serve the
