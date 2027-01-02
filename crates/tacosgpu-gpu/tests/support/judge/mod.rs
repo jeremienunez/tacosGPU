@@ -20,6 +20,7 @@
 //!   is that processor, kernel by kernel.
 //! - `batch` holds each kernel of a batch to `count` calls of that of one token.
 //! - `reading` holds the small hybrids read in batches to the same read one token at a time.
+//! - `pages` holds the keys and values kept in pages of 4 and of 2 bits to the processor.
 mod batch;
 mod choice;
 mod contexts;
@@ -32,6 +33,7 @@ mod hybrid_steps;
 pub mod hybrids;
 mod levels;
 mod machine;
+mod pages;
 mod reading;
 mod rounding;
 mod small;
@@ -96,5 +98,9 @@ pub fn proofs<M: Machine>() -> Vec<Proof<M>> {
         ("batches-at-both-ends-of-b", |machine| reading::untouched(machine, "b")),
         ("batches-see-no-later-token-of-a", |machine| reading::without_later(machine, "a")),
         ("batches-see-no-later-token-of-b", |machine| reading::without_later(machine, "b")),
+        ("paged-kernels-of-a", |machine| pages::as_the_processor(machine, "a")),
+        ("paged-kernels-of-b", |machine| pages::as_the_processor(machine, "b")),
+        ("paged-pieces-of-a", |machine| pages::in_pieces_and_batches(machine, "a")),
+        ("paged-pieces-of-b", |machine| pages::in_pieces_and_batches(machine, "b")),
     ]
 }
