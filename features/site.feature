@@ -275,6 +275,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Étant donné une réponse avec des listes et du gras en Markdown
     Quand elle s'affiche, même à moitié écrite
     Alors je vois des listes et du gras, sans astérisques
+    Et une formule sur une ligne montre ses signes, comme × ou ≤, sans ses commandes
     Et une puissance comme 2**3, une balise ou un lien restent du texte
     Et une ligne en retrait, comme dans du code, garde ses espaces
     Et Copy prend le texte tel que le modèle l'a écrit
