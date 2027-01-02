@@ -45,6 +45,17 @@ nothing, and each token is read alone as before. How an answer is written does n
 - [pals.mjs](../../../web/site/chat/pals.mjs) draws n and u. [turn.css](../../../web/site/chat/turn.css) moves
   them, and keeps them still when the visitor asks for less motion.
 
+## Four lanes to a row
+
+- [product.rs](../../../crates/tacosgpu-gpu/src/kernel/product.rs): the count is a constant of the two
+  kernels of a ternary product, `SHARING`, which the plan takes from the setting `lanes`. A group of 128
+  lanes computes 32 rows with four, and 8 with sixteen.
+- [choices.rs](../../../crates/tacosgpu-gpu/src/plan/choices.rs) refuses any other count by the name of the
+  setting, for the hybrids and for the 1.7B.
+- [machine.mjs](../../../web/site/machine.mjs) says whether the card comes with an ARM processor: a phone,
+  or one of five makers that the browser names.
+- The records of the plans carry the constant. Their calls and their bytes are the same.
+
 ## The 27B on a computer
 
 - [The directory](../../../crates/tacosgpu-core/src/gguf/directory.rs) gives positions and sums of bytes on 64 bits. The

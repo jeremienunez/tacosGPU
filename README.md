@@ -44,9 +44,7 @@ Hugging Face. The browser keeps it, and your messages stay on your device.
   <a href="#contributing">Contributing</a>
 </p>
 
-<p align="center">
-  <a href="#roadmap">
-    <details>
+<details>
 <summary><picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/fold/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/fold/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/fold/dark.svg"><img src="docs/assets/readme/banners/fold/light.svg" alt="One block, folded: 18 bytes. Unfold the 128 weights." width="96%"></picture></summary>
 
 <picture>

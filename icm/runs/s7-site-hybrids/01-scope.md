@@ -56,6 +56,17 @@ the pen that wrote. Acceptance: W36 and W140, with their new sentences. No new s
 
 Outside: the answer itself. It still grows under its question, and nothing scrolls by itself (W31).
 
+## Four lanes to a row
+
+Added on 2027-01-02, on `feature/tg-012-four-lanes`. On my OnePlus 15, the 1.7B gave
+[120.16 tokens per second with four lanes to a row](../../../research/prefill/ADRENO.fr.md), for 76.12
+with sixteen. On the RTX 5070 Ti, [four were slower](../../../research/prefill/ARCHITECTURE.fr.md). The
+page opened every card with sixteen, and the kernels of the hybrids took no other count. They now take
+both, and the page asks for four on a phone and on an ARM machine. Acceptance: W141, with a new sentence,
+W121 and the exact products of a card, over both counts. No new scenario.
+
+Outside: the command line, which keeps the sixteen of its settings, and any other count of lanes.
+
 ## The 27B on a computer
 
 Added on 2027-01-02, on `feature/tg-013-site-27b`. The file of the 27B has 5,993,834,848 bytes, past what

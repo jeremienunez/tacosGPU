@@ -31,7 +31,7 @@ pub fn all() -> Vec<Box<dyn Kernel>> {
     let one = Pack { row: row(0, WIDTH), into: packed, text: row(2, TEXT) };
     let [signs, scales] = [3, 4].map(|place| row(place, WIDTH));
     let table = Table { columns: WIDTH, rows: WIDTH, signs, scales };
-    let product = Product { packed, table, into: row(5, WIDTH), add: true };
+    let product = Product { packed, table, into: row(5, WIDTH), add: true, sharing: 16 };
     let count = row(6, 1);
     let [taps, memory] = [7, 8].map(|place| row(place, WIDTH * TAPS));
     let [from, into] = [9, 10].map(|place| row(place, WIDTH));

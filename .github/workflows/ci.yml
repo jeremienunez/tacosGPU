@@ -9,6 +9,7 @@ permissions:
 # with the overflow and debug checks of a test build kept, so each stays inside its limit.
 env:
   CARGO_PROFILE_TEST_OPT_LEVEL: 1
+# What each job checks is a script of ci/: ci/README.md.
 jobs:
   # No job here fetches a real model or takes a small one through its Python reference:
   # those start by hand, in model.yml, reference.yml, site-model.yml and small-models.yml.
@@ -22,92 +23,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: rustc --version && cargo --version && python3 --version
-      - run: python3 scripts/check_bdd.py
-      - run: python3 scripts/tests/test_bdd.py
-      - run: python3 scripts/tests/test_license.py
-      - run: python3 scripts/tests/test_readme.py
-      - run: python3 scripts/readme_facts.py
-      - run: python3 scripts/tests/test_generation.py
-      - run: python3 scripts/tests/test_native_generation.py
-      - run: python3 scripts/tests/test_profile_summary.py
-      - run: python3 scripts/check_oracle.py
-      - run: python3 scripts/check_icm.py
-      - run: python3 scripts/check_layout.py
-      - run: python3 scripts/tests/test_layout.py
-      - run: python3 scripts/check_dependencies.py
-      - run: python3 scripts/tests/test_dependencies.py
-      - run: python3 scripts/check_literals.py
-      - run: python3 scripts/tests/test_literals.py
-      # The tree of conjectures against the recorded measurements: no model, no network, no package.
-      - run: python3 scripts/check_conjectures.py
-      - run: python3 scripts/tests/test_conjectures.py
-      - run: python3 research/conjectures/tests/test_tree.py
-      - run: python3 research/conjectures/tests/test_records.py
-      - run: python3 research/conjectures/tests/test_evidence.py
-      - run: python3 research/conjectures/tests/test_review.py
-      - run: python3 research/conjectures/tests/test_mutations.py
-      - run: python3 research/conjectures/tests/test_falsify.py
-      - run: python3 research/conjectures/tests/test_corpus.py
-      - run: python3 scripts/tests/test_fetch_pinned_model.py
-      - run: python3 scripts/tests/test_fetch_reference_reader.py
-      - run: python3 scripts/tests/test_fetch_reference_runtime.py
-      - run: python3 scripts/tests/test_reference_outputs.py
-      - run: python3 scripts/tests/test_reference_upstream.py
-      - run: python3 scripts/model_memory.py --check fixtures/bonsai-1.7b/memory_plan.tsv
-      - run: python3 scripts/tests/test_model_memory.py
-      - run: python3 scripts/operator_oracle.py --check fixtures/operators/row_operators.tsv
-      - run: python3 scripts/tests/test_operator_oracle.py
-      - run: python3 scripts/position_oracle.py --check fixtures/positions/rotary_positions.tsv
-      - run: python3 scripts/tests/test_position_oracle.py
-      - run: python3 scripts/attention_oracle.py --check fixtures/attention/grouped_attention.tsv
-      - run: python3 scripts/tests/test_attention_oracle.py
-      - run: python3 scripts/model_configuration.py --check fixtures/bonsai-1.7b/configuration.tsv
-      - run: >-
-          python3 scripts/model_configuration.py --manifest fixtures/configuration/small_manifest.tsv
-          --check fixtures/configuration/small_model.tsv
-      - run: python3 scripts/tests/test_model_configuration.py
-      - run: scripts/check_gpu_records.sh
-      - run: python3 scripts/tests/test_native_requests.py
-      - run: python3 scripts/model_weights.py --check fixtures/weights/small_weights.tsv
-      - run: python3 scripts/tests/test_model_weights.py
-      - run: python3 scripts/tests/test_block_reference.py
-      - run: python3 scripts/tests/test_session_reference.py
-      - run: python3 scripts/tests/test_workflow_models.py
-      - run: python3 scripts/tests/test_model_text_commands.py
-      - run: python3 scripts/tokenizer_table.py --check
-      - run: python3 scripts/tests/test_tokenizer_table.py
-      - run: python3 scripts/tests/test_reference_classes.py
-      - run: python3 scripts/tests/test_reference_tokens.py
-      - run: python3 scripts/tests/test_reference_pieces.py
-      - run: python3 scripts/tests/test_reference_chat.py
-      - run: python3 scripts/tests/test_reference_thinking.py
-      - run: python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
-      - run: python3 scripts/tests/test_text_fingerprints.py
-      - run: cargo test --workspace --locked --offline
-      - run: cargo test --locked --offline -p tacosgpu-bench --example prompt_scores
-      # The same tests of the core, built with the tiny table of the classes of characters.
-      - run: cargo test --locked --offline -p tacosgpu-core --features tiny-character-table
-      - run: cargo build --workspace --release --locked --offline
-      - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 binary
-      - run: cargo run --release --locked --offline -p tacosgpu-bench -- 64 129 5 ternary
-      # The cut of a text into pieces, measured with each table on this runner.
-      - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces
-      - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --features tiny-character-table
-  # Formatting and lints. Both steps always run, so one push shows every failure.
+      - run: ci/repository-rules.sh
+      - run: ci/python-references.sh
+      - run: ci/engine-tests.sh
+  # Formatting and lints. All of them always run, so one push shows every failure.
   lint:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: rustc --version && cargo --version && cargo fmt --version && cargo clippy --version
-      - run: cargo fmt --all --check
-      - if: ${{ !cancelled() }}
-        run: cargo clippy --workspace --all-targets --locked --offline -- -D warnings
-      - if: ${{ !cancelled() }}
-        run: >-
-          cargo clippy --locked --offline -p tacosgpu-core -p tacosgpu-bench --all-targets
-          --features tacosgpu-core/tiny-character-table,tacosgpu-bench/tiny-character-table -- -D warnings
+      - run: ci/rust-lints.sh
   # The oldest Rust that the workspace declares must still build and pass the tests.
   minimum-rust:
     runs-on: ubuntu-24.04
@@ -120,18 +45,14 @@ jobs:
           test -n "$version"
           echo "MINIMUM_RUST=$version" >> "$GITHUB_ENV"
       - run: rustup toolchain install "$MINIMUM_RUST" --profile minimal
-      - run: cargo "+$MINIMUM_RUST" --version
-      - run: cargo "+$MINIMUM_RUST" test --workspace --locked --offline
-      - run: cargo "+$MINIMUM_RUST" test --locked --offline -p tacosgpu-core --features tiny-character-table
+      - run: ci/oldest-rust.sh
   gpu-plan:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - run: rustup target add wasm32-unknown-unknown wasm32-wasip1
-      - run: scripts/build_gpu.sh
-      - run: node web/gpu/tests/module.mjs
-      - run: cargo test --locked --offline -p tacosgpu-gpu --target wasm32-wasip1
+      - run: ci/card-plan.sh
         env:
           CARGO_TARGET_WASM32_WASIP1_RUNNER: node --no-incremental-marking ${{ github.workspace }}/scripts/wasi_runner.mjs
   # The program of a graphics card without a browser, the only one with crates from elsewhere.
@@ -140,31 +61,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - run: scripts/check_native.sh
+      - run: ci/native-card.sh
   wasm-check:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - run: rustup target add wasm32-unknown-unknown
-      - run: cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown
-      - run: cargo check --locked --offline -p tacosgpu-core --target wasm32-unknown-unknown --features tiny-character-table
-      - run: scripts/build_web.sh
-      - run: node web/tests/module.mjs
-      - run: >-
-          node --test research/prefill/tests/plan.mjs research/prefill/tests/profile.mjs
-          research/prefill/tests/adaptive.mjs research/prefill/tests/calibrate.mjs
-          research/prefill/tests/device.mjs research/prefill/tests/impact.mjs
-          research/prefill/tests/sharing.mjs research/prefill/tests/architecture.mjs
-          research/prefill/tests/rtx.mjs
-      - run: node research/prefill/profile/sharing.mjs > "$RUNNER_TEMP/kv-summary.json"
-      - run: research/hybrid/check.sh
-      - run: node scripts/web_size.mjs
-      - run: node --test web/tests/readme-banners.mjs
-      - run: web/tests/limits.sh
-      - run: npm ci --prefix web/standalone --ignore-scripts --no-audit --no-fund
-      - run: npm run build --prefix web/standalone
-      - run: npm test --prefix web/standalone
+      - run: ci/web-module.sh
+      - run: ci/research.sh
+      - run: ci/web-types/check.sh
+      - run: ci/offline-page.sh
       - uses: actions/upload-artifact@v7
         with:
           name: TacosGPU-standalone
@@ -181,19 +88,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: rustup target add wasm32-wasip1
-      - run: rustc --version && cargo --version && node --version
-      - run: cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1
-      - run: cargo test --locked --offline -p tacosgpu-core --target wasm32-wasip1 --features tiny-character-table
-      - run: >-
-          RUSTFLAGS="-C target-feature=+simd128"
-          cargo test --release --locked --offline -p tacosgpu-core --target wasm32-wasip1 --test q1_panel
-      - run: >-
-          cargo test --locked --offline -p tacosgpu-web --target wasm32-wasip1
-          --test worker --test resident --test directory --test file --test refusal --test file_answers
-          --test served --test card_settings --test card_served --test answer --test admitted
-          --test account --test no_hidden_bound --test conversation
-      # The cut of a text into pieces, measured with each table under Node.
-      - run: cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --target wasm32-wasip1
-      - run: >-
-          cargo run --release --locked --offline -p tacosgpu-bench --bin pieces --target wasm32-wasip1
-          --features tiny-character-table
+      - run: ci/wasm-tests.sh

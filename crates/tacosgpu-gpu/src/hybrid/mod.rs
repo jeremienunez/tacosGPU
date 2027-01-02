@@ -115,10 +115,7 @@ impl Turns for TextPositions {
 
 /// Refuse what the ternary kernels do not have, by its setting.
 fn admit(choices: &Choices) -> Result<(), PlanRefusal> {
-    if choices.lanes != Product::SHARING {
-        let takes = format!("{} lanes to a row", Product::SHARING);
-        return Err(PlanRefusal::value(Setting::LANES, takes));
-    }
+    choices.lanes_among(Product::SHARING)?;
     match choices.activation {
         Activation::Int8 { group } if group as u64 == Pack::GROUP => Ok(()),
         Activation::Int8 { .. } => {

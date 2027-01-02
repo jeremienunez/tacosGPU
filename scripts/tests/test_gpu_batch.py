@@ -48,7 +48,7 @@ def settings():
 
 
 def figures(model):
-    return gpu_plan.Plan(model, SimpleNamespace(steps=settings().steps, lanes=None)).figures
+    return gpu_plan.Plan(model, SimpleNamespace(steps=settings().steps, lanes=gpu_hybrid.SHARING)).figures
 
 
 def items(text):
@@ -203,7 +203,7 @@ def check_shaders():
                 BYTES[one] * constant(text, length, given) for one, length in kept), name
     product = (KERNELS / "batch/product.wgsl").read_text(encoding="utf-8")
     assert gpu_batch_calls.PACKET == constant(product, "TOKENS", {})
-    assert gpu_batch_calls.UNITS * constant(product, "TOGETHER", {}) == constant(product, "LANES", {})
+    assert gpu_batch_calls.UNITS * gpu_hybrid.SHARING == constant(product, "LANES", {})
 
 
 if __name__ == "__main__":

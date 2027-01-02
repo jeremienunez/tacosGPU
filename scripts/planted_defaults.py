@@ -21,8 +21,8 @@ from check_literals import COMMENTS, LANGUAGES, LINE_COMMENT, MARKUP, ROOT, watc
 TABLE = "crates/tacosgpu-core/src/settings/table.rs"
 ROW = re.compile(r'\brow\(\s*"([a-z-]+)",\s*SettingKind::(\w+)')
 WATCHED = ("crates/tacosgpu-core/src", "crates/tacosgpu-cli/src", "crates/tacosgpu-web/src",
-           "crates/tacosgpu-gpu/src", "web/index.mjs", "web/worker.mjs", "web/gpu", "web/site",
-           "web/standalone")
+           "crates/tacosgpu-gpu/src", "crates/tacosgpu-native/src", "web/index.mjs", "web/worker.mjs",
+           "web/gpu", "web/site", "web/standalone")
 # What the web module asks for besides the table, and how a page names its controls. `steps` and
 # `lanes` are words of every kernel too: they are not looked for.
 WEB = {"gpu-budget": "Count", "gpu-budget-bytes": "Count",

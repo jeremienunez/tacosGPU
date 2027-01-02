@@ -82,6 +82,36 @@ If an answer is wrong or a model no longer opens, taking `batch` out of the page
 | [Trial of the page](../../../web/tests/site-thinking-browser.mjs) with the real 2B | Changed for the drawer, not run again |
 | A real phone with its keyboard | Not run |
 
+## Four lanes to a row
+
+Written in the night of 2027-01-02, run that morning on the desk computer: Linux x86-64, Rust 1.100.1,
+Chrome 159. A new driver waits for a restart of the computer, so its NVIDIA card did not answer. The
+proofs ran on its other card, an Intel Arrow Lake, and on those made in software.
+
+| Check | Result |
+| :--- | :--- |
+| Build, lints and tests of the crate of the card | 109 pass |
+| The tests of the page under Node, W141 included | 87 pass |
+| `check_bdd.py`, `check_layout.py`, `check_icm.py`, `check_literals.py`, `check_gpu_records.sh` | Pass |
+| [The exact products](../../../crates/tacosgpu-gpu/tests/support/judge/trits.rs) over both counts, in the native program and in Chrome | Pass on the Intel card, on llvmpipe and on SwiftShader |
+| [The product of a batch](../../../crates/tacosgpu-gpu/tests/support/judge/batch/product.rs) over both counts, in the same places | The bits of one token |
+| The two small hybrids beside the processor, with 16 lanes, in the same places | Pass |
+| The same proofs on the RTX 5070 Ti | Not run |
+| A whole hybrid with four lanes, on any card | Not run |
+
+The gain was measured on the 1.7B and the Adreno 840 alone. For the 2B, the 4B and the 9B, and for the
+cards of Arm, Apple, Samsung and Imagination, four lanes are an extrapolation. The count changes the order
+in which the floats of a row are added: two counts may choose another token, as they once did
+[on the RTX](../../../research/prefill/ARCHITECTURE.fr.md).
+
+The same run found a limit of the [batches](#a-prompt-read-by-batches) that are already online. On the Intel
+card, natively, the recurrent memory after a batch is not to the bit the one of a token at a time: the first
+word that differs does so by 18 millionths of its value with the first small hybrid, and by 0.3 with the
+second. `batch-together` and both
+`read-in-batches` fail there, and both `read-in-batches` pass on llvmpipe. In Chrome, on the same Intel card, all three
+pass to the bit, W76 included: the page has not this gap. A branch without this change gives the
+same words: it does not come from the lanes.
+
 ## The 27B on a computer
 
 Written in the night of 2027-01-02, run that morning on the desk computer: Linux x86-64, Rust 1.100.1.
@@ -91,6 +121,6 @@ Written in the night of 2027-01-02, run that morning on the desk computer: Linux
 | The directory of a file past 4 GiB, natively and as 32-bit WebAssembly under Node | Pass |
 | The configuration, the memory and the cache sizes of the 27B, in the same two places | Pass |
 | Format and lints of the workspace, every target | Pass |
-| The plan of the 27B by the crate of the card in 32-bit WebAssembly | Was left aside, asked for now: left to the hosted checks |
+| The plan of the 27B by the crate of the card in 32-bit WebAssembly | Was left aside, asked for now: pass in the [hosted run](https://github.com/jeremienunez/tacosGPU/actions/runs/53273511950) |
 | The tests of the page under Node | 87 pass. One expected the 27B to stay closed once a card is found, and now expects it open |
 | The 27B opened in a browser | Nobody has done it. The card must have 6.9 GiB free. Whether Chrome gives back and keeps a download of 6 GB is not known |

@@ -1,5 +1,5 @@
 //! What a card is asked for the 1.7B: the plan counted from its file, for the settings that a page
-//! writes. The name of this file is older than the plan: ci.yml runs it by that name.
+//! writes. The name of this file is older than the plan: ci/wasm-tests.sh runs it by that name.
 #[path = "../../tacosgpu-gpu/tests/support/pinned_models.rs"]
 #[allow(dead_code)]
 mod pinned_models;

@@ -49,7 +49,7 @@ impl Kernel for BatchProduct {
     }
 
     fn groups(&self, most: u64) -> [u64; 2] {
-        spread(self.units().div_ceil(self.lanes() / Product::SHARING), most)
+        spread(self.units().div_ceil(self.one.rows_of_a_group()), most)
     }
 
     fn bindings(&self) -> Vec<Binding> {

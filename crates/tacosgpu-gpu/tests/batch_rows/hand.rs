@@ -117,7 +117,7 @@ pub fn list(batched: bool) -> Vec<Run> {
     ];
     let product = named(["product", "product"], ["batch/product", "batch_product"]);
     for (at, values, signs) in [(QUERIES_IN, PROJECTED, 2), (KEY, HEAD, 4), (VALUE, HEAD, 6)] {
-        let constants = [("COLUMNS", WIDTH), ("ROWS", values), ("ADD", 0)];
+        let constants = [("COLUMNS", WIDTH), ("ROWS", values), ("ADD", 0), ("SHARING", 16)];
         let bound = vec![
             (0, packed),
             (1, table(signs, values * 8)),

@@ -102,6 +102,11 @@ satisfying its final acceptance criteria.
   Open: two gaps of the 4B whose cause is not proved; keys and values in fewer than 32 bits on a card;
   on the processor in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the
   context at 9,359 tokens.
+- [ ] TG-012 — [four lanes to a row](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row) on
+  phones and ARM machines, on `feature/tg-012-four-lanes`. Open: the speed of a hybrid on a phone.
+- [ ] TG-013 — on an Intel card, a prompt that the native program reads by batches does not leave the recurrent memory
+  [to the bit](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row): find the operation that the
+  compiler merges, or say the gap that a card may have.
 - [ ] TG-012 — the [files of the former page](docs/WEBGPU.md#files-of-the-former-page) serve the
   prefill laboratory alone. Left to the owner: move the five to `research/prefill`, which alone
   reads them, or leave them in `web/gpu`.

@@ -3,7 +3,8 @@
 # library, and a build with the oldest Rust that it declares. The tests of its library ask for no
 # card and run. The others are compiled and none runs: they ask for one.
 set -euo pipefail
-cd "$(dirname "$0")/../crates/tacosgpu-native"
+cd "$(dirname "$0")/.."
+cd crates/tacosgpu-native
 cargo fetch --locked
 cargo fmt --all --check
 cargo clippy --all-targets --locked --offline -- -D warnings
