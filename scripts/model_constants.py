@@ -46,7 +46,7 @@ ROWS, STEP, SIGNS = "rows of a packed block", "highest step of 8 bits", "values 
 TOGETHER = "places that a shader lays together"
 CLOSING, WIDE = "tokens of a page of the cache, which close together", "bits of a word"
 SUMMED, LINES = "vectors in which a group adds its sums", "values of two lines of the longest head"
-PAGED = {**LANES, "PAGE": CLOSING}
+PAGED, LARGEST = {**LANES, "PAGE": CLOSING}, "largest number of 16 bits: above it is infinite"
 # The same, from the folder of the crate that plans a graphics card.
 CARD = {
     "src/card/offer.rs": {"STANDARD": "what every card offers at least, by the WebGPU standard"},
@@ -119,6 +119,13 @@ CARD = {
     "kernels/gate.wgsl": {**LANES, **FAR},
     "kernels/heads.wgsl": FAR,
     "kernels/norm.wgsl": {**LANES, "INFINITE": BITS},
+    "kernels/paged/close.wgsl": {
+        **PAGED, "WORD_BITS": WIDE, "HELD": LINES, "LARGEST_HALF": LARGEST,
+        "FLOOR": "added to a mean square, so that a line of zeros has a spread",
+    },
+    "kernels/paged/closed.wgsl": {**PAGED, "WORD_BITS": WIDE, "SHARED": SUMMED},
+    "kernels/paged/open.wgsl": {**PAGED, **FAR},
+    "kernels/positions.wgsl": {"PAGE": CLOSING, "LARGEST_HALF": LARGEST},
     "kernels/product.wgsl": {
         **LANES, "TOGETHER": "lanes of a row", "BLOCK": BLOCK, "PACKED": ROWS,
     },

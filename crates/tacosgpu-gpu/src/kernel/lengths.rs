@@ -42,6 +42,21 @@ fn a_shader_counts_the_lengths_of_its_object() {
         (shader!("binary/embedding"), "BEFORE", Words::TOKENS),
         (shader!("striped/positions"), "STRIPE", striped::STRIPE),
         (shader!("striped/attention"), "STRIPE", striped::STRIPE),
+        (shader!("positions"), "PAGE", paged::PAGE),
+        (shader!("positions"), "FIRST", paged::FIRST),
+        (shader!("paged/closed"), "LANES", paged::LANES),
+        (shader!("paged/closed"), "PAGE", paged::PAGE),
+        (shader!("paged/closed"), "FIRST", paged::FIRST),
+        (shader!("paged/closed"), "WORD_BITS", paged::WORD_BITS),
+        (shader!("paged/closed"), "PLAN", paged::PLAN),
+        (shader!("paged/closed"), "SHARED", paged::SHARED),
+        (shader!("paged/open"), "LANES", paged::LANES),
+        (shader!("paged/open"), "PAGE", paged::PAGE),
+        (shader!("paged/open"), "FIRST", paged::FIRST),
+        (shader!("paged/close"), "LANES", paged::LANES),
+        (shader!("paged/close"), "PAGE", paged::PAGE),
+        (shader!("paged/close"), "WORD_BITS", paged::WORD_BITS),
+        (shader!("paged/close"), "HELD", paged::HELD),
     ];
     for (shader, name, length) in shared {
         let line = format!("const {name} = {length}u;");

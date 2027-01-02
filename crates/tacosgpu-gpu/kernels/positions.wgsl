@@ -1,6 +1,7 @@
 // Queries and keys of an attention block: each head is normalized, then its first values are
 // turned by the angles of the position of the token. `keys` also keeps the keys and the values
-// of the token, in the piece of the cache that has its place.
+// of the token, in the piece of the cache that has its place; `keep_half` keeps them in 16 bits,
+// in the page that fills of a block that closes its pages.
 //
 // The angles come from the processor, for the positions of one submission: a card is only
 // promised the precision of a cosine near zero.
@@ -20,8 +21,19 @@ override KEY_HEADS: u32;
 @group(0) @binding(5) var<storage, read> values: array<f32>;
 // A place holds the keys of one token, then its values.
 @group(0) @binding(6) var<storage, read_write> kv: array<f32>;
+// The keys of the lines of the page that fills, their values, then those of the first tokens. A
+// line is one token: its heads one after the other, two numbers to a word, the first in the low
+// bits.
+@group(0) @binding(7) var<storage, read_write> open: array<u32>;
+
+// The lines of the page that fills, and the first tokens that stay beside it.
+const PAGE = 128u;
+const FIRST = 4u;
+// The largest number of 16 bits: a larger one would be infinite.
+const LARGEST_HALF = 65504.0;
 
 var<workgroup> lanes: array<f32, HEAD>;
+var<workgroup> kept: array<f32, HEAD>;
 
 fn sum_of(lane: u32, value: f32) -> f32 {
   lanes[lane] = value;
@@ -62,4 +74,31 @@ fn keys(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) la
   let place = (tokens[0] + arrayLength(&kv) / row - tokens[2]) * row;
   kv[place + own] = turned(group.x * HEAD, lane);
   kv[place + KEY_HEADS * HEAD + own] = values[own];
+}
+
+fn halves(v: vec2f) -> u32 {
+  return pack2x16float(clamp(v, vec2f(-LARGEST_HALF), vec2f(LARGEST_HALF)));
+}
+
+// The keys of a head are turned into the group, then a lane of the first half writes two of
+// them in one word, and two of the values. The first tokens are written beside the page too.
+@compute @workgroup_size(HEAD)
+fn keep_half(@builtin(workgroup_id) group: vec3u, @builtin(local_invocation_index) lane: u32) {
+  kept[lane] = turned(group.x * HEAD, lane);
+  workgroupBarrier();
+  if (2u * lane < HEAD) {
+    let own = group.x * HEAD + 2u * lane;
+    let key = halves(vec2f(kept[2u * lane], kept[2u * lane + 1u]));
+    let value = halves(vec2f(values[own], values[own + 1u]));
+    let line = KEY_HEADS * HEAD / 2u;
+    let word = group.x * (HEAD / 2u) + lane;
+    let place = tokens[0] % PAGE * line + word;
+    open[place] = key;
+    open[PAGE * line + place] = value;
+    if (tokens[0] < FIRST) {
+      let early = (2u * PAGE + tokens[0]) * line + word;
+      open[early] = key;
+      open[FIRST * line + early] = value;
+    }
+  }
 }
