@@ -81,12 +81,12 @@ Hugging Face. The browser keeps it, and your messages stay on your device.
 | Bonsai 2 2B | 409.3 MiB | 262,144 | Yes | No recorded run | Graphics card |
 | Bonsai 2 4B | 905.6 MiB | 262,144 | Yes | Checked | Graphics card |
 | Bonsai 2 9B | 1,905 MiB | 262,144 | Yes | Checked | Graphics card |
-| Bonsai 2.5 27B | 5,716.2 MiB | 262,144 | Yes | No recorded run | No |
+| Bonsai 2.5 27B | 5,716.2 MiB | 262,144 | Yes | No recorded run | Graphics card of a computer |
 
 <!--/facts-->
 
-The page online runs <!--facts models.run-->Bonsai 1.7B, Bonsai 2 2B, Bonsai 2 4B and Bonsai 2 9B<!--/facts-->.
-Still closed in its menu: <!--facts models.wait-->Bonsai 2.5 27B<!--/facts-->.
+The page online runs <!--facts models.run-->Bonsai 1.7B, Bonsai 2 2B, Bonsai 2 4B, Bonsai 2 9B and Bonsai 2.5 27B<!--/facts-->.
+Models still closed in its menu: <!--facts models.wait-->None<!--/facts-->.
 `--kv-format h4` keeps the [cache in 4 bits](docs/KV_CACHE.md) on the
 processor: <!--facts cache.9b.h4-->2.25 GB<!--/facts--> instead of <!--facts cache.9b.f32-->17.18 GB<!--/facts--> for the whole context of the 9B. On the one text
 tried, <!--facts first.9b.h4-->98.29<!--/facts--> % of the first choices stayed the same. `f16` and `h2` are there too.
