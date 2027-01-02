@@ -128,8 +128,11 @@ class ReadmeTests(unittest.TestCase):
 
     def test_rd07_the_check_writes_nothing(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        for command in ("python3 scripts/tests/test_readme.py", "python3 scripts/readme_facts.py", "node --test web/tests/readme-banners.mjs"):
-            self.assertIn(f"- run: {command}\n", workflow)
+        for script, command in (("ci/repository-rules.sh", "python3 scripts/tests/test_readme.py"),
+                                ("ci/repository-rules.sh", "python3 scripts/readme_facts.py"),
+                                ("ci/web-module.sh", "node --test web/tests/readme-banners.mjs")):
+            self.assertIn(f"- run: {script}\n", workflow)
+            self.assertIn(f"\n{command}\n", (ROOT / script).read_text(encoding="utf-8"))
         self.assertRegex(workflow, r"(?m)^permissions:\n  contents: read$")
         self.assertNotIn("contents: write", workflow)
         before = (ROOT / "README.md").read_bytes()

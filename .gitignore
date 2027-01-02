@@ -14,3 +14,4 @@ __pycache__/
 
 /web/standalone/node_modules/
 /web/site/node_modules/
+/ci/web-types/node_modules/
