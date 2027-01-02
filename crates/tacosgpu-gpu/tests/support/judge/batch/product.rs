@@ -15,10 +15,14 @@ const COLUMNS: usize = 17 * BLOCK;
 const ROWS: usize = 21;
 /// The values of a row that the packing proof rounds: five blocks.
 const ROUNDED: usize = 640;
-/// The values of a row that one group of the packing takes, and the rows of a table that one
-/// group of the product computes.
+/// The values of a row that one group of the packing takes.
 const PACKED_TOGETHER: usize = 512;
-const TOGETHER: usize = 8;
+/// The tokens of a packet.
+const PACKET: usize = 8;
+/// The ways to bind and to share a row of the table: added or not, bound as written or not, and
+/// the lanes that share it.
+const WAYS: [(bool, bool, usize); 5] =
+    [(false, false, 16), (false, true, 16), (true, false, 16), (true, true, 16), (true, true, 4)];
 /// What a card takes along one axis: a line of groups, then several lines.
 const MOST: [u64; 2] = [65_535, 3];
 
@@ -29,11 +33,11 @@ fn packing_of_a_batch(values: usize) -> Pipeline {
 }
 
 /// The product of a batch of `tokens` tokens by a table of `ROWS` rows.
-fn product_of_a_batch(tokens: usize, add: bool) -> BatchProduct {
+fn product_of_a_batch(tokens: usize, add: bool, sharing: usize) -> BatchProduct {
     let [signs, its_scales, into] = [ROWS * COLUMNS / BLOCK * 8, ROWS, ROWS].map(extent);
     let table = Table { columns: COLUMNS as u64, rows: ROWS as u64, signs, scales: its_scales };
     let packed = extent(Pack::words(COLUMNS as u64) as usize);
-    let one = Product { packed, table, into, add };
+    let one = Product { packed, table, into, add, sharing: sharing as u64 };
     BatchProduct { one, count: extent(1), tokens: tokens as u64, batch: BATCH as u64 }
 }
 
@@ -119,13 +123,14 @@ pub fn products<M: Machine>(machine: &M) {
     // A table and its scales are weights: the rest may be bound as written.
     let weights = [false, true, true];
     let (mut right, mut tried) = (0, 0);
-    for (add, separate) in [(false, false), (false, true), (true, false), (true, true)] {
-        let counts = [("COLUMNS", COLUMNS), ("ROWS", ROWS), ("ADD", usize::from(add))];
+    for (add, separate, sharing) in WAYS {
+        let counts =
+            [("COLUMNS", COLUMNS), ("ROWS", ROWS), ("ADD", usize::from(add)), ("SHARING", sharing)];
         let kernels = [
             bound(&of("a", "pack", &[("VALUES", COLUMNS)]), &[], separate),
             bound(&of("a", "product", &counts), &weights, separate),
             bound(&packing_of_a_batch(COLUMNS), &[], separate),
-            bound(&Pipeline::of(&product_of_a_batch(1, add)), &weights, separate),
+            bound(&Pipeline::of(&product_of_a_batch(1, add, sharing)), &weights, separate),
         ];
         let mut bench = Workbench::new(machine, kernels.to_vec());
         let [from, packed, text] = [COLUMNS, words_of_a_row, 8].map(|len| bench.row(&vec![0; len]));
@@ -134,13 +139,13 @@ pub fn products<M: Machine>(machine: &M) {
         let [all_rows, all_packed] =
             [BATCH * COLUMNS, BATCH * words_of_a_row].map(|len| bench.row(&vec![0; len]));
         bench.write(all_rows, &rows);
-        let past = TOGETHER * ROWS;
+        let past = PACKET * ROWS;
         let all_given = bench.row(&vec![0; BATCH * ROWS + past]);
         let counted = bench.row(&[0]);
         for (count, most) in COUNTS.into_iter().flat_map(|count| MOST.map(|most| (count, most))) {
-            let object = product_of_a_batch(count, add);
+            let object = product_of_a_batch(count, add, sharing);
             // A product of one token takes one line of groups.
-            let one = [ROWS.div_ceil(TOGETHER) as u32, 1];
+            let one = [ROWS.div_ceil(128 / sharing) as u32, 1];
             let mut wanted = held.clone();
             for token in 0..count {
                 bench.write(from, &rows[token * COLUMNS..][..COLUMNS]);

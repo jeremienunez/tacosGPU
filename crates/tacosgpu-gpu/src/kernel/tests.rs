@@ -52,7 +52,13 @@ fn a_kernel_refuses_the_sizes_that_its_shader_does_not_take() {
 
     let one = row(1);
     let embedding = |columns| Embedding { text: one, table: table(columns), into: one };
-    let product = |columns| Product { packed: one, table: table(columns), into: one, add: false };
+    let product = |columns| Product {
+        packed: one,
+        table: table(columns),
+        into: one,
+        add: false,
+        sharing: 16,
+    };
     let pack = |values| Pack { row: row(values), into: one, text: one };
     let turn =
         |values, block| Turn { way: Way::Fold, row: row(values), signs: one, into: one, block };

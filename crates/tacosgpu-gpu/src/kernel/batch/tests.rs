@@ -31,7 +31,13 @@ fn pack(values: u64) -> Pack {
 
 fn product(columns: u64, rows: u64, tokens: u64) -> BatchProduct {
     let table = Table { columns, rows, signs: row(1), scales: row(2) };
-    let one = Product { packed: row(Pack::words(columns)), table, into: row(rows), add: true };
+    let one = Product {
+        packed: row(Pack::words(columns)),
+        table,
+        into: row(rows),
+        add: true,
+        sharing: 16,
+    };
     BatchProduct { one, count: row(1), tokens, batch: BATCH }
 }
 
