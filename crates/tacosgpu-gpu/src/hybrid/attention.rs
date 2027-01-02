@@ -1,11 +1,11 @@
 //! A block of attention: it keeps the keys and values of every token.
 use super::common::Common;
+use super::keeping::{Exact, Given, Keeping, Seen};
 use super::tables::{packets, table, Enter, Ready};
 use crate::kernel::batch::Follows;
-use crate::kernel::{Head, Kernel, Keys, Look, Queries, Row, Step, Steps, Table, WORD};
-use crate::kernel::{Mix, Score, Share, Whole};
+use crate::kernel::{Head, Kernel, Queries, Row, Steps, Table};
 use crate::plan::sizes::{product, Overflow};
-use crate::plan::{Batch, Choices, Draft, Part, Place, PlanRefusal, Stage, Together};
+use crate::plan::{Batch, Draft, Part, PlanRefusal, Stage, Together};
 
 /// The mixer of a block of attention.
 pub struct Attention {
@@ -17,8 +17,12 @@ pub struct Attention {
     value_table: Table,
     output: Table,
     query_gain: Row,
-    keys: Keys,
-    look: Look,
+    turns: Row,
+    head: Head,
+    /// How the block keeps the keys and values of the text, and reads them.
+    keeping: Box<dyn Keeping>,
+    /// The rows of one token.
+    seen: Seen,
 }
 
 impl Attention {
@@ -31,57 +35,51 @@ impl Attention {
         let mixed = product(&[heads, head]).map_err(past("mixed"))?;
         let kept = product(&[key_heads, head]).map_err(past("key"))?;
         let own = Some(block);
-        // The keys of a token, then its values, as 32-bit floats: one place follows another.
-        let bytes = product(&[2, kept, WORD]).map_err(past(Place::NAME))?;
-        let kv = draft.keep(block, Place { bytes, step: 1 });
-        let Choices { context, steps, .. } = *common.choices;
-        let text = common.text;
-        let turns = draft.shared(Part::Sent, "turns", &[steps, rotary])?;
+        let turns = draft.shared(Part::Sent, "turns", &[common.choices.steps, rotary])?;
+        let enter = Enter::new(draft, common, own, "attn_norm.weight")?;
+        let ready = Ready::new(draft, common, mixed)?;
+        let query_table = table(draft, own, "attn_q.weight", [wide, figures.query_rows])?;
+        let key_table = table(draft, own, "attn_k.weight", [wide, kept])?;
+        let value_table = table(draft, own, "attn_v.weight", [wide, kept])?;
+        let output = table(draft, own, "attn_output.weight", [mixed, wide])?;
+        let query_gain = draft.weight(own, "attn_q_norm.weight", &[head])?;
+        let keys = draft.per_token("key", &[kept])?;
+        let gain = draft.weight(own, "attn_k_norm.weight", &[head])?;
+        let values = draft.per_token("value", &[kept])?;
+        let query = draft.per_token("query", &[mixed])?;
+        let projected = draft.per_token("projected", &[figures.query_rows])?;
+        let head = Head { values: head, rotary, epsilon: figures.epsilon };
+        let given = Given { common: *common, block, gain, turns, head };
+        let keeping = Box::new(Exact::new(draft, given)?);
+        let into = draft.per_token("mixed", &[mixed])?;
         Ok(Self {
             hidden: common.hidden,
-            enter: Enter::new(draft, common, own, "attn_norm.weight")?,
-            ready: Ready::new(draft, common, mixed)?,
-            query_table: table(draft, own, "attn_q.weight", [wide, figures.query_rows])?,
-            key_table: table(draft, own, "attn_k.weight", [wide, kept])?,
-            value_table: table(draft, own, "attn_v.weight", [wide, kept])?,
-            output: table(draft, own, "attn_output.weight", [mixed, wide])?,
-            query_gain: draft.weight(own, "attn_q_norm.weight", &[head])?,
-            keys: Keys {
-                text,
-                keys: draft.per_token("key", &[kept])?,
-                gain: draft.weight(own, "attn_k_norm.weight", &[head])?,
-                turns,
-                values: draft.per_token("value", &[kept])?,
-                kv,
-                head: Head { values: head, rotary, epsilon: figures.epsilon },
-            },
-            look: Look {
-                text,
-                query: draft.per_token("query", &[mixed])?,
-                projected: draft.per_token("projected", &[figures.query_rows])?,
-                kv,
-                shares: draft.shared(Part::Text, "shares", &Look::shares(heads, context))?,
-                into: draft.per_token("mixed", &[mixed])?,
-                head,
-                key_heads,
-                context,
-                scale: figures.scale,
-            },
+            enter,
+            ready,
+            query_table,
+            key_table,
+            value_table,
+            output,
+            query_gain,
+            turns,
+            head,
+            keeping,
+            seen: Seen { text: common.text, projected, query, keys, values, into },
         })
     }
 }
 
 impl Stage for Attention {
     fn steps(&self) -> Steps {
-        let Self { enter, ready, keys, look, .. } = self;
+        let Self { enter, ready, seen, .. } = self;
         let mut steps = enter.steps();
         steps.extend([
-            enter.ready.product(self.query_table, look.projected).into(),
-            enter.ready.product(self.key_table, keys.keys).into(),
-            enter.ready.product(self.value_table, keys.values).into(),
+            enter.ready.product(self.query_table, seen.projected).into(),
+            enter.ready.product(self.key_table, seen.keys).into(),
+            enter.ready.product(self.value_table, seen.values).into(),
         ]);
-        steps.extend(self.looked(look, keys));
-        steps.extend(ready.take(look.into));
+        steps.extend(self.looked(seen));
+        steps.extend(ready.take(seen.into));
         steps.push(ready.added(self.output, self.hidden).into());
         steps
     }
@@ -95,37 +93,35 @@ impl Together for Attention {
         draft: &mut Draft,
         batch: &Batch,
     ) -> Result<Vec<Follows<Box<dyn Kernel>>>, PlanRefusal> {
-        let Self { enter, ready, keys, look, .. } = self;
+        let Self { enter, ready, seen, .. } = self;
         let mut all = enter.together(batch);
-        all.push(packets(|| enter.ready.product(self.query_table, look.projected), batch));
-        all.push(packets(|| enter.ready.product(self.key_table, keys.keys), batch));
-        all.push(packets(|| enter.ready.product(self.value_table, keys.values), batch));
+        all.push(packets(|| enter.ready.product(self.query_table, seen.projected), batch));
+        all.push(packets(|| enter.ready.product(self.key_table, seen.keys), batch));
+        all.push(packets(|| enter.ready.product(self.value_table, seen.values), batch));
         let mut cut = |row| draft.of_tokens(row);
-        let (projected, query) = (cut(look.projected)?, cut(look.query)?);
-        let (into, kept, values) = (cut(look.into)?, cut(keys.keys)?, cut(keys.values)?);
+        let (projected, query) = (cut(seen.projected)?, cut(seen.query)?);
+        let (into, kept, values) = (cut(seen.into)?, cut(seen.keys)?, cut(seen.values)?);
         let tokens = batch.places.iter().enumerate().map(|(token, &text)| {
             let (projected, query, into) = (projected[token], query[token], into[token]);
-            let look = Look { text, projected, query, into, ..*look };
-            let keys = Keys { text, keys: kept[token], values: values[token], ..*keys };
-            self.looked(&look, &keys)
+            let (keys, values) = (kept[token], values[token]);
+            self.looked(&Seen { text, projected, query, keys, values, into })
         });
         all.push(Follows::Alone(tokens.collect()));
-        all.extend(ready.take_together(look.into, batch));
+        all.extend(ready.take_together(seen.into, batch));
         all.push(packets(|| ready.added(self.output, self.hidden), batch));
         Ok(all)
     }
 }
 
 impl Attention {
-    /// What one token does with the rows that its products gave: its queries, its keys, then
-    /// what it takes from the text.
-    fn looked(&self, look: &Look, keys: &Keys) -> Steps {
-        let (Look { projected, query, .. }, Keys { text, turns, head, .. }) = (*look, *keys);
-        let gain = self.query_gain;
-        vec![
-            Queries { text, projected, gain, turns, into: query, head }.into(),
-            (*keys).into(),
-            Step::attention(Whole(*look), Score(*look), Share(*look), Mix(*look)),
-        ]
+    /// What one token does with the rows that its products gave: its queries, then what the
+    /// way of keeping does with its keys, its values and the text.
+    fn looked(&self, seen: &Seen) -> Steps {
+        let Seen { text, projected, query, .. } = *seen;
+        let Self { query_gain: gain, turns, head, .. } = *self;
+        let queries = Queries { text, projected, gain, turns, into: query, head };
+        let mut steps: Steps = vec![queries.into()];
+        steps.extend(self.keeping.steps(seen));
+        steps
     }
 }

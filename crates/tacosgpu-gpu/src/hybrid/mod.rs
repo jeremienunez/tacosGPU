@@ -8,6 +8,7 @@ mod common;
 mod ends;
 mod feed_forward;
 mod figures;
+mod keeping;
 mod recurrent;
 mod tables;
 
