@@ -69,7 +69,7 @@ function records(messages, room) {
 }
 
 const count = (value) => Number.isInteger(value) && value > 0;
-// These refusals leave the model open: the request alone has no answer.
+// These refusals leave the model open, as does one that the worker marks: the request alone fails.
 const open = ["InvalidPrompt", "Cancelled"];
 
 // The module writes no default. What the file says is asked of nobody: without `context`, it is
@@ -149,7 +149,7 @@ export async function loadBonsai(file, { backend, context, settings, signal } = 
           stop: data.stop, account: data.account });
         break;
       case "error":
-        if (open.includes(data.code)) finish(null, data.code, data);
+        if (open.includes(data.code) || data.open) finish(null, data.code, data);
         else close(data.code, data);
         break;
       default:

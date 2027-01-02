@@ -65,14 +65,15 @@ const env = {
   cancelled: () => stopped,
 };
 
-const fail = (code, setting, says) => self.postMessage({ type: "error", code,
-  ...(setting && { setting }), ...(says && { says }), ...(account && { account }) });
+const fail = (code, setting, says, open) => self.postMessage({ type: "error", code,
+  ...(setting && { setting }), ...(says && { says }), ...(account && { account }), ...(open && { open }) });
 
-// The engine said why, and named the setting to change when one is the cause.
-function refuse(otherwise) {
+// The engine said why, and named the setting to change when one is the cause. A refusal whose code
+// is one of `leaves` is marked: the engine stays usable, and the page keeps its model.
+function refuse(otherwise, leaves = []) {
   const { code = otherwise, setting, says } = reason ?? {};
   reason = undefined;
-  fail(code, setting, says);
+  fail(code, setting, says, leaves.includes(code));
 }
 
 async function instantiate(name, more) {
@@ -168,7 +169,8 @@ async function generate({ input, limit, kind, think }) {
   stopped = false;
   const more = kind === "chat" ? [thinks(think)] : [];
   const stop = stops[await enter(wasm[inputs[kind]])(lay(input), quota(limit), ...more)];
-  if (!stop) return refuse("GenerationFailed");
+  // A card without room for this request changes nothing: the next one is answered.
+  if (!stop) return refuse("GenerationFailed", ["InsufficientMemory"]);
   self.postMessage({ type: "done", stop, ...tail, account });
 }
 
