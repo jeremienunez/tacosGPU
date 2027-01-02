@@ -90,10 +90,9 @@ fn the_rule_of_8_bits_gives_the_same_tokens_after_the_long_prompt() {
 }
 
 /// The processor computes this file under one rule, the one of floats: the record of the long prompt
-/// is what holds the other.
-#[ignore = "needs TACOSGPU_BONSAI_GGUF and a graphics card"]
-#[test]
-fn a_short_text_has_the_tokens_of_the_processor_on_every_kind_of_card() {
+/// is what holds the other. A missing card is a failure, never a proof that passed.
+fn holds_a_short_text(kind: &str, find: Find) {
+    assert!(find().is_some(), "{kind}: this machine has no such card");
     let prompt = recorded("tokens\tlong\t").split(' ').take(SHORT).collect::<Vec<_>>().join(" ");
     let (quota, context) = (SHORT.to_string(), (SHORT + SHORT).to_string());
     let asked = |find: Find, backend: &[&str]| {
@@ -103,12 +102,18 @@ fn a_short_text_has_the_tokens_of_the_processor_on_every_kind_of_card() {
     };
     let of_the_processor = asked(|| None, &["--backend", "cpu"]);
     assert_eq!(of_the_processor.0, DONE, "{}", of_the_processor.2);
-    for (kind, find) in [("graphics", Found::graphics as Find), ("software", Found::software)] {
-        if find().is_none() {
-            println!("{kind}: ignored, this machine has no such card");
-            continue;
-        }
-        let of_the_card = asked(find, &["--backend", "gpu", "--activation", "float"]);
-        assert_eq!(of_the_card, of_the_processor, "{kind}");
-    }
+    let of_the_card = asked(find, &["--backend", "gpu", "--activation", "float"]);
+    assert_eq!(of_the_card, of_the_processor, "{kind}");
+}
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF and a graphics card"]
+#[test]
+fn a_short_text_has_the_tokens_of_the_processor_on_the_graphics_card() {
+    holds_a_short_text("graphics", Found::graphics);
+}
+
+#[ignore = "needs TACOSGPU_BONSAI_GGUF and the software card of Vulkan"]
+#[test]
+fn a_short_text_has_the_tokens_of_the_processor_on_the_software_card() {
+    holds_a_short_text("software", Found::software);
 }

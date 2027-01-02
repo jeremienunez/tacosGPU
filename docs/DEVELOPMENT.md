@@ -71,7 +71,7 @@ which, and where the result is. [A test](../scripts/tests/test_workflow_models.p
 holds the rule for every workflow and says what counts as running a model.
 
 The [program of a graphics card](NATIVE_CARD.md) is outside the workspace, with crates from elsewhere.
-The job `native-gpu` runs [one script](../scripts/check_native.sh): its form, its lints, and a build
+The job `native-gpu` runs [one script](../ci/native-card.sh): its form, its lints, and a build
 with the oldest Rust that it declares. A hosted machine has no graphics card, so no test of it runs
 there.
 
@@ -80,6 +80,10 @@ holds its layout, its motion and its talk with the real file. Its checks that ne
 model are not cut out of it yet.
 
 ## Commands
+
+Each step of the hosted checks calls one script of [ci/](../ci/README.md), which runs the
+same way on a machine of ours. The commands below are the ones behind them, with those that
+need a model or a toolchain of their own.
 
 ```sh
 python3 scripts/check_bdd.py

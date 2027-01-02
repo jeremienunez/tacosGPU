@@ -2,6 +2,9 @@
 
 run_id: s7-site-hybrids
 
+- TG-010 · [The hosted checks in a folder](runs/s4-hosted-checks/01-scope.md)
+  on `feature/tg-010-ci-folder`, from the item of the drawer: every script passed. Next: its pull request.
+
 - TG-012 · [Four lanes to a row](runs/s7-site-hybrids/01-scope.md#four-lanes-to-a-row)
   on `feature/tg-012-four-lanes`, from the item of the drawer: tested, its products exact on an Intel card. Next: a hybrid on a phone.
 

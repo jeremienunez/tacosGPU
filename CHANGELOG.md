@@ -8,6 +8,15 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-010 · The hosted checks in a folder of their own, and six corrections
+
+- On `feature/tg-010-ci-folder`: [scope](icm/runs/s4-hosted-checks/01-scope.md), [what changed](icm/runs/s4-hosted-checks/02-implementation.md),
+  [checks](icm/runs/s4-hosted-checks/03-validation.md).
+- Each job calls a script of [ci/](ci/README.md), which runs at home too.
+- A prompt without room on the card no longer closes the model of the page. A lost card is told by the native program.
+- Not run: the loss of a real card has no test.
+- Next: merge it after the four lanes.
+
 ## 2027-01-02 — TG-012 · Four lanes to a row on phones and ARM machines
 
 - On `feature/tg-012-four-lanes`: [scope](icm/runs/s7-site-hybrids/01-scope.md#four-lanes-to-a-row),

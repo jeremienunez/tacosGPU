@@ -4,7 +4,8 @@ A hosted runner is a small machine: a job that takes a model through its blocks 
 there, and one stopped at its limit on a slow runner. The owner, on 2026-12-30: the
 hosted checks are not made for inference. So a workflow that starts on a push, on a pull
 request or at a set time runs no model, and a workflow that runs one starts by hand
-only. This test reads every workflow of .github/workflows as text, with no YAML library.
+only. This test reads every workflow of .github/workflows as text, with no YAML library,
+and each script of ci/ that a step calls, with those that such a script calls there.
 
 A step runs a model when it names one of these:
 
@@ -26,7 +27,9 @@ start at all. A line of comment that names a script is not a step.
 import re
 from pathlib import Path
 
-WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+ROOT = Path(__file__).resolve().parents[2]
+WORKFLOWS = ROOT / ".github" / "workflows"
+CALLED = re.compile(r"\bci/[\w./-]+\.sh\b")
 BY_HAND = "workflow_dispatch"
 OTHER_STARTS = ("push", "pull_request", "schedule")
 REAL = "fetches the weights of a real file"
@@ -64,11 +67,26 @@ def starts(text):
     return found
 
 
-def run(text):
-    """What the steps of a workflow name that runs a model, comments left out."""
-    lines = text.partition("\njobs:")[2].splitlines()
-    steps = re.sub(r"\s+", " ", " ".join(line for line in lines if not line.lstrip().startswith("#")))
-    return [name for name in RUNS_A_MODEL if name in steps]
+def code(text):
+    """The lines of a text that are no comment, as one, the continued ones joined."""
+    lines = (line.rstrip("\\") for line in text.splitlines() if not line.lstrip().startswith("#"))
+    return re.sub(r"\s+", " ", " ".join(lines))
+
+
+def script(name):
+    return (ROOT / name).read_text(encoding="utf-8")
+
+
+def run(text, read=script):
+    """What the steps of a workflow name that runs a model, in themselves or in a script of ci/."""
+    said_by = [code(text.partition("\njobs:")[2])]
+    seen = set()
+    for steps in said_by:  # grows while it is read: a script may call another one
+        for name in CALLED.findall(steps):
+            if name not in seen:
+                seen.add(name)
+                said_by.append(code(read(name)))
+    return [name for name in RUNS_A_MODEL if any(name in steps for steps in said_by)]
 
 
 def said(event, name):
@@ -125,6 +143,10 @@ for name in alone:
     for model in RUNS_A_MODEL:
         must(f"{name} given a step that names {model}", text + step(model), [said(event, model) for event in others])
     must(f"{name} given a comment that names a script", text + "      # bash scripts/fetch_pinned_model.sh\n", [])
+
+# A script of ci/ is read, and the one that it calls; its comments are not steps.
+behind = {"ci/a.sh": "# scripts/model_block.py\nci/b.sh\n", "ci/b.sh": "bash \\\n  scripts/fetch_pinned_model.sh\n"}
+assert run("on: push\njobs:\n      - run: ci/a.sh\n", behind.__getitem__) == ["scripts/fetch_pinned_model.sh"]
 
 # The starts written on the line of the key are read too.
 assert starts("on: push\njobs:\n") == ["push"]

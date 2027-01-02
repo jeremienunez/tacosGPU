@@ -64,7 +64,8 @@ test("W106 · a change of the engine builds the page again", async () => {
     const manifest = await readFile(join(root, `crates/${crate}/Cargo.toml`), "utf8");
     for (const [, next] of manifest.matchAll(/path = "\.\.\/([\w-]+)"/g)) if (!crates.includes(next)) crates.push(next);
   }
-  const built = [...crates.map((crate) => `crates/${crate}/src/lib.rs`), "Cargo.toml", "Cargo.lock", "crates/tacosgpu-cli/src/admitted.rs"];
+  const built = [...crates.map((crate) => `crates/${crate}/src/lib.rs`), "Cargo.toml", "Cargo.lock", "crates/tacosgpu-cli/src/admitted.rs",
+    "ci/home-page.sh"];
   for (const [name, event] of [["site", "push"], ["site", "pull_request"], ["pages", "push"]]) {
     const workflow = await readFile(join(root, `.github/workflows/${name}.yml`), "utf8");
     const [, list] = workflow.match(new RegExp(`^  ${event}:\n(?:    .+\n)*?    paths:\n((?:      - .+\n)+)`, "m"));
@@ -81,11 +82,14 @@ test("W30 · only main puts the tested folder online", async () => {
   assert.match(head, /push:\n    branches: \[main\]/);
   assert.match(head, /\npermissions:\n  contents: read\n/);
   // Built, tested, then handed over. No step fetches the model.
-  const steps = ["scripts/build_web.sh", "npm run build --prefix web/site", "npm test --prefix web/site", "actions/upload-pages-artifact@"];
-  const places = steps.map((step) => build.indexOf(step));
-  assert.ok(places.every((place, n) => place > (places[n - 1] ?? 0)), `${places}`);
+  const script = await readFile(join(root, "ci/home-page.sh"), "utf8");
+  for (const [said, steps] of [[build, ["ci/home-page.sh", "actions/upload-pages-artifact@"]],
+    [script, ["scripts/build_web.sh", "npm run build --prefix web/site", "npm test --prefix web/site"]]]) {
+    const places = steps.map((step) => said.indexOf(step));
+    assert.ok(places.every((place, n) => place > (places[n - 1] ?? 0)), `${steps}: ${places}`);
+  }
   assert.match(build, /path: artifacts\/site\n/);
-  assert.doesNotMatch(jobs, /gguf|huggingface|fetch_pinned_model/i);
+  assert.doesNotMatch(jobs + script, /gguf|huggingface|fetch_pinned_model/i);
   assert.match(deploy, /needs: build\n/);
   assert.match(deploy, /if: github\.ref == 'refs\/heads\/main' && needs\.build\.outputs\.ready == 'true'\n/);
   // The right to write is the one of the last job alone.

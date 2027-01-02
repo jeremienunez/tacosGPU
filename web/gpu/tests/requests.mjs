@@ -15,6 +15,9 @@
 // is no near tie is told apart when its margin is one that the rounding of this rule moves: SPREAD
 // says how much. Any other one, or whose margin nobody gives, is to explain, and the run fails. It
 // prints places, counts and margins, never a token.
+//
+// What `passed` says of W57 is that and no more: the tokens held to the recorded ones, not to a
+// witness replayed in this browser, and no score compared.
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
