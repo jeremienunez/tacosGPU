@@ -3,13 +3,13 @@
 run_id: s7-site-hybrids
 
 - TG-013 · [The cache of a hybrid in 4 bits, in the chat](runs/s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits)
-  on `feature/tg-013-site-h4`, from the item below: the real 2B talks in `h4`. Next: the 9B on the RTX.
+  on `feature/tg-013-site-h4`, from the item below: the 2B, the 9B and the 27B answer in `h4`. Next: a phone, once it is online.
 
 - TG-015 · [The KV cache in 4 and in 2 bits on a card](runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card)
-  on `feature/tg-015-kv-card`, from the item of the drawer: right on an Intel card. Next: N16 on the RTX.
+  on `feature/tg-015-kv-card`, from the item of the drawer: N16 passes on the RTX. Next: the page in `h4`.
 
 - TG-013 · [The 27B on a computer](runs/s7-site-hybrids/01-scope.md#the-27b-on-a-computer)
-  on `feature/tg-013-site-27b`, from the item of the drawer: tested, never opened in a browser. Next: a real opening.
+  on `feature/tg-013-site-27b`, from the item of the drawer: it answers in Chrome on the RTX. Next: its download by the page.
 
 - TG-010 · [The hosted checks in a folder](runs/s4-hosted-checks/01-scope.md)
   on `feature/tg-010-ci-folder`, from the item of the drawer: every script passed. Next: its pull request.

@@ -96,8 +96,8 @@ proofs ran on its other card, an Intel Arrow Lake, and on those made in software
 | [The exact products](../../../crates/tacosgpu-gpu/tests/support/judge/trits.rs) over both counts, in the native program and in Chrome | Pass on the Intel card, on llvmpipe and on SwiftShader |
 | [The product of a batch](../../../crates/tacosgpu-gpu/tests/support/judge/batch/product.rs) over both counts, in the same places | The bits of one token |
 | The two small hybrids beside the processor, with 16 lanes, in the same places | Pass |
-| The same proofs on the RTX 5070 Ti | Not run |
-| A whole hybrid with four lanes | [The real 2B answers in Chrome](#the-cache-of-a-hybrid-in-4-bits), on the Intel card alone |
+| The same proofs in the native program on the RTX 5070 Ti, once the computer had restarted | Pass |
+| A whole hybrid with four lanes | [The real 2B answers in Chrome](#the-cache-of-a-hybrid-in-4-bits), on the Intel card |
 
 The gain was measured on the 1.7B and the Adreno 840 alone. For the 2B, the 4B and the 9B, and for the
 cards of Arm, Apple, Samsung and Imagination, four lanes are an extrapolation. The count changes the order
@@ -123,24 +123,31 @@ Written in the night of 2027-01-02, run that morning on the desk computer: Linux
 | Format and lints of the workspace, every target | Pass |
 | The plan of the 27B by the crate of the card in 32-bit WebAssembly | Was left aside, asked for now: pass in the [hosted run](https://github.com/jeremienunez/tacosGPU/actions/runs/53273511950) |
 | The tests of the page under Node | 87 pass. One expected the 27B to stay closed once a card is found, and now expects it open |
-| The 27B opened in a browser | Nobody has done it. The card must have 6.9 GiB free. Whether Chrome gives back and keeps a download of 6 GB is not known |
+| The real 27B in Chrome on the RTX 5070 Ti, from the file on the disk, one question with its thought | It answers in two sentences, as asked, and stops by itself. The card counts 7,490,860,612 bytes in `f32` at the end of that answer |
+| The 27B downloaded by the page | Not run. Whether Chrome gives back and keeps a download of 6 GB is not known |
+
+That run took the module of the branch that also keeps the cache in 4 bits, and asked it for `f32`. In `f32` the whole
+context would take 41,786,635,844 bytes, which no card of a laptop has: a long talk stops where the card is full, and says so.
 
 ## The cache of a hybrid in 4 bits
 
-On 2027-01-02, on the desk computer: Linux x86-64, Rust 1.100.1, Chrome 159, its Intel Arrow Lake card. Its NVIDIA
-card waits for a restart and did not answer.
+On 2027-01-02, on the desk computer: Linux x86-64, Rust 1.100.1, Chrome 159, its Intel Arrow Lake card, then its NVIDIA
+RTX 5070 Ti Laptop card once it had restarted.
 
 | Check | Result |
 | :--- | :--- |
 | The plan in Rust against the [record](../../../fixtures/hybrid/gpu_plan.tsv) of each format, and `check_gpu_records.sh` | Pass |
 | Lints of the workspace, `check_bdd.py`, `check_layout.py`, `check_icm.py`, `check_literals.py` | Pass |
 | The tests of the page under Node | 87 pass. The one that looks for a figure typed by hand found 8576 inside 1048576: it now compares whole numbers |
-| The real 2B in Chrome, one question, 300 tokens in `h4` then in `f32` | The card counts 1,381,910,596 bytes for the whole context in `h4` and 6,979,610,692 in `f32`, as computed. The same 173 first tokens, then other words |
-| The same question with four lanes, then with sixteen, both in `h4` | The same 173 first tokens, then other words: the two best tokens are nearly equal there, and the count of lanes is enough to turn the choice |
+| The real 2B in Chrome on the Intel card, one question, 300 tokens in `h4` then in `f32` | The card counts 1,381,910,596 bytes for the whole context in `h4` and 6,979,610,692 in `f32`, as computed. The same 173 first tokens, then other words |
+| The real 9B in Chrome on the RTX, the same question | The card counts 4,730,330,884 bytes for the whole context in `h4` and 19,657,580,292 in `f32`, as computed. The same 185 first tokens, then other words |
+| The real 27B in Chrome on the RTX, the same question | It ends its answer in two sentences, as asked, in both formats. The card counts 11,932,063,300 bytes for the whole context in `h4`, as computed. The same 97 first tokens, then other words |
+| The same question to the 2B with four lanes, then with sixteen, both in `h4` | The same 173 first tokens, then other words: the two best tokens are nearly equal there, and the count of lanes is enough to turn the choice |
 | The real 2B on the page, [four questions](../../../web/tests/site-thinking-browser.mjs) with and without its thought, one stopped | Every step passes |
 
-One question does not judge the quality of `h4`. The 300 tokens took 5.2 s with four lanes and 8.1 s with sixteen on
-that Intel card, in one pass each: it is not a measure, and the page still asks for sixteen there.
+One question does not judge the quality of `h4`.
 
-Not run: the RTX, a phone, the 4B and the 9B in `h4`, a conversation
-that fills more than a few pages, and `site-browser.mjs`, to run on the pull request.
+On the Intel card, the 300 tokens of the 2B took 4.5 s with four lanes and 5.5 s with sixteen, the same in both passes of
+an order 4, 16, 16, 4. Earlier that day, in one pass each, it was 5.2 s and 8.1 s. The page still asks for sixteen there.
+
+Not run: a phone, the 4B in `h4`, a conversation that fills more than a few pages, and `site-browser.mjs`, to run on the pull request.

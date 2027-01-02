@@ -123,9 +123,8 @@ Not run:
 
 ## Third slice: pages on a graphics card · 2027-01-02
 
-On the desk computer, Linux x86-64, Rust 1.100.1, Chrome 159. A new driver waits for a restart of the computer: its
-NVIDIA card did not answer. The proofs ran on its Intel Arrow Lake card and on cards made in software, with the two
-small hybrid models, in `h4` and in `h2`.
+On the desk computer, Linux x86-64, Rust 1.100.1, Chrome 159: its NVIDIA RTX 5070 Ti Laptop card, its Intel Arrow Lake
+card and two cards made in software. The proofs take the two small hybrid models, in `h4` and in `h2`.
 
 | What ran | Result |
 | :--- | :--- |
@@ -133,18 +132,20 @@ small hybrid models, in `h4` and in `h2`.
 | The crate of the card, and `on_a_card` of the command | 109 and 7 pass |
 | The scenarios, the layout, the literals and the records | pass |
 
-| [Proof](../../../crates/tacosgpu-gpu/tests/support/judge/pages/mod.rs) | Intel, native | llvmpipe, native | Intel, Chrome | SwiftShader, Chrome |
-| :--- | :--- | :--- | :--- | :--- |
-| `paged-kernels`: each closed page, the notes, the scores, what the attention takes, the token chosen | pass | pass | pass | pass |
-| `paged-pieces`: the same bits in one piece and in two | pass | pass | pass | `b` in `h4` alone |
-| `paged-pieces`: the same bits read by batches | **fail** | pass | pass | `b` in `h4` alone |
-| `paged-pieces`: the tokens that the processor chooses | pass | pass | pass | `b` in `h4` alone |
+| [Proof](../../../crates/tacosgpu-gpu/tests/support/judge/pages/mod.rs) | RTX, native | Intel, native | llvmpipe, native | Intel, Chrome | SwiftShader, Chrome |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `paged-kernels`: each closed page, the notes, the scores, what the attention takes, the token chosen | pass | pass | pass | pass | pass |
+| `paged-pieces`: the same bits in one piece and in two | pass | pass | pass | pass | `b` in `h4` alone |
+| `paged-pieces`: the same bits read by batches | pass | **fail** | pass | pass | `b` in `h4` alone |
+| `paged-pieces`: the tokens that the processor chooses | pass | pass | pass | pass | `b` in `h4` alone |
 
+- On the RTX, N16 passes whole in the native program. So do the proofs of the batches in `f32` and those of four and
+  sixteen lanes. In Chrome on the same card, W76, W77 and W78 pass, and so does `paged-pieces`. `paged-kernels` was
+  not run there.
 - On Intel, the native program fails on batches in `f32` too, without the pages: both `read-in-batches` and
   `batch-together` fail there, and pass in Chrome on the same card. The pages are not what differs.
 - SwiftShader stops the card process of Chrome (exit code 133) on the third model that `paged-pieces-of-a` opens, and in
   `h2` for `b`. `contexts-of-a` and `read-in-batches-of-a` pass there. The cause is not known. Chrome gives this card to
   no visitor without a hidden option.
 
-Not run: N16 on the RTX, which closes this gate; a published file in `h4` or `h2` on any card; a context past the small
-models; a phone; any speed.
+Not run: a published file in `h4` or `h2` with the native program; a context past the small models; a phone; any speed.
