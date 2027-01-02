@@ -2,8 +2,6 @@
 use super::{spread, Binding, Constant, Entry, Kernel, Misfit, Row, Table, WORD};
 
 const LANES: u64 = 128;
-/// The rows of the table that one group computes.
-const TOGETHER: u64 = 8;
 
 /// One value for each row of a ternary table.
 pub struct Product {
@@ -15,11 +13,18 @@ pub struct Product {
     pub into: Row,
     /// Whether they are added to that row, or take its place.
     pub add: bool,
+    /// The lanes that share one row of the table.
+    pub sharing: u64,
 }
 
 impl Product {
-    /// The lanes that share one row of the table: this kernel has no other way.
-    pub const SHARING: u64 = LANES / TOGETHER;
+    /// As many lanes as may share one row: few of them, and a group computes more rows.
+    pub const SHARING: [u64; 2] = [4, 16];
+
+    /// The rows of the table that one group computes.
+    pub fn rows_of_a_group(&self) -> u64 {
+        LANES / self.sharing
+    }
 }
 
 impl Kernel for Product {
@@ -45,13 +50,14 @@ impl Kernel for Product {
             ("COLUMNS", Constant::Count(self.table.columns)),
             ("ROWS", Constant::Count(self.table.rows)),
             ("ADD", Constant::Count(u64::from(self.add))),
+            ("SHARING", Constant::Count(self.sharing)),
         ]
     }
 
     /// A table with more groups than one axis takes is spread over two. The shader counts a
     /// group along both, and leaves those past the last row.
     fn groups(&self, most: u64) -> [u64; 2] {
-        spread(self.table.rows.div_ceil(TOGETHER), most)
+        spread(self.table.rows.div_ceil(self.rows_of_a_group()), most)
     }
 
     fn bindings(&self) -> Vec<Binding> {

@@ -21,7 +21,7 @@ pub trait Source {
 impl Source for Gguf<'_, '_> {
     fn stored(&self, name: &str) -> Option<Stored> {
         let tensor = self.tensor(name)?;
-        let (start, bytes) = (tensor.file_offset() as u64, tensor.byte_len() as u64);
+        let (start, bytes) = (tensor.file_offset(), tensor.byte_len() as u64);
         Some(Stored { start, bytes, kind: tensor.kind() })
     }
 }

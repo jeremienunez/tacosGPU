@@ -133,7 +133,7 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
       },
     };
   };
-  const engine = new Engine(new Blob(["model"]), record, "webgpu", start);
+  const engine = new Engine(new Blob(["model"]), record, { path: "webgpu" }, start);
   // Before it is open, what the records of the file say.
   assert.deepEqual([engine.can, engine.card], [{ context: record.context, think: false }, { bytes: record.fixed, whole: record.whole }]);
   await assert.rejects(engine.generate([], {}), { code: "Cancelled" });
@@ -148,14 +148,14 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
   assert.deepEqual(engine.memory(), { bytes: 360000000, whole: 7000000000 });
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";
-  const fallen = new Engine(new Blob(["model"]), record, "webgpu", start);
+  const fallen = new Engine(new Blob(["model"]), record, { path: "webgpu" }, start);
   await fallen.open();
   assert.deepEqual(fallen.memory(), { bytes: 5, whole: null });
   await fallen.generate([], {});
   assert.deepEqual(fallen.memory(), { bytes: 260000000, whole: null });
   // Picked for itself, the processor reads the format of the keys and values, and no plan of a card.
   for (const [path, asked] of [["simd", "auto"], ["scalar", "scalar"]]) {
-    await new Engine(new Blob(["model"]), record, path, start).generate([], {});
+    await new Engine(new Blob(["model"]), record, { path }, start).generate([], {});
     const { backend, settings } = opened.at(-1);
     assert.deepEqual([backend, settings], [asked, { "kv-format": "f32" }]);
   }
@@ -168,7 +168,7 @@ test("W144 · the prompt of a hybrid is read by batches where the browser can, a
   const given = async (id, path, features) => {
     let asked;
     const start = async (_file, { context, settings }) => ((asked = settings), { backend: path, context, thinks: true, dispose() {} });
-    await new Engine(new Blob(["model"]), files[id], path, start, features).open();
+    await new Engine(new Blob(["model"]), files[id], { path }, start, features).open();
     return asked;
   };
   // A hybrid keeps its keys and values in 4 bits on a card, and the 1.7B in floats everywhere.
@@ -193,7 +193,7 @@ test("W115 · every path opens the context of the file, once, and a refusal is t
       if (refusal) throw Object.assign(new Error(refusal.code), refusal);
       return { backend: path, context, thinks: false, dispose() {} };
     };
-    const engine = new Engine(new Blob(["model"]), files["1.7b"], path, start);
+    const engine = new Engine(new Blob(["model"]), files["1.7b"], { path }, start);
     await engine.open();
     assert.deepEqual([asked, engine.can.context], [[32768], 32768]);
     // No smaller context is asked for in its place.
@@ -218,7 +218,7 @@ test("W36 · the page takes what the open engine announces", async () => {
     dispose() { closed++; },
     async generate() { throw Object.assign(new Error(code), { code }); },
   });
-  const engine = new Engine(new Blob(["x"]), files["2b"], "webgpu", start);
+  const engine = new Engine(new Blob(["x"]), files["2b"], { path: "webgpu" }, start);
   assert.deepEqual(engine.can, { context: files["2b"].context, think: true });
   await engine.open();
   assert.deepEqual(engine.can, { context: 2048, think: true });
@@ -335,9 +335,12 @@ test("W116 · a file from the disk is the model of its weight, and one that is c
   assert.equal(get("message").placeholder, "Write to Bonsai 2 4B");
   assert.deepEqual(engine.asked, [[of["4b"].bytes, of["4b"].context]]);
   assert.deepEqual([get("get").textContent, get("forget").hidden], ["Load Bonsai 2 4B, 906 MiB", true], "the kept file is not its own");
-  // The 27B has the reason of the menu, before anything of it is read: the open model stays.
+  // On a phone the 27B has the reason of the menu, before anything of it is read: the open model
+  // stays.
+  picker.look({ ...card, mobile: true });
   await open(of["27b"].bytes);
-  assert.equal(get("trouble").textContent, "Bonsai 2.5 27B does not open here: command line only, for now.");
+  assert.equal(get("trouble").textContent, "Bonsai 2.5 27B does not open here: on a computer with a graphics card only.");
+  picker.look(card);
   assert.deepEqual([engine.asked.length, read.length, chat.model.id, state()], [1, 1, "4b", "ready"]);
   // A file of another weight is left to the engine, and no model is named for it.
   await open(1234);
@@ -405,7 +408,7 @@ test("W116 · a card that the first answer missed is asked again when the menu o
   assert.deepEqual([asked, cards, closed()], [2, [], ["2b", "4b", "9b", "27b"]]);
   get("model").disabled = false;
   await openMenu();
-  assert.deepEqual([asked, cards, closed(), webgpu()], [3, ["acme"], ["27b"], false]);
+  assert.deepEqual([asked, cards, closed(), webgpu()], [3, ["acme"], [], false]);
   await openMenu();
   assert.equal(asked, 3, "a card that was found is not asked for again");
 });
@@ -511,6 +514,10 @@ test("W15 · a download is counted as it comes, and a file that the browser keep
   stop.abort();
   await assert.rejects(first, { name: "AbortError" });
   assert.equal(await (await saved(model)).text(), body);
+  // A browser that kept a file and refuses to open it again has none: it is downloaded.
+  globalThis.caches = { open: async () => ({ match: async () => { throw new DOMException("too large", "UnknownError"); } }) };
+  assert.deepEqual([await kept(model), await saved(model)], [false, null]);
+  assert.equal(await (await obtain(model, () => {})).text(), body);
 });
 
 test("W11 · the page downloads the files that the project pins", async () => {

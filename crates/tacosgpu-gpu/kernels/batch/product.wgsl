@@ -1,13 +1,16 @@
 // A ternary table multiplied by the activations of a batch, signed bytes that `pack_bytes` wrote.
 // A unit of work is a packet of eight tokens and one row of the table: the unit divided by ROWS
-// is the packet, the rest the row. A unit has 16 lanes, each taking one block of 128 columns in
-// 16, as `product` does: the sums are added in its order. The weights of a block are unpacked
-// once for the eight tokens. Nothing is written for a token past the count, for the last packet
-// may be part empty. A table with more groups than a card takes along one axis is spread over two.
+// is the packet, the rest the row. A unit has SHARING lanes, each taking one block of 128 columns
+// in as many, as `product` does: the sums are added in its order. The weights of a block are
+// unpacked once for the eight tokens. Nothing is written for a token past the count, for the last
+// packet may be part empty. A table with more groups than a card takes along one axis is spread
+// over two.
 override COLUMNS: u32;
 override ROWS: u32;
 // 1 when the result is added to the row that receives it.
 override ADD: u32;
+// The lanes that share one row of the table.
+override SHARING: u32;
 // The most tokens of a batch, which says where the bytes of each one are.
 override BATCH: u32;
 
@@ -19,7 +22,6 @@ override BATCH: u32;
 @group(0) @binding(4) var<storage, read> count: u32;
 
 const LANES = 128u;
-const TOGETHER = 16u;
 const BLOCK = 128u;
 // The tokens of a packet.
 const TOKENS = 8u;
@@ -75,13 +77,13 @@ fn block_of(cell: u32, weights: ptr<function, array<vec4u, BYTES>>, at: u32) -> 
 @compute @workgroup_size(LANES)
 fn batch_product(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups: vec3u,
                  @builtin(local_invocation_index) lane: u32) {
-  let unit = (group.y * groups.x + group.x) * (LANES / TOGETHER) + lane / TOGETHER;
+  let unit = (group.y * groups.x + group.x) * (LANES / SHARING) + lane / SHARING;
   let row = unit % ROWS;
   let first = unit / ROWS * TOKENS;
-  let own = lane % TOGETHER;
+  let own = lane % SHARING;
   var part: array<f32, TOKENS>;
   if (first < count) {
-    for (var block = own; block < COLUMNS / BLOCK; block += TOGETHER) {
+    for (var block = own; block < COLUMNS / BLOCK; block += SHARING) {
       let cell = row * (COLUMNS / BLOCK) + block;
       var weights = weights_of(cell);
       for (var token = 0u; token < TOKENS; token++) {
@@ -98,7 +100,7 @@ fn batch_product(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) g
     for (var token = 0u; token < TOKENS; token++) {
       if (first + token < count) {
         var sum = 0.0;
-        for (var i = 0u; i < TOGETHER; i++) { sum += parts[(lane + i) * TOKENS + token]; }
+        for (var i = 0u; i < SHARING; i++) { sum += parts[(lane + i) * TOKENS + token]; }
         let at = (first + token) * ROWS + row;
         if (ADD == 1u) { given[at] += sum; } else { given[at] = sum; }
       }

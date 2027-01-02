@@ -153,7 +153,7 @@ pub fn kept(name: &str, bytes: &[u8]) -> PathBuf {
 pub fn directory_len(bytes: &[u8]) -> u64 {
     let mut index = vec![0; index_len(bytes).unwrap_or(0)];
     let read = Gguf::parse_directory(bytes, &GgufLimits::default(), &mut index);
-    read.map_or(bytes.len(), |gguf| gguf.data_offset()) as u64
+    read.map_or(bytes.len() as u64, |gguf| gguf.data_offset())
 }
 
 /// Write bytes to a file of their own, and admit them as they are.

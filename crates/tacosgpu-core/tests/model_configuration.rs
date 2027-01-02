@@ -53,8 +53,8 @@ fn bdd_r05_pinned_model_configuration() {
     assert_eq!(Gguf::parse(&prefix, &limits, &mut index).err(), Some(GgufError::DataOutOfBounds));
     let gguf = Gguf::parse_directory(&prefix, &limits, &mut index).expect("directory alone");
     // Et la lecture s'arrête exactement au début du premier tenseur
-    assert_eq!(file.stream_position().unwrap(), gguf.data_offset() as u64);
-    assert_eq!(prefix.len(), gguf.data_offset());
+    assert_eq!(file.stream_position().unwrap(), gguf.data_offset());
+    assert_eq!(prefix.len() as u64, gguf.data_offset());
 
     // Quand je lis sa configuration
     let configuration = ModelConfiguration::read(&gguf).expect("the pinned model is a dense Qwen3");

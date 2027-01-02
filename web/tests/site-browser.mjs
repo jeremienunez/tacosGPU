@@ -96,8 +96,8 @@ try {
   ]);
   const here = card ? /^opens if the card has [\d.]+ (MiB|GiB) free$/ : /^needs a (graphics card|browser with JSPI)/;
   assert.equal(listed[0][2], "runs here, on every path");
-  for (const [, , why] of listed.slice(1, 4)) assert.match(why, here);
-  assert.equal(listed[4][2], "command line only, for now");
+  // This Chrome is a computer: the 27B says what the others say.
+  for (const [, , why] of listed.slice(1)) assert.match(why, here);
   assert.match(await page.locator("#path .note").last().textContent(),
     /has the context of its file: 32,768 tokens for Bonsai 1\.7B, 262,144 for the others\.$/);
   assert.match(await page.locator(".plan .claim p").textContent(),
@@ -115,7 +115,7 @@ try {
   assert.deepEqual(rows.map(([id]) => id), ["auto", "1.7b", "2b", "4b", "9b", "27b"]);
   const larger = card ? [false, /Opens if the card has [\d.]+ (MiB|GiB) free/] : [true, /Needs a (graphics card|browser with JSPI)/];
   const menuRows = { auto: [false, /Takes Bonsai 1\.7B: opens on every device/], "1.7b": [false, /Runs here, on every path/],
-    "2b": larger, "4b": larger, "9b": larger, "27b": [true, /Command line only, for now/] };
+    "2b": larger, "4b": larger, "9b": larger, "27b": larger };
   for (const [id, disabled, text] of rows) {
     const [closed, reason] = menuRows[id];
     assert.equal(disabled, closed, text);

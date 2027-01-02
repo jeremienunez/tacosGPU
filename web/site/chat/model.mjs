@@ -14,14 +14,24 @@ async function store() {
   }
 }
 
+// What the storage holds for a model. A browser can keep a large file and refuse to open it
+// again: it is then as good as absent, and a file just received still serves this visit.
 export async function kept(model) {
-  return Boolean(await (await store())?.match(model.address));
+  try {
+    return Boolean(await (await store())?.match(model.address));
+  } catch {
+    return false;
+  }
 }
 
 export async function saved(model) {
-  const answer = await (await store())?.match(model.address);
-  const file = await answer?.blob();
-  return file?.size === model.bytes ? file : null;
+  try {
+    const answer = await (await store())?.match(model.address);
+    const file = await answer?.blob();
+    return file?.size === model.bytes ? file : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function forget(model) {

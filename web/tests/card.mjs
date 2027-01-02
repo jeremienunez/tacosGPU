@@ -432,3 +432,35 @@ test("a buffer that is given back leaves its number to nobody, and a list that i
   assert.deepEqual(done.splice(0), [["run", 2, 1], ["submit", "commands"]]);
   assert.throws(() => run(0), TypeError);
 });
+
+test("a request that the card has no room for is refused, and the model stays open", async t => {
+  jspi(t);
+  const file = small();
+  const NO_PLACE = 3;
+  let ends = [NO_PLACE, 0];
+  const { exports } = engine(file, { status: () => {
+    const word = ends.shift();
+    const told = new TextEncoder().encode(JSON.stringify({ code: "InsufficientMemory", setting: "context" }));
+    new Uint8Array(exports.memory.buffer).set(told);
+    if (word) exports.page.refused(0, told.length);
+    return word;
+  } });
+  const { posted, send } = await worker(t, exports, await withCard(t, () => given));
+  await send({ type: "load", file, ...CARD });
+  posted.length = 0;
+  await send(asked);
+  await send(asked);
+  const refused = { type: "error", code: "InsufficientMemory", setting: "context", open: true };
+  assert.deepEqual([posted[0], posted[1].type], [refused, "done"]);
+  // The page keeps its model on that mark, and ends it without.
+  for (const mark of [true, false]) {
+    const page = silent(t);
+    const opening = loadBonsai(new SizedBlob(), CARD);
+    page.says({ type: "ready", backend: "webgpu", context: 8, room: 8, thinks: false });
+    const model = await opening;
+    const made = model.generate("a");
+    page.says({ ...refused, open: mark });
+    await assert.rejects(made, refusal("InsufficientMemory", "context"));
+    assert.deepEqual([model.closed, page.ended], [!mark, !mark]);
+  }
+});

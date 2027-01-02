@@ -122,10 +122,7 @@ fn admit(choices: &Choices) -> Result<(), PlanRefusal> {
     if !matches!(choices.kv_format, KvStorage::F32 | KvStorage::H4 | KvStorage::H2) {
         return Err(PlanRefusal::value(Setting::KV_FORMAT, "f32, h4 or h2"));
     }
-    if choices.lanes != Product::SHARING {
-        let takes = format!("{} lanes to a row", Product::SHARING);
-        return Err(PlanRefusal::value(Setting::LANES, takes));
-    }
+    choices.lanes_among(Product::SHARING)?;
     match choices.activation {
         Activation::Int8 { group } if group as u64 == Pack::GROUP => Ok(()),
         Activation::Int8 { .. } => {

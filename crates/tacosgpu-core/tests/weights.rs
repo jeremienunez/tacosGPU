@@ -99,7 +99,7 @@ fn bdd_v01_small_model_views() {
     assert_eq!((tables, gains, bytes, blocks), (15, 9, 190_644, 10_250));
     let census = format!("census\ttables={tables}\tgains={gains}\tbytes={bytes}\tblocks={blocks}");
     assert_eq!(recorded(&["census"]), [census]);
-    assert_eq!((bytes, lines.len()), (gguf.tensor_bytes(), gguf.tensor_len()));
+    assert_eq!((bytes as u64, lines.len()), (gguf.tensor_bytes(), gguf.tensor_len()));
 
     // Et aucun tenseur n'a les valeurs d'un autre
     let prints: BTreeSet<&str> =
@@ -114,7 +114,7 @@ fn bdd_v01_small_model_views() {
     let alone = small.directory.bytes();
     let mut other = [0_usize; INDEX];
     let dry = Gguf::parse_directory(&alone, &limits, &mut other).expect("directory alone");
-    assert!(alone.len() <= dry.data_offset());
+    assert!(alone.len() as u64 <= dry.data_offset());
     assert_eq!(ModelConfiguration::read(&dry), Ok(read.configuration()));
     assert_eq!(ModelConfiguration::read(&gguf), Ok(read.configuration()));
 

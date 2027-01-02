@@ -129,13 +129,13 @@ kernel	a	next	lanes=1	memory=0	bindings=1
 kernel	a	pack:128	lanes=16	memory=0	bindings=3	VALUES=128
 kernel	a	pack:256	lanes=16	memory=0	bindings=3	VALUES=256
 kernel	a	pack:384	lanes=16	memory=0	bindings=3	VALUES=384
-kernel	a	product:256x256	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=256	ADD=0
-kernel	a	product:256x128	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=128	ADD=0
-kernel	a	product:128x256+	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=256	ADD=1
-kernel	a	product:256x64	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=64	ADD=0
-kernel	a	product:256x384	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=384	ADD=0
-kernel	a	product:384x256+	lanes=128	memory=512	bindings=4	COLUMNS=384	ROWS=256	ADD=1
-kernel	a	product:256x512	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=512	ADD=0
+kernel	a	product:256x256	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=256	ADD=0	SHARING=16
+kernel	a	product:256x128	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=128	ADD=0	SHARING=16
+kernel	a	product:128x256+	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=256	ADD=1	SHARING=16
+kernel	a	product:256x64	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=64	ADD=0	SHARING=16
+kernel	a	product:256x384	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=384	ADD=0	SHARING=16
+kernel	a	product:384x256+	lanes=128	memory=512	bindings=4	COLUMNS=384	ROWS=256	ADD=1	SHARING=16
+kernel	a	product:256x512	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=512	ADD=0	SHARING=16
 calls	a	start	embedding@2 unfold@2
 calls	a	recurrent	norm@1 fold@2 pack:256@1 product:256x256@32 product:256x128@16 rates@8 convolution@2 recurrence@8 heads@8 fold@1 pack:128@1 product:128x256+@32
 calls	a	attention	norm@1 fold@2 pack:256@1 product:256x256@32 product:256x64@8 product:256x64@8 queries@4 keys@2 attention@4 fold@1 pack:128@1 product:128x256+@32
@@ -229,11 +229,11 @@ kernel	b	winner	lanes=256	memory=2048	bindings=2	GROUPS=1
 kernel	b	next	lanes=1	memory=0	bindings=1
 kernel	b	pack:128	lanes=16	memory=0	bindings=3	VALUES=128
 kernel	b	pack:256	lanes=16	memory=0	bindings=3	VALUES=256
-kernel	b	product:128x384	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=384	ADD=0
-kernel	b	product:128x128	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=128	ADD=0
-kernel	b	product:128x128+	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=128	ADD=1
-kernel	b	product:128x256	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=256	ADD=0
-kernel	b	product:256x128+	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=128	ADD=1
+kernel	b	product:128x384	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=384	ADD=0	SHARING=16
+kernel	b	product:128x128	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=128	ADD=0	SHARING=16
+kernel	b	product:128x128+	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=128	ADD=1	SHARING=16
+kernel	b	product:128x256	lanes=128	memory=512	bindings=4	COLUMNS=128	ROWS=256	ADD=0	SHARING=16
+kernel	b	product:256x128+	lanes=128	memory=512	bindings=4	COLUMNS=256	ROWS=128	ADD=1	SHARING=16
 calls	b	start	embedding@1 unfold@1
 calls	b	recurrent	norm@1 fold@1 pack:128@1 product:128x384@48 product:128x128@16 rates@8 convolution@3 recurrence@8 heads@8 fold@1 pack:128@1 product:128x128+@16
 calls	b	attention	norm@1 fold@1 pack:128@1 product:128x256@32 product:128x128@16 product:128x128@16 queries@2 keys@2 attention@2 fold@1 pack:128@1 product:128x128+@16
@@ -327,13 +327,13 @@ kernel	2b	winner	lanes=256	memory=2048	bindings=2	GROUPS=485
 kernel	2b	next	lanes=1	memory=0	bindings=1
 kernel	2b	pack:2048	lanes=16	memory=0	bindings=3	VALUES=2048
 kernel	2b	pack:6144	lanes=16	memory=0	bindings=3	VALUES=6144
-kernel	2b	product:2048x6144	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=6144	ADD=0
-kernel	2b	product:2048x2048	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=2048	ADD=0
-kernel	2b	product:2048x2048+	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=2048	ADD=1
-kernel	2b	product:2048x4096	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=4096	ADD=0
-kernel	2b	product:2048x512	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=512	ADD=0
-kernel	2b	product:6144x2048+	lanes=128	memory=512	bindings=4	COLUMNS=6144	ROWS=2048	ADD=1
-kernel	2b	product:2048x248320	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=248320	ADD=0
+kernel	2b	product:2048x6144	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=6144	ADD=0	SHARING=16
+kernel	2b	product:2048x2048	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=2048	ADD=0	SHARING=16
+kernel	2b	product:2048x2048+	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=2048	ADD=1	SHARING=16
+kernel	2b	product:2048x4096	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=4096	ADD=0	SHARING=16
+kernel	2b	product:2048x512	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=512	ADD=0	SHARING=16
+kernel	2b	product:6144x2048+	lanes=128	memory=512	bindings=4	COLUMNS=6144	ROWS=2048	ADD=1	SHARING=16
+kernel	2b	product:2048x248320	lanes=128	memory=512	bindings=4	COLUMNS=2048	ROWS=248320	ADD=0	SHARING=16
 calls	2b	start	embedding@16 unfold@4
 calls	2b	recurrent	norm@1 fold@4 pack:2048@4 product:2048x6144@768 product:2048x2048@256 rates@16 convolution@48 recurrence@16 heads@16 fold@4 pack:2048@4 product:2048x2048+@256
 calls	2b	attention	norm@1 fold@4 pack:2048@4 product:2048x4096@512 product:2048x512@64 product:2048x512@64 queries@8 keys@2 attention@8 fold@4 pack:2048@4 product:2048x2048+@256
@@ -434,13 +434,13 @@ kernel	4b	next	lanes=1	memory=0	bindings=1
 kernel	4b	pack:2560	lanes=16	memory=0	bindings=3	VALUES=2560
 kernel	4b	pack:4096	lanes=16	memory=0	bindings=3	VALUES=4096
 kernel	4b	pack:9216	lanes=16	memory=0	bindings=3	VALUES=9216
-kernel	4b	product:2560x8192	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=8192	ADD=0
-kernel	4b	product:2560x4096	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=4096	ADD=0
-kernel	4b	product:4096x2560+	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=2560	ADD=1
-kernel	4b	product:2560x1024	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=1024	ADD=0
-kernel	4b	product:2560x9216	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=9216	ADD=0
-kernel	4b	product:9216x2560+	lanes=128	memory=512	bindings=4	COLUMNS=9216	ROWS=2560	ADD=1
-kernel	4b	product:2560x248320	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=248320	ADD=0
+kernel	4b	product:2560x8192	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=8192	ADD=0	SHARING=16
+kernel	4b	product:2560x4096	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=4096	ADD=0	SHARING=16
+kernel	4b	product:4096x2560+	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=2560	ADD=1	SHARING=16
+kernel	4b	product:2560x1024	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=1024	ADD=0	SHARING=16
+kernel	4b	product:2560x9216	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=9216	ADD=0	SHARING=16
+kernel	4b	product:9216x2560+	lanes=128	memory=512	bindings=4	COLUMNS=9216	ROWS=2560	ADD=1	SHARING=16
+kernel	4b	product:2560x248320	lanes=128	memory=512	bindings=4	COLUMNS=2560	ROWS=248320	ADD=0	SHARING=16
 calls	4b	start	embedding@20 unfold@5
 calls	4b	recurrent	norm@1 fold@5 pack:2560@5 product:2560x8192@1024 product:2560x4096@512 rates@32 convolution@64 recurrence@32 heads@32 fold@8 pack:4096@8 product:4096x2560+@320
 calls	4b	attention	norm@1 fold@5 pack:2560@5 product:2560x8192@1024 product:2560x1024@128 product:2560x1024@128 queries@16 keys@4 attention@16 fold@8 pack:4096@8 product:4096x2560+@320
@@ -541,13 +541,13 @@ kernel	9b	winner	lanes=256	memory=2048	bindings=2	GROUPS=485
 kernel	9b	next	lanes=1	memory=0	bindings=1
 kernel	9b	pack:4096	lanes=16	memory=0	bindings=3	VALUES=4096
 kernel	9b	pack:12288	lanes=16	memory=0	bindings=3	VALUES=12288
-kernel	9b	product:4096x8192	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=8192	ADD=0
-kernel	9b	product:4096x4096	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=4096	ADD=0
-kernel	9b	product:4096x4096+	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=4096	ADD=1
-kernel	9b	product:4096x1024	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=1024	ADD=0
-kernel	9b	product:4096x12288	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=12288	ADD=0
-kernel	9b	product:12288x4096+	lanes=128	memory=512	bindings=4	COLUMNS=12288	ROWS=4096	ADD=1
-kernel	9b	product:4096x248320	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=248320	ADD=0
+kernel	9b	product:4096x8192	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=8192	ADD=0	SHARING=16
+kernel	9b	product:4096x4096	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=4096	ADD=0	SHARING=16
+kernel	9b	product:4096x4096+	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=4096	ADD=1	SHARING=16
+kernel	9b	product:4096x1024	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=1024	ADD=0	SHARING=16
+kernel	9b	product:4096x12288	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=12288	ADD=0	SHARING=16
+kernel	9b	product:12288x4096+	lanes=128	memory=512	bindings=4	COLUMNS=12288	ROWS=4096	ADD=1	SHARING=16
+kernel	9b	product:4096x248320	lanes=128	memory=512	bindings=4	COLUMNS=4096	ROWS=248320	ADD=0	SHARING=16
 calls	9b	start	embedding@32 unfold@1
 calls	9b	recurrent	norm@1 fold@1 pack:4096@8 product:4096x8192@1024 product:4096x4096@512 rates@32 convolution@64 recurrence@32 heads@32 fold@1 pack:4096@8 product:4096x4096+@512
 calls	9b	attention	norm@1 fold@1 pack:4096@8 product:4096x8192@1024 product:4096x1024@128 product:4096x1024@128 queries@16 keys@4 attention@16 fold@1 pack:4096@8 product:4096x4096+@512
@@ -650,14 +650,14 @@ kernel	27b	next	lanes=1	memory=0	bindings=1
 kernel	27b	pack:5120	lanes=16	memory=0	bindings=3	VALUES=5120
 kernel	27b	pack:6144	lanes=16	memory=0	bindings=3	VALUES=6144
 kernel	27b	pack:17408	lanes=16	memory=0	bindings=3	VALUES=17408
-kernel	27b	product:5120x10240	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=10240	ADD=0
-kernel	27b	product:5120x6144	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=6144	ADD=0
-kernel	27b	product:6144x5120+	lanes=128	memory=512	bindings=4	COLUMNS=6144	ROWS=5120	ADD=1
-kernel	27b	product:5120x12288	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=12288	ADD=0
-kernel	27b	product:5120x1024	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=1024	ADD=0
-kernel	27b	product:5120x17408	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=17408	ADD=0
-kernel	27b	product:17408x5120+	lanes=128	memory=512	bindings=4	COLUMNS=17408	ROWS=5120	ADD=1
-kernel	27b	product:5120x248320	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=248320	ADD=0
+kernel	27b	product:5120x10240	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=10240	ADD=0	SHARING=16
+kernel	27b	product:5120x6144	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=6144	ADD=0	SHARING=16
+kernel	27b	product:6144x5120+	lanes=128	memory=512	bindings=4	COLUMNS=6144	ROWS=5120	ADD=1	SHARING=16
+kernel	27b	product:5120x12288	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=12288	ADD=0	SHARING=16
+kernel	27b	product:5120x1024	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=1024	ADD=0	SHARING=16
+kernel	27b	product:5120x17408	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=17408	ADD=0	SHARING=16
+kernel	27b	product:17408x5120+	lanes=128	memory=512	bindings=4	COLUMNS=17408	ROWS=5120	ADD=1	SHARING=16
+kernel	27b	product:5120x248320	lanes=128	memory=512	bindings=4	COLUMNS=5120	ROWS=248320	ADD=0	SHARING=16
 calls	27b	start	embedding@40 unfold@5
 calls	27b	recurrent	norm@1 fold@5 pack:5120@10 product:5120x10240@1280 product:5120x6144@768 rates@48 convolution@80 recurrence@48 heads@48 fold@6 pack:6144@12 product:6144x5120+@640
 calls	27b	attention	norm@1 fold@5 pack:5120@10 product:5120x12288@1536 product:5120x1024@128 product:5120x1024@128 queries@24 keys@4 attention@24 fold@6 pack:6144@12 product:6144x5120+@640

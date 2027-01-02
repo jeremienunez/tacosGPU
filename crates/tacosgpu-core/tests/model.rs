@@ -88,7 +88,8 @@ fn tensor_text(tensor: &GgufTensor<'_>, file: &[u8], crc: &Crc) -> String {
     // view into the bytes of the file, at the position the directory gives.
     let view = file.as_ptr_range();
     assert!(view.contains(&payload.as_ptr()) && payload.as_ptr_range().end <= view.end, "{name}");
-    assert_eq!(file.get(tensor.file_offset()..).map(<[u8]>::as_ptr), Some(payload.as_ptr()));
+    let at = usize::try_from(tensor.file_offset()).expect("a position in memory");
+    assert_eq!(file.get(at..).map(<[u8]>::as_ptr), Some(payload.as_ptr()));
     let stored = match kind {
         GgufTensorType::F32 => "F32",
         GgufTensorType::F16 => "F16",
@@ -160,7 +161,8 @@ fn read_lines(file: &[u8]) -> Vec<String> {
     // US-02 on the real file: the directory alone gives the same figures, and
     // a payload that was not supplied is reported, never invented.
     let mut index = vec![0_usize; required];
-    let prefix = file.get(..gguf.data_offset()).expect("the directory is in the file");
+    let directory = usize::try_from(gguf.data_offset()).expect("a length in memory");
+    let prefix = file.get(..directory).expect("the directory is in the file");
     let dry = Gguf::parse_directory(prefix, &limits, &mut index).expect("directory alone");
     assert_eq!(
         (dry.required_len(), dry.tensor_bytes()),

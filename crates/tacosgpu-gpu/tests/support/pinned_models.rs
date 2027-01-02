@@ -20,13 +20,13 @@ pub fn record(name: &str) -> &'static str {
     pinned.into_iter().find(|(known, _)| *known == name).expect("its record").1
 }
 
-/// Every hybrid model of the record, but for a file that this machine cannot address: 32 bits
-/// are too few for the 27B.
+/// Every hybrid model of the record. A plan counts on 64 bits: 32-bit machines make that of the
+/// 27B too.
 pub fn hybrids() -> impl Iterator<Item = &'static str> {
-    HYBRIDS.into_iter().filter(|name| hybrid::addressable(record(name)))
+    HYBRIDS.into_iter()
 }
 
-/// Every model of the record that this machine can address.
+/// Every model of the record.
 pub fn models() -> impl Iterator<Item = &'static str> {
     [DENSE].into_iter().chain(hybrids())
 }

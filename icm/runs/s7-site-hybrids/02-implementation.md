@@ -45,6 +45,24 @@ nothing, and each token is read alone as before. How an answer is written does n
 - [pals.mjs](../../../web/site/chat/pals.mjs) draws n and u. [turn.css](../../../web/site/chat/turn.css) moves
   them, and keeps them still when the visitor asks for less motion.
 
+## Four lanes to a row
+
+- [product.rs](../../../crates/tacosgpu-gpu/src/kernel/product.rs): the count is a constant of the two
+  kernels of a ternary product, `SHARING`, which the plan takes from the setting `lanes`. A group of 128
+  lanes computes 32 rows with four, and 8 with sixteen.
+- [choices.rs](../../../crates/tacosgpu-gpu/src/plan/choices.rs) refuses any other count by the name of the
+  setting, for the hybrids and for the 1.7B.
+- [machine.mjs](../../../web/site/machine.mjs) says whether the card comes with an ARM processor: a phone,
+  or one of five makers that the browser names.
+- The records of the plans carry the constant. Their calls and their bytes are the same.
+
+## The 27B on a computer
+
+- [The directory](../../../crates/tacosgpu-core/src/gguf/directory.rs) gives positions and sums of bytes on 64 bits. The
+  length of one tensor still has to fit the machine that holds it, and is refused by a typed error when it does not.
+- The plans of a processor keep their counts in the integer of the machine: one of 32 bits cannot hold this file.
+- [models.mjs](../../../web/site/models.mjs): `computer` closes a model on a phone, with the reason.
+
 ## The cache of a hybrid in 4 bits
 
 - [gpu_pages.py](../../../scripts/gpu_pages.py) computes what the pages take, with no code of the engine. The
@@ -57,5 +75,6 @@ nothing, and each token is read alone as before. How an answer is written does n
 | 2B | 538,855,492 | 3,216 | 6,979,610,692 | 1,381,910,596 |
 | 4B | 1,211,744,644 | 8,576 | 18,387,140,996 | 3,459,891,588 |
 | 9B | 2,482,183,940 | 8,576 | 19,657,580,292 | 4,730,330,884 |
+| 27B | 7,435,769,412 | 17,152 | 41,786,635,844 | 11,932,063,300 |
 
 In bytes, computed by the script above. A card counted the same for the 2B.

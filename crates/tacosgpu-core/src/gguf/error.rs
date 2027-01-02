@@ -36,7 +36,8 @@ pub enum GgufError {
     InvalidDimensions,
     /// Carries the stored GGML type. Only F32 (0), F16 (1), Q1_0 (41) and PTQ1_0 (143) are read.
     UnsupportedTensorType(u32),
-    /// A size or file position that leaves `usize`, or an element count that leaves `i64`.
+    /// A size or count that leaves `usize`, a file position or a sum of file bytes that
+    /// leaves `u64`, or an element count that leaves `i64`.
     SizeOverflow,
     /// A tensor does not start where the previous one, padded, ends.
     InvalidOffset,

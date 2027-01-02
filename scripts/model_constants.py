@@ -12,7 +12,7 @@ The files that check_literals.py exempts, each with its reason, are not read her
 from check_literals import CLOSE, DECLARED, EXEMPT, LINE_COMMENT, OPEN, ROOT, forbidden, watched_files
 
 WATCHED = ("crates/tacosgpu-cli/src", "crates/tacosgpu-web/src", "crates/tacosgpu-gpu/src",
-           "crates/tacosgpu-gpu/kernels")
+           "crates/tacosgpu-gpu/kernels", "crates/tacosgpu-native/src")
 LENGTH, DIGEST = "length of an admitted file: its identity", "SHA-256 of an admitted file: its identity"
 WORDS = "a diagnostic that names SHA-256"
 # "path from the repository root": {constant: what its number is}
@@ -74,7 +74,7 @@ CARD = {
     "src/kernel/paged/pages.rs": {
         "WHOLE": "a head has a multiple of so many values", "LONGEST": "the most values of a head",
     },
-    "src/kernel/product.rs": LANES,
+    "src/kernel/product.rs": {**LANES, "SHARING": "lanes of a row"},
     "src/kernel/rates.rs": LANES,
     "src/kernel/rotation.rs": LANES,
     "src/kernel/striped/attention.rs": LANES,
@@ -110,7 +110,7 @@ CARD = {
     "kernels/attention.wgsl": {**LANES, **FAR, "LOWEST": "under every score"},
     "kernels/batch/convolution.wgsl": {**LANES, **FAR},
     "kernels/batch/product.wgsl": {
-        **LANES, "TOGETHER": "lanes of a row", "BLOCK": BLOCK, "PACKED": ROWS,
+        **LANES, "BLOCK": BLOCK, "PACKED": ROWS,
         **dict.fromkeys(("NIBBLE", "SPREAD", "LOWEST", "BYTE"), "bits that spread those of a word over bytes"),
     },
     "kernels/choice.wgsl": {**LANES, "TOGETHER": COMPARED, "INFINITE": BITS, "NOBODY": BITS},
@@ -127,7 +127,7 @@ CARD = {
     "kernels/paged/open.wgsl": {**PAGED, **FAR},
     "kernels/positions.wgsl": {"PAGE": CLOSING, "LARGEST_HALF": LARGEST},
     "kernels/product.wgsl": {
-        **LANES, "TOGETHER": "lanes of a row", "BLOCK": BLOCK, "PACKED": ROWS,
+        **LANES, "BLOCK": BLOCK, "PACKED": ROWS,
     },
     "kernels/rates.wgsl": {**LANES, **FAR},
     "kernels/rotation.wgsl": LANES,

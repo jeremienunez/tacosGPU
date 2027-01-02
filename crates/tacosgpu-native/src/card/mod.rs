@@ -8,6 +8,7 @@
 //! - `programs` holds the kernels that it compiled, and the calls that are ready.
 //! - `flights` holds what was sent and is not read back yet.
 //! - `waiting` runs to its end what wgpu gives as a future.
+//! - `quiet` catches a panic of wgpu without a word.
 //!
 //! Each of them knows one thing. This file joins them, to answer the port of the executor.
 mod buffers;
@@ -16,6 +17,7 @@ mod flights;
 mod found;
 mod limits;
 mod programs;
+mod quiet;
 mod waiting;
 
 pub use found::Found;
@@ -42,7 +44,8 @@ impl Native {
         Self { buffers, programs, flights, driver }
     }
 
-    /// Lose this card, as its driver would. It is for the tests: the product never does.
+    /// Close this card, which then answers as a lost one. A loss that the driver reports is not
+    /// reproduced by it. It is for the tests: the product never does.
     #[doc(hidden)]
     pub fn lose(&self) {
         self.driver.lose();

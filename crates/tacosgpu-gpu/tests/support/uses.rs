@@ -94,7 +94,7 @@ pub fn uses(plan: &Plan, call: &Call, choices: &Choices) -> Vec<Use> {
             vec![read(values * WORD), fill(values / BLOCK * PACKED), fill(0)]
         }
         (_, "product") => {
-            let (width, rows) = (own("COLUMNS") / BLOCK, covered(8, "ROWS"));
+            let (width, rows) = (own("COLUMNS") / BLOCK, covered(BLOCK / own("SHARING"), "ROWS"));
             let into = if own("ADD") == 1 { change } else { fill };
             let blocks = rows * width;
             vec![

@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 WATCHED = ("research/hybrid/bench", "crates/tacosgpu-core/src/ptq1", "crates/tacosgpu-core/src/hybrid",
            "crates/tacosgpu-core/src/mixer", "crates/tacosgpu-core/src/settings",
            "crates/tacosgpu-core/src/kv", "crates/tacosgpu-cli/src", "crates/tacosgpu-web/src",
-           "crates/tacosgpu-gpu/src", "crates/tacosgpu-gpu/kernels")
+           "crates/tacosgpu-gpu/src", "crates/tacosgpu-gpu/kernels", "crates/tacosgpu-native/src")
 # "path from the repository root": "why its numbers may stay"
 EXEMPT = {"crates/tacosgpu-cli/src/usage.rs": "the help text names the admitted files and SHA-256",
           "crates/tacosgpu-cli/src/engine/pinned.rs": "a test that replays one recorded request",

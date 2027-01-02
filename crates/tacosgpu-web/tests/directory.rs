@@ -91,14 +91,6 @@ fn bdd_w47_large_file() {
         beyond += past;
         // Quand le worker calcule les morceaux à lire et leur destination
         let start = started(&file);
-        if usize::try_from(file.size).is_err() {
-            // Et un modèle hors de portée est refusé avant la lecture des poids, avec la raison
-            assert!(past > 0, "{name}");
-            let refusal = Refusal::from(start.err().expect("a file too large"));
-            assert_eq!(refusal.code, Failure::ModelTooLarge, "{name}");
-            assert!(refusal.says.contains("larger than what this machine addresses"));
-            continue;
-        }
         // Alors chaque position est exacte
         let start = start.unwrap_or_else(|failure| panic!("{name}: {failure:?}"));
         let read: Result<(), Failure> = start.directory().with(|gguf| {
@@ -118,7 +110,10 @@ fn bdd_w47_large_file() {
         (tensor.kind, tensor.dims) = (directory::F32_ID, vec![1 << 61]);
     }
     let file = Hollow { directory: endless.bytes(), size: u64::MAX, asked: RefCell::default() };
-    assert_eq!(started(&file).err(), Some(Failure::ModelTooLarge));
+    // Et un modèle hors de portée est refusé avant la lecture des poids, avec la raison
+    let refusal = Refusal::from(started(&file).err().expect("a file too large"));
+    assert_eq!(refusal.code, Failure::ModelTooLarge);
+    assert!(refusal.says.contains("larger than what this machine addresses"));
 }
 
 /// Open a small model, its tensors where `gguf` says, on a strict card that holds nothing yet.
@@ -164,7 +159,7 @@ fn the_weights_that_came_with_the_directory_are_laid_too() {
             let start = Start::read(&mut arrival).expect("a directory");
             assert_eq!(start.bytes().len(), if end > PIECE { bytes.len() } else { PIECE });
             let read: Result<(), Refusal> = start.directory().with(|gguf| {
-                assert_eq!(gguf.data_offset(), end);
+                assert_eq!(gguf.data_offset(), end as u64);
                 let (loading, seen) = empty(name, gguf);
                 let _ready = import(arrival, start.bytes(), loading)?;
                 assert!(held(&seen) == expected, "{name}: {end}");
@@ -178,7 +173,7 @@ fn the_weights_that_came_with_the_directory_are_laid_too() {
 #[test]
 fn weights_past_32_bits_land_where_those_of_the_small_file_do() {
     if usize::try_from(ADDRESSED).is_err() {
-        return; // Such a directory is refused here, as the scenario shows.
+        return; // One tensor of this length is more than this machine addresses.
     }
     for name in HYBRIDS {
         let expected = given_at_once(name);

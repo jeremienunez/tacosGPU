@@ -17,12 +17,14 @@ mod format;
 const BLOCK: usize = 128;
 /// The values of a row that share one scale.
 const GROUP: usize = 32;
-/// The blocks of a row: the lanes that share a row of the table take one each, and the first of
-/// them a second one.
+/// The blocks of a row: one more than the sixteen lanes that may share a row of the table, so that
+/// the first of them takes a second one.
 const BLOCKS: usize = 17;
 const COLUMNS: usize = BLOCKS * BLOCK;
-/// The rows that a group of lanes computes, and the values that one takes to round a row.
-const TOGETHER: usize = 8;
+/// The lanes that share a row of the table, by each way to share it, and those of a group.
+const SHARING: [usize; 2] = [4, 16];
+const LANES: usize = 128;
+/// The values that a group takes to round a row.
 const ROUNDED: usize = 512;
 /// The groups along the first axis, when a card takes no more there.
 const ACROSS: usize = 37;
@@ -124,15 +126,15 @@ pub fn as_the_processor<M: Machine>(machine: &M) {
     machine.say(same, &format!("{rows} rows of {COLUMNS}: the processor has the exact products"));
 
     let bytes = small_files::file("a");
-    let counts = |add| [("COLUMNS", COLUMNS), ("ROWS", rows), ("ADD", add)];
+    let counts =
+        |(sharing, add)| [("COLUMNS", COLUMNS), ("ROWS", rows), ("ADD", add), ("SHARING", sharing)];
+    let ways: Vec<_> = SHARING.iter().flat_map(|&sharing| [(sharing, 0), (sharing, 1)]).collect();
     let kernels = small_files::with("a", &bytes, |_, model| {
         let plan = Plan::new(model, &small_files::choices(model, 1), &small_files::offer());
         let plan = plan.expect("a plan");
-        vec![
-            kernel(&plan, "pack", &[("VALUES", COLUMNS)]),
-            kernel(&plan, "product", &counts(0)),
-            kernel(&plan, "product", &counts(1)),
-        ]
+        let rounding = kernel(&plan, "pack", &[("VALUES", COLUMNS)]);
+        let products = ways.iter().map(|&way| kernel(&plan, "product", &counts(way)));
+        [rounding].into_iter().chain(products).collect()
     });
     let mut planes = vec![Vec::new(), Vec::new()];
     TERNARY.lay(&table.bytes, &mut planes);
@@ -143,28 +145,31 @@ pub fn as_the_processor<M: Machine>(machine: &M) {
     let [signs, scales] = [0, 1].map(|plane| bench.row(&words(&planes[plane])));
     let given = bench.row(&vec![UNTOUCHED; rows + PAST]);
     bench.run(0, [COLUMNS.div_ceil(ROUNDED) as u32, 1], &[from, packed, text]);
-    let count = rows.div_ceil(TOGETHER);
-    for (shape, groups) in
-        [("one line of groups", [count, 1]), ("several", [ACROSS, count.div_ceil(ACROSS)])]
-    {
-        bench.write(given, &vec![UNTOUCHED; rows + PAST]);
-        for (times, (kernel, way)) in [(1, "written"), (2, "added")].into_iter().enumerate() {
-            bench.run(kernel, groups.map(|count| count as u32), &[packed, signs, scales, given]);
-            let found = bench.words(given);
-            // What is added to the same number is twice that number.
-            let wanted = |at: usize| table.rows[at].1 * (times + 1) as f32;
-            let wrong = |&at: &usize| f32::from_bits(found[at]) != wanted(at);
-            let wrong: Vec<_> = (0..rows).filter(wrong).collect();
-            let past = found[rows..].iter().all(|&word| word == UNTOUCHED);
-            let line = format!(
-                "{rows} rows of {COLUMNS}, {way} by {shape}: {} have the exact product, and \
-                 nothing is written past them: {past}",
-                rows - wrong.len(),
-            );
-            machine.say(wrong.is_empty() && past, &line);
-            if let Some(&at) = wrong.first() {
-                let (what, found) = (&table.rows[at].0, f32::from_bits(found[at]));
-                machine.say(false, &format!("row {at}, {what}: {found:e} for {:e}", wanted(at)));
+    for (at, sharing) in SHARING.into_iter().enumerate() {
+        let count = rows.div_ceil(LANES / sharing);
+        let several = [ACROSS, count.div_ceil(ACROSS)];
+        for (shape, groups) in [("one line of groups", [count, 1]), ("several", several)] {
+            bench.write(given, &vec![UNTOUCHED; rows + PAST]);
+            for (times, way) in ["written", "added"].into_iter().enumerate() {
+                let bound = [packed, signs, scales, given];
+                bench.run(1 + 2 * at + times, groups.map(|count| count as u32), &bound);
+                let found = bench.words(given);
+                // What is added to the same number is twice that number.
+                let wanted = |at: usize| table.rows[at].1 * (times + 1) as f32;
+                let wrong = |&at: &usize| f32::from_bits(found[at]) != wanted(at);
+                let wrong: Vec<_> = (0..rows).filter(wrong).collect();
+                let past = found[rows..].iter().all(|&word| word == UNTOUCHED);
+                let line = format!(
+                    "{rows} rows of {COLUMNS}, {sharing} lanes to a row, {way} by {shape}: {} have \
+                     the exact product, and nothing is written past them: {past}",
+                    rows - wrong.len(),
+                );
+                machine.say(wrong.is_empty() && past, &line);
+                if let Some(&at) = wrong.first() {
+                    let (what, found) = (&table.rows[at].0, f32::from_bits(found[at]));
+                    let wanted = wanted(at);
+                    machine.say(false, &format!("row {at}, {what}: {found:e} for {wanted:e}"));
+                }
             }
         }
     }

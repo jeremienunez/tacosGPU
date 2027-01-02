@@ -57,10 +57,12 @@ fn computed(call: &Call, rows: u64, of: impl Fn([u64; 2], u64) -> Vec<u64>) -> V
 fn hybrid_rows_once(plan: &Plan, limit: u64) {
     for call in products(plan) {
         let rows = count(plan, call, "ROWS");
-        // product.wgsl: a group is counted along both axes, and computes eight rows.
+        // product.wgsl: a group is counted along both axes, and computes as many rows as its 128
+        // lanes hold teams.
+        let each = 128 / count(plan, call, "SHARING");
         let of = |[x, y]: [u64; 2], across| {
-            let first = (y * across + x) * 8;
-            (first..first + 8).collect()
+            let first = (y * across + x) * each;
+            (first..first + each).collect()
         };
         let times = computed(call, rows, of);
         assert!(times.iter().all(|&times| times == 1), "{rows} rows on {:?}", call.groups);
@@ -93,9 +95,9 @@ fn dense_rows_once(plan: &Plan) {
 #[test]
 fn bdd_w121_dispatch_cover() {
     // A card whose axis takes one group more than the longest table has, as many, and one less.
-    for name in hybrids() {
+    for (name, lanes) in hybrids().flat_map(|name| [4, 16].map(|lanes| (name, lanes))) {
         with(name, |model| {
-            let choices = choices(model, model.context());
+            let choices = Choices { lanes, ..choices(model, model.context()) };
             let plan = Plan::new(model, &choices, &card()).unwrap();
             let longest = products(&plan).into_iter().map(|call| call.groups[0]).max().unwrap();
             for limit in [longest + 1, longest, longest - 1].map(u64::from) {
@@ -156,7 +158,7 @@ fn exact_groups(plan: &Plan, name: &str) {
                 count("WIDTH").div_ceil(64)
             }
             "positions" => count("HEADS") + count("KEY_HEADS"),
-            "product" => count("ROWS").div_ceil(8),
+            "product" => count("ROWS").div_ceil(128 / count("SHARING")),
             "pack" => count("VALUES").div_ceil(16 * 32),
             "embedding" => count("WIDTH").div_ceil(128),
             "convolution" => count("CHANNELS").div_ceil(128),

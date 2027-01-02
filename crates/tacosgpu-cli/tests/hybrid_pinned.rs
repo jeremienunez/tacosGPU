@@ -219,7 +219,7 @@ fn pinned_directories() {
         let prefix = read_directory(&mut counted, entry).unwrap();
         let mut index = vec![0; index_len(&prefix).unwrap()];
         let first = Gguf::parse_directory(&prefix, &limits, &mut index).unwrap().data_offset();
-        assert_eq!((counted.read, first as u64), (entry.directory, entry.directory));
+        assert_eq!((counted.read, first), (entry.directory, entry.directory));
         assert_eq!(counted.file.stream_position().unwrap(), entry.directory);
         assert!(entry.directory < entry.size);
         // The bytes read hold no tensor: read as a whole file, they miss its data.
