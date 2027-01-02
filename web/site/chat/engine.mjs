@@ -7,10 +7,12 @@ import { loadBonsai } from "../engine/index.mjs";
 // and refuses by their name. How the keys and values are kept goes with the file: records.mjs.
 export const PLAN = { activation: "int8", "activation-group": 32, "kv-home": "card", placement: "card", steps: 8, lanes: 16 };
 
-// How many lanes of the card share one row of a table: four on a phone and on an ARM machine, where
-// the OnePlus 15 was faster with four, and sixteen elsewhere, where an RTX 5070 Ti was slower with
-// four. Measured on the 1.7B: research/prefill/ADRENO.fr.md and ARCHITECTURE.fr.md.
+// How many lanes of the card share one row of a table: four for the 1.7B on a phone and on an ARM
+// machine, where the OnePlus 15 was faster with four, and sixteen elsewhere, where an RTX 5070 Ti was
+// slower with four: research/prefill/ADRENO.fr.md and ARCHITECTURE.fr.md. A hybrid keeps sixteen
+// everywhere: the 9B was slower on that phone once it had four.
 const FEW = { lanes: 4 };
+const few = ({ state }, arm) => (arm && !state ? FEW : {});
 
 // The prompt of a hybrid is read as many tokens at a time as a submission holds, where the shaders
 // of the browser multiply packed bytes. The engine refuses it elsewhere, and for the 1.7B, whose
@@ -34,7 +36,7 @@ export class Engine {
     const start = performance.now();
     const kept = { "kv-format": this.record.kv };
     const asked = this.path === "webgpu"
-      ? { backend: "webgpu", settings: { ...PLAN, ...kept, ...(this.arm && FEW), ...together(this.record, this.language) } }
+      ? { backend: "webgpu", settings: { ...PLAN, ...kept, ...few(this.record, this.arm), ...together(this.record, this.language) } }
       : { backend: this.path === "scalar" ? "scalar" : "auto", settings: kept };
     this.model = await this.load(this.file, { ...asked, context: this.record.context, signal });
     this.loadMs = performance.now() - start;

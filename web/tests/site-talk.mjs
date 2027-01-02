@@ -223,6 +223,11 @@ test("W38 · lists and bold are read from Markdown, the rest stays text", async 
     assert.deepEqual(blocks(text), [{ name: "p", lines: [plain(text)] }], text);
   assert.deepEqual(blocks("one\ntwo\n\nthree").map(({ lines }) => lines), [[plain("one\ntwo")], [plain("three")]]);
   assert.deepEqual(blocks(" \n"), []);
+  // A formula shows its signs. Prices, code and a command unknown here stay as typed.
+  const shown = (text) => blocks(text)[0].lines[0].map((part) => part.text).join("");
+  for (const [typed, seen] of [["12 $\\times$ 0.50", "12 × 0.50"], ["**$3 \\times 4 = 12$**", "3 × 4 = 12"], ["\\(x \\le 5\\)", "x ≤ 5"],
+    ["$$\\frac{a + b}{2} \\approx 7\\,\\text{km}$$", "(a + b)/2 ≈ 7 km"], ["$\\sqrt{2}$, $50\\%$", "√2, 50%"]]) assert.equal(shown(typed), seen);
+  for (const text of ["$5 and $6", "from $5 to 6 $", "$HOME/$USER", "^a$|^b$", "$\\oint x$", "12 $\\times"]) assert.equal(shown(text), text);
 });
 
 test("W38 · the form is made of nodes, never of markup", async (t) => {

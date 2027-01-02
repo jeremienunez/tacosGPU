@@ -1,13 +1,14 @@
-// The little Markdown that the model writes: paragraphs, lists and bold. All the
-// rest stays text, as typed. An answer is formed while it is still half written.
+// The little Markdown that the model writes: paragraphs, lists, bold and the signs of a
+// formula. All the rest stays text, as typed. An answer is formed while it is still half written.
 import { item } from "../nodes.mjs";
+import { plain } from "./maths.mjs";
 
 const LINE = /^\s*(?:(\d+)[.)]|[-*•])\s+(.*)$/;
 // Marks that hold a word on each side: 2**3 and 4**5 is a power, not bold.
 const BOLD = /(?<![\w*])\*\*(?=\S)(.+?)(?<=\S)\*\*(?!\w)/;
 const OPEN = /(^|\s)\*\*(?=\S)/g;
 
-const pieces = (text) => text.split(BOLD)
+const pieces = (text) => plain(text).split(BOLD)
   .map((part, i) => ({ bold: i % 2 === 1, text: i % 2 ? part : part.replace(OPEN, "$1") }))
   .filter((part) => part.text);
 

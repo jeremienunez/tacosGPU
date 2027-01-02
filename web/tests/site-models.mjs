@@ -81,18 +81,22 @@ test("W141 · a phone opens what its limits allow, and says that nobody checked 
       assert.equal(fit(model, { ...phone, ...less }).fits, "no", model.name);
       assert.deepEqual(fit(model, { ...phone, ...less }), fit(model, { ...card, ...less }));
     }
-  // Its card, as that of an ARM machine, shares a row of a table between four lanes. The others
-  // keep the count of the plan.
+  // Its card, as that of an ARM machine, shares a row of a table of the 1.7B between four lanes. A
+  // hybrid, and every other card, keep the count of the plan.
   const { arm } = await load("machine.mjs");
   const { Engine, PLAN } = await load("chat/engine.mjs");
-  const lanes = async (found) => {
+  const dense = models.find(({ id }) => !hybrids.includes(id));
+  const lanes = async (found, model = dense) => {
     let asked;
     const start = async (_file, { settings }) => ((asked = settings), { backend: "webgpu", dispose() {} });
-    await new Engine(new Blob(["model"]), all[0], { path: "webgpu", arm: arm(found) }, start).open();
+    await new Engine(new Blob(["model"]), model, { path: "webgpu", arm: arm(found) }, start).open();
     return asked.lanes;
   };
   const of = (vendor) => ({ ...card, gpu: { ...card.gpu, vendor } });
-  for (const found of [phone, of("qualcomm"), of("arm"), of("apple")]) assert.equal(await lanes(found), 4);
+  for (const found of [phone, of("qualcomm"), of("arm"), of("apple")]) {
+    assert.equal(await lanes(found), 4);
+    for (const model of all) assert.equal(await lanes(found, model), PLAN.lanes, model.name);
+  }
   for (const found of [card, of("nvidia"), of("intel"), null]) assert.equal(await lanes(found), PLAN.lanes);
 });
 

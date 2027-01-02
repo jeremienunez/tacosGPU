@@ -112,6 +112,27 @@ second. `batch-together` and both
 pass to the bit, W76 included: the page has not this gap. A branch without this change gives the
 same words: it does not come from the lanes.
 
+## The 9B on my phone, in 4 bits
+
+On 2027-01-02, on my OnePlus 15, in Chrome, on the page that is online. I read the figures on the page.
+
+| Page | Lanes | Cache | Tokens per second | Memory once the context is full |
+| :--- | :--- | :--- | :--- | :--- |
+| In the night | 16 | `f32` | 19.6 and 20 | |
+| 13:08 | Not known: an older page kept by the browser | `f32` | 14.5 | 18,749 MiB |
+| 13:22 | 4 | `h4` | 15.2 | 4,513 MiB |
+
+The 9B answers in `h4` on a phone: 616 tokens of context, the first token in 733 ms. The memory is the one that
+the plan gives.
+
+The speed is not a comparison: the questions, the hour and the heat of the phone differ, and two things
+changed between the first line and the last. The page goes back to sixteen lanes for the hybrids, the only
+count that had given 20. The same question there will say whether the lanes were the cause.
+
+On `feature/tg-013-hybrid-lanes`, for the [lanes](01-scope.md#four-lanes-to-a-row) and for the
+[signs of a formula](01-scope.md#the-signs-of-a-formula): the 87 tests of the page pass under Node, W38 and W141 with
+their new sentences. Not run: that page on a phone.
+
 ## The 27B on a computer
 
 Written in the night of 2027-01-02, run that morning on the desk computer: Linux x86-64, Rust 1.100.1.
@@ -152,4 +173,4 @@ One question does not judge the quality of `h4`.
 On the Intel card, the 300 tokens of the 2B took 4.5 s with four lanes and 5.5 s with sixteen, the same in both passes of
 an order 4, 16, 16, 4. Earlier that day, in one pass each, it was 5.2 s and 8.1 s. The page still asks for sixteen there.
 
-Not run: a phone, and a conversation that fills more than a few pages.
+A phone came [later that day](#the-9b-on-my-phone-in-4-bits). Not run: a conversation that fills more than a few pages.

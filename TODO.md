@@ -103,7 +103,8 @@ satisfying its final acceptance criteria.
   on the processor in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the
   context at 9,359 tokens.
 - [ ] TG-012 — [four lanes to a row](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row) on
-  phones and ARM machines, on `feature/tg-012-four-lanes`. Open: the speed of a hybrid on a phone.
+  phones and ARM machines, for the 1.7B alone since `feature/tg-013-hybrid-lanes`. Open: [the 9B on a
+  phone](icm/runs/s7-site-hybrids/03-validation.md#the-9b-on-my-phone-in-4-bits) with sixteen lanes and `h4`.
 - [ ] TG-013 — on an Intel card, a prompt that the native program reads by batches does not leave the recurrent memory
   [to the bit](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row): find the operation that the
   compiler merges, or say the gap that a card may have.

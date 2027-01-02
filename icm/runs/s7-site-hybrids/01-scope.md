@@ -67,6 +67,18 @@ W121 and the exact products of a card, over both counts. No new scenario.
 
 Outside: the command line, which keeps the sixteen of its settings, and any other count of lanes.
 
+Changed the same day, on `feature/tg-013-hybrid-lanes`: four lanes are for the 1.7B alone, and a hybrid keeps
+sixteen on every card. [The 9B was slower on my phone](03-validation.md#the-9b-on-my-phone-in-4-bits) once the
+page asked for four. Acceptance: W141, whose sentence says it.
+
+## The signs of a formula
+
+Added on 2027-01-02, on `feature/tg-013-hybrid-lanes`. An answer of the 9B showed `$\times$` as typed. A formula
+on one line now shows its signs. One that holds a command unknown to the page stays as typed, whole, and
+so do prices and code. Acceptance: W38, with a new sentence. No new scenario.
+
+Outside: a formula over several lines, a fraction drawn one above the other, and fences of code.
+
 ## The 27B on a computer
 
 Added on 2027-01-02, on `feature/tg-013-site-27b`. The file of the 27B has 5,993,834,848 bytes, past what
