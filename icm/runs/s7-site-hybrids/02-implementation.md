@@ -58,4 +58,4 @@ nothing, and each token is read alone as before. How an answer is written does n
 | 4B | 1,211,744,644 | 8,576 | 18,387,140,996 | 3,459,891,588 |
 | 9B | 2,482,183,940 | 8,576 | 19,657,580,292 | 4,730,330,884 |
 
-In bytes, computed by the script above. No card was asked.
+In bytes, computed by the script above. A card counted the same for the 2B.

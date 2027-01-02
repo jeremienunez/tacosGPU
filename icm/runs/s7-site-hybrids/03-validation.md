@@ -81,3 +81,19 @@ If an answer is wrong or a model no longer opens, taking `batch` out of the page
 | One exchange written by hand on a 390 by 780 page in Chrome, its drawer open, then a screen cut to 430 as by a keyboard | The last words stay over the box. They went 99 pixels under it before the drawer came back by itself |
 | [Trial of the page](../../../web/tests/site-thinking-browser.mjs) with the real 2B | Changed for the drawer, not run again |
 | A real phone with its keyboard | Not run |
+
+## The cache of a hybrid in 4 bits
+
+On 2027-01-02, on the desk computer: Linux x86-64, Rust 1.100.1, Chrome 159, its Intel Arrow Lake card. Its NVIDIA
+card waits for a restart and did not answer.
+
+| Check | Result |
+| :--- | :--- |
+| The plan in Rust against the [record](../../../fixtures/hybrid/gpu_plan.tsv) of each format, and `check_gpu_records.sh` | Pass |
+| Lints of the workspace, `check_bdd.py`, `check_layout.py`, `check_icm.py`, `check_literals.py` | Pass |
+| The tests of the page under Node | 87 pass. The one that looks for a figure typed by hand found 8576 inside 1048576: it now compares whole numbers |
+| The real 2B in Chrome, one question, 300 tokens in `h4` then in `f32` | The card counts 1,381,910,596 bytes for the whole context in `h4` and 6,979,610,692 in `f32`, as computed. The same 173 first tokens, then other words |
+| The real 2B on the page, [six questions](../../../web/tests/site-thinking-browser.mjs) with and without its thought, one stopped | Every step passes |
+
+One question does not judge the quality of `h4`. Not run: the RTX, a phone, the 4B and the 9B in `h4`, a conversation
+that fills more than a few pages, and `site-browser.mjs`, which waits for the figures of the 27B.
