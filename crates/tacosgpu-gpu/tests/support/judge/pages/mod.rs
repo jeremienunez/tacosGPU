@@ -115,8 +115,11 @@ pub fn in_pieces_and_batches<M: Machine>(machine: &M, name: &str) {
             let line = format!("{label}: {pieces} pieces, {lots} batches");
             machine.say(*pieces > 1 && *lots > 0, &line);
             for (at, length) in lengths.into_iter().enumerate() {
-                let line = format!("{label}, {length} tokens: the same bits on the three cards");
-                machine.say(whole[at] == cut[at] && whole[at] == read[at], &line);
+                let line =
+                    format!("{label}, {length} tokens: the same bits in one piece and in two");
+                machine.say(whole[at] == cut[at], &line);
+                let line = format!("{label}, {length} tokens: the same bits read by batches");
+                machine.say(cut[at] == read[at], &line);
                 let (chosen, wanted) = (cut[at].0, wanted[length - 1]);
                 let line = format!("{label}, {length} tokens: {chosen} chosen for {wanted}");
                 machine.say(chosen == wanted, &line);
