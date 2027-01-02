@@ -3,7 +3,7 @@
 run_id: s7-site-hybrids
 
 - TG-013 · [The cache of a hybrid in 4 bits, in the chat](runs/s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits)
-  on `feature/tg-013-site-h4`, from the item below: the 2B, the 9B and the 27B answer in `h4`. Next: a phone, once it is online.
+  on `feature/tg-013-site-h4`, from the item below: the four hybrids answer in `h4`. Next: a phone, once it is online.
 
 - TG-015 · [The KV cache in 4 and in 2 bits on a card](runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card)
   on `feature/tg-015-kv-card`, from the item of the drawer: N16 passes on the RTX. Next: the page in `h4`.

@@ -15,8 +15,8 @@ Workspace version: `0.1.0` (development; no release asserted).
   [checks](icm/runs/s7-site-hybrids/03-validation.md#the-cache-of-a-hybrid-in-4-bits).
 - On a card, the 2B, the 4B and the 9B ask for `h4`. By the plan, the whole context of the 9B takes 4.73 GB with its
   tables, for 19.66 GB in `f32`. The 1.7B stays in `f32`.
-- In Chrome, the real 2B talks on the page in `h4` on an Intel card, and the real 9B and 27B answer on an RTX.
-- Not run: a phone, and the 4B in `h4`.
+- In Chrome, the real 2B talks on the page in `h4` on an Intel card, and the real 4B, 9B and 27B answer on an RTX.
+- Not run: a phone.
 - Next: the 9B in `h4` on a phone, once it is online.
 
 ## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on a graphics card

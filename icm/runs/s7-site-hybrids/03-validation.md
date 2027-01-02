@@ -141,13 +141,15 @@ RTX 5070 Ti Laptop card once it had restarted.
 | The tests of the page under Node | 87 pass. The one that looks for a figure typed by hand found 8576 inside 1048576: it now compares whole numbers |
 | The real 2B in Chrome on the Intel card, one question, 300 tokens in `h4` then in `f32` | The card counts 1,381,910,596 bytes for the whole context in `h4` and 6,979,610,692 in `f32`, as computed. The same 173 first tokens, then other words |
 | The real 9B in Chrome on the RTX, the same question | The card counts 4,730,330,884 bytes for the whole context in `h4` and 19,657,580,292 in `f32`, as computed. The same 185 first tokens, then other words |
+| The real 4B in Chrome on the RTX, the same question, in `h4` alone | It answers. The card counts 3,459,891,588 bytes for the whole context, as computed |
 | The real 27B in Chrome on the RTX, the same question | It ends its answer in two sentences, as asked, in both formats. The card counts 11,932,063,300 bytes for the whole context in `h4`, as computed. The same 97 first tokens, then other words |
 | The same question to the 2B with four lanes, then with sixteen, both in `h4` | The same 173 first tokens, then other words: the two best tokens are nearly equal there, and the count of lanes is enough to turn the choice |
 | The real 2B on the page, [four questions](../../../web/tests/site-thinking-browser.mjs) with and without its thought, one stopped | Every step passes |
+| [The whole page](../../../web/tests/site-browser.mjs) in Chrome on the RTX, with the real 1.7B that it downloads | Every step passes. The menu opens the 27B, and its figures are those of the plan |
 
 One question does not judge the quality of `h4`.
 
 On the Intel card, the 300 tokens of the 2B took 4.5 s with four lanes and 5.5 s with sixteen, the same in both passes of
 an order 4, 16, 16, 4. Earlier that day, in one pass each, it was 5.2 s and 8.1 s. The page still asks for sixteen there.
 
-Not run: a phone, the 4B in `h4`, a conversation that fills more than a few pages, and `site-browser.mjs`, to run on the pull request.
+Not run: a phone, and a conversation that fills more than a few pages.

@@ -24,4 +24,11 @@ On `feature/tg-015-kv-pages`, delivered with [the drawer of the page](../s7-site
 in pull request 106. `--kv-format h4` keeps the keys and values in 4 bits and `h2` in 2, on the processor, for every
 admitted file. The default stays `f32`. A graphics card and the web module refuse both by the name of the setting.
 
-Next task: `h4` on the graphics card, with the 9B first, then on the page.
+## Third slice · 2027-01-02
+
+On `feature/tg-015-kv-card`, delivered with [the chat in 4 bits](../s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits)
+and the 27B on a computer, in one pull request from `feature/tg-013-site-h4`. A graphics card keeps the keys and values of a
+hybrid file in `h4` or `h2`. The page asks for `h4`, and the native program for what `--kv-format` says: `f32` by default.
+The 1.7B keeps `f32` on a card.
+
+Next task: the 9B in `h4` on a phone, once it is online.
