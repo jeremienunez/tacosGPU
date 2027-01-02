@@ -15,7 +15,7 @@ pub struct Head {
 }
 
 impl Head {
-    fn constants(&self) -> Vec<(&'static str, Constant)> {
+    pub(super) fn constants(&self) -> Vec<(&'static str, Constant)> {
         vec![
             ("HEAD", Constant::Count(self.values)),
             ("ROTARY", Constant::Count(self.rotary)),

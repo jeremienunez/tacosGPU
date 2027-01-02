@@ -44,6 +44,9 @@ BITS, FAR = "bits of a 32-bit float", {"FARTHEST": "past this exponent a 32-bit 
 COMPARED, LISTED = "scores that one group compares", "how many the list holds"
 ROWS, STEP, SIGNS = "rows of a packed block", "highest step of 8 bits", "values of a word of signs"
 TOGETHER = "places that a shader lays together"
+CLOSING, WIDE = "tokens of a page of the cache, which close together", "bits of a word"
+SUMMED, LINES = "vectors in which a group adds its sums", "values of two lines of the longest head"
+PAGED = {**LANES, "PAGE": CLOSING}
 # The same, from the folder of the crate that plans a graphics card.
 CARD = {
     "src/card/offer.rs": {"STANDARD": "what every card offers at least, by the WebGPU standard"},
@@ -67,6 +70,10 @@ CARD = {
     "src/kernel/embedding.rs": LANES,
     "src/kernel/gate.rs": LANES,
     "src/kernel/norm.rs": LANES,
+    "src/kernel/paged/mod.rs": {**PAGED, "WORD_BITS": WIDE, "SHARED": SUMMED, "HELD": LINES},
+    "src/kernel/paged/pages.rs": {
+        "WHOLE": "a head has a multiple of so many values", "LONGEST": "the most values of a head",
+    },
     "src/kernel/product.rs": LANES,
     "src/kernel/rates.rs": LANES,
     "src/kernel/rotation.rs": LANES,

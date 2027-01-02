@@ -24,6 +24,7 @@ mod heads;
 mod lengths;
 mod look;
 mod norm;
+pub mod paged;
 mod pipeline;
 mod positions;
 mod product;
