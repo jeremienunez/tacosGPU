@@ -10,6 +10,7 @@
 // - loader.mjs: the model on its way, sign by sign.
 // - asking.mjs: one question, from the field to its answer, or back to the field.
 // - writing.mjs: an answer on its way. turn.mjs: one exchange on screen.
+// - pals.mjs: n and u, the two signs that move while the model works.
 // - markdown.mjs: its lists and bold. weaves.mjs: its last bytes in signs.
 // - troubles.mjs: failures in words.
 import { ask } from "./asking.mjs";
@@ -26,6 +27,7 @@ export class Chat {
   constructor(view, full, reasoning) {
     Object.assign(this, { view, full, reasoning, dialogue: new Dialogue(), engine: null, stop: null, path: "simd", model: models[0] });
     full.onchange = () => this.place();
+    full.onfit = () => this.turn?.reveal();
     bind(this);
     this.state("empty");
   }

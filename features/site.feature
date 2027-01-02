@@ -243,7 +243,8 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Et Think first reste fermé, avec sa raison, pour un modèle qui ne réfléchit pas
     Quand le modèle sait réfléchir
     Alors Think first demande la réflexion et les autres modes la refusent, sans budget
-    Et la réflexion s'écrit à part avec son nombre de tokens, puis se replie avec sa durée quand la réponse commence
+    Et la réflexion s'écrit à part dans un tiroir fermé, avec son nombre de tokens, puis avec sa durée quand la réponse commence
+    Et le tiroir ouvert montre les derniers mots au-dessus du champ, même quand un clavier prend le bas de l'écran
     Et une réponse coupée ou arrêtée pendant la réflexion le dit, sans rester vide et muette
     Et Think first reste choisi d'une question à l'autre, jusqu'à ce que je le retire
     Et il reste choisi après une nouvelle conversation, un Stop, une erreur et un moteur rouvert
@@ -255,7 +256,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Étant donné un modèle hybride ouvert sur le site
     Quand le visiteur pose plusieurs questions de suite avec la réflexion, puis sans
     Alors chaque réponse a sa réflexion tant que le mode est activé, et aucune ensuite
-    Et la réflexion se lit à part de la réponse, repliée pour les tours d'avant
+    Et la réflexion se lit à part de la réponse, dans un tiroir que le visiteur ouvre
     Et la page ne propose ce choix qu'aux modèles qui l'ont
 
   @planned @bdd_w37_full_screen

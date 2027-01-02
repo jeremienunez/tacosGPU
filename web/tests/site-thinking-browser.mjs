@@ -106,25 +106,27 @@ try {
   await send("And how much is 17 times 3?");
   await answered(2);
 
-  // A long thought on a small screen: its count stays in sight while its end is read, and Stop
-  // stays in reach.
+  // A long thought on a small screen: its drawer is closed. Opened, it shows the last words above
+  // the box, with its count and Stop in sight.
   await page.setViewportSize({ width: 390, height: 844 });
   await send("Sum up this talk in five words.");
   await page.waitForFunction(() => Number(/Thinking, (\d+) tokens/.exec(
     document.querySelector("#log .last .thought summary").textContent)?.[1]) > 250, null, { timeout: 60_000 });
+  assert.equal(await page.evaluate(() => document.querySelector("#log .last .thought").open), false);
+  await page.locator("#log .last .thought summary").click();
+  await page.waitForFunction(() => document.querySelector("#log .last .thought p").scrollTop > 0);
   const seen = await page.evaluate(() => {
-    const log = document.querySelector("#log");
-    log.scrollTop = log.scrollHeight;
     // Whether the middle of an element is where the reader sees it, nothing over it.
     const clear = (node) => {
       const { left, top, width, height } = node.getBoundingClientRect();
       return node.contains(document.elementFromPoint(left + width / 2, top + height / 2));
     };
-    const thought = document.querySelector("#log .last .thought");
-    return [thought.getBoundingClientRect().top < log.getBoundingClientRect().top,
-      clear(thought.querySelector("summary")), clear(document.querySelector("#stop"))];
+    const [summary, words] = document.querySelector("#log .last .thought").children;
+    return [words.scrollHeight - words.scrollTop - words.clientHeight < words.clientHeight / 2,
+      words.getBoundingClientRect().bottom <= document.querySelector("#dock").getBoundingClientRect().top + 1,
+      clear(summary), clear(document.querySelector("#stop"))];
   });
-  assert.deepEqual(seen, [true, true, true], "the start of the thought is past, its count and Stop stay in sight");
+  assert.deepEqual(seen, [true, true, true, true], "the last words, above the box, the count and Stop");
   await shot("thinking-long");
   await page.click("#stop");
   await answered(3);

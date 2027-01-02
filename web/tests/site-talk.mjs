@@ -518,8 +518,7 @@ test("W36 · Think first holds from question to question, until the visitor take
   assert.equal(said(), true);
   fails = "Cancelled";
   await own.send("six");
-  // The thought that was stopped stays open, until the next question.
-  assert.deepEqual(thoughts().at(-1), ["Hm.", true]);
+  assert.deepEqual(thoughts().at(-1), ["Hm.", false]);
   await own.send("seven");
   assert.deepEqual([said(), thoughts().slice(-2)], [true, [["Hm.", false], ["Hm.", false]]]);
   fails = "DeviceLost";
@@ -548,10 +547,9 @@ test("W140 · the thought is written apart with its count, and folds when the an
   think(", so 12.");
   draw();
   assert.deepEqual([turn.thought.hidden, turn.thought.open, turn.summary.textContent, turn.thinking.textContent],
-    [false, true, "Thinking, 2 tokens", "Four pens, so 12."]);
+    [false, false, "Thinking, 2 tokens", "Four pens, so 12."]);
   assert.equal(turn.words.hidden, true);
-  // Closed by the reader while it is written, it stays closed: nothing opens it again.
-  turn.thought.open = false;
+  // Its drawer is closed until the reader opens it.
   think("");
   draw();
   assert.deepEqual([turn.thought.open, turn.summary.textContent], [false, "Thinking, 3 tokens"]);
@@ -590,7 +588,7 @@ test("W140 · cut or stopped while thinking, the page says so and shows no empty
     const [acts, note] = after.children;
     const [copy, again] = acts.children;
     assert.deepEqual([thought.hidden, thought.open, thought.children[0].textContent, thought.children[1].textContent],
-      [false, true, "Thought, 2 tokens", "Four pens"], end);
+      [false, false, "Thought, 2 tokens", "Four pens"], end);
     // Only a stopped answer has something to offer here: an empty row would push the note aside.
     assert.deepEqual([words.hidden, copy.hidden, acts.hidden, note.hidden], [true, true, end !== "Cancelled", false], end);
     return [note.textContent, again.hidden];
