@@ -2,6 +2,9 @@
 
 run_id: s7-site-hybrids
 
+- TG-013 · [Sixteen lanes for the hybrids, and the signs of a formula](runs/s7-site-hybrids/03-validation.md#the-9b-on-my-phone-in-4-bits)
+  on `feature/tg-013-hybrid-lanes`, from `main` at `ab0a92dd`. Next: the 9B on a phone, once it is online.
+
 - TG-013 · [The cache of a hybrid in 4 bits, in the chat](runs/s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits)
   on `feature/tg-013-site-h4`, from the item below: the four hybrids answer in `h4`. Next: a phone, once it is online.
 

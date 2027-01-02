@@ -55,6 +55,13 @@ nothing, and each token is read alone as before. How an answer is written does n
 - [machine.mjs](../../../web/site/machine.mjs) says whether the card comes with an ARM processor: a phone,
   or one of five makers that the browser names.
 - The records of the plans carry the constant. Their calls and their bytes are the same.
+- [engine.mjs](../../../web/site/chat/engine.mjs), later the same day: `few` asks for four when the file has no
+  recurrent state, which is the 1.7B. The kernels still take both counts for every file.
+
+## The signs of a formula
+
+- [maths.mjs](../../../web/site/chat/maths.mjs) turns a formula into plain text, before the bold is read. Copy still
+  takes the text as the model wrote it.
 
 ## The 27B on a computer
 

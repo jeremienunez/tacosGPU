@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-013 · Sixteen lanes for the hybrids on a phone, and the signs of a formula
+
+- On `feature/tg-013-hybrid-lanes`, from `main`: [scope](icm/runs/s7-site-hybrids/01-scope.md#the-signs-of-a-formula),
+  [what the phone gave](icm/runs/s7-site-hybrids/03-validation.md#the-9b-on-my-phone-in-4-bits).
+- The 9B answers on my phone with its cache in `h4`. It was slower than in the night, so the page asks again for
+  sixteen lanes for the 2B, the 4B and the 9B. The 1.7B keeps four there.
+- The page shows × for `$\times$`, and the other signs of a formula on one line.
+- Not known: whether the lanes were the cause. The heat of the phone was not read.
+- Next: the same question to the 9B on that phone, once it is online.
+
 ## 2027-01-02 — TG-013 · The chat keeps the cache of a hybrid in 4 bits
 
 - On `feature/tg-013-site-h4`, from the item below: [scope](icm/runs/s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits),
