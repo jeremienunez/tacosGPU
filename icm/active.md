@@ -3,7 +3,7 @@
 run_id: s7-site-hybrids
 
 - TG-015 · [The KV cache in 4 and in 2 bits on a card](runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card)
-  on `feature/tg-015-kv-card`, from the item of the drawer: right on an Intel card. Next: N16 on the RTX.
+  on `feature/tg-015-kv-card`, from the item of the drawer: N16 passes on the RTX. Next: the page in `h4`.
 
 - TG-013 · [The 27B on a computer](runs/s7-site-hybrids/01-scope.md#the-27b-on-a-computer)
   on `feature/tg-013-site-27b`, from the item of the drawer: tested, never opened in a browser. Next: a real opening.
