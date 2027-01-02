@@ -89,8 +89,10 @@ Fonctionnalité: Un README qui suit le dépôt
     Et avec un mouvement réduit chaque signe garde sa pose de départ
     Et aucune scène ne porte de chiffre ni de texte à lire
 
-  @planned @bdd_rd12_stages
-  Scénario: Lire l'avancement de chaque étape
-    Étant donné les tâches pondérées de TODO.md
-    Quand une tâche se termine et que je lance l'écriture
-    Alors les points de son étape changent dans la Roadmap du README
+  @planned @bdd_rd14_short
+  Scénario: Lire une infographie, puis la documentation
+    Étant donné les sections Generate from Rust, FAQ, Architecture, Memory, Validation et Contributing
+    Quand je lis le README
+    Alors chacune tient dans une infographie et une ligne de liens vers la documentation
+    Et le texte de remplacement de l'image dit ce que l'infographie montre
+    Et le README reste court : le détail est dit une fois, dans docs/

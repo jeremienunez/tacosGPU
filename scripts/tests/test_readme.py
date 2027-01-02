@@ -1,4 +1,4 @@
-"""RD01 to RD12: the README follows the repository, on copies of the real files."""
+"""RD01 to RD08: the README follows the repository, on copies of the real files."""
 from pathlib import Path
 import re
 import shutil
@@ -38,14 +38,14 @@ class ReadmeTests(unittest.TestCase):
         self.assertEqual(review(README, self.facts), (README, []))
 
     def test_rd01_a_measurement_changes(self):
-        facts = self.changed("research/prefill/profile/sharing-sessions.csv", "118.72489", "121.5")
+        facts = self.changed("research/baseline/README.md", "2.65577", "2.70123")
         text, problems = review(README, facts)
-        self.assertEqual([(a.replace("118.72", "121.50"), b) for a, b in self.lines(text)],
+        self.assertEqual([(a.replace("2.66", "2.70"), b) for a, b in self.lines(text)],
                          [(b, b) for _, b in self.lines(text)])
         self.assertEqual(len(self.lines(text)), 1)
-        line = next(n for n, row in enumerate(README.splitlines(), 1) if "118.72" in row)
+        line = next(n for n, row in enumerate(README.splitlines(), 1) if "| 2.66 |" in row)
         self.assertEqual(len(problems), 1)
-        for part in (f"README.md:{line}:", "118.72", "121.50", "sharing-sessions.csv"):
+        for part in (f"README.md:{line}:", "2.66", "2.70", "research/baseline/README.md"):
             self.assertIn(part, problems[0])
         self.assertEqual(review(text, facts), (text, []))
 
@@ -57,7 +57,7 @@ class ReadmeTests(unittest.TestCase):
         for line in stale:
             self.assertIn(f"README.md:{line}: 236.8 MiB has no source.", "\n".join(problems))
         self.assertTrue(any("answer/light.svg" in line for line in problems))
-        self.assertIn("| **File + cache** | **360 MiB** | **696 MiB** |", text)
+        self.assertTrue(any("memory/light.svg" in line for line in problems))
 
     def test_rd02_a_section_is_rewritten(self):
         text = "Moved and reworded: <!--facts file-->only 200 MiB<!--/facts--> to fetch."
@@ -125,16 +125,6 @@ class ReadmeTests(unittest.TestCase):
             self.assertEqual(row.rstrip(" |").endswith("No"), menu[name] == "null", row)
         facts = self.changed("crates/tacosgpu-cli/src/admitted.rs", "949_549_920", "1_073_741_824")
         self.assertIn("| 1,024 MiB |", review(README, facts)[0])
-
-    def test_rd12_the_points_of_a_stage(self):
-        todo = (ROOT / "TODO.md").read_text(encoding="utf-8")
-        line = next(row for row in todo.splitlines() if row.startswith("- [ ] <!-- eta:S5/"))
-        before = re.search(r"<!--facts stage\.s5-->(\d+) of (\d+)<!--/facts-->", README)
-        text, problems = review(README, self.changed("TODO.md", line, line.replace("[ ]", "[x]", 1)))
-        after = re.search(r"<!--facts stage\.s5-->(\d+) of (\d+)<!--/facts-->", text)
-        self.assertGreater(int(after[1]), int(before[1]))
-        self.assertEqual(after[2], before[2])
-        self.assertEqual(len(problems), 1, problems)
 
     def test_rd07_the_check_writes_nothing(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
