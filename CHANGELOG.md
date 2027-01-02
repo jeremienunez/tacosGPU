@@ -15,8 +15,11 @@ Workspace version: `0.1.0` (development; no release asserted).
 - The setting `lanes` takes 4 or 16 for a hybrid file, as it did for the 1.7B. The page asks for 4 on a phone and
   on an ARM machine, and for 16 elsewhere.
 - The gain was measured on the 1.7B and the Adreno 840 alone.
-- Not run: nothing was compiled nor tested yet.
-- Next: the tests, the exact products on the RTX, then a hybrid on a phone.
+- Both counts give the exact products on an Intel card, natively and in Chrome. Not run: the RTX, and a whole
+  hybrid with four lanes.
+- Found on the way: on that Intel card, a prompt read by batches does not leave the recurrent memory to the bit.
+  It was so before this change.
+- Next: a hybrid on a phone, once it is online.
 
 ## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on the processor
 
