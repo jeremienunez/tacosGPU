@@ -492,7 +492,7 @@ fn bdd_l16_plan_reads_directory() {
     let first_tensor = Gguf::parse_directory(&prefix, &limits, &mut index).unwrap().data_offset();
     assert_eq!(counted.read, entry.directory);
     assert_eq!(counted.file.stream_position().unwrap(), entry.directory);
-    assert_eq!((prefix.len(), first_tensor as u64), (first_tensor, entry.directory));
+    assert_eq!((prefix.len() as u64, first_tensor), (first_tensor, entry.directory));
     assert!(entry.directory < entry.size, "the file has tensors after its directory");
     // The bytes read hold no tensor: the whole file is refused for its missing data.
     assert_eq!(Gguf::parse(&prefix, &limits, &mut index).err(), Some(GgufError::DataOutOfBounds));
