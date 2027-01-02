@@ -81,3 +81,19 @@ If an answer is wrong or a model no longer opens, taking `batch` out of the page
 | One exchange written by hand on a 390 by 780 page in Chrome, its drawer open, then a screen cut to 430 as by a keyboard | The last words stay over the box. They went 99 pixels under it before the drawer came back by itself |
 | [Trial of the page](../../../web/tests/site-thinking-browser.mjs) with the real 2B | Changed for the drawer, not run again |
 | A real phone with its keyboard | Not run |
+
+## Four lanes to a row
+
+Written in the night of 2027-01-02, nothing run yet. The validation gate is open.
+
+| Check | Result |
+| :--- | :--- |
+| Build, lints and tests of the crate of the card | Not run |
+| The tests of the page under Node, W141 included | Not run |
+| [The exact products](../../../crates/tacosgpu-gpu/tests/support/judge/trits.rs) over both counts, on the RTX 5070 Ti | Not run |
+| A hybrid on my phone with four lanes | Not run |
+
+The gain was measured on the 1.7B and the Adreno 840 alone. For the 2B, the 4B and the 9B, and for the
+cards of Arm, Apple, Samsung and Imagination, four lanes are an extrapolation. The count changes the order
+in which the floats of a row are added: two counts may choose another token, as they once did
+[on the RTX](../../../research/prefill/ARCHITECTURE.fr.md).

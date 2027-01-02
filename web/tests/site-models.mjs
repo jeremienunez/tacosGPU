@@ -77,6 +77,19 @@ test("W141 · a phone opens what its limits allow, and says that nobody checked 
       assert.equal(fit(model, { ...phone, ...less }).fits, "no", model.name);
       assert.deepEqual(fit(model, { ...phone, ...less }), fit(model, { ...card, ...less }));
     }
+  // Its card, as that of an ARM machine, shares a row of a table between four lanes. The others
+  // keep the count of the plan.
+  const { arm } = await load("machine.mjs");
+  const { Engine, PLAN } = await load("chat/engine.mjs");
+  const lanes = async (found) => {
+    let asked;
+    const start = async (_file, { settings }) => ((asked = settings), { backend: "webgpu", dispose() {} });
+    await new Engine(new Blob(["model"]), all[0], { path: "webgpu", arm: arm(found) }, start).open();
+    return asked.lanes;
+  };
+  const of = (vendor) => ({ ...card, gpu: { ...card.gpu, vendor } });
+  for (const found of [phone, of("qualcomm"), of("arm"), of("apple")]) assert.equal(await lanes(found), 4);
+  for (const found of [card, of("nvidia"), of("intel"), null]) assert.equal(await lanes(found), PLAN.lanes);
 });
 
 // A second reading of the records, that shares no code with the build and takes other lines

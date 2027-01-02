@@ -8,6 +8,11 @@ import { loadBonsai } from "../engine/index.mjs";
 export const PLAN = { activation: "int8", "activation-group": 32, "kv-format": "f32", "kv-home": "card",
   placement: "card", steps: 8, lanes: 16 };
 
+// How many lanes of the card share one row of a table: four on a phone and on an ARM machine, where
+// the OnePlus 15 was faster with four, and sixteen elsewhere, where an RTX 5070 Ti was slower with
+// four. Measured on the 1.7B: research/prefill/ADRENO.fr.md and ARCHITECTURE.fr.md.
+const FEW = { lanes: 4 };
+
 // The prompt of a hybrid is read as many tokens at a time as a submission holds, where the shaders
 // of the browser multiply packed bytes. The engine refuses it elsewhere, and for the 1.7B, whose
 // file has no recurrent state.
@@ -17,17 +22,18 @@ const together = ({ state }, language) => (state && language?.has(PACKED) ? { ba
 export class Engine {
   // `record` is what files.mjs says of the model of `file`. Until the engine is open, what it
   // announces and what the card takes are those of the record. `language` is what the shaders of
-  // the browser can do.
-  constructor(file, record, path, load = loadBonsai, language = globalThis.navigator?.gpu?.wgslLanguageFeatures) {
+  // the browser can do. `path` is the one picked for the device, and `arm` what machine.mjs says
+  // of it.
+  constructor(file, record, { path, arm = false }, load = loadBonsai, language = globalThis.navigator?.gpu?.wgslLanguageFeatures) {
     const can = { context: record.context, think: record.think };
     const card = { bytes: record.fixed, whole: record.whole };
-    Object.assign(this, { file, record, path, load, language, can, card, ram: file.size, model: null, loadMs: null });
+    Object.assign(this, { file, record, path, arm, load, language, can, card, ram: file.size, model: null, loadMs: null });
   }
 
   async open(signal) {
     if (this.model) return this.model;
     const start = performance.now();
-    const asked = this.path === "webgpu" ? { backend: "webgpu", settings: { ...PLAN, ...together(this.record, this.language) } }
+    const asked = this.path === "webgpu" ? { backend: "webgpu", settings: { ...PLAN, ...(this.arm && FEW), ...together(this.record, this.language) } }
       : { backend: this.path === "scalar" ? "scalar" : "auto", settings: { "kv-format": PLAN["kv-format"] } };
     this.model = await this.load(this.file, { ...asked, context: this.record.context, signal });
     this.loadMs = performance.now() - start;
