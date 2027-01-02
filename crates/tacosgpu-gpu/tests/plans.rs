@@ -11,7 +11,7 @@ use pinned_models::hybrid::fields;
 use pinned_models::{card, choices, models, record, with, INT8};
 use plan_record::{lines, written, DENSE};
 use std::collections::{BTreeMap, BTreeSet};
-use tacosgpu_core::Activation;
+use tacosgpu_core::{Activation, KvStorage};
 use tacosgpu_gpu::{Attention, Call, Choices, Constant, Held, Limit, Model, Part, Plan, Step};
 
 /// A plan, and the name that its model bears in the record.
@@ -240,7 +240,29 @@ fn computed(name: &str, model: &dyn Model) -> BTreeSet<String> {
             }
         }
     }
+    if name != DENSE {
+        out.extend(pages(name, model));
+    }
     out
+}
+
+/// What the formats in pages take, at the context that the file declares.
+fn pages(name: &str, model: &dyn Model) -> Vec<String> {
+    let kept = |kv_format: KvStorage| {
+        let choices = Choices { kv_format, ..choices(model, model.context()) };
+        let plan = Plan::new(model, &choices, &card());
+        let plan = plan.unwrap_or_else(|refusal| panic!("{name}, {kv_format:?}: {refusal}"));
+        whole_is_counted(name, &plan);
+        let fields = [
+            kv_format.name().to_owned(),
+            format!("step={}", plan.places().step),
+            format!("bytes={}", plan.places().bytes),
+            format!("fixed={}", plan.fixed().unwrap()),
+            format!("whole={}", plan.whole().unwrap()),
+        ];
+        Written { name, plan: &plan, choices: &choices }.line("pages", &fields)
+    };
+    [KvStorage::H4, KvStorage::H2].map(kept).into()
 }
 
 /// The total is the sum of the buffers and of the keys and values, and no call is given a

@@ -16,6 +16,7 @@ from pathlib import Path
 import gpu_binds
 import gpu_dense
 import gpu_hybrid
+import gpu_pages
 from hybrid_directory import read_given
 from hybrid_memory import context_list
 
@@ -126,6 +127,8 @@ def build(settings):
         if name == DENSE:
             out += [zones_line(plan, "gains")]
             out += [zones_line(plan, "arena", context) for context in plan.contexts()]
+        else:
+            out += gpu_pages.lines(plan, line)
     return out
 
 
