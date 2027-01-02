@@ -2,8 +2,11 @@
 
 run_id: s7-site-hybrids
 
+- TG-015 · [The KV cache in 4 and in 2 bits on a card](runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card)
+  on `feature/tg-015-kv-card`, from the item of the drawer: written, not compiled. Next: N16 on the RTX.
+
 - TG-015 · [The KV cache in 4 and in 2 bits](runs/s7-kv-16-bits/03-validation.md#second-slice-pages-of-4-and-of-2-bits--2027-01-02)
-  on `feature/tg-015-kv-pages`, joined to the item below: `h4` and `h2` on the processor. Next: `h4` on a card.
+  on `feature/tg-015-kv-pages`, joined to the item below: `h4` and `h2` on the processor.
 
 - TG-013 · [The thought in a drawer](runs/s7-site-hybrids/01-scope.md#the-thought-in-a-drawer)
   on `feature/tg-013-site-drawer` from `7d60004`. Next: see it on a phone once it is online.
