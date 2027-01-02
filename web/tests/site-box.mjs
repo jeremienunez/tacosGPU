@@ -118,13 +118,22 @@ test("W29 · Try again is offered after a stop alone", async (t) => {
   assert.deepEqual(offered(turn), ["Try again"]);
 });
 
-test("W36 · a thought is written apart, and folds when the answer begins", async (t) => {
+test("W36 · a thought is written in a closed drawer, which closes again when the answer begins", async (t) => {
   paper(t);
   const { Turn } = await load("chat/turn.mjs");
   const turn = new Turn("What do I pay?");
   assert.equal(turn.thought.hidden, true, "no thought, no place for one");
   turn.think("Four pens, so 12.", 5);
-  assert.deepEqual([turn.thought.hidden, turn.thought.open, turn.thinking.textContent], [false, true, "Four pens, so 12."]);
+  assert.deepEqual([turn.thought.hidden, turn.thought.open, turn.thinking.textContent], [false, false, "Four pens, so 12."]);
+  // The reader opens it: it stays open, on its last words, until the reader goes up in it.
+  Object.assign(turn.thinking, { scrollHeight: 900, clientHeight: 300 });
+  turn.thought.open = true;
+  turn.think("Four pens, so 12. Two notebooks.", 9);
+  assert.deepEqual([turn.thought.open, turn.thinking.scrollTop], [true, 900]);
+  turn.thinking.scrollTop = 100;
+  turn.thinking.onscroll();
+  turn.think("Four pens, so 12. Two notebooks, so 10.", 5);
+  assert.equal(turn.thinking.scrollTop, 100);
   assert.equal(turn.summary.textContent, "Thinking, 5 tokens");
   assert.equal(turn.wait.hidden, true);
   turn.fold(840);

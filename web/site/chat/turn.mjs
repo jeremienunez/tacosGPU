@@ -2,17 +2,13 @@
 // answer with its last bytes in signs, a line when something kept it out of the
 // conversation, and what can be done with it.
 import { item } from "../nodes.mjs";
-import { ARCHES } from "./loader.mjs";
 import { form } from "./markdown.mjs";
+import { pals } from "./pals.mjs";
 import { columns, hem } from "./weaves.mjs";
 
 const SECOND = 1000;
-// Half the width of the three arches that wait for the first word.
-const REACH = 160;
-const arches = ARCHES.map((share) => {
-  const r = REACH * share;
-  return `<path d="M${REACH - r} ${REACH}a${r} ${r} 0 0 1 ${2 * r} 0"/>`;
-}).join("");
+// As near as this to its last line, a thought is read at its end.
+const NEAR = 24;
 
 function lead(turn, leads) {
   turn?.classList.toggle("last", leads);
@@ -34,9 +30,10 @@ function button(act, name) {
 }
 
 // A picture: a screen reader skips it.
-function picture(name, className) {
+function picture(name, className, drawn = "") {
   const node = item(name, className);
   node.setAttribute("aria-hidden", "true");
+  node.innerHTML = drawn;
   return node;
 }
 
@@ -47,16 +44,18 @@ export class Turn {
     this.item = item("li", "turn last");
     this.thought = item("details", "thought");
     this.summary = item("summary");
+    this.busy = picture("span", "pals", pals("nu"));
+    this.label = item("span");
+    this.summary.append(this.busy, this.label);
     this.thinking = item("p");
     this.thought.append(this.summary, this.thinking);
     this.folded = false;
+    this.drawer();
     this.wait = item("p", "wait");
-    const mini = picture("span", "mini");
-    mini.innerHTML = `<svg viewBox="0 0 ${2 * REACH} ${REACH}">${arches}</svg>`;
-    this.wait.append(mini, "Reading your question");
+    this.wait.append(picture("span", "pals", pals("nu")), "Reading your question");
     this.words = item("div", "ans");
-    // An arch at the end of the line that is being written.
-    this.pen = item("i", "pen");
+    // A sign at the end of the line that is being written.
+    this.pen = picture("i", "pen", pals("n"));
     this.signs = picture("div", "hem");
     this.after = item("div", "after");
     this.after.setAttribute("aria-live", "off");
@@ -77,22 +76,45 @@ export class Turn {
     this.wait.hidden = false;
   }
 
-  // The thought in a block of its own, with its tokens and no total. It is open when it
-  // appears, then as the reader leaves it.
-  think(text, count) {
-    this.wait.hidden = true;
-    if (this.thought.hidden) this.thought.open = true;
-    this.thought.hidden = false;
-    this.count = count;
-    this.summary.textContent = `Thinking, ${count} tokens`;
-    this.thinking.textContent = text;
+  // The thought is a drawer: closed until the reader opens it, and never taller than its share
+  // of the screen. Open while the model thinks, it shows the last words, unless the reader
+  // went up in it.
+  drawer() {
+    const { thought, thinking } = this;
+    this.ends = true;
+    thinking.onscroll = () => {
+      this.ends = thinking.scrollHeight - thinking.scrollTop - thinking.clientHeight < NEAR;
+    };
+    thought.ontoggle = () => this.reveal();
   }
 
-  // The answer begins: the thought folds, one press away.
+  // Opened, or when a keyboard takes the foot of the screen: the drawer comes back over the box.
+  reveal() {
+    if (!this.thought.open) return;
+    this.follow();
+    if (!this.busy.hidden) this.thought.scrollIntoView({ block: "nearest" });
+  }
+
+  follow() {
+    if (this.ends && !this.busy.hidden) this.thinking.scrollTop = this.thinking.scrollHeight;
+  }
+
+  // The thought in its drawer, with its tokens and no total.
+  think(text, count) {
+    this.wait.hidden = true;
+    this.thought.hidden = false;
+    this.count = count;
+    this.label.textContent = `Thinking, ${count} tokens`;
+    this.thinking.textContent = text;
+    this.follow();
+  }
+
+  // The answer begins: the drawer closes, one press away. Opened again, it starts at its start.
   fold(ms) {
-    this.folded = true;
+    this.thinking.scrollTop = 0;
+    this.folded = this.busy.hidden = true;
     this.thought.open = false;
-    this.summary.textContent = `Thought for ${(ms / SECOND).toFixed(1)} s`;
+    this.label.textContent = `Thought for ${(ms / SECOND).toFixed(1)} s`;
   }
 
   // An older exchange: its thought is folded, one press away.
@@ -115,8 +137,9 @@ export class Turn {
 
   end(text, notes = []) {
     this.write(text, null);
-    // A thought that no answer followed is all there is to read: it stays as it is.
-    if (!this.thought.hidden && !this.folded) this.summary.textContent = `Thought, ${this.count} tokens`;
+    this.busy.hidden = true;
+    // A thought that no answer followed: its drawer stays as the reader left it.
+    if (!this.thought.hidden && !this.folded) this.label.textContent = `Thought, ${this.count} tokens`;
     this.note.textContent = notes.filter(Boolean).join(", ");
     this.note.hidden = !this.note.textContent;
     // Without an answer there is nothing to copy, and no row of actions.

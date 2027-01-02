@@ -115,7 +115,6 @@
   --motion-rise: calc(var(--duration-3) * 2) var(--ease-out);
   --motion-grow: var(--duration-3) var(--ease-out);
   --motion-wait: calc(var(--duration-4) * 1.6);
-  --motion-pulse: var(--duration-4);
 }
 @media (max-width: 1080px) {
   :root {

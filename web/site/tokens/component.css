@@ -30,6 +30,7 @@
   --turn-answer: var(--text);
   --turn-past: var(--text-soft);
   --turn-pen: var(--accent);
+  --turn-drawer: calc(var(--view) * .34);
 }
 .way { --way-hover: var(--surface-raised); --way-mark: var(--accent); }
 .dome { --dome-value: var(--text); --dome-label: var(--text-soft); }

@@ -41,7 +41,7 @@ void loadBonsai(new Blob(), { context: 1024 });
 void loadBonsai(new Blob(), { backend: "auto", context: 512 });
 // @ts-expect-error The processor keeps 32 bits alone.
 void loadBonsai(new Blob(), { backend: "auto", settings: { "kv-format": "f16" } });
-// @ts-expect-error A format is one of the two that the engine has.
+// @ts-expect-error A format is a word that the setting of the engine takes.
 void loadBonsai(new Blob(), { backend: "webgpu", settings: { ...plan, "kv-format": "m4" } });
 // @ts-expect-error A card follows a plan, which nobody writes in the place of the caller.
 void loadBonsai(new Blob(), { backend: "webgpu", context: 512 });

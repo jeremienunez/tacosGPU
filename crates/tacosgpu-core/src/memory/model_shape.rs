@@ -64,6 +64,7 @@ impl ModelShape {
     ///
     /// Exactly `context` cells are counted. llama.cpp rounds a small context
     /// up to 256 cells; that is its own choice and is not reproduced.
+    /// In `h4` and `h2`, a head that signs cannot mix is refused (`UnmixableHead`).
     pub fn kv_cache_bytes(
         &self,
         context: usize,
@@ -73,6 +74,8 @@ impl ModelShape {
             let trained = self.trained_context;
             return Err(ModelRefusal::ContextOutOfRange { requested: context, trained });
         }
+        storage.takes(self.key_length)?;
+        storage.takes(self.value_length)?;
         let keys = storage.side_bytes(self.key_length, context);
         let values = storage.side_bytes(self.value_length, context);
         keys.zip(values)

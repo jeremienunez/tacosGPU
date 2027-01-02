@@ -45,3 +45,17 @@ at 262,144 positions, nor on the 27B. No speed was measured.
   setting alone: no request passes without it.
 - A change of default: the owner decides on evidence.
 - Any campaign, and any long context on the processor.
+
+## Second slice: 4 and 2 bits without a file
+
+Decided on 2027-01-02. The pages of 4 and of 2 bits first asked for matrices calibrated for each model, and no
+file has some. Signs and the matrix of Walsh-Hadamard mix a head with nothing to fetch: `h4` and `h2`, for every
+model whose heads are a power of 2.
+
+| Format | What was known when it was chosen |
+| --- | --- |
+| `h4`, the comfortable mode | One text on the 9B, 32,768 positions: 98.29 % of the first choices of `f32`, 4,026 of 4,096, for 98.5 % asked by the trial. Loss 0.00098. The trial does not pass. The format is taken with that figure known, and the threshold does not move |
+| `h2`, the aggressive mode | Nothing without matrices. It is kept for who accepts that |
+
+The formats with matrices, `m4` and `m2`, stay in the core for a caller that lends them. Acceptance: Q30 to Q37,
+M18, N14 and N15. Outside: the kernels of the graphics card, the page, the default, and any campaign.

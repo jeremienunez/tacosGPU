@@ -582,7 +582,7 @@ CI on `main` green ([51662075689](https://github.com/jeremienunez/tacosGPU/actio
 
 ### TG-006 · Local CLI and reference generation
 
-- [x] Document [generation from Rust](README.md#generate-from-rust) and
+- [x] Document [generation from Rust](docs/RUST.md) and
   [verify the independent caller](icm/runs/s2-readme-rust/03-validation.md)
   against the CLI on Rust 1.81 with the pinned L03 control.
 - [x] <!-- eta:S2/cli:3 --> [Implement the local CLI](icm/runs/s2-cli/02-implementation.md) and
@@ -793,8 +793,9 @@ The combined benchmark item below also requires the endurance run.
   and per page, and a prompt prefilled on exact values. Its probe keeps that scale on 8 bits
   and refuses every form on 3, 4 or 6 bits, at 512 positions. The
   [threshold study](icm/runs/s7-kv-threshold/01-scope.md) decides at 8,192 positions.
-  Done on the processor: [the setting `kv-format`](icm/runs/s7-kv-16-bits/03-validation.md), 32 bits
-  or 16. Open: 16 bits in the web module and on a graphics card, and their trial (K1, K2).
+  Done on the processor: [the setting `kv-format`](icm/runs/s7-kv-16-bits/03-validation.md), 32 or 16
+  bits, and pages of 4 (`h4`) or of 2 (`h2`). Open: `h4` on a graphics card, then on the page; the trial
+  of 16 bits (K1, K2); the quality of `h2`; the line of `h4` in the tree of conjectures.
   The [bit-plane study](research/kv-bit-planes/HYBRIDES.fr.md) judged compressed caches on the 9B: the owner kept
   4 bits as the comfortable mode and 2 bits as the aggressive one. Both remain to be judged at 262,144 positions.
 - [ ] **S10+ · TG-016** — evaluate iOS, Vulkan, Metal, NPU and INT4 separately

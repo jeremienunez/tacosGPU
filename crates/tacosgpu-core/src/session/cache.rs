@@ -171,9 +171,14 @@ impl<'r> KvCache<'r> {
         }
     }
 
-    /// The token whose place every block has written is now held.
-    pub(super) fn keep_next(&mut self) {
+    /// The token whose place every block has written is now held. When the page that it fills
+    /// cannot be coded, it is not, and the tokens before it are as they were.
+    pub(super) fn keep_next(&mut self) -> Result<(), Error> {
+        if let Kept::Stored(room) = &mut self.kept {
+            room.close(self.tokens + 1)?;
+        }
         self.tokens += 1;
+        Ok(())
     }
 
     /// Where `block` keeps the rows of the tokens held, in each half.

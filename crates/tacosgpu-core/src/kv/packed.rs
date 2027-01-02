@@ -1,21 +1,55 @@
 //! Keys and values in 16 bits, two numbers in a word.
 use super::block::{KvBlock, KvSeen};
-use super::exact::dot;
-use super::half::Half;
+use super::exact::{dot, wide};
+use super::words::{half_at, put_half};
 use crate::operators::all_finite;
 use crate::Error;
 
-const BITS: usize = 16;
-
-/// The number at place `at` of a row of words, in 32 bits.
-fn opened(words: &[u32], at: usize) -> f32 {
-    Half::stored(words[at / 2] >> (at % 2 * BITS)).value()
+/// Rows of keys, one for each token, then as many rows of values, `row` numbers each.
+#[derive(Clone, Copy)]
+pub(super) struct HalfRows<'w> {
+    pub words: &'w [u32],
+    pub row: usize,
 }
 
-fn put(words: &mut [u32], at: usize, value: f32) {
-    let shift = at % 2 * BITS;
-    let word = &mut words[at / 2];
-    *word = *word & !(u32::from(u16::MAX) << shift) | u32::from(Half::of(value).bits()) << shift;
+impl HalfRows<'_> {
+    /// Where the values start, counted in numbers: each half of the words holds as many.
+    fn values(&self) -> usize {
+        self.words.len()
+    }
+
+    /// The product of `query` and of the key of each of the first tokens, one for each score.
+    pub fn scores(&self, head: usize, query: &[f32], scores: &mut [f32]) {
+        for (token, score) in scores.iter_mut().enumerate() {
+            let start = token * self.row + head * query.len();
+            let key = (start..start + query.len()).map(|at| half_at(self.words, at));
+            *score = dot(key.zip(query.iter().copied()));
+        }
+    }
+
+    /// The number at place `at` of the values of each of the first tokens, times its share,
+    /// added together.
+    pub fn gathered(&self, at: usize, shares: &[f32]) -> f64 {
+        let column = (self.values() + at..).step_by(self.row).map(|at| half_at(self.words, at));
+        // The shares come first: they say how many numbers are read.
+        wide(shares.iter().copied().zip(column))
+    }
+}
+
+/// Store the token whose keys, then values, are in `desk`, at place `token` of such rows.
+pub(super) fn keep(desk: &[f32], words: &mut [u32], token: usize) -> Result<(), Error> {
+    // Rounded, an infinite number would pass for the largest finite one.
+    if !all_finite(desk) {
+        return Err(Error::NonFiniteInput);
+    }
+    let (key, value) = desk.split_at(desk.len() / 2);
+    let own = token * key.len();
+    for (start, row) in [(own, key), (words.len() + own, value)] {
+        for (place, &number) in row.iter().enumerate() {
+            put_half(words, start + place, number);
+        }
+    }
+    Ok(())
 }
 
 /// What one block keeps of a text: the keys of every token of the context, then their values.
@@ -29,9 +63,8 @@ pub(super) struct HalfBlock<'r> {
 }
 
 impl HalfBlock<'_> {
-    /// Where the values start, counted in numbers: each half of the words holds as many.
-    fn values(&self) -> usize {
-        self.words.len()
+    fn rows(&self) -> HalfRows<'_> {
+        HalfRows { words: self.words, row: self.row }
     }
 }
 
@@ -45,19 +78,13 @@ impl KvSeen for HalfBlock<'_> {
     }
 
     fn scores(&mut self, head: usize, query: &[f32], scores: &mut [f32]) {
-        for (token, score) in scores.iter_mut().enumerate() {
-            let start = token * self.row + head * query.len();
-            let key = (start..start + query.len()).map(|at| opened(self.words, at));
-            *score = dot(key.zip(query.iter().copied()));
-        }
+        self.rows().scores(head, query, scores);
     }
 
     fn gather(&mut self, head: usize, shares: &[f32], mixed: &mut [f32]) {
-        let start = self.values() + head * mixed.len();
+        let start = head * mixed.len();
         for (index, result) in mixed.iter_mut().enumerate() {
-            let column = (start + index..).step_by(self.row).map(|at| opened(self.words, at));
-            // The shares come first: they say how many numbers are read.
-            *result = dot(shares.iter().copied().zip(column));
+            *result = self.rows().gathered(start + index, shares) as f32;
         }
     }
 }
@@ -68,17 +95,6 @@ impl KvBlock for HalfBlock<'_> {
     }
 
     fn keep(&mut self) -> Result<(), Error> {
-        // Rounded, an infinite number would pass for the largest finite one.
-        if !all_finite(self.desk) {
-            return Err(Error::NonFiniteInput);
-        }
-        let (key, value) = self.desk.split_at(self.row);
-        let own = (self.seen - 1) * self.row;
-        for (start, row) in [(own, key), (self.words.len() + own, value)] {
-            for (place, &number) in row.iter().enumerate() {
-                put(self.words, start + place, number);
-            }
-        }
-        Ok(())
+        keep(self.desk, self.words, self.seen - 1)
     }
 }

@@ -57,6 +57,7 @@ the palette above: an arch is 1, a bowl is 0, least significant bit on top.
 | [wall](banners/wall/light.svg) | The mark lights up, once, 2.2 s | The sentence of the project, in bits |
 | [steps](banners/steps/light.svg) | One sign on each arch hops and turns over, every 9 s | Steps of the Quick start |
 | [dance](banners/dance/light.svg), [fight](banners/fight/light.svg), [bounce](banners/bounce/light.svg), [hide](banners/hide/light.svg), [knock](banners/knock/light.svg), [squeeze](banners/squeeze/light.svg), [copy](banners/copy/light.svg), [leapfrog](banners/leapfrog/light.svg), [tower](banners/tower/light.svg), [bow](banners/bow/light.svg) | n and u act before each section, every 9 s, and rest at least four tenths of it | None, they show no figure |
+| [engine](banners/engine/light.svg), [rust](banners/rust/light.svg), [start](banners/start/light.svg), [path](banners/path/light.svg), [memory](banners/memory/light.svg), [proof](banners/proof/light.svg), [pull-request](banners/pull-request/light.svg) | The arches rise, once, under 1 s | The pages of [docs](../../README.md) that each section links. Their figures are checked with the text of the image |
 | [fold](banners/fold/light.svg), [unfolded](banners/unfolded/light.svg) | The signs, once, when opened | [Q1_0 block layout](../../../crates/tacosgpu-core/src/q1.rs). F32 is 128 × 4 bytes |
 
 - An image in a README runs no script and loads no other file. Letters are outlines

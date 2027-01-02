@@ -72,3 +72,12 @@ try it there.
 | The proofs W76 to W78 in Chrome | Not run, as [the fifth slice](../s7-hybrid-engine/03-validation.md#left-open-by-the-fifth-slice) says |
 
 If an answer is wrong or a model no longer opens, taking `batch` out of the page brings the former reading back.
+
+## The thought in a drawer
+
+| Check | Result |
+| :--- | :--- |
+| The tests of the page under Node, W36 and W140 included | 86 passed on the desk computer |
+| One exchange written by hand on a 390 by 780 page in Chrome, its drawer open, then a screen cut to 430 as by a keyboard | The last words stay over the box. They went 99 pixels under it before the drawer came back by itself |
+| [Trial of the page](../../../web/tests/site-thinking-browser.mjs) with the real 2B | Changed for the drawer, not run again |
+| A real phone with its keyboard | Not run |

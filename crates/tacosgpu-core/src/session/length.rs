@@ -17,7 +17,8 @@ impl ModelConfiguration {
     }
 
     /// How much a cache takes in a format, for a text of at most `context`
-    /// tokens. Refused as `cache_len`.
+    /// tokens. Refused as `cache_len`, and in `h4` or `h2` a head that signs
+    /// cannot mix (`UnmixableHead`).
     pub fn kv_layout(&self, storage: KvStorage, context: usize) -> Result<KvLayout, ModelRefusal> {
         let (shape, heads) = (self.shape(), self.attention());
         // The plan refuses a context before it counts.

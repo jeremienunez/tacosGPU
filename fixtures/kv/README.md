@@ -57,3 +57,61 @@ other one in the engine. `kept` is therefore written before the rounding: the te
 number nearest to a value within the bound `states` of the
 [tolerances](../hybrid/tolerances.tsv). The same bound holds the two other rows. The exact format
 leaves it on model `b`.
+
+## levels.tsv
+
+The levels of a code of 4 and of 2 bits, for numbers of unit spread. One bit of the code is the sign.
+
+| Line | Fields |
+|---|---|
+| `cuts` | the bits of the code, and the sizes where it changes, 32-bit words one after another |
+| `sizes` | the bits of the code, and the sizes that it names, in the same order |
+
+The [script](../../scripts/kv_levels.py) finds them as the trials that judged the formats did: the
+levels of Lloyd and Max for a normal law, on a grid of 10^-4. No data of a model enters them.
+
+## pages.tsv
+
+Pages of 128 keys, or values, of one head, closed in a code of 4 and of 2 bits, then read. Words
+follow one another without a mark between them.
+
+| Line | Fields |
+|---|---|
+| `mix` | the numbers of a head, a matrix, and its inverse, by rows, in 32 bits |
+| `signs` | the numbers of a head, a row, and the row mixed without a file, in 32 bits |
+| `rows` | the name of a page, the numbers of its head, and its rows in 16 bits |
+| `page` | the name, the bits of the code, and the 32-bit words of the closed page |
+| `read` | the bits, the pages in the order of the text, how many of their first tokens are not read, then in 32 bits: a query, the same turned, a share for each token, a score for each token read, and the rows added together |
+
+The words of a page hold the mean of each number of the head, then a scale for each row, both in 16
+bits; then the codes of the rows. The first number of a word is in its low bits. The pages: numbers of
+one size (`even`), one number of the head far from the others (`far`), one row again and again
+(`same`), the largest numbers, whose scales are cut at 65,504 (`large`), and a longer head (`long`).
+
+The [script](../../scripts/kv_pages.py) rounds each product to 32 bits and adds in 64, as the engine
+does: the test wants the same words. The mix without a file, of `h4` and `h2`, is written in
+[kv_mix.py](../../scripts/kv_mix.py), with the signs of the trial that judged the format.
+
+## paged_texts.tsv
+
+Texts longer than a page through the [small dense model](../session/README.md) and two
+[small hybrid models](../hybrid/README.md), `a` and `b`, with their keys and values in pages.
+
+| Line | Fields |
+|---|---|
+| `text` | the model, and the tokens given to it |
+| `chosen` | the model, the bits of the code (`h4` or `h2`: mixed without a file), and the tokens that the model chooses after the text |
+| `seen`, a token | the model, the bits, and the place of the token; then for the dense model the fingerprint of the state and the scores, for a hybrid one the state after its last normalization, in 32 bits |
+| `seen`, `page` | the dense model, the bits, a block and a page; then how many words the closed pages take, the keys of every head, then their values, and the fingerprint of these words |
+
+The matrix of each head is made of signs of Hadamard times powers of two, so that no product of it
+is rounded, and differs from one head to the next. The tokens recorded are the one that fills a page
+and the five after it.
+
+The [script](../../scripts/kv_paged.py) computes the dense model in 32 bits, as the engine: the test
+wants the same words. It computes the hybrid ones in 64 bits: until a page is read, the test holds the
+engine to the bound `states` of [tolerances.tsv](../hybrid/tolerances.tsv). After that it allows
+1e-3 of the largest value. The rows of the two writings differ by the rounding of their sums, so a few
+numbers fall on the other side of a limit between two codes and move by a whole level. The states of the two
+formats are more than ten times further apart. This file takes about half a minute on three
+threads; `--only pages.tsv` checks or writes one file alone.

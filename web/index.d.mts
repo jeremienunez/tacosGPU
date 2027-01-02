@@ -3,8 +3,8 @@ export type FailureCode = "InvalidModel" | "InvalidPrompt" | "InvalidSetting" | 
   "NoJSPI" | "SoftwareCard" | "DeviceLimits" | "DeviceLost" | "GPUError" | "Cancelled" | "Busy" |
   "Disposed" | "ConsumerError";
 
-/** How a key or a value of the context is kept: as a float of 32 bits, or of 16. */
-export type KvFormat = "f32" | "f16";
+/** How a key or a value of the context is kept: as a float of 32 bits or of 16, or in pages. */
+export type KvFormat = "f32" | "f16" | "h4" | "h2";
 
 /** What the processor of the module reads beside the context. It keeps 32 bits alone. */
 export interface ProcessorSettings {

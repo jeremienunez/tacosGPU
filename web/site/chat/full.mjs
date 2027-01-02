@@ -5,7 +5,7 @@ export class Full {
   // `outside` is the rest of the page, out of reach while the chat covers it.
   constructor(chat, outside, { page = document.body, past = history, view = globalThis.visualViewport, on = globalThis,
     up = () => scrollTo(0, 0) } = {}) {
-    Object.assign(this, { chat, outside, page, past, up, on: false, pushed: false, onchange: null });
+    Object.assign(this, { chat, outside, page, past, up, on: false, pushed: false, onchange: null, onfit: null });
     // Loaded again from the full screen, the page starts on the site.
     if (past.state?.chat) past.replaceState(null, "");
     on.addEventListener("popstate", ({ state }) => {
@@ -21,6 +21,7 @@ export class Full {
       if (view.scale > 1) return;
       page.style.setProperty("--view", `${view.height}px`);
       page.style.setProperty("--view-top", `${view.offsetTop}px`);
+      this.onfit?.();
     };
     for (const name of ["resize", "scroll"]) view.addEventListener(name, fit);
     fit();

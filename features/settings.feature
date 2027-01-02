@@ -110,6 +110,13 @@ Fonctionnalité: Réglages du moteur, les mêmes à la ligne de commande, dans l
     Quand je demande ce format par son option, puis par --set
     Alors le plan mémoire compte le KV dans ce format, et la trace le nomme
     Et sans format demandé, le KV reste en 32 bits, et la trace dit qui l'a choisi
-    Et un budget entre les deux formats admet l'un et refuse l'autre
+    Et un budget entre f32 et f16 admet l'un et refuse l'autre
     Et un format que la table ne propose pas est refusé par le nom du réglage
-    Et un texte que les 16 bits font continuer autrement a dans chaque format le token de sa référence
+    Et un texte que les 16 bits font continuer autrement a en f32 et en f16 le token de sa référence
+
+  @implemented @bdd_n15_pages_without_a_file
+  Scénario: Continuer en h4 et en h2 un texte de plus de 128 tokens
+    Étant donné un petit modèle hybride dont le fichier déclare 512 tokens de contexte
+    Quand la commande continue un texte de plus de 128 tokens dans chacun de ces formats
+    Alors ses tokens sont ceux de la référence Python
+    Et son plan mémoire compte les pages de tout le contexte

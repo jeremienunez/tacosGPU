@@ -8,6 +8,37 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on the processor
+
+- On `feature/tg-015-kv-pages`: [scope](icm/runs/s7-kv-16-bits/01-scope.md#second-slice-4-and-2-bits-without-a-file),
+  [checks](icm/runs/s7-kv-16-bits/03-validation.md#second-slice-pages-of-4-and-of-2-bits--2027-01-02).
+- `--kv-format h4` and `h2` keep the keys and values in pages of 128 tokens, for every admitted file, with no file of
+  matrices. The whole context of the 9B takes 2.25 GB in `h4` and 1.18 GB in `h2`, for 17.18 GB in `f32`.
+- `h4` is taken with its loss known: 98.29 % of the first choices on one text, under the 98.5 % of its trial. The quality
+  of `h2` is not judged. The default stays `f32`, and the formats with matrices stay in the core.
+- Not run: a real file in either format with the engine. The card and the page take `f32` alone.
+- Next: `h4` on the graphics card, with the 9B first.
+
+## 2027-01-02 — TG-013 · The thought waits in a drawer, n and u move while the model works
+
+- On `feature/tg-013-site-drawer`: [scope](icm/runs/s7-site-hybrids/01-scope.md#the-thought-in-a-drawer),
+  [checks](icm/runs/s7-site-hybrids/03-validation.md#the-thought-in-a-drawer).
+- The thought of a model is closed until the visitor opens it. Open, it keeps to a third of the screen, follows
+  its last words and stays over the box when a keyboard opens.
+- The signs of the README replace the three arches that waited and the pen that wrote.
+- Not run: a real phone, and the trial of the page with the real 2B.
+- Next: see it on a phone once it is online.
+
+## 2027-01-02 — TG-010 · The README shows, the documentation tells
+
+- On `feature/tg-010-readme-short`: [scope](icm/runs/s4-readme-short/01-scope.md),
+  [changes](icm/runs/s4-readme-short/02-implementation.md). Seven infographics replace the text of the
+  opening and of six sections. Each one is followed by a line of links.
+- What no page said is now in docs/: [Rust](docs/RUST.md), [path of a token](docs/ARCHITECTURE.md),
+  [checks](docs/VALIDATION.md), and an [index](docs/README.md).
+- The stage table of the Roadmap goes, with its facts: the progress bar draws the same points, live.
+- Next: the owner merges pull request 106, which carries it.
+
 ## 2027-01-02 — TG-010 · The README says what runs today
 
 - On `feature/tg-010-readme-progress`: [scope](icm/runs/s4-readme-progress/01-scope.md),
