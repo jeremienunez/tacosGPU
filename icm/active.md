@@ -3,7 +3,7 @@
 run_id: s7-site-hybrids
 
 - TG-013 · [The 27B on a computer](runs/s7-site-hybrids/01-scope.md#the-27b-on-a-computer)
-  on `feature/tg-013-site-27b`, from the item of the drawer. Next: its tests, then a real opening.
+  on `feature/tg-013-site-27b`, from the item of the drawer: tested, never opened in a browser. Next: a real opening.
 
 - TG-015 · [The KV cache in 4 and in 2 bits](runs/s7-kv-16-bits/03-validation.md#second-slice-pages-of-4-and-of-2-bits--2027-01-02)
   on `feature/tg-015-kv-pages`, joined to the item below: `h4` and `h2` on the processor. Next: `h4` on a card.

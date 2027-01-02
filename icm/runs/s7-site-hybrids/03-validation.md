@@ -84,11 +84,13 @@ If an answer is wrong or a model no longer opens, taking `batch` out of the page
 
 ## The 27B on a computer
 
-Written in the night of 2027-01-02, nothing run yet. The validation gate is open.
+Written in the night of 2027-01-02, run that morning on the desk computer: Linux x86-64, Rust 1.100.1.
 
 | Check | Result |
 | :--- | :--- |
-| The directory of a file past 4 GiB, on 64 and on 32 bits | Written, not run |
-| The plan of the 27B by the crate of the card in 32-bit WebAssembly | Was left aside, asked for now, not run |
-| The tests of the page under Node | Not run |
+| The directory of a file past 4 GiB, natively and as 32-bit WebAssembly under Node | Pass |
+| The configuration, the memory and the cache sizes of the 27B, in the same two places | Pass |
+| Format and lints of the workspace, every target | Pass |
+| The plan of the 27B by the crate of the card in 32-bit WebAssembly | Was left aside, asked for now: left to the hosted checks |
+| The tests of the page under Node | 87 pass. One expected the 27B to stay closed once a card is found, and now expects it open |
 | The 27B opened in a browser | Nobody has done it. The card must have 6.9 GiB free. Whether Chrome gives back and keeps a download of 6 GB is not known |

@@ -14,8 +14,8 @@ Workspace version: `0.1.0` (development; no release asserted).
   [checks](icm/runs/s7-site-hybrids/03-validation.md#the-27b-on-a-computer).
 - The positions in a file are counted on 64 bits on every machine: the file of the 27B passes 4 GiB.
 - It stays closed on a phone and on a processor alone, and the menu says why.
-- Not run: nothing was compiled nor tested yet, and nobody has opened the 27B in a browser.
-- Next: the tests, then a real opening on the desk computer.
+- Not run: nobody has opened the 27B in a browser.
+- Next: a real opening on the desk computer.
 
 ## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on the processor
 
