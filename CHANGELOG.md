@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-013 · The thought waits in a drawer, n and u move while the model works
+
+- On `feature/tg-013-site-drawer`: [scope](icm/runs/s7-site-hybrids/01-scope.md#the-thought-in-a-drawer),
+  [checks](icm/runs/s7-site-hybrids/03-validation.md#the-thought-in-a-drawer).
+- The thought of a model is closed until the visitor opens it. Open, it keeps to a third of the screen, follows
+  its last words and stays over the box when a keyboard opens.
+- The signs of the README replace the three arches that waited and the pen that wrote.
+- Not run: a real phone, and the trial of the page with the real 2B.
+- Next: see it on a phone once it is online.
+
 ## 2027-01-02 — TG-010 · The README says what runs today
 
 - On `feature/tg-010-readme-progress`: [scope](icm/runs/s4-readme-progress/01-scope.md),

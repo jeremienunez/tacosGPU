@@ -36,3 +36,11 @@ that nobody checked it there. Nothing changes in the engine, in the download nor
 [engine.mjs](../../../web/site/chat/engine.mjs) gives `batch` the value of `steps`, for a file that has a
 recurrent state and in a browser whose shader language has `packed_4x8_integer_dot_product`. Elsewhere it gives
 nothing, and each token is read alone as before. How an answer is written does not change.
+
+## The thought in a drawer
+
+- [turn.mjs](../../../web/site/chat/turn.mjs): the drawer starts closed, follows the last words unless the
+  reader goes up in it, and comes back over the box when it opens or when the height of the screen changes.
+- [full.mjs](../../../web/site/chat/full.mjs) says when a keyboard takes the foot of the screen.
+- [pals.mjs](../../../web/site/chat/pals.mjs) draws n and u. [turn.css](../../../web/site/chat/turn.css) moves
+  them, and keeps them still when the visitor asks for less motion.

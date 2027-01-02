@@ -152,7 +152,9 @@ saved model.
 messages, sent with each question and kept out of the conversation. Think first
 is open for the 2B, the 4B and the 9B, and the model then thinks before each
 answer until the visitor takes it off. The [thought](../web/site/chat/turn.mjs)
-is written apart with the count of its tokens, and folds when the answer begins.
+is written apart in a closed drawer, with the count of its tokens. Opened, the drawer
+shows the last words, in a third of the screen at most, and closes when the answer begins.
+Two signs of the README, [n and u](../web/site/chat/pals.mjs), move while the model works.
 Nothing shortens a thought but Stop: more than 3,000 tokens were seen. Copy takes the
 last answer as the model wrote it. After a stop, Try again sends the same
 question in a new exchange. A finished answer does not offer it: the sampler is

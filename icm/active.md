@@ -1,9 +1,12 @@
 # Active work item
 
-run_id: s4-readme-progress
+run_id: s7-site-hybrids
+
+- TG-013 · [The thought in a drawer](runs/s7-site-hybrids/01-scope.md#the-thought-in-a-drawer)
+  on `feature/tg-013-site-drawer` from `7d60004`. Next: see it on a phone once it is online.
 
 - TG-010 · [The README says what runs today](runs/s4-readme-progress/02-implementation.md)
-  on `feature/tg-010-readme-progress` from `3337aff`, local only.
+  in `main` at `7d60004` by pull request 105.
 
 - TG-013 · [The chat reads a question by batches](runs/s7-site-hybrids/01-scope.md#a-prompt-read-by-batches)
   on `feature/tg-013-site-batches`, from `main` at `c3e2aea1`. The validation gate is open: no answer was

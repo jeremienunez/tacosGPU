@@ -45,3 +45,13 @@ Added on 2027-01-02 at the word of the owner, on `feature/tg-013-site-batches`. 
 [read a prompt by batches](../../../docs/WEBGPU.md#a-prompt-read-by-batches), and no page asked for it. The
 chat now does for the 2B, the 4B and the 9B, with the 8 tokens that its submissions already hold.
 Acceptance: W144.
+
+## The thought in a drawer
+
+Added on 2027-01-02, on `feature/tg-013-site-drawer`, after a use of the page on a phone. The thought
+opened by itself and grew without limit, so its last words went under the box, and under the keyboard
+when there was one. It now waits in a closed drawer. Opened, the drawer keeps to a share of the screen
+and follows the last words. The signs n and u of the README replace the three arches that waited and
+the pen that wrote. Acceptance: W36 and W140, with their new sentences. No new scenario.
+
+Outside: the answer itself. It still grows under its question, and nothing scrolls by itself (W31).
