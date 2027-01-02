@@ -183,17 +183,16 @@ impl<'s> HybridSession<'s> {
     /// failure, which is given back. A value that left the 32-bit range is
     /// reported as a result, whichever operator met it first.
     pub(super) fn close(&mut self, result: Result<(), Error>) -> Result<(), Error> {
-        match result {
-            Ok(()) => self.tokens += 1,
-            Err(error) => {
-                let error = match error {
-                    Error::NonFiniteInput => Error::NonFiniteOutput,
-                    other => other,
-                };
-                self.spoiled = Some(error);
-                return Err(error);
-            }
+        let seen = self.tokens + 1;
+        let paged = |()| self.room.as_mut().map_or(Ok(()), |room| room.close(seen));
+        let done = result.and_then(paged).map_err(|error| match error {
+            Error::NonFiniteInput => Error::NonFiniteOutput,
+            other => other,
+        });
+        match done {
+            Ok(()) => self.tokens = seen,
+            Err(error) => self.spoiled = Some(error),
         }
-        Ok(())
+        done
     }
 }

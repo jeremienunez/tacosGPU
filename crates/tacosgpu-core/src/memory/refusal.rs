@@ -5,8 +5,9 @@
 /// of a dense model gives every one of the first eleven but
 /// `ContextOutOfRange`, which it is not asked. The weights give those of the
 /// configuration, then the two about payloads. The configuration of a hybrid
-/// model gives those of a dense one, then the last three; its lengths give
-/// `ContextOutOfRange` and `SizeOverflow`.
+/// model gives those of a dense one, then `RotatedName`, `NotRotated` and
+/// `SignsAbsent`; its lengths give `ContextOutOfRange` and `SizeOverflow`.
+/// For `h4` and `h2`, the plan and the lengths may give `UnmixableHead`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModelRefusal {
     /// `general.architecture` is absent, is not text, or is not the one that
@@ -65,6 +66,8 @@ pub enum ModelRefusal {
     /// The file holds signs, and none for the width that this table reads:
     /// the first table of that width is named.
     SignsAbsent { block: Option<usize>, tensor: &'static str },
+    /// A head that `h4` or `h2` cannot mix: its size is not a power of 2, or is over 256.
+    UnmixableHead { head: usize },
 }
 
 impl core::fmt::Display for ModelRefusal {

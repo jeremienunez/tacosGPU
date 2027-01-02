@@ -52,7 +52,12 @@ fn mismatch(block: Option<usize>, tensor: &'static str) -> R {
 fn exact(shape: &ModelShape, context: usize, storage: KvStorage) -> Option<u128> {
     let wide = |value: usize| value as u128;
     let per_head = wide(shape.key_length).checked_add(wide(shape.value_length))?;
-    [shape.kv_heads, shape.blocks, context, storage.bytes_per_value()]
+    let size = match storage {
+        F32 => 4,
+        F16 => 2,
+        paged => panic!("{paged:?} has no size for one value"),
+    };
+    [shape.kv_heads, shape.blocks, context, size]
         .into_iter()
         .try_fold(per_head, |bytes, factor| bytes.checked_mul(wide(factor)))
 }

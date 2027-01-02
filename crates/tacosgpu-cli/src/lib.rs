@@ -60,6 +60,7 @@ pub type Result<T> = std::result::Result<T, &'static str>;
 
 /// What a context is told when this machine has not its room, or cannot even count it.
 const NO_ROOM: &str = "cannot allocate the memory of this context: give a smaller --context";
+const UNMIXABLE_HEAD: &str = "h4 and h2 cannot mix the heads of this model: give --kv-format f16";
 
 /// Held from the first request of a row to the second: another row would take the room that
 /// the first one gives back.
@@ -82,10 +83,12 @@ fn context_row<T: Default + Copy>(count: usize) -> Result<Vec<T>> {
     row(count).map_err(|_| NO_ROOM)
 }
 
-/// Why a model gives no length at a context: this machine cannot count it, or `other`.
+/// Why a model gives no length at a context: this machine cannot count it, `h4` and `h2` cannot
+/// mix its heads, or `other`.
 fn at_context(refusal: ModelRefusal, other: &'static str) -> &'static str {
     match refusal {
         ModelRefusal::SizeOverflow => NO_ROOM,
+        ModelRefusal::UnmixableHead { .. } => UNMIXABLE_HEAD,
         _ => other,
     }
 }
@@ -102,5 +105,6 @@ mod tests {
         assert_eq!(at_context(ModelRefusal::SizeOverflow, OTHER), NO_ROOM);
         let outside = ModelRefusal::ContextOutOfRange { requested: 2, trained: 1 };
         assert_eq!(at_context(outside, OTHER), OTHER);
+        assert_eq!(at_context(ModelRefusal::UnmixableHead { head: 6 }, OTHER), UNMIXABLE_HEAD);
     }
 }

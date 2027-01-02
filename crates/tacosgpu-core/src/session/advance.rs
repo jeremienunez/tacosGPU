@@ -73,7 +73,6 @@ impl<'a> ModelWeights<'a, '_> {
                 block.advance_with(position, state, kept, working, projection)
             })?;
         }
-        cache.keep_next();
-        Ok(())
+        cache.keep_next()
     }
 }

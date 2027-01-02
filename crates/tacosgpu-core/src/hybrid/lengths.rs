@@ -69,7 +69,8 @@ impl HybridConfiguration<'_> {
     }
 
     /// How much the keys and the values of every attention block take in a
-    /// format, for a context of `context` tokens. Refused as `cache_len`.
+    /// format, for a context of `context` tokens. Refused as `cache_len`,
+    /// and in `h4` or `h2` a head that signs cannot mix (`UnmixableHead`).
     pub fn kv_layout(&self, storage: KvStorage, context: usize) -> Result<KvLayout, ModelRefusal> {
         self.in_range(context)?;
         let (blocks, heads) = (self.shape.attention_blocks(), self.attention);
