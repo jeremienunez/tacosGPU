@@ -13,6 +13,11 @@ async function graphics() {
   return info ? `${info.vendor}/${info.architecture} hardware=${!info.isFallbackAdapter}` : "none";
 }
 
+// A refusal of the engine names the setting it is about: the line of the series keeps it. The
+// model is refused when it opens, or later, when it takes the places of a prompt.
+const refused = (error, context) =>
+  error.setting ? Error(`${error.code}: ${error.setting} ${context}`) : error;
+
 export async function prepare(job) {
   const options = job.options;
   const answer = await fetch("weights", {cache: "no-store"});
@@ -25,8 +30,7 @@ export async function prepare(job) {
       : {"kv-format": options.settings["kv-format"]};
     engine = await loadBonsai(await answer.blob(), {backend, context, settings});
   } catch (error) {
-    // A refusal of the engine names the setting it is about: the line of the series keeps it.
-    throw error.setting ? Error(`${error.code}: ${error.setting} ${context}`) : error;
+    throw refused(error, context);
   }
   const fallback = engine.fallback ? ` fallback=${engine.fallback}` : "";
   const gpu = engine.backend === "webgpu" ? ` gpu=${await graphics()}` : "";
@@ -36,11 +40,14 @@ export async function prepare(job) {
 export async function generate(job, onToken) {
   const identifiers = [];
   let inputTokens = null;
-  await engine.generate(job.options.word.repeat(job.point.input - job.options.added_tokens), {
-    maxNewTokens: job.point.output,
+  const {context, input, output} = job.point;
+  const {stop} = await engine.generate(job.options.word.repeat(input - job.options.added_tokens), {
+    maxNewTokens: output,
     onPrefill: count => { inputTokens = count; },
     onToken: token => { identifiers.push(token.id); onToken(); },
-  });
+  }).catch(error => { throw refused(error, context); });
+  // A card that fills up after the prompt ends the answer: the same refusal, said the same way.
+  if (stop === "memory") throw Error(`InsufficientMemory: context ${context}`);
   return {inputTokens, reused: [], answer: identifiers.join(" ")};
 }
 
