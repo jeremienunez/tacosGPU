@@ -56,7 +56,9 @@ impl Together for Start {
     ) -> Result<Vec<Follows<Box<dyn Kernel>>>, PlanRefusal> {
         let lines = self.steps().into_iter().map(|step| match step {
             Step::Once(kernel) => Follows::Lines(kernel),
-            Step::Attention(_) => unreachable!("the first stage looks at no text"),
+            Step::Attention(_) | Step::Pieces(_) => {
+                unreachable!("the first stage looks at no text")
+            }
         });
         Ok(lines.collect())
     }

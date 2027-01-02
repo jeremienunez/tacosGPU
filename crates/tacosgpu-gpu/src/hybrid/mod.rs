@@ -75,6 +75,7 @@ impl Model for Hybrid<'_> {
             let mut steps = mixer.steps();
             steps.extend(forward.steps());
             draft.block(&steps)?;
+            draft.closing(&mixer.closing())?;
             stages.push(mixer);
             stages.push(Box::new(forward));
         }

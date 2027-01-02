@@ -11,37 +11,56 @@ const WAITING: usize = 4;
 impl<C: Card> OnCard<C> {
     /// Submit at most `most` tokens from the next place on, and say how many went: a submission
     /// stays in the piece of its first token. With a reader, each of them chooses the next one.
-    /// Without one they are known, and the plan may have several of them read together.
+    /// Without one they are known, and the plan may have several of them read together. A batch
+    /// stays in the page of its first token, and each page that fills is closed at once.
     fn submit(&mut self, most: u64, reader: Option<BufferId>) -> Result<usize, Trouble> {
         let (place, pieces) = (self.place, &self.taken.pieces);
         let end = pieces.end(place);
         let count = most.min(self.plan.choices().steps).min(end - place);
+        let page = self.plan.page();
         // Known tokens go together, as many as a batch takes. One alone goes as a token.
-        let (count, sort) = match count.min(self.plan.batch()) {
-            tokens @ 2.. if reader.is_none() => (tokens, Sort::Batch { tokens }),
-            _ => (count, Sort::Token { chosen: reader.is_some() }),
+        let (count, sort) = if reader.is_none() && self.plan.batch() > 1 {
+            let most = count.min(self.plan.batch());
+            let most = page.map_or(most, |page| most.min(page - place % page));
+            match most {
+                2.. => (most, Sort::Batch { tokens: most }),
+                _ => (most, Sort::Token { chosen: false }),
+            }
+        } else {
+            (count, Sort::Token { chosen: reader.is_some() })
         };
         let list = self.lists.of(&mut self.card, (&self.plan, &self.taken), (end, sort));
+        // The list that closes a page is made only for a submission that fills one.
+        let closes = |after: u64| page.is_some_and(|page| after % page == 0);
+        let closing = (place + 1..=place + count).any(closes).then(|| {
+            self.lists.of(&mut self.card, (&self.plan, &self.taken), (end, Sort::Closing))
+        });
         // A text is counted on 32 bits by the kernels: the plan refused a longer context.
         self.write_words(Words::END, [end as u32, place as u32]);
         if let Some(angles) = &self.angles {
             angles.send(&mut self.card, place..place + count)?;
         }
-        // A token runs its list once; a batch runs one list for all its tokens.
-        let runs = match sort {
-            Sort::Token { .. } => count,
+        // A token runs its list once; a batch runs one list for all its tokens. `ends` has the
+        // place after each of these runs.
+        let ends = match sort {
             Sort::Batch { .. } => {
                 self.write_batch(place..place + count, end);
                 self.tally.batches += 1;
-                1
+                place + count..place + count + 1
             }
+            _ => place + 1..place + count + 1,
         };
+        let mut runs = Vec::new();
+        for after in ends {
+            runs.push(list);
+            runs.extend(closing.filter(|_| closes(after)));
+        }
         let parts = [self.words(Words::FAULT, 1), self.words(Words::TOKENS + place + 1, count)];
         let back = reader.map(|into| Back { parts: &parts, into });
-        self.card.submit(&vec![list.id; runs as usize], back);
+        self.card.submit(&runs.iter().map(|run| run.id).collect::<Vec<_>>(), back);
         self.place += count;
         self.tally.tokens += count;
-        self.tally.calls += runs * list.calls;
+        self.tally.calls += runs.iter().map(|run| run.calls).sum::<u64>();
         self.tally.submissions += 1;
         Ok(count as usize)
     }

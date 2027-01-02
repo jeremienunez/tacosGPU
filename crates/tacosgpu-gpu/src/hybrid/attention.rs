@@ -83,6 +83,10 @@ impl Stage for Attention {
         steps.push(ready.added(self.output, self.hidden).into());
         steps
     }
+
+    fn closing(&self) -> Steps {
+        self.keeping.closing()
+    }
 }
 
 impl Together for Attention {

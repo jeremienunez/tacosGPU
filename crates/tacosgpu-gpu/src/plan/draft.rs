@@ -1,16 +1,17 @@
-//! A plan while it is written: each buffer and each kernel once, in the order of their use.
+//! A plan while it is written: each buffer once, in the order of their use. Its kernels and
+//! their calls are written by `calls.rs`.
 use super::buffer::full_name;
-use super::sizes::{bytes, rounded, word, words, Overflow};
-use super::{Buffer, Call, Fills, Part, Place, PlanRefusal, Setting, Work};
+use super::sizes::{bytes, rounded, words, Overflow};
+use super::{Buffer, Fills, Part, Place, PlanRefusal, Setting, Work};
 use crate::card::{Limit, Offer};
-use crate::kernel::{Constant, Held, Kernel, Pipeline, Row, Step, Steps, WORD};
+use crate::kernel::{Held, Pipeline, Row, WORD};
 use crate::weights::Spot;
 
 /// The buffers, the kernels and the calls written so far. A model and its stages ask it for
 /// their rows, then give it their kernels.
 pub struct Draft {
     /// The groups that the card takes along one axis.
-    most: u64,
+    pub(super) most: u64,
     /// The most tokens that the plan reads together.
     batch: u64,
     /// The buffers that hold one row for each of these tokens, by their places.
@@ -124,68 +125,12 @@ impl Draft {
         self.written = true;
     }
 
-    /// The keys and values that `block` keeps of each token, `place` for one. Gives what a
-    /// kernel is given for them: the piece that it works on.
+    /// The keys and values that `block` keeps of the text, `place` for one step of places.
+    /// Gives what a kernel is given for them: the piece that it works on.
     pub fn keep(&mut self, block: usize, place: Place) -> Held {
         self.keepers.push(block);
         self.place = Some(place);
         Held::Piece { block, piece: 0 }
-    }
-
-    /// What runs before the first block.
-    pub fn start(&mut self, steps: &Steps) -> Result<(), PlanRefusal> {
-        self.work.start = self.calls(steps)?;
-        Ok(())
-    }
-
-    /// What the next block runs.
-    pub fn block(&mut self, steps: &Steps) -> Result<(), PlanRefusal> {
-        let calls = self.calls(steps)?;
-        self.work.blocks.push(calls);
-        Ok(())
-    }
-
-    /// What runs after the last block: when the scores choose the next token, and when it is
-    /// known.
-    pub fn end(&mut self, choice: &Steps, no_choice: &Steps) -> Result<(), PlanRefusal> {
-        self.work.choice = self.calls(choice)?;
-        self.work.no_choice = self.calls(no_choice)?;
-        Ok(())
-    }
-
-    fn calls(&mut self, steps: &Steps) -> Result<Vec<Step<Call>>, PlanRefusal> {
-        steps.iter().map(|step| step.map(|kernel| self.call(kernel.as_ref()))).collect()
-    }
-
-    /// A call of `kernel`, whose pipeline enters the plan the first time that it is called.
-    pub(super) fn call(&mut self, kernel: &dyn Kernel) -> Result<Call, PlanRefusal> {
-        kernel.check()?;
-        let pipeline = Pipeline::of(kernel);
-        let past = |over: Overflow| over.of(kernel.name(), None);
-        for (_, constant) in &pipeline.constants {
-            if let Constant::Count(count) = constant {
-                word(*count).map_err(past)?;
-            }
-        }
-        let [across, down] = kernel.groups(self.most);
-        let held = kernel.bindings().into_iter().map(|binding| binding.held).collect();
-        let groups = [word(across).map_err(past)?, word(down).map_err(past)?];
-        Ok(Call { pipeline: self.pipeline(pipeline), groups, held })
-    }
-
-    /// The place of `new` among the kernels of the plan. Where others bear its name and differ
-    /// from it, it takes its rank after them: `gate`, then `gate:2`.
-    fn pipeline(&mut self, mut new: Pipeline) -> usize {
-        let (name, mut rank) = (new.name.clone(), 1);
-        while let Some(known) = self.pipelines.iter().position(|other| other.name == new.name) {
-            if self.pipelines[known] == new {
-                return known;
-            }
-            rank += 1;
-            new.name = format!("{name}:{rank}");
-        }
-        self.pipelines.push(new);
-        self.pipelines.len() - 1
     }
 }
 

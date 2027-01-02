@@ -129,7 +129,7 @@ impl Written<'_> {
             let (mut calls, mut bound) = (Vec::new(), Vec::new());
             for step in steps {
                 let call = match step {
-                    Step::Once(call) => call,
+                    Step::Once(call) | Step::Pieces(call) => call,
                     Step::Attention(Attention { whole, score, share, mix }) => {
                         let pieces = [score, share, mix].map(|call| self.bound(call)).join(" ");
                         out.push(self.line("binds", &["pieces".to_owned(), pieces]));

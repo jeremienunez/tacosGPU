@@ -46,4 +46,10 @@ pub trait Keeping {
     /// What one token does once its queries are made: it keeps its keys and values, then takes
     /// from those of the text up to its own.
     fn steps(&self, seen: &Seen) -> Steps;
+
+    /// What closes the page that the text has just filled, for a way that keeps its places by
+    /// pages.
+    fn closing(&self) -> Steps {
+        Vec::new()
+    }
 }
