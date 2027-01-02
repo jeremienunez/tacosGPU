@@ -29,6 +29,16 @@ Workspace version: `0.1.0` (development; no release asserted).
 - Not run: a real phone, and the trial of the page with the real 2B.
 - Next: see it on a phone once it is online.
 
+## 2027-01-02 — TG-010 · The README shows, the documentation tells
+
+- On `feature/tg-010-readme-short`: [scope](icm/runs/s4-readme-short/01-scope.md),
+  [changes](icm/runs/s4-readme-short/02-implementation.md). Seven infographics replace the text of the
+  opening and of six sections. Each one is followed by a line of links.
+- What no page said is now in docs/: [Rust](docs/RUST.md), [path of a token](docs/ARCHITECTURE.md),
+  [checks](docs/VALIDATION.md), and an [index](docs/README.md).
+- The stage table of the Roadmap goes, with its facts: the progress bar draws the same points, live.
+- Next: the owner merges pull request 106, which carries it.
+
 ## 2027-01-02 — TG-010 · The README says what runs today
 
 - On `feature/tg-010-readme-progress`: [scope](icm/runs/s4-readme-progress/01-scope.md),

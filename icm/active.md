@@ -8,6 +8,9 @@ run_id: s7-site-hybrids
 - TG-013 · [The thought in a drawer](runs/s7-site-hybrids/01-scope.md#the-thought-in-a-drawer)
   on `feature/tg-013-site-drawer` from `7d60004`. Next: see it on a phone once it is online.
 
+- TG-010 · [The README shows, the documentation tells](runs/s4-readme-short/02-implementation.md)
+  on `feature/tg-010-readme-short` from `7d60004`, merged into the branch of the drawer.
+
 - TG-010 · [The README says what runs today](runs/s4-readme-progress/02-implementation.md)
   in `main` at `7d60004` by pull request 105.
 
