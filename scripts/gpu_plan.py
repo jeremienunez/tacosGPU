@@ -44,8 +44,8 @@ class Plan:
             keys, self.tensors = read_given(
                 [line for line in lines if line.startswith(("key\t", "tensor\t"))])
             self.figures = gpu_hybrid.read(keys)
-            self.kernels = gpu_hybrid.kernels(self.figures)
-            self.calls = gpu_hybrid.calls(self.figures)
+            self.kernels = gpu_hybrid.kernels(self.figures, settings.lanes)
+            self.calls = gpu_hybrid.calls(self.figures, settings.lanes)
             self.place, self.blocks, self.step = gpu_hybrid.place(self.figures)
         self.trained = self.figures["trained_context"]
         # The largest buffer but the keys and values. These go by pieces, and the largest piece

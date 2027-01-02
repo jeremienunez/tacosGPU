@@ -133,7 +133,7 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
       },
     };
   };
-  const engine = new Engine(new Blob(["model"]), record, "webgpu", start);
+  const engine = new Engine(new Blob(["model"]), record, { path: "webgpu" }, start);
   // Before it is open, what the records of the file say.
   assert.deepEqual([engine.can, engine.card], [{ context: record.context, think: false }, { bytes: record.fixed, whole: record.whole }]);
   await assert.rejects(engine.generate([], {}), { code: "Cancelled" });
@@ -148,14 +148,14 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
   assert.deepEqual(engine.memory(), { bytes: 360000000, whole: 7000000000 });
   // Asked for the card, opened on the processor: the figures follow what opened.
   backend = "simd";
-  const fallen = new Engine(new Blob(["model"]), record, "webgpu", start);
+  const fallen = new Engine(new Blob(["model"]), record, { path: "webgpu" }, start);
   await fallen.open();
   assert.deepEqual(fallen.memory(), { bytes: 5, whole: null });
   await fallen.generate([], {});
   assert.deepEqual(fallen.memory(), { bytes: 260000000, whole: null });
   // Picked for itself, the processor reads the format of the keys and values, and no plan of a card.
   for (const [path, asked] of [["simd", "auto"], ["scalar", "scalar"]]) {
-    await new Engine(new Blob(["model"]), record, path, start).generate([], {});
+    await new Engine(new Blob(["model"]), record, { path }, start).generate([], {});
     const { backend, settings } = opened.at(-1);
     assert.deepEqual([backend, settings], [asked, { "kv-format": PLAN["kv-format"] }]);
   }
@@ -168,7 +168,7 @@ test("W144 · the prompt of a hybrid is read by batches where the browser can, a
   const given = async (id, path, features) => {
     let asked;
     const start = async (_file, { context, settings }) => ((asked = settings), { backend: path, context, thinks: true, dispose() {} });
-    await new Engine(new Blob(["model"]), files[id], path, start, features).open();
+    await new Engine(new Blob(["model"]), files[id], { path }, start, features).open();
     return asked;
   };
   for (const id of ["2b", "4b", "9b"]) {
@@ -191,7 +191,7 @@ test("W115 · every path opens the context of the file, once, and a refusal is t
       if (refusal) throw Object.assign(new Error(refusal.code), refusal);
       return { backend: path, context, thinks: false, dispose() {} };
     };
-    const engine = new Engine(new Blob(["model"]), files["1.7b"], path, start);
+    const engine = new Engine(new Blob(["model"]), files["1.7b"], { path }, start);
     await engine.open();
     assert.deepEqual([asked, engine.can.context], [[32768], 32768]);
     // No smaller context is asked for in its place.
@@ -216,7 +216,7 @@ test("W36 · the page takes what the open engine announces", async () => {
     dispose() { closed++; },
     async generate() { throw Object.assign(new Error(code), { code }); },
   });
-  const engine = new Engine(new Blob(["x"]), files["2b"], "webgpu", start);
+  const engine = new Engine(new Blob(["x"]), files["2b"], { path: "webgpu" }, start);
   assert.deepEqual(engine.can, { context: files["2b"].context, think: true });
   await engine.open();
   assert.deepEqual(engine.can, { context: 2048, think: true });

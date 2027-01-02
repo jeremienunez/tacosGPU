@@ -5,6 +5,9 @@ run_id: s7-site-hybrids
 - TG-010 · [The hosted checks in a folder](runs/s4-hosted-checks/01-scope.md)
   on `feature/tg-010-ci-folder`, from the item of the drawer: every script passed. Next: its pull request.
 
+- TG-012 · [Four lanes to a row](runs/s7-site-hybrids/01-scope.md#four-lanes-to-a-row)
+  on `feature/tg-012-four-lanes`, from the item of the drawer: tested, its products exact on an Intel card. Next: a hybrid on a phone.
+
 - TG-015 · [The KV cache in 4 and in 2 bits](runs/s7-kv-16-bits/03-validation.md#second-slice-pages-of-4-and-of-2-bits--2027-01-02)
   on `feature/tg-015-kv-pages`, joined to the item below: `h4` and `h2` on the processor. Next: `h4` on a card.
 

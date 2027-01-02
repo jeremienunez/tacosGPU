@@ -25,7 +25,7 @@ NARROW, MIDDLE, LANES, WIDE = 16, 64, 128, 256
 CHOICE, SCORES = 2, 512
 # What a head keeps beside its shares: their sum, and the place where it stands.
 KEPT = 2
-ROWS = 8  # rows of a ternary table that one group computes
+SHARING = 16  # lanes that share one row of a ternary table, where a plan names no other count
 
 
 def groups(count, each):
@@ -115,7 +115,7 @@ def common(f):
     }
 
 
-def kernels(f):
+def kernels(f, sharing=SHARING):
     """Each pipeline: name -> (lanes, group memory in bytes, bindings, constants)."""
     wide, head, state = f["embedding"], f["head"], f["state"]
     turn = {"HEAD": head, "ROTARY": f["rotary"], "EPSILON": f["epsilon"]}
@@ -151,7 +151,7 @@ def kernels(f):
         out[f"pack:{width}"] = (NARROW, 0, 3, {"VALUES": width})
     for kind, (columns, rows, add) in products(f).items():
         out[name_of(columns, rows, add)] = (LANES, LANES * WORD, 4, {
-            "COLUMNS": columns, "ROWS": rows, "ADD": add})
+            "COLUMNS": columns, "ROWS": rows, "ADD": add, "SHARING": sharing})
     return out
 
 
@@ -169,7 +169,7 @@ def name_of(columns, rows, add):
     return f"product:{columns}x{rows}" + ("+" if add else "")
 
 
-def calls(f):
+def calls(f, sharing=SHARING):
     """The calls of one token, part by part: a list of (kernel, groups)."""
     wide, hidden, inner, mixed = (f[name] for name in ("embedding", "feed_forward", "inner", "mixed"))
 
@@ -178,7 +178,7 @@ def calls(f):
 
     def product(kind):
         columns, rows, add = products(f)[kind]
-        return name_of(columns, rows, add), groups(rows, ROWS)
+        return name_of(columns, rows, add), groups(rows, LANES // sharing)
 
     enter = [("norm", 1)] + turned(wide)
     return {

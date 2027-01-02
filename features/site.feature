@@ -383,6 +383,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Alors chaque modèle que ses limites permettent peut y être choisi
     Et un modèle que personne n'a contrôlé sur un téléphone le dit, avec la mémoire qu'il demande
     Et une limite qui le ferme sur un ordinateur le ferme aussi, avec la même raison
+    Et sa carte partage chaque ligne d'une table entre quatre voies, comme celle d'une machine ARM
 
   @planned @bdd_w144_site_reads_by_batches @navigateur
   Scénario: Lire une question par paquets dans la conversation du site

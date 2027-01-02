@@ -1,4 +1,5 @@
 //! What the caller of a plan chooses. No choice has a value here.
+use super::{PlanRefusal, Setting};
 use tacosgpu_core::{Activation, KvStorage};
 
 /// Where a block is computed, or where the keys and values live.
@@ -37,4 +38,16 @@ pub struct Choices {
     pub separate: bool,
     /// Take the time of each pass.
     pub timed: bool,
+}
+
+impl Choices {
+    /// The lanes that share one row of a table, when its kernel takes as many. Refused by their
+    /// setting, with those that it takes.
+    pub(crate) fn lanes_among<const N: usize>(&self, taken: [u64; N]) -> Result<u64, PlanRefusal> {
+        if taken.contains(&self.lanes) {
+            return Ok(self.lanes);
+        }
+        let takes = taken.map(|lanes| lanes.to_string()).join(" or ");
+        Err(PlanRefusal::value(Setting::LANES, takes + " lanes to a row"))
+    }
 }

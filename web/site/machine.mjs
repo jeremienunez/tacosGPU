@@ -7,6 +7,8 @@ export const names = {
   scalar: "WASM scalar",
 };
 export const MIB = 1048576;
+// Who makes the graphics of phones and of ARM machines, by the names that WebGPU gives.
+const ARM = new Set(["apple", "arm", "img-tec", "qualcomm", "samsung"]);
 
 export async function graphics(gpu) {
   try {
@@ -16,6 +18,7 @@ export async function graphics(gpu) {
     const words = [info.vendor, info.architecture].filter(Boolean).join(" ");
     return {
       name: info.description || words || "Graphics card",
+      vendor: info.vendor ?? "",
       software: Boolean(info.isFallbackAdapter ?? adapter.isFallbackAdapter),
       binding: Math.min(adapter.limits.maxBufferSize, adapter.limits.maxStorageBufferBindingSize),
     };
@@ -43,6 +46,9 @@ export async function inspect(browser = navigator, wasm = WebAssembly, module = 
     mobile: browser.userAgentData?.mobile ?? /Mobi/.test(browser.userAgent ?? ""),
   };
 }
+
+// A phone, or a machine whose card comes with an ARM processor.
+export const arm = (found) => Boolean(found?.mobile) || ARM.has(found?.gpu?.vendor);
 
 // The choices of the visitor: Auto, or a path by name. `closed` is what the
 // browser refuses for sure.
