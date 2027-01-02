@@ -1,4 +1,4 @@
-"""RD01 to RD07: the README follows the repository, on copies of the real files."""
+"""RD01 to RD12: the README follows the repository, on copies of the real files."""
 from pathlib import Path
 import re
 import shutil
@@ -110,6 +110,31 @@ class ReadmeTests(unittest.TestCase):
         text, _ = review(README, facts)
         self.assertIn("Bonsai 2 9B and Bonsai 2.5 27B<!--/facts-->", text)
         self.assertIn("<!--facts models.wait-->None<!--/facts-->", text)
+
+    def test_rd08_what_runs(self):
+        part = README.split("## What runs today")[1].split("\n## ")[0]
+        rows = {row.split(" | ")[0][2:]: row for row in part.splitlines() if row.startswith("| Bonsai")}
+        menu = dict(re.findall(r'name: "([^"]+)", engine: (null|"\w+")', (ROOT / "web/site/models.mjs").read_text(encoding="utf-8")))
+        admitted = re.findall(r'name: "Ternary-(.+)-PTQ1_0', (ROOT / "crates/tacosgpu-cli/src/admitted.rs").read_text(encoding="utf-8"))
+        self.assertEqual(list(rows), ["Bonsai 1.7B", *(name.replace("-", " ") for name in admitted)])
+        self.assertEqual(set(rows), set(menu))
+        for name, row in rows.items():
+            tag = name.split()[-1].lower()
+            size, context = ("file", "trained") if tag == "1.7b" else (f"file.{tag}", f"context.{tag}")
+            self.assertIn(f"| {self.facts[size].text} | {self.facts[context].text} |", row)
+            self.assertEqual(row.rstrip(" |").endswith("No"), menu[name] == "null", row)
+        facts = self.changed("crates/tacosgpu-cli/src/admitted.rs", "949_549_920", "1_073_741_824")
+        self.assertIn("| 1,024 MiB |", review(README, facts)[0])
+
+    def test_rd12_the_points_of_a_stage(self):
+        todo = (ROOT / "TODO.md").read_text(encoding="utf-8")
+        line = next(row for row in todo.splitlines() if row.startswith("- [ ] <!-- eta:S5/"))
+        before = re.search(r"<!--facts stage\.s5-->(\d+) of (\d+)<!--/facts-->", README)
+        text, problems = review(README, self.changed("TODO.md", line, line.replace("[ ]", "[x]", 1)))
+        after = re.search(r"<!--facts stage\.s5-->(\d+) of (\d+)<!--/facts-->", text)
+        self.assertGreater(int(after[1]), int(before[1]))
+        self.assertEqual(after[2], before[2])
+        self.assertEqual(len(problems), 1, problems)
 
     def test_rd07_the_check_writes_nothing(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")

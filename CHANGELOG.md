@@ -8,6 +8,16 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-010 · The README says what runs today
+
+- On `feature/tg-010-readme-progress`: [scope](icm/runs/s4-readme-progress/01-scope.md),
+  [changes](icm/runs/s4-readme-progress/02-implementation.md). A section gives the five models,
+  their files, their contexts and where each one runs, from the lists of the code.
+- Quick start, Roadmap, Contributing and License rewritten. The points of each stage come from the backlog.
+- Thirteen drawings: the models true to size, the wall of signs, the steps of the quick start, and a scene
+  of the signs n and u before every other section. They dance, fight, hide, squeeze up, climb and bow.
+- Next: the owner reads and merges the pull request, or asks for changes.
+
 ## 2027-01-02 — TG-013 · The home page reads a question by batches
 
 - On `feature/tg-013-site-batches`: [scope](icm/runs/s7-site-hybrids/01-scope.md#a-prompt-read-by-batches),

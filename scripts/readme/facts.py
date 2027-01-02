@@ -4,6 +4,8 @@ import json
 import re
 from typing import NamedTuple
 
+from roadmap.tasks import STAGES, parse, totals
+
 
 class Fact(NamedTuple):
     text: str
@@ -62,6 +64,9 @@ FILE = "crates/tacosgpu-cli/src/model.rs"
 PLAN = "fixtures/bonsai-1.7b/memory_plan.tsv"
 KEYS = "fixtures/bonsai-1.7b/configuration.tsv"
 MODELS = "web/site/models.mjs"
+ADMITTED = "crates/tacosgpu-cli/src/admitted.rs"
+BACKLOG = "TODO.md"
+ROOM = "research/hybrid/engine/KV-ROOM.md"
 PROBE = "research/horizonkv/data"  # the two pairs of texts of the KV study
 BUDGET = "research/horizonkv/budget.csv"
 ROUNDED = "kv8_t16"  # 8 bits, one scale for each channel and page of 16 positions
@@ -112,6 +117,19 @@ def model(root):
     yield "vocabulary", Fact(f"{tokens:,}", KEYS)
 
 
+def hybrids(root):
+    """The weight and the context of each hybrid file, and what a card holds of the 4B."""
+    listed = re.findall(r'name: "Ternary-Bonsai-[\d.]+-(\w+)-PTQ1_0\.gguf",\n\s+size: ([\d_]+),', (root / ADMITTED).read_text(encoding="utf-8"))
+    if not listed:
+        raise ValueError(f"{ADMITTED}: no file is listed as expected. Update scripts/readme/facts.py.")
+    for tag, size in ((name.lower(), int(size)) for name, size in listed):
+        source = f"fixtures/hybrid/configuration_{tag}.tsv"
+        yield f"file.{tag}", Fact(mebibytes(size), ADMITTED)
+        yield f"context.{tag}", Fact(f"{int(find(root, source, r'^key.qwen35.context_length.UINT32.([0-9]+)$')):,}", source)
+    for name, cell in (("held.4b", r"([\d,]+) \| [\d,]+"), ("whole.4b", r"[\d,]+ \| ([\d,]+)")):
+        yield name, Fact(f"{int(find(root, ROOM, rf'^. 4B . [0-9,]+ . {cell} .$').replace(',', '')) / 1e9:.2f} GB", ROOM)
+
+
 def probe(root):
     """What a shorter KV cache keeps of the first choices of F32, and its size."""
     for name, pair in (("first", "selection"), ("second", "holdout")):
@@ -132,8 +150,16 @@ def models(root):
         yield name, Fact(series(names) if names else "None", MODELS, words=True)
 
 
+def stages(root):
+    """Points of the backlog, for each stage of the roadmap."""
+    tasks = parse((root / BACKLOG).read_text(encoding="utf-8"))
+    for stage in STAGES:
+        done, total = totals(tasks, stage)
+        yield f"stage.{stage.lower()}", Fact(f"{done} of {total}", BACKLOG, words=True)
+
+
 def load(root):
     facts = {name: Fact(show(find(root, source, pattern)), source) for name, source, pattern, show in QUOTED}
-    for part in (measured, model, probe, models):
+    for part in (measured, model, hybrids, probe, models, stages):
         facts.update(part(root))
     return facts

@@ -8,7 +8,8 @@ import { test } from "node:test";
 const root = new URL("../..", import.meta.url).pathname;
 const folder = "docs/assets/readme/banners";
 const TONES = ["light", "dark", "light-mobile", "dark-mobile"];
-const NAMES = ["answer", "door-rust", "door-speed", "door-start", "door-try", "fold", "hero", "measurements", "race", "unfolded"];
+const NAMES = ["answer", "bounce", "bow", "copy", "dance", "door-rust", "door-speed", "door-start", "door-try", "family", "fight", "fold", "hero", "hide", "knock", "leapfrog", "measurements", "race", "squeeze", "steps", "tower", "unfolded", "wall"];
+const SCENES = ["bounce", "bow", "copy", "dance", "fight", "hide", "knock", "leapfrog", "squeeze", "tower"];
 const readme = await readFile(join(root, "README.md"), "utf8");
 const draw = (name, tone) => readFile(join(root, folder, name, `${tone}.svg`), "utf8");
 const every = async (look) => { for (const name of NAMES) for (const tone of TONES) look(await draw(name, tone), `${name}/${tone}`, name); };
@@ -86,6 +87,7 @@ test("W41 · a banner loads nothing, runs nothing and comes to rest", async () =
     assert.doesNotMatch(svg, /<script|<foreignObject|<image|\son\w+=|@import|url\(|(?:src|href)="(?!#)/, file);
     assert.match(svg, /^<svg [^>]*role="img" aria-labelledby="t d"><title id="t">[^<]+<\/title><desc id="d">[^<]+<\/desc>/, file);
     if (!svg.includes("animation:")) return;
+    if (name === "steps" || SCENES.includes(name)) return; // RD11 and RD13 read their moves.
     assert.match(svg, /@media\(prefers-reduced-motion:reduce\)\{(\*|\.k)\{animation:none/, file);
     const last = Math.max(...[...svg.matchAll(/--d:([\d.]+)s/g)].map(([, d]) => Number(d)));
     const [, period] = svg.match(/animation:k ([\d.]+)s linear var\(--d\) infinite/) ?? [];
@@ -101,9 +103,94 @@ test("W42 · each door and the answer lead somewhere", async () => {
   const anchors = readme.split("\n").filter((line) => /^#+ /.test(line)).map((line) => "#" + line.replace(/^#+ /, "").toLowerCase().replace(/[^\w\- ]/g, "").replaceAll(" ", "-"));
   const links = [...readme.matchAll(/<a href="([^"]+)">\s*<picture>(?:(?!<\/a>)[\s\S])*?banners\/([\w-]+)\/light\.svg/g)].map(([, href, banner]) => [banner, href]);
   const led = Object.fromEntries(links);
-  assert.deepEqual(Object.keys(led).sort(), NAMES.filter((n) => n === "answer" || n.startsWith("door-")));
+  assert.deepEqual(Object.keys(led).sort(), NAMES.filter((n) => n === "answer" || n === "wall" || n.startsWith("door-")));
   assert.equal(led.answer, live);
   assert.equal(led["door-try"], live);
+  assert.equal(led.wall, live);
   for (const door of ["door-start", "door-rust", "door-speed"]) assert.ok(anchors.includes(led[door]), `${door}: ${led[door]}`);
   assert.match(readme, /<details>\s*<summary><picture>[\s\S]*?banners\/fold\/light\.svg[\s\S]*?<\/picture><\/summary>[\s\S]*?banners\/unfolded\/light\.svg[\s\S]*?<\/details>/);
+});
+
+test("RD09 · the arches of the family have the areas of their files", async () => {
+  const text = await readFile(join(root, "crates/tacosgpu-cli/src/admitted.rs"), "utf8");
+  const model = await readFile(join(root, "crates/tacosgpu-cli/src/model.rs"), "utf8");
+  const sizes = [model.match(/const SIZE: usize = ([\d_]+)/)[1], ...[...text.matchAll(/^\s+size: ([\d_]+),/gm)].map(([, n]) => n)].map((n) => Number(n.replaceAll("_", "")));
+  for (const tone of TONES) {
+    const svg = await draw("family", tone);
+    const widths = [...svg.matchAll(/<path class="arch" data-r="([\d.]+)"/g)].map(([, r]) => Number(r));
+    assert.equal(widths.length, sizes.length);
+    // Every arch has the same shape, so its area goes with the square of its radius.
+    widths.forEach((r, n) => assert.ok(Math.abs((r / widths[0]) ** 2 / (sizes[n] / sizes[0]) - 1) < .01, `${tone}, arch ${n}`));
+    for (const size of sizes) assert.ok(words(svg).includes(`${Number((size / 1048576).toFixed(1)).toLocaleString("en-US")} MiB`), `${tone}: ${size}`);
+  }
+});
+
+test("RD10 · the wall spells the sentence of the project", async () => {
+  const sentence = Buffer.from("Local inference. Within your means. ");
+  for (const tone of TONES) {
+    const svg = await draw("wall", tone);
+    const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
+    const [side, across] = [20, Math.floor(w / 20) + 1];
+    const signs = [...svg.matchAll(/M([\d.]+) ([\d.]+)a7\.4 7\.4 0 0 ([01]) 14\.8 0/g)];
+    assert.ok(signs.length >= across * Math.floor(h / side));
+    for (const [, x, y, up] of signs) {
+      const [column, row] = [Math.floor(x / side), Math.floor(y / side)];
+      assert.equal(Number(up), sentence[(Math.floor(row / 8) * across + column) % sentence.length] >> row % 8 & 1, `${tone} ${column},${row}`);
+    }
+  }
+});
+
+// Each sign of a scene: its letter, its pose at rest, and its frames.
+function actors(svg) {
+  return [...svg.matchAll(/<g class="(a\d)" data-sign="(n|u)" transform="([^"]+)">/g)].map(([, id, sign, pose]) => {
+    const [, seconds] = svg.match(new RegExp(`\\.${id}\\{animation:${id} (\\d+)s linear infinite\\}`));
+    const [, body] = svg.match(new RegExp(`@keyframes ${id}\\{(.*?\\})\\}`));
+    const frames = [...body.matchAll(/([\d.]+)%\{transform:([^}]+)\}/g)].map(([, at, to]) => [Number(at), to]);
+    return { sign, pose, frames, seconds: Number(seconds) };
+  });
+}
+
+function rests(svg, file) {
+  const cast = actors(svg);
+  const busy = new Set();
+  for (const { pose, frames, seconds } of cast) {
+    const bare = (to) => to.replace(/px|deg/g, "").replace(/rotate\((-?\d+)\)/, (_, r) => `rotate(${r % 360 + 0})`);
+    assert.equal(seconds, 9, file);
+    assert.equal(bare(frames[0][1]), bare(pose), `${file}: still pose`);
+    assert.equal(bare(frames.at(-1)[1]), bare(pose), `${file}: ends as it starts`);
+    frames.slice(1).forEach(([at, to], n) => {
+      if (to !== frames[n][1]) for (let t = Math.floor(frames[n][0] * 10); t < at * 10; t++) busy.add(t);
+    });
+  }
+  assert.ok(busy.size > 200 && busy.size <= 600, `${file}: moves ${busy.size / 10}% of the time`);
+  assert.match(svg, /@media\(prefers-reduced-motion:reduce\)\{\*\{animation:none/);
+  return cast;
+}
+
+test("RD11 · the signs n u n u hop on the steps of the quick start, then rest", async () => {
+  const part = readme.slice(readme.indexOf("## Quick start"), readme.indexOf("## Generate from Rust"));
+  const steps = [...part.matchAll(/^\d\. \*\*(\w+)/gm)].map(([, name]) => name);
+  assert.equal(steps.length, 4);
+  for (const tone of TONES) {
+    const svg = await draw("steps", tone);
+    assert.match(words(svg), new RegExp(steps.join(", ")), tone);
+    const cast = rests(svg, `steps ${tone}`);
+    assert.equal(cast.map(({ sign }) => sign).join(""), "nunu");
+    for (const { frames } of cast) assert.ok(frames.some(([, to]) => to.includes("rotate(180deg)")), "a sign turns over");
+  }
+});
+
+test("RD13 · n and u act between the sections, then rest", async () => {
+  const opened = [...readme.matchAll(/([\w-]+)\/light\.svg"[^>]*><\/picture>\n<\/p>\n\n## (.+)/g)].map(([, name, title]) => [title, name]);
+  const titles = [...readme.replace(/```[\s\S]*?```/g, "").matchAll(/^## (.+)/gm)].map(([, title]) => title);
+  assert.deepEqual(opened.map(([title]) => title), titles.filter((title) => !title.startsWith("Quick start")));
+  assert.deepEqual(opened.map(([, name]) => name).sort(), SCENES);
+  for (const name of SCENES) {
+    for (const tone of TONES) {
+      const svg = await draw(name, tone);
+      const cast = rests(svg, `${name} ${tone}`);
+      assert.deepEqual([...new Set(cast.map(({ sign }) => sign))].sort(), ["n", "u"]);
+      assert.doesNotMatch(words(svg), /\d/);
+    }
+  }
 });
