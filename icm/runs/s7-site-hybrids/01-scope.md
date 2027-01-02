@@ -55,3 +55,13 @@ and follows the last words. The signs n and u of the README replace the three ar
 the pen that wrote. Acceptance: W36 and W140, with their new sentences. No new scenario.
 
 Outside: the answer itself. It still grows under its question, and nothing scrolls by itself (W31).
+
+## The cache of a hybrid in 4 bits
+
+Added on 2027-01-02, on `feature/tg-013-site-h4`, from the [pages on a card](../s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card).
+The chat asks a card to keep the keys and values of a hybrid in `h4`, the comfortable mode. The 1.7B stays in
+`f32`, the only format that its kernels and the processor take. The loss of `h4` is the one
+[already known](../../../docs/KV_CACHE.md#what-is-known-of-them). Acceptance: W115, with a new sentence, and W106
+for the figures. No new scenario.
+
+Outside: a choice of the format by the visitor, `h2`, and any speed.

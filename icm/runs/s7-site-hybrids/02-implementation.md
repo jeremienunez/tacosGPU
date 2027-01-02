@@ -44,3 +44,18 @@ nothing, and each token is read alone as before. How an answer is written does n
 - [full.mjs](../../../web/site/chat/full.mjs) says when a keyboard takes the foot of the screen.
 - [pals.mjs](../../../web/site/chat/pals.mjs) draws n and u. [turn.css](../../../web/site/chat/turn.css) moves
   them, and keeps them still when the visitor asks for less motion.
+
+## The cache of a hybrid in 4 bits
+
+- [gpu_pages.py](../../../scripts/gpu_pages.py) computes what the pages take, with no code of the engine. The
+  [record of the plan](../../../fixtures/hybrid/gpu_plan.tsv) has a line for each format, and the plan in Rust is held to it.
+- [records.mjs](../../../web/site/records.mjs) names the format of each file once. The memory shown, the cost of a
+  token and what [engine.mjs](../../../web/site/chat/engine.mjs) asks of the card follow it.
+
+| Model | Before the first token | One token | Whole context, `f32` | Whole context, `h4` |
+| --- | --- | --- | --- | --- |
+| 2B | 538,855,492 | 3,216 | 6,979,610,692 | 1,381,910,596 |
+| 4B | 1,211,744,644 | 8,576 | 18,387,140,996 | 3,459,891,588 |
+| 9B | 2,482,183,940 | 8,576 | 19,657,580,292 | 4,730,330,884 |
+
+In bytes, computed by the script above. No card was asked.

@@ -8,6 +8,15 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-013 · The chat keeps the cache of a hybrid in 4 bits
+
+- On `feature/tg-013-site-h4`, from the item below: [scope](icm/runs/s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits),
+  [figures](icm/runs/s7-site-hybrids/02-implementation.md#the-cache-of-a-hybrid-in-4-bits).
+- On a card, the 2B, the 4B and the 9B ask for `h4`. By the plan, the whole context of the 9B takes 4.73 GB with its
+  tables, for 19.66 GB in `f32`. The 1.7B stays in `f32`.
+- Not run: everything. Neither the page nor the plan was built.
+- Next: the tests of the page, then one answer of the 2B in Chrome.
+
 ## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on a graphics card
 
 - On `feature/tg-015-kv-card`, from the branch of the drawer: [scope](icm/runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card),

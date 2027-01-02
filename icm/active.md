@@ -2,6 +2,9 @@
 
 run_id: s7-site-hybrids
 
+- TG-013 · [The cache of a hybrid in 4 bits, in the chat](runs/s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits)
+  on `feature/tg-013-site-h4`, from the item below: written, not run. Next: one answer of the 2B in Chrome.
+
 - TG-015 · [The KV cache in 4 and in 2 bits on a card](runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card)
   on `feature/tg-015-kv-card`, from the item of the drawer: written, not compiled. Next: N16 on the RTX.
 
