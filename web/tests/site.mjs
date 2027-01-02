@@ -333,9 +333,12 @@ test("W116 · a file from the disk is the model of its weight, and one that is c
   assert.equal(get("message").placeholder, "Write to Bonsai 2 4B");
   assert.deepEqual(engine.asked, [[of["4b"].bytes, of["4b"].context]]);
   assert.deepEqual([get("get").textContent, get("forget").hidden], ["Load Bonsai 2 4B, 906 MiB", true], "the kept file is not its own");
-  // The 27B has the reason of the menu, before anything of it is read: the open model stays.
+  // On a phone the 27B has the reason of the menu, before anything of it is read: the open model
+  // stays.
+  picker.look({ ...card, mobile: true });
   await open(of["27b"].bytes);
-  assert.equal(get("trouble").textContent, "Bonsai 2.5 27B does not open here: command line only, for now.");
+  assert.equal(get("trouble").textContent, "Bonsai 2.5 27B does not open here: on a computer with a graphics card only.");
+  picker.look(card);
   assert.deepEqual([engine.asked.length, read.length, chat.model.id, state()], [1, 1, "4b", "ready"]);
   // A file of another weight is left to the engine, and no model is named for it.
   await open(1234);

@@ -29,12 +29,16 @@ test("W105 · each file that the engine admits is listed once, with what runs it
   const { fit, models, pick } = await load("models.mjs");
   assert.deepEqual(models.map(({ bytes }) => bytes), [here, ...admitted.map(({ bytes }) => bytes)].sort((a, b) => a - b));
   for (const { name, bytes } of admitted) assert.equal(models.find((model) => model.bytes === bytes).name, name);
-  // The 27B has no engine on the page. Auto takes the one that opens everywhere.
-  assert.deepEqual(models.filter(({ engine }) => !engine).map(({ id }) => id), ["27b"]);
-  for (const device of [card, { ...card, gpu: null }, { ...card, mobile: true }]) {
-    assert.deepEqual(fit(models.at(-1), device), { fits: "no", why: "command line only, for now" });
+  // Every file has its engine. The 27B is closed on a phone, whatever its card. Auto takes the
+  // one that opens everywhere.
+  assert.deepEqual(models.filter(({ engine }) => !engine), []);
+  assert.deepEqual(models.filter(({ computer }) => computer).map(({ id }) => id), ["27b"]);
+  assert.deepEqual(fit(models.at(-1), card), { fits: "unknown", why: "opens if the card has 6.9 GiB free" });
+  for (const device of [{ ...card, mobile: true }, { ...card, mobile: true, gpu: null }])
+    assert.deepEqual(fit(models.at(-1), device), { fits: "no", why: "on a computer with a graphics card only" });
+  assert.equal(fit(models.at(-1), { ...card, gpu: null }).fits, "no");
+  for (const device of [card, { ...card, gpu: null }, { ...card, mobile: true }])
     assert.equal(fit(models[0], device).fits, "yes");
-  }
   const auto = pick();
   assert.equal(auto.model.bytes, here);
   assert.equal(auto.why, "opens on every device");

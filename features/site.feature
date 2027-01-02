@@ -380,7 +380,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
   Scénario: Ouvrir sur un téléphone ce que ses limites permettent
     Étant donné un navigateur qui se dit sur un téléphone, et la liste des modèles
     Quand la page dresse sa liste
-    Alors chaque modèle que ses limites permettent peut y être choisi
+    Alors chaque modèle que ses limites permettent peut y être choisi, sauf le 27B, réservé à un ordinateur avec une carte graphique, qui le dit
     Et un modèle que personne n'a contrôlé sur un téléphone le dit, avec la mémoire qu'il demande
     Et une limite qui le ferme sur un ordinateur le ferme aussi, avec la même raison
 
