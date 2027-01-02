@@ -85,7 +85,9 @@ pub fn in_pieces_and_batches<M: Machine>(machine: &M, name: &str) {
                 kv_format: format,
                 ..small_files::choices(model, context)
             };
-            let Narrow { binding, piece, .. } = contexts::narrow(model, of);
+            // This text ends soon after its first piece: the rows that follow a longer context
+            // would outgrow pages this small, and are not read here.
+            let Narrow { binding, piece, .. } = contexts::narrow(model, |_| of(1));
             let context = piece + PAGE as u64 + BESIDE;
             let text = prompt(context as usize - 1, model.vocabulary() as usize);
             let wanted = processor::choices(gguf, &of(context), &text);
