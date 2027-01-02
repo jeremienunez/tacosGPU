@@ -57,7 +57,7 @@ fn a_kernel_refuses_the_sizes_that_its_shader_does_not_take() {
         table: table(columns),
         into: one,
         add: false,
-        sharing: 16,
+        sharing: Product::SHARING[1],
     };
     let pack = |values| Pack { row: row(values), into: one, text: one };
     let turn =

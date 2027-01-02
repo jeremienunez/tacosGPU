@@ -36,7 +36,7 @@ fn product(columns: u64, rows: u64, tokens: u64) -> BatchProduct {
         table,
         into: row(rows),
         add: true,
-        sharing: 16,
+        sharing: Product::SHARING[1],
     };
     BatchProduct { one, count: row(1), tokens, batch: BATCH }
 }
@@ -81,6 +81,7 @@ fn each_object_says_what_its_entry_takes() {
         ("COLUMNS", Count(WIDTH)),
         ("ROWS", Count(HIDDEN)),
         ("ADD", Count(1)),
+        ("SHARING", Count(Product::SHARING[1])),
         ("BATCH", Count(BATCH)),
     ];
     assert_eq!(table.constants(), constants);
