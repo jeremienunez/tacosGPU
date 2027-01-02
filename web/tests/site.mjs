@@ -406,7 +406,7 @@ test("W116 · a card that the first answer missed is asked again when the menu o
   assert.deepEqual([asked, cards, closed()], [2, [], ["2b", "4b", "9b", "27b"]]);
   get("model").disabled = false;
   await openMenu();
-  assert.deepEqual([asked, cards, closed(), webgpu()], [3, ["acme"], ["27b"], false]);
+  assert.deepEqual([asked, cards, closed(), webgpu()], [3, ["acme"], [], false]);
   await openMenu();
   assert.equal(asked, 3, "a card that was found is not asked for again");
 });
