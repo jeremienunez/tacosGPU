@@ -93,7 +93,7 @@ card waits for a restart and did not answer.
 | Lints of the workspace, `check_bdd.py`, `check_layout.py`, `check_icm.py`, `check_literals.py` | Pass |
 | The tests of the page under Node | 87 pass. The one that looks for a figure typed by hand found 8576 inside 1048576: it now compares whole numbers |
 | The real 2B in Chrome, one question, 300 tokens in `h4` then in `f32` | The card counts 1,381,910,596 bytes for the whole context in `h4` and 6,979,610,692 in `f32`, as computed. The same 173 first tokens, then other words |
-| The real 2B on the page, [six questions](../../../web/tests/site-thinking-browser.mjs) with and without its thought, one stopped | Every step passes |
+| The real 2B on the page, [four questions](../../../web/tests/site-thinking-browser.mjs) with and without its thought, one stopped | Every step passes |
 
 One question does not judge the quality of `h4`. Not run: the RTX, a phone, the 4B and the 9B in `h4`, a conversation
 that fills more than a few pages, and `site-browser.mjs`, which waits for the figures of the 27B.
