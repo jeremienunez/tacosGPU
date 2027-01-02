@@ -16,7 +16,7 @@ import model_weights
 from hybrid_model import Model
 from hybrid_steps import Session
 from kv_levels import WIDTHS
-from kv_pages import PAGE, SKIPPED, Page, gathered, scores, stored, times, wide
+from kv_pages import PAGE, SKIPPED, Page, gathered, scores, stored, times, unmixing, wide
 from kv_sessions import GENERATED, continued
 from operator_float32 import MASK64, bits, mul, to_f32
 from operator_mirror import softmax
@@ -57,8 +57,9 @@ def mix(place, size):
 class Paged:
     """The keys, or the values, of one head of one block."""
 
-    def __init__(self, place, size):
-        (self.matrix, self.inverse), self.rows, self.pages = mix(place, size), [], []
+    def __init__(self, place, size, signed=False):
+        self.matrix, self.inverse = (None, unmixing(size)) if signed else mix(place, size)
+        self.rows, self.pages = [], []
 
     def close(self, width):
         self.pages.append(Page(self.rows[-PAGE:], self.matrix, width))
@@ -136,7 +137,7 @@ class Hybrid(Session):
     def __init__(self, name):
         self.settings = hybrid_small.settings()[name]
         super().__init__(Model(hybrid_small.build(self.settings, name)), "float")
-        self.tokens, self.vocabulary = 0, self.settings["vocabulary"]
+        self.tokens, self.vocabulary, self.signed = 0, self.settings["vocabulary"], False
 
     def stored(self, row):
         return [stored(to_f32(value)) for value in row]
@@ -151,7 +152,7 @@ class Hybrid(Session):
         for index, block in enumerate(sorted(self.keys)):
             for side, rows in enumerate((self.keys[block], self.values[block])):
                 for head in range(heads):
-                    own = Paged((2 * index + side) * heads + head, self.model.head)
+                    own = Paged((2 * index + side) * heads + head, self.model.head, self.signed)
                     own.rows = [row[head] for row in rows[-PAGE:]]
                     own.close(width)
                     for token in range(SKIPPED if len(rows) == PAGE else 0, PAGE):
@@ -185,12 +186,11 @@ def paged(name):
     for token in text[:PAGE]:
         model.step(token)
     found = [f"text\t{name}\t{','.join(map(str, text))}"]
-    for width in WIDTHS:
+    for code in [*map(str, WIDTHS), *(f"h{width}" for width in WIDTHS if name != "dense")]:
         own = copy.deepcopy(model)
-        own.width = width
-        chosen = continued(text[PAGE:], partial(through, own))
-        found.append(f"chosen\t{name}\t{width}\t{chosen}")
-        found += own.lines(f"seen\t{name}\t{width}")
+        own.width, own.signed = int(code[-1]), code[0] == "h"
+        found.append(f"chosen\t{name}\t{code}\t{continued(text[PAGE:], partial(through, own))}")
+        found += [] if own.signed else own.lines(f"seen\t{name}\t{code}")
     return found
 
 

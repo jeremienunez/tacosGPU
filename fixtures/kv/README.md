@@ -100,7 +100,7 @@ Texts longer than a page through the [small dense model](../session/README.md) a
 | Line | Fields |
 |---|---|
 | `text` | the model, and the tokens given to it |
-| `chosen` | the model, the bits of the code, and the tokens that the model chooses after the text |
+| `chosen` | the model, the bits of the code (`h4` or `h2`: mixed without a file), and the tokens that the model chooses after the text |
 | `seen`, a token | the model, the bits, and the place of the token; then for the dense model the fingerprint of the state and the scores, for a hybrid one the state after its last normalization, in 32 bits |
 | `seen`, `page` | the dense model, the bits, a block and a page; then how many words the closed pages take, the keys of every head, then their values, and the fingerprint of these words |
 

@@ -1,8 +1,9 @@
 """Closed pages of the KV cache, coded and read a second time without any Rust code.
 
 A page is 128 keys, or values, of one head. It keeps their mean, then each row apart from it,
-mixed by a matrix, as levels of a code of 4 or of 2 bits under one scale. Products are rounded
-to 32 bits and added in 64, as the engine does, so the words are those of the engine.
+mixed by a matrix, or without a file (kv_mix.py), as levels of a code of 4 or of 2 bits under
+one scale. Products are rounded to 32 bits and added in 64, as the engine does, so the words are
+those of the engine.
 """
 import math
 import random
@@ -56,7 +57,8 @@ class Page:
         self.mean = [stored(to_f32(added(column) / PAGE)) for column in zip(*rows)]
         self.codes, self.scales = [], []
         for row in rows:
-            mixed = times(matrix, [sub(x, mean) for x, mean in zip(row, self.mean)])
+            apart = [sub(x, mean) for x, mean in zip(row, self.mean)]
+            mixed = mix(apart) if matrix is None else times(matrix, apart)
             square = wide(mixed, mixed) / len(row) + FLOOR
             spread = to_f32(math.sqrt(to_f32(square)))
             codes = [self.code(number, spread) for number in mixed]
@@ -117,6 +119,11 @@ def inverted(matrix):
                 less = rows[at][step]
                 rows[at] = [x - less * y for x, y in zip(rows[at], rows[step])]
     return [row[size:] for row in rows]
+
+
+def unmixing(size):
+    """The inverse of the mix that no file gives, by rows: row j is the mix of the unit j."""
+    return [mix([float(at == place) for at in range(size)]) for place in range(size)]
 
 
 def drawn(draw, head, spread=1.0):

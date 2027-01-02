@@ -22,8 +22,10 @@ pub enum KvStorage {
 
 impl KvStorage {
     const ALL: [Self; 6] = [Self::F32, Self::F16, Self::H4, Self::H2, Self::M4, Self::M2];
-    /// The words that the setting `kv-format` takes.
-    pub const NAMES: &'static [&'static str] = &[Self::F32.name(), Self::F16.name()];
+    /// The words that the setting `kv-format` takes. Those of `M4` and `M2` are not among them:
+    /// no file of matrices is read yet.
+    pub const NAMES: &'static [&'static str] =
+        &[Self::F32.name(), Self::F16.name(), Self::H4.name(), Self::H2.name()];
 
     /// The word of this format.
     pub const fn name(self) -> &'static str {
