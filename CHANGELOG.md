@@ -20,11 +20,14 @@ Workspace version: `0.1.0` (development; no release asserted).
 ## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on a graphics card
 
 - On `feature/tg-015-kv-card`, from the branch of the drawer: [scope](icm/runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card),
-  [changes](icm/runs/s7-kv-16-bits/02-implementation.md#third-slice-pages-on-a-graphics-card).
+  [changes](icm/runs/s7-kv-16-bits/02-implementation.md#third-slice-pages-on-a-graphics-card),
+  [checks](icm/runs/s7-kv-16-bits/03-validation.md#third-slice-pages-on-a-graphics-card--2027-01-02).
 - A hybrid file on a card takes `h4` or `h2` with the pages of the processor. `f32` keeps its plan, and the 1.7B
   takes `f32` alone.
-- Not run: everything. The code is written and not compiled.
-- Next: compile, then N16 on the RTX.
+- The pages are those of the processor on an Intel card, natively and in Chrome. Read by batches, the native program
+  alone differs there in the last bits, as it does in `f32`.
+- Not run: the RTX, which waits for a restart of the computer, and a published file.
+- Next: N16 on the RTX.
 
 ## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on the processor
 

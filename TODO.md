@@ -794,8 +794,8 @@ The combined benchmark item below also requires the endurance run.
   and refuses every form on 3, 4 or 6 bits, at 512 positions. The
   [threshold study](icm/runs/s7-kv-threshold/01-scope.md) decides at 8,192 positions.
   Done on the processor: [the setting `kv-format`](icm/runs/s7-kv-16-bits/03-validation.md), 32 or 16
-  bits, and pages of 4 (`h4`) or of 2 (`h2`). Written for a graphics card, not run yet: `h4` and `h2` for the
-  hybrid files. The page asks for `h4`. Open: the proof N16 on a card, then one answer in Chrome; the trial
+  bits, and pages of 4 (`h4`) or of 2 (`h2`). On a graphics card, `h4` and `h2` for the
+  hybrid files. The page asks for `h4`. Open: the proof N16 on the RTX, then one answer in Chrome; the trial
   of 16 bits (K1, K2); the quality of `h2`; the line of `h4` in the tree of conjectures.
   The [bit-plane study](research/kv-bit-planes/HYBRIDES.fr.md) judged compressed caches on the 9B: the owner kept
   4 bits as the comfortable mode and 2 bits as the aggressive one. Both remain to be judged at 262,144 positions.
