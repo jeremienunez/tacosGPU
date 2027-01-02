@@ -1,4 +1,5 @@
 //! An open card: what is sent to it, what is waited for, and the first thing that went wrong.
+use super::quiet::quietly;
 use super::waiting::wait;
 use std::sync::{Arc, Mutex, PoisonError};
 use tacosgpu_gpu::CardFault;
@@ -83,9 +84,11 @@ impl Driver {
 
     /// Wait for a submission, or for all of them, and tell what went wrong until then.
     pub fn wait(&self, after: Option<SubmissionIndex>) -> Result<(), CardFault> {
-        let done = self.device.poll(PollType::Wait { submission_index: after, timeout: None });
+        let asked = PollType::Wait { submission_index: after, timeout: None };
+        // On a card that its driver loses, this `poll` panics. The loss is told before that.
+        let done = quietly(|| self.device.poll(asked));
         self.fault.told()?;
-        done.map(|_| ()).map_err(refused)
+        done.ok_or(CardFault::Lost)?.map(|_| ()).map_err(refused)
     }
 
     /// Why an answer did not come: what the card did wrong, when it did, and not what follows.
