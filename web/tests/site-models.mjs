@@ -225,8 +225,10 @@ test("W106 · the page types none of these figures", async () => {
   for (const name of names) {
     const code = await readFile(join(folder, name), "utf8");
     assert.deepEqual(code.match(/\d[\d.,]*(?: |&nbsp;)?(?:[KMG]i?B|tokens|slots)\b/g) ?? [], [], name);
+    // A whole number: the 8576 bytes of a token are not in 1048576.
     for (const value of values)
-      for (const form of [String(value), english(value), english(value).replaceAll(",", "_")]) assert.ok(!code.includes(form), `${name} types ${form}`);
+      for (const form of [String(value), english(value), english(value).replaceAll(",", "_")])
+        assert.doesNotMatch(code, new RegExp(`(?<![\\d_,])${form}(?![\\d_])`), `${name} types ${form}`);
     // A product is a figure too: it is how the page used to write the cache of a token.
     for (const [product] of code.matchAll(/\b\d+(?: \* \d+)+\b/g))
       assert.ok(!values.includes(product.split(" * ").reduce((all, factor) => all * factor, 1)), `${name} types ${product}`);
