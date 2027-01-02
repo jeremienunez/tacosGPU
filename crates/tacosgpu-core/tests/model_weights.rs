@@ -179,7 +179,8 @@ fn bdd_v04_pinned_model_weights() {
     assert_eq!(scales * 18 + gains * 4, bytes);
 
     // Et le répertoire seul donne la configuration, mais aucun poids
-    let prefix = file.get(..gguf.data_offset()).expect("the directory is in the file");
+    let directory = usize::try_from(gguf.data_offset()).expect("a length in memory");
+    let prefix = file.get(..directory).expect("the directory is in the file");
     let mut other = vec![0_usize; INDEX];
     let dry = Gguf::parse_directory(prefix, &limits, &mut other).expect("directory alone");
     assert_eq!(ModelConfiguration::read(&dry), Ok(weights.configuration()));

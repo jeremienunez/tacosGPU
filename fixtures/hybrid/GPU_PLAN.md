@@ -30,6 +30,7 @@ a buffer that holds one row, when several rows share that buffer.
 | `binds` | model, part of the work, then for each of its calls, in the same order, what the kernel is given: `kernel=binding:buffer,…`. A zone comes after the name of its buffer: `arena:hidden`. `kv` is a piece of the keys and values of the block |
 | `limits` | model, then the largest buffer but the keys and values, and the largest count of groups on one axis, of lanes, of group memory and of bindings |
 | `place` | model, then the bytes of one place, the blocks that keep it, the places that the layout keeps together, and `piece`: the places that one buffer holds at most, so that it fits a binding of `guaranteed` bytes, or of the largest table when that is more. A context longer than that takes several pieces in each block |
+| `pages` | model, `h4` or `h2`, then the places of a page, its bytes in one block, and `fixed` and `whole` as in `context`, at the context that the file declares. The 1.7B has no pages |
 | `context` | model, context, then the buffers that follow it, `fixed`: everything but the keys and values, and `whole`: with the keys and values of the whole context |
 
 A token runs the part `start`, then its blocks, then `choice`, or `no_choice` when the next token

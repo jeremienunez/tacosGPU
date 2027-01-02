@@ -19,7 +19,7 @@ PATH is an admitted file, held to its size and its SHA-256:
 --ignore-end-of-text goes on after an end-of-text token, which is then given as any other. Hybrid files only.
 --activation selects what a rotated table of a hybrid file receives: float or int8.
 --activation-group is the group of the rule int8.
---kv-format is how the keys and values of the text are kept: f32, exact; f16, in half the room; h4 or h2, in pages of 4 or of 2 bits once 128 tokens are seen, on the processor. h4 is the comfortable one, judged on one text with the 9B (98.29 % of the same words as f32). h2 is the aggressive one, whose quality without matrices has not been judged.
+--kv-format is how the keys and values of the text are kept: f32, exact; f16, in half the room; h4 or h2, in pages of 4 or of 2 bits once 128 tokens are seen, on the processor and, for a hybrid file, on the graphics card. h4 is the comfortable one, judged on one text with the 9B (98.29 % of the same words as f32). h2 is the aggressive one, whose quality without matrices has not been judged.
 The defaults of this command line, for what a model file does not say:
 ",
     include_str!("../default.settings"),

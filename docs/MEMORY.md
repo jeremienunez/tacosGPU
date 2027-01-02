@@ -337,8 +337,11 @@ slower with the context than that of a model of attention alone.
 [hybrid_memory.py](../scripts/hybrid_memory.py) computes the record from the
 [records of configuration](../fixtures/hybrid/README.md#a-record-of-configuration),
 without the engine; `bdd_m13_hybrid_ledger` holds the crate to it for every offered
-context. A 32-bit machine cannot address the 27B file: the reader of directories
-refuses it (`SizeOverflow`) and nothing is counted.
+context. A 32-bit machine, the browser among them, reads the directory of the 27B
+file with exact positions, but cannot hold the file: `HybridBytes::count` refuses it
+there (`SizeOverflow`). A graphics card takes the file piece by piece and follows its
+own [plan](WEBGPU_GENERATION.md#device-graph-and-memory), counted on 64 bits. Nobody
+has opened the 27B in a browser yet.
 
 The [command](CLI.md#hybrid-files) adds what it allocates itself: the rows of its
 helper threads, the tokenizer, the text buffers and the index of the reader. It counts

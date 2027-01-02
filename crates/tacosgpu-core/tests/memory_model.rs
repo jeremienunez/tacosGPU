@@ -71,7 +71,7 @@ fn bdd_m04_model_bytes() {
     let limits = GgufLimits::default();
     assert_eq!(Gguf::parse(&bytes, &limits, &mut index).err(), Some(GgufError::DataOutOfBounds));
     let gguf = Gguf::parse_directory(&bytes, &limits, &mut index).expect("directory alone");
-    assert!(bytes.len() <= gguf.data_offset() && gguf.tensor_bytes() == 17_332);
+    assert!(bytes.len() as u64 <= gguf.data_offset() && gguf.tensor_bytes() == 17_332);
 
     // Quand je compte les octets pour un contexte de 512
     let shape = ModelShape::read(&gguf);
@@ -104,7 +104,7 @@ fn bdd_m04_model_bytes() {
         kv_cache: 786_432,
     };
     assert_eq!(in_f32, Ok(file));
-    assert_eq!(file.weights + file.scales, gguf.tensor_bytes());
+    assert_eq!((file.weights + file.scales) as u64, gguf.tensor_bytes());
 
     // Et le cache KV en 16 bits pèse la moitié, les autres postes ne changent pas
     assert_eq!(in_f16, Ok(ModelBytes { kv_cache: 393_216, ..file }));

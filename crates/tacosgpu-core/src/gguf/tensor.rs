@@ -13,19 +13,19 @@ pub struct GgufTensor<'a> {
     kind: GgufTensorType,
     rank: usize,
     dims: [usize; GGUF_MAX_RANK],
-    file_offset: usize,
+    file_offset: u64,
     byte_len: usize,
 }
 
 impl<'a> GgufTensor<'a> {
-    pub(super) fn locate(file: &'a [u8], entry: Entry<'a>, data_offset: usize) -> Option<Self> {
+    pub(super) fn locate(file: &'a [u8], entry: Entry<'a>, data_offset: u64) -> Option<Self> {
         Some(Self {
             file,
             name: entry.name,
             kind: entry.kind,
             rank: entry.rank,
             dims: entry.dims,
-            file_offset: data_offset.checked_add(usize::try_from(entry.offset).ok()?)?,
+            file_offset: data_offset.checked_add(entry.offset)?,
             byte_len: entry.byte_len,
         })
     }
@@ -44,7 +44,7 @@ impl<'a> GgufTensor<'a> {
     }
 
     /// Position of the payload from the start of the file.
-    pub const fn file_offset(&self) -> usize {
+    pub const fn file_offset(&self) -> u64 {
         self.file_offset
     }
 
@@ -57,8 +57,10 @@ impl<'a> GgufTensor<'a> {
         if kind != self.kind {
             return Err(GgufError::TypeMismatch);
         }
-        let end = self.file_offset.checked_add(self.byte_len).ok_or(GgufError::SizeOverflow)?;
-        self.file.get(self.file_offset..end).ok_or(GgufError::DataOutOfBounds)
+        // The one place where a position in the file becomes one in memory.
+        let start = usize::try_from(self.file_offset).ok();
+        let range = start.and_then(|start| Some(start..start.checked_add(self.byte_len)?));
+        range.and_then(|range| self.file.get(range)).ok_or(GgufError::DataOutOfBounds)
     }
 
     /// View a rank 1 or 2 Q1_0 tensor as a matrix: dimension 0 gives the

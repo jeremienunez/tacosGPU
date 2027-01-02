@@ -1,4 +1,4 @@
-//! What a stage runs: its kernels in order, and attention over the pieces of a text.
+//! What a stage runs: its kernels in order, and those that follow the pieces of a text.
 use super::Kernel;
 
 /// A kernel, or the attention of a block: how many kernels this one takes depends on the
@@ -9,6 +9,8 @@ pub enum Step<T> {
     Once(T),
     /// Attention over the keys and values of the text.
     Attention(Attention<T>),
+    /// The same kernel once for each piece that holds the text, in their order.
+    Pieces(T),
 }
 
 /// Attention over the pieces that hold a text: one kernel for one piece. For more, `score` on
@@ -33,6 +35,7 @@ impl<T> Step<T> {
     pub fn map<U, E>(&self, mut make: impl FnMut(&T) -> Result<U, E>) -> Result<Step<U>, E> {
         Ok(match self {
             Self::Once(one) => Step::Once(make(one)?),
+            Self::Pieces(one) => Step::Pieces(make(one)?),
             Self::Attention(Attention { whole, score, share, mix }) => Step::Attention(Attention {
                 whole: make(whole)?,
                 score: make(score)?,
@@ -45,7 +48,7 @@ impl<T> Step<T> {
     /// Every kernel that the step may run.
     pub fn each(&self) -> Vec<&T> {
         match self {
-            Self::Once(one) => vec![one],
+            Self::Once(one) | Self::Pieces(one) => vec![one],
             Self::Attention(Attention { whole, score, share, mix }) => {
                 vec![whole, score, share, mix]
             }

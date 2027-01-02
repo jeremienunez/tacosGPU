@@ -19,19 +19,22 @@ pub enum Sort {
     Token { chosen: bool },
     /// Several known tokens, read together.
     Batch { tokens: u64 },
+    /// No token: what closes the page that the text has just filled.
+    Closing,
 }
 
 /// The lists made so far. Two tokens have the same calls when the pieces of their text end at
 /// the same place and when both choose the next token, or neither. Two batches have the same
 /// calls when their pieces end there too and they have as many tokens: a list is made for each
 /// number of tokens that is met, so there are fewer than `Plan::batch` of them for one end.
+/// Every closing of a page has the same calls for one end.
 #[derive(Debug, Default)]
 pub struct Lists {
     known: Vec<((u64, Sort), List)>,
 }
 
 impl Lists {
-    /// The calls of a token, or of a batch, whose pieces end at `end`.
+    /// The calls of a token, of a batch or of a closing, for pieces that end at `end`.
     pub fn of(
         &mut self,
         card: &mut impl Kernels,
@@ -45,6 +48,7 @@ impl Lists {
         let calls = match sort {
             Sort::Token { chosen } => plan.token(holding, chosen),
             Sort::Batch { tokens } => plan.together(holding, tokens),
+            Sort::Closing => plan.closing(holding),
         };
         let orders: Vec<_> = calls.iter().map(|call| order(plan, taken, call, end)).collect();
         let list = List { id: card.ready(&orders), calls: orders.len() as u64 };

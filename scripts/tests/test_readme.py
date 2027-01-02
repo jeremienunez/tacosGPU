@@ -105,11 +105,11 @@ class ReadmeTests(unittest.TestCase):
                          ["docs/NOPE.md", "#nope", "docs/MODEL.md#nope", "nope.svg"])
 
     def test_rd06_a_model_gets_its_engine(self):
-        facts = self.changed("web/site/models.mjs", 'name: "Bonsai 2.5 27B", engine: null',
-                             'name: "Bonsai 2.5 27B", engine: "tacosgpu"')
+        facts = self.changed("web/site/models.mjs", 'name: "Bonsai 2.5 27B", engine: "tacosgpu"',
+                             'name: "Bonsai 2.5 27B", engine: null')
         text, _ = review(README, facts)
-        self.assertIn("Bonsai 2 9B and Bonsai 2.5 27B<!--/facts-->", text)
-        self.assertIn("<!--facts models.wait-->None<!--/facts-->", text)
+        self.assertIn("Bonsai 2 4B and Bonsai 2 9B<!--/facts-->", text)
+        self.assertIn("<!--facts models.wait-->Bonsai 2.5 27B<!--/facts-->", text)
 
     def test_rd08_what_runs(self):
         part = README.split("## What runs today")[1].split("\n## ")[0]

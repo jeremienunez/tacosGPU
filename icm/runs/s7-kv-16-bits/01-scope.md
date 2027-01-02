@@ -59,3 +59,16 @@ model whose heads are a power of 2.
 
 The formats with matrices, `m4` and `m2`, stay in the core for a caller that lends them. Acceptance: Q30 to Q37,
 M18, N14 and N15. Outside: the kernels of the graphics card, the page, the default, and any campaign.
+
+## Third slice: the same pages on a graphics card
+
+A hybrid file opened on a graphics card takes `h4` or `h2`, with the pages of the processor: 128 tokens that fill in
+16 bits, then close in 4 or in 2. The format is the one of the [second slice](#second-slice-4-and-2-bits-without-a-file);
+only where it is computed changes.
+
+- `f32` keeps its plan and its calls.
+- A page closes in the submission of the token that fills it, and a batch stops at the end of a page.
+- Acceptance: N16, on a real card, held to the processor in the same format.
+
+Outside: the 1.7B, `f16`, `m4` and `m2` on a card, each refused by `kv-format`; the page of the site, which comes next;
+the default; any campaign and any speed.

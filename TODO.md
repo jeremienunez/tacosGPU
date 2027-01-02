@@ -688,8 +688,9 @@ The combined benchmark item below also requires the endurance run.
   list the five files with what runs each one today, take their figures from the records of
   the files, and let an answer run to the end of the context. On the graphics card of a computer the page
   [opens the 2B, the 4B and the 9B](icm/runs/s7-site-hybrids/03-validation.md) too, at the context of
-  their file and with their thinking. Open: these three on a phone; the 27B, whose positions pass what
-  the module addresses; the web module counts the tokens of a text without generating, so that the chat
+  their file and with their thinking. Open: these three on a phone;
+  [the 27B on a computer](icm/runs/s7-site-hybrids/03-validation.md#the-27b-on-a-computer), written on
+  `feature/tg-013-site-27b` and never opened in a browser; the web module counts the tokens of a text without generating, so that the chat
   knows what a question takes before it asks. Today it expects it from the exchanges before.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until
@@ -799,7 +800,8 @@ The combined benchmark item below also requires the endurance run.
   and refuses every form on 3, 4 or 6 bits, at 512 positions. The
   [threshold study](icm/runs/s7-kv-threshold/01-scope.md) decides at 8,192 positions.
   Done on the processor: [the setting `kv-format`](icm/runs/s7-kv-16-bits/03-validation.md), 32 or 16
-  bits, and pages of 4 (`h4`) or of 2 (`h2`). Open: `h4` on a graphics card, then on the page; the trial
+  bits, and pages of 4 (`h4`) or of 2 (`h2`). On a graphics card, `h4` and `h2` for the
+  hybrid files. The page asks for `h4`. Open: the trial
   of 16 bits (K1, K2); the quality of `h2`; the line of `h4` in the tree of conjectures.
   The [bit-plane study](research/kv-bit-planes/HYBRIDES.fr.md) judged compressed caches on the 9B: the owner kept
   4 bits as the comfortable mode and 2 bits as the aggressive one. Both remain to be judged at 262,144 positions.

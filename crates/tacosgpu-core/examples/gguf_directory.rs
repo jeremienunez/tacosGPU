@@ -103,7 +103,9 @@ fn main() -> ExitCode {
         let (count, bytes) = gguf
             .tensors()
             .filter(|tensor| tensor.kind() == kind)
-            .fold((0, 0), |(count, bytes), tensor| (count + 1, bytes + tensor.byte_len()));
+            .fold((0, 0_u64), |(count, bytes), tensor| {
+                (count + 1, bytes + tensor.byte_len() as u64)
+            });
         println!("  {kind:?}: {count} tensors, {bytes} bytes");
     }
     if list_tensors {
@@ -118,7 +120,7 @@ fn main() -> ExitCode {
             );
         }
     }
-    let required = gguf.required_len() as u64;
+    let required = gguf.required_len();
     if file_len < required {
         println!("the file is {} bytes short of its own directory", required - file_len);
         return ExitCode::FAILURE;

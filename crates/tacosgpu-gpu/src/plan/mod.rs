@@ -7,7 +7,9 @@
 mod admission;
 mod batch;
 mod buffer;
+mod calls;
 mod choices;
+mod closing;
 mod draft;
 mod fills;
 mod growth;
@@ -30,7 +32,7 @@ pub use batch::Batch;
 pub use buffer::{full_name, Buffer, Part, Zone};
 pub use choices::{Choices, Home};
 pub use draft::Draft;
-pub use fills::{named, Fills, Made};
+pub use fills::{named, Computed, Fills, Made};
 pub use growth::Growth;
 pub use model::{Model, Stage, Together, Turns};
 pub use places::{Place, Places};

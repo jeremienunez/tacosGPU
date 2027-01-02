@@ -36,7 +36,9 @@ fn others(setting: Setting, base: &Choices, declared: u64) -> Vec<Choices> {
         "activation-group" => {
             [16, 64].map(|group| but(&|other| other.activation = Activation::Int8 { group })).into()
         }
-        "kv-format" => vec![but(&|other| other.kv_format = KvStorage::F16)],
+        "kv-format" => [KvStorage::F16, KvStorage::H4]
+            .map(|format| but(&|other| other.kv_format = format))
+            .into(),
         "kv-home" => vec![but(&|other| other.kv_home = Home::Processor)],
         "placement" => vec![but(&|other| other.homes.fill(Home::Processor))],
         "gpu-budget-bytes" => vec![but(&|other| other.budget = Some(u64::MAX))],
@@ -177,7 +179,10 @@ fn bdd_w129_plan_stable() {
         for touched in Setting::EVERYTHING {
             let Touched::Buffers(part) = touched else { continue };
             let brought = setting == Setting::STEPS && part.setting() == Some(Setting::BATCH);
-            let follows = setting != Setting::PLACEMENT && !brought && found.contains(&touched);
+            // A format adds rows of its own: each names what its size follows.
+            let added = setting == Setting::KV_FORMAT;
+            let sized = setting != Setting::PLACEMENT && !brought && !added;
+            let follows = sized && found.contains(&touched);
             assert_eq!(part.setting() == Some(setting), follows, "{}, {part:?}", setting.name);
         }
     }

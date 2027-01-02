@@ -55,7 +55,7 @@ pub(crate) fn with_directory<T>(
     let mut index = row(places)?;
     let gguf =
         Gguf::parse_directory(&bytes, &GgufLimits::default(), &mut index).map_err(|_| SHORT)?;
-    if gguf.data_offset() != bytes.len() {
+    if gguf.data_offset() != bytes.len() as u64 {
         return Err(ELSEWHERE);
     }
     // No context is asked of a directory: the settings are not read yet.

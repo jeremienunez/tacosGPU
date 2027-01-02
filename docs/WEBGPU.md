@@ -138,7 +138,7 @@ Nothing is created for a plan that is refused, and nothing smaller takes its pla
 | Refused | The refusal names |
 | --- | --- |
 | a context that is null, or longer than the one that the file declares | the setting `context` and both lengths |
-| a value of a setting that has no kernel, such as `float` for a hybrid file, other than 4 or 16 `lanes`, groups of other than 32 activations, or keys and values of 16 bits | the setting and what the kernels take |
+| a value of a setting that has no kernel, such as `float` for a hybrid file, other than 4 or 16 `lanes`, groups of other than 32 activations, keys and values of 16 bits, or in pages for the 1.7B | the setting and what the kernels take |
 | a list of homes that is not one for each block | the setting `placement` and both counts |
 | a block on the processor beside others on the card | the setting `placement` and the first of these blocks |
 | a dimension of the file that the kernels do not take | the dimension, its value and what it must be |
@@ -149,8 +149,10 @@ Nothing is created for a plan that is refused, and nothing smaller takes its pla
 
 Sizes are counted on 64 bits. Only `timed` needs an optional function of the card.
 
-The keys and values of a text are counted by place: the plan says what one token keeps in each
-block, and what the whole context would take. [growth.rs](../crates/tacosgpu-gpu/src/plan/growth.rs)
+The keys and values of a text are counted by steps of places, those that the kernels lay
+together: one for a hybrid in floats, 32 for the 1.7B, and [a page](#keys-and-values-in-pages) of 128
+for a hybrid in 4 or 2 bits. The plan says what a step takes in each block, and what the whole
+context would take. [growth.rs](../crates/tacosgpu-gpu/src/plan/growth.rs)
 gives the places that a text starts with, then each step of its growth. No kernel, no constant and
 no other buffer changes with them. The plan does not say who holds these places: the code that
 follows it does, [as the text goes on](#the-keys-and-values-that-follow-a-text).
@@ -195,6 +197,7 @@ depends on the format of its weights, on how its keys are laid and on what its b
 | `embedding`, `activations`, `product`, `rotation` | any [ternary table](HYBRID.md#a-ternary-block) and [its rotated rows](HYBRID.md#the-rotation) | the hybrid files |
 | `positions`, `attention` of [striped](../crates/tacosgpu-gpu/src/kernel/striped/mod.rs) | any attention whose keys are laid by stripes of 32 places | the 1.7B |
 | `positions`, `attention` | any attention whose heads have gates, and whose places follow one another | the hybrid files |
+| `positions`, `attention` and those of [paged](../crates/tacosgpu-gpu/src/kernel/paged/mod.rs) | such an attention whose keys and values close in [pages](#keys-and-values-in-pages) | the hybrid files, in `h4` or `h2` |
 | `gate` | any feed-forward layer whose gates and values are two rows | the hybrid files |
 | `rates`, `convolution`, `recurrence`, `heads` | any [recurrent block](HYBRID.md#a-recurrent-block) | the hybrid files |
 
@@ -211,7 +214,7 @@ file, what comes before and after the blocks, each stage, and the way of a row t
 | a kind of block | a type that is a `Stage`, in `src/hybrid/` | three lines of [hybrid/mod.rs](../crates/tacosgpu-gpu/src/hybrid/mod.rs): its file, its type and its kind. Before them, the files of the [core](../crates/tacosgpu-core/src/hybrid/shape.rs) that name `BlockKind`: they read such a block, size it and compute it |
 | a family of models | a type that is a `Model`, in a folder of its own, and one that is a `Turns`: the angles of its places. `Model::made` gives the other rows that its stages ask the engine to compute | the two lines of [lib.rs](../crates/tacosgpu-gpu/src/lib.rs) that name it |
 | a setting | a field of `Choices`, a constant of `Setting` and its place in `Setting::ALL` | the file that follows it |
-| a way to keep keys and values | the kernels that write and read them | [places.rs](../crates/tacosgpu-gpu/src/plan/places.rs), which alone counts them, [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs), which alone holds them, and the stage of the attention |
+| a way to keep keys and values | the kernels that write and read them, and its type in [keeping](../crates/tacosgpu-gpu/src/hybrid/keeping/mod.rs) | [places.rs](../crates/tacosgpu-gpu/src/plan/places.rs), which alone counts them, [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs), which alone holds them, and the line of `keeping` that names the format |
 | what drives a card, as a browser or a native driver | a type that is an `Adapter`, and the `Card` that it opens | nothing: the plan and the code that follows it are the same |
 
 A computation, a format, a kind of block or a family also changes what a plan holds, so the
@@ -341,6 +344,8 @@ zeros in every buffer that remembers.
 
 The keys and values stand in pieces, whose largest size the plan gives, and a submission stays in
 one piece. Only [pieces.rs](../crates/tacosgpu-gpu/src/run/pieces.rs) knows how they are held.
+[In pages](#keys-and-values-in-pages), the calls that close a page go right after the token or the
+batch that filled it, in the same submission.
 
 ### A prompt read by batches
 
@@ -353,6 +358,7 @@ browser that has what it needs. No command gives it, and no measure of this code
 | which tokens | those of the prompt but the last one. That one, and those of the answer, go alone |
 | one submission | holds one batch at most. A `batch` above `steps` is brought to it |
 | the rest of a prompt | is a smaller batch. One token left goes alone |
+| keys and values in pages | a batch stops at the end of a page |
 | the attention | still runs once for each token, in their order |
 | memory | the rows of work are held once for each token of the batch. The keys, the values and the scores take no more |
 | what it needs | `packed_4x8_integer_dot_product`, a feature of the language of the shaders. Without it, a batch of several tokens is refused by the name `batch`, before anything is created |
@@ -371,13 +377,14 @@ The card takes their places as the text needs them:
 
 | When | Places in each block |
 | --- | --- |
-| the model opens | those of one token: 32 for the 1.7B, whose kernels lay 32 places together, and one for a hybrid |
+| the model opens | those of one token: 32 for the 1.7B, whose kernels lay 32 places together, one for a hybrid in floats and 128 for one in pages |
 | a prompt is longer than the places held | those of the prompt |
 | the next submission would pass the places held | twice as many, up to the whole context |
 
 They come before the submission that needs them: while the card has room, none is cut for them. A
 text never has fewer places than the tokens sent to the card, and it never takes more than twice as
-many, rounded up to 32 for the 1.7B. The places stay for the next texts, until the model is closed.
+many, rounded up to 32 for the 1.7B and to a page in pages. The places stay for the next texts, until
+the model is closed.
 
 [growing.rs](../crates/tacosgpu-gpu/src/run/growing.rs) takes them in two steps:
 
@@ -398,6 +405,22 @@ missing:
 
 The last two are the fault `Memory`, which names the setting `context`. A budget still has to hold
 the whole context before anything is created. It then holds at every instant, during a copy too.
+
+### Keys and values in pages
+
+With `h4` or `h2`, a hybrid keeps on the card the [format of the processor](KV_CACHE.md): the same
+mix of a head by signs and Walsh-Hadamard, the same pages and codes. For `K` heads of keys of `H`
+values and a code of `b` bits, each block of attention keeps:
+
+| What | Where | Words of 32 bits |
+| --- | --- | --- |
+| the page that fills, in 16 bits, then the first 4 tokens of the text, which stay in 16 bits | one buffer of the block | `(128 + 4) · K · H` |
+| each full page: for each head of keys, then of values, its mean in 16 bits, a scale for each row and the codes | the pieces of the text | `2 K (H / 2 + 64 + 4 H b)` for a page |
+
+A page closes once its last token is read, even the last one of the context. The rows that a token
+reads the pages with are shared by the blocks. The signs of the mix are computed by the engine, as
+those of the rotation. `f16`, `m4` and `m2` have no kernel on a card, and neither have pages for
+the 1.7B: each is refused by the name `kv-format`.
 
 ### Where a text stops
 

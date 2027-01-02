@@ -8,6 +8,39 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-013 · The chat keeps the cache of a hybrid in 4 bits
+
+- On `feature/tg-013-site-h4`, from the item below: [scope](icm/runs/s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits),
+  [figures](icm/runs/s7-site-hybrids/02-implementation.md#the-cache-of-a-hybrid-in-4-bits),
+  [checks](icm/runs/s7-site-hybrids/03-validation.md#the-cache-of-a-hybrid-in-4-bits).
+- On a card, the 2B, the 4B and the 9B ask for `h4`. By the plan, the whole context of the 9B takes 4.73 GB with its
+  tables, for 19.66 GB in `f32`. The 1.7B stays in `f32`.
+- In Chrome, the real 2B talks on the page in `h4` on an Intel card, and the real 4B, 9B and 27B answer on an RTX.
+- Not run: a phone.
+- Next: the 9B in `h4` on a phone, once it is online.
+
+## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on a graphics card
+
+- On `feature/tg-015-kv-card`, from the branch of the drawer: [scope](icm/runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card),
+  [changes](icm/runs/s7-kv-16-bits/02-implementation.md#third-slice-pages-on-a-graphics-card),
+  [checks](icm/runs/s7-kv-16-bits/03-validation.md#third-slice-pages-on-a-graphics-card--2027-01-02).
+- A hybrid file on a card takes `h4` or `h2` with the pages of the processor. `f32` keeps its plan, and the 1.7B
+  takes `f32` alone.
+- The pages are those of the processor on an NVIDIA card, and on an Intel card in Chrome. Read by batches on that Intel
+  card, the native program alone differs in the last bits, as it does in `f32`.
+- Not run: a published file with the native program.
+- Next: the page asks for `h4`.
+
+## 2027-01-02 — TG-013 · The page opens the 27B on a computer with a graphics card
+
+- On `feature/tg-013-site-27b`: [scope](icm/runs/s7-site-hybrids/01-scope.md#the-27b-on-a-computer),
+  [checks](icm/runs/s7-site-hybrids/03-validation.md#the-27b-on-a-computer).
+- The positions in a file are counted on 64 bits on every machine: the file of the 27B passes 4 GiB.
+- It stays closed on a phone and on a processor alone, and the menu says why.
+- The real 27B answers in Chrome on an RTX 5070 Ti Laptop, from the file on the disk.
+- Not run: its download by the page.
+- Next: its cache in 4 bits.
+
 ## 2027-01-02 — TG-010 · The hosted checks in a folder of their own, and six corrections
 
 - On `feature/tg-010-ci-folder`: [scope](icm/runs/s4-hosted-checks/01-scope.md), [what changed](icm/runs/s4-hosted-checks/02-implementation.md),

@@ -116,8 +116,9 @@ fn bdd_w123_alignment() {
 /// The budget that is the whole of `plan`, padding included, is accepted and gives the same
 /// plan. One byte less is refused with both amounts. Gives the whole.
 fn held_to_the_byte(model: &dyn Model, plan: &Plan) -> u64 {
-    let needed: u64 = plan.buffers().iter().map(|one| one.bytes).sum::<u64>()
-        + plan.places().whole * plan.places().bytes * plan.places().blocks.len() as u64;
+    let places = plan.places();
+    let text = places.bytes_of(places.whole) * places.blocks.len() as u64;
+    let needed: u64 = plan.buffers().iter().map(|one| one.bytes).sum::<u64>() + text;
     let held = whole(model, Some(needed)).unwrap_or_else(|refusal| panic!("{refusal}"));
     assert_eq!(held.choices().budget, Some(needed));
     assert_eq!((held.buffers(), held.pipelines()), (plan.buffers(), plan.pipelines()));

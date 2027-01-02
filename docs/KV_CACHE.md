@@ -20,8 +20,9 @@ The keys and values of a text are kept in one format, chosen by the setting `kv-
 - `h2` has no measure of its quality. The 2 bits that were tried had matrices calibrated for the model, and
   `h2` has none.
 - No format was judged at 262,144 positions, nor on the 27B. No speed was measured.
-- Only the processor of the command line has `f16`, `h4` and `h2`. `--backend gpu` refuses them by the name of the
-  setting: the kernels of the card take `f32`. So does the web module, on the card and on the processor.
+- The processor of the command line has `f16`, `h4` and `h2`. A graphics card has `h4` and `h2` for the hybrid
+  files alone, [as pages](WEBGPU.md#keys-and-values-in-pages): it refuses `f16` by the name of the setting, and the
+  1.7B takes `f32` there. The processor of the web module takes `f32` alone.
 
 ## The bytes
 

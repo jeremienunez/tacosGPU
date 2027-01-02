@@ -55,3 +55,26 @@ nothing, and each token is read alone as before. How an answer is written does n
 - [machine.mjs](../../../web/site/machine.mjs) says whether the card comes with an ARM processor: a phone,
   or one of five makers that the browser names.
 - The records of the plans carry the constant. Their calls and their bytes are the same.
+
+## The 27B on a computer
+
+- [The directory](../../../crates/tacosgpu-core/src/gguf/directory.rs) gives positions and sums of bytes on 64 bits. The
+  length of one tensor still has to fit the machine that holds it, and is refused by a typed error when it does not.
+- The plans of a processor keep their counts in the integer of the machine: one of 32 bits cannot hold this file.
+- [models.mjs](../../../web/site/models.mjs): `computer` closes a model on a phone, with the reason.
+
+## The cache of a hybrid in 4 bits
+
+- [gpu_pages.py](../../../scripts/gpu_pages.py) computes what the pages take, with no code of the engine. The
+  [record of the plan](../../../fixtures/hybrid/gpu_plan.tsv) has a line for each format, and the plan in Rust is held to it.
+- [records.mjs](../../../web/site/records.mjs) names the format of each file once. The memory shown, the cost of a
+  token and what [engine.mjs](../../../web/site/chat/engine.mjs) asks of the card follow it.
+
+| Model | Before the first token | One token | Whole context, `f32` | Whole context, `h4` |
+| --- | --- | --- | --- | --- |
+| 2B | 538,855,492 | 3,216 | 6,979,610,692 | 1,381,910,596 |
+| 4B | 1,211,744,644 | 8,576 | 18,387,140,996 | 3,459,891,588 |
+| 9B | 2,482,183,940 | 8,576 | 19,657,580,292 | 4,730,330,884 |
+| 27B | 7,435,769,412 | 17,152 | 41,786,635,844 | 11,932,063,300 |
+
+In bytes, computed by the script above. A card counted the same for the 2B.

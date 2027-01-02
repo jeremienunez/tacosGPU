@@ -115,5 +115,5 @@ fn a_plan_computes_no_row() {
         vec![Gate { gates: ones, up: ones }.into()]
     });
     let plan = plan.unwrap_or_else(|refusal| panic!("{refusal}"));
-    assert_eq!(plan.fills().made, [Made { buffer: 0, values: VALUES }]);
+    assert_eq!(plan.fills().made, [Made { buffer: 0, values: VALUES, of: Computed::Model }]);
 }

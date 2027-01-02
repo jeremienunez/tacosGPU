@@ -77,7 +77,7 @@ fn bdd_w108_plan_grows_kv() {
                 assert!(first >= prompt && first < prompt + places.step, "{name}: {first}");
                 // Et sans budget le plan dit ce que prend le départ, ce que coûte un token et ce
                 // que prendrait tout le contexte
-                let token = places.blocks.len() as u64 * places.bytes;
+                let token = places.blocks.len() as u64 * places.bytes / places.step;
                 assert_eq!(places.token(), token, "{name}");
                 assert_eq!(plan.with(first).unwrap(), plan.fixed().unwrap() + first * token);
                 assert_eq!(plan.whole(), plan.with(places.whole), "{name}");

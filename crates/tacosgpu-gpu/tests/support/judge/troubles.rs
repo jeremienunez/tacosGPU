@@ -120,7 +120,8 @@ pub fn no_room<M: Machine>(machine: &M, name: &str) {
         let places = plan.places();
         // In the order that they are taken: those of the plan, then one piece for each block. The
         // blocks have their places together, or none: the reason counts them all.
-        let first = places.blocks.iter().map(|_| places.least(1) * places.token());
+        let together = places.bytes_of(places.least(1)) * places.blocks.len() as u64;
+        let first = places.blocks.iter().map(|_| together);
         let sizes: Vec<_> = plan.buffers().iter().map(|one| one.bytes).chain(first).collect();
         let mut told = 0;
         for (rank, &size) in sizes.iter().enumerate() {

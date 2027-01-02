@@ -40,9 +40,11 @@ pub struct Gguf<'a, 'i> {
     pub(super) metadata_start: usize,
     pub(super) tensors_start: usize,
     pub(super) alignment: usize,
-    pub(super) data_offset: usize,
-    pub(super) data_end: usize,
-    pub(super) tensor_bytes: usize,
+    // Positions in the file and sums of its bytes are counted on 64 bits on
+    // every machine: a file may be longer than what its reader addresses.
+    pub(super) data_offset: u64,
+    pub(super) data_end: u64,
+    pub(super) tensor_bytes: u64,
 }
 
 /// What the first bytes of a file say of the rest.
@@ -85,7 +87,7 @@ impl<'a, 'i> Gguf<'a, 'i> {
         index: &'i mut [usize],
     ) -> Result<Self, GgufError> {
         let gguf = Self::parse_directory(bytes, limits, index)?;
-        if gguf.data_end > bytes.len() {
+        if gguf.data_end > bytes.len() as u64 {
             return Err(GgufError::DataOutOfBounds);
         }
         Ok(gguf)
@@ -131,28 +133,29 @@ impl<'a, 'i> Gguf<'a, 'i> {
         // Upstream lays tensors out back to back, each padded to the alignment.
         // Requiring exactly that rules out overlaps, gaps and unaligned payloads.
         let tensors_start = cursor.pos;
-        let mut next_offset = 0_usize;
-        let mut last_end = 0_usize;
-        let mut tensor_bytes = 0_usize;
+        let mut next_offset = 0_u64;
+        let mut last_end = 0_u64;
+        let mut tensor_bytes = 0_u64;
+        let step = alignment as u64;
         for slot in names.iter_mut() {
             *slot = cursor.pos;
             let entry = read_entry(&mut cursor)?;
-            if u64::try_from(next_offset) != Ok(entry.offset) {
+            if entry.offset != next_offset {
                 return Err(GgufError::InvalidOffset);
             }
-            last_end = next_offset.checked_add(entry.byte_len).ok_or(GgufError::SizeOverflow)?;
-            next_offset = entry
-                .byte_len
-                .checked_next_multiple_of(alignment)
+            let byte_len = entry.byte_len as u64;
+            last_end = next_offset.checked_add(byte_len).ok_or(GgufError::SizeOverflow)?;
+            next_offset = byte_len
+                .checked_next_multiple_of(step)
                 .and_then(|padded| next_offset.checked_add(padded))
                 .ok_or(GgufError::SizeOverflow)?;
-            tensor_bytes =
-                tensor_bytes.checked_add(entry.byte_len).ok_or(GgufError::SizeOverflow)?;
+            tensor_bytes = tensor_bytes.checked_add(byte_len).ok_or(GgufError::SizeOverflow)?;
         }
+        let directory_end = cursor.pos as u64;
         let data_offset = if tensors == 0 {
-            cursor.pos
+            directory_end
         } else {
-            cursor.pos.checked_next_multiple_of(alignment).ok_or(GgufError::SizeOverflow)?
+            directory_end.checked_next_multiple_of(step).ok_or(GgufError::SizeOverflow)?
         };
         let data_end = data_offset.checked_add(last_end).ok_or(GgufError::SizeOverflow)?;
         if !sort_by_label(bytes, names) {

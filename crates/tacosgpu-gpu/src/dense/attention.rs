@@ -25,7 +25,7 @@ impl Attention {
         let (wide, mixed, own) = (figures.embedding, figures.queries(), Some(block));
         let (values, scale, epsilon) = (figures.head, figures.scale, figures.epsilon);
         let heads = Heads { values, queries: figures.heads, keys: figures.key_value_heads };
-        let bytes = product(&[2, figures.keys(), WORD]);
+        let bytes = product(&[2, figures.keys(), WORD, STRIPE]);
         let bytes = bytes.map_err(|over| over.of(Place::NAME, None))?;
         let kv = draft.keep(block, Place { bytes, step: STRIPE });
         let (text, projected) = (arena.tokens, arena.projected);

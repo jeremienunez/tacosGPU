@@ -148,7 +148,7 @@ pub fn rebuilt(record: &str, kinds: &str) -> Directory {
     directory
 }
 
-/// Whether this machine can address the whole file of a record. Its length
+/// Whether this machine can hold the whole file of a record. Its length
 /// is the second field of its `file` line.
 pub fn addressable(record: &str) -> bool {
     let bytes: u64 = fields(record, "file")[0][1].parse().unwrap();

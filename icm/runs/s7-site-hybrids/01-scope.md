@@ -66,3 +66,23 @@ both, and the page asks for four on a phone and on an ARM machine. Acceptance: W
 W121 and the exact products of a card, over both counts. No new scenario.
 
 Outside: the command line, which keeps the sixteen of its settings, and any other count of lanes.
+
+## The 27B on a computer
+
+Added on 2027-01-02, on `feature/tg-013-site-27b`. The file of the 27B has 5,993,834,848 bytes, past what
+32 bits count, and a page runs the engine in 32-bit WebAssembly: its directory could not be read there. The
+positions of a file are now counted on 64 bits on every machine. The menu opens the 27B on a computer with a
+graphics card, and closes it on a phone and on a processor alone. Acceptance: G13, W105 and W141, whose sentences
+follow. No new scenario.
+
+Outside: a phone, and the 27B on the processor of a browser.
+
+## The cache of a hybrid in 4 bits
+
+Added on 2027-01-02, on `feature/tg-013-site-h4`, from the [pages on a card](../s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card).
+The chat asks a card to keep the keys and values of a hybrid in `h4`, the comfortable mode. The 1.7B stays in
+`f32`, the only format that its kernels and the processor take. The loss of `h4` is the one
+[already known](../../../docs/KV_CACHE.md#what-is-known-of-them). Acceptance: W115, with a new sentence, and W106
+for the figures. No new scenario.
+
+Outside: a choice of the format by the visitor, `h2`, and any speed.

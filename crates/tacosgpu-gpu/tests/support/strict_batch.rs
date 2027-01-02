@@ -16,7 +16,8 @@ const TOGETHER: [(&str, u32); 4] =
 
 /// The kernels of one token: its queries, its keys, then what it takes from those it sees.
 const QUERIES: &str = "queries";
-const KEYS: &str = "keys";
+/// The keys of a token, kept as floats or in the page that fills.
+const KEYS: [&str; 2] = ["keys", "keep_half"];
 /// The queries and the keys of the first family, in one call.
 const POSITIONS: &str = "positions";
 const ATTENTION: [&str; 4] = ["attention", "score", "share", "mix"];
@@ -31,7 +32,7 @@ pub fn counting(name: &str) -> Option<u32> {
 
 /// Whether a kernel works for one token, on the words that it is given first.
 pub fn for_one_token(name: &str) -> bool {
-    [QUERIES, KEYS, POSITIONS].contains(&name) || ATTENTION.contains(&name)
+    [QUERIES, POSITIONS].contains(&name) || KEYS.contains(&name) || ATTENTION.contains(&name)
 }
 
 /// One list of calls, as the card goes through it.
@@ -68,7 +69,7 @@ impl List {
             return;
         }
         let by_line = BY_LINE.contains(&name);
-        let one_by_one = name == QUERIES || name == KEYS || ATTENTION.contains(&name);
+        let one_by_one = name == QUERIES || KEYS.contains(&name) || ATTENTION.contains(&name);
         assert!(by_line || together || one_by_one, "{name}: not a kernel of a batch");
         if by_line {
             assert_eq!(order.groups[1], self.tokens, "{name}: a line of groups for each token");
@@ -94,7 +95,7 @@ impl List {
                 }
                 (self.queries - 1) % self.tokens
             }
-            KEYS => {
+            _ if KEYS.contains(&name) => {
                 self.keys += 1;
                 assert_eq!(self.keys, self.queries, "{name}: after the queries of its token");
                 (self.keys - 1) % self.tokens

@@ -42,6 +42,11 @@ pub trait Turns {
 pub trait Stage {
     /// Its kernels.
     fn steps(&self) -> Steps;
+
+    /// What it runs once the tokens of a page are all read, for a block that closes its pages.
+    fn closing(&self) -> Steps {
+        Vec::new()
+    }
 }
 
 /// A stage that also reads a batch: several known tokens of a prompt together.

@@ -29,12 +29,16 @@ test("W105 · each file that the engine admits is listed once, with what runs it
   const { fit, models, pick } = await load("models.mjs");
   assert.deepEqual(models.map(({ bytes }) => bytes), [here, ...admitted.map(({ bytes }) => bytes)].sort((a, b) => a - b));
   for (const { name, bytes } of admitted) assert.equal(models.find((model) => model.bytes === bytes).name, name);
-  // The 27B has no engine on the page. Auto takes the one that opens everywhere.
-  assert.deepEqual(models.filter(({ engine }) => !engine).map(({ id }) => id), ["27b"]);
-  for (const device of [card, { ...card, gpu: null }, { ...card, mobile: true }]) {
-    assert.deepEqual(fit(models.at(-1), device), { fits: "no", why: "command line only, for now" });
+  // Every file has its engine. The 27B is closed on a phone, whatever its card. Auto takes the
+  // one that opens everywhere.
+  assert.deepEqual(models.filter(({ engine }) => !engine), []);
+  assert.deepEqual(models.filter(({ computer }) => computer).map(({ id }) => id), ["27b"]);
+  assert.deepEqual(fit(models.at(-1), card), { fits: "unknown", why: "opens if the card has 6.9 GiB free" });
+  for (const device of [{ ...card, mobile: true }, { ...card, mobile: true, gpu: null }])
+    assert.deepEqual(fit(models.at(-1), device), { fits: "no", why: "on a computer with a graphics card only" });
+  assert.equal(fit(models.at(-1), { ...card, gpu: null }).fits, "no");
+  for (const device of [card, { ...card, gpu: null }, { ...card, mobile: true }])
     assert.equal(fit(models[0], device).fits, "yes");
-  }
   const auto = pick();
   assert.equal(auto.model.bytes, here);
   assert.equal(auto.why, "opens on every device");
@@ -49,7 +53,7 @@ test("W116 · a hybrid is offered where a card can take it, and says why where n
   const all = models.filter(({ id }) => hybrids.includes(id));
   const say = (device) => all.map((model) => fit(model, { ...card, ...device }));
   // No browser tells the free memory of a card: the page says what the file takes, and lets try.
-  assert.deepEqual(say({}), ["512 MiB", "1.1 GiB", "2.3 GiB"]
+  assert.deepEqual(say({}), ["514 MiB", "1.1 GiB", "2.3 GiB"]
     .map((room) => ({ fits: "unknown", why: `opens if the card has ${room} free` })));
   for (const [device, why] of [[{ gpu: null }, /WebGPU/], [{ gpu: { software: true, binding: 2 ** 31 } }, /emulated/], [{ suspends: false }, /JSPI/]])
     for (const one of say(device)) {
@@ -69,7 +73,7 @@ test("W141 · a phone opens what its limits allow, and says that nobody checked 
   const { fit, models } = await load("models.mjs");
   const all = models.filter(({ id }) => hybrids.includes(id));
   const phone = { ...card, mobile: true };
-  assert.deepEqual(all.map((model) => fit(model, phone)), ["512 MiB", "1.1 GiB", "2.3 GiB"]
+  assert.deepEqual(all.map((model) => fit(model, phone)), ["514 MiB", "1.1 GiB", "2.3 GiB"]
     .map((room) => ({ fits: "unknown", why: `not checked on a phone yet, opens if it has ${room} free` })));
   // What closes a model on a computer closes it there, for the same reason.
   for (const model of all)
@@ -95,6 +99,9 @@ test("W141 · a phone opens what its limits allow, and says that nobody checked 
 // A second reading of the records, that shares no code with the build and takes other lines
 // wherever they exist: the dimensions of a file rather than the plan made from them.
 const F32 = 4;
+// In pages of 4 bits, 128 tokens share a mean in 16 bits for each value, and a row of a head has a
+// scale of 16 bits.
+const H4 = { bits: 4, tokens: 128, half: 2 };
 // A card takes the signs of a ternary table apart: 32 bytes for each block of 128 values.
 const SIGNS = { weights: 128, bytes: 32 };
 async function recorded(id) {
@@ -103,11 +110,14 @@ async function recorded(id) {
     .matchAll(/^key\tqwen\d+\.([\w.]+)\tUINT32\t(\d+)$/gm)].map(([, key, value]) => [key, Number(value)]));
   // One block in so many keeps a cache. The others keep a state that does not grow.
   const cached = keys.block_count / (keys.full_attention_interval ?? 1);
-  // The plan of the card at the context of the file, read as one line of text.
-  const [, fixed, all] = (await text("fixtures/hybrid/gpu_plan.tsv"))
-    .match(new RegExp(`^context\t${id}\t${keys.context_length}\t.*\tfixed=(\\d+)\twhole=(\\d+)$`, "m"));
+  // The plan of the card at the context of the file, read as one line of text: in floats for the
+  // 1.7B, in pages of 4 bits for the others.
+  const at = first ? `context\t${id}\t${keys.context_length}` : `pages\t${id}\th4`;
+  const [, fixed, all] = (await text("fixtures/hybrid/gpu_plan.tsv")).match(new RegExp(`^${at}\t.*\tfixed=(\\d+)\twhole=(\\d+)$`, "m"));
+  const head = keys["attention.key_length"];
+  const row = first ? head * F32 : (head * H4.bits) / 8 + H4.half + (head * H4.half) / H4.tokens;
   const common = { context: keys.context_length, fixed: Number(fixed), whole: Number(all), think: !first,
-    slot: cached * 2 * keys["attention.head_count_kv"] * keys["attention.key_length"] * F32 };
+    kv: first ? "f32" : "h4", slot: cached * 2 * keys["attention.head_count_kv"] * row };
   if (first) {
     const directory = await text("fixtures/bonsai-1.7b/reference_directory.tsv");
     // Its largest tensor is the largest buffer of the card: signs and scales go in one.
@@ -199,6 +209,7 @@ test("W106 · a record that changes is followed, and one that contradicts itself
   for (const [name, from, to, says] of [
     [keys, "context_length\tUINT32\t262144", "context_length\tUINT32\t131072", /gpu_plan\.tsv/],
     [plan, "whole=6979610692", "whole=6979610693", /2b/],
+    [plan, "whole=1381910596", "whole=1381910597", /2b/],
     [script, "429183456", "429183457", /2b/],
     [memory, "attention_cache=25165824", "attention_cache=25165825", /2b/],
   ]) {
@@ -231,8 +242,10 @@ test("W106 · the page types none of these figures", async () => {
   for (const name of names) {
     const code = await readFile(join(folder, name), "utf8");
     assert.deepEqual(code.match(/\d[\d.,]*(?: |&nbsp;)?(?:[KMG]i?B|tokens|slots)\b/g) ?? [], [], name);
+    // A whole number: the 8576 bytes of a token are not in 1048576.
     for (const value of values)
-      for (const form of [String(value), english(value), english(value).replaceAll(",", "_")]) assert.ok(!code.includes(form), `${name} types ${form}`);
+      for (const form of [String(value), english(value), english(value).replaceAll(",", "_")])
+        assert.doesNotMatch(code, new RegExp(`(?<![\\d_,])${form}(?![\\d_])`), `${name} types ${form}`);
     // A product is a figure too: it is how the page used to write the cache of a token.
     for (const [product] of code.matchAll(/\b\d+(?: \* \d+)+\b/g))
       assert.ok(!values.includes(product.split(" * ").reduce((all, factor) => all * factor, 1)), `${name} types ${product}`);

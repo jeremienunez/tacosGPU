@@ -148,7 +148,7 @@ fn the_kernels_and_limits_of_a_batch_are_those_of_the_record() {
         // The record gives the largest buffer. A piece of keys and values may be larger, and the
         // card is then asked for the piece.
         let places = plan.places();
-        let piece = places.most.min(places.whole) * places.bytes;
+        let piece = places.bytes_of(places.most.min(places.whole));
         let buffer = number(recorded["binding"]).max(piece);
         assert_eq!(asked[Limit::BufferSize.name()], buffer, "{told}: the limit of a buffer");
         let found = [

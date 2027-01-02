@@ -4,9 +4,8 @@
 import { loadBonsai } from "../engine/index.mjs";
 
 // How this page has a graphics card compute: choices that the engine writes no default for,
-// and refuses by their name.
-export const PLAN = { activation: "int8", "activation-group": 32, "kv-format": "f32", "kv-home": "card",
-  placement: "card", steps: 8, lanes: 16 };
+// and refuses by their name. How the keys and values are kept goes with the file: records.mjs.
+export const PLAN = { activation: "int8", "activation-group": 32, "kv-home": "card", placement: "card", steps: 8, lanes: 16 };
 
 // How many lanes of the card share one row of a table: four on a phone and on an ARM machine, where
 // the OnePlus 15 was faster with four, and sixteen elsewhere, where an RTX 5070 Ti was slower with
@@ -33,8 +32,10 @@ export class Engine {
   async open(signal) {
     if (this.model) return this.model;
     const start = performance.now();
-    const asked = this.path === "webgpu" ? { backend: "webgpu", settings: { ...PLAN, ...(this.arm && FEW), ...together(this.record, this.language) } }
-      : { backend: this.path === "scalar" ? "scalar" : "auto", settings: { "kv-format": PLAN["kv-format"] } };
+    const kept = { "kv-format": this.record.kv };
+    const asked = this.path === "webgpu"
+      ? { backend: "webgpu", settings: { ...PLAN, ...kept, ...(this.arm && FEW), ...together(this.record, this.language) } }
+      : { backend: this.path === "scalar" ? "scalar" : "auto", settings: kept };
     this.model = await this.load(this.file, { ...asked, context: this.record.context, signal });
     this.loadMs = performance.now() - start;
     // The engine may have fallen back: what follows describes the path it opened.

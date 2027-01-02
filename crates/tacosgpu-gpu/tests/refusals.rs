@@ -133,9 +133,8 @@ type Untaken = (fn(&mut Choices), Setting, &'static str);
 fn a_value_without_a_kernel_is_refused_by_its_setting() {
     const GROUP: &str = "32 values to a scale";
     const LANES: &str = "4 or 16 lanes to a row";
-    let all: [Untaken; 5] = [
+    let all: [Untaken; 4] = [
         (|one| one.steps = 0, Setting::STEPS, "one token or more"),
-        (|one| one.kv_format = KvStorage::F16, Setting::KV_FORMAT, "f32"),
         (
             |one| one.kv_home = Home::Processor,
             Setting::KV_HOME,
@@ -144,14 +143,17 @@ fn a_value_without_a_kernel_is_refused_by_its_setting() {
         (|one| one.activation = Activation::Int8 { group: 16 }, Setting::ACTIVATION_GROUP, GROUP),
         (|one| one.activation = Activation::Int8 { group: 64 }, Setting::ACTIVATION_GROUP, GROUP),
     ];
-    let dense: [Untaken; 4] = [
+    let half: fn(&mut Choices) = |one| one.kv_format = KvStorage::F16;
+    let dense: [Untaken; 5] = [
+        (half, Setting::KV_FORMAT, "f32"),
         (|one| one.lanes = 0, Setting::LANES, LANES),
         (|one| one.lanes = 2, Setting::LANES, LANES),
         (|one| one.lanes = 8, Setting::LANES, LANES),
         (|one| one.lanes = 32, Setting::LANES, LANES),
     ];
     let float: fn(&mut Choices) = |one| one.activation = Activation::Float;
-    let hybrid: [Untaken; 3] = [
+    let hybrid: [Untaken; 4] = [
+        (half, Setting::KV_FORMAT, "f32, h4 or h2"),
         (float, Setting::ACTIVATION, "int8 for a ternary file"),
         (|one| one.lanes = 8, Setting::LANES, LANES),
         (|one| one.lanes = 32, Setting::LANES, LANES),

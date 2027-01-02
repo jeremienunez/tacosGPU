@@ -27,10 +27,11 @@ Every option of the [command line](CLI.md#command-contract) keeps its meaning, b
 
 | Option | On a card |
 | :--- | :--- |
+| `--kv-format` | a ternary file takes `f32`, `h4` or `h2`, the last two [as pages](WEBGPU.md#keys-and-values-in-pages); the 1.7B takes `f32` alone. Another word is refused by the name of the option |
 | `--activation` | the 1.7B takes `float`, the only rule of its path on the processor, or `int8`. A ternary file takes `int8` alone. The default configuration says `float`, which is refused by the name of the option: no rule is changed in silence |
 | `--threads` | refused: no processor computes |
 | `--memory-budget-bytes` | bounds what the card would hold with the whole context |
-| `--memory-plan` | gives `opening_bytes`, `required_bytes` and `kv_bytes_per_token`. It looks for the card, whose limits cut the plan, and opens nothing |
+| `--memory-plan` | gives `opening_bytes`, `required_bytes` and `kv_bytes_per_token`, rounded up where a page has no whole count for a token. It looks for the card, whose limits cut the plan, and opens nothing |
 | `--trace-settings` | adds `card holds <bytes> of <whole>` once the text ended: what the card held then, and what the whole context would take |
 
 The card holds the weights and the [keys and values](WEBGPU.md#the-keys-and-values-that-follow-a-text)

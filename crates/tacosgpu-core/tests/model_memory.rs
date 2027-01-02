@@ -96,8 +96,8 @@ fn bdd_m08_pinned_model_bytes() {
     assert_eq!(Gguf::parse(&prefix, &limits, &mut index).err(), Some(GgufError::DataOutOfBounds));
     let gguf = Gguf::parse_directory(&prefix, &limits, &mut index).expect("directory alone");
     // A truncated buffer would hide a read past the first tensor's offset.
-    assert_eq!(file.stream_position().unwrap(), gguf.data_offset() as u64);
-    assert_eq!(prefix.len(), gguf.data_offset());
+    assert_eq!(file.stream_position().unwrap(), gguf.data_offset());
+    assert_eq!(prefix.len() as u64, gguf.data_offset());
 
     // Quand je compte les octets pour les contextes 512, 2048 et le contexte appris
     let lines = lines(&gguf);

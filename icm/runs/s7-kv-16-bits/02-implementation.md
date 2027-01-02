@@ -44,3 +44,16 @@ The pages of 4 and of 2 bits came after, in the [second slice](#second-slice-pag
 
 What `h4` and `m4` do not share is one thing, where the mix of a head comes from
 ([mixes.rs](../../../crates/tacosgpu-core/src/kv/mixes.rs)). The page, its code and its reading are the same.
+
+## Third slice: pages on a graphics card
+
+| Part | What it brings |
+| --- | --- |
+| [keeping](../../../crates/tacosgpu-gpu/src/hybrid/keeping/mod.rs) | How a block of attention keeps its keys and values is one object: `Exact` for floats, `Paged` for pages. The attention no longer knows which |
+| [places.rs](../../../crates/tacosgpu-gpu/src/plan/places.rs) | The plan counts keys and values by steps of places: one, 32 or a page |
+| [closing.rs](../../../crates/tacosgpu-gpu/src/plan/closing.rs) | A list of calls of its own closes a page, after the token or the batch that fills it |
+| [kernel/paged](../../../crates/tacosgpu-gpu/src/kernel/paged/mod.rs) | One object for each computation, and [their shaders](../../../crates/tacosgpu-gpu/kernels/paged/closed.wgsl): keep a token, note the closed pages and the open one, gather, close |
+| [judge/pages](../../../crates/tacosgpu-gpu/tests/support/judge/pages/mod.rs) | The proof of N16: pages, notes and takings held to the processor, then the tokens chosen |
+
+A card rounds some ties of the 8-bit products the other way. The proof gives the processor the rows that the card
+computed, then compares what both make of them.

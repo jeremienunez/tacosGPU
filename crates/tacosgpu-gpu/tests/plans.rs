@@ -11,7 +11,7 @@ use pinned_models::hybrid::fields;
 use pinned_models::{card, choices, models, record, with, INT8};
 use plan_record::{lines, written, DENSE};
 use std::collections::{BTreeMap, BTreeSet};
-use tacosgpu_core::Activation;
+use tacosgpu_core::{Activation, KvStorage};
 use tacosgpu_gpu::{Attention, Call, Choices, Constant, Held, Limit, Model, Part, Plan, Step};
 
 /// A plan, and the name that its model bears in the record.
@@ -129,7 +129,7 @@ impl Written<'_> {
             let (mut calls, mut bound) = (Vec::new(), Vec::new());
             for step in steps {
                 let call = match step {
-                    Step::Once(call) => call,
+                    Step::Once(call) | Step::Pieces(call) => call,
                     Step::Attention(Attention { whole, score, share, mix }) => {
                         let pieces = [score, share, mix].map(|call| self.bound(call)).join(" ");
                         out.push(self.line("binds", &["pieces".to_owned(), pieces]));
@@ -170,7 +170,7 @@ impl Written<'_> {
         let largest = self.plan.buffers().iter().map(|buffer| buffer.bytes).max().unwrap();
         assert_eq!(asked(Limit::GroupLanes), asked(Limit::LanesOnAxis));
         let places = self.plan.places();
-        let piece = places.most.min(places.whole) * places.bytes;
+        let piece = places.bytes_of(places.most.min(places.whole));
         assert_eq!(asked(Limit::BufferSize), largest.max(piece), "{}", self.name);
         self.line(
             "limits",
@@ -187,7 +187,8 @@ impl Written<'_> {
     fn place(&self) -> String {
         let places = self.plan.places();
         let fields = [
-            format!("bytes={}", places.bytes),
+            // The record has the bytes of one place.
+            format!("bytes={}", places.bytes / places.step),
             format!("blocks={}", places.blocks.len()),
             format!("step={}", places.step),
             format!("piece={}", places.most),
@@ -239,7 +240,29 @@ fn computed(name: &str, model: &dyn Model) -> BTreeSet<String> {
             }
         }
     }
+    if name != DENSE {
+        out.extend(pages(name, model));
+    }
     out
+}
+
+/// What the formats in pages take, at the context that the file declares.
+fn pages(name: &str, model: &dyn Model) -> Vec<String> {
+    let kept = |kv_format: KvStorage| {
+        let choices = Choices { kv_format, ..choices(model, model.context()) };
+        let plan = Plan::new(model, &choices, &card());
+        let plan = plan.unwrap_or_else(|refusal| panic!("{name}, {kv_format:?}: {refusal}"));
+        whole_is_counted(name, &plan);
+        let fields = [
+            kv_format.name().to_owned(),
+            format!("step={}", plan.places().step),
+            format!("bytes={}", plan.places().bytes),
+            format!("fixed={}", plan.fixed().unwrap()),
+            format!("whole={}", plan.whole().unwrap()),
+        ];
+        Written { name, plan: &plan, choices: &choices }.line("pages", &fields)
+    };
+    [KvStorage::H4, KvStorage::H2].map(kept).into()
 }
 
 /// The total is the sum of the buffers and of the keys and values, and no call is given a
@@ -247,7 +270,7 @@ fn computed(name: &str, model: &dyn Model) -> BTreeSet<String> {
 fn whole_is_counted(name: &str, plan: &Plan) {
     let buffers: u64 = plan.buffers().iter().map(|buffer| buffer.bytes).sum();
     let places = plan.places();
-    let texts = places.whole * places.bytes * places.blocks.len() as u64;
+    let texts = places.bytes_of(places.whole) * places.blocks.len() as u64;
     assert_eq!(plan.whole(), Ok(buffers + texts), "{name}");
     let mut given = vec![false; plan.buffers().len()];
     let mut zones: Vec<_> =

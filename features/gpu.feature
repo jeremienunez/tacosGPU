@@ -278,3 +278,13 @@ Fonctionnalité: Calculer un modèle sur une carte graphique aux limites connues
     Quand l'exécutant simulé, celui du navigateur et le natif l'appliquent
     Alors chacun rend les mêmes tokens
     Et aucun exécutant ne choisit une taille, un ordre ou un emplacement
+
+  # Une carte arrondit quelques égalités des produits en 8 bits de l'autre côté : ses pages, ses
+  # notes et ce que prend son attention sont tenus à ce que le processeur tire de ses rangées.
+  @implemented @bdd_n16_paged_keys_and_values_on_the_card @carte
+  Scénario: Tenir sur la carte les clés et les valeurs en 4 et en 2 bits
+    Étant donné les petits hybrides a et b, leurs clés et leurs valeurs en « h4 » puis en « h2 »
+    Quand la carte lit token par token un texte qui ferme des pages, puis en une et en deux pièces
+    Alors chaque page fermée, les notes et ce que prend l'attention sont ceux du processeur
+    Et les tokens choisis sont ceux du processeur dans le même format
+    Et les scores ont les mêmes bits en une pièce, en deux et par lots

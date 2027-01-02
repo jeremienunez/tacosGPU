@@ -367,6 +367,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
     Quand je l'ouvre et que la conversation s'allonge
     Alors le contexte est celui que le fichier déclare, et une réponse n'a pas d'autre borne
     Et le KV et la mémoire affichés sont ceux que le moteur a pris
+    Et une carte garde les clés et les valeurs des hybrides en 4 bits, et celles du 1.7B en flottants
     Et sans WebGPU aussi, la mémoire suit le texte, et la page dit quand il n'y en a plus
 
   @planned @bdd_w116_site_offers_what_opens @navigateur
@@ -380,7 +381,7 @@ Fonctionnalité: Essayer le moteur sur la page d'accueil
   Scénario: Ouvrir sur un téléphone ce que ses limites permettent
     Étant donné un navigateur qui se dit sur un téléphone, et la liste des modèles
     Quand la page dresse sa liste
-    Alors chaque modèle que ses limites permettent peut y être choisi
+    Alors chaque modèle que ses limites permettent peut y être choisi, sauf le 27B, réservé à un ordinateur avec une carte graphique, qui le dit
     Et un modèle que personne n'a contrôlé sur un téléphone le dit, avec la mémoire qu'il demande
     Et une limite qui le ferme sur un ordinateur le ferme aussi, avec la même raison
     Et sa carte partage chaque ligne d'une table entre quatre voies, comme celle d'une machine ARM

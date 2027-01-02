@@ -111,7 +111,7 @@ fn the_memory_of_a_card_follows_the_text() {
         drop(held);
         // One piece after the other: never the keys and values twice.
         let (whole, most) = (card.plan().whole().unwrap(), seen.borrow().most_held);
-        let piece = places.most.min(places.whole) * places.bytes;
+        let piece = places.bytes_of(places.most.min(places.whole));
         assert!(most <= whole + piece, "{name}: {most} bytes at once, {whole} in all");
     });
 }
@@ -147,7 +147,7 @@ fn a_card_that_is_full_ends_the_text_and_serves_the_next_one() {
         let mut lengths = Vec::new();
         // Every amount of memory from the one that opens the model to the one of its context.
         let places = Plan::new(model, choices, offer).expect("a plan").places().clone();
-        for memory in (first..=whole).step_by((places.bytes * places.step) as usize) {
+        for memory in (first..=whole).step_by(places.bytes as usize) {
             let script = Script { room: Some(memory), ..script(model) };
             let (card, seen) = ready((name, bytes), choices, offer, script);
             let mut card = card.expect("a model on its card");

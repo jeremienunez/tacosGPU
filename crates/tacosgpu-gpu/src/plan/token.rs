@@ -24,6 +24,9 @@ impl Plan {
 pub(super) fn develop(step: &Step<Call>, pieces: &impl Fn(usize) -> usize, calls: &mut Vec<Call>) {
     match step {
         Step::Once(call) => calls.push(on(call, last(call, pieces))),
+        Step::Pieces(call) => {
+            calls.extend((0..=last(call, pieces)).map(|piece| on(call, piece)));
+        }
         Step::Attention(Attention { whole, score, share, mix }) => {
             let last = last(whole, pieces);
             if last == 0 {

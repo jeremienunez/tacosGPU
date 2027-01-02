@@ -2,6 +2,15 @@
 
 run_id: s7-site-hybrids
 
+- TG-013 · [The cache of a hybrid in 4 bits, in the chat](runs/s7-site-hybrids/01-scope.md#the-cache-of-a-hybrid-in-4-bits)
+  on `feature/tg-013-site-h4`, from the item below: the four hybrids answer in `h4`. Next: a phone, once it is online.
+
+- TG-015 · [The KV cache in 4 and in 2 bits on a card](runs/s7-kv-16-bits/01-scope.md#third-slice-the-same-pages-on-a-graphics-card)
+  on `feature/tg-015-kv-card`, from the item of the drawer: N16 passes on the RTX. Next: the page in `h4`.
+
+- TG-013 · [The 27B on a computer](runs/s7-site-hybrids/01-scope.md#the-27b-on-a-computer)
+  on `feature/tg-013-site-27b`, from the item of the drawer: it answers in Chrome on the RTX. Next: its download by the page.
+
 - TG-010 · [The hosted checks in a folder](runs/s4-hosted-checks/01-scope.md)
   on `feature/tg-010-ci-folder`, from the item of the drawer: every script passed. Next: its pull request.
 
@@ -9,7 +18,7 @@ run_id: s7-site-hybrids
   on `feature/tg-012-four-lanes`, from the item of the drawer: tested, its products exact on an Intel card. Next: a hybrid on a phone.
 
 - TG-015 · [The KV cache in 4 and in 2 bits](runs/s7-kv-16-bits/03-validation.md#second-slice-pages-of-4-and-of-2-bits--2027-01-02)
-  on `feature/tg-015-kv-pages`, joined to the item below: `h4` and `h2` on the processor. Next: `h4` on a card.
+  on `feature/tg-015-kv-pages`, joined to the item below: `h4` and `h2` on the processor.
 
 - TG-013 · [The thought in a drawer](runs/s7-site-hybrids/01-scope.md#the-thought-in-a-drawer)
   on `feature/tg-013-site-drawer` from `7d60004`. Next: see it on a phone once it is online.

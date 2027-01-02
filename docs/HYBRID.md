@@ -408,10 +408,10 @@ rebuild each directory from its record, without weights, and compare line by lin
 | 9b | 24, 8 | 4096, 12288 | 1 | 4096 | 4096 | 80,281,600 | 36,864 |
 | 27b | 48, 16 | 5120, 17408 | 1 | 1024 | 4096 | 173,441,024 | 50,176 |
 
-On a 32-bit machine, the browser among them, the directory of the 27B file is refused
-by the reader of GGUF files before any configuration: the file is longer than 4 GiB and
-its last tensors cannot be addressed. The session of a pinned file at its trained
-context of 262,144 tokens is refused there too, and that of the 4B, 9B and 27B files
+On a 32-bit machine, the browser among them, the reader of GGUF files counts positions
+on 64 bits: it reads the directory of the 27B file, longer than 4 GiB. Such a machine
+still cannot hold that file. The session of the processor for a pinned file at its
+trained context of 262,144 tokens is refused there too, and that of the 4B, 9B and 27B files
 on every machine is several GiB.
 
 ## What the engine computes

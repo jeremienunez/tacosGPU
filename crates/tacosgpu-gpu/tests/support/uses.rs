@@ -52,7 +52,7 @@ pub fn uses(plan: &Plan, call: &Call, choices: &Choices) -> Vec<Use> {
     let covered = |each: u64, name: &str| (groups * each).min(own(name));
     // The words that say where a token is, those of a text, and one place of keys and values.
     let (place, text) = (BEFORE * WORD, (BEFORE + choices.context) * WORD);
-    let pair = plan.places().bytes;
+    let pair = plan.places().bytes / plan.places().step;
     match (kernel.entry.shader.file, kernel.entry.name) {
         ("binary/embedding", _) => {
             let blocks = count("shortlist", "VOCABULARY") * own("WIDTH") / BLOCK;

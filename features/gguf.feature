@@ -89,5 +89,5 @@ Fonctionnalité: Lecture bornée du répertoire GGUF v3
   Scénario: Refuser une taille que la machine ne peut pas adresser
     Étant donné un répertoire dont les tailles ou les décalages PTQ1_0 dépassent l'entier de la machine, puis l'entier du format
     Quand je lis le répertoire sur une machine 64 bits et sur une machine 32 bits
-    Alors chaque machine donne le décalage exact ou un refus typé
+    Alors chaque machine donne le décalage exact, même au-delà de ce qu'elle adresse, et refuse par une erreur typée un tenseur plus long qu'elle n'adresse
     Et aucune ne donne un décalage réduit

@@ -70,7 +70,7 @@ impl Pieces {
         let pieces = &mut self.blocks[at].pieces;
         let last = pieces.len() - added.len() - 1;
         // Nothing was written yet in the one that fills it up.
-        card.copy(pieces[last].buffer, buffers[0], copied * plan.places().bytes);
+        card.copy(pieces[last].buffer, buffers[0], plan.places().bytes_of(*copied));
         let joined = Piece { buffer: buffers[0], places };
         for old in pieces.splice(last..last + 2, [joined]) {
             card.give_back(old.buffer);
@@ -86,7 +86,7 @@ impl Pieces {
         plan: &Plan,
         pieces: &[u64],
     ) -> Result<Option<Vec<BufferId>>, Trouble> {
-        let bytes = pieces.iter().map(|places| places * plan.places().bytes);
+        let bytes = pieces.iter().map(|&places| plan.places().bytes_of(places));
         let all = plan.fixed()? + self.held() + bytes.clone().sum::<u64>();
         if plan.choices().budget.is_some_and(|budget| all > budget) {
             return Ok(None);
