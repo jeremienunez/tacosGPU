@@ -120,7 +120,7 @@ fn bdd_w132_card_asked_as_planned() {
         assert_eq!(own, buffers.iter().map(|buffer| buffer.bytes).collect::<Vec<_>>(), "{name}");
         assert_eq!(pieces.len(), places.blocks.len(), "{name}");
         let first = places.least(1);
-        assert!(pieces.iter().all(|&piece| piece == first * places.bytes), "{name}");
+        assert!(pieces.iter().all(|&piece| piece == places.bytes_of(first)), "{name}");
         assert_eq!(card.bytes(), plan.with(first).unwrap(), "{name}");
         cut.push(places.whole.div_ceil(places.most));
 

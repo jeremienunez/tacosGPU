@@ -110,7 +110,10 @@ pub fn opened(
 ) -> (Result<Loading<StrictCard>, Trouble>, Seen) {
     // Where there is a plan, the card follows the keys and values that it counts.
     let plan = Plan::new(model, choices, offer).ok();
-    let kept = plan.map(|plan| (plan.places().bytes, plan.places().blocks.len()));
+    let kept = plan.map(|plan| {
+        let places = plan.places();
+        (places.bytes / places.step.max(1), places.blocks.len())
+    });
     let adapter = StrictAdapter::new(offer.clone(), Script { kept, ..script });
     let seen = adapter.seen.clone();
     (open(model, choices, gguf, adapter), seen)

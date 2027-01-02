@@ -48,15 +48,15 @@ impl Block {
 #[derive(Debug, Default)]
 pub struct Pieces {
     pub(super) blocks: Vec<Block>,
-    /// The bytes of one place in one block.
-    bytes: u64,
+    /// What their places take, as the plan says it.
+    places: Places,
 }
 
 impl Pieces {
     /// No piece yet, in the blocks that will have some.
     pub fn none(places: &Places) -> Self {
         let blocks = places.blocks.iter().map(|&number| Block { number, pieces: Vec::new() });
-        Self { blocks: blocks.collect(), bytes: places.bytes }
+        Self { blocks: blocks.collect(), places: places.clone() }
     }
 
     /// The places that every block holds. Without such a block, a text never meets the last one.
@@ -66,7 +66,7 @@ impl Pieces {
 
     /// The bytes of all the pieces.
     pub fn held(&self) -> u64 {
-        self.blocks.iter().map(Block::room).sum::<u64>() * self.bytes
+        self.places.bytes_of(self.blocks.iter().map(Block::room).sum())
     }
 
     /// The place where the pieces that receive `place` end, for a place of the room: in every
@@ -86,7 +86,7 @@ impl Pieces {
         let block = self.block(block)?;
         let (held, past) = (block.pieces.get(piece)?, block.ends().nth(piece)?);
         let beyond = past.saturating_sub(end);
-        Some((held.buffer, (held.places - beyond) * self.bytes))
+        Some((held.buffer, self.places.bytes_of(held.places - beyond)))
     }
 
     /// Every piece of every block.

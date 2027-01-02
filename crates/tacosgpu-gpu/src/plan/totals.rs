@@ -9,10 +9,12 @@ impl Plan {
         all.map_err(|over| over.of("all the buffers", None))
     }
 
-    /// The bytes of every buffer, with the keys and values of `room` places.
+    /// The bytes of every buffer, with the keys and values of `room` places: a multiple of
+    /// those that the kernels lay together.
     pub fn with(&self, room: u64) -> Result<u64, PlanRefusal> {
         let fixed = self.fixed()?;
-        let text = product(&[room, self.places.token()]);
+        let blocks = self.places.blocks.len() as u64;
+        let text = product(&[self.places.bytes_of(room), blocks]);
         let all = text.and_then(|text| sum([fixed, text]));
         all.map_err(|over| over.of("the keys and values", Some(Setting::CONTEXT)))
     }

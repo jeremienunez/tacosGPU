@@ -81,7 +81,8 @@ fn bdd_w118_binding_limits() {
             for lower in [Limit::BufferSize, Limit::BindingSize] {
                 let accepted = offer(lower, largest).unwrap_or_else(|no| panic!("{name}: {no}"));
                 let places = accepted.places();
-                assert!(places.most * places.bytes <= largest, "{name}: a piece fits both limits");
+                let piece = places.bytes_of(places.most);
+                assert!(piece <= largest, "{name}: a piece fits both limits");
                 let refused = offer(lower, largest - 1).unwrap_err();
                 let PlanRefusal::Limit { limit, needed, offered, .. } = refused else {
                     panic!("{name}: {refused}")
@@ -199,7 +200,7 @@ fn bdd_w120_required_limits() {
             let (kernels, calls) = (plan.pipelines(), || plan.work().calls());
             let most = |values: &mut dyn Iterator<Item = u64>| values.max().unwrap();
             let places = plan.places();
-            let piece = places.most.min(places.whole) * places.bytes;
+            let piece = places.bytes_of(places.most.min(places.whole));
             let held = |held: &Held| match *held {
                 Held::Buffer(buffer) => plan.buffers()[buffer].bytes,
                 Held::Zone { buffer, zone } => plan.buffers()[buffer].zones[zone].bytes,

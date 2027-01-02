@@ -51,8 +51,8 @@ pub fn narrow(model: &dyn Model, of: impl Fn(u64) -> Choices) -> Narrow {
         let plan = Plan::new(model, &of(context), &small_files::offer()).expect("a plan");
         let largest = plan.buffers().iter().map(|buffer| buffer.bytes).max().expect("a buffer");
         let (bytes, step) = (plan.places().bytes, plan.places().step);
-        let binding = largest.max(bytes * step);
-        (binding, binding / bytes / step * step)
+        let binding = largest.max(bytes);
+        (binding, binding / bytes * step)
     };
     let (_, piece) = at(1);
     let text = 2 * piece + BESIDE;
