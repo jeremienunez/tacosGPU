@@ -2,6 +2,9 @@
 
 run_id: s7-site-hybrids
 
+- TG-015 · [The KV cache in 4 and in 2 bits](runs/s7-kv-16-bits/03-validation.md#second-slice-pages-of-4-and-of-2-bits--2027-01-02)
+  on `feature/tg-015-kv-pages`, joined to the item below: `h4` and `h2` on the processor. Next: `h4` on a card.
+
 - TG-013 · [The thought in a drawer](runs/s7-site-hybrids/01-scope.md#the-thought-in-a-drawer)
   on `feature/tg-013-site-drawer` from `7d60004`. Next: see it on a phone once it is online.
 
@@ -23,7 +26,7 @@ run_id: s7-site-hybrids
 - TG-015 · [The format of the keys and values](runs/s7-kv-16-bits/01-scope.md)
   in `main` at `9e0ee857` by pull request 101: a setting, `kv-format`, keeps the KV cache of a
   text in 32 bits or in 16, on the processor. The validation gate is passed; the trial that judges the
-  format is not run. Next: pages of 4 and of 2 bits, on the word of the owner.
+  format is not run. The pages of 4 and of 2 bits are the item above.
 
 - TG-013 · [The same conversation on the command line](runs/s7-hybrid-conversation/03-validation.md#the-command-line)
   on `feature/tg-013-conversation-command`, from the two items below: `--turns` and `--think`, with the

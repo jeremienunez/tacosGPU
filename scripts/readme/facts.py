@@ -67,6 +67,8 @@ MODELS = "web/site/models.mjs"
 ADMITTED = "crates/tacosgpu-cli/src/admitted.rs"
 BACKLOG = "TODO.md"
 ROOM = "research/hybrid/engine/KV-ROOM.md"
+CACHES = "crates/tacosgpu-core/tests/kv_sizes.rs"  # the whole context of each file, in each format
+KV = "docs/KV_CACHE.md"
 PROBE = "research/horizonkv/data"  # the two pairs of texts of the KV study
 BUDGET = "research/horizonkv/budget.csv"
 ROUNDED = "kv8_t16"  # 8 bits, one scale for each channel and page of 16 positions
@@ -130,6 +132,13 @@ def hybrids(root):
         yield name, Fact(f"{int(find(root, ROOM, rf'^. 4B . [0-9,]+ . {cell} .$').replace(',', '')) / 1e9:.2f} GB", ROOM)
 
 
+def caches(root):
+    """The cache of the 9B at the context of its file, in 32 and in 4 bits, and what 4 bits keep."""
+    for name, cell in (("cache.9b.f32", r"([\d_]+), [\d_]+, [\d_]+"), ("cache.9b.h4", r"[\d_]+, [\d_]+, ([\d_]+)")):
+        yield name, Fact(f"{int(find(root, CACHES, rf'\("9b", \[{cell},')) / 1e9:.2f} GB", CACHES)
+    yield "first.9b.h4", Fact(find(root, KV, r"positions: ([\d.]+) % of the first choices"), KV)
+
+
 def probe(root):
     """What a shorter KV cache keeps of the first choices of F32, and its size."""
     for name, pair in (("first", "selection"), ("second", "holdout")):
@@ -160,6 +169,6 @@ def stages(root):
 
 def load(root):
     facts = {name: Fact(show(find(root, source, pattern)), source) for name, source, pattern, show in QUOTED}
-    for part in (measured, model, hybrids, probe, models, stages):
+    for part in (measured, model, hybrids, caches, probe, models, stages):
         facts.update(part(root))
     return facts

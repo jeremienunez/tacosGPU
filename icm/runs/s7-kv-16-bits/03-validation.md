@@ -96,3 +96,27 @@ They run again on the pull request, once this branch stands on the `main` of tha
   [verdicts.csv](../../../research/conjectures/verdicts.csv) moved.
 - A phone, and a graphics card: its kernels take 32 bits alone.
 - Any speed.
+
+## Second slice: pages of 4 and of 2 bits · 2027-01-02
+
+On the desk computer, Linux x86-64, Rust 1.100.1.
+
+| What ran | Result |
+| :--- | :--- |
+| Format, and Clippy with warnings as errors, on the whole workspace and every target | pass |
+| Q30 to Q37 and M18, in the core: `kv_levels`, `kv_pages`, `kv_paged`, `kv_sizes` | 13 pass |
+| N14 and N15, in the command: `kv_format` | 2 pass |
+| `python3 scripts/kv_oracle.py --check fixtures/kv` | the six files of expected words |
+| The scenarios, the layout, the constants, the conjectures and the figures of the README | pass |
+
+The trial of `h4` was made before this code, by the research program, on one text with the 9B: 4,026 of 4,096 first
+choices as in `f32` at 32,768 positions, for 4,035 asked. [The guide](../../../docs/KV_CACHE.md#what-is-known-of-them)
+says what follows from it.
+
+Not run:
+
+- a real file in `h4` or `h2` with the engine: the tests use the small models;
+- the 1.7B in `h4` or `h2` against a reference. Its path closes and reads pages in a test of the core, and the pages
+  with matrices have their reference on the small dense model;
+- the refusal of `h4` and `h2` by the card and by the web module: the code that refuses `f16` refuses them too;
+- the quality of `h2`; a context of 262,144 tokens; a phone; any speed.

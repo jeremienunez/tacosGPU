@@ -13,8 +13,7 @@ named by their titles: they are moved once onto `main` before their pull request
 | count the KV cache in its format | The plan of both families |
 | choose the format of the KV cache with `kv-format` | The setting, the default of the command line, a request that gives it, and the refusals of a graphics card and of the web module |
 
-The two other slices, pages of 4 and of 2 bits, are not in this pull request. They wait for the word of
-the owner.
+The pages of 4 and of 2 bits came after, in the [second slice](#second-slice-pages-of-4-and-of-2-bits).
 
 ## Choices
 
@@ -29,3 +28,19 @@ the owner.
 - `kv-format` is required by the table of the settings: a request on any path must give it. The web module
   takes it on a card and on its processor, which keeps `f32` alone.
 - The hosted checks do not run `python3 scripts/kv_oracle.py --check fixtures/kv` yet.
+
+## Second slice: pages of 4 and of 2 bits
+
+| Commit | What it brings |
+| --- | --- |
+| name the levels of a 4-bit and of a 2-bit code | The sizes that a code can name, from a Python reference |
+| read numbers of a few bits out of words in one place | One reader for 16, 4 and 2 bits |
+| close a page of keys or values in 4 or in 2 bits, and read it | 128 rows of a head coded once, then read without being decoded |
+| let the caller of a mirrored block keep its rows | The Python reference of a whole text |
+| count a KV cache in pages of 4 or of 2 bits | The plan, for each pinned file and its whole context |
+| hold a session's keys and values in pages of 4 or of 2 bits | A dense or a hybrid text that closes its pages as it goes |
+| mix a head without a file, for the formats h4 and h2 | Signs and Walsh-Hadamard, with the transform that the hybrid models already use |
+| take h4 and h2 from `--kv-format` | The setting, its help and the plan of the command |
+
+What `h4` and `m4` do not share is one thing, where the mix of a head comes from
+([mixes.rs](../../../crates/tacosgpu-core/src/kv/mixes.rs)). The page, its code and its reading are the same.

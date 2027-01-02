@@ -136,8 +136,10 @@ tacosgpu --model PATH [--context N] --memory-plan [--kv-format F] [--backend cpu
   than it has memory: a text that fills it is then stopped by the system on the way,
   with no message of the command. On a small machine, give `--context` or a budget.
 - `--kv-format F` chooses how the keys and values of the text are kept:
-  [`f32` or `f16`](KV_CACHE.md). `f32` is the default and changes no output. `f16`
-  halves the cache and rounds what it holds.
+  [`f32`, `f16`, `h4` or `h2`](KV_CACHE.md). `f32` is the default and changes no output. `f16`
+  halves the cache and rounds what it holds. `h4` keeps it in pages of 4 bits, and `h2` of
+  2 bits: [what is known of their quality](KV_CACHE.md#what-is-known-of-them) is little. The
+  graphics card takes `f32` alone.
 - K is a nonnegative decimal output quota that fits the platform's `usize`. Without
   `--max-new-tokens`, the generation goes to the end of the text or of the context.
   K may exceed N. A zero quota still validates and prefills the prompt.
@@ -220,7 +222,7 @@ by its option.
 | `prompt-ids` | switch | off | | |
 | `activation` | `float` or `int8` | the default configuration, for a hybrid file | | |
 | `activation-group` | count | the default configuration, for a hybrid file | 1 to the width of the model | 32 |
-| `kv-format` | `f32` or `f16` | the default configuration | | |
+| `kv-format` | `f32`, `f16`, `h4` or `h2` | the default configuration | | |
 
 A setting given twice, without its value, with a value of another kind or out of its
 bounds is refused by its name, with exit code 2 and the usage. So are two settings

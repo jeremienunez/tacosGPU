@@ -47,8 +47,8 @@ are zero.
   bytes per value. With keys and values of the same length, this is the
   formula of the PO: 2 × layers × KV heads × head dimension × context ×
   bytes per value. A value takes four bytes (`KvStorage::F32`, the
-  reference) or two (`KvStorage::F16`, the default of llama.cpp). The engine
-  [keeps either](KV_CACHE.md).
+  reference) or two (`KvStorage::F16`, the default of llama.cpp). A cache in
+  pages of 4 or of 2 bits has [a count of its own](KV_CACHE.md#the-bytes).
 
 ## Figures of the pinned model
 
@@ -217,7 +217,7 @@ nothing more.
   248,302,272 bytes: 19,640 more than weights, scales and tokenizer together.
   They are the other keys, the list of tensors and the padding.
 - The program itself, the system, and in a browser its own runtime.
-- Other architectures, 8-bit or 4-bit caches, paged caches, several sessions.
+- Other architectures, 8-bit caches, several sessions.
 - The rounding of llama.cpp, which gives a small context at least 256 cells.
   The crate counts exactly the requested context.
 - Device-specific allocator behaviour and system memory pressure.
@@ -248,7 +248,7 @@ those same entries. The CLI reserves for one request using these rules.
 - A single F32 [arena](../crates/tacosgpu-core/src/memory/arena.rs) holds
   the cache, state, block work and logits. The state and work count toward
   scratch. The ledger lists the cache and logits separately. In
-  [16 bits](KV_CACHE.md) the cache leaves the arena for a row of its own, and a
+  [16, 4 or 2 bits](KV_CACHE.md) the cache leaves the arena for a row of its own, and a
   token is computed in another, which counts toward scratch.
 - Text includes both maximum input buffers and probe bytes, the merging
   row, prompt IDs and UTF-8 output buffers. This deliberately overestimates

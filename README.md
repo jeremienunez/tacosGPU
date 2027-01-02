@@ -98,8 +98,9 @@ native CPU, WebAssembly and WebGPU. Four [hybrid files](docs/CLI.md#hybrid-files
   For a short text at its full context, the 4B held <!--facts held.4b whole.4b-->[1.24 GB instead of 18.39 GB](research/hybrid/engine/KV-ROOM.md)<!--/facts-->.
 - **Card without a browser:** the [native command](docs/NATIVE_CARD.md) follows the
   plan and the shaders of the page, on Vulkan.
-- **Smaller cache:** `--kv-format f16` [halves the cache](docs/KV_CACHE.md) on the
-  processor. What it changes in the answers has not been tried yet.
+- **Smaller cache:** `--kv-format h4` keeps the [cache in 4 bits](docs/KV_CACHE.md) on the
+  processor: <!--facts cache.9b.h4-->2.25 GB<!--/facts--> instead of <!--facts cache.9b.f32-->17.18 GB<!--/facts--> for the whole context of the 9B. On the one text
+  tried, <!--facts first.9b.h4-->98.29<!--/facts--> % of the first choices stayed the same. `f16` and `h2` are there too.
 
 No speed is claimed for the hybrid models on this engine. On phones,
 the 9B [answered whole once](icm/runs/s7-site-hybrids/03-validation.md#on-a-phone) on the page. The 2B and the 4B have no record there yet.
@@ -488,7 +489,7 @@ scores. The [tokenizer](docs/TOKENIZER.md), input, output and allocator have
 additional costs. See the [memory plan](docs/MEMORY.md).
 
 **Toward a smaller cache.** The engine stores F32 unless
-[`--kv-format f16`](docs/KV_CACHE.md) asks for half the room. A [study of the 1.7B](research/horizonkv/RESULTS.fr.md)
+[`--kv-format`](docs/KV_CACHE.md) asks for 16, 4 or 2 bits. A [study of the 1.7B](research/horizonkv/RESULTS.fr.md)
 rounded its cache over 512 positions and compared the first choices with
 F32. Each of its two pairs of texts has <!--facts probe.positions-->1,024<!--/facts--> positions.
 An 8-bit cache with one scale per channel and per page of 16 positions
