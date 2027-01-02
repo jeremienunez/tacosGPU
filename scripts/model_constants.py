@@ -12,7 +12,7 @@ The files that check_literals.py exempts, each with its reason, are not read her
 from check_literals import CLOSE, DECLARED, EXEMPT, LINE_COMMENT, OPEN, ROOT, forbidden, watched_files
 
 WATCHED = ("crates/tacosgpu-cli/src", "crates/tacosgpu-web/src", "crates/tacosgpu-gpu/src",
-           "crates/tacosgpu-gpu/kernels")
+           "crates/tacosgpu-gpu/kernels", "crates/tacosgpu-native/src")
 LENGTH, DIGEST = "length of an admitted file: its identity", "SHA-256 of an admitted file: its identity"
 WORDS = "a diagnostic that names SHA-256"
 # "path from the repository root": {constant: what its number is}
