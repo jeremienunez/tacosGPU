@@ -1,4 +1,6 @@
 /target/
+# The program of a graphics card is outside the workspace and builds in its own folder.
+/crates/tacosgpu-native/target/
 /artifacts/
 *.gguf
 *.bin
