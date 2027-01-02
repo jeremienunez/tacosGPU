@@ -8,6 +8,14 @@ full requirements or paste large logs here.
 
 Workspace version: `0.1.0` (development; no release asserted).
 
+## 2027-01-02 — TG-010 · The hosted checks in a folder of their own, and six corrections
+
+- On `feature/tg-010-ci-folder`: [scope](icm/runs/s4-hosted-checks/01-scope.md), [what changed](icm/runs/s4-hosted-checks/02-implementation.md).
+- Each job calls a script of [ci/](ci/README.md), which runs at home too.
+- A prompt without room on the card no longer closes the model of the page. A lost card is told by the native program.
+- Not run: nothing was compiled nor tested yet. The loss of a real card has no test.
+- Next: the scripts of `ci/`, from the shortest to the longest.
+
 ## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on the processor
 
 - On `feature/tg-015-kv-pages`: [scope](icm/runs/s7-kv-16-bits/01-scope.md#second-slice-4-and-2-bits-without-a-file),
