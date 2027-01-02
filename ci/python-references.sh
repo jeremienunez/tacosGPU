@@ -3,6 +3,7 @@
 # them again, and the tests of these scripts. No real model is fetched or computed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+ci/side-by-side.sh <<'CHECKS'
 python3 scripts/tests/test_generation.py
 python3 scripts/tests/test_native_generation.py
 python3 scripts/tests/test_profile_summary.py
@@ -21,8 +22,7 @@ python3 scripts/tests/test_position_oracle.py
 python3 scripts/attention_oracle.py --check fixtures/attention/grouped_attention.tsv
 python3 scripts/tests/test_attention_oracle.py
 python3 scripts/model_configuration.py --check fixtures/bonsai-1.7b/configuration.tsv
-python3 scripts/model_configuration.py --manifest fixtures/configuration/small_manifest.tsv \
-  --check fixtures/configuration/small_model.tsv
+python3 scripts/model_configuration.py --manifest fixtures/configuration/small_manifest.tsv --check fixtures/configuration/small_model.tsv
 python3 scripts/tests/test_model_configuration.py
 python3 scripts/kv_oracle.py --check fixtures/kv
 scripts/check_gpu_records.sh
@@ -41,3 +41,4 @@ python3 scripts/tests/test_reference_chat.py
 python3 scripts/tests/test_reference_thinking.py
 python3 scripts/text_fingerprints.py --check fixtures/text/fingerprints.tsv
 python3 scripts/tests/test_text_fingerprints.py
+CHECKS
