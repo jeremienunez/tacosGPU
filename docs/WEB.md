@@ -74,13 +74,13 @@ admits, and closes what the page or the device cannot open, with the reason.
 | --- | --- |
 | Bonsai 1.7B | Opens on every device, on a graphics card or on the processor |
 | Bonsai 2 2B, 4B and 9B | Open on a graphics card, in a browser with WebGPU and JSPI, such as Chrome. Checked on a computer, not yet on a phone |
-| Bonsai 2.5 27B | Closed. The [command line](CLI.md#hybrid-files) runs it, on the processor |
+| Bonsai 2.5 27B | Opens on a computer with a graphics card, closed on a phone. Nobody has opened it in a browser yet. The [command line](CLI.md#hybrid-files) runs it, on the processor |
 
 No browser tells how much memory of a card is free. So the menu says what the
 card must have free, and the engine has the last word: it refuses by the name of
 what is missing. Auto takes the 1.7B, the one that opens everywhere. A phone
-follows the same limits, and the menu says there that nobody has checked the
-larger three on one yet. Their memory grows with the text: what a phone does
+follows the same limits for the three hybrids up to 9B, and the menu says there
+that nobody has checked them on one yet. Their memory grows with the text: what a phone does
 when it has no more room is not known.
 
 Nobody types a figure of a model in the page.
@@ -94,7 +94,7 @@ at the opening and with the whole context. The
 fails when a record has changed since the build.
 
 The chat opens the [context](#context) that the file declares: 32,768 tokens for
-the 1.7B, on a card or on the processor, and 262,144 for the three others, on a
+the 1.7B, on a card or on the processor, and 262,144 for the four others, on a
 card. The memory follows the text, so opening does not take the whole of it. On
 the processor the address space of the module ends a text of the 1.7B near
 9,359 tokens, and the page says so then. The page gives no quota and no budget of bytes. Only
@@ -337,7 +337,7 @@ its reason in `error.says`. No smaller context is taken instead.
 | `DeviceLost`, `GPUError` | the card is lost, or it failed |
 | `InvalidModel` | not a published file that the module takes: its length or its digest is not the published one |
 | `ModelCut` | the file ended, changed or could not be read any more |
-| `ModelTooLarge` | a position in the file passes what the machine addresses |
+| `ModelTooLarge` | a tensor, or a file that the processor would hold whole, passes what the machine addresses |
 | `InvalidPrompt` | the request cannot be read, or the context cannot hold it |
 | `GenerationFailed` | the computation failed, for one with a score that is infinite or no number |
 | `Cancelled` | the caller aborted |
@@ -383,7 +383,8 @@ or `eos` when the model ends there.
 - A file has refusals of its own, which name no setting. `InvalidModel`:
   its length or its digest is not the published one. `ModelCut`: it
   ended, changed or could not be read any more before its last byte.
-  `ModelTooLarge`: a position in it passes what the machine addresses.
+  `ModelTooLarge`: a part of it that the module must hold passes what the
+  machine addresses.
 - Generation needs no network access. Rust reads the vocabulary once for
   each module. The worker keeps the verified model, the rows of its context,
   the row of a request and its WASM high-water memory until disposal. On a
