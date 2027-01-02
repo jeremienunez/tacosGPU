@@ -81,3 +81,14 @@ If an answer is wrong or a model no longer opens, taking `batch` out of the page
 | One exchange written by hand on a 390 by 780 page in Chrome, its drawer open, then a screen cut to 430 as by a keyboard | The last words stay over the box. They went 99 pixels under it before the drawer came back by itself |
 | [Trial of the page](../../../web/tests/site-thinking-browser.mjs) with the real 2B | Changed for the drawer, not run again |
 | A real phone with its keyboard | Not run |
+
+## The 27B on a computer
+
+Written in the night of 2027-01-02, nothing run yet. The validation gate is open.
+
+| Check | Result |
+| :--- | :--- |
+| The directory of a file past 4 GiB, on 64 and on 32 bits | Written, not run |
+| The plan of the 27B by the crate of the card in 32-bit WebAssembly | Was left aside, asked for now, not run |
+| The tests of the page under Node | Not run |
+| The 27B opened in a browser | Nobody has done it. The card must have 6.9 GiB free. Whether Chrome gives back and keeps a download of 6 GB is not known |

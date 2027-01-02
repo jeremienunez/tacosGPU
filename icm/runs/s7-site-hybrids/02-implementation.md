@@ -44,3 +44,10 @@ nothing, and each token is read alone as before. How an answer is written does n
 - [full.mjs](../../../web/site/chat/full.mjs) says when a keyboard takes the foot of the screen.
 - [pals.mjs](../../../web/site/chat/pals.mjs) draws n and u. [turn.css](../../../web/site/chat/turn.css) moves
   them, and keeps them still when the visitor asks for less motion.
+
+## The 27B on a computer
+
+- [The directory](../../../crates/tacosgpu-core/src/gguf/directory.rs) gives positions and sums of bytes on 64 bits. The
+  length of one tensor still has to fit the machine that holds it, and is refused by a typed error when it does not.
+- The plans of a processor keep their counts in the integer of the machine: one of 32 bits cannot hold this file.
+- [models.mjs](../../../web/site/models.mjs): `computer` closes a model on a phone, with the reason.

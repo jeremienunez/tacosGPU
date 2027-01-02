@@ -55,3 +55,13 @@ and follows the last words. The signs n and u of the README replace the three ar
 the pen that wrote. Acceptance: W36 and W140, with their new sentences. No new scenario.
 
 Outside: the answer itself. It still grows under its question, and nothing scrolls by itself (W31).
+
+## The 27B on a computer
+
+Added on 2027-01-02, on `feature/tg-013-site-27b`. The file of the 27B has 5,993,834,848 bytes, past what
+32 bits count, and a page runs the engine in 32-bit WebAssembly: its directory could not be read there. The
+positions of a file are now counted on 64 bits on every machine. The menu opens the 27B on a computer with a
+graphics card, and closes it on a phone and on a processor alone. Acceptance: G13, W105 and W141, whose sentences
+follow. No new scenario.
+
+Outside: a phone, and the 27B on the processor of a browser.
