@@ -91,7 +91,7 @@ Fonctionnalité: Un README qui suit le dépôt
 
   @planned @bdd_rd14_short
   Scénario: Lire une infographie, puis la documentation
-    Étant donné les sections Generate from Rust, FAQ, Architecture, Memory, Validation et Contributing
+    Étant donné l'ouverture du README et les sections Generate from Rust, FAQ, Architecture, Memory, Validation et Contributing
     Quand je lis le README
     Alors chacune tient dans une infographie et une ligne de liens vers la documentation
     Et le texte de remplacement de l'image dit ce que l'infographie montre

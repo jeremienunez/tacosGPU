@@ -6,6 +6,7 @@ text into infographics, and to point to the documentation rather than repeat it.
 
 | Section | Becomes | Detail |
 | --- | --- | --- |
+| Opening | The engine, what asks it and what computes, asked by the owner on the preview | [Command line](../../../docs/CLI.md), [page](../../../docs/WEB.md) |
 | Generate from Rust | Three calls | New page, [Rust](../../../docs/RUST.md) |
 | FAQ | Four things to know | [Command line](../../../docs/CLI.md), [memory](../../../docs/MEMORY.md) |
 | Architecture | The path of a token | New page, [architecture](../../../docs/ARCHITECTURE.md) |

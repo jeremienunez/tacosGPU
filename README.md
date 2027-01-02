@@ -18,9 +18,9 @@
 
 # TacosGPU
 
-**Run Bonsai models locally from Rust, the command line or a browser.**
-Five pinned files, [from 1.7B to 27B](#what-runs-today), continue a text or hold a conversation.
-Once the weights are on your device, inference works offline.
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/assets/readme/banners/engine/dark-mobile.svg"><source media="(max-width: 600px)" srcset="docs/assets/readme/banners/engine/light-mobile.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/banners/engine/dark.svg"><img src="docs/assets/readme/banners/engine/light.svg" alt="Ask from Rust, a terminal or a browser. TacosGPU runs five models, from 1.7B to 27B, on the processor or a graphics card. The weights come once, and your messages stay on your machine." width="100%"></picture>
+</p>
 
 **[Try it in your browser](https://jeremienunez.github.io/tacosGPU/)**, with
 nothing to install. Your first message downloads the model, <!--facts file-->236.8 MiB<!--/facts-->, from

@@ -8,7 +8,7 @@ import { test } from "node:test";
 const root = new URL("../..", import.meta.url).pathname;
 const folder = "docs/assets/readme/banners";
 const TONES = ["light", "dark", "light-mobile", "dark-mobile"];
-const NAMES = ["answer", "bounce", "bow", "copy", "dance", "door-rust", "door-speed", "door-start", "door-try", "family", "fight", "fold", "hero", "hide", "knock", "leapfrog", "measurements", "memory", "path", "proof", "pull-request", "race", "rust", "squeeze", "start", "steps", "tower", "unfolded", "wall"];
+const NAMES = ["answer", "bounce", "bow", "copy", "dance", "door-rust", "door-speed", "door-start", "door-try", "engine", "family", "fight", "fold", "hero", "hide", "knock", "leapfrog", "measurements", "memory", "path", "proof", "pull-request", "race", "rust", "squeeze", "start", "steps", "tower", "unfolded", "wall"];
 const SCENES = ["bounce", "bow", "copy", "dance", "fight", "hide", "knock", "leapfrog", "squeeze", "tower"];
 const readme = await readFile(join(root, "README.md"), "utf8");
 const draw = (name, tone) => readFile(join(root, folder, name, `${tone}.svg`), "utf8");
@@ -199,11 +199,14 @@ test("RD14 · a section is a drawing, a line of links, and its detail is in the 
   const parts = { "Generate from Rust": "rust", FAQ: "start", Architecture: "path", Memory: "memory", Validation: "proof", Contributing: "pull-request" };
   for (const [title, name] of Object.entries(parts)) {
     const [, part] = readme.match(new RegExp(`\\n## ${title}\\n([\\s\\S]*?)<p align="center">\\n  <picture>(?:(?!</p>)[\\s\\S])*</picture>\\n</p>([\\s\\S]*?)(?=\\n<p align|\\n## )`)).slice(1).join("").match(/([\s\S]*)/);
-    const alt = readme.match(new RegExp(`banners/${name}/light\\.svg" alt="([^"]+)"`))[1];
-    for (const tone of TONES) assert.equal((await draw(name, tone)).match(/<desc id="d">([^<]+)/)[1], alt, name);
     const said = part.replace(/<!--[^>]*-->/g, "").trim();
     assert.match(said, /\]\(docs\//, `${title} leads to the documentation`);
     assert.doesNotMatch(said, /\n/, `${title} says the rest in docs/`);
+  }
+  assert.match(readme, /\n# TacosGPU\n\n<p align="center">\n  <picture>(?:(?!<\/p>)[\s\S])*banners\/engine\/light\.svg/);
+  for (const name of ["engine", ...Object.values(parts)]) {
+    const alt = readme.match(new RegExp(`banners/${name}/light\\.svg" alt="([^"]+)"`))[1];
+    for (const tone of TONES) assert.equal((await draw(name, tone)).match(/<desc id="d">([^<]+)/)[1], alt, name);
   }
   const text = readme.replace(/<[^>]*>|\]\([^)]*\)|```[\s\S]*?```/g, " ");
   assert.ok(text.split(/\s+/).length < 900, "the front page stays short");

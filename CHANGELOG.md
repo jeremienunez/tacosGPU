@@ -11,8 +11,8 @@ Workspace version: `0.1.0` (development; no release asserted).
 ## 2027-01-02 — TG-010 · The README shows, the documentation tells
 
 - On `feature/tg-010-readme-short`: [scope](icm/runs/s4-readme-short/01-scope.md),
-  [changes](icm/runs/s4-readme-short/02-implementation.md). Six infographics replace the text of six sections.
-  Each one is followed by a line of links.
+  [changes](icm/runs/s4-readme-short/02-implementation.md). Seven infographics replace the text of the
+  opening and of six sections. Each one is followed by a line of links.
 - What no page said is now in docs/: [Rust](docs/RUST.md), [path of a token](docs/ARCHITECTURE.md),
   [checks](docs/VALIDATION.md), and an [index](docs/README.md).
 - The stage table of the Roadmap goes, with its facts: the progress bar draws the same points, live.

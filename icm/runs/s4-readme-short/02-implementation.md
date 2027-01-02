@@ -1,4 +1,4 @@
-# Six infographics, four pages
+# Seven infographics, four pages
 
 - The text of an image is the description inside its drawing, word for word. Its figures keep
   their [sources](../../../docs/README_FACTS.md), so CI asks for a new drawing when one changes.
