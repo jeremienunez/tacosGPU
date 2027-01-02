@@ -96,7 +96,7 @@ proofs ran on its other card, an Intel Arrow Lake, and on those made in software
 | [The exact products](../../../crates/tacosgpu-gpu/tests/support/judge/trits.rs) over both counts, in the native program and in Chrome | Pass on the Intel card, on llvmpipe and on SwiftShader |
 | [The product of a batch](../../../crates/tacosgpu-gpu/tests/support/judge/batch/product.rs) over both counts, in the same places | The bits of one token |
 | The two small hybrids beside the processor, with 16 lanes, in the same places | Pass |
-| The same proofs on the RTX 5070 Ti | Not run |
+| The same proofs in the native program on the RTX 5070 Ti, once the computer had restarted | Pass |
 | A whole hybrid with four lanes, on any card | Not run |
 
 The gain was measured on the 1.7B and the Adreno 840 alone. For the 2B, the 4B and the 9B, and for the
@@ -123,4 +123,8 @@ Written in the night of 2027-01-02, run that morning on the desk computer: Linux
 | Format and lints of the workspace, every target | Pass |
 | The plan of the 27B by the crate of the card in 32-bit WebAssembly | Was left aside, asked for now: pass in the [hosted run](https://github.com/jeremienunez/tacosGPU/actions/runs/53273511950) |
 | The tests of the page under Node | 87 pass. One expected the 27B to stay closed once a card is found, and now expects it open |
-| The 27B opened in a browser | Nobody has done it. The card must have 6.9 GiB free. Whether Chrome gives back and keeps a download of 6 GB is not known |
+| The real 27B in Chrome on the RTX 5070 Ti, from the file on the disk, one question with its thought | It answers in two sentences, as asked, and stops by itself. The card counts 7,490,860,612 bytes in `f32` at the end of that answer |
+| The 27B downloaded by the page | Not run. Whether Chrome gives back and keeps a download of 6 GB is not known |
+
+That run took the module of the branch that also keeps the cache in 4 bits, and asked it for `f32`. In `f32` the whole
+context would take 41,786,635,844 bytes, which no card of a laptop has: a long talk stops where the card is full, and says so.

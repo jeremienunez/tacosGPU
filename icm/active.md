@@ -6,7 +6,7 @@ run_id: s7-site-hybrids
   on `feature/tg-015-kv-card`, from the item of the drawer: N16 passes on the RTX. Next: the page in `h4`.
 
 - TG-013 · [The 27B on a computer](runs/s7-site-hybrids/01-scope.md#the-27b-on-a-computer)
-  on `feature/tg-013-site-27b`, from the item of the drawer: tested, never opened in a browser. Next: a real opening.
+  on `feature/tg-013-site-27b`, from the item of the drawer: it answers in Chrome on the RTX. Next: its download by the page.
 
 - TG-010 · [The hosted checks in a folder](runs/s4-hosted-checks/01-scope.md)
   on `feature/tg-010-ci-folder`, from the item of the drawer: every script passed. Next: its pull request.

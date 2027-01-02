@@ -26,8 +26,9 @@ Workspace version: `0.1.0` (development; no release asserted).
   [checks](icm/runs/s7-site-hybrids/03-validation.md#the-27b-on-a-computer).
 - The positions in a file are counted on 64 bits on every machine: the file of the 27B passes 4 GiB.
 - It stays closed on a phone and on a processor alone, and the menu says why.
-- Not run: nobody has opened the 27B in a browser.
-- Next: a real opening on the desk computer.
+- The real 27B answers in Chrome on an RTX 5070 Ti Laptop, from the file on the disk.
+- Not run: its download by the page.
+- Next: its cache in 4 bits.
 
 ## 2027-01-02 — TG-010 · The hosted checks in a folder of their own, and six corrections
 
