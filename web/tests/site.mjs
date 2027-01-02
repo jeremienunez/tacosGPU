@@ -142,7 +142,7 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
   await engine.generate([], {});
   await engine.generate([], {});
   // The engine writes no default: the page gives its path, its plan and the context of the file.
-  const given = ["webgpu", PLAN, record.context];
+  const given = ["webgpu", { ...PLAN, "kv-format": "f32" }, record.context];
   assert.deepEqual(opened.map(({ backend, settings, context }) => [backend, settings, context]), [given, given]);
   assert.equal(PLAN["gpu-budget-bytes"], undefined, "the card alone limits what it takes");
   assert.deepEqual(engine.memory(), { bytes: 360000000, whole: 7000000000 });
@@ -157,7 +157,7 @@ test("W14 · the engine opens on the picked path, at the context of the file, an
   for (const [path, asked] of [["simd", "auto"], ["scalar", "scalar"]]) {
     await new Engine(new Blob(["model"]), record, path, start).generate([], {});
     const { backend, settings } = opened.at(-1);
-    assert.deepEqual([backend, settings], [asked, { "kv-format": PLAN["kv-format"] }]);
+    assert.deepEqual([backend, settings], [asked, { "kv-format": "f32" }]);
   }
 });
 
@@ -171,13 +171,15 @@ test("W144 · the prompt of a hybrid is read by batches where the browser can, a
     await new Engine(new Blob(["model"]), files[id], path, start, features).open();
     return asked;
   };
+  // A hybrid keeps its keys and values in 4 bits on a card, and the 1.7B in floats everywhere.
   for (const id of ["2b", "4b", "9b"]) {
-    assert.deepEqual(await given(id, "webgpu", language), { ...PLAN, batch: PLAN.steps }, id);
-    for (const without of [new Set(), undefined]) assert.deepEqual(await given(id, "webgpu", without), PLAN, id);
+    const plan = { ...PLAN, "kv-format": "h4" };
+    assert.deepEqual(await given(id, "webgpu", language), { ...plan, batch: PLAN.steps }, id);
+    for (const without of [new Set(), undefined]) assert.deepEqual(await given(id, "webgpu", without), plan, id);
   }
-  // The engine refuses it for the 1.7B, and a processor has no batch.
-  assert.deepEqual(await given("1.7b", "webgpu", language), PLAN);
-  assert.deepEqual(await given("1.7b", "simd", language), { "kv-format": PLAN["kv-format"] });
+  // The engine refuses batches for the 1.7B, and a processor has none.
+  assert.deepEqual(await given("1.7b", "webgpu", language), { ...PLAN, "kv-format": "f32" });
+  assert.deepEqual(await given("1.7b", "simd", language), { "kv-format": "f32" });
 });
 
 test("W115 · every path opens the context of the file, once, and a refusal is the answer", async () => {

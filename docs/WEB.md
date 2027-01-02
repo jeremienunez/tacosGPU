@@ -98,8 +98,10 @@ the 1.7B, on a card or on the processor, and 262,144 for the three others, on a
 card. The memory follows the text, so opening does not take the whole of it. On
 the processor the address space of the module ends a text of the 1.7B near
 9,359 tokens, and the page says so then. The page gives no quota and no budget of bytes. Only
-[engine.mjs](../web/site/chat/engine.mjs) writes how a card computes: 8-bit
-activations, a cache in 32-bit floats. An answer [ends](#how-a-generation-ends)
+[engine.mjs](../web/site/chat/engine.mjs) writes how a card computes, with 8-bit
+activations. A card keeps the cache of a hybrid [in 4 bits](WEBGPU.md#keys-and-values-in-pages), `h4`, and
+the one of the 1.7B in 32-bit floats, as the processor does:
+[records.mjs](../web/site/records.mjs) says so for each file. An answer [ends](#how-a-generation-ends)
 with its text, with the context or with the memory. The line under it says what
 cut it, and after how many tokens.
 

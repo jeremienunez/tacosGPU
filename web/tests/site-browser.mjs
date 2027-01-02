@@ -89,10 +89,10 @@ try {
   const listed = await page.locator("#models div").evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)));
   assert.deepEqual(listed.map(([name, fixed, , slot]) => [name, fixed, slot]), [
     ["Bonsai 1.7B", "250 MiB", "+ 224 KiB a token"],
-    ["Bonsai 2 2B", "512 MiB", "+ 24 KiB a token"],
-    ["Bonsai 2 4B", "1.1 GiB", "+ 64 KiB a token"],
-    ["Bonsai 2 9B", "2.3 GiB", "+ 64 KiB a token"],
-    ["Bonsai 2.5 27B", "6.9 GiB", "+ 128 KiB a token"],
+    ["Bonsai 2 2B", "514 MiB", "+ 3 KiB a token"],
+    ["Bonsai 2 4B", "1.1 GiB", "+ 8 KiB a token"],
+    ["Bonsai 2 9B", "2.3 GiB", "+ 8 KiB a token"],
+    ["Bonsai 2.5 27B", "6.9 GiB", "+ 17 KiB a token"],
   ]);
   const here = card ? /^opens if the card has [\d.]+ (MiB|GiB) free$/ : /^needs a (graphics card|browser with JSPI)/;
   assert.equal(listed[0][2], "runs here, on every path");
@@ -208,10 +208,10 @@ try {
   // The public conversation of fixtures/bonsai-1.7b, on the engine that the page serves: on the
   // processor, with a context that holds this conversation and takes little memory.
   const answer = await page.evaluate(async () => {
-    const [{ loadBonsai }, { saved }, { models }, { PLAN }] = await Promise.all(
-      [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/models.mjs"), import("/chat/engine.mjs")]);
+    const [{ loadBonsai }, { saved }, { models }] = await Promise.all(
+      [import("/engine/index.mjs"), import("/chat/model.mjs"), import("/models.mjs")]);
     const model = await loadBonsai(await saved(models[0]), { backend: "auto",
-      settings: { "kv-format": PLAN["kv-format"] }, context: 512 });
+      settings: { "kv-format": models[0].kv }, context: 512 });
     const ids = [];
     const done = await model.generate([
       { role: "system", text: "You answer in one word." },
