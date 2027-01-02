@@ -59,6 +59,11 @@ fn scenarios(right: &[&str]) {
     {
         passed("bdd_w104_one_plan_every_executor");
     }
+    if all(&["paged-kernels-of-a", "paged-kernels-of-b"])
+        && all(&["paged-pieces-of-a", "paged-pieces-of-b"])
+    {
+        passed("bdd_n16_paged_keys_and_values_on_the_card");
+    }
 }
 
 fn main() -> ExitCode {

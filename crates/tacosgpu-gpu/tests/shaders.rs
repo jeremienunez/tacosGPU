@@ -101,7 +101,12 @@ fn the_record_describes_each_shader() {
         assert_eq!(valued, None, "{model}, {name}: a shader gives a value to its constant");
         called.insert(key, ());
     }
-    assert_eq!(called.len(), entries.len(), "a shader that no model calls");
+    // The records name no kernel of the pages: the proof of the judge calls them on a card.
+    let of_the_pages = |(folder, name): &&(Option<String>, String)| {
+        folder.as_deref() == Some("paged") || name == "keep_half"
+    };
+    let apart = entries.keys().filter(of_the_pages).count();
+    assert_eq!(called.len() + apart, entries.len(), "a shader that no model calls");
 }
 
 /// No record says which bindings a kernel writes: the object of each kernel of a batch does, and
