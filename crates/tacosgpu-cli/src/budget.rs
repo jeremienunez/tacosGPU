@@ -68,7 +68,7 @@ impl Directory {
         let mut index = row(index_len(&self.0)?)?;
         let gguf = Gguf::parse_directory(&self.0, &GgufLimits::default(), &mut index)
             .map_err(|_| "invalid GGUF directory")?;
-        if gguf.data_offset() != DIRECTORY {
+        if gguf.data_offset() != DIRECTORY as u64 {
             return Err("unexpected first tensor offset");
         }
         run(gguf)

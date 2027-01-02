@@ -10,9 +10,9 @@
 #[path = "support/hybrid_file.rs"]
 mod file;
 
-use file::record::{addressable, directory, fields, unreadable, PINNED};
+use file::record::{addressable, directory, fields, PINNED};
 use tacosgpu_core::{
-    setting, Error, Gguf, GgufError, GgufLimits, HybridBytes, KvStorage, WorkingBytes,
+    setting, Error, Gguf, GgufError, GgufLimits, HybridBytes, KvStorage, ModelRefusal, WorkingBytes,
 };
 
 const MEMORY: &str = include_str!("../../../fixtures/hybrid/memory.tsv");
@@ -45,13 +45,6 @@ fn bdd_m13_hybrid_ledger() {
     assert_eq!(plans.len(), PINNED.len() * offered.len());
     for (name, record) in PINNED {
         let model = directory(record);
-        if !addressable(record) {
-            // A 32-bit machine cannot address the largest file: the reader of
-            // directories says so, and nothing is counted for it.
-            assert_eq!(unreadable(&model), Some(GgufError::SizeOverflow), "{name}");
-            assert!(usize::BITS < 64 && name == "27b", "{name}");
-            continue;
-        }
         let bytes = model.bytes();
         let limits = GgufLimits::default();
         let Err(GgufError::IndexTooSmall { required }) =
@@ -61,6 +54,15 @@ fn bdd_m13_hybrid_ledger() {
         };
         let mut places = vec![0; required];
         let gguf = Gguf::parse_directory(&bytes, &limits, &mut places).expect("a directory");
+        if !addressable(record) {
+            // The plan counts what memory holds, and a 32-bit one cannot hold the
+            // largest file: its directory is read, and nothing is counted for it.
+            let context = usize::try_from(offered[0]).expect("a context");
+            let refused = Err(ModelRefusal::SizeOverflow);
+            assert_eq!(HybridBytes::count(&gguf, context), refused, "{name}");
+            assert!(usize::BITS < 64 && name == "27b", "{name}");
+            continue;
+        }
         let (figures, attention) = (&fields(record, "figures")[0], &fields(record, "attention")[0]);
         let blocks = fields(record, "kinds")[0].last().expect("the kinds").matches('A').count();
         assert!(blocks > 0, "{name}");

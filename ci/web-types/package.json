@@ -1,0 +1,8 @@
+{
+  "name": "tacosgpu-web-types",
+  "private": true,
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}

@@ -55,6 +55,8 @@ cargo test --workspace --locked --offline
 git diff --check
 ```
 
+The hosted checks call the scripts of [ci/](ci/README.md): each one runs on your machine too.
+
 Use the [validation checklist](icm/03_validation/CONTEXT.md) and
 [development guide](docs/DEVELOPMENT.md) for the full build, WebAssembly
 targets and checks specific to your change. Record which devices and

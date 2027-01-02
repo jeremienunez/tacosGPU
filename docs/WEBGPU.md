@@ -138,7 +138,7 @@ Nothing is created for a plan that is refused, and nothing smaller takes its pla
 | Refused | The refusal names |
 | --- | --- |
 | a context that is null, or longer than the one that the file declares | the setting `context` and both lengths |
-| a value of a setting that has no kernel, such as `float` or other than 16 `lanes` for a hybrid file, groups of other than 32 activations, keys and values of 16 bits, or in pages for the 1.7B | the setting and what the kernels take |
+| a value of a setting that has no kernel, such as `float` for a hybrid file, other than 4 or 16 `lanes`, groups of other than 32 activations, keys and values of 16 bits, or in pages for the 1.7B | the setting and what the kernels take |
 | a list of homes that is not one for each block | the setting `placement` and both counts |
 | a block on the processor beside others on the card | the setting `placement` and the first of these blocks |
 | a dimension of the file that the kernels do not take | the dimension, its value and what it must be |

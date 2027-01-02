@@ -69,7 +69,7 @@ The key and name ceilings (65,535 and 63 bytes) and the rank ceiling are fixed b
 
 - Memory: the caller's index, a few words of stack, and in-place sorts. The core has no allocator to call.
 - Time: one forward pass over the directory, with UTF-8 validation of each string, then two sorts of at most `max_metadata` and `max_tensors` positions that compare keys and names. A stored count never drives a loop on its own: fixed-size arrays are bounds-checked in one step, and a string array stops as soon as the bytes run out, since each element takes at least 8 bytes.
-- Arithmetic: every length, product, padding and file position is checked. A size that does not fit `usize` is `SizeOverflow`. So is an element count that does not fit `i64`: packed Q1_0 bytes can fit `usize` when the count does not, and upstream refuses such a shape.
+- Arithmetic: every length, product, padding and file position is checked. A position in the file and a sum of its bytes are `u64` on every machine; a size held in memory, as the length of one tensor, is a `usize`. One that does not fit is `SizeOverflow`, and a payload past what the machine addresses is `DataOutOfBounds`. So is an element count that does not fit `i64`: packed Q1_0 bytes can fit `usize` when the count does not, and upstream refuses such a shape.
 - Lookups: a binary search and one entry decode. Reading a string array again walks its elements again.
 
 ## Errors

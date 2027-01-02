@@ -24,9 +24,9 @@ class LicenseTest(unittest.TestCase):
                     self.assertEqual((crate / name).read_bytes(), (ROOT / name).read_bytes())
 
     def test_web_packages(self):
-        for name in ("standalone", "site"):
+        for name in ("web/standalone", "web/site", "ci/web-types"):
             with self.subTest(package=name):
-                web = ROOT / "web" / name
+                web = ROOT / name
                 manifest = json.loads((web / "package.json").read_text(encoding="utf-8"))
                 lock = json.loads((web / "package-lock.json").read_text(encoding="utf-8"))
                 self.assertEqual(manifest.get("license"), "MIT")

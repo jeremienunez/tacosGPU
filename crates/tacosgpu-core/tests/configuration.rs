@@ -146,7 +146,7 @@ fn bdd_r01_small_model_configuration() {
     let limits = GgufLimits::default();
     assert_eq!(Gguf::parse(&bytes, &limits, &mut index).err(), Some(GgufError::DataOutOfBounds));
     let gguf = Gguf::parse_directory(&bytes, &limits, &mut index).expect("directory alone");
-    assert!(bytes.len() <= gguf.data_offset());
+    assert!(bytes.len() as u64 <= gguf.data_offset());
 
     // Quand je lis sa configuration
     let configuration = ModelConfiguration::read(&gguf).expect("a dense Qwen3");

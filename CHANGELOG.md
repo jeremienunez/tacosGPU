@@ -20,6 +20,37 @@ Workspace version: `0.1.0` (development; no release asserted).
 - Not run: the RTX, which waits for a restart of the computer, and a published file.
 - Next: N16 on the RTX.
 
+## 2027-01-02 — TG-013 · The page opens the 27B on a computer with a graphics card
+
+- On `feature/tg-013-site-27b`: [scope](icm/runs/s7-site-hybrids/01-scope.md#the-27b-on-a-computer),
+  [checks](icm/runs/s7-site-hybrids/03-validation.md#the-27b-on-a-computer).
+- The positions in a file are counted on 64 bits on every machine: the file of the 27B passes 4 GiB.
+- It stays closed on a phone and on a processor alone, and the menu says why.
+- Not run: nobody has opened the 27B in a browser.
+- Next: a real opening on the desk computer.
+
+## 2027-01-02 — TG-010 · The hosted checks in a folder of their own, and six corrections
+
+- On `feature/tg-010-ci-folder`: [scope](icm/runs/s4-hosted-checks/01-scope.md), [what changed](icm/runs/s4-hosted-checks/02-implementation.md),
+  [checks](icm/runs/s4-hosted-checks/03-validation.md).
+- Each job calls a script of [ci/](ci/README.md), which runs at home too.
+- A prompt without room on the card no longer closes the model of the page. A lost card is told by the native program.
+- Not run: the loss of a real card has no test.
+- Next: merge it after the four lanes.
+
+## 2027-01-02 — TG-012 · Four lanes to a row on phones and ARM machines
+
+- On `feature/tg-012-four-lanes`: [scope](icm/runs/s7-site-hybrids/01-scope.md#four-lanes-to-a-row),
+  [checks](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row).
+- The setting `lanes` takes 4 or 16 for a hybrid file, as it did for the 1.7B. The page asks for 4 on a phone and
+  on an ARM machine, and for 16 elsewhere.
+- The gain was measured on the 1.7B and the Adreno 840 alone.
+- Both counts give the exact products on an Intel card, natively and in Chrome. Not run: the RTX, and a whole
+  hybrid with four lanes.
+- Found on the way: on that Intel card, a prompt read by batches does not leave the recurrent memory to the bit.
+  It was so before this change.
+- Next: a hybrid on a phone, once it is online.
+
 ## 2027-01-02 — TG-015 · The KV cache in 4 and in 2 bits, on the processor
 
 - On `feature/tg-015-kv-pages`: [scope](icm/runs/s7-kv-16-bits/01-scope.md#second-slice-4-and-2-bits-without-a-file),

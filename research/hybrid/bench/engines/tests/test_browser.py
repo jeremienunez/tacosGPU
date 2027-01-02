@@ -241,6 +241,42 @@ def backends_told():
                                 (ENTRY, "GenerationFailed", None), ("bitgpu-web", "the worker failed", None)):
         output = json.dumps({"error": f"Unavailable: the page failed: {said}"})
         assert engines.refusal(job_of(loaded, name, ASKED)[0], output) == refusal, said
+    adapter_keeps_the_reason()
+
+
+# Our adapter itself, on a stand-in of the public module that refuses where the order says.
+ADAPTER_TRIAL = """
+import {prepare, generate} from "./tacosgpu_web.mjs";
+globalThis.fetch = async () => ({ok: true, blob: async () => null});
+const job = {backend: "wasm", point: {context: 4, input: 2, output: 2},
+  options: {asked: {wasm: "auto"}, settings: {}, word: " a", added_tokens: 0}};
+for (const at of ["load", "generate", "stop"]) {
+  globalThis.at = at;
+  try { await prepare(job); await generate(job, () => {}); } catch (error) { console.log(error.message); }
+}
+"""
+ADAPTER_MODULE = """
+const refuse = () => {
+  throw Object.assign(Error("InsufficientMemory"), {code: "InsufficientMemory", setting: "context"});
+};
+export async function loadBonsai() {
+  if (globalThis.at === "load") refuse();
+  return {backend: "scalar", context: 4,
+    generate: async () => globalThis.at === "generate" ? refuse() : {stop: "memory"}};
+}
+"""
+
+
+def adapter_keeps_the_reason():
+    """A refusal keeps its setting when the model opens, when it takes the prompt, and when a full
+    card ends the answer."""
+    adapter = pathlib.Path(browser.__file__).with_name("tacosgpu_web.mjs")
+    with tempfile.TemporaryDirectory() as work:
+        for name, text in (("tacosgpu_web.mjs", adapter.read_text()), ("index.mjs", ADAPTER_MODULE),
+                           ("trial.mjs", ADAPTER_TRIAL)):
+            (pathlib.Path(work) / name).write_text(text)
+        said = subprocess.run(["node", "trial.mjs"], cwd=work, check=True, capture_output=True, text=True)
+    assert said.stdout.splitlines() == ["InsufficientMemory: context 4"] * len(("load", "generate", "stop"))
 
 
 def given_back_by_the_phone():

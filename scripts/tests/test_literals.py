@@ -73,6 +73,8 @@ DEFAULTS = [
      'max-new-tokens").unwrap_or(256)'),
     ("crates/tacosgpu-web/src/lib.rs", "pub const MAX_NEW_TOKENS: usize = 128;",
      "MAX_NEW_TOKENS: usize = 128"),
+    ("crates/tacosgpu-native/src/main.rs", "const DEFAULT_CONTEXT: u64 = 512;",
+     "DEFAULT_CONTEXT: u64 = 512"),
     (WORKER, "const rule = ({ activation = \"float\" }) => activation;", 'activation = "float"'),
     (WORKER, "const asked = { activationGroup: 32 };", "activationGroup: 32"),
     ("web/index.mjs", "const length = (asked) => asked.context ?? 2048;", "context ?? 2048"),
@@ -112,6 +114,7 @@ DEFAULTS = [
 # A number written in the plan of a graphics card, or in one of its shaders: (file, line, what the
 # check says of it). A size of a model is refused under any name, even where a kernel has as many lanes.
 CARD = [
+    ("crates/tacosgpu-native/src/main.rs", "fn context(asked: Option<u64>) -> u64 { asked.unwrap_or(512) }", "512"),
     ("crates/tacosgpu-gpu/src/plan/mod.rs", "fn places() -> u64 { 32768 }", "32768"),
     ("crates/tacosgpu-gpu/src/hybrid/mod.rs", "fn width() -> u64 { 2_560 }", "2_560"),
     ("crates/tacosgpu-gpu/kernels/attention.wgsl", "fn places() -> u32 { return 512u; }", "512u"),

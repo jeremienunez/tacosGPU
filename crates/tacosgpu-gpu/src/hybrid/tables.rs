@@ -41,6 +41,7 @@ pub struct Ready {
     packed: Row,
     text: Row,
     block: u64,
+    sharing: u64,
 }
 
 impl Ready {
@@ -52,6 +53,7 @@ impl Ready {
             packed: draft.per_token("packed", &[Pack::words(width)])?,
             text: common.text,
             block: common.figures.fold,
+            sharing: common.choices.lanes,
         })
     }
 
@@ -69,19 +71,19 @@ impl Ready {
     }
 
     fn way(&self, row: Row) -> (Turn, Pack) {
-        let Self { signs, turned, packed, text, block } = *self;
+        let Self { signs, turned, packed, text, block, .. } = *self;
         let turn = Turn { way: Way::Fold, row, signs, into: turned, block };
         (turn, Pack { row: turned, into: packed, text })
     }
 
     /// What `table` gives for the row that is ready.
     pub fn product(&self, table: Table, into: Row) -> Product {
-        Product { packed: self.packed, table, into, add: false }
+        Product { packed: self.packed, table, into, add: false, sharing: self.sharing }
     }
 
     /// The same, added to what `to` holds.
     pub fn added(&self, table: Table, to: Row) -> Product {
-        Product { packed: self.packed, table, into: to, add: true }
+        Product { packed: self.packed, table, into: to, add: true, sharing: self.sharing }
     }
 }
 

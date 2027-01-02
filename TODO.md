@@ -102,6 +102,11 @@ satisfying its final acceptance criteria.
   Open: two gaps of the 4B whose cause is not proved; keys and values in fewer than 32 bits on a card;
   on the processor in the browser, rows past the 2 GiB of 32-bit WebAssembly, which stop the
   context at 9,359 tokens.
+- [ ] TG-012 — [four lanes to a row](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row) on
+  phones and ARM machines, on `feature/tg-012-four-lanes`. Open: the speed of a hybrid on a phone.
+- [ ] TG-013 — on an Intel card, a prompt that the native program reads by batches does not leave the recurrent memory
+  [to the bit](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row): find the operation that the
+  compiler merges, or say the gap that a card may have.
 - [ ] TG-012 — the [files of the former page](docs/WEBGPU.md#files-of-the-former-page) serve the
   prefill laboratory alone. Left to the owner: move the five to `research/prefill`, which alone
   reads them, or leave them in `web/gpu`.
@@ -683,8 +688,9 @@ The combined benchmark item below also requires the endurance run.
   list the five files with what runs each one today, take their figures from the records of
   the files, and let an answer run to the end of the context. On the graphics card of a computer the page
   [opens the 2B, the 4B and the 9B](icm/runs/s7-site-hybrids/03-validation.md) too, at the context of
-  their file and with their thinking. Open: these three on a phone; the 27B, whose positions pass what
-  the module addresses; the web module counts the tokens of a text without generating, so that the chat
+  their file and with their thinking. Open: these three on a phone;
+  [the 27B on a computer](icm/runs/s7-site-hybrids/03-validation.md#the-27b-on-a-computer), written on
+  `feature/tg-013-site-27b` and never opened in a browser; the web module counts the tokens of a text without generating, so that the chat
   knows what a question takes before it asks. Today it expects it from the exchanges before.
 - [x] <!-- eta:S4/web-metrics:2 --> Show the active backend, generated tokens, first-token latency and
   decode tok/s below the reply. Keep the UI responsive. Show a dash until

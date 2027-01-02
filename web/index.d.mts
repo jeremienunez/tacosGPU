@@ -136,7 +136,9 @@ export interface Bonsai {
   readonly closed: boolean;
   /**
    * Continue a text or the numbers of its tokens, or answer a conversation whose last message is
-   * not from the assistant. Only a prompt longer than the context is refused, with `InvalidPrompt`.
+   * not from the assistant. A prompt longer than the context is refused with `InvalidPrompt`, and
+   * one that the context holds but the memory has no places for with `InsufficientMemory`: both
+   * leave the model open.
    * On a graphics card, a request that is aborted leaves the model open for the next one.
    */
   generate(prompt: string | Uint32Array | readonly Message[], options?: GenerationOptions): Promise<Generation>;

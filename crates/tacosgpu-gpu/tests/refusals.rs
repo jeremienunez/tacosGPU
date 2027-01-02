@@ -31,7 +31,7 @@ placement: block 3 is on the processor and others are on the card
 timed: the card has no timestamp-query
 gpu-budget-bytes: the whole context takes 360846312 bytes, and the budget is 360846311 bytes
 activation: the kernels of the card take int8 for a ternary file
-lanes: the kernels of the card take 16 lanes to a row
+lanes: the kernels of the card take 4 or 16 lanes to a row
 the values of a head of attention: 96, and the kernels of the card need a power of two
 the values of a head of attention: 512, and the kernels of the card need 256 or less
 the taps of the convolution: 1, and the kernels of the card need 2 or more
@@ -77,7 +77,7 @@ fn a_refusal_says_what_is_wrong_and_what_would_be_taken() {
     ];
     let mut all = with(DENSE, |model| changes.map(|change| told(model, &card(), change)).to_vec());
     let ternary: [fn(&mut Choices); 2] =
-        [|one| one.activation = Activation::Float, |one| one.lanes = 4];
+        [|one| one.activation = Activation::Float, |one| one.lanes = 8];
     all.extend(with("a", |model| ternary.map(|change| told(model, &card(), change))));
     // A size of the file that no kernel takes.
     let sizes: [Changed<'_>; 3] = [
@@ -155,8 +155,8 @@ fn a_value_without_a_kernel_is_refused_by_its_setting() {
     let hybrid: [Untaken; 4] = [
         (half, Setting::KV_FORMAT, "f32, h4 or h2"),
         (float, Setting::ACTIVATION, "int8 for a ternary file"),
-        (|one| one.lanes = 4, Setting::LANES, "16 lanes to a row"),
-        (|one| one.lanes = 32, Setting::LANES, "16 lanes to a row"),
+        (|one| one.lanes = 8, Setting::LANES, LANES),
+        (|one| one.lanes = 32, Setting::LANES, LANES),
     ];
     for (name, own) in [(DENSE, &dense[..]), ("a", &hybrid[..]), ("b", &hybrid[..])] {
         with(name, |model| {

@@ -55,3 +55,24 @@ and follows the last words. The signs n and u of the README replace the three ar
 the pen that wrote. Acceptance: W36 and W140, with their new sentences. No new scenario.
 
 Outside: the answer itself. It still grows under its question, and nothing scrolls by itself (W31).
+
+## Four lanes to a row
+
+Added on 2027-01-02, on `feature/tg-012-four-lanes`. On my OnePlus 15, the 1.7B gave
+[120.16 tokens per second with four lanes to a row](../../../research/prefill/ADRENO.fr.md), for 76.12
+with sixteen. On the RTX 5070 Ti, [four were slower](../../../research/prefill/ARCHITECTURE.fr.md). The
+page opened every card with sixteen, and the kernels of the hybrids took no other count. They now take
+both, and the page asks for four on a phone and on an ARM machine. Acceptance: W141, with a new sentence,
+W121 and the exact products of a card, over both counts. No new scenario.
+
+Outside: the command line, which keeps the sixteen of its settings, and any other count of lanes.
+
+## The 27B on a computer
+
+Added on 2027-01-02, on `feature/tg-013-site-27b`. The file of the 27B has 5,993,834,848 bytes, past what
+32 bits count, and a page runs the engine in 32-bit WebAssembly: its directory could not be read there. The
+positions of a file are now counted on 64 bits on every machine. The menu opens the 27B on a computer with a
+graphics card, and closes it on a phone and on a processor alone. Acceptance: G13, W105 and W141, whose sentences
+follow. No new scenario.
+
+Outside: a phone, and the 27B on the processor of a browser.

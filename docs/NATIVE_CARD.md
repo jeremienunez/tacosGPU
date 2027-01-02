@@ -77,5 +77,5 @@ Two more run by hand, with a published file:
 - [native_requests.py](../scripts/native_requests.py): recorded requests, held to the tokens of another
   engine. A gap is told apart by its margin, by the rules that the page has.
 
-A hosted machine has no graphics card. It [compiles this crate](../scripts/check_native.sh), its tests
+A hosted machine has no graphics card. It [compiles this crate](../ci/native-card.sh), its tests
 included, and runs none.

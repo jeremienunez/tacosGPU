@@ -55,8 +55,8 @@ fn by(bytes: usize, first: usize, file: &[u8]) -> Vec<(u64, &[u8])> {
 /// The first bytes of a tensor of the file, and the bytes of its blocks.
 fn first_table(gguf: &Gguf<'_, '_>) -> (usize, usize) {
     let of = |kind| gguf.tensors().find(|tensor| tensor.kind() == kind);
-    let ternary = of(GgufTensorType::Ptq1).map(|tensor| (tensor.file_offset(), 28));
-    let binary = of(GgufTensorType::Q1).map(|tensor| (tensor.file_offset(), 18));
+    let ternary = of(GgufTensorType::Ptq1).map(|tensor| (tensor.file_offset() as usize, 28));
+    let binary = of(GgufTensorType::Q1).map(|tensor| (tensor.file_offset() as usize, 18));
     ternary.or(binary).expect("a file with a table")
 }
 
@@ -208,10 +208,11 @@ fn a_hole_in_the_file_is_refused_for_good() {
             || opened(gguf, model, &choices, &offer(), script(model)).0.expect("a card with room");
         let end = bytes.len() as u64;
         // Nothing came, then all but the last byte of the last tensor.
-        let needed = gguf.tensors().map(|tensor| tensor.file_offset()).min().unwrap() as u64;
+        let needed = gguf.tensors().map(|tensor| tensor.file_offset()).min().unwrap();
         let refused = fresh().finish().err();
         assert_eq!(refused, Some(Trouble::Cut { needed, given: 0 }));
-        let last = gguf.tensors().map(|one| one.file_offset() + one.byte_len()).max().unwrap();
+        let ends = gguf.tensors().map(|one| one.file_offset() as usize + one.byte_len());
+        let last = ends.max().unwrap();
         let mut loading = fresh();
         loading.take(0, &bytes[..last - 1]).expect("a part of the file");
         let given = last as u64 - 1;
