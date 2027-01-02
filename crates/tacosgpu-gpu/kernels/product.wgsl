@@ -1,10 +1,12 @@
-// A ternary table multiplied by a row of 8-bit activations. One group computes eight rows of
-// the table, with 16 lanes each: a lane takes one block of 128 columns in 16. A table with more
-// groups than a card takes along one axis is spread over two.
+// A ternary table multiplied by a row of 8-bit activations. SHARING lanes share a row of the
+// table, and each takes one block of 128 columns in as many: a group computes 128 / SHARING rows.
+// A table with more groups than a card takes along one axis is spread over two.
 override COLUMNS: u32;
 override ROWS: u32;
 // 1 when the result is added to the row that receives it.
 override ADD: u32;
+// The lanes that share one row of the table.
+override SHARING: u32;
 
 @group(0) @binding(0) var<storage, read> packed: array<vec4u>;
 @group(0) @binding(1) var<storage, read> signs: array<vec4u>;
@@ -12,7 +14,6 @@ override ADD: u32;
 @group(0) @binding(3) var<storage, read_write> given: array<f32>;
 
 const LANES = 128u;
-const TOGETHER = 16u;
 const BLOCK = 128u;
 // The rows of a packed block: seven planes of magnitudes, the signs, the scales.
 const MAGNITUDES = 7u;
@@ -42,11 +43,11 @@ fn block_of(cell: u32, block: u32) -> f32 {
 @compute @workgroup_size(LANES)
 fn product(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups: vec3u,
            @builtin(local_invocation_index) lane: u32) {
-  let row = (group.y * groups.x + group.x) * (LANES / TOGETHER) + lane / TOGETHER;
-  let own = lane % TOGETHER;
+  let row = (group.y * groups.x + group.x) * (LANES / SHARING) + lane / SHARING;
+  let own = lane % SHARING;
   var part = 0.0;
   if (row < ROWS) {
-    for (var block = own; block < COLUMNS / BLOCK; block += TOGETHER) {
+    for (var block = own; block < COLUMNS / BLOCK; block += SHARING) {
       part += block_of(row * (COLUMNS / BLOCK) + block, block);
     }
   }
@@ -54,7 +55,7 @@ fn product(@builtin(workgroup_id) group: vec3u, @builtin(num_workgroups) groups:
   workgroupBarrier();
   if (own == 0u && row < ROWS) {
     var sum = 0.0;
-    for (var i = 0u; i < TOGETHER; i++) { sum += parts[lane + i]; }
+    for (var i = 0u; i < SHARING; i++) { sum += parts[lane + i]; }
     if (ADD == 1u) { given[row] += sum; } else { given[row] = sum; }
   }
 }

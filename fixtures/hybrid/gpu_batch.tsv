@@ -12,12 +12,12 @@ refused	1.7b	32	why=family
 kernel	a	pack_bytes:128	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=128	BATCH=batch
 kernel	a	pack_bytes:256	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=256	BATCH=batch
 kernel	a	pack_bytes:384	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=384	BATCH=batch
-kernel	a	batch_product:256x256	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=256	ADD=0	BATCH=batch
-kernel	a	batch_product:256x128	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=128	ADD=0	BATCH=batch
-kernel	a	batch_product:128x256+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=256	ADD=1	BATCH=batch
-kernel	a	batch_product:256x64	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=64	ADD=0	BATCH=batch
-kernel	a	batch_product:256x384	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=384	ADD=0	BATCH=batch
-kernel	a	batch_product:384x256+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=384	ROWS=256	ADD=1	BATCH=batch
+kernel	a	batch_product:256x256	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=256	ADD=0	SHARING=16	BATCH=batch
+kernel	a	batch_product:256x128	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=128	ADD=0	SHARING=16	BATCH=batch
+kernel	a	batch_product:128x256+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=256	ADD=1	SHARING=16	BATCH=batch
+kernel	a	batch_product:256x64	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=64	ADD=0	SHARING=16	BATCH=batch
+kernel	a	batch_product:256x384	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=384	ADD=0	SHARING=16	BATCH=batch
+kernel	a	batch_product:384x256+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=384	ROWS=256	ADD=1	SHARING=16	BATCH=batch
 kernel	a	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=256	TAPS=4
 kernel	a	batch_recurrence	entry=batch_recurrence	lanes=16	memory=256	bindings=5	STATE=16	KEY_HEADS=4	SCALE=3e800000	EPSILON=358637bd	VALUE_HEADS=8	PROJECTED=256	BATCH=batch
 kernel	a	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
@@ -61,11 +61,11 @@ grows	a	32	extra=356896	hidden=32768	normed=32768	turned=49152	packed=13824	proj
 limits	a	32	binding=49152	groups=192	lanes=256	memory=4096	bindings=6
 kernel	b	pack_bytes:128	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=128	BATCH=batch
 kernel	b	pack_bytes:256	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=256	BATCH=batch
-kernel	b	batch_product:128x384	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=384	ADD=0	BATCH=batch
-kernel	b	batch_product:128x128	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=128	ADD=0	BATCH=batch
-kernel	b	batch_product:128x128+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=128	ADD=1	BATCH=batch
-kernel	b	batch_product:128x256	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=256	ADD=0	BATCH=batch
-kernel	b	batch_product:256x128+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=128	ADD=1	BATCH=batch
+kernel	b	batch_product:128x384	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=384	ADD=0	SHARING=16	BATCH=batch
+kernel	b	batch_product:128x128	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=128	ADD=0	SHARING=16	BATCH=batch
+kernel	b	batch_product:128x128+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=128	ADD=1	SHARING=16	BATCH=batch
+kernel	b	batch_product:128x256	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=128	ROWS=256	ADD=0	SHARING=16	BATCH=batch
+kernel	b	batch_product:256x128+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=256	ROWS=128	ADD=1	SHARING=16	BATCH=batch
 kernel	b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=384	TAPS=4
 kernel	b	batch_recurrence	entry=batch_recurrence	lanes=16	memory=256	bindings=5	STATE=16	KEY_HEADS=8	SCALE=3e800000	EPSILON=358637bd	VALUE_HEADS=8	PROJECTED=384	BATCH=batch
 kernel	b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
@@ -109,12 +109,12 @@ grows	b	32	extra=320688	hidden=16384	normed=16384	turned=32768	packed=9216	proje
 limits	b	32	binding=49152	groups=192	lanes=256	memory=4096	bindings=6
 kernel	2b	pack_bytes:2048	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=2048	BATCH=batch
 kernel	2b	pack_bytes:6144	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=6144	BATCH=batch
-kernel	2b	batch_product:2048x6144	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=6144	ADD=0	BATCH=batch
-kernel	2b	batch_product:2048x2048	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=2048	ADD=0	BATCH=batch
-kernel	2b	batch_product:2048x2048+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=2048	ADD=1	BATCH=batch
-kernel	2b	batch_product:2048x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=4096	ADD=0	BATCH=batch
-kernel	2b	batch_product:2048x512	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=512	ADD=0	BATCH=batch
-kernel	2b	batch_product:6144x2048+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=6144	ROWS=2048	ADD=1	BATCH=batch
+kernel	2b	batch_product:2048x6144	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=6144	ADD=0	SHARING=16	BATCH=batch
+kernel	2b	batch_product:2048x2048	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=2048	ADD=0	SHARING=16	BATCH=batch
+kernel	2b	batch_product:2048x2048+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=2048	ADD=1	SHARING=16	BATCH=batch
+kernel	2b	batch_product:2048x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=4096	ADD=0	SHARING=16	BATCH=batch
+kernel	2b	batch_product:2048x512	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2048	ROWS=512	ADD=0	SHARING=16	BATCH=batch
+kernel	2b	batch_product:6144x2048+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=6144	ROWS=2048	ADD=1	SHARING=16	BATCH=batch
 kernel	2b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=6144	TAPS=4
 kernel	2b	batch_recurrence	entry=batch_recurrence	lanes=128	memory=2048	bindings=5	STATE=128	KEY_HEADS=16	SCALE=3db504f3	EPSILON=358637bd	VALUE_HEADS=16	PROJECTED=6144	BATCH=batch
 kernel	2b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
@@ -159,12 +159,12 @@ limits	2b	32	binding=127139840	groups=31040	lanes=256	memory=4096	bindings=6
 kernel	4b	pack_bytes:2560	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=2560	BATCH=batch
 kernel	4b	pack_bytes:4096	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=4096	BATCH=batch
 kernel	4b	pack_bytes:9216	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=9216	BATCH=batch
-kernel	4b	batch_product:2560x8192	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=8192	ADD=0	BATCH=batch
-kernel	4b	batch_product:2560x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=4096	ADD=0	BATCH=batch
-kernel	4b	batch_product:4096x2560+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=2560	ADD=1	BATCH=batch
-kernel	4b	batch_product:2560x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=1024	ADD=0	BATCH=batch
-kernel	4b	batch_product:2560x9216	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=9216	ADD=0	BATCH=batch
-kernel	4b	batch_product:9216x2560+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=9216	ROWS=2560	ADD=1	BATCH=batch
+kernel	4b	batch_product:2560x8192	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=8192	ADD=0	SHARING=16	BATCH=batch
+kernel	4b	batch_product:2560x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=4096	ADD=0	SHARING=16	BATCH=batch
+kernel	4b	batch_product:4096x2560+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=2560	ADD=1	SHARING=16	BATCH=batch
+kernel	4b	batch_product:2560x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=1024	ADD=0	SHARING=16	BATCH=batch
+kernel	4b	batch_product:2560x9216	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=2560	ROWS=9216	ADD=0	SHARING=16	BATCH=batch
+kernel	4b	batch_product:9216x2560+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=9216	ROWS=2560	ADD=1	SHARING=16	BATCH=batch
 kernel	4b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=8192	TAPS=4
 kernel	4b	batch_recurrence	entry=batch_recurrence	lanes=128	memory=2048	bindings=5	STATE=128	KEY_HEADS=16	SCALE=3db504f3	EPSILON=358637bd	VALUE_HEADS=32	PROJECTED=8192	BATCH=batch
 kernel	4b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
@@ -208,12 +208,12 @@ grows	4b	32	extra=8210064	hidden=327680	normed=327680	turned=1179648	packed=3317
 limits	4b	32	binding=158924800	groups=31040	lanes=256	memory=4096	bindings=6
 kernel	9b	pack_bytes:4096	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=4096	BATCH=batch
 kernel	9b	pack_bytes:12288	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=12288	BATCH=batch
-kernel	9b	batch_product:4096x8192	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=8192	ADD=0	BATCH=batch
-kernel	9b	batch_product:4096x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=4096	ADD=0	BATCH=batch
-kernel	9b	batch_product:4096x4096+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=4096	ADD=1	BATCH=batch
-kernel	9b	batch_product:4096x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=1024	ADD=0	BATCH=batch
-kernel	9b	batch_product:4096x12288	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=12288	ADD=0	BATCH=batch
-kernel	9b	batch_product:12288x4096+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=12288	ROWS=4096	ADD=1	BATCH=batch
+kernel	9b	batch_product:4096x8192	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=8192	ADD=0	SHARING=16	BATCH=batch
+kernel	9b	batch_product:4096x4096	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=4096	ADD=0	SHARING=16	BATCH=batch
+kernel	9b	batch_product:4096x4096+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=4096	ADD=1	SHARING=16	BATCH=batch
+kernel	9b	batch_product:4096x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=1024	ADD=0	SHARING=16	BATCH=batch
+kernel	9b	batch_product:4096x12288	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=4096	ROWS=12288	ADD=0	SHARING=16	BATCH=batch
+kernel	9b	batch_product:12288x4096+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=12288	ROWS=4096	ADD=1	SHARING=16	BATCH=batch
 kernel	9b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=8192	TAPS=4
 kernel	9b	batch_recurrence	entry=batch_recurrence	lanes=128	memory=2048	bindings=5	STATE=128	KEY_HEADS=16	SCALE=3db504f3	EPSILON=358637bd	VALUE_HEADS=32	PROJECTED=8192	BATCH=batch
 kernel	9b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2
@@ -258,13 +258,13 @@ limits	9b	32	binding=254279680	groups=31040	lanes=256	memory=16384	bindings=6
 kernel	27b	pack_bytes:5120	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=5120	BATCH=batch
 kernel	27b	pack_bytes:6144	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=6144	BATCH=batch
 kernel	27b	pack_bytes:17408	entry=pack_bytes	lanes=16	memory=0	bindings=3	VALUES=17408	BATCH=batch
-kernel	27b	batch_product:5120x10240	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=10240	ADD=0	BATCH=batch
-kernel	27b	batch_product:5120x6144	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=6144	ADD=0	BATCH=batch
-kernel	27b	batch_product:6144x5120+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=6144	ROWS=5120	ADD=1	BATCH=batch
-kernel	27b	batch_product:5120x12288	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=12288	ADD=0	BATCH=batch
-kernel	27b	batch_product:5120x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=1024	ADD=0	BATCH=batch
-kernel	27b	batch_product:5120x17408	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=17408	ADD=0	BATCH=batch
-kernel	27b	batch_product:17408x5120+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=17408	ROWS=5120	ADD=1	BATCH=batch
+kernel	27b	batch_product:5120x10240	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=10240	ADD=0	SHARING=16	BATCH=batch
+kernel	27b	batch_product:5120x6144	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=6144	ADD=0	SHARING=16	BATCH=batch
+kernel	27b	batch_product:6144x5120+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=6144	ROWS=5120	ADD=1	SHARING=16	BATCH=batch
+kernel	27b	batch_product:5120x12288	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=12288	ADD=0	SHARING=16	BATCH=batch
+kernel	27b	batch_product:5120x1024	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=1024	ADD=0	SHARING=16	BATCH=batch
+kernel	27b	batch_product:5120x17408	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=5120	ROWS=17408	ADD=0	SHARING=16	BATCH=batch
+kernel	27b	batch_product:17408x5120+	entry=batch_product	lanes=128	memory=4096	bindings=5	COLUMNS=17408	ROWS=5120	ADD=1	SHARING=16	BATCH=batch
 kernel	27b	batch_convolution	entry=batch_convolution	lanes=128	memory=0	bindings=5	CHANNELS=10240	TAPS=4
 kernel	27b	batch_recurrence	entry=batch_recurrence	lanes=128	memory=2048	bindings=5	STATE=128	KEY_HEADS=16	SCALE=3db504f3	EPSILON=358637bd	VALUE_HEADS=48	PROJECTED=10240	BATCH=batch
 kernel	27b	batch_next	entry=batch_next	lanes=1	memory=0	bindings=2

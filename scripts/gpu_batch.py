@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import gpu_batch_calls
 import gpu_plan
 from gpu_dense import ZONE, end
-from gpu_hybrid import BEFORE, LANES, NARROW, WORD, bits, name_of, products, rounded
+from gpu_hybrid import BEFORE, LANES, NARROW, SHARING, WORD, bits, name_of, products, rounded
 from hybrid_memory import context_list
 
 # The working rows that hold one row for each token of a batch. The scores and their shortlist
@@ -53,7 +53,8 @@ def kernels(f):
         if name in called:
             # A lane keeps one sum for each token of its packet.
             out[name] = (LANES, LANES * packet * WORD, 5,
-                         {"COLUMNS": columns, "ROWS": rows, "ADD": add, "BATCH": "batch"})
+                         {"COLUMNS": columns, "ROWS": rows, "ADD": add, "SHARING": SHARING,
+                          "BATCH": "batch"})
     out["batch_convolution"] = (LANES, 0, 5, {"CHANNELS": f["projected"], "TAPS": f["kernel"]})
     # Two arrays of one pair of floats for each value of the state.
     out["batch_recurrence"] = (state, 2 * state * PAIR * WORD, 5, {
@@ -166,7 +167,7 @@ def build(settings):
     out += [host_line(batch) for batch in settings.batches]
     # The first family has no kernel that reads a batch.
     out += [gpu_plan.line("refused", gpu_plan.DENSE, batch, why="family") for batch in settings.batches]
-    of_one = SimpleNamespace(steps=settings.steps, lanes=None, contexts=[])
+    of_one = SimpleNamespace(steps=settings.steps, lanes=SHARING, contexts=[])
     for name in gpu_plan.HYBRID:
         out += model_lines(gpu_plan.Plan(name, of_one), settings)
     return out

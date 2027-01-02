@@ -19,6 +19,7 @@ import { Engine } from "./engine.mjs";
 import { bind, gates, rest, tell } from "./controls.mjs";
 import { lift } from "./turn.mjs";
 import { forget, kept, obtain } from "./model.mjs";
+import { arm } from "../machine.mjs";
 import { models, size as weight } from "../models.mjs";
 import { say } from "./troubles.mjs";
 
@@ -156,7 +157,7 @@ export class Chat {
     this.trouble();
     this.state("opening", "Checking the SHA-256 and starting the engine");
     this.view.check(file);
-    const engine = (this.engine = new Engine(file, this.model, this.path));
+    const engine = (this.engine = new Engine(file, this.model, { path: this.path, arm: arm(this.picker?.found) }));
     try {
       await engine.open();
       // Another model was chosen while it read: what it opened is nobody's.

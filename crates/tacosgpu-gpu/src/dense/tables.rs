@@ -59,11 +59,7 @@ impl Ready {
                 return Err(PlanRefusal::value(Setting::ACTIVATION_GROUP, takes));
             }
         };
-        let lanes = choices.lanes;
-        if !Product::LANES.contains(&lanes) {
-            let takes = Product::LANES.map(|lanes| lanes.to_string()).join(" or ");
-            return Err(PlanRefusal::value(Setting::LANES, takes + " lanes to a row"));
-        }
+        let lanes = choices.lanes_among(Product::LANES)?;
         Ok(Self { form, lanes, text: arena.tokens, ready: arena.ready })
     }
 

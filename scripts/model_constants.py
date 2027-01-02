@@ -67,7 +67,7 @@ CARD = {
     "src/kernel/embedding.rs": LANES,
     "src/kernel/gate.rs": LANES,
     "src/kernel/norm.rs": LANES,
-    "src/kernel/product.rs": LANES,
+    "src/kernel/product.rs": {**LANES, "SHARING": "lanes of a row"},
     "src/kernel/rates.rs": LANES,
     "src/kernel/rotation.rs": LANES,
     "src/kernel/striped/attention.rs": LANES,
@@ -103,7 +103,7 @@ CARD = {
     "kernels/attention.wgsl": {**LANES, **FAR, "LOWEST": "under every score"},
     "kernels/batch/convolution.wgsl": {**LANES, **FAR},
     "kernels/batch/product.wgsl": {
-        **LANES, "TOGETHER": "lanes of a row", "BLOCK": BLOCK, "PACKED": ROWS,
+        **LANES, "BLOCK": BLOCK, "PACKED": ROWS,
         **dict.fromkeys(("NIBBLE", "SPREAD", "LOWEST", "BYTE"), "bits that spread those of a word over bytes"),
     },
     "kernels/choice.wgsl": {**LANES, "TOGETHER": COMPARED, "INFINITE": BITS, "NOBODY": BITS},
@@ -113,7 +113,7 @@ CARD = {
     "kernels/heads.wgsl": FAR,
     "kernels/norm.wgsl": {**LANES, "INFINITE": BITS},
     "kernels/product.wgsl": {
-        **LANES, "TOGETHER": "lanes of a row", "BLOCK": BLOCK, "PACKED": ROWS,
+        **LANES, "BLOCK": BLOCK, "PACKED": ROWS,
     },
     "kernels/rates.wgsl": {**LANES, **FAR},
     "kernels/rotation.wgsl": LANES,

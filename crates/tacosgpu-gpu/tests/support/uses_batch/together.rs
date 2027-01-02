@@ -2,10 +2,8 @@
 //! replace: products, the convolution and the memory of a recurrent block, the next place.
 use super::{place, reach, read, write, How, Reach, Run, Store, Tag, Tokens};
 
-/// The words of a packed block of 128 columns, the rows that a group of 128 lanes computes
-/// when 16 of them share one, and the tokens of a packet.
+/// The words of a packed block of 128 columns, and the tokens of a packet.
 const PACKED: u64 = 36;
-const ROWS_OF_GROUP: u64 = 8;
 const PACKET: u64 = 8;
 
 /// The tokens that a call takes: one, or those that the word of the batch says.
@@ -57,7 +55,7 @@ pub(super) fn reaches(run: &Run, store: &Store) -> Result<Tokens, String> {
 fn product(run: &Run, store: &Store) -> Result<Tokens, String> {
     let [across, down] = run.groups;
     let (columns, rows) = (run.count("COLUMNS") / 128, run.count("ROWS"));
-    let (units, count) = (across * down * ROWS_OF_GROUP, taken(run, store, 4)?);
+    let (units, count) = (across * down * (128 / run.count("SHARING")), taken(run, store, 4)?);
     let batched = run.entry == "batch_product";
     let batch = if batched { run.count("BATCH") } else { 1 };
     let mut tokens = Vec::new();

@@ -13,11 +13,11 @@ Shares no code with the engine. Needs Python 3.9 and nothing else.
 """
 import gpu_binds
 import gpu_hybrid
-from gpu_hybrid import groups, name_of, products
+from gpu_hybrid import LANES, SHARING, groups, name_of, products
 
 # kernels/batch/product.wgsl: the tokens of a packet, and the units of work that one group
-# computes, LANES / TOGETHER of them. A unit is one packet against one row of the table.
-PACKET, UNITS = 8, 8
+# computes. A unit is one packet against one row of the table.
+PACKET, UNITS = 8, LANES // SHARING
 # The most groups that WebGPU promises along one axis on every card.
 AXIS = 65_535
 # Kernels that find the rank of their token in the second axis of the groups.
