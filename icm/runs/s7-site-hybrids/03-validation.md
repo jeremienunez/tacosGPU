@@ -108,5 +108,6 @@ The same run found a limit of the [batches](#a-prompt-read-by-batches) that are 
 card, natively, the recurrent memory after a batch is not to the bit the one of a token at a time: the first
 word that differs does so by 18 millionths of its value with the first small hybrid, and by 0.3 with the
 second. `batch-together` and both
-`read-in-batches` fail there, and both `read-in-batches` pass on llvmpipe. A branch without this change gives the
+`read-in-batches` fail there, and both `read-in-batches` pass on llvmpipe. In Chrome, on the same Intel card, all three
+pass to the bit, W76 included: the page has not this gap. A branch without this change gives the
 same words: it does not come from the lanes.

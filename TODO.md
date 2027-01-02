@@ -104,7 +104,7 @@ satisfying its final acceptance criteria.
   context at 9,359 tokens.
 - [ ] TG-012 — [four lanes to a row](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row) on
   phones and ARM machines, on `feature/tg-012-four-lanes`. Open: the speed of a hybrid on a phone.
-- [ ] TG-013 — on an Intel card, a prompt read by batches does not leave the recurrent memory
+- [ ] TG-013 — on an Intel card, a prompt that the native program reads by batches does not leave the recurrent memory
   [to the bit](icm/runs/s7-site-hybrids/03-validation.md#four-lanes-to-a-row): find the operation that the
   compiler merges, or say the gap that a card may have.
 - [ ] TG-012 — the [files of the former page](docs/WEBGPU.md#files-of-the-former-page) serve the
