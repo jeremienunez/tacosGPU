@@ -28,6 +28,8 @@ const PAGE: usize = 128;
 /// What the rows hold before a text: a number read before it is written would show.
 const LEFT: (u32, f32) = (0xffff_ffff, f32::NAN);
 const FORMATS: [KvStorage; 2] = [KvStorage::M4, KvStorage::M2];
+/// Every format in pages: those of `FORMATS` are lent their mixes, the others take none.
+const PAGED: [KvStorage; 4] = [KvStorage::H4, KvStorage::H2, KvStorage::M4, KvStorage::M2];
 const RULE: Activation = Activation::Float;
 /// A context for the small hybrid models, whose files declare 32 tokens: less than a page.
 const DECLARED: u32 = 512;
@@ -203,8 +205,10 @@ fn bdd_q33_dense_text_in_pages() {
         dense_text(weights, KvStorage::M2, PAGE, 0);
         // Et un contexte qui finit avec une page se remplit jusqu'au bout, et la garde en 16 bits
         let halves = filled(weights, KvStorage::F16, PAGE);
-        assert!(FORMATS.iter().all(|&storage| filled(weights, storage, PAGE) == halves));
-        filled(weights, KvStorage::M2, 2 * PAGE);
+        assert!(PAGED.iter().all(|&storage| filled(weights, storage, PAGE) == halves));
+        for storage in [KvStorage::H4, KvStorage::H2, KvStorage::M2] {
+            filled(weights, storage, 2 * PAGE);
+        }
     });
 }
 
@@ -222,7 +226,7 @@ fn filled(weights: &ModelWeights<'_, '_>, storage: KvStorage, context: usize) ->
         }
         assert_eq!(cache.tokens(), context);
     };
-    if storage != KvStorage::F16 {
+    if FORMATS.contains(&storage) {
         return with_room(layout, configuration.attention().head(), 0, fill);
     }
     let (mut words, mut desk) = (vec![LEFT.0; layout.words()], vec![LEFT.1; layout.desk_len()]);
@@ -349,6 +353,13 @@ fn bdd_q36_mixes_of_another_model_refused() {
         let halves = configuration.kv_layout(KvStorage::F16, 300).unwrap();
         assert_eq!(halves.mixes(), 0);
         assert_eq!(refused(halves, 0, &[]), Some(Error::InvalidShape));
+        // Et un format dont le mélange n'a pas de fichier se prend sans mélange, jamais avec
+        for storage in [KvStorage::H4, KvStorage::H2] {
+            let own = configuration.kv_layout(storage, 300).unwrap();
+            assert_eq!((own.mixes(), refused(own, 0, &[])), (0, Some(Error::InvalidShape)));
+            let (mut words, mut desk) = (vec![0; own.words()], vec![0.0; own.desk_len()]);
+            assert!(KvRoom::new(own, &mut words, &mut desk).is_ok(), "{storage:?}");
+        }
     });
 }
 
@@ -357,7 +368,7 @@ fn a_context_within_a_page_closes_none() {
     with_dense(|weights| {
         let configuration = weights.configuration();
         let heads = configuration.attention();
-        for storage in FORMATS {
+        for storage in PAGED {
             let words = |context| configuration.kv_layout(storage, context).unwrap().words();
             let halves =
                 |context| configuration.kv_layout(KvStorage::F16, context).unwrap().words();

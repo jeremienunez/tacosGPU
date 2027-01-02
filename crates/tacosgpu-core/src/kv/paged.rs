@@ -1,7 +1,7 @@
 //! Keys and values in pages: 16 bits while a page fills, then 4 or 2 once it is closed.
 use super::block::{KvBlock, KvSeen};
 use super::closed::ClosedPages;
-use super::mix::KvMix;
+use super::mixes::Mixes;
 use super::packed::{keep, HalfRows};
 use super::page::{KvPage, PAGE};
 use super::words::half_at;
@@ -79,7 +79,7 @@ pub(super) struct PagedBlock<'r> {
     /// The keys, then the values, of the token that joins; then the lines that a page borrows.
     pub desk: &'r mut [f32],
     /// The mix of the keys of each head, then of their values.
-    pub mixes: &'r [&'r dyn KvMix],
+    pub mixes: Mixes<'r>,
     /// How many tokens are seen, the one that joins among them.
     pub seen: usize,
 }
@@ -107,7 +107,7 @@ impl KvSeen for PagedBlock<'_> {
         HalfRows { words: filling, row: rows.row() }.scores(head, query, new);
         if count != 0 {
             let turned = &mut self.desk[2 * rows.row()..][..query.len()];
-            self.mixes[head].turn(query, turned);
+            self.mixes.of(head).turn(query, turned);
             rows.pages(closed, count, head).scores(FIRST, query, turned, old);
             HalfRows { words: first, row: rows.row() }.scores(head, query, &mut old[..FIRST]);
         }
@@ -120,7 +120,7 @@ impl KvSeen for PagedBlock<'_> {
         mixed.fill(0.0);
         if count != 0 {
             let (place, line) = (rows.heads + head, &mut self.desk[2 * rows.row()..][..size]);
-            rows.pages(closed, count, place).gather(FIRST, old, self.mixes[place], line, mixed);
+            rows.pages(closed, count, place).gather(FIRST, old, self.mixes.of(place), line, mixed);
         }
         let exact = [(first, &old[..old.len().min(FIRST)]), (filling, new)];
         for (index, result) in mixed.iter_mut().enumerate() {
@@ -162,7 +162,7 @@ impl KvBlock for PagedBlock<'_> {
             let side = place / rows.heads * values;
             let start = side + place % rows.heads * rows.page.head();
             let number = |token: usize, at: usize| half_at(filling, start + token * row + at);
-            rows.page.close(number, self.mixes[place], &mut self.desk[2 * row..], page)?;
+            rows.page.close(number, self.mixes.of(place), &mut self.desk[2 * row..], page)?;
         }
         Ok(())
     }

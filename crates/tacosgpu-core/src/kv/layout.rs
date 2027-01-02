@@ -24,12 +24,13 @@ pub struct KvLayout {
 impl KvLayout {
     /// `heads` is the heads of keys of a block, `head` the values of one: a head of values has
     /// as many. A count that no row can hold, `isize::MAX` bytes at most, is refused
-    /// (`SizeOverflow`).
+    /// (`SizeOverflow`). A head that the format cannot mix is refused first (`UnmixableHead`).
     pub(crate) fn new(
         storage: KvStorage,
         [blocks, heads, head]: [usize; 3],
         context: usize,
     ) -> Result<Self, ModelRefusal> {
+        storage.takes(head)?;
         let side = storage.side_bytes(head, context).and_then(|side| side.checked_mul(heads));
         let block = match blocks {
             0 => Some(0),
@@ -75,12 +76,12 @@ impl KvLayout {
         }
     }
 
-    /// How many mixes a format in pages needs: one for the keys of each head of each block, one
-    /// for its values. Another format needs none.
+    /// How many mixes a format of matrices needs: one for the keys of each head of each block,
+    /// one for its values. Another format needs none.
     pub const fn mixes(&self) -> usize {
-        match self.storage.levels() {
-            Some(_) => 2 * self.blocks * self.heads,
-            None => 0,
+        match self.storage.lent_mixes() {
+            true => 2 * self.blocks * self.heads,
+            false => 0,
         }
     }
 

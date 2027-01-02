@@ -8,6 +8,7 @@ import math
 import random
 
 from kv_levels import WIDTHS, levels
+from kv_mix import mix
 from kv_sixteen_bits import opened, rounded
 from operator_float32 import bits, div, sub, to_f32
 
@@ -19,6 +20,8 @@ SHORT, LONG = 8, 16
 LARGEST = 65504.0
 # The first tokens of a text are read elsewhere, exact.
 SKIPPED = 4
+# The heads of the models, whose mix no file gives.
+SIGNED = (128, 256)
 
 
 def wide(first, second):
@@ -167,3 +170,6 @@ def lines():
             rows = [query, turned, shares, read, list(gathered(pages, unread, inverse))]
             listed = "\t".join(hexadecimal(row) for row in rows)
             yield f"read\t{width}\t{','.join(names)}\t{skipped}\t{listed}"
+    for head in SIGNED:
+        row = drawn(draw, head)
+        yield f"signs\t{head}\t{hexadecimal(row)}\t{hexadecimal(mix(row))}"

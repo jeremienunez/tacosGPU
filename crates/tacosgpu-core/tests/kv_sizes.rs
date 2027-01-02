@@ -8,9 +8,11 @@ mod file;
 
 use file::record::{addressable, directory, PINNED};
 use tacosgpu_core::{Gguf, GgufError, GgufLimits, HybridBytes, KvStorage, ModelShape};
-use KvStorage::{F16, F32, M2, M4};
+use KvStorage::{F16, F32, H2, H4, M2, M4};
 
 const FORMATS: [KvStorage; 4] = [F32, F16, M4, M2];
+/// A format mixed without a file takes the place of the one of matrices with the same levels.
+const ALIKE: [(KvStorage, KvStorage); 2] = [(H4, M4), (H2, M2)];
 /// The whole context of the dense file, then of each hybrid file.
 const CONTEXTS: (usize, usize) = (32_768, 262_144);
 /// How many numbers a head of a hybrid file turns.
@@ -41,6 +43,10 @@ fn bdd_m18_kv_sizes() {
     for (storage, wanted) in FORMATS.into_iter().zip(DENSE) {
         hold(dense.kv_cache_bytes(CONTEXTS.0, storage).ok(), wanted, "1.7b", storage);
     }
+    for (storage, alike) in ALIKE {
+        let count = |storage| dense.kv_cache_bytes(CONTEXTS.0, storage);
+        assert_eq!(count(storage), count(alike), "1.7b {storage:?}");
+    }
     for (name, record) in PINNED {
         if !addressable(record) {
             continue; // A machine of 32 bits cannot address the largest file.
@@ -59,8 +65,12 @@ fn bdd_m18_kv_sizes() {
         for (storage, wanted) in FORMATS.into_iter().zip(wanted) {
             hold(count(storage).map(|bytes| bytes.attention_cache), wanted, name, storage);
         }
+        for (storage, alike) in ALIKE {
+            let kept = |storage| count(storage).map(|bytes| bytes.attention_cache);
+            assert_eq!(kept(storage), kept(alike), "{name} {storage:?}");
+        }
         // Et fermer une page emprunte trois lignes d'une tête, quel que soit le contexte
-        for storage in [M4, M2] {
+        for storage in [H4, H2, M4, M2] {
             if let (Some(half), Some(paged)) = (count(F16), count(storage)) {
                 assert_eq!(paged.working - half.working, 3 * HEAD * 4, "{name} {storage:?}");
             }

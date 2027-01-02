@@ -1,9 +1,13 @@
-//! Scenarios q31 and q32 of features/quantization.feature: a page of keys, or of values, closed in
-//! a code of 4 or of 2 bits, then read without being decoded.
+//! Scenarios q31, q32 and q37 of features/quantization.feature: a page of keys, or of values,
+//! closed in a code of 4 or of 2 bits, then read without being decoded; and the mix that no file
+//! gives.
 //!
 //! The expected words are read from fixtures/kv/pages.tsv, which a Python script computes with no
 //! code of the crate.
-use tacosgpu_core::{ClosedPages, Error, Half, KvLevels, KvMix, KvPage, MatrixMix};
+use tacosgpu_core::{
+    ClosedPages, Error, HadamardMix, Half, KvLevels, KvMix, KvPage, KvStorage, MatrixMix,
+    ModelRefusal, ModelShape,
+};
 
 const EXPECTED: &str = include_str!("../../../fixtures/kv/pages.tsv");
 const PAGE: usize = 128;
@@ -222,4 +226,44 @@ fn a_row_that_leaves_the_range_is_refused() {
     let number = |token: usize, _: usize| if token == 5 { Half::of(4096.0).value() } else { 0.0 };
     let found = page.close(number, &mix, &mut lines, &mut words);
     assert_eq!(found, Err(Error::NonFiniteOutput));
+}
+
+#[test]
+fn bdd_q37_mix_without_a_file() {
+    // Étant donné une tête de 128 puis de 256 nombres
+    assert_eq!(lines("signs").len(), 2);
+    for line in lines("signs") {
+        let head: usize = line[1].parse().unwrap();
+        let (row, wanted) = (floats(line[2]), floats(line[3]));
+        let mix = HadamardMix::new(head).unwrap();
+        let [mut mixed, mut turned, mut back] = [0; 3].map(|_| vec![0.0; head]);
+        // Quand je la mélange sans fichier, puis la ramène
+        mix.mix(&row, &mut mixed);
+        mix.turn(&row, &mut turned);
+        mix.back(&mixed, &mut back);
+        // Alors le mélange est au bit celui de la référence Python, le même pour une requête
+        assert_eq!((bits(&mixed), bits(&turned)), (bits(&wanted), bits(&wanted)), "{head}");
+        // Et le retour rend la ligne de départ, à l'arrondi près
+        let far = |(found, given): (&f32, &f32)| (found - given).abs() > 1e-5;
+        assert!(!back.iter().zip(&row).any(far), "{head}");
+    }
+    // Et une tête qui n'est pas une puissance de 2, ou de plus de 256 nombres, est refusée
+    for head in [0, 6, 96, 512] {
+        assert_eq!(HadamardMix::new(head).err(), Some(Error::InvalidShape), "{head}");
+        // Et le plan mémoire la refuse avec sa raison, quand 16 bits la prennent
+        let shape = ModelShape {
+            blocks: 1,
+            embedding: head,
+            kv_heads: 1,
+            key_length: head,
+            value_length: head,
+            vocabulary: 1,
+            trained_context: PAGE,
+        };
+        for storage in [KvStorage::H4, KvStorage::H2] {
+            let refused = Err(ModelRefusal::UnmixableHead { head });
+            assert_eq!(shape.kv_cache_bytes(PAGE, storage), refused);
+        }
+        assert!(shape.kv_cache_bytes(PAGE, KvStorage::F16).is_ok(), "{head}");
+    }
 }

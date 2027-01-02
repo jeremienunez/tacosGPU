@@ -259,3 +259,15 @@ Fonctionnalité: Kernels quantifiés déterministes et sûrs
     Quand il en manque un, ou qu'un mélange est fait pour une tête d'une autre taille
     Alors la place est refusée
     Et un format en pages ne se prend pas sans mélange, ni un autre format avec
+    Et un format dont le mélange n'a pas de fichier se prend sans mélange, jamais avec
+
+  # « h4 » et « h2 » : les mêmes pages, chaque tête mélangée sans fichier par des signes puis la
+  # matrice de Walsh-Hadamard. h4 est jugé sur un texte au 9B ; h2 ne l'est pas.
+  @implemented @bdd_q37_mix_without_a_file
+  Scénario: Mélanger une tête sans fichier
+    Étant donné une tête de 128 puis de 256 nombres
+    Quand je la mélange sans fichier, puis la ramène
+    Alors le mélange est au bit celui de la référence Python, le même pour une requête
+    Et le retour rend la ligne de départ, à l'arrondi près
+    Et une tête qui n'est pas une puissance de 2, ou de plus de 256 nombres, est refusée
+    Et le plan mémoire la refuse avec sa raison, quand 16 bits la prennent

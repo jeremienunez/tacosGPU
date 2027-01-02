@@ -1,7 +1,9 @@
 //! Where a session keeps the keys and values of a text, in every format but 32 bits.
 use super::block::KvBlock;
+use super::hadamard_mix::HadamardMix;
 use super::layout::KvLayout;
 use super::mix::KvMix;
+use super::mixes::Mixes;
 use super::packed::HalfBlock;
 use super::paged::PagedBlock;
 use crate::{Error, KvStorage};
@@ -13,24 +15,28 @@ pub struct KvRoom<'r> {
     layout: KvLayout,
     words: &'r mut [u32],
     desk: &'r mut [f32],
-    mixes: &'r [&'r dyn KvMix],
+    mixes: Mixes<'r>,
 }
 
 impl<'r> KvRoom<'r> {
     /// `words` is `KvLayout::words` long and `desk` is `KvLayout::desk_len` long: another
     /// length is refused (`InvalidLength`). So is the format `F32` (`InvalidShape`), whose
     /// numbers are computed in the row of floats that `KvCache::new` and `HybridSession::new`
-    /// take, and a format in pages, which `mixed` takes.
+    /// take, and `M4` or `M2`, whose matrices `mixed` takes.
     pub fn new(layout: KvLayout, words: &'r mut [u32], desk: &'r mut [f32]) -> Result<Self, Error> {
-        if layout.storage() != KvStorage::F16 {
+        if layout.storage() == KvStorage::F32 || layout.storage().lent_mixes() {
             return Err(Error::InvalidShape);
         }
-        Self::cut(layout, words, desk, &[])
+        let mixes = match layout.paged() {
+            Some(rows) => Mixes::Signs(HadamardMix::new(rows.page.head())?),
+            None => Mixes::Lent(&[]),
+        };
+        Self::cut(layout, words, desk, mixes)
     }
 
-    /// The same for a format in pages. `mixes` has one for the keys of each head of a block, then
-    /// one for their values, block after block: `KvLayout::mixes` of them (`InvalidLength`), each
-    /// for a head of this size (`InvalidShape`).
+    /// The same for a format of matrices. `mixes` has one for the keys of each head of a block,
+    /// then one for their values, block after block: `KvLayout::mixes` of them (`InvalidLength`),
+    /// each for a head of this size (`InvalidShape`).
     pub fn mixed(
         layout: KvLayout,
         words: &'r mut [u32],
@@ -38,19 +44,20 @@ impl<'r> KvRoom<'r> {
         mixes: &'r [&'r dyn KvMix],
     ) -> Result<Self, Error> {
         let other = |page: super::KvPage| mixes.iter().any(|mix| mix.head() != page.head());
-        if layout.paged().map_or(true, |rows| other(rows.page)) {
+        let lent = layout.storage().lent_mixes();
+        if !lent || layout.paged().map_or(true, |rows| other(rows.page)) {
             return Err(Error::InvalidShape);
         }
-        Self::cut(layout, words, desk, mixes)
+        Self::cut(layout, words, desk, Mixes::Lent(mixes))
     }
 
     fn cut(
         layout: KvLayout,
         words: &'r mut [u32],
         desk: &'r mut [f32],
-        mixes: &'r [&'r dyn KvMix],
+        mixes: Mixes<'r>,
     ) -> Result<Self, Error> {
-        let found = [words.len(), desk.len(), mixes.len()];
+        let found = [words.len(), desk.len(), mixes.lent()];
         if found != [layout.words(), layout.desk_len(), layout.mixes()] {
             return Err(Error::InvalidLength);
         }
@@ -74,7 +81,7 @@ impl<'r> KvRoom<'r> {
         let Some(rows) = self.layout.paged() else {
             return work(&mut HalfBlock { words, desk: self.desk, seen, row: self.layout.row() });
         };
-        let mixes = &self.mixes[2 * block * rows.heads..][..2 * rows.heads];
+        let mixes = self.mixes.block(block, rows.heads);
         work(&mut PagedBlock { rows, words, desk: self.desk, mixes, seen })
     }
 
