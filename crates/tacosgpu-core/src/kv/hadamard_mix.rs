@@ -59,6 +59,12 @@ impl HadamardMix {
         SignRow::new(SIGNS[..head].as_flattened()).map(|signs| Self { signs })
     }
 
+    /// The signs of a head, each one or minus one, for an engine that lays them elsewhere.
+    pub fn signs(&self) -> impl Iterator<Item = f32> + Clone {
+        let signs = SIGNS[..self.signs.len()].iter();
+        signs.map(|&sign| i32::from_le_bytes(sign) as f32)
+    }
+
     fn apply(&self, transform: Transform, from: &[f32], into: &mut [f32]) {
         if from.len() == into.len() {
             into.copy_from_slice(from);

@@ -1,6 +1,6 @@
 //! A block of attention: it keeps the keys and values of every token.
 use super::common::Common;
-use super::keeping::{Exact, Given, Keeping, Seen};
+use super::keeping::{keeping, Given, Keeping, Seen};
 use super::tables::{packets, table, Enter, Ready};
 use crate::kernel::batch::Follows;
 use crate::kernel::{Head, Kernel, Queries, Row, Steps, Table};
@@ -50,7 +50,7 @@ impl Attention {
         let projected = draft.per_token("projected", &[figures.query_rows])?;
         let head = Head { values: head, rotary, epsilon: figures.epsilon };
         let given = Given { common: *common, block, gain, turns, head };
-        let keeping = Box::new(Exact::new(draft, given)?);
+        let keeping = keeping(draft, given)?;
         let into = draft.per_token("mixed", &[mixed])?;
         Ok(Self {
             hidden: common.hidden,

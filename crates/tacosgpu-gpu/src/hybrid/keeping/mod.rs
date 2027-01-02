@@ -2,11 +2,26 @@
 //! them. A new way of keeping is one more file here.
 //!
 //! - `exact.rs`: floats of 32 bits, one place after the other.
+//! - `paged.rs`: pages that fill in 16 bits, then close in 4 or in 2.
 mod exact;
+mod paged;
 
 use super::common::Common;
 use crate::kernel::{Head, Row, Steps};
-pub use exact::Exact;
+use crate::plan::{Draft, PlanRefusal};
+use exact::Exact;
+use paged::Paged;
+use tacosgpu_core::{KvLevels, KvStorage};
+
+/// The way of the format chosen, for one block.
+pub fn keeping(draft: &mut Draft, given: Given) -> Result<Box<dyn Keeping>, PlanRefusal> {
+    Ok(match given.common.choices.kv_format {
+        KvStorage::H4 => Box::new(Paged::new(draft, given, KvLevels::FOUR_BITS)?),
+        KvStorage::H2 => Box::new(Paged::new(draft, given, KvLevels::TWO_BITS)?),
+        // The floats of 32 bits: the model refused the other formats.
+        _ => Box::new(Exact::new(draft, given)?),
+    })
+}
 
 /// What a block of attention tells the way that keeps for it.
 #[derive(Debug, Clone, Copy)]

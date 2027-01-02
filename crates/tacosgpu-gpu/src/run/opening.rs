@@ -4,7 +4,8 @@ use super::coming::Coming;
 use super::steady::Steady;
 use super::taken::Taken;
 use super::{bytes_of, Adapter, Kernels, Loading, Memory, OnCard, Source, Trouble};
-use crate::plan::{Choices, Model, Plan, PlanRefusal, Setting};
+use crate::plan::{Choices, Computed, Made, Model, Plan, PlanRefusal, Setting};
+use tacosgpu_core::HadamardMix;
 
 /// Open `model` on the card of `adapter`, for these choices: its plan, its kernels, then every
 /// buffer, those of the whole context included. What the engine computes is written there; the
@@ -28,7 +29,7 @@ pub fn open<A: Adapter>(
     card.compile(plan.pipelines())?;
     let taken = Taken::new(&mut card, &plan)?;
     for made in &plan.fills().made {
-        let values = model.made(made.values);
+        let values = computed(model, made);
         let values = bytes_of(values.iter().map(|value| value.to_bits()));
         card.write(taken.buffer(made.buffer), 0, &values);
     }
@@ -37,4 +38,15 @@ pub fn open<A: Adapter>(
         angles.keep(&mut card)?;
     }
     Ok(Loading::new(OnCard::new(card, (plan, model.vocabulary()), taken, angles), coming))
+}
+
+/// The values of a row that the engine computes.
+fn computed(model: &dyn Model, made: &Made) -> Vec<f32> {
+    match made.of {
+        Computed::Model => model.made(made.values),
+        Computed::Mix { head } => {
+            let mix = HadamardMix::new(head as usize).expect("a head that the plan accepted");
+            mix.signs().cycle().take(made.values as usize).collect()
+        }
+    }
 }
