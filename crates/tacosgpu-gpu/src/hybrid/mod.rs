@@ -20,7 +20,9 @@ use ends::{Choice, Skip, Start};
 use feed_forward::FeedForward;
 use figures::Figures;
 use recurrent::Recurrent;
-use tacosgpu_core::{fold_f32, Activation, BlockKind, Error, HybridConfiguration, TextPositions};
+use tacosgpu_core::{
+    fold_f32, Activation, BlockKind, Error, HybridConfiguration, KvStorage, TextPositions,
+};
 
 /// A hybrid model, as its file declares it.
 pub struct Hybrid<'a> {
@@ -115,8 +117,11 @@ impl Turns for TextPositions {
     }
 }
 
-/// Refuse what the ternary kernels do not have, by its setting.
+/// Refuse what the kernels of a hybrid do not have, by its setting.
 fn admit(choices: &Choices) -> Result<(), PlanRefusal> {
+    if !matches!(choices.kv_format, KvStorage::F32 | KvStorage::H4 | KvStorage::H2) {
+        return Err(PlanRefusal::value(Setting::KV_FORMAT, "f32, h4 or h2"));
+    }
     if choices.lanes != Product::SHARING {
         let takes = format!("{} lanes to a row", Product::SHARING);
         return Err(PlanRefusal::value(Setting::LANES, takes));

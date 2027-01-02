@@ -1,13 +1,12 @@
 //! What the keys and values of a text take on a card.
 //!
 //! This file is all that a plan knows of them: what the places that the kernels lay together
-//! cost, which choices have kernels, and how large a piece may be. Who holds the pieces is not
-//! the business of a plan.
+//! cost, where they may live, and how large a piece may be. Who holds the pieces is not the
+//! business of a plan.
 use super::needs::Needs;
 use super::sizes::{product, rounded};
 use super::{Buffer, Choices, Draft, Home, Part, PlanRefusal, Setting};
 use crate::card::{Limit, Offer};
-use tacosgpu_core::KvStorage;
 
 /// What one step of places keeps in one block.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,11 +37,9 @@ pub struct Places {
     pub whole: u64,
 }
 
-/// Refuse the formats and the homes that have no kernel yet, by their names.
+/// Refuse the homes that have no kernel yet, by their names. Which formats its kernels take,
+/// a model says itself.
 pub(super) fn admit(choices: &Choices) -> Result<(), PlanRefusal> {
-    if choices.kv_format != KvStorage::F32 {
-        return Err(PlanRefusal::value(Setting::KV_FORMAT, "f32"));
-    }
     if choices.kv_home != Home::Card {
         return Err(PlanRefusal::value(Setting::KV_HOME, "keys and values that live on the card"));
     }

@@ -138,8 +138,8 @@ tacosgpu --model PATH [--context N] --memory-plan [--kv-format F] [--backend cpu
 - `--kv-format F` chooses how the keys and values of the text are kept:
   [`f32`, `f16`, `h4` or `h2`](KV_CACHE.md). `f32` is the default and changes no output. `f16`
   halves the cache and rounds what it holds. `h4` keeps it in pages of 4 bits, and `h2` of
-  2 bits: [what is known of their quality](KV_CACHE.md#what-is-known-of-them) is little. The
-  graphics card takes `f32` alone.
+  2 bits: [what is known of their quality](KV_CACHE.md#what-is-known-of-them) is little. On the
+  graphics card a ternary file takes `f32`, `h4` or `h2`, and the 1.7B `f32` alone.
 - K is a nonnegative decimal output quota that fits the platform's `usize`. Without
   `--max-new-tokens`, the generation goes to the end of the text or of the context.
   K may exceed N. A zero quota still validates and prefills the prompt.

@@ -6,7 +6,7 @@ mod small_files;
 
 use small_files::strict_card::{words, Script, Seen, StrictCard, Submission};
 use small_files::{choices, file, loaded, offer, script, with, DENSE, HYBRIDS};
-use tacosgpu_core::{Error, GenerationStep, GreedyRequest};
+use tacosgpu_core::{Error, GenerationStep, GreedyRequest, KvStorage};
 use tacosgpu_gpu::{
     Answer, CardFault, Choices, Limit, Model, Offer, OnCard, Part, Plan, Setting, Trouble,
 };
@@ -175,6 +175,28 @@ fn bdd_w132_card_asked_as_planned() {
     });
     assert!(cut.iter().any(|&pieces| pieces > 1), "a text over several pieces: {cut:?}");
     assert!(spread, "a table whose groups take two axes");
+
+    // A hybrid in pages of 4 bits: its pieces hold whole pages, one for this context.
+    let bytes = file("a");
+    with("a", &bytes, |_, model| {
+        let choices = Choices { kv_format: KvStorage::H4, ..choices(model, 32) };
+        let script = script(model);
+        let (card, seen) = ready("a", &bytes, &choices, &offer(), script.clone());
+        let mut card = card.expect("a model on its card");
+        let plan = card.plan().clone();
+        let (places, own) = (plan.places(), plan.buffers().len());
+        assert_eq!((places.step, places.whole), (128, 128));
+        let taken: Vec<_> =
+            seen.borrow().buffers.iter().map(|held| held.bytes.len() as u64).collect();
+        assert_eq!(taken[own..], vec![places.bytes_of(128); places.blocks.len()]);
+        assert_eq!(card.bytes(), plan.whole().unwrap());
+
+        let prompt = prompt(model, 1, 23);
+        let (tokens, end) = answered(&mut card, &on_and_on(&prompt));
+        let (wanted, full) = expected(&script, &on_and_on(&prompt), choices.context);
+        assert_eq!((tokens, end), (wanted, Ok(full)));
+        assert_eq!(seen.borrow().held(), plan.whole().unwrap());
+    });
 }
 
 #[test]

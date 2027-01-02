@@ -17,7 +17,7 @@ use common::Common;
 use ends::{tokens, Choice, Skip, Start};
 use feed_forward::FeedForward;
 use figures::Figures;
-use tacosgpu_core::{Error, ModelConfiguration, RotaryPositions};
+use tacosgpu_core::{Error, KvStorage, ModelConfiguration, RotaryPositions};
 
 /// A model of the first family, as its file declares it.
 pub struct Dense {
@@ -42,6 +42,10 @@ impl Model for Dense {
     }
 
     fn lay(&self, choices: &Choices, draft: &mut Draft) -> Result<(), PlanRefusal> {
+        // Its keys lie in stripes of floats.
+        if choices.kv_format != KvStorage::F32 {
+            return Err(PlanRefusal::value(Setting::KV_FORMAT, "f32"));
+        }
         // Its kernels read one token at a time.
         if draft.batch() > 1 {
             return Err(PlanRefusal::value(Setting::BATCH, "one token at a time"));

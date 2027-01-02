@@ -61,8 +61,19 @@ impl Setting {
     pub const ACTIVATION: Self = Self { name: "activation", touches: &[Pipelines] };
     /// The values that share one scale under that rule.
     pub const ACTIVATION_GROUP: Self = Self { name: "activation-group", touches: &[] };
-    /// How a key or a value is stored.
-    pub const KV_FORMAT: Self = Self { name: "kv-format", touches: &[] };
+    /// How a key or a value is stored: a hybrid keeps them as floats or in pages.
+    pub const KV_FORMAT: Self = Self {
+        name: "kv-format",
+        touches: &[
+            Buffers(Part::Weights),
+            Buffers(Part::Working),
+            Buffers(Part::Text),
+            Pipelines,
+            Work,
+            Places,
+            Limits,
+        ],
+    };
     /// Where the keys and values live.
     pub const KV_HOME: Self = Self { name: "kv-home", touches: &[] };
     /// Where each block is computed.

@@ -18,7 +18,7 @@ pub fn keeping(draft: &mut Draft, given: Given) -> Result<Box<dyn Keeping>, Plan
     Ok(match given.common.choices.kv_format {
         KvStorage::H4 => Box::new(Paged::new(draft, given, KvLevels::FOUR_BITS)?),
         KvStorage::H2 => Box::new(Paged::new(draft, given, KvLevels::TWO_BITS)?),
-        // The floats of 32 bits: the model refused the other formats.
+        // The floats of 32 bits: the model refused the formats that have no kernel.
         _ => Box::new(Exact::new(draft, given)?),
     })
 }
