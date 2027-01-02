@@ -512,6 +512,10 @@ test("W15 · a download is counted as it comes, and a file that the browser keep
   stop.abort();
   await assert.rejects(first, { name: "AbortError" });
   assert.equal(await (await saved(model)).text(), body);
+  // A browser that kept a file and refuses to open it again has none: it is downloaded.
+  globalThis.caches = { open: async () => ({ match: async () => { throw new DOMException("too large", "UnknownError"); } }) };
+  assert.deepEqual([await kept(model), await saved(model)], [false, null]);
+  assert.equal(await (await obtain(model, () => {})).text(), body);
 });
 
 test("W11 · the page downloads the files that the project pins", async () => {
