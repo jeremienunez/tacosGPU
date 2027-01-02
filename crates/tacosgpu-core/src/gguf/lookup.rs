@@ -23,17 +23,17 @@ impl<'a, 'i> Gguf<'a, 'i> {
     }
 
     /// Position in the file of the first tensor payload.
-    pub const fn data_offset(&self) -> usize {
+    pub const fn data_offset(&self) -> u64 {
         self.data_offset
     }
 
     /// Shortest file that holds every payload; the last tensor's padding is not required.
-    pub const fn required_len(&self) -> usize {
+    pub const fn required_len(&self) -> u64 {
         self.data_end
     }
 
     /// Sum of the exact payload sizes, without padding.
-    pub const fn tensor_bytes(&self) -> usize {
+    pub const fn tensor_bytes(&self) -> u64 {
         self.tensor_bytes
     }
 
@@ -107,7 +107,7 @@ impl<'a> Iterator for GgufMetadata<'a> {
 pub struct GgufTensors<'a> {
     cursor: Cursor<'a>,
     remaining: usize,
-    data_offset: usize,
+    data_offset: u64,
 }
 
 impl<'a> Iterator for GgufTensors<'a> {

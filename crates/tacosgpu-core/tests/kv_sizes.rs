@@ -49,7 +49,7 @@ fn bdd_m18_kv_sizes() {
     }
     for (name, record) in PINNED {
         if !addressable(record) {
-            continue; // A machine of 32 bits cannot address the largest file.
+            continue; // A 32-bit memory cannot hold the largest file, so it has no count.
         }
         let bytes = directory(record).bytes();
         let limits = GgufLimits::default();

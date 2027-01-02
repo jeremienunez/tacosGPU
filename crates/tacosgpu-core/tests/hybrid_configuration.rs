@@ -12,7 +12,6 @@ use record::directory::{f32_value, integers, text, texts, u32_value, value, Dire
 use record::directory::{F32_ID, PTQ1_ID};
 use record::{compare, computed, directory, kinds, numbers, read, rebuilt, refusal, sign_row};
 use record::{signs, stored, truth, A, B, NAMES, PINNED, VALUES, WIDTHS};
-use tacosgpu_core::GgufError;
 use tacosgpu_core::ModelRefusal::{
     self, InvalidKey, KeysDisagree, MissingKey, NotRotated, RotatedName, SignsAbsent, SizeOverflow,
     TensorMismatch, TensorStorage, UnknownKey, UnknownTensor, UnsupportedArchitecture,
@@ -67,13 +66,6 @@ fn bdd_h03_configuration() {
     // relevés dans les fichiers 2B, 4B, 9B et 2.5 27B
     for (name, record) in [("a", A), ("b", B)].into_iter().chain(PINNED) {
         let model = directory(record);
-        if !record::addressable(record) {
-            // A 32-bit machine cannot address the largest file: the reader of
-            // directories says so, and nothing is read of it.
-            assert_eq!(record::unreadable(&model), Some(GgufError::SizeOverflow), "{name}");
-            assert!(usize::BITS < 64 && name == "27b", "{name}");
-            continue;
-        }
         assert_eq!(record::unreadable(&model), None, "{name}");
         // Quand je lis leur configuration
         read(&model, |configuration| {

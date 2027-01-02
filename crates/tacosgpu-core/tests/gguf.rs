@@ -223,22 +223,25 @@ fn walk(gguf: &Gguf, bytes: &[u8], whole_file: bool) {
         pairs += 1;
     }
     assert_eq!(pairs, gguf.metadata_len());
-    let (mut tensors, mut total) = (0, 0);
+    let (mut tensors, mut total) = (0, 0_u64);
     for tensor in gguf.tensors() {
         let (name, start, len) = (tensor.name(), tensor.file_offset(), tensor.byte_len());
         let found = gguf.tensor(name).unwrap();
         assert_eq!((found.file_offset(), found.byte_len()), (start, len), "{name}");
-        assert!(start % gguf.alignment() == 0 && start >= gguf.data_offset(), "{name}");
+        assert!(start % gguf.alignment() as u64 == 0 && start >= gguf.data_offset(), "{name}");
         match tensor.payload(tensor.kind()) {
-            Ok(payload) => assert!(std::ptr::eq(payload, &bytes[start..start + len]), "{name}"),
+            Ok(payload) => {
+                let at = usize::try_from(start).expect("a position in memory");
+                assert!(std::ptr::eq(payload, &bytes[at..at + len]), "{name}");
+            }
             Err(error) => assert!(!whole_file && error == E::DataOutOfBounds, "{name}"),
         }
         let _ = tensor.q1_matrix();
-        total += len;
+        total += len as u64;
         tensors += 1;
     }
     assert_eq!((tensors, total), (gguf.tensor_len(), gguf.tensor_bytes()));
-    assert!(!whole_file || gguf.required_len() <= bytes.len());
+    assert!(!whole_file || gguf.required_len() <= bytes.len() as u64);
 }
 
 #[test]
@@ -289,15 +292,17 @@ fn bdd_g02() {
     let wraps = usize::MAX as u64 / 8 + 1;
     refuses_unlimited(E::SizeOverflow, |f| f.push(b"k", array(10, wraps, &[])));
 
-    // Products, padding and file positions that leave usize.
+    // Products, padding and file positions that leave usize. A position is counted
+    // on 64 bits: where a length fits 32 bits, the payload is only missing.
+    let placed = if usize::BITS < 64 { E::DataOutOfBounds } else { E::SizeOverflow };
     let half = usize::MAX as u64 / 2;
     refuses(E::SizeOverflow, |f| f.reshape(2, F32_ID, &[half]));
     refuses(E::SizeOverflow, |f| f.reshape(2, F32_ID, &[1 << 16; 4]));
-    refuses(E::SizeOverflow, |f| f.reshape(2, F16_ID, &[half / 4, 4]));
-    refuses(E::SizeOverflow, |f| f.reshape(2, F16_ID, &[half]));
+    refuses(placed, |f| f.reshape(2, F16_ID, &[half / 4, 4]));
+    refuses(placed, |f| f.reshape(2, F16_ID, &[half]));
     refuses(E::SizeOverflow, |f| f.reshape(2, Q1_ID, &[128 << 20, half]));
     // This one fits alone, but not once placed after the directory.
-    refuses(E::SizeOverflow, |f| f.reshape(2, F16_ID, &[half - 255]));
+    refuses(placed, |f| f.reshape(2, F16_ID, &[half - 255]));
     // A declared gibibyte is located, never allocated, and found missing.
     refuses(E::DataOutOfBounds, |f| f.reshape(2, F32_ID, &[1 << 28]));
 
@@ -318,7 +323,9 @@ fn bdd_g02() {
     // One row less stays below i64::MAX. The shape is then accepted wherever
     // its 18 bytes per row fit usize, and its payload is missing from the file.
     let rows = (1_u64 << 56) - 1;
-    let packed = |rows: u64| usize::try_from(18 * rows + 84).map_err(|_| E::SizeOverflow);
+    // The table is a length in memory; the sum of the three is one of the file.
+    let packed =
+        |rows: u64| usize::try_from(18 * rows).map(|_| 18 * rows + 84).map_err(|_| E::SizeOverflow);
     assert_eq!(directory(&[128, rows]), packed(rows));
     assert_eq!(directory(&[128, 1 << 20, 1 << 20, 65535]), packed(65535 << 40));
     let missing = packed(rows).map_or(E::SizeOverflow, |_| E::DataOutOfBounds);
@@ -357,8 +364,8 @@ fn bdd_g03_gguf_q1_by_name() {
         let mut index = [0; 19];
         let gguf = Gguf::parse(&bytes, &GgufLimits::default(), &mut index).unwrap();
         assert_eq!((gguf.metadata_len(), gguf.tensor_len()), (16, 3));
-        assert_eq!((gguf.alignment(), gguf.data_offset()), (32, DATA_OFFSET));
-        assert_eq!((gguf.tensor_bytes(), gguf.required_len()), (96, REQUIRED_LEN));
+        assert_eq!((gguf.alignment(), gguf.data_offset()), (32, DATA_OFFSET as u64));
+        assert_eq!((gguf.tensor_bytes(), gguf.required_len()), (96, REQUIRED_LEN as u64));
         walk(&gguf, &bytes, true);
         let tensor = gguf.tensor("q1.weight").unwrap();
         (tensor, tensor.q1_matrix().unwrap())
@@ -655,7 +662,10 @@ fn bdd_g10_gguf_directory_prefix() {
     assert_eq!(short.unwrap_err(), E::Truncated);
     // When: the directory is validated alone. Then: the plan of the whole file is known.
     let gguf = Gguf::parse_directory(prefix, &limits, &mut index).unwrap();
-    assert_eq!((gguf.data_offset(), gguf.required_len()), (DATA_OFFSET, REQUIRED_LEN));
+    assert_eq!(
+        (gguf.data_offset(), gguf.required_len()),
+        (DATA_OFFSET as u64, REQUIRED_LEN as u64)
+    );
     assert_eq!(gguf.tensor_bytes(), 96);
     assert_eq!(gguf.metadata("general.architecture"), Some(GgufValue::String("tacos")));
     walk(&gguf, prefix, false);
@@ -670,7 +680,7 @@ fn bdd_g10_gguf_directory_prefix() {
     let directory = large.directory();
     let gguf = Gguf::parse_directory(&directory, &limits, &mut index).unwrap();
     assert_eq!(gguf.tensor_bytes(), 72 + 12 + (1 << 30));
-    assert_eq!(gguf.required_len(), DATA_OFFSET + 128 + (1 << 30));
+    assert_eq!(gguf.required_len(), DATA_OFFSET as u64 + 128 + (1 << 30));
     // A file without tensors has no data section to align or to require.
     let mut bare = reference();
     bare.tensors.clear();
@@ -738,7 +748,7 @@ fn bdd_g11_ternary_tensor() {
     // Its 112 bytes are borrowed from the file, and seen as a ternary table.
     let payload = found.payload(Ptq1).unwrap();
     assert_eq!(payload, &ptq1_payload()[..]);
-    assert_eq!(payload.as_ptr(), bytes[found.file_offset()..].as_ptr());
+    assert_eq!(payload.as_ptr(), bytes[found.file_offset() as usize..].as_ptr());
     let table = found.ptq1_matrix().unwrap();
     assert_eq!((table.rows(), table.cols()), (2, 256));
     assert_eq!(table.packed_bytes().as_ptr(), payload.as_ptr());
@@ -784,13 +794,13 @@ fn bdd_g11_ternary_tensor() {
 #[test]
 fn bdd_g12_ternary_last_byte() {
     let (padded, limits, mut index) = (ternary().build(), GgufLimits::default(), [0; 19]);
-    let required = Gguf::parse(&padded, &limits, &mut index).unwrap().required_len();
+    let required = Gguf::parse(&padded, &limits, &mut index).unwrap().required_len() as usize;
     // Given: a file that ends with the last byte of its PTQ1_0 tensor, with no padding after.
     let whole = &padded[..required];
     assert!(required < padded.len());
     let gguf = Gguf::parse(whole, &limits, &mut index).unwrap();
     let found = gguf.tensor("ternary.weight").unwrap();
-    assert_eq!(found.file_offset() + found.byte_len(), whole.len());
+    assert_eq!(found.file_offset() as usize + found.byte_len(), whole.len());
     let last = found.ptq1_matrix().unwrap().stripe(1, 1).unwrap();
     assert_eq!(last.packed_bytes().as_ptr_range().end, whole.as_ptr_range().end, "no copy");
     let mut row = [7.0_f32; 256];
@@ -812,21 +822,20 @@ fn bdd_g13_sizes_beyond_address() {
         let mut fixture = ternary();
         edit(&mut fixture);
         let bytes = fixture.directory();
-        let offsets =
-            |gguf: Gguf| gguf.tensors().map(|t| t.file_offset() as u64).collect::<Vec<_>>();
+        let offsets = |gguf: Gguf| gguf.tensors().map(|t| t.file_offset()).collect::<Vec<_>>();
         Gguf::parse_directory(&bytes, &limits, &mut [0; 64]).map(offsets)
-    };
-    // What this machine addresses, or the refusal: never the low bits of a larger number.
-    let addressed = |offsets: [u64; 3]| match offsets.iter().all(|&at| usize::try_from(at).is_ok())
-    {
-        true => Ok(offsets.to_vec()),
-        false => Err(E::SizeOverflow),
     };
     assert_eq!(directory(&|_| ()), Ok(vec![736, 832, 864]));
     // Sizes: tables of 0.9 GB, 3.8 GB and 15 GB of PTQ1_0 before the last tensor.
     for rows in [1_u64 << 20, 1 << 22, 1 << 24] {
         let bytes = 4096 / 128 * 28 * rows;
-        let expected = addressed([736, 736 + bytes, 736 + bytes + 32]);
+        // A table longer than this machine addresses is refused; one that fits has the
+        // exact positions after it, never the low bits of a larger number.
+        let fits = usize::try_from(bytes).is_ok();
+        let expected = match fits {
+            true => Ok(vec![736, 736 + bytes, 736 + bytes + 32]),
+            false => Err(E::SizeOverflow),
+        };
         let found = directory(&|f| {
             f.tensors[0] =
                 tensor("ternary.large", &[4096, rows], PTQ1_ID, vec![0; bytes as usize % 32]);
@@ -834,7 +843,6 @@ fn bdd_g13_sizes_beyond_address() {
             f.tensors[2].offset = Some(bytes + 32);
         });
         assert_eq!(found, expected, "{rows} rows");
-        assert_eq!(expected.is_ok(), usize::try_from(736 + bytes + 32).is_ok(), "{rows} rows");
     }
     // Offsets: the right place plus 2^32, plus 2^63, or the largest number of the format.
     for beyond in [1_u64 << 32, 1 << 40, 1 << 63, u64::MAX - 128] {
@@ -870,4 +878,37 @@ fn bdd_g13_sizes_beyond_address() {
     refuses(if fits { E::DataOutOfBounds } else { E::SizeOverflow }, |f| {
         f.reshape(2, PTQ1_ID, &[128, rows])
     });
+}
+
+/// A directory alone, whose data passes what 32 bits count, gives every position exactly, on a
+/// machine of 32 bits too. No payload is built.
+#[test]
+fn a_directory_past_4_gib_gives_exact_positions() {
+    // Three tables of 2 GiB each, each a length that 32 bits hold, then a small one.
+    const FLOATS: u64 = 1 << 29;
+    const LONG: u64 = 4 * FLOATS;
+    let tables = [("first", FLOATS), ("second", FLOATS), ("third", FLOATS), ("last", 3)];
+    let mut far = reference();
+    far.tensors = (0_u64..)
+        .zip(tables)
+        .map(|(at, (name, floats))| {
+            let mut table = tensor(name, &[floats], F32_ID, Vec::new());
+            table.offset = Some(at * LONG);
+            table
+        })
+        .collect();
+    let bytes = far.directory();
+    let start = (bytes.len() as u64).next_multiple_of(32);
+    let (limits, mut index) = (GgufLimits::default(), [0; 64]);
+    assert_eq!(outcome(&bytes, &limits, &mut index), Err(E::DataOutOfBounds));
+    let gguf = Gguf::parse_directory(&bytes, &limits, &mut index).unwrap();
+    assert_eq!(gguf.data_offset(), start);
+    assert_eq!(gguf.tensor_bytes(), 3 * LONG + 12);
+    assert_eq!(gguf.required_len(), start + 3 * LONG + 12);
+    let places: Vec<_> = gguf.tensors().map(|table| table.file_offset()).collect();
+    assert_eq!(places, [start, start + LONG, start + 2 * LONG, start + 3 * LONG]);
+    // Looked up by name too, and a payload that is not there is never another one.
+    let last = gguf.tensor("last").unwrap();
+    assert_eq!((last.file_offset(), last.byte_len()), (start + 3 * LONG, 12));
+    assert_eq!(last.payload(F32), Err(E::DataOutOfBounds));
 }
