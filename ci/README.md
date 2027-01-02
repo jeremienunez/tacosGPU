@@ -24,5 +24,8 @@ or computes a real model. The YAML keeps what installs Rust and what sends a fil
 ci/repository-rules.sh
 ```
 
+The first two give their commands to [side-by-side.sh](side-by-side.sh), which runs them together, one for each
+processor. `CHECKS_AT_ONCE=4` asks for fewer. None of these commands may need what another one leaves.
+
 The hosted jobs `test`, `lint`, `minimum-rust` and the others set `CARGO_PROFILE_TEST_OPT_LEVEL=1`:
 set it too to build the tests as they do.
